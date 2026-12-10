@@ -36,8 +36,16 @@ export function buildCompiler() {
   }
 }
 
+export function compileImage(source: string): Buffer {
+  return run(["source", source]);
+}
+
 export function compile(source: string): ZxProgram {
-  return decode(run(["source", source]));
+  return decode(compileImage(source));
+}
+
+export function buildNativeImage(image: string, output: string) {
+  run(["build", image, "--target", "native", "-o", output]);
 }
 
 export function buildNative(program: ZxProgram, output: string) {
@@ -45,7 +53,7 @@ export function buildNative(program: ZxProgram, output: string) {
   try {
     const image = path.join(directory, "app.zx");
     fs.writeFileSync(image, encode(program));
-    run(["build", image, "--target", "native", "-o", output]);
+    buildNativeImage(image, output);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

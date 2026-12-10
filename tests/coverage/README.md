@@ -1,13 +1,16 @@
 # Standards coverage
 
-These suites measure progress toward current HTML, CSS and TypeScript support.
+These suites measure progress toward current HTML, CSS and TypeScript support,
+and toward the Lua version Ziran's Lua frontend compiles.
 Run them explicitly; `npm run check`, the default build and CI do not invoke them.
 
 ```sh
 npm run coverage:html
 npm run coverage:css
 npm run coverage:typescript
+npm run coverage:lua
 npm run coverage -- --output ~/.local/share/ziran/coverage/current.json
+npm run coverage:publish
 ```
 
 The runner needs Node 22.18+, Python 3 for reference refreshes, Make and a C11
@@ -39,10 +42,20 @@ works, even when it reports unsupported features.
   Fixtures use strict checking, ESNext, ESM and bundler resolution. No older
   target, CommonJS or deprecated compiler options are used by the oracle.
 
+- Lua: the [Lua 5.1 Reference Manual](https://www.lua.org/manual/5.1/manual.html),
+  the version `docs/lua.md` targets. The inventory holds every language section
+  of chapter 2, every alternative of the complete grammar in chapter 8, every
+  metamethod, and every standard library function, table and variable in
+  chapter 5. The C API, the auxiliary library and the standalone interpreter's
+  options are recorded under `excluded`. LuaJIT extensions such as `goto` and
+  `bit` are outside this target.
+
 Each `inventory.json` pins the version, primary source and SHA-256. HTML digests
 cover the fetched documents; CSS covers the registry archive, whose published
 integrity is also verified. The TypeScript digest covers the current AST enum
-followed by sorted current library filenames and contents. Inventories follow
+followed by sorted current library filenames and contents. Lua pins the manual,
+the official 5.1.5 interpreter archive and the official 5.1 test suite archive.
+Inventories follow
 JSON Schema **2020-12** in
 `inventory.schema.json`. They are checked-in reference data, not generated
 application code. Running tests never fetches a newer baseline silently.
@@ -93,11 +106,68 @@ invalid program with the same diagnostic code. A host browser's HTML/CSS engine
 supplies no native-coverage credit.
 An invalid oracle fixture or unavailable tool is a runner error, not a pass.
 
+Lua cases run first with the official Lua 5.1.5 interpreter. The runner
+downloads its pinned archive once, verifies the SHA-256 and builds it in
+`~/.cache/ziran/coverage`. The interpreter's standard output and exit status
+are the expected result, and a case it rejects is a runner error. Each case is
+compiled once. The image then runs in the C interpreter (`ziran run`), as a
+generated native executable, and in the portable JS interpreter. A case passes
+only when all three match the oracle. Library cases check the function's
+behavior. The wording of library error messages has a case of its own. Cases
+adapted from the official test suite name their source file and keep its MIT
+license in `lua/cases.ts`.
+
 Add independent behavior cases in the relevant `cases.ts`, referencing existing
 inventory IDs and normative definitions. Keep missing behavior visible; do not
 shrink the inventory to inflate percentages. Use current upstream WPT/Test262
 cases as the reference when extending behavioral coverage, and retain their
-licenses if importing their source.
+licenses if importing their source. For Lua, use the official Lua 5.1 test
+suite.
+
+## Published reports
+
+`npm run coverage:publish` runs all four suites and uploads the full matrix to
+the Gitea generic package registry. Published reports are readable without a
+token. Publishing needs the package token from `ZIRAN_GITEA_TOKEN` or
+`~/.config/ziran/package-token`, and never prints it. It refuses to publish
+when `src`, `tests/coverage`, `ziran`, `Makefile` or `package*.json` differ
+from `HEAD`, or when `HEAD` is not on `origin/master`.
+
+```text
+https://git.waozi.xyz/api/packages/ziran/generic/coverage/<commit>/report.json
+https://git.waozi.xyz/api/packages/ziran/generic/coverage-index/<generation>/index.json
+```
+
+`<commit>` is the full root commit that was measured. A newer measurement of the
+same commit replaces its report. Every publish writes the next index generation
+(1, 2, 3, …), so readers probe upward until a 404:
+`{"format": 1, "reports": [{"commit", "generated_at"}, …]}`, newest first.
+
+`report.json` is the same document that `--output` writes:
+
+- `format` (1), `standards_conformance` (`"not established"`), `generated_at`
+  (ISO 8601) and `commit`.
+- `suites[]`, one each for `html`, `css`, `typescript` and `lua`:
+  - `name`, `inventory_version`, `sources[]` and `excluded[]`.
+  - `summary`: `features`, `tested_features`, `untested_features`,
+    `tested_feature_percent`, `cases`, `passed`, `failed`, `case_pass_percent`
+    and `inventory_complete`. `backends` holds each backend's `passed` and
+    `failed` case counts.
+  - `categories`: per inventory category, `total`, `tested`, `passing`,
+    `failing`, `untested` and `tested_percent`.
+  - `recognition`, for CSS only: `metric`, `recognized`, `total`, `percent` and
+    `names`.
+  - `results[]`: `id`, `feature`, `status` (`pass` or `fail`), `detail` when
+    failing, and `backends`, which maps each backend to `pass` or `fail`.
+  - `features[]`: the inventory row plus `status` (`pass`, `fail` or
+    `untested`) and its `cases`.
+
+Backend keys:
+
+- HTML and CSS: `native`.
+- TypeScript and Lua: `zx` (the C interpreter), `native` and `portable` (the JS
+  interpreter). A program that does not compile has `compile` instead.
+- TypeScript negative cases: `reference` and `ziran`.
 
 Current frontend cases also exercise logical-operator result types, indexed
 property/array/tuple types, sequential object predicates, short-circuit guard

@@ -6,7 +6,7 @@
   "required": ["$schema", "suite", "sources", "features", "excluded"],
   "properties": {
     "$schema": {"const": "../inventory.schema.json"},
-    "suite": {"enum": ["html", "css", "typescript"]},
+    "suite": {"enum": ["html", "css", "typescript", "lua"]},
     "sources": {
       "type": "array", "minItems": 1,
       "items": {

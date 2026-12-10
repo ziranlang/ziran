@@ -4,12 +4,21 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
-import { compile, buildNative, buildCompiler } from "./compiler.ts";
-import { encode } from "../../src/zx/format.ts";
+import {
+  compile,
+  compileImage,
+  buildNative,
+  buildNativeImage,
+  buildCompiler
+} from "./compiler.ts";
+import { decode, encode } from "../../src/zx/format.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 import { cases as cssCases } from "./css/cases.ts";
 import { cases as htmlCases } from "./html/cases.ts";
 import { cases as tsCases, errors as tsErrors } from "./typescript/cases.ts";
+import { cases as luaCases } from "./lua/cases.ts";
+import { luaOracle } from "./lua/oracle.ts";
+import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
 type Inventory = {
@@ -35,8 +44,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
-if (!["all", "html", "css", "typescript"].includes(selected)) {
-  throw Error("Use html, css, typescript or all");
+const suiteNames = ["html", "css", "typescript", "lua"];
+if (![...suiteNames, "all", "publish"].includes(selected)) {
+  throw Error("Use html, css, typescript, lua, all or publish");
 }
 let output: string | undefined;
 for (let i = 0; i < args.length; i++) {
@@ -62,10 +72,11 @@ for (const key of [
   delete env[key];
 }
 
-function command(executable: string, argv: string[]) {
+function command(executable: string, argv: string[], cwd = root) {
   const result = spawnSync(executable, argv, {
-    cwd: root,
+    cwd,
     env,
+    input: "",
     encoding: "utf8",
     timeout: 60000,
     maxBuffer: 4 * 1024 * 1024
@@ -343,14 +354,142 @@ function typescript(reference: Inventory): Result[] {
   return results;
 }
 
+type Outcome = { ok: boolean; stdout: string; stderr: string };
+
+function luaBackend(observe: () => Outcome, expected: Outcome) {
+  let observed: Outcome;
+  try {
+    observed = observe();
+  } catch (error) {
+    observed = { ok: false, stdout: "", stderr: String(error) };
+  }
+  if (observed.ok === expected.ok && observed.stdout === expected.stdout) {
+    return { status: "pass" };
+  }
+  const want = expected.stdout.split("\n");
+  const got = observed.stdout.split("\n");
+  const line = want.findIndex((text, index) => got[index] !== text);
+  return {
+    status: "fail",
+    detail:
+      line >= 0 && observed.ok
+        ? `line ${line + 1}: expected ${JSON.stringify(want[line])}, observed ${JSON.stringify(got[line] ?? "")}`
+        : `exit ${observed.ok ? "success" : "failure"}: ${observed.stderr.trim().split("\n")[0]}`
+  };
+}
+
+function portable(image: Buffer): Outcome {
+  const chunks: string[] = [];
+  try {
+    new Runtime(decode(image), { write: (text) => chunks.push(text + "\n") }).start();
+    return { ok: true, stdout: chunks.join(""), stderr: "" };
+  } catch (error) {
+    return { ok: false, stdout: chunks.join(""), stderr: String(error) };
+  }
+}
+
+async function lua(reference: Inventory): Promise<Result[]> {
+  const interpreter = reference.sources.find((source) =>
+    source.url.includes("/ftp/lua-")
+  );
+  if (!interpreter) {
+    throw Error("The Lua inventory does not pin the oracle interpreter");
+  }
+  const oracle = await luaOracle(interpreter);
+  const directory = path.join(scratch, "lua");
+  fs.mkdirSync(directory);
+  buildCompiler();
+  return luaCases.map(({ id, feature, source }) => {
+    const filename = path.join(directory, id + ".lua");
+    fs.writeFileSync(filename, source.replace(/^\n/, "") + "\n");
+    const expected = command(oracle, [id + ".lua"], directory);
+    if (!expected.ok) {
+      throw Error(`Invalid oracle case ${id}: ${expected.stderr}`);
+    }
+    const result: Result = { id, feature, status: "fail", backends: {} };
+    let bytes: Buffer;
+    try {
+      bytes = compileImage(filename);
+    } catch (error) {
+      result.backends = { compile: "fail" };
+      result.detail = String(error)
+        .replaceAll(directory + "/", "")
+        .trim();
+      return result;
+    }
+    const image = path.join(directory, id + ".zx");
+    fs.writeFileSync(image, bytes);
+    const binary = path.join(directory, id);
+    const checks = {
+      zx: () => command(path.join(root, "ziran"), ["run", image], directory),
+      native: () => {
+        buildNativeImage(image, binary);
+        return command(binary, [], directory);
+      },
+      portable: () => portable(bytes)
+    };
+    const details: string[] = [];
+    for (const [backend, observe] of Object.entries(checks)) {
+      const outcome = luaBackend(observe, expected);
+      result.backends![backend] = outcome.status;
+      if (outcome.detail) {
+        details.push(`${backend}: ${outcome.detail}`);
+      }
+    }
+    result.status = details.length ? "fail" : "pass";
+    if (details.length) {
+      result.detail = details.join("; ").replaceAll(directory + "/", "");
+    }
+    return result;
+  });
+}
+
+function rootCommit() {
+  return requireCommand("git", ["rev-parse", "HEAD"]).trim();
+}
+
+// A published report names a commit, so the measured sources must match it.
+function requirePublishableTree(commit: string) {
+  const changed = requireCommand("git", [
+    "status",
+    "--porcelain",
+    "--untracked-files=no",
+    "--",
+    "src",
+    "tests/coverage",
+    "ziran",
+    "Makefile",
+    "package.json",
+    "package-lock.json"
+  ]).trim();
+  if (changed) {
+    throw Error(`Measured sources differ from ${commit}:\n${changed}`);
+  }
+  if (!command("git", ["merge-base", "--is-ancestor", commit, "origin/master"]).ok) {
+    throw Error(`Push ${commit} to origin/master before publishing its coverage`);
+  }
+}
+
 const percent = (n: number, total: number) =>
   total ? Number(((100 * n) / total).toFixed(2)) : 0;
+const commit = rootCommit();
+if (selected === "publish") {
+  requirePublishableTree(commit);
+}
 try {
   const suites = [];
-  for (const name of selected === "all" ? ["html", "css", "typescript"] : [selected]) {
+  const runners: Record<
+    string,
+    (reference: Inventory) => Result[] | Promise<Result[]>
+  > = {
+    html,
+    css,
+    typescript,
+    lua
+  };
+  for (const name of suiteNames.includes(selected) ? [selected] : suiteNames) {
     const reference = inventory(name);
-    const results =
-      name === "html" ? html() : name === "css" ? css() : typescript(reference);
+    const results = await runners[name](reference);
     const ids = new Set(reference.features.map((feature) => feature.id));
     for (const result of results) {
       if (!ids.has(result.feature)) {
@@ -414,8 +553,16 @@ try {
     }
     const passed = results.filter((result) => result.status === "pass").length;
     const tested = features.filter((feature) => feature.status !== "untested").length;
+    const backends: Record<string, { passed: number; failed: number }> = {};
+    for (const result of results) {
+      for (const [backend, status] of Object.entries(result.backends ?? {})) {
+        backends[backend] ??= { passed: 0, failed: 0 };
+        backends[backend][status === "fail" ? "failed" : "passed"]++;
+      }
+    }
     suites.push({
       name,
+      inventory_version: reference.sources[0].version,
       sources: reference.sources,
       excluded: reference.excluded,
       summary: {
@@ -427,7 +574,8 @@ try {
         passed,
         failed: results.length - passed,
         case_pass_percent: percent(passed, results.length),
-        inventory_complete: features.every((feature) => feature.status === "pass")
+        inventory_complete: features.every((feature) => feature.status === "pass"),
+        backends
       },
       categories,
       recognition,
@@ -439,14 +587,20 @@ try {
     format: 1,
     standards_conformance: "not established",
     generated_at: new Date().toISOString(),
+    commit,
     suites
   };
+  const text = JSON.stringify(report, null, 2) + "\n";
   if (output) {
     fs.mkdirSync(path.dirname(output), { recursive: true });
-    fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
+    fs.writeFileSync(output, text);
+  }
+  if (selected === "publish") {
+    const published = await publish(report, text);
+    console.log(`Published ${published.report}\nIndex ${published.index}`);
   }
   if (args.includes("--json")) {
-    console.log(JSON.stringify(report, null, 2));
+    process.stdout.write(text);
   } else {
     for (const suite of suites) {
       const s = suite.summary;

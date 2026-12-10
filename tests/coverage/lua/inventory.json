@@ -1,0 +1,2011 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "lua",
+  "sources": [
+    {
+      "name": "Lua 5.1 Reference Manual",
+      "version": "5.1",
+      "url": "https://www.lua.org/manual/5.1/manual.html",
+      "sha256": "e754f09a38a45af243b80740ffc66c5147548a731a4239165b06586f2f54c28a",
+      "license": "MIT (https://www.lua.org/license.html)"
+    },
+    {
+      "name": "Official Lua interpreter (oracle)",
+      "version": "5.1.5",
+      "url": "https://www.lua.org/ftp/lua-5.1.5.tar.gz",
+      "sha256": "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333",
+      "license": "MIT (https://www.lua.org/license.html)"
+    },
+    {
+      "name": "Official Lua 5.1 test suite (behavior case reference)",
+      "version": "5.1",
+      "url": "https://www.lua.org/tests/lua5.1-tests.tar.gz",
+      "sha256": "49e4ca6561f82ea605908c5041ab5fad66ed9930fa0686675bd51b02767f18ad",
+      "license": "MIT (https://www.lua.org/license.html)"
+    }
+  ],
+  "features": [
+    {
+      "id": "language/2.1 Lexical Conventions",
+      "category": "language",
+      "name": "Lexical Conventions",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.1"
+    },
+    {
+      "id": "language/2.2 Values and Types",
+      "category": "language",
+      "name": "Values and Types",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.2"
+    },
+    {
+      "id": "language/2.2.1 Coercion",
+      "category": "language",
+      "name": "Coercion",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.2.1"
+    },
+    {
+      "id": "language/2.3 Variables",
+      "category": "language",
+      "name": "Variables",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.3"
+    },
+    {
+      "id": "language/2.4 Statements",
+      "category": "language",
+      "name": "Statements",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4"
+    },
+    {
+      "id": "language/2.4.1 Chunks",
+      "category": "language",
+      "name": "Chunks",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4.1"
+    },
+    {
+      "id": "language/2.4.2 Blocks",
+      "category": "language",
+      "name": "Blocks",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4.2"
+    },
+    {
+      "id": "language/2.4.3 Assignment",
+      "category": "language",
+      "name": "Assignment",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4.3"
+    },
+    {
+      "id": "language/2.4.4 Control Structures",
+      "category": "language",
+      "name": "Control Structures",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4.4"
+    },
+    {
+      "id": "language/2.4.5 For Statement",
+      "category": "language",
+      "name": "For Statement",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4.5"
+    },
+    {
+      "id": "language/2.4.6 Function Calls as Statements",
+      "category": "language",
+      "name": "Function Calls as Statements",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4.6"
+    },
+    {
+      "id": "language/2.4.7 Local Declarations",
+      "category": "language",
+      "name": "Local Declarations",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.4.7"
+    },
+    {
+      "id": "language/2.5 Expressions",
+      "category": "language",
+      "name": "Expressions",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5"
+    },
+    {
+      "id": "language/2.5.1 Arithmetic Operators",
+      "category": "language",
+      "name": "Arithmetic Operators",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.1"
+    },
+    {
+      "id": "language/2.5.2 Relational Operators",
+      "category": "language",
+      "name": "Relational Operators",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.2"
+    },
+    {
+      "id": "language/2.5.3 Logical Operators",
+      "category": "language",
+      "name": "Logical Operators",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.3"
+    },
+    {
+      "id": "language/2.5.4 Concatenation",
+      "category": "language",
+      "name": "Concatenation",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.4"
+    },
+    {
+      "id": "language/2.5.5 The Length Operator",
+      "category": "language",
+      "name": "The Length Operator",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.5"
+    },
+    {
+      "id": "language/2.5.6 Precedence",
+      "category": "language",
+      "name": "Precedence",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.6"
+    },
+    {
+      "id": "language/2.5.7 Table Constructors",
+      "category": "language",
+      "name": "Table Constructors",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.7"
+    },
+    {
+      "id": "language/2.5.8 Function Calls",
+      "category": "language",
+      "name": "Function Calls",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.8"
+    },
+    {
+      "id": "language/2.5.9 Function Definitions",
+      "category": "language",
+      "name": "Function Definitions",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.5.9"
+    },
+    {
+      "id": "language/2.6 Visibility Rules",
+      "category": "language",
+      "name": "Visibility Rules",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.6"
+    },
+    {
+      "id": "language/2.7 Error Handling",
+      "category": "language",
+      "name": "Error Handling",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.7"
+    },
+    {
+      "id": "language/2.8 Metatables",
+      "category": "language",
+      "name": "Metatables",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "language/2.9 Environments",
+      "category": "language",
+      "name": "Environments",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.9"
+    },
+    {
+      "id": "language/2.10 Garbage Collection",
+      "category": "language",
+      "name": "Garbage Collection",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.10"
+    },
+    {
+      "id": "language/2.10.1 Garbage-Collection Metamethods",
+      "category": "language",
+      "name": "Garbage-Collection Metamethods",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.10.1"
+    },
+    {
+      "id": "language/2.10.2 Weak Tables",
+      "category": "language",
+      "name": "Weak Tables",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.10.2"
+    },
+    {
+      "id": "language/2.11 Coroutines",
+      "category": "language",
+      "name": "Coroutines",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.11"
+    },
+    {
+      "id": "syntax/chunk/{stat [;]} [laststat [;]]",
+      "category": "syntax",
+      "name": "chunk ::= {stat [;]} [laststat [;]]",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/block/chunk",
+      "category": "syntax",
+      "name": "block ::= chunk",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/varlist = explist",
+      "category": "syntax",
+      "name": "stat ::= varlist = explist",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/functioncall",
+      "category": "syntax",
+      "name": "stat ::= functioncall",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/do block end",
+      "category": "syntax",
+      "name": "stat ::= do block end",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/while exp do block end",
+      "category": "syntax",
+      "name": "stat ::= while exp do block end",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/repeat block until exp",
+      "category": "syntax",
+      "name": "stat ::= repeat block until exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/if exp then block {elseif exp then block} [else block] end",
+      "category": "syntax",
+      "name": "stat ::= if exp then block {elseif exp then block} [else block] end",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/for Name = exp , exp [, exp] do block end",
+      "category": "syntax",
+      "name": "stat ::= for Name = exp , exp [, exp] do block end",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/for namelist in explist do block end",
+      "category": "syntax",
+      "name": "stat ::= for namelist in explist do block end",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/function funcname funcbody",
+      "category": "syntax",
+      "name": "stat ::= function funcname funcbody",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/local function Name funcbody",
+      "category": "syntax",
+      "name": "stat ::= local function Name funcbody",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/stat/local namelist [= explist]",
+      "category": "syntax",
+      "name": "stat ::= local namelist [= explist]",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/laststat/return [explist]",
+      "category": "syntax",
+      "name": "laststat ::= return [explist]",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/laststat/break",
+      "category": "syntax",
+      "name": "laststat ::= break",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/funcname/Name {. Name} [: Name]",
+      "category": "syntax",
+      "name": "funcname ::= Name {. Name} [: Name]",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/varlist/var {, var}",
+      "category": "syntax",
+      "name": "varlist ::= var {, var}",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/var/Name",
+      "category": "syntax",
+      "name": "var ::= Name",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/var/prefixexp [ exp ]",
+      "category": "syntax",
+      "name": "var ::= prefixexp [ exp ]",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/var/prefixexp . Name",
+      "category": "syntax",
+      "name": "var ::= prefixexp . Name",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/namelist/Name {, Name}",
+      "category": "syntax",
+      "name": "namelist ::= Name {, Name}",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/explist/{exp ,} exp",
+      "category": "syntax",
+      "name": "explist ::= {exp ,} exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/nil",
+      "category": "syntax",
+      "name": "exp ::= nil",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/false",
+      "category": "syntax",
+      "name": "exp ::= false",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/true",
+      "category": "syntax",
+      "name": "exp ::= true",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/Number",
+      "category": "syntax",
+      "name": "exp ::= Number",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/String",
+      "category": "syntax",
+      "name": "exp ::= String",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/...",
+      "category": "syntax",
+      "name": "exp ::= ...",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/function",
+      "category": "syntax",
+      "name": "exp ::= function",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/prefixexp",
+      "category": "syntax",
+      "name": "exp ::= prefixexp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/tableconstructor",
+      "category": "syntax",
+      "name": "exp ::= tableconstructor",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/exp binop exp",
+      "category": "syntax",
+      "name": "exp ::= exp binop exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/exp/unop exp",
+      "category": "syntax",
+      "name": "exp ::= unop exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/prefixexp/var",
+      "category": "syntax",
+      "name": "prefixexp ::= var",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/prefixexp/functioncall",
+      "category": "syntax",
+      "name": "prefixexp ::= functioncall",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/prefixexp/( exp )",
+      "category": "syntax",
+      "name": "prefixexp ::= ( exp )",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/functioncall/prefixexp args",
+      "category": "syntax",
+      "name": "functioncall ::= prefixexp args",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/functioncall/prefixexp : Name args",
+      "category": "syntax",
+      "name": "functioncall ::= prefixexp : Name args",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/args/( [explist] )",
+      "category": "syntax",
+      "name": "args ::= ( [explist] )",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/args/tableconstructor",
+      "category": "syntax",
+      "name": "args ::= tableconstructor",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/args/String",
+      "category": "syntax",
+      "name": "args ::= String",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/function/function funcbody",
+      "category": "syntax",
+      "name": "function ::= function funcbody",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/funcbody/( [parlist] ) block end",
+      "category": "syntax",
+      "name": "funcbody ::= ( [parlist] ) block end",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/parlist/namelist [, ...]",
+      "category": "syntax",
+      "name": "parlist ::= namelist [, ...]",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/parlist/...",
+      "category": "syntax",
+      "name": "parlist ::= ...",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/tableconstructor/{ [fieldlist] }",
+      "category": "syntax",
+      "name": "tableconstructor ::= { [fieldlist] }",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/fieldlist/field {fieldsep field} [fieldsep]",
+      "category": "syntax",
+      "name": "fieldlist ::= field {fieldsep field} [fieldsep]",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/field/[ exp ] = exp",
+      "category": "syntax",
+      "name": "field ::= [ exp ] = exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/field/Name = exp",
+      "category": "syntax",
+      "name": "field ::= Name = exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/field/exp",
+      "category": "syntax",
+      "name": "field ::= exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/fieldsep/,",
+      "category": "syntax",
+      "name": "fieldsep ::= ,",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/fieldsep/;",
+      "category": "syntax",
+      "name": "fieldsep ::= ;",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/+",
+      "category": "syntax",
+      "name": "binop ::= +",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/-",
+      "category": "syntax",
+      "name": "binop ::= -",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/*",
+      "category": "syntax",
+      "name": "binop ::= *",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop//",
+      "category": "syntax",
+      "name": "binop ::= /",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/^",
+      "category": "syntax",
+      "name": "binop ::= ^",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/%",
+      "category": "syntax",
+      "name": "binop ::= %",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/..",
+      "category": "syntax",
+      "name": "binop ::= ..",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/<",
+      "category": "syntax",
+      "name": "binop ::= <",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/<=",
+      "category": "syntax",
+      "name": "binop ::= <=",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/>",
+      "category": "syntax",
+      "name": "binop ::= >",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/>=",
+      "category": "syntax",
+      "name": "binop ::= >=",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/==",
+      "category": "syntax",
+      "name": "binop ::= ==",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/~=",
+      "category": "syntax",
+      "name": "binop ::= ~=",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/and",
+      "category": "syntax",
+      "name": "binop ::= and",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/binop/or",
+      "category": "syntax",
+      "name": "binop ::= or",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/unop/-",
+      "category": "syntax",
+      "name": "unop ::= -",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/unop/not",
+      "category": "syntax",
+      "name": "unop ::= not",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "syntax/unop/#",
+      "category": "syntax",
+      "name": "unop ::= #",
+      "url": "https://www.lua.org/manual/5.1/manual.html#8"
+    },
+    {
+      "id": "metamethods/__add",
+      "category": "metamethods",
+      "name": "__add",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__sub",
+      "category": "metamethods",
+      "name": "__sub",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__mul",
+      "category": "metamethods",
+      "name": "__mul",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__div",
+      "category": "metamethods",
+      "name": "__div",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__mod",
+      "category": "metamethods",
+      "name": "__mod",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__pow",
+      "category": "metamethods",
+      "name": "__pow",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__unm",
+      "category": "metamethods",
+      "name": "__unm",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__concat",
+      "category": "metamethods",
+      "name": "__concat",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__len",
+      "category": "metamethods",
+      "name": "__len",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__eq",
+      "category": "metamethods",
+      "name": "__eq",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__lt",
+      "category": "metamethods",
+      "name": "__lt",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__le",
+      "category": "metamethods",
+      "name": "__le",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__index",
+      "category": "metamethods",
+      "name": "__index",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__newindex",
+      "category": "metamethods",
+      "name": "__newindex",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__call",
+      "category": "metamethods",
+      "name": "__call",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.8"
+    },
+    {
+      "id": "metamethods/__gc",
+      "category": "metamethods",
+      "name": "__gc",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.10.1"
+    },
+    {
+      "id": "metamethods/__mode",
+      "category": "metamethods",
+      "name": "__mode",
+      "url": "https://www.lua.org/manual/5.1/manual.html#2.10.2"
+    },
+    {
+      "id": "metamethods/__metatable",
+      "category": "metamethods",
+      "name": "__metatable",
+      "url": "https://www.lua.org/manual/5.1/manual.html#5.1"
+    },
+    {
+      "id": "metamethods/__tostring",
+      "category": "metamethods",
+      "name": "__tostring",
+      "url": "https://www.lua.org/manual/5.1/manual.html#5.1"
+    },
+    {
+      "id": "library/assert",
+      "category": "library",
+      "name": "assert",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-assert",
+      "syntax": "assert (v [, message])"
+    },
+    {
+      "id": "library/collectgarbage",
+      "category": "library",
+      "name": "collectgarbage",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-collectgarbage",
+      "syntax": "collectgarbage ([opt [, arg]])"
+    },
+    {
+      "id": "library/dofile",
+      "category": "library",
+      "name": "dofile",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-dofile",
+      "syntax": "dofile ([filename])"
+    },
+    {
+      "id": "library/error",
+      "category": "library",
+      "name": "error",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-error",
+      "syntax": "error (message [, level])"
+    },
+    {
+      "id": "library/_G",
+      "category": "library",
+      "name": "_G",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-_G"
+    },
+    {
+      "id": "library/getfenv",
+      "category": "library",
+      "name": "getfenv",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-getfenv",
+      "syntax": "getfenv ([f])"
+    },
+    {
+      "id": "library/getmetatable",
+      "category": "library",
+      "name": "getmetatable",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-getmetatable",
+      "syntax": "getmetatable (object)"
+    },
+    {
+      "id": "library/ipairs",
+      "category": "library",
+      "name": "ipairs",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-ipairs",
+      "syntax": "ipairs (t)"
+    },
+    {
+      "id": "library/load",
+      "category": "library",
+      "name": "load",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-load",
+      "syntax": "load (func [, chunkname])"
+    },
+    {
+      "id": "library/loadfile",
+      "category": "library",
+      "name": "loadfile",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-loadfile",
+      "syntax": "loadfile ([filename])"
+    },
+    {
+      "id": "library/loadstring",
+      "category": "library",
+      "name": "loadstring",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-loadstring",
+      "syntax": "loadstring (string [, chunkname])"
+    },
+    {
+      "id": "library/next",
+      "category": "library",
+      "name": "next",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-next",
+      "syntax": "next (table [, index])"
+    },
+    {
+      "id": "library/pairs",
+      "category": "library",
+      "name": "pairs",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-pairs",
+      "syntax": "pairs (t)"
+    },
+    {
+      "id": "library/pcall",
+      "category": "library",
+      "name": "pcall",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-pcall",
+      "syntax": "pcall (f, arg1, &middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/print",
+      "category": "library",
+      "name": "print",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-print",
+      "syntax": "print (&middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/rawequal",
+      "category": "library",
+      "name": "rawequal",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-rawequal",
+      "syntax": "rawequal (v1, v2)"
+    },
+    {
+      "id": "library/rawget",
+      "category": "library",
+      "name": "rawget",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-rawget",
+      "syntax": "rawget (table, index)"
+    },
+    {
+      "id": "library/rawset",
+      "category": "library",
+      "name": "rawset",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-rawset",
+      "syntax": "rawset (table, index, value)"
+    },
+    {
+      "id": "library/select",
+      "category": "library",
+      "name": "select",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-select",
+      "syntax": "select (index, &middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/setfenv",
+      "category": "library",
+      "name": "setfenv",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-setfenv",
+      "syntax": "setfenv (f, table)"
+    },
+    {
+      "id": "library/setmetatable",
+      "category": "library",
+      "name": "setmetatable",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-setmetatable",
+      "syntax": "setmetatable (table, metatable)"
+    },
+    {
+      "id": "library/tonumber",
+      "category": "library",
+      "name": "tonumber",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-tonumber",
+      "syntax": "tonumber (e [, base])"
+    },
+    {
+      "id": "library/tostring",
+      "category": "library",
+      "name": "tostring",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-tostring",
+      "syntax": "tostring (e)"
+    },
+    {
+      "id": "library/type",
+      "category": "library",
+      "name": "type",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-type",
+      "syntax": "type (v)"
+    },
+    {
+      "id": "library/unpack",
+      "category": "library",
+      "name": "unpack",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-unpack",
+      "syntax": "unpack (list [, i [, j]])"
+    },
+    {
+      "id": "library/_VERSION",
+      "category": "library",
+      "name": "_VERSION",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-_VERSION"
+    },
+    {
+      "id": "library/xpcall",
+      "category": "library",
+      "name": "xpcall",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-xpcall",
+      "syntax": "xpcall (f, err)"
+    },
+    {
+      "id": "library/coroutine",
+      "category": "library",
+      "name": "coroutine",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-coroutine"
+    },
+    {
+      "id": "library/coroutine.create",
+      "category": "library",
+      "name": "coroutine.create",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-coroutine.create",
+      "syntax": "coroutine.create (f)"
+    },
+    {
+      "id": "library/coroutine.resume",
+      "category": "library",
+      "name": "coroutine.resume",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-coroutine.resume",
+      "syntax": "coroutine.resume (co [, val1, &middot;&middot;&middot;])"
+    },
+    {
+      "id": "library/coroutine.running",
+      "category": "library",
+      "name": "coroutine.running",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-coroutine.running",
+      "syntax": "coroutine.running ()"
+    },
+    {
+      "id": "library/coroutine.status",
+      "category": "library",
+      "name": "coroutine.status",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-coroutine.status",
+      "syntax": "coroutine.status (co)"
+    },
+    {
+      "id": "library/coroutine.wrap",
+      "category": "library",
+      "name": "coroutine.wrap",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-coroutine.wrap",
+      "syntax": "coroutine.wrap (f)"
+    },
+    {
+      "id": "library/coroutine.yield",
+      "category": "library",
+      "name": "coroutine.yield",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-coroutine.yield",
+      "syntax": "coroutine.yield (&middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/package",
+      "category": "library",
+      "name": "package",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package"
+    },
+    {
+      "id": "library/module",
+      "category": "library",
+      "name": "module",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-module",
+      "syntax": "module (name [, &middot;&middot;&middot;])"
+    },
+    {
+      "id": "library/require",
+      "category": "library",
+      "name": "require",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-require",
+      "syntax": "require (modname)"
+    },
+    {
+      "id": "library/package.cpath",
+      "category": "library",
+      "name": "package.cpath",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package.cpath"
+    },
+    {
+      "id": "library/LUA_CPATH",
+      "category": "library",
+      "name": "LUA_CPATH",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_CPATH"
+    },
+    {
+      "id": "library/package.loaded",
+      "category": "library",
+      "name": "package.loaded",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package.loaded"
+    },
+    {
+      "id": "library/package.loaders",
+      "category": "library",
+      "name": "package.loaders",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package.loaders"
+    },
+    {
+      "id": "library/package.loadlib",
+      "category": "library",
+      "name": "package.loadlib",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package.loadlib",
+      "syntax": "package.loadlib (libname, funcname)"
+    },
+    {
+      "id": "library/package.path",
+      "category": "library",
+      "name": "package.path",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package.path"
+    },
+    {
+      "id": "library/LUA_PATH",
+      "category": "library",
+      "name": "LUA_PATH",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_PATH"
+    },
+    {
+      "id": "library/package.preload",
+      "category": "library",
+      "name": "package.preload",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package.preload"
+    },
+    {
+      "id": "library/package.seeall",
+      "category": "library",
+      "name": "package.seeall",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-package.seeall",
+      "syntax": "package.seeall (module)"
+    },
+    {
+      "id": "library/string",
+      "category": "library",
+      "name": "string",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string"
+    },
+    {
+      "id": "library/string.byte",
+      "category": "library",
+      "name": "string.byte",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.byte",
+      "syntax": "string.byte (s [, i [, j]])"
+    },
+    {
+      "id": "library/string.char",
+      "category": "library",
+      "name": "string.char",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.char",
+      "syntax": "string.char (&middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/string.dump",
+      "category": "library",
+      "name": "string.dump",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.dump",
+      "syntax": "string.dump (function)"
+    },
+    {
+      "id": "library/string.find",
+      "category": "library",
+      "name": "string.find",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.find",
+      "syntax": "string.find (s, pattern [, init [, plain]])"
+    },
+    {
+      "id": "library/string.format",
+      "category": "library",
+      "name": "string.format",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.format",
+      "syntax": "string.format (formatstring, &middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/string.gmatch",
+      "category": "library",
+      "name": "string.gmatch",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.gmatch",
+      "syntax": "string.gmatch (s, pattern)"
+    },
+    {
+      "id": "library/string.gsub",
+      "category": "library",
+      "name": "string.gsub",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.gsub",
+      "syntax": "string.gsub (s, pattern, repl [, n])"
+    },
+    {
+      "id": "library/string.len",
+      "category": "library",
+      "name": "string.len",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.len",
+      "syntax": "string.len (s)"
+    },
+    {
+      "id": "library/string.lower",
+      "category": "library",
+      "name": "string.lower",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.lower",
+      "syntax": "string.lower (s)"
+    },
+    {
+      "id": "library/string.match",
+      "category": "library",
+      "name": "string.match",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.match",
+      "syntax": "string.match (s, pattern [, init])"
+    },
+    {
+      "id": "library/string.rep",
+      "category": "library",
+      "name": "string.rep",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.rep",
+      "syntax": "string.rep (s, n)"
+    },
+    {
+      "id": "library/string.reverse",
+      "category": "library",
+      "name": "string.reverse",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.reverse",
+      "syntax": "string.reverse (s)"
+    },
+    {
+      "id": "library/string.sub",
+      "category": "library",
+      "name": "string.sub",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.sub",
+      "syntax": "string.sub (s, i [, j])"
+    },
+    {
+      "id": "library/string.upper",
+      "category": "library",
+      "name": "string.upper",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-string.upper",
+      "syntax": "string.upper (s)"
+    },
+    {
+      "id": "library/table",
+      "category": "library",
+      "name": "table",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-table"
+    },
+    {
+      "id": "library/table.concat",
+      "category": "library",
+      "name": "table.concat",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-table.concat",
+      "syntax": "table.concat (table [, sep [, i [, j]]])"
+    },
+    {
+      "id": "library/table.insert",
+      "category": "library",
+      "name": "table.insert",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-table.insert",
+      "syntax": "table.insert (table, [pos,] value)"
+    },
+    {
+      "id": "library/table.maxn",
+      "category": "library",
+      "name": "table.maxn",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-table.maxn",
+      "syntax": "table.maxn (table)"
+    },
+    {
+      "id": "library/table.remove",
+      "category": "library",
+      "name": "table.remove",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-table.remove",
+      "syntax": "table.remove (table [, pos])"
+    },
+    {
+      "id": "library/table.sort",
+      "category": "library",
+      "name": "table.sort",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-table.sort",
+      "syntax": "table.sort (table [, comp])"
+    },
+    {
+      "id": "library/math",
+      "category": "library",
+      "name": "math",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math"
+    },
+    {
+      "id": "library/math.abs",
+      "category": "library",
+      "name": "math.abs",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.abs",
+      "syntax": "math.abs (x)"
+    },
+    {
+      "id": "library/math.acos",
+      "category": "library",
+      "name": "math.acos",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.acos",
+      "syntax": "math.acos (x)"
+    },
+    {
+      "id": "library/math.asin",
+      "category": "library",
+      "name": "math.asin",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.asin",
+      "syntax": "math.asin (x)"
+    },
+    {
+      "id": "library/math.atan",
+      "category": "library",
+      "name": "math.atan",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.atan",
+      "syntax": "math.atan (x)"
+    },
+    {
+      "id": "library/math.atan2",
+      "category": "library",
+      "name": "math.atan2",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.atan2",
+      "syntax": "math.atan2 (y, x)"
+    },
+    {
+      "id": "library/math.ceil",
+      "category": "library",
+      "name": "math.ceil",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.ceil",
+      "syntax": "math.ceil (x)"
+    },
+    {
+      "id": "library/math.cos",
+      "category": "library",
+      "name": "math.cos",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.cos",
+      "syntax": "math.cos (x)"
+    },
+    {
+      "id": "library/math.cosh",
+      "category": "library",
+      "name": "math.cosh",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.cosh",
+      "syntax": "math.cosh (x)"
+    },
+    {
+      "id": "library/math.deg",
+      "category": "library",
+      "name": "math.deg",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.deg",
+      "syntax": "math.deg (x)"
+    },
+    {
+      "id": "library/math.exp",
+      "category": "library",
+      "name": "math.exp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.exp",
+      "syntax": "math.exp (x)"
+    },
+    {
+      "id": "library/math.floor",
+      "category": "library",
+      "name": "math.floor",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.floor",
+      "syntax": "math.floor (x)"
+    },
+    {
+      "id": "library/math.fmod",
+      "category": "library",
+      "name": "math.fmod",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.fmod",
+      "syntax": "math.fmod (x, y)"
+    },
+    {
+      "id": "library/math.frexp",
+      "category": "library",
+      "name": "math.frexp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.frexp",
+      "syntax": "math.frexp (x)"
+    },
+    {
+      "id": "library/math.huge",
+      "category": "library",
+      "name": "math.huge",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.huge"
+    },
+    {
+      "id": "library/math.ldexp",
+      "category": "library",
+      "name": "math.ldexp",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.ldexp",
+      "syntax": "math.ldexp (m, e)"
+    },
+    {
+      "id": "library/math.log",
+      "category": "library",
+      "name": "math.log",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.log",
+      "syntax": "math.log (x)"
+    },
+    {
+      "id": "library/math.log10",
+      "category": "library",
+      "name": "math.log10",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.log10",
+      "syntax": "math.log10 (x)"
+    },
+    {
+      "id": "library/math.max",
+      "category": "library",
+      "name": "math.max",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.max",
+      "syntax": "math.max (x, &middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/math.min",
+      "category": "library",
+      "name": "math.min",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.min",
+      "syntax": "math.min (x, &middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/math.modf",
+      "category": "library",
+      "name": "math.modf",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.modf",
+      "syntax": "math.modf (x)"
+    },
+    {
+      "id": "library/math.pi",
+      "category": "library",
+      "name": "math.pi",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.pi"
+    },
+    {
+      "id": "library/math.pow",
+      "category": "library",
+      "name": "math.pow",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.pow",
+      "syntax": "math.pow (x, y)"
+    },
+    {
+      "id": "library/math.rad",
+      "category": "library",
+      "name": "math.rad",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.rad",
+      "syntax": "math.rad (x)"
+    },
+    {
+      "id": "library/math.random",
+      "category": "library",
+      "name": "math.random",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.random",
+      "syntax": "math.random ([m [, n]])"
+    },
+    {
+      "id": "library/math.randomseed",
+      "category": "library",
+      "name": "math.randomseed",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.randomseed",
+      "syntax": "math.randomseed (x)"
+    },
+    {
+      "id": "library/math.sin",
+      "category": "library",
+      "name": "math.sin",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.sin",
+      "syntax": "math.sin (x)"
+    },
+    {
+      "id": "library/math.sinh",
+      "category": "library",
+      "name": "math.sinh",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.sinh",
+      "syntax": "math.sinh (x)"
+    },
+    {
+      "id": "library/math.sqrt",
+      "category": "library",
+      "name": "math.sqrt",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.sqrt",
+      "syntax": "math.sqrt (x)"
+    },
+    {
+      "id": "library/math.tan",
+      "category": "library",
+      "name": "math.tan",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.tan",
+      "syntax": "math.tan (x)"
+    },
+    {
+      "id": "library/math.tanh",
+      "category": "library",
+      "name": "math.tanh",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-math.tanh",
+      "syntax": "math.tanh (x)"
+    },
+    {
+      "id": "library/io",
+      "category": "library",
+      "name": "io",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io"
+    },
+    {
+      "id": "library/io.stdin",
+      "category": "library",
+      "name": "io.stdin",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.stdin"
+    },
+    {
+      "id": "library/io.stdout",
+      "category": "library",
+      "name": "io.stdout",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.stdout"
+    },
+    {
+      "id": "library/io.stderr",
+      "category": "library",
+      "name": "io.stderr",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.stderr"
+    },
+    {
+      "id": "library/io.close",
+      "category": "library",
+      "name": "io.close",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.close",
+      "syntax": "io.close ([file])"
+    },
+    {
+      "id": "library/io.flush",
+      "category": "library",
+      "name": "io.flush",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.flush",
+      "syntax": "io.flush ()"
+    },
+    {
+      "id": "library/io.input",
+      "category": "library",
+      "name": "io.input",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.input",
+      "syntax": "io.input ([file])"
+    },
+    {
+      "id": "library/io.lines",
+      "category": "library",
+      "name": "io.lines",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.lines",
+      "syntax": "io.lines ([filename])"
+    },
+    {
+      "id": "library/io.open",
+      "category": "library",
+      "name": "io.open",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.open",
+      "syntax": "io.open (filename [, mode])"
+    },
+    {
+      "id": "library/io.output",
+      "category": "library",
+      "name": "io.output",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.output",
+      "syntax": "io.output ([file])"
+    },
+    {
+      "id": "library/io.popen",
+      "category": "library",
+      "name": "io.popen",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.popen",
+      "syntax": "io.popen (prog [, mode])"
+    },
+    {
+      "id": "library/io.read",
+      "category": "library",
+      "name": "io.read",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.read",
+      "syntax": "io.read (&middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/io.tmpfile",
+      "category": "library",
+      "name": "io.tmpfile",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.tmpfile",
+      "syntax": "io.tmpfile ()"
+    },
+    {
+      "id": "library/io.type",
+      "category": "library",
+      "name": "io.type",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.type",
+      "syntax": "io.type (obj)"
+    },
+    {
+      "id": "library/io.write",
+      "category": "library",
+      "name": "io.write",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-io.write",
+      "syntax": "io.write (&middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/file:close",
+      "category": "library",
+      "name": "file:close",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-file:close",
+      "syntax": "file:close ()"
+    },
+    {
+      "id": "library/file:flush",
+      "category": "library",
+      "name": "file:flush",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-file:flush",
+      "syntax": "file:flush ()"
+    },
+    {
+      "id": "library/file:lines",
+      "category": "library",
+      "name": "file:lines",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-file:lines",
+      "syntax": "file:lines ()"
+    },
+    {
+      "id": "library/file:read",
+      "category": "library",
+      "name": "file:read",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-file:read",
+      "syntax": "file:read (&middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/file:seek",
+      "category": "library",
+      "name": "file:seek",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-file:seek",
+      "syntax": "file:seek ([whence] [, offset])"
+    },
+    {
+      "id": "library/file:setvbuf",
+      "category": "library",
+      "name": "file:setvbuf",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-file:setvbuf",
+      "syntax": "file:setvbuf (mode [, size])"
+    },
+    {
+      "id": "library/file:write",
+      "category": "library",
+      "name": "file:write",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-file:write",
+      "syntax": "file:write (&middot;&middot;&middot;)"
+    },
+    {
+      "id": "library/os",
+      "category": "library",
+      "name": "os",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os"
+    },
+    {
+      "id": "library/os.clock",
+      "category": "library",
+      "name": "os.clock",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.clock",
+      "syntax": "os.clock ()"
+    },
+    {
+      "id": "library/os.date",
+      "category": "library",
+      "name": "os.date",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.date",
+      "syntax": "os.date ([format [, time]])"
+    },
+    {
+      "id": "library/os.difftime",
+      "category": "library",
+      "name": "os.difftime",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.difftime",
+      "syntax": "os.difftime (t2, t1)"
+    },
+    {
+      "id": "library/os.execute",
+      "category": "library",
+      "name": "os.execute",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.execute",
+      "syntax": "os.execute ([command])"
+    },
+    {
+      "id": "library/os.exit",
+      "category": "library",
+      "name": "os.exit",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.exit",
+      "syntax": "os.exit ([code])"
+    },
+    {
+      "id": "library/os.getenv",
+      "category": "library",
+      "name": "os.getenv",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.getenv",
+      "syntax": "os.getenv (varname)"
+    },
+    {
+      "id": "library/os.remove",
+      "category": "library",
+      "name": "os.remove",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.remove",
+      "syntax": "os.remove (filename)"
+    },
+    {
+      "id": "library/os.rename",
+      "category": "library",
+      "name": "os.rename",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.rename",
+      "syntax": "os.rename (oldname, newname)"
+    },
+    {
+      "id": "library/os.setlocale",
+      "category": "library",
+      "name": "os.setlocale",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.setlocale",
+      "syntax": "os.setlocale (locale [, category])"
+    },
+    {
+      "id": "library/os.time",
+      "category": "library",
+      "name": "os.time",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.time",
+      "syntax": "os.time ([table])"
+    },
+    {
+      "id": "library/os.tmpname",
+      "category": "library",
+      "name": "os.tmpname",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-os.tmpname",
+      "syntax": "os.tmpname ()"
+    },
+    {
+      "id": "library/debug",
+      "category": "library",
+      "name": "debug",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug"
+    },
+    {
+      "id": "library/debug.debug",
+      "category": "library",
+      "name": "debug.debug",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.debug",
+      "syntax": "debug.debug ()"
+    },
+    {
+      "id": "library/debug.getfenv",
+      "category": "library",
+      "name": "debug.getfenv",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.getfenv",
+      "syntax": "debug.getfenv (o)"
+    },
+    {
+      "id": "library/debug.gethook",
+      "category": "library",
+      "name": "debug.gethook",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.gethook",
+      "syntax": "debug.gethook ([thread])"
+    },
+    {
+      "id": "library/debug.getinfo",
+      "category": "library",
+      "name": "debug.getinfo",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.getinfo",
+      "syntax": "debug.getinfo ([thread,] function [, what])"
+    },
+    {
+      "id": "library/debug.getlocal",
+      "category": "library",
+      "name": "debug.getlocal",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.getlocal",
+      "syntax": "debug.getlocal ([thread,] level, local)"
+    },
+    {
+      "id": "library/debug.getmetatable",
+      "category": "library",
+      "name": "debug.getmetatable",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.getmetatable",
+      "syntax": "debug.getmetatable (object)"
+    },
+    {
+      "id": "library/debug.getregistry",
+      "category": "library",
+      "name": "debug.getregistry",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.getregistry",
+      "syntax": "debug.getregistry ()"
+    },
+    {
+      "id": "library/debug.getupvalue",
+      "category": "library",
+      "name": "debug.getupvalue",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.getupvalue",
+      "syntax": "debug.getupvalue (func, up)"
+    },
+    {
+      "id": "library/debug.setfenv",
+      "category": "library",
+      "name": "debug.setfenv",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.setfenv",
+      "syntax": "debug.setfenv (object, table)"
+    },
+    {
+      "id": "library/debug.sethook",
+      "category": "library",
+      "name": "debug.sethook",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.sethook",
+      "syntax": "debug.sethook ([thread,] hook, mask [, count])"
+    },
+    {
+      "id": "library/debug.setlocal",
+      "category": "library",
+      "name": "debug.setlocal",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.setlocal",
+      "syntax": "debug.setlocal ([thread,] level, local, value)"
+    },
+    {
+      "id": "library/debug.setmetatable",
+      "category": "library",
+      "name": "debug.setmetatable",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.setmetatable",
+      "syntax": "debug.setmetatable (object, table)"
+    },
+    {
+      "id": "library/debug.setupvalue",
+      "category": "library",
+      "name": "debug.setupvalue",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.setupvalue",
+      "syntax": "debug.setupvalue (func, up, value)"
+    },
+    {
+      "id": "library/debug.traceback",
+      "category": "library",
+      "name": "debug.traceback",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-debug.traceback",
+      "syntax": "debug.traceback ([thread,] [message [, level]])"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "library/lua.h",
+      "category": "c-api",
+      "name": "lua.h",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-lua.h",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luai_apicheck",
+      "category": "c-api",
+      "name": "luai_apicheck",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luai_apicheck",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_MINSTACK",
+      "category": "c-api",
+      "name": "LUA_MINSTACK",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_MINSTACK",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_GLOBALSINDEX",
+      "category": "c-api",
+      "name": "LUA_GLOBALSINDEX",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_GLOBALSINDEX",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_ENVIRONINDEX",
+      "category": "c-api",
+      "name": "LUA_ENVIRONINDEX",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_ENVIRONINDEX",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_REGISTRYINDEX",
+      "category": "c-api",
+      "name": "LUA_REGISTRYINDEX",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_REGISTRYINDEX",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_MULTRET",
+      "category": "c-api",
+      "name": "LUA_MULTRET",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_MULTRET",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_ERRSYNTAX",
+      "category": "c-api",
+      "name": "LUA_ERRSYNTAX",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_ERRSYNTAX",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_ERRRUN",
+      "category": "c-api",
+      "name": "LUA_ERRRUN",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_ERRRUN",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_ERRMEM",
+      "category": "c-api",
+      "name": "LUA_ERRMEM",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_ERRMEM",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_ERRERR",
+      "category": "c-api",
+      "name": "LUA_ERRERR",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_ERRERR",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_YIELD",
+      "category": "c-api",
+      "name": "LUA_YIELD",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_YIELD",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_HOOKCALL",
+      "category": "c-api",
+      "name": "LUA_HOOKCALL",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_HOOKCALL",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_HOOKRET",
+      "category": "c-api",
+      "name": "LUA_HOOKRET",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_HOOKRET",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_HOOKTAILRET",
+      "category": "c-api",
+      "name": "LUA_HOOKTAILRET",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_HOOKTAILRET",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_HOOKLINE",
+      "category": "c-api",
+      "name": "LUA_HOOKLINE",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_HOOKLINE",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_HOOKCOUNT",
+      "category": "c-api",
+      "name": "LUA_HOOKCOUNT",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_HOOKCOUNT",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_MASKCALL",
+      "category": "c-api",
+      "name": "LUA_MASKCALL",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_MASKCALL",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_MASKRET",
+      "category": "c-api",
+      "name": "LUA_MASKRET",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_MASKRET",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_MASKLINE",
+      "category": "c-api",
+      "name": "LUA_MASKLINE",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_MASKLINE",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_MASKCOUNT",
+      "category": "c-api",
+      "name": "LUA_MASKCOUNT",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_MASKCOUNT",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_ERRFILE",
+      "category": "c-api",
+      "name": "LUA_ERRFILE",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_ERRFILE",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUAL_BUFFERSIZE",
+      "category": "c-api",
+      "name": "LUAL_BUFFERSIZE",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUAL_BUFFERSIZE",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_REFNIL",
+      "category": "c-api",
+      "name": "LUA_REFNIL",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_REFNIL",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_NOREF",
+      "category": "c-api",
+      "name": "LUA_NOREF",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_NOREF",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_base",
+      "category": "c-api",
+      "name": "luaopen_base",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_base",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_package",
+      "category": "c-api",
+      "name": "luaopen_package",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_package",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_string",
+      "category": "c-api",
+      "name": "luaopen_string",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_string",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_table",
+      "category": "c-api",
+      "name": "luaopen_table",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_table",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_math",
+      "category": "c-api",
+      "name": "luaopen_math",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_math",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_io",
+      "category": "c-api",
+      "name": "luaopen_io",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_io",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_os",
+      "category": "c-api",
+      "name": "luaopen_os",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_os",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/luaopen_debug",
+      "category": "c-api",
+      "name": "luaopen_debug",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-luaopen_debug",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/lualib.h",
+      "category": "c-api",
+      "name": "lualib.h",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-lualib.h",
+      "reason": "C application programming interface, not the language or its standard library"
+    },
+    {
+      "id": "library/LUA_INIT",
+      "category": "c-api",
+      "name": "LUA_INIT",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-LUA_INIT",
+      "reason": "Standalone lua program option, not the language or its standard library"
+    },
+    {
+      "id": "library/_PROMPT",
+      "category": "c-api",
+      "name": "_PROMPT",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-_PROMPT",
+      "reason": "Standalone lua program option, not the language or its standard library"
+    },
+    {
+      "id": "library/_PROMPT2",
+      "category": "c-api",
+      "name": "_PROMPT2",
+      "url": "https://www.lua.org/manual/5.1/manual.html#pdf-_PROMPT2",
+      "reason": "Standalone lua program option, not the language or its standard library"
+    }
+  ]
+}

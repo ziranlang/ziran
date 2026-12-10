@@ -54,6 +54,15 @@ def matches(pattern, value):
     return isinstance(value, str) and pattern.fullmatch(value) is not None
 
 
+def review_modules():
+    declared = {
+        path.name for path in (ROOT / "modules").iterdir()
+        if not path.is_symlink() and (path / "zx-package.json").is_file()
+        and (path / "audit").is_dir()
+    }
+    return sorted(declared.union(SECURITY_MODULES))
+
+
 def report_module(name):
     module = ROOT / "modules" / name
     report_file = module / "audit/report.json"
@@ -124,10 +133,11 @@ def main():
     parser.add_argument("--require-reviewed", action="store_true",
                         help="Fail if any selected review is missing, partial or stale")
     args = parser.parse_args()
-    unknown = set(args.modules) - set(SECURITY_MODULES)
+    modules = review_modules()
+    unknown = set(args.modules) - set(modules)
     if unknown:
         parser.error("unknown security module: " + ", ".join(sorted(unknown)))
-    results = [report_module(name) for name in args.modules or SECURITY_MODULES]
+    results = [report_module(name) for name in args.modules or modules]
     if args.json:
         print(json.dumps({"format": 1, "modules": results}, indent=2, sort_keys=True))
     else:

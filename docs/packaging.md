@@ -165,6 +165,12 @@ Other targets leave this service unavailable.
 "alarms" = "ziran/host/alarms/service.json"
 ```
 
+Android C providers can declare NDK system libraries by name in the `android`
+block of a native or service descriptor. For example, `"libraries": ["z"]`
+links `libz.so` for each selected ABI. Providers with a nested `load` block
+can declare `libraries` there. Dependency names for `pkg-config` go in
+`packages`.
+
 ## App-owned host services
 
 An app that provides its own host service declares it under `[services]`.

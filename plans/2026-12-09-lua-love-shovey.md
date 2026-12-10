@@ -24,6 +24,7 @@ The owner wants:
 - **Entity and Dew move to C, with their screens**, built through a C UI API. The same screens then open in Lua/love games, in TSX apps (Habits) and in C apps. The TS versions are retired once the C versions reach parity.
 - **`modules/crypto` and `modules/mesh` are ported to C** with wire bytes unchanged. Their TS entries become thin typed interfaces over the C code, so Habits, Practice and Diary keep working.
 - **All modules move to C** (owner, later on 2026-12-09), so TS/TSX, Lua and C programs share one implementation. This includes `mui`. Generic logic lives in the module it belongs to: love's random generator, noise and color-byte conversion move into `modules/math`, and love binds to them. Modules share C code through their dependencies' headers, never copies. See Phase 6b.
+- **mui in C is the shared UI layer for every frontend** (owner, 2026-12-09 evening). Buttons and pressed states, icon buttons versus plain icon-with-text displays, lists, dialogs, popovers, inputs and the theme live once in mui's C on core UI nodes. TSX, Lua and C use them through thin entries, and love's UI uses the same mui components instead of its own. Core UI issues (such as Android pressed state) are fixed there for all apps.
 
 ## Architecture
 

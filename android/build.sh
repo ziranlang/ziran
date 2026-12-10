@@ -217,6 +217,7 @@ for abi in $ABIS; do
     mkdir -p "$out"
     echo "building $abi"
     PACKAGE_FLAGS=
+    LIBRARY_FLAGS=
     PNG_FLAGS=
     if [ "$USES_THREE" = 1 ]; then
         png=$(sh android/png.sh "$abi" "$NDK")
@@ -227,6 +228,20 @@ for abi in $ABIS; do
         CRYPTO_PREFIX=$("$COMPILER_BUILD/ziran-android-crypto" "$abi" "$NDK" \
             "$BUILD/services.sources" "$BUILD/services.packages")
         PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages" "$CRYPTO_PREFIX")
+        # NDK system libraries come from the sysroot of the minimum API level.
+        case $abi in
+            armeabi-v7a) triple=arm-linux-androideabi ;;
+            arm64-v8a) triple=aarch64-linux-android ;;
+            x86_64) triple=x86_64-linux-android ;;
+        esac
+        system_libraries=$TOOLCHAIN/../sysroot/usr/lib/$triple/21
+        while IFS="$(printf '\t')" read -r library module; do
+            if [ ! -f "$system_libraries/lib$library.so" ]; then
+                echo "$module requires NDK system library $library, which the $abi NDK does not provide" >&2
+                exit 1
+            fi
+            LIBRARY_FLAGS="$LIBRARY_FLAGS -l$library"
+        done <"$BUILD/services.libraries"
     fi
     SQLITE_OBJECT=
     if [ -n "$SQLITE_SOURCE" ]; then
@@ -236,7 +251,7 @@ for abi in $ABIS; do
     fi
     "$TOOLCHAIN/$cc" $CFLAGS $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
         -Wl,--version-script="$BUILD/android-exports.map" \
-        -o "$out/libziran.so" $SOURCES "$@" $SQLITE_OBJECT $GLUE $PACKAGE_FLAGS $PNG_FLAGS -landroid -llog -lm
+        -o "$out/libziran.so" $SOURCES "$@" $SQLITE_OBJECT $GLUE $PACKAGE_FLAGS $LIBRARY_FLAGS $PNG_FLAGS -landroid -llog -lm
     mkdir -p "$BUILD/symbols/$abi"
     "$TOOLCHAIN/llvm-objcopy" --only-keep-debug \
         "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"

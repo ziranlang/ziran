@@ -481,7 +481,7 @@ static void services(Driver *d, const char *target, const char *output,
           packages = zx_array(d->runtime, NULL, 0),
           includes = zx_array(d->runtime, NULL, 0);
   FILE *sources = NULL, *java = NULL, *permissions = NULL, *package_file = NULL,
-       *include_file = NULL;
+       *include_file = NULL, *library_file = NULL;
   if (!strcmp(target, "android")) {
     char *directory = source_text(&d->arena, output, strlen(output));
     char *slash = strrchr(directory, '/');
@@ -493,7 +493,9 @@ static void services(Driver *d, const char *target, const char *output,
     permissions = fopen(driver_path(d, directory, "services.permissions"), "wb");
     package_file = fopen(driver_path(d, directory, "services.packages"), "wb");
     include_file = fopen(driver_path(d, directory, "services.includes"), "wb");
-    if (!sources || !java || !permissions || !package_file || !include_file) {
+    library_file = fopen(driver_path(d, directory, "services.libraries"), "wb");
+    if (!sources || !java || !permissions || !package_file || !include_file ||
+        !library_file) {
       zx_error("cannot write Android service files");
     }
     if (names.heap->length) {
@@ -682,8 +684,12 @@ static void services(Driver *d, const char *target, const char *output,
     for (size_t i = 0; i < includes.heap->length; i++) {
       fprintf(include_file, "%s\n", text(d, includes.heap->items[i]));
     }
+    ZxValue libraries = d->android_libraries;
+    for (size_t i = 0; libraries.type == ZX_ARRAY && i < libraries.heap->length; i++) {
+      fprintf(library_file, "%s\n", text(d, libraries.heap->items[i]));
+    }
     if (fclose(sources) || fclose(java) || fclose(permissions) ||
-        fclose(package_file) || fclose(include_file)) {
+        fclose(package_file) || fclose(include_file) || fclose(library_file)) {
       zx_error("cannot finish Android service files");
     }
   }

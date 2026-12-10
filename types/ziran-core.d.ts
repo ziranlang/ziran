@@ -161,6 +161,11 @@ declare namespace JSX {
     popoverPlacement?: "bottom-start" | "bottom-end" | "top-start" | "top-end";
     when?: boolean;
     title?: string;
+    /** Initial desktop window policy. Android and browsers retain host policy. */
+    decorated?: boolean;
+    maximized?: boolean;
+    fullscreen?: boolean;
+    alwaysOnTop?: boolean;
     w?: number;
     h?: number;
     width?: number;

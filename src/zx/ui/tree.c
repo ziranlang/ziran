@@ -185,6 +185,21 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       zx_error("nested windows are unsupported");
     }
     zx_ui.bundle->has_window = 1;
+    zx_ui.window_options = (PlatformWindowOptions){.decorated = 1};
+    static const char *const options[] = {"decorated", "maximized", "fullscreen",
+                                          "alwaysOnTop"};
+    int *values[] = {&zx_ui.window_options.decorated, &zx_ui.window_options.maximized,
+                     &zx_ui.window_options.fullscreen,
+                     &zx_ui.window_options.always_on_top};
+    for (size_t i = 0; i < sizeof options / sizeof *options; i++) {
+      ZxValue option = zx_ui_evaluate(zx_ui_get(props, options[i]));
+      if (option.type != ZX_VOID) {
+        if (option.type != ZX_BOOLEAN) {
+          zx_error("window %s requires a boolean", options[i]);
+        }
+        *values[i] = option.number != 0;
+      }
+    }
     zx_ui.bundle->scene.w = zx_ui_numeric(props, "w", 400);
     zx_ui.bundle->scene.h = zx_ui_numeric(props, "h", 300);
     zx_ui.bundle->scene.bg = zx_ui_color(zx_ui_get(props, "bg"), 0x202020);

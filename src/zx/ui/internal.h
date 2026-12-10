@@ -24,6 +24,7 @@ typedef struct {
   ZxRuntime *runtime;
   ZxValue events;
   ZxUiFrames frames;
+  PlatformWindowOptions window_options;
   size_t stylesheet_count;
 
   TextInput editor;

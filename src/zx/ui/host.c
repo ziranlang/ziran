@@ -112,6 +112,7 @@ void zx_ui_open(ZxRuntime *r) {
   r->focus = ui_focus;
   r->wake = ui_wake;
   zx_ui_tree_refresh();
+  platform_window_options(&zx_ui.window_options);
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
   }

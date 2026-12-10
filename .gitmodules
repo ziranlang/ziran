@@ -261,3 +261,6 @@
 	path = modules/csv
 	url = https://git.waozi.xyz/ziran/csv.git
 	branch = master
+[submodule "apps/kryon/terminal"]
+	path = apps/kryon/terminal
+	url = https://git.waozi.xyz/kryon/terminal.git

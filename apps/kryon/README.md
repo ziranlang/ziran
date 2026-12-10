@@ -3,7 +3,7 @@
 | Application | Scope | Entry | Status |
 | --- | --- | --- | --- |
 | [Explorer](explorer/README.md) | File manager with places, views, selection, navigation history, prompts and file operations | `explorer/explorer.tsx` | Porting from `legacy/kryonlabs/explorer` |
-| [Terminal](terminal/README.md) | Terminal emulator with tabs, panes, scrollback, selection and settings | `terminal/terminal.tsx` | Porting from `legacy/kryonlabs/terminal` |
+| [Terminal](terminal/README.md) | Terminal emulator with tabs, panes, scrollback, selection and settings | `terminal/terminal.tsx` | Linux native port verified against the legacy app |
 | [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx` |
 | [Modules](modules/README.md) | Website catalog of every Ziran module: descriptions, READMEs, entries, platforms, dependencies and published `.zx` releases | `modules/app.tsx` | Reads Gitea at run time with a SQLite cache; native and web builds verified, waiting for Gitea CORS and the `ziran/sqlite` package |
 

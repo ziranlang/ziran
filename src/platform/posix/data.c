@@ -147,7 +147,8 @@ DataStore *data_open(const char *root, const char *id) {
   }
   sqlite3_busy_timeout(d->db, 3000);
   if (!migrate(d)) {
-    goto invalid;
+    data_close(d);
+    return NULL;
   }
   if (sqlite3_prepare_v2(
           d->db, "SELECT kind,value,text FROM app_state WHERE instance=? AND key=?", -1,

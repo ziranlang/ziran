@@ -2,10 +2,5 @@
 id = "examples/two-counters"
 source = "host.tsx"
 
-[modules.counter]
-source = "../../modules/counter/counter.tsx"
-kind = "app"
-
-[modules.math]
-source = "../../modules/math/math.ts"
-kind = "library"
+[dependencies]
+"ziran/counter" = "latest"

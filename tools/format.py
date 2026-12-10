@@ -15,6 +15,11 @@ C_EXTENSIONS = {".c", ".h", ".java", ".def"}
 WEB_EXTENSIONS = {".ts", ".tsx", ".js", ".mjs", ".css"}
 
 
+def installed_packages(directory, child):
+    """A project's modules/ folder holds installed packages, not its own source."""
+    return child == "modules" and (Path(directory) / "ziran.toml").is_file()
+
+
 def collect(paths, excluded):
     files = set()
     for source in paths:
@@ -28,6 +33,7 @@ def collect(paths, excluded):
             children[:] = sorted(
                 child for child in children
                 if child not in IGNORED_DIRS
+                and not installed_packages(directory, child)
                 and not any((Path(directory) / child).is_relative_to(item) for item in excluded)
             )
             files.update(Path(directory) / name for name in names)

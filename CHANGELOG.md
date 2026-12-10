@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Expose a shared press-gesture UI entry and bounded zip byte reads that fail closed on malformed archives.
 - Render live RGBA image providers on browser and Android hosts for CUI surfaces.
 - Open app assets in browser builds and VS Code previews, including recorded
   narration, through the same resource interface used on native hosts.

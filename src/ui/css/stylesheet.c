@@ -32,6 +32,7 @@ typedef struct {
   char media[256];
   char scope[64];
   CssFilter filter;
+  CssSelector *compiled;
 } Rule;
 
 typedef struct {
@@ -324,7 +325,7 @@ static int add_rule(CP *p, const char *selector) {
     snprintf(r->scope, sizeof r->scope, "%s", p->scope);
   }
   copy_selector(p, r->selector, trim(buf));
-  css_filter(r->selector, &r->filter);
+  r->compiled = css_selector_compile(r->selector, &r->filter);
   return index;
 }
 
@@ -631,6 +632,9 @@ static void rules_changed(void) {
 }
 
 void css_reset(void) {
+  for (int i = 0; i < nrules; i++) {
+    css_selector_free(rules[i].compiled);
+  }
   free(rules);
   rules = NULL;
   nrules = 0;
@@ -781,7 +785,7 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
     }
     const CssNode *scope = *rule->scope ? scope_root(node, rule->scope) : NULL;
     if ((*rule->scope && !scope) ||
-        !css_match_scoped(rule->selector, node, scope, &spec)) {
+        !css_selector_match(rule->compiled, node, scope, &spec)) {
       continue;
     }
     if (nm >= CSS_MAX_MATCH) {

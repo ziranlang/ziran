@@ -1193,12 +1193,21 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
   if (fn.type != ZX_FUNCTION) {
     zx_error("value is not callable");
   }
+#ifndef ZX_NO_ASYNC
   /* An async function call returns a pending promise and runs its body as a
      scheduled task. */
   if (fn.heap->builtin == ZX_HEAP_CLOSURE &&
       r->program.functions[fn.heap->function].result == ZX_RESULT_ASYNC) {
     return zx_async_call(r, fn, args, n);
   }
+#else
+  /* Web builds admit no async functions, so this byte never appears; fail
+     loudly if it ever does instead of calling the closure without a task. */
+  if (fn.heap->builtin == ZX_HEAP_CLOSURE &&
+      r->program.functions[fn.heap->function].result == ZX_RESULT_ASYNC) {
+    zx_error("async functions are not available in this build");
+  }
+#endif
   if (fn.heap->builtin == ZX_VALUE_SERVICE) {
     if (n != 1) {
       zx_error("value service requires one request");
@@ -1507,7 +1516,9 @@ void zx_safepoint(ZxRuntime *r) {
 }
 
 void zx_dispose(ZxRuntime *r) {
+#ifndef ZX_NO_ASYNC
   zx_async_dispose(r);
+#endif
   run_userdata_finalizers(r, userdata_finalizers(r, 1));
   if (r->apps_host) {
     zx_apps_dispose(r);
@@ -1552,4 +1563,211 @@ void zx_dispose(ZxRuntime *r) {
     chunk = next;
   }
   memset(r, 0, sizeof *r);
+}
+
+/* Protocol arrays carry [tag, value, mark]; 5 means a caught value. */
+#define ZX_TRY_MARK 0x7A595452u
+
+#ifdef ZX_NO_ASYNC
+/* Web builds admit no await expressions, so this instruction never runs; it
+   exists so the opcode table links without the async runtime. */
+ZxValue zx_await_unavailable(ZxRuntime *r, ZxValue value) {
+  (void)r;
+  (void)value;
+  zx_error("await needs the native runtime");
+}
+#endif
+
+/* Spread lowering. Entries carry their kind in a trailing boolean: plain
+   items have FALSE and expanded arrays TRUE. Object entries additionally
+   name their key, which is empty for spread entries. */
+
+ZxValue zx_spread_array(ZxRuntime *r, const ZxValue *entries, size_t count) {
+  ZxValue out = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &out, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i + 1 < count; i += 2) {
+    if (zx_truth(entries[i + 1])) {
+      if (entries[i].type != ZX_ARRAY) {
+        r->roots = roots.parent;
+        zx_error("spread requires an array");
+      }
+      for (size_t j = 0; j < entries[i].heap->length; j++) {
+        zx_set(r, out, zx_number((double)out.heap->length), entries[i].heap->items[j]);
+      }
+    } else {
+      zx_set(r, out, zx_number((double)out.heap->length), entries[i]);
+    }
+  }
+  r->roots = roots.parent;
+  return out;
+}
+
+ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
+  ZxValue out = zx_object(r, NULL, NULL, 0);
+  ZxRoots roots = {r->roots, &out, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i + 2 < count; i += 3) {
+    if (zx_truth(entries[i])) {
+      if (entries[i + 1].type != ZX_OBJECT) {
+        r->roots = roots.parent;
+        zx_error("object spread requires an object");
+      }
+      for (size_t j = 0; j < entries[i + 1].heap->length; j++) {
+        zx_set(r, out, entries[i + 1].heap->keys[j], entries[i + 1].heap->items[j]);
+      }
+    } else {
+      zx_set(r, out, entries[i + 1], entries[i + 2]);
+    }
+  }
+  r->roots = roots.parent;
+  return out;
+}
+
+static ZxValue expand(ZxRuntime *r, const ZxValue *entries, size_t count, size_t step,
+                      size_t *used) {
+  size_t size = 0;
+  for (size_t i = 0; i < count; i += step) {
+    if (zx_truth(entries[i + step - 1])) {
+      if (entries[i].type != ZX_ARRAY) {
+        zx_error("spread requires an array");
+      }
+      size += entries[i].heap->length;
+    } else {
+      size++;
+    }
+  }
+  ZxValue *items = malloc((size ? size : 1) * sizeof *items);
+  if (!items) {
+    zx_error("out of memory");
+  }
+  size_t filled = 0;
+  for (size_t i = 0; i < count; i += step) {
+    if (zx_truth(entries[i + step - 1])) {
+      ZxValue array = entries[i];
+      for (size_t j = 0; j < array.heap->length; j++) {
+        items[filled++] = array.heap->items[j];
+      }
+    } else {
+      items[filled++] = entries[i];
+    }
+  }
+  *used = filled;
+  ZxValue out = zx_array(r, items, filled);
+  free(items);
+  return out;
+}
+
+ZxValue zx_call_spread(ZxRuntime *r, ZxValue fn, const ZxValue *entries, size_t count) {
+  size_t used;
+  ZxValue args = expand(r, entries, count, 2, &used);
+  ZxRoots roots = {r->roots, &args, 1};
+  r->roots = &roots;
+  /* Pad the declared arity so native frames never see missing arguments. */
+  size_t arity = 0;
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_CLOSURE) {
+    arity = r->program.functions[fn.heap->function].arity;
+  }
+  ZxValue result;
+  if (used >= arity) {
+    result = zx_call_values(r, fn, args.heap->items, used);
+  } else {
+    ZxValue *padded = malloc(arity * sizeof *padded);
+    if (!padded) {
+      zx_error("out of memory");
+    }
+    for (size_t i = 0; i < used; i++) {
+      padded[i] = args.heap->items[i];
+    }
+    for (size_t i = used; i < arity; i++) {
+      padded[i] = zx_void();
+    }
+    result = zx_call_values(r, fn, padded, arity);
+    free(padded);
+  }
+  r->roots = roots.parent;
+  return result;
+}
+
+ZxValue zx_method_spread(ZxRuntime *r, ZxValue object, ZxValue name,
+                         const ZxValue *entries, size_t count) {
+  size_t used;
+  ZxValue args = expand(r, entries, count, 2, &used);
+  ZxRoots roots = {r->roots, &args, 1};
+  r->roots = &roots;
+  ZxValue result = zx_method(r, object, name, args.heap->items, used);
+  r->roots = roots.parent;
+  return result;
+}
+
+/* try/catch/finally. BODY, CATCHER and FINISHER are zero-argument closures;
+   the catcher receives the thrown value. The result is a [tag, value, mark]
+   protocol array: 0 the body value, 5 the catcher value, 1 an uncaught error
+   that already passed through the finisher, and 2 return, 3 break and 4
+   continue transfers that cross the try boundary. */
+
+static ZxValue protocol(ZxRuntime *r, int tag, ZxValue value) {
+  ZxValue items[3] = {zx_number(tag), value, zx_number((double)ZX_TRY_MARK)};
+  return zx_array(r, items, 3);
+}
+
+static int transfer(ZxValue array) {
+  return array.type == ZX_ARRAY && array.heap->length == 3 &&
+         array.heap->items[2].type == ZX_NUMBER &&
+         array.heap->items[2].number == (double)ZX_TRY_MARK;
+}
+
+ZxValue zx_try_call(ZxRuntime *r, ZxValue body, ZxValue catcher, ZxValue finisher) {
+  ZxValue result;
+  int ok = zx_protected_call(r, body, NULL, 0, &result);
+  if (ok && transfer(result)) {
+    /* A return or other transfer from the body passes through after the
+       finisher runs. */
+    if (finisher.type == ZX_FUNCTION) {
+      ZxValue ignored;
+      zx_protected_call(r, finisher, NULL, 0, &ignored);
+    }
+    return result;
+  }
+  if (ok) {
+    if (finisher.type == ZX_FUNCTION) {
+      ZxValue ignored;
+      zx_protected_call(r, finisher, NULL, 0, &ignored);
+    }
+    return protocol(r, 0, result);
+  }
+  if (catcher.type != ZX_FUNCTION) {
+    if (finisher.type == ZX_FUNCTION) {
+      ZxValue ignored;
+      zx_protected_call(r, finisher, NULL, 0, &ignored);
+    }
+    zx_throw(r, result);
+  }
+  ZxValue caught;
+  int handled = zx_protected_call(r, catcher, &result, 1, &caught);
+  if (handled && transfer(caught)) {
+    if (finisher.type == ZX_FUNCTION) {
+      ZxValue ignored;
+      zx_protected_call(r, finisher, NULL, 0, &ignored);
+    }
+    return caught;
+  }
+  if (finisher.type == ZX_FUNCTION) {
+    ZxValue ignored;
+    zx_protected_call(r, finisher, NULL, 0, &ignored);
+  }
+  if (!handled) {
+    zx_throw(r, caught);
+  }
+  return protocol(r, 5, caught);
+}
+
+int zx_try_result(ZxValue array, ZxValue *value) {
+  if (!transfer(array)) {
+    return -1;
+  }
+  if (value) {
+    *value = array.heap->items[1];
+  }
+  return (int)array.heap->items[0].number;
 }

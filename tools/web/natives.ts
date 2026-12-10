@@ -81,6 +81,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "--no-entry",
         "-fwasm-exceptions",
         "-sSUPPORT_LONGJMP=wasm",
+        "-DZX_NO_ASYNC",
         "-sMODULARIZE=1",
         "-sEXPORT_ES6=1",
         usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",

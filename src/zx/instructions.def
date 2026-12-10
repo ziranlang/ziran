@@ -97,7 +97,11 @@ ZX_INSTRUCTION(LUA_TAILCALL, 49, -1, {
 ZX_INSTRUCTION(VALUE_SERVICE, 64, 2, R(a[0]) = zx_value_service(r, S(a[1]));)
 ZX_INSTRUCTION(THROW, 65, 1, zx_throw(r, R(a[0]));)
 ZX_INSTRUCTION(TRY, 66, 4, R(a[0]) = zx_try_call(r, R(a[1]), R(a[2]), R(a[3]));)
+#ifdef ZX_NO_ASYNC
+ZX_INSTRUCTION(AWAIT, 67, 2, R(a[0]) = zx_await_unavailable(r, R(a[1]));)
+#else
 ZX_INSTRUCTION(AWAIT, 67, 2, R(a[0]) = zx_await(r, R(a[1]));)
+#endif
 ZX_INSTRUCTION(SPREAD_ARRAY, 70, -1, {
   ZX_VALUES(entries, R, 1, 1);
   R(a[0]) = zx_spread_array(r, entries, ZX_COUNT(entries));

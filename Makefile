@@ -135,6 +135,10 @@ $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
 
+$(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c src/compiler/android_crypto/profile.h
+	@mkdir -p $(BUILD_DIR)
+	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
+
 $(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h $(ZX_CORE) $(ZX_HEADERS)
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm

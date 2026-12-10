@@ -1043,6 +1043,17 @@ static ZxValue *stack_take(ZxRuntime *r, size_t count) {
   return values;
 }
 
+ZxValue *zx_stack_values(ZxRuntime *r, size_t count) {
+  if (!r->stack) {
+    if (!r->stack_base) {
+      r->stack_base = stack_chunk(0);
+    }
+    r->stack = r->stack_base;
+    r->stack->used = 0;
+  }
+  return stack_take(r, count);
+}
+
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
   uint32_t registers = r->program.functions[closure.heap->function].registers;
   return zx_native_frame(r, closure, args, n, registers);

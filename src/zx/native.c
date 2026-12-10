@@ -194,7 +194,10 @@ ZxValue zx_native(ZxRuntime *r, ZxValue name) {
   char *text = zx_to_utf8(r, name);
   ZxNativeEntry *entry = entry_for_name(r, text);
   if (!entry) {
-    zx_error("native %s is not linked into this program", text);
+    char missing[256];
+    snprintf(missing, sizeof missing, "%s", text);
+    free(text);
+    zx_error("native %s is not linked into this program", missing);
   }
   free(text);
   if (entry->value.type != ZX_FUNCTION) {

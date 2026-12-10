@@ -1,7 +1,7 @@
 #include "runtime.h"
 #include "../numeric_text.h"
 #include <math.h>
-#include <stdint.h>
+#include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -16,6 +16,10 @@ void zx_format_number(double n, char *s, size_t cap) {
   }
   if (!n) {
     snprintf(s, cap, "0");
+    return;
+  }
+  if (cap >= 12 && n >= INT32_MIN && n <= INT32_MAX && (double)(int32_t)n == n) {
+    snprintf(s, cap, "%" PRId32, (int32_t)n);
     return;
   }
   ascii_shortest_double(n, s, cap);

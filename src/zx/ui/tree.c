@@ -229,7 +229,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   free(name);
   node->style_id = zx_ui.bundle->nstyle++;
   ZxValue id_prop = zx_ui_evaluate(zx_ui_get(props, "id"));
-  char *css_id = id_prop.type == ZX_VOID ? strdup("") : zx_ui_text_value(id_prop);
+  const char *css_id = id_prop.type == ZX_VOID
+                           ? ""
+                           : zx_css_text(zx_ui.runtime, zx_ui_evaluate(id_prop));
   ZxValue key = zx_ui_evaluate(zx_ui_get(props, "key"));
   node->key = key.type != ZX_VOID && key.type != ZX_NULL ? zx_ui_text_value(key)
                                                          : strdup(css_id);
@@ -237,8 +239,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_error("cannot allocate element key");
   }
   ZxValue class_prop = zx_ui_evaluate(zx_ui_get(props, "className"));
-  char *classes =
-      class_prop.type == ZX_VOID ? strdup("") : zx_ui_text_value(class_prop);
+  const char *classes = class_prop.type == ZX_VOID
+                            ? ""
+                            : zx_css_text(zx_ui.runtime, zx_ui_evaluate(class_prop));
   unsigned control_state = zx_ui.pointer.state[id];
   const char *tag_name = zx_ui_tags[node->tag - 1];
   zx_ui_semantics(node, props);
@@ -390,9 +393,6 @@ void zx_ui_tree_clear(void) {
   }
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     CssNode *css = &retained[i].css;
-    zx_css_attributes_free((CssAttribute *)css->attributes, css->attribute_count);
-    free((void *)css->id);
-    free((void *)css->classes);
     free((void *)css->inline_style);
     memset(css, 0, sizeof *css);
     svg_dispose(zx_ui.bundle->node[i].svg);
@@ -423,6 +423,7 @@ void zx_ui_tree_clear(void) {
 
 void zx_ui_tree_refresh(void) {
   zx_ui_tree_clear();
+  zx_css_storage_clear(0);
   zx_ui.frames.count = 0;
   choice_begin(&zx_ui.choices);
   range_begin(&zx_ui.ranges);

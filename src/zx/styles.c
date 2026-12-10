@@ -1,9 +1,107 @@
 #include "styles.h"
 #include "ui/internal.h"
+#include "heap.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+
+enum { CSS_STORAGE_BLOCK = 16384, CSS_STORAGE_RETAIN = 256 * 1024 };
+
+typedef struct CssStorage {
+  struct CssStorage *next;
+  size_t capacity;
+  size_t used;
+  CssAttribute data[];
+} CssStorage;
+
+static CssStorage *css_storage, *css_storage_current;
+
+static struct {
+  uint32_t hash;
+  const char *text;
+} css_text_cache[256];
+
+static void *css_storage_allocate(size_t bytes) {
+  const size_t unit = sizeof(CssAttribute);
+  if (bytes > SIZE_MAX - sizeof(CssStorage) - unit) {
+    zx_error("CSS allocation size overflow");
+  }
+  size_t count = bytes / unit + (bytes % unit != 0);
+  CssStorage **link = css_storage_current ? &css_storage_current : &css_storage;
+  while (*link && count > (*link)->capacity - (*link)->used) {
+    link = &(*link)->next;
+  }
+  if (!*link) {
+    size_t capacity =
+        count < CSS_STORAGE_BLOCK / unit ? CSS_STORAGE_BLOCK / unit : count;
+    CssStorage *block = malloc(sizeof *block + capacity * unit);
+    if (!block) {
+      zx_error("out of memory");
+    }
+    *block = (CssStorage){.capacity = capacity};
+    *link = block;
+  }
+  css_storage_current = *link;
+  CssStorage *block = *link;
+  void *result = block->data + block->used;
+  block->used += count;
+  return result;
+}
+
+void zx_css_storage_clear(int release) {
+  memset(css_text_cache, 0, sizeof css_text_cache);
+  size_t retained = 0;
+  CssStorage **link = &css_storage;
+  while (*link) {
+    CssStorage *block = *link;
+    size_t size = block->capacity * sizeof *block->data;
+    if (release || size > CSS_STORAGE_RETAIN - retained) {
+      *link = block->next;
+      free(block);
+    } else {
+      block->used = 0;
+      retained += size;
+      link = &block->next;
+    }
+  }
+  css_storage_current = NULL;
+}
+
+const char *zx_css_text(ZxRuntime *r, ZxValue value) {
+  char small[192];
+  if (value.type == ZX_NUMBER) {
+    zx_format_number(value.number, small, sizeof small);
+  } else if (value.type == ZX_BOOLEAN) {
+    return value.number ? "true" : "false";
+  } else {
+    value = zx_text(r, value);
+    if (value.heap->length > (sizeof small - 1) / 3) {
+      char *text = css_storage_allocate(value.heap->length * 3 + 1);
+      zx_encode_utf8(value.heap, text);
+      return text;
+    }
+    zx_encode_utf8(value.heap, small);
+  }
+  if (!small[0]) {
+    return "";
+  }
+  uint32_t hash = UINT32_C(2166136261);
+  size_t length = 0;
+  for (; small[length]; length++) {
+    hash = (hash ^ (unsigned char)small[length]) * UINT32_C(16777619);
+  }
+  size_t index = hash % (sizeof css_text_cache / sizeof *css_text_cache);
+  if (css_text_cache[index].text && css_text_cache[index].hash == hash &&
+      !strcmp(css_text_cache[index].text, small)) {
+    return css_text_cache[index].text;
+  }
+  char *text = css_storage_allocate(length + 1);
+  memcpy(text, small, length + 1);
+  css_text_cache[index].hash = hash;
+  css_text_cache[index].text = text;
+  return text;
+}
 
 static ZxValue prop(ZxRuntime *r, ZxValue props, const char *name) {
   (void)r;
@@ -11,7 +109,7 @@ static ZxValue prop(ZxRuntime *r, ZxValue props, const char *name) {
 }
 
 static void declaration(char **text, const char *name, const char *value) {
-  size_t used = strlen(*text), a = strlen(name), b = strlen(value);
+  size_t used = *text ? strlen(*text) : 0, a = strlen(name), b = strlen(value);
   char *next = realloc(*text, used + a + b + 3);
   if (!next) {
     zx_error("out of memory");
@@ -31,10 +129,7 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
       "gap",         "flex-grow",  "border-radius",  "border",          "border-color",
       "font-weight", "font-style", "font-family",    "min-width",       "max-width",
       "flex-shrink", "cursor",     "outline",        "outline-offset"};
-  char *out = strdup("");
-  if (!out) {
-    zx_error("out of memory");
-  }
+  char *out = NULL;
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     ZxValue value = prop(r, props, names[i]);
     if (value.type == ZX_VOID) {
@@ -63,7 +158,7 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
   ZxValue value = prop(r, props, "style");
   if (value.type != ZX_VOID) {
     char *text = zx_to_utf8(r, value);
-    size_t a = strlen(out), b = strlen(text);
+    size_t a = out ? strlen(out) : 0, b = strlen(text);
     char *next = realloc(out, a + b + 1);
     if (!next) {
       zx_error("out of memory");
@@ -72,7 +167,7 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
     memcpy(out + a, text, b + 1);
     free(text);
   }
-  if (!*out) {
+  if (out && !*out) {
     free(out);
     return NULL;
   }
@@ -80,55 +175,34 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
 }
 
 CssAttribute *zx_css_attributes(ZxRuntime *r, ZxValue props, size_t *count) {
-  CssAttribute *items = calloc(props.heap->length + 1, sizeof *items);
-  if (!items) {
-    zx_error("out of memory");
-  }
+  CssAttribute *items = NULL;
   *count = 0;
   for (size_t i = 0; i < props.heap->length; i++) {
-    char *key = zx_to_utf8(r, props.heap->keys[i]);
+    const char *key = zx_css_text(r, props.heap->keys[i]);
     if (!strncmp(key, "on", 2) || !strcmp(key, "children")) {
-      free(key);
       continue;
     }
     ZxValue value = zx_ui_evaluate(props.heap->items[i]);
     if (value.type != ZX_STRING && value.type != ZX_NUMBER &&
         value.type != ZX_BOOLEAN) {
-      free(key);
       continue;
     }
-    if (value.type == ZX_BOOLEAN && strncmp(key, "aria-", 5) && !zx_truth(value)) {
-      free(key);
+    int aria = !strncmp(key, "aria-", 5);
+    if (value.type == ZX_BOOLEAN && !aria && !zx_truth(value)) {
       continue;
     }
     if (!strcmp(key, "htmlFor")) {
-      free(key);
-      key = strdup("for");
+      key = "for";
     } else if (!strcmp(key, "className")) {
-      free(key);
-      key = strdup("class");
+      key = "class";
     } else if (!strcmp(key, "defaultChecked")) {
-      free(key);
-      key = strdup("checked");
+      key = "checked";
     }
-    if (!key) {
-      zx_error("out of memory");
-    }
-    char *text = value.type == ZX_BOOLEAN && strncmp(key, "aria-", 5)
-                     ? strdup("")
-                     : zx_to_utf8(r, value);
-    if (!text) {
-      zx_error("out of memory");
+    const char *text = value.type == ZX_BOOLEAN && !aria ? "" : zx_css_text(r, value);
+    if (!items) {
+      items = css_storage_allocate(props.heap->length * sizeof *items);
     }
     items[(*count)++] = (CssAttribute){key, text};
   }
   return items;
-}
-
-void zx_css_attributes_free(CssAttribute *attributes, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    free((char *)attributes[i].name);
-    free((char *)attributes[i].value);
-  }
-  free(attributes);
 }

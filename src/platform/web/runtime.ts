@@ -1514,7 +1514,7 @@ export function mount(runtime, container = document.body): MountedView {
             listener: null as EventListener
           };
           registered.listener = (event) => {
-            if (name === "onCancel") {
+            if (name === "onCancel" || name === "onSubmit") {
               event.preventDefault();
             }
             if (

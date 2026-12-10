@@ -107,6 +107,8 @@ void zx_ui_input_paint(void);
 /* Shared control actions used by keyboard and pointer input. */
 void zx_ui_select_commit(int option);
 int zx_ui_choice_activate(Node *node);
+int zx_ui_form_button(int index);
+int zx_ui_form_submit(int index);
 void zx_ui_range_publish(Node *node, double value, int input, int change);
 int zx_ui_wheel(int pixels, int hit);
 void zx_ui_scroll_focus(int pixels);

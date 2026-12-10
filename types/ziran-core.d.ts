@@ -165,6 +165,8 @@ declare namespace JSX {
     /** Monotonic milliseconds while rendered; false skips an unchanged frame. */
     onFrame?: (time: number) => boolean | void;
     onCancel?: () => void;
+    /** Handle form submission without browser navigation. */
+    onSubmit?: () => void;
     /** Close request from the controlled popover host (Escape or outside pointer). */
     onDismiss?: () => void;
     popover?: "manual";

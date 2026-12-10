@@ -308,3 +308,7 @@
 	path = modules/websocket
 	url = https://git.waozi.xyz/ziran/websocket.git
 	branch = master
+[submodule "apps/waozi/breeze"]
+	path = apps/waozi/breeze
+	url = https://git.waozi.xyz/waozi/breeze.git
+	branch = master

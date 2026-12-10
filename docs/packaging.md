@@ -82,9 +82,10 @@ names to `latest` or an exact 40-character Git commit from the registry.
 "ziran/i18n" = "7d8816d636f35eaf903d95f0052de232c8756167"
 ```
 
-Run `ziran update` from the app directory. It reads the `zx-packages` branch
-of each module repository at [the Ziran Gitea registry](https://git.waozi.xyz/ziran)
-for `latest` requests. Published packages specify exact transitive commits.
+Run `ziran update` from the app directory. It takes one snapshot of the
+registry’s latest index per package owner. Each index entry names an
+exact commit and the SHA-256 of that commit’s manifest. Published packages
+specify exact transitive commits.
 If two packages request incompatible commits of the same module, update
 reports the conflict and preserves the previous installation.
 

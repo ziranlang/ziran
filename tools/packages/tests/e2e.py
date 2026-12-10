@@ -4,8 +4,8 @@
 The fixture runs the real zxpm commands in-process against a mock Gitea
 registry that mirrors the two server behaviors zxpm depends on:
 commit-addressed generic files refuse a repeated filename (HTTP 409),
-and the latest pointer is latest.json on the repository's zx-packages
-branch, written through the contents API under a blob sha precondition.
+and one new immutable latest.json generation names all packages owned by
+the same registry namespace.
 
 It builds real modules with the current checkout's ./ziran launcher and
 proves the happy paths (peer resolution, build, publish, transitive
@@ -15,7 +15,6 @@ pointer and a concurrently moved latest pointer must fail without
 installing anything or disturbing a valid lock.
 """
 
-import base64
 import contextlib
 import hashlib
 import io
@@ -99,22 +98,23 @@ class MockResponse:
 
 
 class LocalRegistry:
-    """In-process Gitea: immutable generic files plus a branch-backed pointer."""
+    """In-process Gitea with immutable generic package files."""
 
     def __init__(self):
-        self.generic = {}  # (owner, package, version, filename) -> bytes
-        self.branches = {}  # (owner, repo) -> {branch: {"sha", "data"}}
-        self.conflict_contents = False
+        self.generic = {}
+        self.conflict_index = False
+
+    def index_key(self, owner):
+        generations = [key for key in self.generic
+                       if key[0] == owner and key[1] == "zx-index" and key[3] == "latest.json"]
+        return max(generations, key=lambda key: int(key[2]), default=None)
 
     def latest(self, owner, package):
-        branch = self.branches.get((owner, package), {}).get("zx-packages")
-        return None if branch is None else branch["data"]
-
-    def set_latest(self, owner, package, data, sha="fixture-sha"):
-        self.branches.setdefault((owner, package), {})["zx-packages"] = {
-            "sha": sha,
-            "data": data,
-        }
+        key = self.index_key(owner)
+        if key is None:
+            return None
+        row = json.loads(self.generic[key])["packages"].get(package)
+        return None if row is None else self.get(owner, package, row["commit"], "manifest.json")
 
     def get(self, owner, package, version, filename):
         return self.generic.get((owner, package, version, filename))
@@ -122,7 +122,6 @@ class LocalRegistry:
     def handle(self, method, url, data):
         parsed = urllib.parse.urlsplit(url)
         segments = [urllib.parse.unquote(part) for part in parsed.path.split("/") if part]
-        query = urllib.parse.parse_qs(parsed.query)
         if (
             len(segments) == 7
             and segments[:2] == ["api", "packages"]
@@ -134,61 +133,11 @@ class LocalRegistry:
                     return 404, b""
                 return 200, self.generic[key]
             if method == "PUT":
-                if key in self.generic:
+                if key in self.generic or (self.conflict_index and key[1] == "zx-index"):
                     return 409, b""  # immutable: repeated filenames are refused
                 self.generic[key] = data
                 return 201, b""
             return 405, b""
-        if segments[:3] == ["api", "v1", "repos"] and len(segments) >= 6:
-            owner, repo = segments[3], segments[4]
-            if len(segments) == 6 and segments[5] == "branches" and method == "POST":
-                payload = json.loads(data.decode("utf-8"))
-                name = payload.get("new_branch_name")
-                store = self.branches.setdefault((owner, repo), {})
-                if name in store:
-                    return 409, b""  # the branch already exists
-                store[name] = {"sha": "base", "data": None}
-                return 201, json.dumps({"name": name}).encode("utf-8")
-            if len(segments) == 7 and segments[5] == "branches" and method == "GET":
-                if segments[6] in self.branches.get((owner, repo), {}):
-                    return 200, json.dumps({"name": segments[6]}).encode("utf-8")
-                return 404, b""
-            if len(segments) == 7 and segments[5] == "contents":
-                ref = (query.get("ref") or [None])[0]
-                store = self.branches.setdefault((owner, repo), {})
-                branch = store.get(ref)
-                if method == "GET":
-                    if branch is None or branch["data"] is None:
-                        return 404, b""
-                    record = {
-                        "type": "file",
-                        "content": base64.b64encode(branch["data"]).decode("ascii"),
-                        "sha": branch["sha"],
-                    }
-                    return 200, json.dumps(record).encode("utf-8")
-                if method == "PUT":
-                    if self.conflict_contents:
-                        return 422, b""  # the live API rejects a stale sha with 422
-                    try:
-                        payload = json.loads(data.decode("utf-8"))
-                    except ValueError:
-                        return 400, b""
-                    ref = payload.get("branch") or ref
-                    branch = store.get(ref)
-                    written = base64.b64decode(payload.get("content", ""))
-                    if branch is None or branch["data"] is None:
-                        if payload.get("sha") is not None:
-                            return 422, b""  # cannot update a nonexistent file
-                    elif payload.get("sha") != branch["sha"]:
-                        return 422, b""
-                    new_sha = "sha-" + hashlib.sha256(written).hexdigest()
-                    store[ref] = {"sha": new_sha, "data": written}
-                    record = {
-                        "type": "file",
-                        "content": payload["content"],
-                        "sha": new_sha,
-                    }
-                    return 200, json.dumps(record).encode("utf-8")
         return 404, b""
 
     def urlopen(self, request, timeout=None):
@@ -515,32 +464,27 @@ def run_fixture(workspace, registry):
     registry.generic[image_key] = original_image
 
     # A poisoned latest pointer fails cleanly and the lock stays intact.
-    poison = json.loads(manifest_two.decode("utf-8"))
-    poison["commit"] = "f" * 40
-    registry.set_latest(
-        "ziran",
-        "text",
-        (json.dumps(poison, sort_keys=True, indent=2) + "\n").encode("utf-8"),
-    )
+    key = registry.index_key("ziran")
+    original_index = registry.generic[key]
+    poison = json.loads(original_index)
+    poison["packages"]["text"]["manifest_sha256"] = "f" * 64
+    registry.generic[key] = json.dumps(poison).encode()
     _, stderr = zxpm(*update_args("--name", "ziran/text", "--latest"), expect_fail=True)
-    check(
-        "registry lacks" in stderr,
-        "a poisoned pointer must fail while fetching its files",
-    )
+    check("latest manifest hash mismatch" in stderr, "a poisoned index must fail manifest verification")
     check(open(lock_path, "rb").read() == lock_bytes, "a failed update must not touch the lock")
     check(tree_snapshot(sdk) == baseline, "a failed update must not install anything")
-    registry.set_latest("ziran", "text", manifest_two)
+    registry.generic[key] = original_index
 
     # A concurrent publication conflict fails without moving the pointer.
     text_commit_three = bump_revision(text_root, "utf8.ts", "revision three")
     bytes_commit_three = bump_revision(bytes_root, "array.ts", "revision three")
     zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)
-    registry.conflict_contents = True
+    registry.conflict_index = True
     _, stderr = zxpm("publish", "--root", text_root, expect_fail=True)
     check(
-        "concurrent" in stderr,
-        "a lost pointer race must fail as a concurrent publication",
+        "HTTP 409" in stderr,
+        "an unexplained index conflict must fail without retrying another generation",
     )
     check(
         registry.latest("ziran", "text") == manifest_two,
@@ -551,7 +495,7 @@ def run_fixture(workspace, registry):
         load_json(lock_path)["packages"]["ziran/text"]["commit"] == text_commit_two,
         "the locked update still works after a failed publication",
     )
-    registry.conflict_contents = False
+    registry.conflict_index = False
     stdout, _ = zxpm("publish", "--root", text_root)
     check("verified" in stdout, "a retry must verify the already-stored bytes")
     check("published latest" in stdout, "the retry must move the pointer")

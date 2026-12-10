@@ -114,19 +114,16 @@ with the full commit as the version:
 Commit-addressed files are immutable: identical bytes re-upload cleanly,
 different bytes refuse to overwrite. The publisher checks each artifact
 against the staged manifest before upload and again on registry readback.
-After every file passes, that manifest becomes `latest.json`
-on the repository's dedicated `zx-packages` Git branch, written through
-the repository contents API with the recorded blob sha as a
-precondition. Each publication is therefore one atomic server-side Git
-commit: concurrent publishers either write the same manifest or fail
-cleanly, and a failed build, upload or pointer commit never moves
-`latest`.
+After every file passes, publication writes one new immutable generation of
+`latest.json` to `/api/packages/<owner>/generic/zx-index/<generation>/latest.json`.
+A generation maps each package in the namespace to its source commit and
+manifest SHA-256. The cohort advances in one registry write. Consumers keep
+a consistent snapshot for the duration of an update.
 
-The pointer only moves forward. Before writing, the current pointer is
-compared against the staged commit with `git merge-base --is-ancestor`
-in the module checkout: a delayed CI job or a stale checkout that tries
-to republish an older revision is refused, and the pointer keeps
-naming the newer commit.
+The publisher checks commit ancestry before it advances a package. Concurrent
+publishers can only claim the same next generation once. A publisher that
+observes a competing generation rechecks ancestry before retrying, and an
+uncertain write is checked by reading back the exact generation.
 
 ## Installing packages in an app
 

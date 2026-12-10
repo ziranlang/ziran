@@ -721,6 +721,10 @@ void css_add_file(const char *path) {
   free(buf);
 }
 
+int css_viewport_extent(int vertical) {
+  return vertical ? viewport_height : viewport_width;
+}
+
 void css_viewport(int width, int height) {
   if (width == viewport_width && height == viewport_height) {
     return;

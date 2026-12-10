@@ -298,6 +298,17 @@ int zx_ui_back(void) {
   return zx_ui_dismiss() || zx_ui_key_event(0xff1b, "");
 }
 
+int zx_ui_form_enter(void) {
+  int current = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
+  if (current < 0 || !ui_dialog_allows(zx_ui.bundle, current) ||
+      !implicit_form_submit(current)) {
+    return 0;
+  }
+  zx_ui.reveal_focus = 1;
+  zx_ui_update();
+  return 1;
+}
+
 void zx_ui_key(unsigned long key, const char *text) {
   if (zx_ui_key_event(key, text)) {
     return;
@@ -320,10 +331,7 @@ void zx_ui_key(unsigned long key, const char *text) {
       return;
     }
   }
-  if (key == 0xff0d && current >= 0 && ui_dialog_allows(zx_ui.bundle, current) &&
-      implicit_form_submit(current)) {
-    zx_ui.reveal_focus = 1;
-    zx_ui_update();
+  if (key == 0xff0d && zx_ui_form_enter()) {
     return;
   }
   if (!zx_ui.focused_input && current >= 0 &&

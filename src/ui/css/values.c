@@ -390,6 +390,9 @@ static int parse_length(const char *s, int *mode, int *value, int allow_auto,
   } else if (strcasecmp(end, "rem") == 0) {
     v *= 16.0;
     end += 3;
+  } else if (strcasecmp(end, "vw") == 0 || strcasecmp(end, "vh") == 0) {
+    v *= css_viewport_extent(end[1] == 'h' || end[1] == 'H') / 100.0;
+    end += 2;
   } else if (*end) {
     return 0;
   }

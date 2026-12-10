@@ -576,10 +576,13 @@ public final class ZxActivity extends ResultActivity {
         int kind = inputType(input[2]);
         if (input[11].equals("1"))
             kind = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
-        if (input[12].equals("numeric"))
+        if (input[12].equals("numeric") || input[12].equals("decimal")) {
             kind = InputType.TYPE_CLASS_NUMBER;
-        if (input[12].equals("decimal"))
-            kind = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+            if (input[12].equals("decimal"))
+                kind |= InputType.TYPE_NUMBER_FLAG_DECIMAL;
+            if (input[2].equals("password"))
+                kind |= InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+        }
         if (configuredType != kind) {
             editor.setSingleLine(!input[11].equals("1"));
             editor.setInputType(kind);

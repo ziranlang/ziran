@@ -168,6 +168,37 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
 
   content->from = layout_scene_mark(b);
   if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
+    if (!n->nkids && n->text && *n->text) {
+      /* A flex container's direct text is one anonymous flex item. */
+      unsigned saved_flags = st->flags;
+      unsigned char saved_align = st->text_align;
+      int column = st->direction == FLEX_COLUMN;
+      int centered = column ? st->align == ALIGN_CENTER : st->justify == JUSTIFY_CENTER;
+      int ended = column ? st->align == ALIGN_END : st->justify == JUSTIFY_END;
+      st->flags |= STYLE_TEXT_ALIGN;
+      st->text_align = centered ? 1 : ended ? 2 : 0;
+      LayoutMark start = layout_scene_mark(b);
+      int end = layout_node_text(b, n, cw, &box);
+      st->flags = saved_flags;
+      st->text_align = saved_align;
+      n->x = bx;
+      n->y = by;
+      n->w = bw;
+      n->h = layout_limit_height(st, has_height ? fixed_h : end - by + pb);
+      int extra = n->h - (end - by + pb);
+      int middle = column ? st->justify == JUSTIFY_CENTER : st->align == ALIGN_CENTER;
+      int bottom = column ? st->justify == JUSTIFY_END : st->align == ALIGN_END;
+      if (extra > 0 && (middle || bottom)) {
+        layout_scene_shift(b, start, layout_scene_mark(b), 0,
+                           middle ? extra / 2 : extra);
+      }
+      if (bgrect >= 0) {
+        b->scene.rect[bgrect].h = n->h;
+      }
+      content->to = layout_scene_mark(b);
+      layout_register_gestures(b, n);
+      return by + n->h + mb;
+    }
     if (st->direction == FLEX_COLUMN) {
       layout_flex_column(b, n, st, bx, by, bw, cw, cy, color, size, font, weight,
                          italic, has_height ? fixed_h : -1);

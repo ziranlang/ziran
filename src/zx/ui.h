@@ -20,6 +20,8 @@ int zx_ui_range(int index, double value, int direction);
 void zx_ui_text(ZxValue);
 void zx_ui_key(unsigned long key, const char *text);
 int zx_ui_key_event(unsigned long key, const char *text);
+/* A system editor calls this after an unconsumed Enter; textareas return false. */
+int zx_ui_form_enter(void);
 int zx_ui_dismiss(void);
 int zx_ui_back(void);
 void zx_ui_scroll(int pixels);

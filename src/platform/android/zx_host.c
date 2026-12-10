@@ -430,6 +430,9 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(
   int handled = 1;
   if (editing) {
     handled = zx_ui_key_event((unsigned long)key, typed);
+    if (!handled && key == 0xff0d) {
+      handled = zx_ui_form_enter();
+    }
     if (!handled) {
       zx_ui_update(); /* Publish handler changes before the system editor handles the
                          key. */
@@ -667,9 +670,11 @@ JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
     return NULL;
   }
   unsigned rgb = (unsigned)color & 0xffffff;
+  unsigned opacity = (unsigned)color >> 24;
   size_t count = (size_t)mw * (size_t)mh;
   for (size_t i = 0; i < count; i++) {
-    out[i] = (jint)(((unsigned)alpha[i] << 24) | rgb);
+    unsigned coverage = ((unsigned)alpha[i] * opacity + 127) / 255;
+    out[i] = (jint)((coverage << 24) | rgb);
   }
   (*env)->ReleaseIntArrayElements(env, pixels, out, 0);
   jint area[3] = {mw, mh, ui_mask_shadow_pad(blur, spread)};

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Support controlled semantic form submission on native, browser and Android hosts,
+  preserving textarea newlines, consumed events and disabled default submitters.
+- Render direct flex text and viewport CSS lengths on native hosts; preserve
+  translucent Android shadows and masking when requesting numeric password input.
 - Center dialog titles and use a plain, themed close control.
 - Link declared NDK system libraries for Android host providers.
 - Correct Lua multiple assignment, mixed table constructors, native tail-call

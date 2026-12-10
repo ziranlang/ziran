@@ -120,7 +120,10 @@ export function webServices(
       ];
     }
     const web = descriptor.web;
-    if (web !== null && typeof web === "object" && !Array.isArray(web)) {
+    if (web === null) {
+      return [];
+    }
+    if (typeof web === "object" && !Array.isArray(web)) {
       const native = readNativeService(web, fs.realpathSync(directory));
       return [{ name, c: undefined, file: undefined, native, artifact: undefined }];
     }

@@ -214,6 +214,9 @@ typedef struct {
   unsigned long long animation_important;
   float opacity;
   unsigned char opacity_set;
+  /* Runtime CSS edges; legacy serialized uniform-border fields stay unchanged. */
+  unsigned char edge_width[4], edge_width_set, edge_color_set;
+  unsigned long edge_color[4];
 } Style;
 
 enum { WHITE_SPACE_NORMAL, WHITE_SPACE_NOWRAP };

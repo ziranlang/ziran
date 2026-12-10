@@ -34,8 +34,13 @@ static int elem_kind(int tag) {
 int layout_node_kind(const Bundle *b, const Node *node) {
   int kind = elem_kind(node->tag);
   const Style *style = &b->style[node->style_id];
-  if (kind == ELEM_INLINE && (style->flags & STYLE_DISPLAY) &&
-      (style->display == STYLE_DISPLAY_BLOCK || style->display == STYLE_DISPLAY_FLEX)) {
+  const Style *parent =
+      node->parent >= 0 ? &b->style[b->node[node->parent].style_id] : NULL;
+  int flex_item = parent && (parent->flags & STYLE_DISPLAY) &&
+                  parent->display == STYLE_DISPLAY_FLEX;
+  if (kind == ELEM_INLINE && (flex_item || ((style->flags & STYLE_DISPLAY) &&
+                                            (style->display == STYLE_DISPLAY_BLOCK ||
+                                             style->display == STYLE_DISPLAY_FLEX)))) {
     return ELEM_BLOCK;
   }
   return kind;

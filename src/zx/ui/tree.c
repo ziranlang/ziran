@@ -644,7 +644,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   parent->kids[parent->nkids++] = id;
   build_children(value, node, depth, css_node);
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
-  if (flattens_text(node, css_node->computed)) {
+  int flex_item = css_parent && css_parent->computed &&
+                  (css_parent->computed->flags & STYLE_DISPLAY) &&
+                  css_parent->computed->display == STYLE_DISPLAY_FLEX;
+  if (!flex_item && flattens_text(node, css_node->computed)) {
     node->inline_offset = parent->text_length + 1;
     parent->text_length += node->text_length;
     zx_ui_append(&parent->text, node->text);

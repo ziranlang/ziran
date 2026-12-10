@@ -233,8 +233,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
       hash(UINT64_C(14695981039346656037), a->fontstack_len, sizeof a->fontstack_len);
   fonts = hash(fonts, a->fontstacks, sizeof a->fontstacks);
   int full = !state->valid || state->width != a->w || state->height != a->h ||
-             state->background != a->bg || state->fonts != fonts || a->editor.visible ||
-             state->editor;
+             state->background != a->bg || state->fonts != fonts;
   int previous_index[MAX_PAINT_ITEMS + 1], last_unchanged = -1;
   unsigned char seen[MAX_PAINT_ITEMS + 1] = {0};
   UiPaintState next_paints[MAX_PAINT];
@@ -253,16 +252,30 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   }
   memset(previous_index, -1, sizeof previous_index);
   for (int i = 0; i < previous_count; i++) {
-    if (!opacity_marker(state->paints[i].kind)) {
+    if (!opacity_marker(state->paints[i].kind) &&
+        state->paints[i].kind != PaintBackdrop) {
       previous_index[slot(state->paints[i].kind, state->paints[i].index)] = i;
     }
   }
+  const AppEditor *editor = &a->editor;
+  AppClip editor_box = editor->visible
+                           ? (AppClip){editor->x, editor->y, editor->w, editor->h}
+                           : (AppClip){0};
+  if (editor->visible && editor->clipped) {
+    editor_box = app_clip_intersect(editor_box, editor->clip);
+  }
   *out = (AppClip){0};
+  add(out, state->editor);
+  add(out, editor_box);
   for (int n = 0; n < next_count; n++) {
-    if (a->paint[n].kind == PaintBackdrop) {
-      full = 1;
-    }
     UiPaintState next = next_paints[n];
+    if (next.kind == PaintBackdrop) {
+      /* A stable dimming layer can be composited inside the damage clip. */
+      if (state->count != a->npaint || !same_paint(&state->paints[n], &next)) {
+        full = 1;
+      }
+      continue;
+    }
     if (opacity_marker(next.kind)) {
       UiPaintState previous = n < previous_count ? state->paints[n] : (UiPaintState){0};
       if (!same_paint(&previous, &next)) {
@@ -319,7 +332,12 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
     }
   }
   for (int i = 0; i < previous_count; i++) {
-    if (opacity_marker(state->paints[i].kind)) {
+    if (state->paints[i].kind == PaintBackdrop) {
+      if (state->count != a->npaint ||
+          !same_paint(&state->paints[i], &next_paints[i])) {
+        full = 1;
+      }
+    } else if (opacity_marker(state->paints[i].kind)) {
       if (i >= next_count || !opacity_marker(next_paints[i].kind)) {
         add(out, state->paints[i].box);
       }
@@ -334,7 +352,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   state->background = a->bg;
   state->count = a->npaint;
   state->fonts = fonts;
-  state->editor = a->editor.visible;
+  state->editor = editor_box;
   if (full) {
     *out = (AppClip){0, 0, a->w, a->h};
   }

@@ -223,7 +223,10 @@ for abi in $ABIS; do
         PNG_FLAGS="-I$png/include $png/libpng.a -lz"
     fi
     if [ "$MAGIC" = ZX02 ]; then
-        PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages")
+        make -s "$COMPILER_BUILD/ziran-android-crypto"
+        CRYPTO_PREFIX=$("$COMPILER_BUILD/ziran-android-crypto" "$abi" "$NDK" \
+            "$BUILD/services.sources" "$BUILD/services.packages")
+        PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages" "$CRYPTO_PREFIX")
     fi
     SQLITE_OBJECT=
     if [ -n "$SQLITE_SOURCE" ]; then

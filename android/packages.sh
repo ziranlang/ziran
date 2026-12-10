@@ -19,7 +19,7 @@ case "$deps" in /*) ;; *) deps=$PWD/$deps ;; esac
 prefix=$deps/$abi
 export PKG_CONFIG_PATH=
 export PKG_CONFIG_SYSROOT_DIR=
-export PKG_CONFIG_LIBDIR=$prefix/lib/pkgconfig:$prefix/share/pkgconfig
+export PKG_CONFIG_LIBDIR=${3:+$3/lib/pkgconfig:}$prefix/lib/pkgconfig:$prefix/share/pkgconfig
 if ! pkg-config --define-prefix --exists "$@"; then
     echo "Android dependencies are missing for $abi under $prefix" >&2
     pkg-config --define-prefix --print-errors --exists "$@"

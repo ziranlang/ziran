@@ -103,14 +103,14 @@ case "$MAGIC" in
         ACTIVITY=com.ziran.app.ZxActivity
         MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
         # A love game runs on its own NativeActivity host with a GLES surface.
-        if grep -q 'modules/love/window_android.c' "$BUILD/services.sources"; then
+        if grep -q '/love/window_android.c$' "$BUILD/services.sources"; then
             ACTIVITY=com.ziran.app.LoveActivity
             MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/LoveManifest.xml}
             GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
             LDFLAGS="$LDFLAGS -lEGL -lGLESv3"
             # love.ui paints Tao views in the game's own surface and provides
             # the UI platform that the Java canvas host provides elsewhere.
-            if grep -q 'modules/love/ui_platform.c' "$BUILD/services.sources"; then
+            if grep -q '/love/ui_platform.c$' "$BUILD/services.sources"; then
                 SOURCES=$(printf '%s\n' $SOURCES | grep -v '^src/platform/android/zx_host.c$' | tr '\n' ' ')
             fi
         else

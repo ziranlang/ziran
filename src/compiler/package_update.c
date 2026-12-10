@@ -495,13 +495,16 @@ static void set_provider(Project *p, ZxValue record, ZxValue hosts, ZxValue file
 
 static ZxValue install_package(Project *p, const char *name, const char *commit,
                                const char *expected_digest) {
-  const char *directory =
-      package_path(&p->arena, stage_path(p, "next"), package_slug(name));
+  /* Each package installs at modules/OWNER/NAME. */
+  const char *slug = package_slug(name);
+  const char *owner =
+      package_path(&p->arena, stage_path(p, "next"),
+                   source_text(&p->arena, name, (size_t)(slug - name - 1)));
+  if (mkdir(owner, 0755) && errno != EEXIST) {
+    zx_error("cannot stage %s: %s", name, strerror(errno));
+  }
+  const char *directory = package_path(&p->arena, owner, slug);
   if (mkdir(directory, 0755)) {
-    if (errno == EEXIST) {
-      zx_error("multiple package owners publish the name %s in this project",
-               package_slug(name));
-    }
     zx_error("cannot stage %s: %s", name, strerror(errno));
   }
   const char *path = package_path(&p->arena, directory, "manifest.json");
@@ -840,7 +843,7 @@ static void sync_project(Project *p, int update, ZxValue new_links,
     }
   }
   char stamp[65];
-  zx_sha256_hex(lock_bytes, length, stamp);
+  package_install_stamp(&p->arena, lock_bytes, length, stamp);
   install_tree(p, stamp, lock, update, new_local ? write_links(p, links) : NULL);
   for (size_t i = 0; i < p->records.heap->length; i++) {
     if (package_local_record(&p->runtime, p->records.heap->items[i])) {

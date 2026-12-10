@@ -806,8 +806,8 @@ int zx_apps_dispatch(ZxRuntime *r) {
 #endif
 
 /* The child does not inherit the consumer's host capabilities. */
-static ZxRuntime *load_child(const char *name, const char *image, size_t length,
-                             long api) {
+static ZxRuntime *load_child(const char *name, const char *path, const char *image,
+                             size_t length, long api) {
   if (length < 8 || memcmp(image, "ZX02", 4)) {
     apps_note(name, "artifact is not a current ZX image");
     return NULL;
@@ -817,7 +817,14 @@ static ZxRuntime *load_child(const char *name, const char *image, size_t length,
     zx_error("out of memory");
   }
   child->interpreted = 1;
-  zx_load(child, (const unsigned char *)image, length);
+  char problem[256];
+  if (!zx_protected_load(child, (const unsigned char *)image, length, problem,
+                         sizeof problem)) {
+    apps_note(name, "cannot load %s: %s", path, problem);
+    zx_dispose(child);
+    free(child);
+    return NULL;
+  }
   apps_depth++;
   zx_initialize(child);
   char *export_name = service_export_name(name, "Service");
@@ -931,7 +938,7 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     }
     memcpy(instance->digest, digest, sizeof digest);
     instance->api = api;
-    instance->runtime = load_child(application, image, length, api);
+    instance->runtime = load_child(application, artifact, image, length, api);
   }
   free(image);
   if (!instance->runtime) {

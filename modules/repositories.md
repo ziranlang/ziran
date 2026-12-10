@@ -1,7 +1,7 @@
 # Repository boundaries
 
 Tao keeps the C compiler, execution engine, native UI and platform adapters in
-`ziran/tao`. Every generic SDK module is maintained in its own repository in
+`ziran/ziran`. Every generic SDK module is maintained in its own repository in
 the Ziran organization and mounted under `modules/` as a pinned Git submodule.
 Released Waozi applications have separate repositories in `waozi-apps` and are
 mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.

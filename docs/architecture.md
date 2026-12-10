@@ -27,8 +27,6 @@ stable paths under `modules/`. The compiler, runtime and platform adapters
 remain in the main repository. See
 [module repositories](../modules/repositories.md) for the development workflow.
 
-- `src/cli/`: command dispatch, project manifests, registry transport, build graph
-  cache support and shared package/file utilities for the existing manifest workflow.
 - `src/compiler/`: the C command driver, lexer, TS/TSX parser, structural type
   checker, source/binary module linker, instruction lowering, ZX encoder and native
   emitter. `memory.c` owns short-lived arena allocations; `modules.c` interns UTF-16
@@ -50,8 +48,6 @@ remain in the main repository. See
   `bounds.c` retains requested element measurements between layout passes;
   shared TSX modules use them for viewport-dependent layouts and virtual lists.
 - `src/platform/`: platform rendering and browser execution/DOM host.
-- `tools/pack/`, `tools/zi2web/` and `tools/zi2*.c`: existing scene-image compiler,
-  converter and package utilities, retained while those callers migrate.
 - `modules/`: generic libraries, UI components, protocol contracts and optional
   providers that any app can use.
 - `apps/<owner>/`: specific products with their own releases. `apps/waozi/`
@@ -62,10 +58,6 @@ remain in the main repository. See
   the former translation probe in `examples/i18n/`.
 - `build/`: generated headers, generated C, browser JavaScript, module images
   and executable outputs. This directory is ignored by Git.
-
-`tools/zi.c` has been replaced by focused files in `src/cli/`. Registry HTTP and
-credentials are separate from manifest parsing and graph resolution. Moving
-these files does not alter the project CLI's commands or registry protocol.
 
 ## Module boundary
 
@@ -240,12 +232,8 @@ Window frame callbacks follow the Activity's visibility independently.
 
 ## Migration boundaries
 
-The existing scene/package path emits `ZX01`/`ZXL1`. The checked module compiler
-emits `ZX02`. They are explicitly distinct formats and do not silently substitute
-for one another. Android packaging selects the matching host from the image's
-format. Debian metadata packaging and existing application hooks
-(`useState`, persistent `useData`, drag/drop) still use the scene path. They
-have not been migrated to the checked module ABI.
+The current compiler, app registry, and platform hosts use the portable ZX
+image described in [the format reference](bundle.md).
 
 The checked frontend currently supports the subset documented in
 [typescript.md](typescript.md). It rejects unsupported constructs with source

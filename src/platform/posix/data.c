@@ -6,9 +6,7 @@
 #include <sys/stat.h>
 #include <sqlite3.h>
 
-#include "../../bundle_format.h"
 #include "data.h"
-#include "../../module.h"
 
 struct DataStore {
   sqlite3 *db;
@@ -32,43 +30,90 @@ void data_close(DataStore *d) {
   free(d);
 }
 
+static int valid_app_id(const char *id) {
+  if (!id || !*id) {
+    return 0;
+  }
+  const char *segment = id;
+  for (const char *p = id;; p++) {
+    unsigned char c = (unsigned char)*p;
+    if (!c || c == '/') {
+      size_t length = (size_t)(p - segment);
+      if (!length || (length == 1 && segment[0] == '.') ||
+          (length == 2 && segment[0] == '.' && segment[1] == '.')) {
+        return 0;
+      }
+      if (!c) {
+        return 1;
+      }
+      segment = p + 1;
+    } else if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                 (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.')) {
+      return 0;
+    }
+  }
+}
+
+static int has_row(sqlite3 *db, const char *sql) {
+  sqlite3_stmt *query;
+  if (sqlite3_prepare_v2(db, sql, -1, &query, NULL) != SQLITE_OK) {
+    return -1;
+  }
+  int result = sqlite3_step(query);
+  sqlite3_finalize(query);
+  return result == SQLITE_ROW ? 1 : result == SQLITE_DONE ? 0 : -1;
+}
+
 static int migrate(DataStore *d) {
-  sqlite3_stmt *q;
-  int legacy = 0;
+  if (sqlite3_exec(d->db, "BEGIN IMMEDIATE", NULL, NULL, NULL) != SQLITE_OK) {
+    return failure(d);
+  }
   if (sqlite3_exec(
           d->db,
           "CREATE TABLE IF NOT EXISTS app_state("
           "instance TEXT NOT NULL,key TEXT NOT NULL,kind INTEGER NOT NULL,"
           "value INTEGER NOT NULL,text TEXT,PRIMARY KEY(instance,key)) WITHOUT ROWID",
           NULL, NULL, NULL) != SQLITE_OK) {
-    return failure(d);
+    goto invalid;
   }
-  if (sqlite3_prepare_v2(
-          d->db, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_values'",
-          -1, &q, NULL) != SQLITE_OK) {
-    return failure(d);
+  int old = has_row(d->db, "SELECT 1 FROM sqlite_schema WHERE type='table' AND "
+                           "name='app_values'");
+  if (old < 0) {
+    goto invalid;
   }
-  if (sqlite3_step(q) == SQLITE_ROW) {
-    legacy = 1;
+  if (old) {
+    int conflict =
+        has_row(d->db, "SELECT 1 FROM app_values AS old JOIN app_state AS current "
+                       "USING(instance,key) WHERE current.kind != 0 OR "
+                       "current.value IS NOT old.value OR current.text IS NOT NULL "
+                       "LIMIT 1");
+    if (conflict < 0) {
+      goto invalid;
+    }
+    if (conflict) {
+      fputs("ziran: app data migration found conflicting values\n", stderr);
+      sqlite3_exec(d->db, "ROLLBACK", NULL, NULL, NULL);
+      return 0;
+    }
+    if (sqlite3_exec(d->db,
+                     "INSERT INTO app_state(instance,key,kind,value,text) "
+                     "SELECT instance,key,0,value,NULL FROM app_values WHERE 1 "
+                     "ON CONFLICT(instance,key) DO NOTHING; DROP TABLE app_values;",
+                     NULL, NULL, NULL) != SQLITE_OK) {
+      goto invalid;
+    }
   }
-  sqlite3_finalize(q);
-  if (!legacy) {
+  if (sqlite3_exec(d->db, "COMMIT", NULL, NULL, NULL) == SQLITE_OK) {
     return 1;
   }
-  if (sqlite3_exec(d->db,
-                   "INSERT OR REPLACE INTO app_state(instance,key,kind,value,text) "
-                   "SELECT instance,key,0,value,NULL FROM app_values",
-                   NULL, NULL, NULL) != SQLITE_OK) {
-    return failure(d);
-  }
-  if (sqlite3_exec(d->db, "DROP TABLE app_values", NULL, NULL, NULL) != SQLITE_OK) {
-    return failure(d);
-  }
-  return 1;
+invalid:
+  failure(d);
+  sqlite3_exec(d->db, "ROLLBACK", NULL, NULL, NULL);
+  return 0;
 }
 
 DataStore *data_open(const char *root, const char *id) {
-  if (!root || !*root || !module_id(id)) {
+  if (!root || !*root || !valid_app_id(id)) {
     return NULL;
   }
   size_t length = strlen(root) + strlen(id) + 11;
@@ -205,5 +250,3 @@ int data_put(DataStore *d, const char *instance, const DataValue *values,
   }
   return 1;
 }
-
-const DataOps data_posix = {data_open, data_get, data_put, data_close};

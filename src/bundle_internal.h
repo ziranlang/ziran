@@ -5,8 +5,6 @@
 
 #include "app.h"
 #include "bundle_format.h"
-#include "data.h"
-#include "module.h"
 
 typedef struct {
   unsigned char key;
@@ -83,24 +81,6 @@ typedef struct {
 } Node;
 
 typedef struct {
-  int event;
-  int len;
-  unsigned char code[BUNDLE_MAX_CODE];
-} Handler;
-
-typedef struct {
-  char key[BUNDLE_MAX_META_KEY];
-  char value[BUNDLE_MAX_META_VALUE];
-} MetaValue;
-
-typedef struct {
-  int id;
-  int format;
-  int len;
-  unsigned char data[BUNDLE_MAX_ASSET];
-} Asset;
-
-typedef struct {
   int text;
   int rect;
   int button;
@@ -115,11 +95,6 @@ typedef struct {
 
 typedef struct Bundle {
   App scene;
-  char app_id[BUNDLE_MAX_APP_ID];
-  MetaValue meta[BUNDLE_MAX_META];
-  int nmeta;
-  Asset asset[2];
-  int nasset;
   int has_window;
   int modal_root, overlay_root;
   Node node[BUNDLE_MAX_NODE];
@@ -128,45 +103,22 @@ typedef struct Bundle {
   int nrootkids;
   int state[BUNDLE_MAX_STATE];
   char *state_text[BUNDLE_MAX_STATE];
-  int nstate;
-  char *sreg[BUNDLE_SREGS];
-  const char *strlit_store[BUNDLE_MAX_STRLIT];
-  const char **strlit;
-  int nstrlit;
   int iter;
-  int last_sret;
   int focus_node;
   int focus_slot;
-  int drag_active;
-  int state_dirty;
   Style style[BUNDLE_MAX_STYLE];
   int nfontstacks;
   int fontstack_len[BUNDLE_MAX_FONTSTACKS];
   char fontstacks[BUNDLE_MAX_FONTSTACKS][BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
   int nstyle;
   unsigned char whenpool[BUNDLE_MAX_WHEN];
-  size_t when_used;
-  Handler handlers[BUNDLE_MAX_HANDLERS];
-  int nhandlers;
-  char strpool[BUNDLE_MAX_STR];
-  size_t pool_used;
   char *linepool[MAX_TEXT + MAX_BUTTON];
   int nlines;
-  Module module;
-  const struct Bundle *parent;
-  ModuleGraph *graph;
-  char *instance;
-  DataStore *data;
-  const DataOps *data_ops;
-  char *data_root;
-  char *data_key[BUNDLE_MAX_STATE];
 } Bundle;
 
 void bundle_fatal(const char *fmt, ...);
 Bundle *bundle_active(void);
-void bundle_dispose(Bundle *b);
 int bundle_tag_valid(int tag);
-int bundle_read_memory(Bundle *b, const unsigned char *data, size_t len);
 int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
 void bundle_layout_cache_free(struct LayoutCache *cache);
@@ -177,10 +129,5 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
 int bundle_layout_popover(Bundle *, int index, int anchor, int *scroll,
                           int document_scroll, int focus);
 void bundle_run_handler(Bundle *b, int event, int arg);
-Bundle *bundle_instance(ModuleGraph *graph, const unsigned char *bytes, size_t length,
-                        const DataOps *ops, const char *data_root);
-Bundle *bundle_view(ModuleGraph *graph, const unsigned char *bytes, size_t length);
-int bundle_save(Bundle *b);
-void bundle_instance_free(Bundle *b);
 
 #endif

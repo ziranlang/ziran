@@ -156,12 +156,11 @@ checks or builds. Full standards conformance is still incomplete.
 
 ## Source layout
 
-- `src/cli/` — commands, manifests, registry, graph resolution and packaging support
 - `src/compiler/` — checked TypeScript frontend and native C generation
 - `src/zx/` — portable format, tagged values, module loading and execution
 - `src/platform/` — native and browser hosts
 - `src/ui/layout/`, `src/accessibility.c` — shared scene layout and accessibility
-- `tools/` — existing scene compiler, converters and packaging utilities
+- `tools/` — package publishing, app installation, browser builds and audits
 - `examples/<name>/` — all sources for a multi-file example
 - `modules/` — generic libraries, components, protocols and optional host providers
 - `apps/waozi/` — Waozi products: Dew, Entity, Habits and Lumi, each with its own scope
@@ -174,19 +173,15 @@ ZX encoding and native C generation. Node and TypeScript are optional tools for
 packaging the browser host and running reference coverage checks. Generated
 JavaScript and headers belong in ignored build output.
 
-## Existing scene/package workflow
+## Build packages and apps
 
-The scene compiler and package utilities remain explicit commands while their
-callers migrate. They consume `ZX01`/`ZXL1`; the checked module path uses `ZX02`.
-The formats are distinct, with no automatic substitution.
+Build a portable ZX image from source, then use the same image or rebuild from
+source for the target platform.
 
-    make scene-tools
-    build/pack examples/counter.tsx -o build/counter.zx
-    build/app-x11 build/counter.zx
-    build/zi2web build/counter.zx -o build/counter-web
-
-`build/zi` is the project CLI from `src/cli/`; it supports manifest builds,
-registry fetch/publish, execution and Android asset staging.
+    ./ziran build examples/counter.tsx -o build/counter.zx
+    ./ziran run build/counter.zx
+    ./ziran build examples/counter.tsx --target web -o build/counter-web
+    ./android/build.sh build examples/counter.tsx
 
 The examples that use Ziran packages (`i18n`, `icons`, `mui`, `three` and
 `two-counters`) are projects with their own `ziran.toml`, `ziran.lock` and
@@ -195,8 +190,6 @@ ignored `modules/`. Run `ziran install` in each of those folders before
 `two-counters` uses the published `ziran/counter` package; `main.tsx` uses the
 local counter component.
 
-See [scene syntax](docs/syntax.md), [image format](docs/bundle.md),
-[web conversion](docs/zi2web.md), [packaging](docs/packaging.md) and
-[benchmarks](bench/README.md). `make android` builds the checked counter example
-for Android. Passing an explicit scene image builds its existing host instead.
-Installation and releases are separate actions.
+See the [TypeScript reference](docs/typescript.md), [ZX image format](docs/bundle.md)
+and [packaging instructions](docs/packaging.md). `make android` builds the checked
+counter example for Android. Installation and releases are separate actions.

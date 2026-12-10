@@ -8,7 +8,7 @@
 # images against the exact peer commits in the core checkout.
 # The job stages and tests a candidate
 # only: it never publishes anything and never moves a latest pointer.
-# Publication is a root decision — the pinned gitlink cohort of ziran/tao
+# Publication is a root decision — the pinned gitlink cohort of ziran/ziran
 # publishes the whole cohort together with tools/packages/cohort.py
 # publish.
 
@@ -19,7 +19,7 @@ on:
     branches: [master]
 
 env:
-  CORE_REPO: ziran/tao
+  CORE_REPO: ziran/ziran
   CORE_REF: master
   MODULE_DIR: text
   REGISTRY: https://git.waozi.xyz
@@ -29,7 +29,7 @@ jobs:
     # The ziran organization runners carry the build-primary label.
     runs-on: build-primary
     steps:
-      - name: Check out the core ziran/tao with its submodules
+      - name: Check out the core ziran/ziran with its submodules
         uses: actions/checkout@v4
         with:
           repository: ${{ env.CORE_REPO }}
@@ -79,7 +79,7 @@ jobs:
             echo ""
             echo "- module: ${MODULE_DIR} @ ${commit}"
             echo "- core: $(git -C tao rev-parse HEAD)"
-            echo "- publication: handled by the pinned ziran/tao cohort"
+            echo "- publication: handled by the pinned ziran/ziran cohort"
             python3 - "$manifest" <<'PY'
           import json
           import sys

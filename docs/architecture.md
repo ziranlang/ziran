@@ -55,7 +55,9 @@ remain in the main repository. See
 - `modules/`: generic libraries, UI components, protocol contracts and optional
   providers that any app can use.
 - `apps/<owner>/`: specific products with their own releases. `apps/waozi/`
-  groups Dew, Diary, Entity, Habits, Lumi and Practice.
+  groups Dew, Diary, Entity, Habits, Lumi and Practice. `apps/kryon/` holds
+  generic Kryon applications, and `apps/harmony/` holds Harmony's builds of
+  them.
 - `examples/<name>/`: all sources belonging to a development example, including
   the former translation probe in `examples/i18n/`.
 - `build/`: generated headers, generated C, browser JavaScript, module images

@@ -81,9 +81,10 @@ medians of six pairs in ms:
 | 100, fresh | 1,797 → 233 | 74.2 → 69.8 | 35.5 → 25.2 | 375 → 122 |
 | 100, reused | 822 → 220 | **63.2 → 72.1** | 35.8 → 23.3 | 280 → 122 |
 
-The 100-habit reused editor is still slower than the original. Next:
-
-- that editor regression first (10× lane);
+The 100-habit editor regression is fixed by `8b7f448`: an invisible dialog
+backdrop no longer repaints the whole window. With it, 100 habits reused is
+66.9 → 47.3 ms (1.34× faster than the original) and fresh 64.5 → 45.7 ms
+(1.62× faster than the original). Next:
 
 - a keyed row cache that reuses unchanged rows' nodes, styles and layout (10× lane).
 

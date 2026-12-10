@@ -11,8 +11,7 @@
       "os.c",
       "bit.c",
       "coroutine.c",
-      "debug.c",
-      "context.c"
+      "debug.c"
     ],
     "load": {
       "when": [
@@ -42,8 +41,7 @@
       "os.c",
       "bit.c",
       "coroutine.c",
-      "debug.c",
-      "context.c"
+      "debug.c"
     ],
     "load": {
       "when": [

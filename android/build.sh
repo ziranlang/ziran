@@ -67,12 +67,12 @@ rm -rf "$BUILD/assets"
 mkdir -p "$BUILD/assets"
 case "$APP" in
     *.zx) cp "$APP" "$BUILD/assets/app.zx" ;;
-    *.ts|*.tsx) ./ziran build "$APP" -o "$BUILD/assets/app.zx" ;;
+    *.ts|*.tsx|*.lua) ./ziran build "$APP" -o "$BUILD/assets/app.zx" ;;
     *.toml)
         make -s build/pack build/zi
         ./build/zi android-assets "$APP" -o "$BUILD" >/dev/null
         ;;
-    *) echo "expected a TypeScript source, ZX image or project manifest: $APP" >&2; exit 1 ;;
+    *) echo "expected a TypeScript or Lua source, ZX image or project manifest: $APP" >&2; exit 1 ;;
 esac
 
 # A love game's files, staged by its own build, are read from APK assets.

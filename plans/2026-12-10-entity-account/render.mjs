@@ -185,6 +185,8 @@ async function navigate(browser, file, query, width, height) {
       heading: document.querySelector('h1')?.textContent,
       theme: document.documentElement.dataset.theme,
       screen: document.querySelector('#workspace')?.dataset.screen,
+      screenRows: document.querySelectorAll('#screen-list article').length,
+      screenLinks: document.querySelectorAll('#screen-list a').length,
       appRight: document.querySelector('.app')?.getBoundingClientRect().right,
       missingImages: [...document.images].filter(img => !img.complete || !img.naturalWidth).map(img => img.src),
       links: [...document.querySelectorAll('a[href]')].map(link => ({
@@ -306,8 +308,11 @@ try {
   }
   for (const width of [320, 390, 1240]) {
     const page = await navigate(browser, "index.html", {}, width, 830);
-    if (page.links.length < 100) {
-      throw new Error("Proposal gallery did not populate");
+    if (
+      page.screenRows !== screens.length ||
+      page.screenLinks !== screens.length * (variants.length + 1)
+    ) {
+      throw new Error("Proposal gallery is missing a screen or link");
     }
     pages.push(page);
   }

@@ -5,21 +5,31 @@ const device = params.get("device") === "phone" ? "phone" : "desktop";
 const tone = params.get("theme") === "dark" ? "dark" : "light";
 const active = screens.find(([id]) => id === params.get("screen")) ?? screens[0];
 const capture = params.get("capture") === "1";
-const resetFlow = params.get("flow") === "reset";
+const flow = params.get("flow") ?? "";
+const localAccount = flow === "local";
+const hasKey = localAccount || flow === "retained";
+const afterPassword = flow === "sign-in";
+const importSources = ["entry", "sign-in", "account", "need-key"];
+const importSource = importSources.includes(params.get("from"))
+  ? params.get("from")
+  : "entry";
 
-function url(screen, layout = device, theme = tone, flow = resetFlow) {
+function url(screen, layout = device, theme = tone, nextFlow = flow) {
   const query = new URLSearchParams({ screen, device: layout, theme });
   if (capture) {
     query.set("capture", "1");
   }
-  if (flow) {
-    query.set("flow", "reset");
+  if (nextFlow) {
+    query.set("flow", nextFlow);
+  }
+  if (screen === "pick-key" || screen === "import") {
+    query.set("from", importSources.includes(active[0]) ? active[0] : importSource);
   }
   return `mockup.html?${query}`;
 }
 
-function action(label, screen, kind = "primary", flow = resetFlow) {
-  return `<a class="action ${kind}" href="${url(screen, device, tone, flow)}">${label}</a>`;
+function action(label, screen, kind = "primary", nextFlow = flow) {
+  return `<a class="action ${kind}" href="${url(screen, device, tone, nextFlow)}">${label}</a>`;
 }
 
 function steps(primary, ...secondary) {
@@ -64,7 +74,7 @@ const layouts = {
       steps(
         action("Sign in", "sign-in"),
         action("Create account", "sign-up", "outline"),
-        action("Import private key", "pick-key", "text")
+        action("Import key", "pick-key", "text")
       ),
       "",
       { server: true }
@@ -75,9 +85,8 @@ const layouts = {
       field("Username or account ID", "username", "text", 'value="mira"') +
         field("Password", "password") +
         steps(
-          action("Sign in", "need-key"),
-          action("Forgot password?", "reset", "text"),
-          action("Restore older account", "legacy", "text")
+          action("Sign in", hasKey ? "two-factor" : "need-key"),
+          action("Import key", "pick-key", "text")
         ),
       "entry",
       { server: true }
@@ -85,10 +94,15 @@ const layouts = {
   "sign-up": () =>
     panel(
       "Create account",
-      field("Username", "username", "text", 'placeholder="Choose a username"') +
+      field(
+        "Username",
+        "username",
+        "text",
+        localAccount ? 'value="mira" readonly' : 'placeholder="Choose a username"'
+      ) +
         field("Password", "new-password") +
         steps(
-          action("Create account", "account"),
+          action("Create account", "account", "primary", ""),
           action("I already have an account", "sign-in", "text")
         ),
       "entry",
@@ -99,85 +113,53 @@ const layouts = {
       "Account",
       `<div class="identity">${art}<span>@mira</span><strong>Mira</strong></div>
     <div class="settings"><h2>Server</h2>${origin}
-      ${row("Change password", "", "change-password")}
-      ${row("Sign out", "", "sign-out")}
+      ${
+        localAccount
+          ? row("Sign in", "", "sign-in") + row("Create account", "", "sign-up")
+          : row("Change password", "", "change-password") +
+            row("Sign out", "", "sign-out")
+      }
     </div>
     <div class="settings"><h2>On this device</h2>
       ${row("Device PIN", "Off", "pin-setup")}
+      ${row("Import key", "", "pick-key")}
       ${row("Export private key", "Anyone with the file can use your identity.", "export")}
     </div>`,
       ""
-    ),
-  migrate: () =>
-    panel(
-      "Set a server password",
-      intro("Use your existing account, @mira.") +
-        field("New password", "new-password") +
-        steps(action("Set password", "account"), action("Later", "account", "text")),
-      "account",
-      { server: true }
     ),
   "need-key": () =>
     panel(
       "Bring your private key",
       intro("Password accepted. Import your key to open your data on this device.") +
         steps(
-          action("Import private key", "pick-key"),
-          action("Back to sign-in", "sign-in", "text")
+          action("Import key", "pick-key", "primary", "sign-in"),
+          action("Back to sign-in", "sign-in", "text", "")
         ),
       "",
       { server: true }
     ),
   "pick-key": () =>
     panel(
-      "Import private key",
+      "Import key",
       intro("Choose your Entity key file.") +
-        steps(
-          action("Choose file", "import"),
-          action("Cancel", resetFlow ? "reset" : "entry", "text", false)
-        ),
-      resetFlow ? "reset" : "entry"
+        steps(action("Choose file", "import"), action("Cancel", importSource, "text")),
+      importSource
     ),
   import: () =>
     panel(
-      "Import private key",
+      "Import key",
       `<div class="chosen-file"><span>Selected file</span><strong>entity-mira.key</strong></div>` +
         field("Account", "account-id", "text", 'value="32a7c9e1…9f11b804" readonly') +
         steps(
-          action("Use this key", "two-factor"),
+          action(
+            "Use this key",
+            afterPassword ? "two-factor" : "account",
+            "primary",
+            afterPassword ? "sign-in" : "local"
+          ),
           action("Cancel", "pick-key", "text")
         ),
       "pick-key"
-    ),
-  legacy: () =>
-    panel(
-      "Restore older account",
-      intro("Use the password for your older server copy.") +
-        field("Username or account ID", "username", "text") +
-        field("Old backup password", "old-password") +
-        steps(
-          action("Restore account", "legacy-review"),
-          action("Import a key file", "pick-key", "text")
-        ),
-      "sign-in",
-      { server: true }
-    ),
-  "legacy-review": () =>
-    panel(
-      "Use this account?",
-      intro("Your older copy contains the key for this account.") +
-        field(
-          "Account ID",
-          "account-id",
-          "text",
-          'value="32a7c9e1…9f11b804" readonly'
-        ) +
-        steps(
-          action("Use this account", "migrate"),
-          action("Cancel", "sign-in", "text")
-        ),
-      "legacy",
-      { server: true }
     ),
   export: () =>
     panel(
@@ -191,39 +173,17 @@ const layouts = {
       "Change password",
       field("Current password", "current-password") +
         field("New password", "new-password") +
-        steps(
-          action("Save password", "account"),
-          action("Forgot password?", "reset", "text")
-        ),
+        steps(action("Save password", "account"), action("Cancel", "account", "text")),
       "account",
-      { server: true }
-    ),
-  reset: () =>
-    panel(
-      "Reset password",
-      intro("Use a device with your key, or import your key file.") +
-        steps(
-          action("Use this device’s key", "two-factor", "primary", true),
-          action("Import private key", "pick-key", "text", true)
-        ),
-      "sign-in",
-      { server: true }
-    ),
-  "reset-new": () =>
-    panel(
-      "Choose a new password",
-      field("New password", "new-password") +
-        steps(action("Reset password", "sign-in"), action("Cancel", "sign-in", "text")),
-      "reset",
       { server: true }
     ),
   "two-factor": () =>
     panel(
-      resetFlow ? "Verify password reset" : "Verify sign-in",
+      "Verify sign-in",
       field("Authenticator or recovery code", "code", "text") +
         steps(
-          action("Verify", resetFlow ? "reset-new" : "account"),
-          action("Cancel", "sign-in", "text", false)
+          action("Verify", "account", "primary", ""),
+          action("Cancel", "sign-in", "text", afterPassword ? "" : flow)
         ),
       "",
       { server: true }
@@ -270,7 +230,10 @@ const layouts = {
     panel(
       "Sign out?",
       intro("Sync stops on this device. Your key stays here, protected.") +
-        steps(action("Sign out", "entry"), action("Cancel", "account", "text")),
+        steps(
+          action("Sign out", "entry", "primary", "retained"),
+          action("Cancel", "account", "text")
+        ),
       "account"
     )
 };

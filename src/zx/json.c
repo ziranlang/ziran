@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+enum { JSON_DEPTH_LIMIT = 512, JSON_LOCAL_FRAMES = 16 };
+
+static const char json_depth_error[] = "JSON nesting exceeds 512";
+
 typedef struct {
   ZxRuntime *runtime;
   const uint16_t *text;
@@ -232,78 +236,53 @@ static int literal(Parser *p, const char *word) {
   return 1;
 }
 
-static ZxValue value(Parser *p, unsigned depth);
+typedef struct {
+  ZxValue container, key;
+  size_t start;
+  int object;
+} ParseFrame;
 
-static ZxValue object_value(Parser *p, unsigned depth) {
-  size_t start = p->pending_count;
-  ZxValue object = zx_void();
+static void read_key(Parser *p, ParseFrame *frame) {
   skip(p);
-  if (take(p, '}')) {
-    return zx_object(p->runtime, NULL, NULL, 0);
-  }
-  for (;;) {
-    ZxValue key = string(p, 1);
-    skip(p);
-    if (!take(p, ':')) {
-      return fail(p, "expected colon");
-    }
-    if (p->error) {
-      return zx_void();
-    }
-    ZxValue item = value(p, depth + 1);
-    if (p->error) {
-      return zx_void();
-    }
-    if (object.type == ZX_VOID) {
-      size_t at = start;
-      for (; at < p->pending_count; at++) {
-        ZxHeap *prior = p->pending_keys[at].heap;
-        if (prior == key.heap || (prior->length == key.heap->length &&
-                                  !memcmp(prior->text, key.heap->text,
-                                          prior->length * sizeof *prior->text))) {
-          break;
-        }
-      }
-      if (at < p->pending_count) {
-        p->pending_values[at] = item;
-      } else if (at < sizeof p->pending_keys / sizeof p->pending_keys[0]) {
-        p->pending_keys[at] = key;
-        p->pending_values[at] = item;
-        p->pending_count++;
-      } else {
-        object = zx_object(p->runtime, p->pending_keys + start,
-                           p->pending_values + start, p->pending_count - start);
-        p->pending_count = start;
-        zx_set(p->runtime, object, key, item);
-      }
-    } else {
-      zx_set(p->runtime, object, key, item);
-    }
-    skip(p);
-    if (take(p, '}')) {
-      if (object.type == ZX_VOID) {
-        object = zx_object(p->runtime, p->pending_keys + start,
-                           p->pending_values + start, p->pending_count - start);
-        p->pending_count = start;
-      }
-      return object;
-    }
-    if (!take(p, ',')) {
-      return fail(p, "expected comma or closing delimiter");
-    }
-    skip(p);
+  frame->key = string(p, 1);
+  skip(p);
+  if (!take(p, ':')) {
+    fail(p, "expected colon");
   }
 }
 
-static ZxValue value(Parser *p, unsigned depth) {
-  skip(p);
-  if (p->at == p->length) {
-    return fail(p, "expected value");
+static ZxValue flush_object(Parser *p, size_t start) {
+  ZxValue result = zx_object(p->runtime, p->pending_keys + start,
+                             p->pending_values + start, p->pending_count - start);
+  p->pending_count = start;
+  return result;
+}
+
+static void add_member(Parser *p, ParseFrame *frame, ZxValue item) {
+  ZxValue key = frame->key;
+  if (frame->container.type == ZX_VOID) {
+    size_t at = frame->start;
+    for (; at < p->pending_count; at++) {
+      ZxHeap *prior = p->pending_keys[at].heap;
+      if (prior == key.heap ||
+          (prior->length == key.heap->length &&
+           !memcmp(prior->text, key.heap->text, prior->length * sizeof *prior->text))) {
+        p->pending_values[at] = item;
+        return;
+      }
+    }
+    if (at < sizeof p->pending_keys / sizeof p->pending_keys[0]) {
+      p->pending_keys[at] = key;
+      p->pending_values[at] = item;
+      p->pending_count++;
+      return;
+    }
+    frame->container = flush_object(p, frame->start);
   }
-  if (depth > 512) {
-    return fail(p, "JSON nesting exceeds 512");
-  }
-  unsigned c = p->text[p->at];
+  zx_set(p->runtime, frame->container, key, item);
+}
+
+static ZxValue atom(Parser *p, unsigned c) {
   if (c == '"') {
     return string(p, 0);
   }
@@ -319,33 +298,79 @@ static ZxValue value(Parser *p, unsigned depth) {
   if (literal(p, "null")) {
     return zx_null();
   }
-  if (take(p, '{')) {
-    return object_value(p, depth);
-  }
-  if (!take(p, '[')) {
-    return fail(p, "unexpected token");
-  }
-  ZxValue result = zx_array(p->runtime, NULL, 0);
-  skip(p);
-  if (take(p, ']')) {
-    return result;
-  }
-  for (;;) {
-    ZxValue key = zx_number((double)result.heap->length);
-    ZxValue item = value(p, depth + 1);
-    if (p->error) {
-      return zx_void();
-    }
-    zx_set(p->runtime, result, key, item);
+  return fail(p, "unexpected token");
+}
+
+static ZxValue parse_value(Parser *p) {
+  ParseFrame local[JSON_LOCAL_FRAMES], *frames = local;
+  size_t depth = 0;
+  ZxValue result = zx_void();
+  while (!p->error) {
     skip(p);
-    if (take(p, ']')) {
-      return result;
+    if (p->at == p->length) {
+      result = fail(p, "expected value");
+      break;
     }
-    if (!take(p, ',')) {
-      return fail(p, "expected comma or closing delimiter");
+    if (depth > JSON_DEPTH_LIMIT) {
+      result = fail(p, json_depth_error);
+      break;
     }
-    skip(p);
+    unsigned c = p->text[p->at];
+    if (c == '{' || c == '[') {
+      int object = c == '{';
+      p->at++;
+      skip(p);
+      if (take(p, object ? '}' : ']')) {
+        result = object ? zx_object(p->runtime, NULL, NULL, 0)
+                        : zx_array(p->runtime, NULL, 0);
+      } else {
+        if (frames == local && depth == JSON_LOCAL_FRAMES) {
+          frames = memory((JSON_DEPTH_LIMIT + 1) * sizeof *frames);
+          memcpy(frames, local, sizeof local);
+        }
+        ZxValue container = object ? zx_void() : zx_array(p->runtime, NULL, 0);
+        ParseFrame *frame = &frames[depth++];
+        *frame = (ParseFrame){container, zx_void(), p->pending_count, object};
+        if (object) {
+          read_key(p, frame);
+        }
+        continue;
+      }
+    } else {
+      result = atom(p, c);
+      if (p->error) {
+        break;
+      }
+    }
+    while (depth) {
+      ParseFrame *frame = &frames[depth - 1];
+      if (frame->object) {
+        add_member(p, frame, result);
+      } else {
+        ZxValue array = frame->container;
+        zx_set(p->runtime, array, zx_number((double)array.heap->length), result);
+      }
+      skip(p);
+      if (!take(p, frame->object ? '}' : ']')) {
+        if (!take(p, ',')) {
+          fail(p, "expected comma or closing delimiter");
+        } else if (frame->object) {
+          read_key(p, frame);
+        }
+        break;
+      }
+      result = frame->container.type == ZX_VOID ? flush_object(p, frame->start)
+                                                : frame->container;
+      depth--;
+    }
+    if (!depth) {
+      break;
+    }
   }
+  if (frames != local) {
+    free(frames);
+  }
+  return p->error ? zx_void() : result;
 }
 
 ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
@@ -353,7 +378,7 @@ ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
     zx_error("JSON parsing requires a string");
   }
   Parser p = {.runtime = r, .text = input.heap->text, .length = input.heap->length};
-  ZxValue result = value(&p, 0);
+  ZxValue result = parse_value(&p);
   skip(&p);
   if (!p.error && p.at != p.length) {
     fail(&p, "unexpected trailing input");
@@ -377,7 +402,6 @@ ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
 typedef struct {
   uint16_t *text;
   size_t length, capacity;
-  ZxHeap *ancestors[513];
 } Writer;
 
 static void reserve(Writer *w, size_t extra) {
@@ -531,7 +555,14 @@ ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
   return result;
 }
 
-static void write_value(Writer *w, ZxValue value, unsigned depth) {
+typedef struct {
+  ZxHeap *heap;
+  Property *order;
+  size_t next;
+  int object, separated;
+} WriteFrame;
+
+static int write_scalar(Writer *w, ZxValue value) {
   if (value.type == ZX_STRING) {
     quoted(w, value);
   } else if (value.type == ZX_NUMBER && isfinite(value.number)) {
@@ -543,36 +574,74 @@ static void write_value(Writer *w, ZxValue value, unsigned depth) {
   } else if (value.type != ZX_ARRAY && value.type != ZX_OBJECT) {
     ascii(w, "null");
   } else {
-    if (depth > 512) {
-      zx_error("JSON nesting exceeds 512");
-    }
-    for (unsigned i = 0; i < depth; i++) {
-      if (w->ancestors[i] == value.heap) {
-        zx_error("cyclic JSON value");
-      }
-    }
-    w->ancestors[depth] = value.heap;
-    int object = value.type == ZX_OBJECT, separator = 0;
-    Property *p = object ? properties(value) : NULL;
-    put(w, object ? '{' : '[');
-    for (size_t i = 0; i < value.heap->length; i++) {
-      size_t index = p ? p[i].index : i;
-      ZxValue item = value.heap->items[index];
-      if (object && (item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
-        continue;
-      }
-      if (separator++) {
-        put(w, ',');
-      }
-      if (object) {
-        quoted(w, value.heap->keys[index]);
-        put(w, ':');
-      }
-      write_value(w, item, depth + 1);
-    }
-    put(w, object ? '}' : ']');
-    free(p);
+    return 0;
   }
+  return 1;
+}
+
+static int write_next(Writer *w, WriteFrame *frame, ZxValue *value) {
+  while (frame->next < frame->heap->length) {
+    size_t next = frame->next++;
+    size_t index = frame->order ? frame->order[next].index : next;
+    ZxValue item = frame->heap->items[index];
+    if (frame->object && (item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
+      continue;
+    }
+    if (frame->separated) {
+      put(w, ',');
+    }
+    frame->separated = 1;
+    if (frame->object) {
+      quoted(w, frame->heap->keys[index]);
+      put(w, ':');
+    }
+    *value = item;
+    return 1;
+  }
+  return 0;
+}
+
+static const char *write_value(Writer *w, ZxValue value) {
+  WriteFrame local[JSON_LOCAL_FRAMES], *frames = local;
+  size_t depth = 0;
+  const char *error = NULL;
+  do {
+    if (!write_scalar(w, value)) {
+      if (depth > JSON_DEPTH_LIMIT) {
+        error = json_depth_error;
+        break;
+      }
+      for (size_t i = 0; i < depth; i++) {
+        if (frames[i].heap == value.heap) {
+          error = "cyclic JSON value";
+          break;
+        }
+      }
+      if (error) {
+        break;
+      }
+      if (frames == local && depth == JSON_LOCAL_FRAMES) {
+        frames = memory((JSON_DEPTH_LIMIT + 1) * sizeof *frames);
+        memcpy(frames, local, sizeof local);
+      }
+      int object = value.type == ZX_OBJECT;
+      frames[depth++] =
+          (WriteFrame){value.heap, object ? properties(value) : NULL, 0, object, 0};
+      put(w, object ? '{' : '[');
+    }
+    while (depth && !write_next(w, &frames[depth - 1], &value)) {
+      WriteFrame *frame = &frames[--depth];
+      put(w, frame->object ? '}' : ']');
+      free(frame->order);
+    }
+  } while (depth);
+  for (size_t i = 0; i < depth; i++) {
+    free(frames[i].order);
+  }
+  if (frames != local) {
+    free(frames);
+  }
+  return error;
 }
 
 ZxValue zx_json_stringify(ZxRuntime *r, ZxValue value) {
@@ -580,7 +649,11 @@ ZxValue zx_json_stringify(ZxRuntime *r, ZxValue value) {
     return zx_void();
   }
   Writer w = {0};
-  write_value(&w, value, 0);
+  const char *error = write_value(&w, value);
+  if (error) {
+    free(w.text);
+    zx_error("%s", error);
+  }
   ZxValue result = zx_string(r, w.text, w.length);
   free(w.text);
   return result;

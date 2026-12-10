@@ -251,6 +251,8 @@ ZxValue zx_builtin(ZxRuntime *, unsigned);
 ZxValue zx_service(ZxRuntime *, ZxValue name);
 ZxValue zx_value_service(ZxRuntime *, ZxValue name);
 void zx_register_native(ZxRuntime *, const char *name, ZxNative function);
+void zx_register_native_with_captures(ZxRuntime *, const char *name, ZxNative function,
+                                      const ZxValue *captures, size_t count);
 ZxValue zx_native(ZxRuntime *, ZxValue name);
 ZxValue zx_native_closure(ZxRuntime *, ZxNative function, const ZxValue *captures,
                           size_t count);

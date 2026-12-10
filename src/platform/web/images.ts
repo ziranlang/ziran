@@ -5,11 +5,13 @@ import type { ZxProgram } from "../../zx/format.ts";
 export function imagePainter(
   program: ZxProgram,
   ready: () => void,
-  lookup?: (id: number) => ImageBitmap | undefined
+  lookup?: (id: number) => ImageBitmap | undefined,
+  rgba?: (id: number) => HTMLCanvasElement | undefined
 ) {
   const images = new Map<number, HTMLImageElement>();
   const painted = new WeakMap<HTMLCanvasElement, string>();
-  const masks = new WeakMap<HTMLImageElement | ImageBitmap, Map<string, string>>();
+  type ImageSource = HTMLImageElement | ImageBitmap | HTMLCanvasElement;
+  const masks = new WeakMap<ImageSource, Map<string, string>>();
   function unmask(canvas: HTMLCanvasElement) {
     for (const name of [
       "background-color",
@@ -41,7 +43,7 @@ export function imagePainter(
     }
   }
   function maskUrl(
-    image: HTMLImageElement | ImageBitmap,
+    image: ImageSource,
     sx: number,
     sy: number,
     sw: number,
@@ -101,7 +103,8 @@ export function imagePainter(
     const handle = source?.__ziranImage;
     const dynamic = Number.isInteger(handle) && handle > 0 && handle <= 2147483647;
     const index = dynamic ? -handle : source?.__ziranResource;
-    const image = dynamic ? lookup?.(handle) : imported(index);
+    const raw = dynamic && source.mime === "image/x-ziran-rgba";
+    const image = raw ? rgba?.(handle) : dynamic ? lookup?.(handle) : imported(index);
     if (!image) {
       painted.delete(canvas);
       unmask(canvas);
@@ -146,6 +149,7 @@ export function imagePainter(
     }
     const signature = JSON.stringify([
       index,
+      raw,
       sx,
       sy,
       sw,

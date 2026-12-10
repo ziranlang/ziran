@@ -248,7 +248,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   clipped_label =
       (*env)->GetMethodID(env, activity_class, "drawClippedLabel",
                           "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIF)V");
-  register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BI)Z");
+  register_image =
+      (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BIZ)Z");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIII)V");
@@ -869,9 +870,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
         }
         (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
                                    (const jbyte *)image->bytes);
-        jboolean decoded = (*env)->CallBooleanMethod(env, activity, register_image,
-                                                     (jint)image->resource, bytes,
-                                                     (jint)image->decode_edge);
+        jboolean decoded = (*env)->CallBooleanMethod(
+            env, activity, register_image, (jint)image->resource, bytes,
+            (jint)image->decode_edge,
+            (jboolean)!strcmp(image->mime, "image/x-ziran-rgba"));
         (*env)->DeleteLocalRef(env, bytes);
         if ((*env)->ExceptionCheck(env)) {
           damage.valid = 0;

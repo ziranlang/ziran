@@ -19,6 +19,7 @@ export class Runtime {
   callValueService?: (name: string, request: unknown) => unknown;
   native?: (name: string) => (...args: unknown[]) => unknown;
   image?: (id: number) => ImageBitmap | undefined;
+  rgbaImage?: (id: number) => HTMLCanvasElement | undefined;
   viewport?: () => { width: number; height: number };
   bounds?: (
     id: string
@@ -1267,7 +1268,12 @@ export function mount(runtime, container = document.body): MountedView {
     three.update(wantedThrees);
   };
   const three = threeHost(runtime, () => refresh());
-  const paintImage = imagePainter(runtime.program, refresh, runtime.image);
+  const paintImage = imagePainter(
+    runtime.program,
+    refresh,
+    runtime.image,
+    runtime.rgbaImage
+  );
   const patchChildren = (parent, children) => {
     const previous = Array.from(parent.childNodes) as Node[],
       used = new Set<Node>();

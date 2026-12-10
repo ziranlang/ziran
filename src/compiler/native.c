@@ -80,7 +80,7 @@ static int uses_native(const ZxProgram *p, const char *name) {
 
 static unsigned ui_features(const ZxProgram *p, unsigned depth) {
   unsigned flags = 0;
-  if (uses_element(p, "img")) {
+  if (uses_element(p, "img") || uses_native(p, "cui.view")) {
     flags |= COMPILER_UI_IMAGES;
   }
   if (uses_element(p, "svg") || uses_native(p, NULL)) {

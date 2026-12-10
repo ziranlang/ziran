@@ -57,7 +57,9 @@ def main():
     parser.add_argument("--exclude", action="append", default=[], help="Temporarily omit an owned path")
     parser.add_argument("paths", nargs="*", help="Specific source files or directories; default: all source")
     args = parser.parse_args()
-    excluded = [(ROOT / item).resolve() for item in args.exclude]
+    # The packaged CUI source is an exact upstream import.
+    excluded = [ROOT / "modules/cui/upstream"]
+    excluded.extend((ROOT / item).resolve() for item in args.exclude)
     files = collect(args.paths or SOURCE_DIRS, excluded)
     native = [path for path in files if path.suffix in C_EXTENSIONS]
     web = [path for path in files if path.suffix in WEB_EXTENSIONS]

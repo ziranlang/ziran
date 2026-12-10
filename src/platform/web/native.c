@@ -85,6 +85,20 @@ static ZxValue get(int id) {
   return value_at(&transient, id);
 }
 
+/* Live surfaces use the same width, height and straight RGBA byte layout as
+   native image providers. The host copies these bytes before the next call. */
+EMSCRIPTEN_KEEPALIVE const unsigned char *zx_web_rgba_image(int id, size_t *size) {
+  const ZxImageProvider *provider = zx_image_provider_for(&runtime, id);
+  const unsigned char *bytes;
+  const char *mime;
+  int edge;
+  if (!provider || !provider->load(provider->host, id, &bytes, size, &mime, &edge) ||
+      edge != 0 || strcmp(mime, "image/x-ziran-rgba")) {
+    return NULL;
+  }
+  return bytes;
+}
+
 EMSCRIPTEN_KEEPALIVE size_t zx_web_enter(void) {
   scopes++;
   return transient.roots.count;

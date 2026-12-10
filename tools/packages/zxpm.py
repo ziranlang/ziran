@@ -26,6 +26,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -44,7 +45,10 @@ CORE_HISTORY_ORIGINS = (CORE_REPOSITORY, "ziran/tao")
 MANIFEST_NAME = "manifest.json"
 BUNDLE_NAME = "bundle.tar"
 DEFAULT_LOCK = "ziran-packages.lock"
-TOOLCHAIN_SOURCES = ("Makefile", "ziran", "src", "types", "tools/packages")
+TOOLCHAIN_SOURCES = (
+    "GNUmakefile", "makefile", "Makefile", "ziran", "src", "types",
+    "tools/native-env", "tools/packages",
+)
 
 
 class CommandError(Exception):
@@ -86,12 +90,52 @@ def repository_dirty(root):
     return bool(status)
 
 
+def compiler_inputs(root):
+    root = os.path.realpath(root)
+    dependencies = run(
+        ["make", "-s", "--no-print-directory", "ziran-compiler-inputs"], cwd=root,
+    )
+    paths = set()
+    for rule in dependencies.replace("\\\n", " ").splitlines():
+        target, separator, files = rule.partition(":")
+        if target != "ziran-compile" or not separator:
+            raise CommandError("cannot read Ziran compiler input list")
+        words = shlex.shlex(files, posix=True)
+        words.quotes = ""
+        words.commenters = ""
+        words.whitespace_split = True
+        for word in words:
+            path = os.path.join(root, word.replace("$$", "$"))
+            for location in (path, os.path.realpath(path)):
+                relative = os.path.relpath(location, root)
+                if relative == ".." or relative.startswith("../"):
+                    raise CommandError(
+                        "Ziran compiler input is outside its checkout: %s" % word
+                    )
+                paths.add(relative)
+    if not paths:
+        raise CommandError("Ziran compiler input list is empty")
+    return paths
+
+
 def toolchain_source_dirty(root):
     status = git(
-        root, "status", "--porcelain", "--ignore-submodules=all",
-        "--untracked-files=normal", "--", *TOOLCHAIN_SOURCES,
+        root, "status", "--porcelain", "-z", "--ignore-submodules=all",
+        "--untracked-files=all", "--", *TOOLCHAIN_SOURCES,
     )
-    return bool(status)
+    for record in status.split("\0"):
+        # Keep published runtime providers under the usual source check. New
+        # compiler files are inputs only once Make or an include selects them.
+        uncompiled_candidate = (record.startswith("?? src/compiler/")
+                                and not record.startswith("?? src/compiler/lua/"))
+        if record and not uncompiled_candidate:
+            return True
+    inputs = sorted(compiler_inputs(root))
+    tracked = git(root, "--literal-pathspecs", "ls-files", "--cached", "-z", "--", *inputs)
+    if not set(inputs).issubset(tracked.split("\0")):
+        return True
+    return bool(git(root, "--literal-pathspecs", "status", "--porcelain",
+                    "--untracked-files=no", "--", *inputs))
 
 
 def dirty_sibling_dependencies(root, dependencies):

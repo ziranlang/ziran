@@ -56,6 +56,7 @@ COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
 COMPILER_SRCS += src/zx/execute.c
 COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/bind.c src/compiler/types.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
 COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/lower.c
+COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
@@ -64,9 +65,16 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
 
-$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h $(ZX_CORE) $(ZX_HEADERS)
+$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h $(ZX_CORE) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm
+	$(CC) $(COMPILER_FLAGS) -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm
+
+# Package images use this compiler. Report its preprocessing inputs with the
+# same sources and flags so the publisher can check untracked dependencies.
+.PHONY: ziran-compiler-inputs
+ziran-compiler-inputs:
+	@printf 'ziran-compile: %s\n' $(MAKEFILE_LIST)
+	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_RUN_SRCS := src/zx/main.c src/zx/runner.c src/zx/execute.c $(ZX_CORE) modules/host/services.c modules/host/c_service.c
 ZX_RUN_HEADERS := src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h

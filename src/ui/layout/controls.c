@@ -138,9 +138,11 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   }
   int first_text = b->scene.ntext;
   float spacing = st->letter_spacing;
-  int editor_draws_value = n->editing && (st->flags & STYLE_BG) &&
-                           style_background_alpha(st->bg) < 255 && val &&
-                           val->type == SEM_STRING && *val->str;
+  int editor_draws_value = n->editing && val && val->type == SEM_STRING && *val->str;
+#ifndef __ANDROID__
+  editor_draws_value = editor_draws_value && (st->flags & STYLE_BG) &&
+                       style_background_alpha(st->bg) < 255;
+#endif
   if (n->select_prepared) {
     int text_y = by + (ih - platform_text_height(font, size, weight, italic)) / 2;
     layout_add_text(b, bx + pl, text_y, size, font, weight, italic, color,
@@ -160,7 +162,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                       "▾");
     }
   } else if (val && val->type == SEM_STRING) {
-    /* The editor draws the value over the same translucent field. */
+    /* The active editor draws the text over the scene-drawn field. */
     if (!editor_draws_value) {
       field_text(b, n, st, val->str, cx, cy, iw - pl - pr, ih - pt - pb,
                  (TextFont){font, size, weight, italic, spacing}, color);

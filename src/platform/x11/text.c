@@ -5,7 +5,27 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { TEXT_CACHE_SLOTS = 128, TEXT_CACHE_BYTES = 128 };
+enum {
+  TEXT_CACHE_SLOTS = 128,
+  TEXT_CACHE_BYTES = 128,
+  WIDTH_CACHE_SETS = 8192,
+  WIDTH_CACHE_BYTES = 256
+};
+
+typedef struct {
+  uint64_t hash, font_id;
+  size_t length;
+  float spacing;
+  int width;
+  char text[WIDTH_CACHE_BYTES];
+} TextWidth;
+
+static struct {
+  TextWidth entries[2];
+  unsigned next;
+} widths[WIDTH_CACHE_SETS];
+
+static uint64_t next_font_id;
 
 struct X11TextCache {
   PangoLayout *layout;
@@ -33,6 +53,7 @@ X11TextFont *x11_text_font_open(const char *families, int size, int weight,
   pango_context_set_font_description(context, description);
   PangoFontMetrics *metrics = pango_context_get_metrics(
       context, description, pango_context_get_language(context));
+  font->cache_id = ++next_font_id;
   font->ascent = PANGO_PIXELS_CEIL(pango_font_metrics_get_ascent(metrics));
   font->descent = PANGO_PIXELS_CEIL(pango_font_metrics_get_descent(metrics));
   font->height = font->ascent + font->descent;
@@ -112,9 +133,47 @@ static PangoLayout *prepare(X11TextFont *font, const char *text, size_t length,
   return entry->layout;
 }
 
+/* Keep exact widths independently of the smaller shaped-layout cache. Text
+ * wrapping measures many prefixes that are never painted. */
 int x11_text_width(X11TextFont *font, const char *text, size_t length, float spacing) {
   int width;
+  if (length > WIDTH_CACHE_BYTES) {
+    pango_layout_get_pixel_size(prepare(font, text, length, spacing), &width, NULL);
+    return width;
+  }
+  uint32_t tracking;
+  memcpy(&tracking, &spacing, sizeof tracking);
+  uint64_t hash = font->cache_id ^ ((uint64_t)tracking << 32) ^ length;
+  size_t at = 0;
+  while (at + sizeof(uint64_t) <= length) {
+    uint64_t chunk;
+    memcpy(&chunk, text + at, sizeof chunk);
+    hash = (hash ^ chunk) * UINT64_C(0x9e3779b185ebca87);
+    at += sizeof chunk;
+  }
+  uint64_t tail = 0;
+  memcpy(&tail, text + at, length - at);
+  hash = (hash ^ tail) * UINT64_C(0x9e3779b185ebca87);
+  hash ^= hash >> 33;
+  size_t set = hash % WIDTH_CACHE_SETS;
+  for (unsigned i = 0; i < 2; i++) {
+    const TextWidth *entry = &widths[set].entries[i];
+    if (entry->hash == hash && entry->font_id == font->cache_id &&
+        entry->length == length && entry->spacing == spacing &&
+        !memcmp(entry->text, text, length)) {
+      widths[set].next = 1 - i;
+      return entry->width;
+    }
+  }
   pango_layout_get_pixel_size(prepare(font, text, length, spacing), &width, NULL);
+  TextWidth *entry = &widths[set].entries[widths[set].next];
+  entry->hash = hash;
+  entry->font_id = font->cache_id;
+  entry->length = length;
+  entry->spacing = spacing;
+  entry->width = width;
+  memcpy(entry->text, text, length);
+  widths[set].next = 1 - widths[set].next;
   return width;
 }
 

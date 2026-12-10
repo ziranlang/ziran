@@ -4,12 +4,14 @@
 #include <X11/Xft/Xft.h>
 #include <pango/pangocairo.h>
 #include <stddef.h>
+#include <stdint.h>
 
 typedef struct X11TextCache X11TextCache;
 
 typedef struct {
   PangoLayout *layout;
   X11TextCache *cache;
+  uint64_t cache_id;
   int ascent;
   int descent;
   int height;

@@ -27,12 +27,8 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   int border = (st->flags & STYLE_BORDER) ? st->border : 0;
   unsigned long border_color = (st->flags & STYLE_BORDER_COLOR) ? st->border_color : 0;
 
-  if (n->when_len && !bundle_eval(b, b->whenpool + n->when_off, n->when_len)) {
-    return y;
-  }
-
   /* The enclosing block paints inline text in its own line boxes. */
-  if (n->kind == NODE_TEXT || layout_node_kind(b, n) == ELEM_INLINE) {
+  if (layout_node_kind(b, n) == ELEM_INLINE) {
     return y;
   }
 
@@ -78,9 +74,6 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)) {
     return y;
   }
-  if (n->when_len && !bundle_eval(b, b->whenpool + n->when_off, n->when_len)) {
-    return y;
-  }
   bx = x + ml;
   by = y + mt;
   bw = layout_resolve_width(st, avail, ml + mr);
@@ -92,36 +85,6 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   cw = bw - pl - pr;
   if (cw < 0) {
     cw = 0;
-  }
-
-  if (kind == ELEM_EACH) {
-    int count = 0, outer = b->iter, cy2 = cy;
-    for (int i = 0; i < n->nsem; i++) {
-      if (n->sem[i].key == SEM_EACH_COUNT && n->sem[i].type == SEM_CODE) {
-        count = bundle_eval(b, b->whenpool + n->sem[i].code_off, n->sem[i].code_len);
-      }
-    }
-    if (count < 0) {
-      count = 0;
-    }
-    for (int i = 0; i < count; i++) {
-      b->iter = i;
-      for (int k = 0; k < n->nkids; k++) {
-        if (layout_node_visible(b, n->kids[k])) {
-          cy2 = layout_node(b, n->kids[k], cx, cy2, cw, color, size, font, weight,
-                            italic);
-        }
-      }
-    }
-    b->iter = outer;
-    n->x = bx;
-    n->y = by;
-    n->w = bw;
-    n->h = has_height ? fixed_h : (cy2 - by + pb);
-    if (n->h < 0) {
-      n->h = 0;
-    }
-    return by + n->h + mb;
   }
 
   if (kind == ELEM_BR) {
@@ -317,7 +280,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     /* The surface sits behind its descendants in hit order. It paints
      * nothing and does not turn a container into a keyboard button. */
     hit = b->scene.nbutton;
-    layout_add_button(b, 0, 0, 0, 0, 0, NULL, n->event, idx, 9, 0, 0, 0, 0, 0, 0, 0, 0);
+    layout_add_button(b, 0, 0, 0, 0, 0, NULL, n->event, idx, 9, 0, 0, 0, 0, 0, 0, 0);
   }
   LayoutContents content = {layout_scene_mark(b), layout_scene_mark(b)};
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,

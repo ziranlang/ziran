@@ -31,7 +31,7 @@ int layout_add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
                     int radius, int border, unsigned long border_color);
 void layout_add_button(Bundle *b, int x, int y, int w, int h, unsigned long color,
                        const char *label, int event, int arg, unsigned char kind,
-                       int iter, int size, int font, int weight, int italic, int radius,
+                       int size, int font, int weight, int italic, int radius,
                        int border, unsigned long border_color);
 void layout_register_gestures(Bundle *b, Node *n);
 LayoutMark layout_scene_mark(const Bundle *b);
@@ -46,7 +46,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 
 /* Text formatting and wrapping. */
 /* The caller owns the formatted string. */
-char *layout_format_node(Bundle *b, Node *n);
+char *layout_copy_text(const Node *node);
 void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
 int layout_line_height(const Style *style, int size, int font, int weight, int italic);

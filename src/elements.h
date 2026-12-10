@@ -12,7 +12,6 @@ enum {
   ELEM_INPUT,
   ELEM_ROW,
   ELEM_CELL,
-  ELEM_EACH,
   ELEM_SVG,
   ELEM_SHAPE,
   ELEM_SCENE3D,
@@ -21,7 +20,7 @@ enum {
 
 /*
  * name, kind, margin, padding, font size (0 = inherit)
- * Inline elements are flattened into their block's text at pack time.
+ * Inline elements are flattened into their block's text by the view builder.
  */
 #define ELEMENTS(X)                                                                    \
   X(a, ELEM_INLINE, 0, 0, 0)                                                           \
@@ -59,7 +58,6 @@ enum {
   X(div, ELEM_BLOCK, 0, 0, 0)                                                          \
   X(dl, ELEM_BLOCK, 8, 0, 0)                                                           \
   X(dt, ELEM_BLOCK, 4, 0, 0)                                                           \
-  X(each, ELEM_EACH, 0, 0, 0)                                                          \
   X(em, ELEM_INLINE, 0, 0, 0)                                                          \
   X(embed, ELEM_IMG, 0, 0, 0)                                                          \
   X(fieldset, ELEM_BLOCK, 8, 8, 0)                                                     \

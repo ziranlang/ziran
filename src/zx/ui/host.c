@@ -23,13 +23,6 @@ Bundle *bundle_active(void) {
   return zx_ui.bundle;
 }
 
-int bundle_eval(Bundle *b, const unsigned char *code, int length) {
-  (void)b;
-  (void)code;
-  (void)length;
-  zx_error("UI host received obsolete expression bytecode");
-}
-
 void bundle_run_handler(Bundle *b, int event, int arg) {
   (void)b;
   (void)arg;

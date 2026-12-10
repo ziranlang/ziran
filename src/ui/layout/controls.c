@@ -133,8 +133,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     n->y = by;
     n->w = iw;
     n->h = ih;
-    layout_add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, 6, 0, size, font, weight,
-                      italic, corner, 0, 0);
+    layout_add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, 6, size, font, weight, italic,
+                      corner, 0, 0);
     layout_register_gestures(b, n);
     return by + ih + mb;
   }
@@ -143,19 +143,10 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
       st,
       fixed_h ? fixed_h : layout_line_height(st, size, font, weight, italic) + pt + pb);
   const SemAttr *val = NULL;
-  n->value_slot = -1;
   for (int i = 0; i < n->nsem; i++) {
     if (n->sem[i].key == SEM_VALUE) {
       val = &n->sem[i];
     }
-  }
-  if (val && val->type == SEM_INT) {
-    n->value_slot = val->int_value;
-  } else if (val && val->type == SEM_CODE) {
-    n->value_slot = bundle_eval(b, b->whenpool + val->code_off, val->code_len);
-  }
-  if (n->value_slot < 0 || n->value_slot >= BUNDLE_MAX_STATE) {
-    n->value_slot = -1;
   }
   layout_add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222, radius,
                   border, border_color);
@@ -196,15 +187,9 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
       field_text(b, n, st, val->str, cx, cy, iw - pl - pr, ih - pt - pb,
                  (TextFont){font, size, weight, italic, spacing}, color);
     }
-  } else if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
-             b->state_text[n->value_slot][0]) {
-    field_text(b, n, st, b->state_text[n->value_slot], cx, cy, iw - pl - pr,
-               ih - pt - pb, (TextFont){font, size, weight, italic, spacing}, color);
   } else {
-    char *para = layout_format_node(b, n);
-    field_text(b, n, st, para, cx, cy, iw - pl - pr, ih - pt - pb,
+    field_text(b, n, st, n->text ? n->text : "", cx, cy, iw - pl - pr, ih - pt - pb,
                (TextFont){font, size, weight, italic, spacing}, color);
-    free(para);
   }
   int hint_from = b->scene.ntext;
   const char *hint_text = placeholder_text(n);
@@ -243,7 +228,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   n->y = by;
   n->w = iw;
   n->h = ih;
-  layout_add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, n->select_prepared ? 4 : 3, 0,
+  layout_add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, n->select_prepared ? 4 : 3,
                     size, font, weight, italic, radius, 0, 0);
   b->scene.button[b->scene.nbutton - 1].foreground = color;
   layout_register_gestures(b, n);
@@ -272,7 +257,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   if (b->nlines >= MAX_TEXT + MAX_BUTTON) {
     bundle_fatal("too many text allocations");
   }
-  label = layout_format_node(b, n);
+  label = layout_copy_text(n);
   b->linepool[b->nlines++] = label;
   tw = text_font_width((TextFont){font, size, weight, italic, st->letter_spacing},
                        label);
@@ -305,14 +290,9 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   n->y = by;
   n->w = bwidth;
   n->h = bh;
-  {
-    int barg = n->arg;
-    if (barg < 0) {
-      barg = b->iter < 0 ? 0 : b->iter;
-    }
-    layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, barg, 0, 0, size,
-                      font, weight, italic, radius, border, border_color);
-  }
+  int arg = n->arg < 0 ? 0 : n->arg;
+  layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, arg, 0, size, font,
+                    weight, italic, radius, border, border_color);
   b->scene.button[b->scene.nbutton - 1].foreground = color;
   b->scene.button[b->scene.nbutton - 1].letter_spacing = st->letter_spacing;
   b->scene.button[b->scene.nbutton - 1].shadows = st->shadows;

@@ -32,10 +32,9 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
     return layout_limit_width(st, n->child ? n->child->scene.w : 100, available) +
            margins;
   }
-  char *text = layout_format_node(b, n);
+  const char *text = n->text ? n->text : "";
   int width =
       text_font_width((TextFont){font, size, weight, italic, st->letter_spacing}, text);
-  free(text);
   int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
             st->direction != FLEX_COLUMN;
   int children = 0, count = 0;

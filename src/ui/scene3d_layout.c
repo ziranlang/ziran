@@ -248,7 +248,6 @@ static void register_target(Layout *layout, int index) {
                                                     .event = node->event,
                                                     .arg = index,
                                                     .owner = b,
-                                                    .iter = b->iter,
                                                     .kind = 10};
 }
 

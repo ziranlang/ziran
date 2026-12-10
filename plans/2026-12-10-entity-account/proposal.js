@@ -18,7 +18,7 @@ for (const [id, device, theme, label] of [
   ["sign-in", "phone", "light", "Server sign-in · Phone light"],
   ["need-key", "desktop", "dark", "New device · Desktop dark"],
   ["account", "desktop", "light", "Account settings · Desktop light"],
-  ["export", "phone", "dark", "Private-key export · Phone dark"]
+  ["export", "phone", "dark", "Private-key save picker · Phone dark"]
 ]) {
   const card = anchor(prototypePath(id, device, theme), "");
   const image = document.createElement("img");

@@ -26,13 +26,20 @@ function steps(primary, ...secondary) {
   return `<div class="actions">${primary}${secondary.join("")}</div>`;
 }
 
+const passwordAutofill = {
+  username: "username",
+  password: "current-password",
+  "current-password": "current-password",
+  "new-password": "new-password"
+};
+
 function field(label, id, type = "password", extra = "") {
   const reveal =
     type === "password" && label.toLowerCase().includes("password")
       ? `<button type="button" aria-label="Show ${label.toLowerCase()}" aria-controls="${id}" aria-pressed="false">Show</button>`
       : "";
   return `<div class="field"><label for="${id}">${label}</label><div class="field-control">
-    <input id="${id}" type="${type}" autocomplete="off" ${extra} />${reveal}
+    <input id="${id}" type="${type}" autocomplete="${passwordAutofill[id] ?? "off"}" ${extra} />${reveal}
   </div></div>`;
 }
 
@@ -50,7 +57,6 @@ function panel(title, body, back, options = {}) {
 
 const phonePin = 'inputmode="numeric"';
 const intro = (text) => `<p class="intro">${text}</p>`;
-const notice = (text, type = "info") => `<p class="notice ${type}">${text}</p>`;
 const layouts = {
   entry: () =>
     panel(
@@ -80,12 +86,7 @@ const layouts = {
     panel(
       "Create account",
       field("Username", "username", "text", 'placeholder="Choose a username"') +
-        field(
-          "Password",
-          "password",
-          "password",
-          'placeholder="At least 15 characters"'
-        ) +
+        field("Password", "new-password") +
         steps(
           action("Create account", "account"),
           action("I already have an account", "sign-in", "text")
@@ -103,7 +104,7 @@ const layouts = {
     </div>
     <div class="settings"><h2>On this device</h2>
       ${row("Device PIN", "Off", "pin-setup")}
-      ${row("Export private key", "", "export")}
+      ${row("Export private key", "Anyone with the file can use your identity.", "export")}
     </div>`,
       ""
     ),
@@ -111,12 +112,7 @@ const layouts = {
     panel(
       "Set a server password",
       intro("Use your existing account, @mira.") +
-        field(
-          "New password",
-          "new-password",
-          "password",
-          'placeholder="At least 15 characters"'
-        ) +
+        field("New password", "new-password") +
         steps(action("Set password", "account"), action("Later", "account", "text")),
       "account",
       { server: true }
@@ -185,25 +181,16 @@ const layouts = {
     ),
   export: () =>
     panel(
-      "Export private key",
-      notice(
-        "Anyone with this file can use your identity. Store it somewhere private.",
-        "caution"
-      ) +
-        `<div class="chosen-file"><span>File</span><strong>entity-mira.key</strong></div>` +
-        steps(action("Save key file", "account"), action("Cancel", "account", "text")),
-      "account"
+      "Save private key",
+      field("File name", "file-name", "text", 'value="entity-mira.key"') +
+        steps(action("Save", "account"), action("Cancel", "account", "text")),
+      ""
     ),
   "change-password": () =>
     panel(
       "Change password",
       field("Current password", "current-password") +
-        field(
-          "New password",
-          "new-password",
-          "password",
-          'placeholder="At least 15 characters"'
-        ) +
+        field("New password", "new-password") +
         steps(
           action("Save password", "account"),
           action("Forgot password?", "reset", "text")
@@ -225,12 +212,7 @@ const layouts = {
   "reset-new": () =>
     panel(
       "Choose a new password",
-      field(
-        "New password",
-        "new-password",
-        "password",
-        'placeholder="At least 15 characters"'
-      ) +
+      field("New password", "new-password") +
         steps(action("Reset password", "sign-in"), action("Cancel", "sign-in", "text")),
       "reset",
       { server: true }

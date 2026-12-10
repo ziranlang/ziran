@@ -363,4 +363,6 @@ int zx_protected_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count
                       ZxValue *result);
 int zx_protected_call_handler(ZxRuntime *, ZxValue fn, const ZxValue *args,
                               size_t count, ZxValue handler, ZxValue *result);
+int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
+                      size_t message_size);
 #endif

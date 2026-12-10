@@ -332,6 +332,19 @@ static ZxValue zx_math(int id, const ZxValue *args, size_t n) {
   }
 }
 
+void zx_local_time(double seconds, struct tm *local) {
+  if (!isfinite(seconds) || fabs(seconds) > 8640000000000.0) {
+    zx_error("localTime requires a valid epoch timestamp in seconds");
+  }
+  if (sizeof(time_t) < 8 && (seconds < -2147483648.0 || seconds >= 2147483648.0)) {
+    zx_error("timestamp is outside the platform local-time range");
+  }
+  time_t whole = (time_t)floor(seconds);
+  if (!localtime_r(&whole, local)) {
+    zx_error("cannot convert local time");
+  }
+}
+
 ZxValue zx_builtin(ZxRuntime *r, unsigned id) {
   if (id >= ZX_BUILTIN_COUNT || id == 23 || id == 24) {
     zx_error("invalid builtin");
@@ -901,19 +914,11 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return result;
   }
   if (id == 25) {
-    if (n != 1 || args[0].type != ZX_NUMBER || !isfinite(args[0].number) ||
-        fabs(args[0].number) > 8640000000000.0) {
+    if (n != 1 || args[0].type != ZX_NUMBER) {
       zx_error("localTime requires a valid epoch timestamp in seconds");
     }
-    if (sizeof(time_t) < 8 &&
-        (args[0].number < -2147483648.0 || args[0].number >= 2147483648.0)) {
-      zx_error("timestamp is outside the platform local-time range");
-    }
-    time_t seconds = (time_t)floor(args[0].number);
     struct tm local;
-    if (!localtime_r(&seconds, &local)) {
-      zx_error("cannot convert local time");
-    }
+    zx_local_time(args[0].number, &local);
     const char *names[] = {"year",   "month",  "day",   "hour",
                            "minute", "second", "offset"};
     ZxValue keys[7], values[7] = {zx_number(local.tm_year + 1900),

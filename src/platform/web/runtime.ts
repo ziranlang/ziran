@@ -1627,6 +1627,9 @@ export function mount(runtime, container = document.body): MountedView {
                 event.stopPropagation();
               }
             } else if (name === "onKeyDown") {
+              if (modal && !modal.contains(element)) {
+                return;
+              }
               // selectionchange is queued by the browser. Publish the current
               // range before commands such as Enter that consume it immediately.
               if ((element as HTMLElement).isContentEditable) {

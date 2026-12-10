@@ -207,6 +207,16 @@ identifies the app, API, sequence and service export source. Consumers use
 `requestInstalledApp` from `modules/app/installed.ts` to resolve that revision at
 each call. See the [app module](../modules/app/README.md) for the protocol.
 
+For `ui = true`, the installer builds the native UI from the same checked
+image and records the executable digest. `tools/open-app <id>` opens that
+revision. While its window is open, requests go to the running process. A
+background request to a closed window starts the same installed executable
+without a display. That invocation reserves the same per-revision socket
+address until its runtime closes, which serializes service activation for
+that revision. The runtime verifies the provider's identity and finishes
+accepted storage writes before releasing the address. Calls that require a
+foreground window use the live UI.
+
 When an app needs its own native host services, the same manifest can select a
 prebuilt `service` executable with a path relative to the application directory.
 The installer stages the portable image and the Linux ELF in the same revision

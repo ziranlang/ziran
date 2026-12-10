@@ -279,11 +279,15 @@ if [ -n "$service" ]; then
 fi
 ui_metadata=""
 if [ "$ui" = true ]; then
+    if ! ./build/ziran-compile inspect "$staging/artifact.zx" | grep -qE '"view": [0-9]+,'; then
+        echo "tools/install-app: a native UI installation requires a ZX view" >&2
+        exit 2
+    fi
     ./build/ziran-compile build "$staging/artifact.zx" --target native --sdk-from "$app/$source" -o "$staging/ui" >/dev/null
     rm -f "$staging/ui.c"
     chmod 0555 "$staging/ui"
     ui_digest=$(sha256sum < "$staging/ui")
-    ui_metadata=",\"ui_sha256\":\"${ui_digest%% *}\""
+    ui_metadata=",\"ui_sha256\":\"${ui_digest%% *}\",\"ui_service\":true"
 fi
 printf '{"id":"%s","api":%s,"sequence":%s,"artifact":"artifact.zx","sha256":"%s"%s%s%s}\n' \
     "$id" "$api" "$sequence" "$digest" "$service_metadata" "$ui_metadata" "$capability_metadata" > "$staging/install.json"

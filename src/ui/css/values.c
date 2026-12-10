@@ -386,6 +386,82 @@ static int parse_length(const char *s, int *mode, int *value, int allow_auto,
   return 1;
 }
 
+static int flex_factor(const char *token, float *out) {
+  char *end;
+  float n = ascii_strtof(token, &end);
+  if (end == token || *end || !isfinite(n) || n < 0) {
+    return 0;
+  }
+  *out = n;
+  return 1;
+}
+
+static int flex_basis(const char *token, int *mode, int *basis) {
+  if (!strcasecmp(token, "content")) {
+    *mode = STYLE_CONTENT;
+    *basis = 0;
+    return 1;
+  }
+  return parse_length(token, mode, basis, 1, 1) && *basis >= 0;
+}
+
+static int parse_flex(Style *style, const char *value) {
+  char buf[512], *t[3], *save = NULL;
+  int count = 0;
+  if (strlen(value) >= sizeof buf) {
+    return 0;
+  }
+  strcpy(buf, value);
+  for (char *token = strtok_r(buf, " \t\r\n", &save); token;
+       token = strtok_r(NULL, " \t\r\n", &save)) {
+    if (count == 3) {
+      return 0;
+    }
+    t[count++] = token;
+  }
+  float grow = 1, shrink = 1;
+  int mode = STYLE_PX, basis = 0;
+  if (count == 1 && strcasecmp(t[0], "none") == 0) {
+    grow = 0;
+    shrink = 0;
+    mode = STYLE_AUTO;
+  } else if (count == 1 && strcasecmp(t[0], "auto") == 0) {
+    mode = STYLE_AUTO;
+  } else if (count == 1 && strcasecmp(t[0], "initial") == 0) {
+    grow = 0;
+    mode = STYLE_AUTO;
+  } else if (count == 1) {
+    if (!flex_factor(t[0], &grow) && !flex_basis(t[0], &mode, &basis)) {
+      return 0;
+    }
+  } else if (count == 2) {
+    if (flex_factor(t[0], &grow)) {
+      if (!flex_factor(t[1], &shrink) && !flex_basis(t[1], &mode, &basis)) {
+        return 0;
+      }
+    } else if (!flex_basis(t[0], &mode, &basis) || !flex_factor(t[1], &grow)) {
+      return 0;
+    }
+  } else if (count == 3) {
+    if (flex_factor(t[0], &grow)) {
+      if (!flex_factor(t[1], &shrink) || !flex_basis(t[2], &mode, &basis)) {
+        return 0;
+      }
+    } else if (!flex_basis(t[0], &mode, &basis) || !flex_factor(t[1], &grow) ||
+               !flex_factor(t[2], &shrink)) {
+      return 0;
+    }
+  } else {
+    return 0;
+  }
+  style->grow = grow;
+  style->shrink = shrink;
+  style->basis_mode = (unsigned char)mode;
+  style->basis = (short)basis;
+  style->flags |= STYLE_GROW | STYLE_SHRINK;
+  return 1;
+}
+
 static int split_box(const char *value, int out[4]) {
   char buf[256];
   char *tok[5];
@@ -757,7 +833,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     while (isspace((unsigned char)*end)) {
       end++;
     }
-    if (end == v || *end || !isfinite(n) || n < 0 || n > 255) {
+    if (end == v || *end || !isfinite(n) || n < 0) {
       goto bad;
     }
     if (p[5] == 'g') {
@@ -767,21 +843,17 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->shrink = n;
       style->flags |= STYLE_SHRINK;
     }
-  } else if (strcasecmp(p, "flex") == 0) {
-    if (strcasecmp(v, "none") == 0) {
-      style->grow = 0;
-    } else {
-      char *end;
-      long n = strtol(v, &end, 10);
-      while (isspace((unsigned char)*end)) {
-        end++;
-      }
-      if (*end || n < 0 || n > 255) {
-        goto bad;
-      }
-      style->grow = (unsigned char)n;
+  } else if (strcasecmp(p, "flex-basis") == 0) {
+    int mode, n;
+    if (!flex_basis(v, &mode, &n)) {
+      goto bad;
     }
-    style->flags |= STYLE_GROW;
+    style->basis_mode = (unsigned char)mode;
+    style->basis = (short)n;
+  } else if (strcasecmp(p, "flex") == 0) {
+    if (!parse_flex(style, v)) {
+      goto bad;
+    }
   } else if (strcasecmp(p, "outline-offset") == 0) {
     int mode, n;
     if (!parse_length(v, &mode, &n, 0, 0) || mode != STYLE_PX) {

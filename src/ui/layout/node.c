@@ -276,11 +276,31 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   return by + n->h + mb;
 }
 
+static int containing_height = -1;
+
 int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color,
                 int size, int font, int weight, int italic) {
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
-  const Style *style = &b->style[n->style_id];
+  Style *style = &b->style[n->style_id], saved = *style;
+  int parent_height = b->overlay_root == idx + 1 ? b->scene.h : containing_height,
+      outer_height = containing_height,
+      percent = (style->flags & STYLE_HEIGHT) && style->height_mode == STYLE_PERCENT;
+  if (percent && parent_height >= 0) {
+    style->height_mode = STYLE_PX;
+    style->height =
+        (short)layout_limit_height(style, parent_height * saved.height / 100);
+  }
+  if ((style->flags & STYLE_HEIGHT) && style->height_mode == STYLE_PX) {
+    int dm, dp, ds;
+    layout_elem_defaults(n->tag, &dm, &dp, &ds);
+    int padding =
+        (style->flags & STYLE_PADDING) ? style->padding[0] + style->padding[2] : dp * 2;
+    int height = layout_limit_height(style, style->height);
+    containing_height = height > padding ? height - padding : 0;
+  } else {
+    containing_height = -1;
+  }
   int group = style->opacity_set && style->opacity < 1 && layout_node_visible(b, idx);
   if (group) {
     layout_paint(b, PaintOpacityBegin, (int)(style->opacity * 65535 + 0.5f));
@@ -300,6 +320,11 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color
   LayoutContents content = {layout_scene_mark(b), layout_scene_mark(b)};
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
+  containing_height = outer_height;
+  if (percent) {
+    style->height_mode = saved.height_mode;
+    style->height = saved.height;
+  }
   layout_scroll_contents(b, idx, content);
   if ((style->overflow_x != OVERFLOW_VISIBLE ||
        style->overflow_y != OVERFLOW_VISIBLE) &&
@@ -352,7 +377,10 @@ void bundle_layout_all(Bundle *b) {
   for (int i = 0; i < b->nnode; i++) {
     b->node[i].clipped = 0;
   }
+  int outer_height = containing_height;
+  containing_height = b->scene.h;
   for (int i = 0; i < b->nrootkids; i++) {
     y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, 0xFFFFFF, 16, 0, 0, 0);
   }
+  containing_height = outer_height;
 }

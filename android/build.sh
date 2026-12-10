@@ -33,6 +33,9 @@ LAYOUT_SOURCES="src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c s
 UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/scene3d_values.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/hover.c src/zx/ui/view.c src/zx/ui/motion.c"
 APK=${ZIRAN_ANDROID_APK:-$PROJECT/build/$ENTRY.apk}
 mkdir -p "$(dirname "$APK")"
+SYMBOLS=${ZIRAN_ANDROID_SYMBOLS:-${APK%.apk}.symbols.zip}
+mkdir -p "$(dirname "$SYMBOLS")"
+SYMBOLS=$(realpath -m "$SYMBOLS")
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/AndroidManifest.xml}
 RES=${ZIRAN_ANDROID_RES:-}
 TARGET_SDK=${ZIRAN_ANDROID_TARGET_SDK:-35}
@@ -57,30 +60,6 @@ test -d "$BT" || { echo "Android build-tools not found under $SDK/build-tools" >
 test -f "$JAR" || { echo "Android platform jar not found: $JAR" >&2; exit 1; }
 
 SQLITE=$PROJECT_CACHE/dependencies/sqlite
-if [ ! -f "$SQLITE/sqlite3.c" ]; then
-    mkdir -p "$SQLITE"
-    SQLITE_ZIP=$BUILD/sqlite-amalgamation-3540100.zip
-    curl -fsSL -o "$SQLITE_ZIP" \
-        ${ZIRAN_SQLITE_URL:-https://sqlite.org/2026/sqlite-amalgamation-3540100.zip}
-    digest=$(openssl dgst -sha3-256 "$SQLITE_ZIP" | awk '{print $NF}')
-    expected=92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30
-    if [ "$digest" != "$expected" ]; then
-        echo "sqlite amalgamation SHA3-256 mismatch: $digest" >&2
-        exit 1
-    fi
-    for member in sqlite3.c sqlite3.h; do
-        matches=$(unzip -Z1 "$SQLITE_ZIP" | grep -E "(^|/)$member\$" || true)
-        count=$(printf '%s\n' "$matches" | grep -c . || true)
-        if [ "$count" -ne 1 ]; then
-            echo "expected exactly one $member in the sqlite amalgamation archive" >&2
-            exit 1
-        fi
-        name=$(printf '%s\n' "$matches" | head -1)
-        unzip -p "$SQLITE_ZIP" "$name" > "$SQLITE/$member"
-    done
-    echo 'sqlite amalgamation 3.54.1 verified'
-    rm -f "$SQLITE_ZIP"
-fi
 
 # Assets are fully regenerated for every build, so drop stale app and module
 # images from previous builds before staging the new ones.
@@ -101,7 +80,21 @@ if [ -n "${ZIRAN_ANDROID_ASSETS:-}" ]; then
     cp -R "$ZIRAN_ANDROID_ASSETS"/. "$BUILD/assets/"
 fi
 
-CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$SQLITE -I$NDK/sources/android/native_app_glue"
+OPTIMIZATION=${ZIRAN_ANDROID_OPTIMIZATION:--Os}
+case "$OPTIMIZATION" in
+    -O2|-Os|-Oz) ;;
+    *) echo 'ZIRAN_ANDROID_OPTIMIZATION must be -O2, -Os or -Oz' >&2; exit 1 ;;
+esac
+CFLAGS="$OPTIMIZATION -gline-tables-only -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$NDK/sources/android/native_app_glue -ffunction-sections -fdata-sections -flto=thin -fvisibility=hidden -fno-unwind-tables -fno-asynchronous-unwind-tables"
+# Android discovers only JNI and NativeActivity entry points dynamically.
+cat >"$BUILD/android-exports.h" <<'EOF'
+#include <android/native_activity.h>
+__attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActivity *, void *, size_t);
+EOF
+cat >"$BUILD/android-exports.map" <<'EOF'
+{ global: Java_*; JNI_OnLoad*; ANativeActivity_onCreate*; local: *; };
+EOF
+CFLAGS="$CFLAGS -include $BUILD/android-exports.h"
 LDFLAGS=""
 ACTIVITY=com.ziran.app.MainActivity
 MAGIC=$(head -c 4 "$BUILD/assets/app.zx")
@@ -114,7 +107,7 @@ case "$MAGIC" in
         LDFLAGS="-Wl,--no-undefined"
         "$COMPILER_BUILD/ziran-compile" services "$BUILD/assets/app.zx" --sdk-from "$APP" --target android -o "$BUILD"
         CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"
-        SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/async.c src/zx/lua/context.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/data.c src/module.c"
+        SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/async.c src/zx/lua/context.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c src/platform/posix/zx_data.c src/platform/posix/host.c src/module.c"
         set --
         while IFS= read -r source; do
             set -- "$@" "$source"
@@ -152,6 +145,52 @@ case "$MAGIC" in
     *) echo "unsupported Android ZX image format: $MAGIC" >&2; exit 1 ;;
 esac
 
+# Scalar data builtins and the SQLite provider are explicit requests for SQLite.
+# Other hosts leave scalar data unavailable instead of linking an unused store.
+SQLITE_SOURCE=
+NEEDS_SQLITE=0
+if [ "$MAGIC" = ZX01 ]; then
+    NEEDS_SQLITE=1
+elif grep -q '^#define ZIRAN_SCALAR_DATA 1$' "$BUILD/app.c"; then
+    NEEDS_SQLITE=1
+    SOURCES="$SOURCES src/platform/posix/data.c"
+else
+    CFLAGS="$CFLAGS -DZIRAN_NO_SCALAR_DATA"
+fi
+if [ "$MAGIC" = ZX02 ] && grep -q 'zx_sqlite_register' "$BUILD/services.h"; then
+    NEEDS_SQLITE=1
+fi
+if [ "$NEEDS_SQLITE" = 1 ]; then
+    if [ ! -f "$SQLITE/sqlite3.c" ]; then
+        mkdir -p "$SQLITE"
+        SQLITE_ZIP=$BUILD/sqlite-amalgamation-3540100.zip
+        curl -fsSL -o "$SQLITE_ZIP" \
+            ${ZIRAN_SQLITE_URL:-https://sqlite.org/2026/sqlite-amalgamation-3540100.zip}
+        digest=$(openssl dgst -sha3-256 "$SQLITE_ZIP" | awk '{print $NF}')
+        expected=92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30
+        if [ "$digest" != "$expected" ]; then
+            echo "sqlite amalgamation SHA3-256 mismatch: $digest" >&2
+            exit 1
+        fi
+        for member in sqlite3.c sqlite3.h; do
+            matches=$(unzip -Z1 "$SQLITE_ZIP" | grep -E "(^|/)$member\$" || true)
+            count=$(printf '%s\n' "$matches" | grep -c . || true)
+            if [ "$count" -ne 1 ]; then
+                echo "expected exactly one $member in the sqlite amalgamation archive" >&2
+                exit 1
+            fi
+            name=$(printf '%s\n' "$matches" | head -1)
+            unzip -p "$SQLITE_ZIP" "$name" > "$SQLITE/$member"
+        done
+        echo 'sqlite amalgamation 3.54.1 verified'
+        rm -f "$SQLITE_ZIP"
+    fi
+    CFLAGS="$CFLAGS -I$SQLITE"
+    SQLITE_SOURCE=$SQLITE/sqlite3.c
+fi
+# Compiler declarations describe the portable image, not an Android asset.
+rm -f "$BUILD/assets/app.zx.d.ts"
+
 if [ "$MAGIC" = ZX02 ] && [ -s "$BUILD/services.permissions" ]; then
     node --input-type=module - "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" <<'JS'
 import fs from 'node:fs';
@@ -186,9 +225,22 @@ for abi in $ABIS; do
     if [ "$MAGIC" = ZX02 ]; then
         PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages")
     fi
-    "$TOOLCHAIN/$cc" $CFLAGS $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,-s \
-        -o "$out/libziran.so" $SOURCES "$@" "$SQLITE/sqlite3.c" $GLUE $PACKAGE_FLAGS $PNG_FLAGS -landroid -llog -lm
+    SQLITE_OBJECT=
+    if [ -n "$SQLITE_SOURCE" ]; then
+        SQLITE_OBJECT=$out/sqlite.o
+        "$TOOLCHAIN/$cc" $CFLAGS -include android/sqlite_config.h \
+            -c "$SQLITE_SOURCE" -o "$SQLITE_OBJECT"
+    fi
+    "$TOOLCHAIN/$cc" $CFLAGS $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
+        -Wl,--version-script="$BUILD/android-exports.map" \
+        -o "$out/libziran.so" $SOURCES "$@" $SQLITE_OBJECT $GLUE $PACKAGE_FLAGS $PNG_FLAGS -landroid -llog -lm
+    mkdir -p "$BUILD/symbols/$abi"
+    "$TOOLCHAIN/llvm-objcopy" --only-keep-debug \
+        "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"
+    "$TOOLCHAIN/llvm-strip" --strip-unneeded "$out/libziran.so"
 done
+rm -f "$SYMBOLS"
+(cd "$BUILD/symbols" && zip -q -r "$SYMBOLS" .)
 
 rm -rf "$BUILD/classes" "$BUILD/dex"
 mkdir -p "$BUILD/classes" "$BUILD/dex"

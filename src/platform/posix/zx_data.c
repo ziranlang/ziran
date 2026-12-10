@@ -1,5 +1,6 @@
 /* Durable scalar storage for the ZX host, using the shared SQLite store. */
 #include "../../zx/runtime.h"
+#ifndef ZIRAN_NO_SCALAR_DATA
 #include "../../data.h"
 #include "../../bundle_format.h"
 #include <limits.h>
@@ -102,3 +103,8 @@ void zx_data_prepare(ZxRuntime *r) {
   r->write_data = write_value;
   r->close_data = close_data;
 }
+#else
+void zx_data_prepare(ZxRuntime *r) {
+  (void)r;
+}
+#endif

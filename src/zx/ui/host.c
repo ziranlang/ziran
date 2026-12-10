@@ -92,6 +92,11 @@ static ZxValue ui_dropped(ZxRuntime *r) {
   return zx_array(r, values, (size_t)count);
 }
 
+static int ui_wake(ZxRuntime *r, int descriptor, int on) {
+  (void)r;
+  return platform_wake(descriptor, on);
+}
+
 void zx_ui_open(ZxRuntime *r) {
   css_reset();
   zx_ui.stylesheet_count = 0;
@@ -104,6 +109,7 @@ void zx_ui_open(ZxRuntime *r) {
   r->bounds = ui_bounds;
   r->dropped = ui_dropped;
   r->focus = ui_focus;
+  r->wake = ui_wake;
   zx_ui_tree_refresh();
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
@@ -153,6 +159,7 @@ void zx_ui_close(void) {
   zx_ui.runtime->bounds = NULL;
   zx_ui.runtime->dropped = NULL;
   zx_ui.runtime->focus = NULL;
+  zx_ui.runtime->wake = NULL;
   free(zx_ui.pending_focus);
   zx_ui.pending_focus = NULL;
   zx_ui.pending_caret = zx_ui.pending_caret_valid = zx_ui.pending_caret_token = 0;
@@ -170,6 +177,12 @@ void zx_ui_close(void) {
 }
 
 #ifndef __ANDROID__
+/* Frames run at 60 Hz while they change something. After QUIET_FRAMES
+   frames in a row where no callback changed anything, they slow to every
+   QUIET_INTERVAL ms until input, a service change, a changed frame or a
+   wake descriptor brings them back. */
+enum { QUIET_FRAMES = 30, QUIET_INTERVAL = 250 };
+
 int zx_ui_run(ZxRuntime *r) {
   if (!zx_apps_listen(r)) {
     zx_error("could not activate the current installed application (already active or "
@@ -178,17 +191,25 @@ int zx_ui_run(ZxRuntime *r) {
   zx_ui_open(r);
   platform_poll_with(zx_apps_listener(r));
   double next_frame = 0;
+  int quiet = 0;
   for (;;) {
     int x = 0, y = 0;
     unsigned long key = 0;
     int timeout = 1000;
     if (zx_ui_frames_pending()) {
-      timeout = (int)fmax(0, fmin(17, ceil(next_frame - zx_frame_clock())));
+      timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(next_frame - zx_frame_clock())));
     }
     int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
     int service_change = zx_apps_dispatch(r);
     if (service_change) {
       zx_ui_update();
+    }
+    if (service_change || (event & ~PlatformWake)) {
+      quiet = 0;
+    }
+    if (event & PlatformWake) {
+      quiet = 0;
+      next_frame = 0;
     }
     if (service_change == 2) {
       platform_raise_window();
@@ -242,7 +263,13 @@ int zx_ui_run(ZxRuntime *r) {
     }
     double now = zx_frame_clock();
     if (zx_ui_frames_pending() && now >= next_frame) {
-      zx_ui_frame(now);
+      quiet = zx_ui_frame(now) ? 0 : quiet + 1;
+      if (quiet > QUIET_FRAMES && next_frame > 0) {
+        next_frame = now + QUIET_INTERVAL;
+      } else {
+        next_frame = now + 1000.0 / 60;
+      }
+    } else if (quiet > 0 && next_frame - now > 1000.0 / 60) {
       next_frame = now + 1000.0 / 60;
     }
   }

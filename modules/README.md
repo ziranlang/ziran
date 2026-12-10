@@ -38,7 +38,7 @@ Habits, and UI components use the optional UI host.
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `love/` | LÖVE 11 game API in C for Lua and TypeScript: OpenGL ES 3 graphics, FreeType text, window, input, timer and files |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
-| `kanban/` | Folder-of-cards kanban boards in C: human-readable card files, atomic no-replace moves, race-safe pick-up, WIP limits, inotify watching and the `kanban` command-line tool |
+| `kanban/` | Folder-of-cards kanban boards in C: human-readable card files, atomic no-replace moves, race-safe pick-up, inotify watching and the `kanban` command-line tool |
 | `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |

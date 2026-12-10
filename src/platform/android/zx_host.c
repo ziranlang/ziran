@@ -1,5 +1,6 @@
 /* Android's platform widgets and Canvas host the same checked ZX UI as X11. */
 #include <android/asset_manager_jni.h>
+#include <android/looper.h>
 #include <jni.h>
 #include "../../../modules/host/android.h"
 #include "ui/text_layout.h"
@@ -176,6 +177,33 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeDispose(JNIEnv *e
   zx_dispose(&machine);
   memset(&machine, 0, sizeof machine);
   started_view = 0;
+}
+
+/* A readable wake descriptor asks the activity for a frame, where the module
+   that registered it drains it. */
+static int wake_ready(int descriptor, int events, void *data) {
+  (void)descriptor;
+  (void)events;
+  (void)data;
+  if (jni && activity) {
+    (*jni)->CallVoidMethod(jni, activity, invalidate);
+  }
+  return 1;
+}
+
+int platform_wake(int descriptor, int on) {
+  ALooper *looper = ALooper_forThread();
+  if (!looper || descriptor < 0) {
+    return -1;
+  }
+  if (!on) {
+    ALooper_removeFd(looper, descriptor);
+    return 0;
+  }
+  return ALooper_addFd(looper, descriptor, ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT,
+                       wake_ready, NULL) == 1
+             ? 0
+             : -1;
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,

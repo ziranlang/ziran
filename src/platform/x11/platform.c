@@ -927,8 +927,32 @@ static void modifiers(unsigned state) {
 
 static int service_listener = -1;
 
+enum { WAKE_SLOTS = 8 };
+
+static int wake_descriptors[WAKE_SLOTS];
+static int wake_count;
+
 void platform_poll_with(int descriptor) {
   service_listener = descriptor;
+}
+
+int platform_wake(int descriptor, int on) {
+  for (int i = 0; i < wake_count; i++) {
+    if (wake_descriptors[i] == descriptor) {
+      if (!on) {
+        wake_descriptors[i] = wake_descriptors[--wake_count];
+      }
+      return 0;
+    }
+  }
+  if (!on) {
+    return 0;
+  }
+  if (descriptor < 0 || wake_count == WAKE_SLOTS) {
+    return -1;
+  }
+  wake_descriptors[wake_count++] = descriptor;
+  return 0;
 }
 
 void platform_raise_window(void) {
@@ -1118,9 +1142,20 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
       return ev;
     }
 
-    struct pollfd watch[] = {{.fd = fd, .events = POLLIN},
-                             {.fd = service_listener, .events = POLLIN}};
-    if (poll(watch, 2, timeout_ms) <= 0 || watch[1].revents) {
+    struct pollfd watch[2 + WAKE_SLOTS] = {{.fd = fd, .events = POLLIN},
+                                           {.fd = service_listener, .events = POLLIN}};
+    for (int i = 0; i < wake_count; i++) {
+      watch[2 + i] = (struct pollfd){.fd = wake_descriptors[i], .events = POLLIN};
+    }
+    if (poll(watch, (nfds_t)(2 + wake_count), timeout_ms) <= 0) {
+      return 0;
+    }
+    for (int i = 0; i < wake_count; i++) {
+      if (watch[2 + i].revents) {
+        return PlatformWake;
+      }
+    }
+    if (watch[1].revents) {
       return 0;
     }
   }

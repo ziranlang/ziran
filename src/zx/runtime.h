@@ -203,6 +203,10 @@ struct ZxRuntime {
   ZxValue (*bounds)(ZxRuntime *, const char *);
   ZxValue (*dropped)(ZxRuntime *);
   void (*focus)(ZxRuntime *, const char *, int caret, int has_caret);
+  /* Set while a UI host runs: a readable DESCRIPTOR wakes the UI loop for
+     one onFrame pass, where the module that registered it drains it. ON 1
+     adds and 0 removes; returns 0, or -1 when the host cannot watch it. */
+  int (*wake)(ZxRuntime *, int descriptor, int on);
   ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
   ZxValue (*call_value_service)(ZxRuntime *, ZxValue name, ZxValue request);
   int explicit_services;

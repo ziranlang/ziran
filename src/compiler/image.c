@@ -1,3 +1,4 @@
+#include "../zx/image.h"
 #include "../zx/opcodes.h"
 #include "compiler.h"
 #include <stdlib.h>
@@ -37,8 +38,8 @@ static void size_word(CompilerImage *out, size_t n) {
 
 CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
   CompilerImage out = {0};
-  bytes(&out, "ZX02", 4);
-  word(&out, 2);
+  bytes(&out, ZX_IMAGE_MAGIC, 4);
+  word(&out, ZX_IMAGE_VERSION);
   word(&out, p->string_count);
   for (uint32_t i = 0; i < p->string_count; i++) {
     const ZxHeap *s = p->strings[i].heap;

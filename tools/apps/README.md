@@ -39,7 +39,7 @@ installation over the `ziran-apps` BroadcastChannel.
 
 `installBrowserApp` mirrors `tools/install-app`: it validates the stable
 id (`^[a-z][a-z0-9-]{0,62}$`, `apps` reserved), api and sequence ranges,
-artifact name, sha256 digest and the ZX02 magic, rejects a lower sequence
+artifact name, sha256 digest and the current ZX image header, rejects a lower sequence
 as a downgrade, accepts the same sequence only for identical bytes and
 metadata, and rejects an existing revision with different content. A
 service call mirrors `zx_apps_service`: the envelope is validated, the

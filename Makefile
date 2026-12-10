@@ -48,7 +48,7 @@ clean:
 ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c
 ZX_CORE += src/zx/async.c src/zx/lua/context.c
 ZX_POSIX_HOST := src/platform/posix/host.c
-ZX_HEADERS := src/numeric_text.h src/zx/runtime.h src/zx/heap.h src/zx/lua_ops.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
+ZX_HEADERS := src/numeric_text.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 
 COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c src/compiler/native_counts.c
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c

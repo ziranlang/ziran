@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "image.h"
 #include "opcodes.h"
 #include "runtime.h"
 #include <limits.h>
@@ -27,8 +28,7 @@ static uint32_t word(Reader *r) {
   }
   const unsigned char *p = r->data + r->at;
   r->at += 4;
-  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
-         ((uint32_t)p[3] << 24);
+  return zx_image_word(p);
 }
 
 static uint32_t count(Reader *r) {
@@ -77,11 +77,11 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
     zx_error("runtime already has a program");
   }
   Reader in = {bytes, size, 0};
-  if (size < 8 || memcmp(bytes, "ZX02", 4)) {
+  if (!zx_image_has_magic(bytes, size)) {
     zx_error("not a current ZX image");
   }
   in.at = 4;
-  if (word(&in) != 2) {
+  if (word(&in) != ZX_IMAGE_VERSION) {
     zx_error("unsupported ZX version");
   }
   ZxProgram *p = &r->program;

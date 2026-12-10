@@ -319,13 +319,17 @@ export async function prepareNatives(
     }
   });
 
-  function scope<T>(body: (current: Transfer) => T, scopeHost = activeHost): T {
+  function scope<T>(
+    body: (current: Transfer) => T,
+    scopeHost = activeHost,
+    snapshot = false
+  ): T {
     if (closed) {
       throw Error("native module runtime is closed");
     }
     const parent = transfer;
     const parentHost = activeHost;
-    const current = new Transfer();
+    const current = new Transfer(snapshot);
     const checkpoint = wasm._zx_web_enter();
     transfer = current;
     activeHost = scopeHost;
@@ -336,6 +340,50 @@ export async function prepareNatives(
       activeHost = parentHost;
       wasm._zx_web_leave(checkpoint);
     }
+  }
+
+  function callRetained(
+    id: number,
+    args: unknown[],
+    owner: () => Host,
+    snapshot = false
+  ) {
+    return scope(
+      (current) => {
+        if (args.length <= 3) {
+          if (args.length === 1 && typeof args[0] === "number") {
+            const result = wasm._zx_web_call_number(id, args[0]);
+            current.flush();
+            return current.result(result);
+          }
+          const result = wasm._zx_web_call_small(
+            id,
+            args.length,
+            args.length > 0 ? current.write(args[0]) : 0,
+            args.length > 1 ? current.write(args[1]) : 0,
+            args.length > 2 ? current.write(args[2]) : 0
+          );
+          current.flush();
+          return current.result(result);
+        }
+        const values = args.map((arg) => current.write(arg));
+        const buffer = wasm._zx_web_alloc(values.length * 4);
+        try {
+          wasm.HEAPU32.set(values, buffer / 4);
+          const result = wasm._zx_web_call(
+            wasm._zx_web_retained(id),
+            buffer,
+            values.length
+          );
+          current.flush();
+          return current.result(result);
+        } finally {
+          wasm._zx_web_free(buffer);
+        }
+      },
+      owner,
+      snapshot
+    );
   }
 
   function proxy(handle: number, heap: number, kind: Kind): object {
@@ -349,36 +397,7 @@ export async function prepareNatives(
     const withHost = <T>(body: (current: Transfer) => T) => scope(body, proxyHost);
     let result: object;
     if (kind === Kind.Function) {
-      result = (...args: unknown[]) =>
-        withHost((current) => {
-          if (args.length <= 3) {
-            if (args.length === 1 && typeof args[0] === "number") {
-              const result = wasm._zx_web_call_number(id, args[0]);
-              current.flush();
-              return current.result(result);
-            }
-            const result = wasm._zx_web_call_small(
-              id,
-              args.length,
-              args.length > 0 ? current.write(args[0]) : 0,
-              args.length > 1 ? current.write(args[1]) : 0,
-              args.length > 2 ? current.write(args[2]) : 0
-            );
-            current.flush();
-            return current.result(result);
-          }
-          const values = args.map((arg) => current.write(arg));
-          const buffer = wasm._zx_web_alloc(values.length * 4);
-          try {
-            wasm.HEAPU32.set(values, buffer / 4);
-            const fn = wasm._zx_web_retained(id);
-            const result = wasm._zx_web_call(fn, buffer, values.length);
-            current.flush();
-            return current.result(result);
-          } finally {
-            wasm._zx_web_free(buffer);
-          }
-        });
+      result = (...args: unknown[]) => callRetained(id, args, proxyHost);
     } else {
       const array = kind === Kind.Array;
       const target = array ? [] : Object.create(null);
@@ -500,6 +519,8 @@ export async function prepareNatives(
     private strings?: Map<string, number>;
     private stringValues?: Map<number, string>;
 
+    constructor(private readonly snapshot: boolean) {}
+
     resource(value: object): number | undefined {
       const known = resourceValues.get(value);
       if (known !== undefined) {
@@ -558,16 +579,14 @@ export async function prepareNatives(
         resources.push(data);
         indexes.set(index, local);
       }
-      let result = owner.resources[local] as object | undefined;
-      if (!result) {
-        result = {
-          __ziranResource: local,
-          mime: owner.program.resources![local].mime
-        };
-        owner.resources[local] = result;
-      }
+      const result = this.localResource(local, owner.program.resources![local].mime);
       resourceValues.set(result, index);
       return result;
+    }
+
+    localResource(index: number, mime: string): object {
+      const owner = activeHost();
+      return (owner.resources[index] ??= { __ziranResource: index, mime });
     }
 
     string(value: string, property = false): number {
@@ -759,9 +778,16 @@ export async function prepareNatives(
       const heap = wasm._zx_web_heap(id);
       const array = kind === Kind.Array;
       if (!array) {
-        const index = wasm._zx_web_resource_index(id);
+        const index = wasm._zx_web_resource_index(id, 1);
         if (index >= 0) {
           return this.readResource(index);
+        }
+        // A browser provider can return a descriptor in the caller's resource
+        // table. Its integer index may also exist in the separate Wasm table.
+        const local = wasm._zx_web_resource_index(id, 0);
+        const resource = activeHost().program.resources?.[local];
+        if (resource) {
+          return this.localResource(local, resource.mime);
         }
       }
       const result = this.decoded?.get(heap);
@@ -842,7 +868,7 @@ export async function prepareNatives(
     }
 
     flush() {
-      if (!this.encoded) {
+      if (this.snapshot || !this.encoded) {
         return;
       }
       this.readHeaps?.clear();
@@ -855,7 +881,7 @@ export async function prepareNatives(
     }
 
     refresh() {
-      if (!this.encoded) {
+      if (this.snapshot || !this.encoded) {
         return;
       }
       this.written?.clear();
@@ -965,11 +991,20 @@ export async function prepareNatives(
         wasm._zx_web_free(size);
       }
     },
-    native(name: string) {
-      return scope(
+    native(name: string, snapshot = false) {
+      const callable = scope(
         (current) => current.result(wasm._zx_web_find(current.string(name))),
         host
       ) as Callable;
+      // Presentation reads one scene snapshot. Property callbacks return their
+      // values without copying the entire scene back and forth on each call.
+      return snapshot
+        ? (...args: unknown[]) =>
+            callRetained(retained.get(callable)!, args, host, true)
+        : callable;
+    },
+    resource(index: number) {
+      return resourceData.get(index);
     },
     service(name: string, value: unknown): string | undefined {
       const index = serviceIndex(name);

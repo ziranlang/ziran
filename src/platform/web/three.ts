@@ -19,7 +19,7 @@ export function threeHost(runtime: Runtime, refresh: () => void) {
     if (!runtime.native) {
       throw Error("Three WebGL native provider is unavailable");
     }
-    return runtime.native(`three.web.${name}`)(...args);
+    return runtime.native(`three.web.${name}`, name === "update")(...args);
   };
   const close = (surface: Surface) => {
     surface.closed = true;
@@ -140,16 +140,16 @@ export function threeHost(runtime: Runtime, refresh: () => void) {
     return chunks.join("");
   }
   async function texture(surface: Surface, id: number) {
-    let bitmap: ImageBitmap;
+    let bitmap: ImageBitmap | HTMLCanvasElement;
     let owned = false;
     if (id < 0) {
-      const image = runtime.image?.(-id);
+      const image = runtime.rgbaImage?.(-id) ?? runtime.image?.(-id);
       if (!image) {
         throw Error(`Three image handle ${-id} is unavailable`);
       }
       bitmap = image;
     } else {
-      const resource = runtime.program.resources?.[id];
+      const resource = runtime.nativeResource?.(id);
       if (
         !resource ||
         !["image/png", "image/webp", "image/avif"].includes(resource.mime)
@@ -191,7 +191,7 @@ export function threeHost(runtime: Runtime, refresh: () => void) {
       const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
       call("texture", surface.native, id, bitmap.width, bitmap.height, bytes(pixels));
     } finally {
-      if (owned) {
+      if (owned && bitmap instanceof ImageBitmap) {
         bitmap.close();
       }
     }

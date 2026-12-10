@@ -1054,6 +1054,7 @@ export function mount(runtime, container = document.body): MountedView {
   document.head.append(sheet);
   const evaluate = (value) => (typeof value === "function" ? value() : value);
   const keys = new WeakMap<Node, string>();
+  const hostNode = Symbol.for("ziran.web.hostNode");
   type EventHandler = {
     current: Function & { arity?: number };
     listener: EventListener;
@@ -1305,7 +1306,10 @@ export function mount(runtime, container = document.body): MountedView {
     runtime.rgbaImage
   );
   const patchChildren = (parent, children) => {
-    const previous = Array.from(parent.childNodes) as Node[],
+    // Native services may keep a browser-owned surface beside the app view.
+    const previous = (Array.from(parent.childNodes) as Node[]).filter(
+        (node) => parent !== container || Reflect.get(node, hostNode) !== true
+      ),
       used = new Set<Node>();
     const wanted = normalize(children).map((value) => {
       const id = key(value);

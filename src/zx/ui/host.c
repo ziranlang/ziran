@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../styles.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -153,6 +154,7 @@ void zx_ui_close(void) {
   zx_ui.stylesheet_count = 0;
   zx_ui_input_focus(-1);
   zx_ui_tree_clear();
+  zx_css_storage_clear(1);
   free(zx_ui.bundle);
   zx_ui.bundle = NULL;
   zx_ui.runtime->viewport = NULL;

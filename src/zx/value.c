@@ -165,25 +165,20 @@ ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   zx_error("conversion to string requires a primitive value");
 }
 
-char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {
-  v = zx_text(r, v);
-  if (v.heap->builtin == ZX_HEAP_BYTES) {
-    char *bytes = allocate(v.heap->length + 1);
-    for (size_t i = 0; i < v.heap->length; i++) {
-      bytes[i] = (char)v.heap->text[i];
+size_t zx_encode_utf8(const ZxHeap *string, char *s) {
+  if (string->builtin == ZX_HEAP_BYTES) {
+    for (size_t i = 0; i < string->length; i++) {
+      s[i] = (char)string->text[i];
     }
-    if (length) {
-      *length = v.heap->length;
-    }
-    return bytes;
+    s[string->length] = 0;
+    return string->length;
   }
-  char *s = allocate(v.heap->length * 3 + 1);
   size_t at = 0;
-  for (size_t i = 0; i < v.heap->length; i++) {
-    unsigned c = v.heap->text[i];
-    if (c >= 0xd800 && c <= 0xdbff && i + 1 < v.heap->length &&
-        v.heap->text[i + 1] >= 0xdc00 && v.heap->text[i + 1] <= 0xdfff) {
-      c = 0x10000 + ((c - 0xd800) << 10) + (v.heap->text[++i] - 0xdc00);
+  for (size_t i = 0; i < string->length; i++) {
+    unsigned c = string->text[i];
+    if (c >= 0xd800 && c <= 0xdbff && i + 1 < string->length &&
+        string->text[i + 1] >= 0xdc00 && string->text[i + 1] <= 0xdfff) {
+      c = 0x10000 + ((c - 0xd800) << 10) + (string->text[++i] - 0xdc00);
     } else if (c >= 0xd800 && c <= 0xdfff) {
       c = 0xfffd;
     }
@@ -203,10 +198,19 @@ char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {
       s[at++] = 0x80 | (c & 63);
     }
   }
+  s[at] = 0;
+  return at;
+}
+
+char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {
+  v = zx_text(r, v);
+  size_t width = v.heap->builtin == ZX_HEAP_BYTES ? 1 : 3;
+  char *text = allocate(v.heap->length * width + 1);
+  size_t used = zx_encode_utf8(v.heap, text);
   if (length) {
-    *length = at;
+    *length = used;
   }
-  return s;
+  return text;
 }
 
 char *zx_to_utf8(ZxRuntime *r, ZxValue v) {

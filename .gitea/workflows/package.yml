@@ -58,8 +58,10 @@ jobs:
           auth_key="http.${GITHUB_SERVER_URL%/}/.extraheader"
           TAO_CHECKOUT_AUTH=$(git config --local --get "$auth_key")
           export TAO_CHECKOUT_AUTH
+          # Publication proves each new package descends from the live version.
+          # The root can recommend shallow checkouts for interactive development.
           git --config-env="$auth_key=TAO_CHECKOUT_AUTH" \
-            submodule update --init --recursive -- modules
+            submodule update --init --recursive --no-recommend-shallow -- modules
 
       - name: Use Node 22
         uses: actions/setup-node@v4

@@ -18,6 +18,7 @@ export const nativeArtifacts = [
   "native.js",
   "native-module.mjs",
   "native-module.wasm",
+  "native-cairo-licenses.txt",
   deriveWorker
 ];
 
@@ -27,14 +28,33 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
     const compiler = process.env.EMCC || "emcc";
     const libraries = [...new Set(natives.ports)];
     const usesDeriveWorker = libraries.includes("crypto_worker");
-    const ports = libraries
-      .filter((name) => name !== "openssl" && name !== "crypto_worker")
-      .map((name) => {
-        if (!/^[a-z0-9_]+$/.test(name)) {
-          throw Error(`invalid Emscripten port: ${name}`);
-        }
-        return `--use-port=${name}`;
-      });
+    const luaFibers = natives.features?.includes("lua-fibers");
+    const usesCairo = libraries.includes("cairo");
+    const emscriptenPorts = new Set(libraries);
+    emscriptenPorts.delete("openssl");
+    emscriptenPorts.delete("crypto_worker");
+    emscriptenPorts.delete("cairo");
+    if (usesCairo) {
+      emscriptenPorts.add("libpng");
+      emscriptenPorts.add("freetype");
+    }
+    const ports = [...emscriptenPorts].map((name) => {
+      if (!/^[a-z0-9_]+$/.test(name)) {
+        throw Error(`invalid Emscripten port: ${name}`);
+      }
+      return `--use-port=${name}`;
+    });
+    const cairo = usesCairo
+      ? execFileSync(
+          "sh",
+          [
+            fileURLToPath(new URL("./cairo.sh", import.meta.url)),
+            compiler,
+            luaFibers ? "emscripten" : "wasm"
+          ],
+          { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
+        ).trim()
+      : undefined;
     const openssl = libraries.includes("openssl")
       ? execFileSync(
           "sh",
@@ -99,7 +119,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "-Wall",
         "-Wextra",
         "--no-entry",
-        ...(natives.features?.includes("lua-fibers")
+        ...(luaFibers
           ? ["-sASYNCIFY=1", "-sSUPPORT_LONGJMP=emscripten"]
           : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
         "-DZX_NO_ASYNC",
@@ -124,6 +144,14 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
           file
         ]),
         ...ports,
+        ...(cairo
+          ? [
+              "-isystem",
+              path.join(cairo, "include", "cairo"),
+              path.join(cairo, "lib", "libcairo.a"),
+              path.join(cairo, "lib", "libpixman-1.a")
+            ]
+          : []),
         ...[...files].flatMap(([target, source]) => [
           "--embed-file",
           `${source.replaceAll("@", "@@")}@${target.replaceAll("@", "@@")}`
@@ -140,6 +168,12 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
       ],
       { stdio: "inherit" }
     );
+    const cairoLicenses = path.join(output, "native-cairo-licenses.txt");
+    if (cairo) {
+      fs.copyFileSync(path.join(cairo, "licenses.txt"), cairoLicenses);
+    } else {
+      fs.rmSync(cairoLicenses, { force: true });
+    }
     const workerOutput = path.join(output, deriveWorker);
     if (usesDeriveWorker) {
       fs.copyFileSync(

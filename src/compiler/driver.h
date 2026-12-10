@@ -10,6 +10,8 @@ typedef struct {
   const char *app_root;
   const char *project_root;
   ZxValue web_service_modules;
+  /* NDK system libraries an Android build links, as "name\tmodule" texts. */
+  ZxValue android_libraries;
   char **args;
   size_t count, capacity;
 } Driver;

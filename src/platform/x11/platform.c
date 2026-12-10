@@ -78,6 +78,12 @@ typedef struct {
   uint64_t used;
 } FontEntry;
 
+static PlatformWindowOptions window_options = {.decorated = 1};
+
+void platform_window_options(const PlatformWindowOptions *options) {
+  window_options = *options;
+}
+
 static struct {
   Display *d;
   Window win;
@@ -397,6 +403,27 @@ int platform_open(const App *a) {
   x11.gc = XCreateGC(x11.d, x11.win, 0, NULL);
   XSetGraphicsExposures(x11.d, x11.gc, False);
 
+  {
+    /* Motif decoration policy and EWMH initial state are read before mapping. */
+    unsigned long hints[5] = {2, 0, window_options.decorated ? 1 : 0, 0, 0};
+    Atom motif = XInternAtom(x11.d, "_MOTIF_WM_HINTS", False);
+    XChangeProperty(x11.d, x11.win, motif, motif, 32, PropModeReplace,
+                    (unsigned char *)hints, 5);
+    Atom states[4];
+    int count = 0;
+    if (window_options.maximized) {
+      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_VERT", False);
+      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
+    }
+    if (window_options.fullscreen) {
+      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_FULLSCREEN", False);
+    }
+    if (window_options.always_on_top) {
+      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_ABOVE", False);
+    }
+    XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_STATE", False), XA_ATOM,
+                    32, PropModeReplace, (unsigned char *)states, count);
+  }
   XMapWindow(x11.d, x11.win);
   if (platform_apply(a) < 0) {
     platform_close();

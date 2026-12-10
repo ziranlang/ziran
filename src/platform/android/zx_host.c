@@ -72,6 +72,10 @@ int platform_text_height(int font, int size, int weight, int italic) {
   return (*jni)->CallIntMethod(jni, activity, height, size, weight, italic);
 }
 
+void platform_window_options(const PlatformWindowOptions *options) {
+  (void)options;
+}
+
 int platform_open(const App *app) {
   scene = app;
   return 1;

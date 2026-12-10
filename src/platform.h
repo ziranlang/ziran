@@ -22,6 +22,12 @@ enum {
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 
+typedef struct {
+  int decorated, maximized, fullscreen, always_on_top;
+} PlatformWindowOptions;
+
+/* Initial desktop window options; mobile hosts retain their window policy. */
+void platform_window_options(const PlatformWindowOptions *);
 int platform_open(const App *a);
 #ifndef __ANDROID__
 void platform_raise_window(void);

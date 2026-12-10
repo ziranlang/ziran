@@ -1591,27 +1591,13 @@ export function mount(runtime, container = document.body): MountedView {
                   return;
                 }
               }
-              if (name === "onPointerDown") {
-                const down = event as PointerEvent;
-                const middle =
-                  down.button === 1 &&
-                  element.hasAttribute("data-ziran-pointer-middle");
-                if ((down.button !== 0 && !middle) || !down.isPrimary) {
-                  return;
-                }
-                element.setPointerCapture(down.pointerId);
-                if (middle) {
-                  event.stopPropagation();
-                } else if (element instanceof HTMLElement) {
-                  element.focus({ preventScroll: true });
-                }
-                event.preventDefault();
-              }
               const pointer = event as MouseEvent;
-              if (
-                name === "onPointerUp" &&
+              const middle =
                 pointer.button === 1 &&
-                !element.hasAttribute("data-ziran-pointer-middle")
+                element.hasAttribute("data-ziran-pointer-middle");
+              if (
+                (name === "onPointerDown" && pointer.button !== 0 && !middle) ||
+                (name === "onPointerUp" && pointer.button === 1 && !middle)
               ) {
                 return;
               }
@@ -1631,6 +1617,15 @@ export function mount(runtime, container = document.body): MountedView {
                       }
                     ])
               );
+              if (name === "onPointerDown" && handled !== false) {
+                element.setPointerCapture((event as PointerEvent).pointerId);
+                if (middle) {
+                  event.stopPropagation();
+                } else if (element instanceof HTMLElement) {
+                  element.focus({ preventScroll: true });
+                }
+                event.preventDefault();
+              }
               if ((name === "onClick" || name === "onContextMenu") && handled) {
                 event.preventDefault();
                 event.stopPropagation();

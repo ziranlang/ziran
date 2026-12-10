@@ -967,11 +967,41 @@ function method(value, name, args) {
   if (name === "toString" && !args.length) {
     return primitiveText(value);
   }
-  if (
-    typeof value === "string" &&
-    ["charAt", "charCodeAt", "slice", "indexOf", "includes"].includes(name)
-  ) {
-    return (value as any)[name](...args);
+  if (typeof value === "string") {
+    if (["charAt", "charCodeAt", "slice", "indexOf", "includes"].includes(name)) {
+      return (value as any)[name](...args);
+    }
+    if (
+      !args.length &&
+      ["toUpperCase", "trim", "trimStart", "trimEnd"].includes(name)
+    ) {
+      return (value as any)[name]();
+    }
+    if (
+      name === "substring" &&
+      args.length <= 2 &&
+      args.every((arg) => arg === undefined || typeof arg === "number")
+    ) {
+      return value.substring(args[0], args[1]);
+    }
+    if (
+      (name === "startsWith" || name === "endsWith") &&
+      args.length <= 2 &&
+      typeof args[0] === "string" &&
+      (args[1] === undefined || typeof args[1] === "number")
+    ) {
+      return name === "startsWith"
+        ? value.startsWith(args[0], args[1])
+        : value.endsWith(args[0], args[1]);
+    }
+    if (
+      name === "split" &&
+      args.length <= 2 &&
+      (args[0] === undefined || typeof args[0] === "string") &&
+      (args[1] === undefined || typeof args[1] === "number")
+    ) {
+      return value.split(args[0], args[1]);
+    }
   }
   if (Array.isArray(value) && name === "push") {
     return value.push(...args);

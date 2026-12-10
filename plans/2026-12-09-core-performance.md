@@ -61,7 +61,21 @@ about 133 ms in a warm Workbook start.
 
 ## Open
 
-**Android tap to done in Habits** (owner: "must be 50x faster"). Moto, 20 habits, release to the first changed frame: 1,620 ms originally, 1,172 ms with the CSS cache fix, 615 ms with one tree update per tap. The target is about 30 ms. Next: update only the changed row on a state change (keyed reconciliation, reused styles and layout), plus the Habits app-side memoization.
+**Android tap to done in Habits** (owner: "must be 50x faster"). Moto, release
+to the first changed frame, root `f086760`, Habits `eb3809e` → `edbc237`:
+
+| Fixture | Before | After |
+| --- | ---: | ---: |
+| 20 habits, no history | 272 ms | 225 ms |
+| 100 habits, 6,000 days | 8,033 ms | 923 ms |
+
+The original 20-habit stack took 1,620 ms. The target is about 30 ms. Next:
+
+- byte-identical JSON stringify and UTF-8 encoding in the runtime (lane 1): with
+  history, most remaining time is writing the 1 MB document;
+- one document serialization per tap in Habits (Habits lane);
+- narrower selector matching for the slow hover mode, where the tree costs
+  about 10 ms more (10× lane).
 
 1. Warm startup, parked at diminishing returns: Kanban about 135 ms on a warm
    display; Workbook about 273 ms, of which about 133 ms is Gnumeric's reader,

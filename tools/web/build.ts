@@ -98,7 +98,7 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
       `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\n` +
       `const runtime=new Runtime(decode(bytes),{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
       (hasNatives
-        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\naddEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
+        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\nruntime.guestNative=natives.guestNative;\naddEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
         : "") +
       `runtime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
       (hasLiveProvider ? `await attachMountedApp(runtime,bytes,view);\n` : "")

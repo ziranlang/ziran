@@ -253,6 +253,9 @@ ZxValue zx_value_service(ZxRuntime *, ZxValue name);
 void zx_register_native(ZxRuntime *, const char *name, ZxNative function);
 void zx_register_native_with_captures(ZxRuntime *, const char *name, ZxNative function,
                                       const ZxValue *captures, size_t count);
+int zx_guest_native_allowed(ZxValue name);
+ZxValue zx_guest_native(ZxRuntime *r, ZxValue name);
+void zx_link_guest_natives(ZxRuntime *child, ZxRuntime *parent);
 ZxValue zx_native(ZxRuntime *, ZxValue name);
 ZxValue zx_native_closure(ZxRuntime *, ZxNative function, const ZxValue *captures,
                           size_t count);

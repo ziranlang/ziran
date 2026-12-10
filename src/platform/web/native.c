@@ -329,6 +329,13 @@ static ZxValue find_native(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_native(r, args[0]);
 }
 
+static ZxValue find_guest_native(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                 size_t count) {
+  (void)self;
+  (void)count;
+  return zx_guest_native(r, args[0]);
+}
+
 static ZxValue get_property(ZxRuntime *r, ZxValue self, const ZxValue *args,
                             size_t count) {
   (void)self;
@@ -352,6 +359,11 @@ EMSCRIPTEN_KEEPALIVE int zx_web_assign(int target, int key, int value) {
 EMSCRIPTEN_KEEPALIVE int zx_web_find(int name) {
   ZxValue arg = get(name);
   return call(zx_native_closure(&runtime, find_native, NULL, 0), &arg, 1);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_find_guest(int name) {
+  ZxValue arg = get(name);
+  return call(zx_native_closure(&runtime, find_guest_native, NULL, 0), &arg, 1);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_get(int target, int key) {

@@ -27,6 +27,7 @@ type Callable = (...args: unknown[]) => unknown;
 type Container = Record<string, unknown> | unknown[];
 
 export async function prepareNatives(createModule: ModuleFactory, host: () => Host) {
+  let activeHost = host;
   let transfer: Transfer | undefined;
   let closed = false;
   let nextCallback = 0;
@@ -61,23 +62,23 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         if (kind === 0) {
           result = callbacks.get(id)!(...args);
         } else if (kind === 1) {
-          result = host().callService?.(args[0] as string, args[1] as string);
+          result = activeHost().callService?.(args[0] as string, args[1] as string);
         } else if (kind === 2) {
-          result = host().callValueService?.(args[0] as string, args[1]);
+          result = activeHost().callValueService?.(args[0] as string, args[1]);
         } else if (kind === 3) {
-          const callback = host().viewport;
+          const callback = activeHost().viewport;
           if (!callback) {
             throw Error("viewport host is unavailable");
           }
           result = callback();
         } else if (kind === 4) {
-          const callback = host().bounds;
+          const callback = activeHost().bounds;
           if (!callback) {
             throw Error("bounds host is unavailable");
           }
           result = callback(args[0] as string);
         } else if (kind === 5) {
-          const callback = host().focus;
+          const callback = activeHost().focus;
           if (!callback) {
             throw Error("focus host is unavailable");
           }
@@ -94,9 +95,9 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     zxHostRelease(id: number) {
       callbacks.delete(id);
     },
-    zxHostNow: () => host().now(),
+    zxHostNow: () => activeHost().now(),
     zxHostWrite(bytes: number, length: number) {
-      host().write(
+      activeHost().write(
         new TextDecoder().decode(wasm.HEAPU8.subarray(bytes, bytes + length))
       );
     },
@@ -114,18 +115,21 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     }
   });
 
-  function scope<T>(body: (current: Transfer) => T): T {
+  function scope<T>(body: (current: Transfer) => T, scopeHost = activeHost): T {
     if (closed) {
       throw Error("native module runtime is closed");
     }
     const parent = transfer;
+    const parentHost = activeHost;
     const current = new Transfer();
     const checkpoint = wasm._zx_web_enter();
     transfer = current;
+    activeHost = scopeHost;
     try {
       return body(current);
     } finally {
       transfer = parent;
+      activeHost = parentHost;
       wasm._zx_web_leave(checkpoint);
     }
   }
@@ -137,10 +141,12 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     }
 
     const id = wasm._zx_web_retain(handle);
+    const proxyHost = activeHost;
+    const withHost = <T>(body: (current: Transfer) => T) => scope(body, proxyHost);
     let result: object;
     if (kind === Kind.Function) {
       result = (...args: unknown[]) =>
-        scope((current) => {
+        withHost((current) => {
           if (args.length <= 3) {
             if (args.length === 1 && typeof args[0] === "number") {
               const result = wasm._zx_web_call_number(id, args[0]);
@@ -175,13 +181,13 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       const keyValue = (key: string) =>
         array && /^(0|[1-9][0-9]*)$/.test(key) ? Number(key) : key;
       const read = (key: string) =>
-        scope((current) =>
+        withHost((current) =>
           current.result(
             wasm._zx_web_get(wasm._zx_web_retained(id), current.write(keyValue(key)))
           )
         );
       const keys = () =>
-        scope((current) => {
+        withHost((current) => {
           if (kind !== Kind.Array && kind !== Kind.Object) {
             return [];
           }
@@ -218,7 +224,7 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
             }
             return true;
           }
-          scope((current) => {
+          withHost((current) => {
             current.result(
               wasm._zx_web_assign(
                 wasm._zx_web_retained(id),
@@ -612,8 +618,15 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
   scope((current) => current.result(wasm._zx_web_init()));
   return {
     native(name: string) {
-      return scope((current) =>
-        current.result(wasm._zx_web_find(current.string(name)))
+      return scope(
+        (current) => current.result(wasm._zx_web_find(current.string(name))),
+        host
+      ) as Callable;
+    },
+    guestNative(name: string, guest: Host) {
+      return scope(
+        (current) => current.result(wasm._zx_web_find_guest(current.string(name))),
+        () => guest
       ) as Callable;
     },
     dispose() {

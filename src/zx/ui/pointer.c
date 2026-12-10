@@ -375,7 +375,7 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   zx_ui.pointer.y = y;
   zx_ui.pointer.down = 0;
   zx_ui.selecting = 0;
-  if (cancelled) {
+  if (cancelled || (zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch"))) {
     zx_ui.pointer.valid = 0;
   }
   if (captured && range_kind(captured)) {

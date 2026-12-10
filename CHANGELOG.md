@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Open app assets in browser builds and VS Code previews, including recorded
+  narration, through the same resource interface used on native hosts.
 - Dismiss the active modal on an outside press while consuming the gesture;
   preserve inside-origin drags, nested focus restoration and live dialog themes.
 - Add a runnable account-forms cookbook using shared C fields and one TSX/CSS

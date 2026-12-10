@@ -183,11 +183,14 @@ void ui_dialog_layout(DialogState *state, Bundle *b, int document_scroll, int re
     if (at < 0) {
       continue;
     }
-    if (b->scene.npaint >= MAX_PAINT) {
-      bundle_fatal("too many paint commands");
+    unsigned backdrop = b->node[at].dialog_backdrop;
+    if (backdrop & 255) {
+      if (b->scene.npaint >= MAX_PAINT) {
+        bundle_fatal("too many paint commands");
+      }
+      b->scene.paint[b->scene.npaint++] =
+          (AppPaint){.kind = PaintBackdrop, .index = (int)backdrop};
     }
-    b->scene.paint[b->scene.npaint++] =
-        (AppPaint){.kind = PaintBackdrop, .index = (int)b->node[at].dialog_backdrop};
     int focus = reveal && i == state->count - 1 ? ui_dialog_focused(state, b) : -1;
     layer->maximum =
         bundle_layout_overlay(b, at, &layer->scroll, document_scroll, focus);

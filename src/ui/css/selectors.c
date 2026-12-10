@@ -565,20 +565,69 @@ static void filter_compound(const char *q, CssFilterPart *part) {
   part->pseudo = (signed char)pseudo;
 }
 
-void css_filter(const char *selector, CssFilter *filter) {
+struct CssSelector {
+  CssSelector *next;
+  int count;
+  Compound compounds[];
+};
+
+void css_selector_free(CssSelector *selector) {
+  while (selector) {
+    CssSelector *next = selector->next;
+    free(selector);
+    selector = next;
+  }
+}
+
+CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
+  CssSelector *compiled = NULL;
   memset(filter, 0, sizeof *filter);
   while (*selector) {
     char text[CSS_MAX_SELECTOR];
     Compound c[CSS_MAX_COMPOUND];
     int nc = 0;
-    if (!next_part(&selector, text) || filter->count == CSS_FILTER_PARTS) {
-      filter->count = -1;
-      return;
+    if (!next_part(&selector, text)) {
+      css_selector_free(compiled);
+      filter->count = 0;
+      return NULL;
     }
     if (parse_selector(trim(text), c, &nc)) {
-      filter_compound(c[nc - 1].text, &filter->parts[filter->count++]);
+      size_t bytes = (size_t)nc * sizeof *c;
+      CssSelector *part = malloc(sizeof *part + bytes);
+      if (!part) {
+        fputs("css: cannot allocate compiled selector\n", stderr);
+        exit(1);
+      }
+      part->next = compiled;
+      part->count = nc;
+      memcpy(part->compounds, c, bytes);
+      compiled = part;
+      if (filter->count == CSS_FILTER_PARTS) {
+        filter->count = -1;
+      } else if (filter->count >= 0) {
+        filter_compound(c[nc - 1].text, &filter->parts[filter->count++]);
+      }
     }
   }
+  return compiled;
+}
+
+int css_selector_match(const CssSelector *selector, const CssNode *node,
+                       const CssNode *scope, int *best_spec) {
+  int matched = 0, best = 0;
+  for (; selector; selector = selector->next) {
+    int spec = 0;
+    if (match_at(node, selector->compounds, selector->count - 1, scope, &spec)) {
+      matched = 1;
+      if (spec > best) {
+        best = spec;
+      }
+    }
+  }
+  if (matched && best_spec) {
+    *best_spec = best;
+  }
+  return matched;
 }
 
 void css_filter_node(const CssNode *node, CssNodeFilter *out) {

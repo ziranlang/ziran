@@ -4,16 +4,17 @@
 /* Exact ancestry keys include selector state. Cache eviction changes only work,
  * never styling. Keep storage bounded across long, changing application lists. */
 typedef struct Entry {
-  struct Entry *next;
-  uint64_t hash, used;
+  struct Entry *next, **link;
+  struct Entry *older, *newer;
+  uint64_t hash;
   size_t length;
   Style style;
   char key[];
 } Entry;
 
 static Entry *buckets[512];
+static Entry *oldest, *newest;
 static size_t bytes;
-static uint64_t clock_value;
 static char key[8192];
 static size_t key_length;
 static uint64_t key_hash;
@@ -29,7 +30,31 @@ void css_cache_clear(void) {
     buckets[i] = NULL;
   }
   bytes = key_length = 0;
-  clock_value = 0;
+  oldest = newest = NULL;
+}
+
+static void unlink_recency(Entry *entry) {
+  if (entry->older) {
+    entry->older->newer = entry->newer;
+  } else {
+    oldest = entry->newer;
+  }
+  if (entry->newer) {
+    entry->newer->older = entry->older;
+  } else {
+    newest = entry->older;
+  }
+}
+
+static void append_recency(Entry *entry) {
+  entry->older = newest;
+  entry->newer = NULL;
+  if (newest) {
+    newest->newer = entry;
+  } else {
+    oldest = entry;
+  }
+  newest = entry;
 }
 
 static int append(const void *data, size_t length) {
@@ -48,12 +73,20 @@ static int text(const char *value) {
 
 int css_cache_get(const CssNode *node, Style *style) {
   key_length = 0;
+  const Style *inherited = node->pseudo_element ? node->computed
+                           : node->parent       ? node->parent->computed
+                                                : NULL;
+  unsigned char has_inherited = inherited != NULL;
+  if (!append(&has_inherited, sizeof has_inherited) ||
+      (inherited && !append(inherited, sizeof *inherited))) {
+    key_length = 0;
+    return 0;
+  }
   unsigned observed = css_ancestor_states();
   for (const CssNode *p = node; p; p = p->parent) {
     unsigned state = p == node ? p->state : p->state & observed;
     if (!append(&state, sizeof state) || !text(p->tag) || !text(p->id) ||
         !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element) ||
-        (p->computed && !append(p->computed, sizeof *p->computed)) ||
         !append(&p->attribute_count, sizeof p->attribute_count)) {
       key_length = 0;
       return 0;
@@ -72,7 +105,10 @@ int css_cache_get(const CssNode *node, Style *style) {
   for (Entry *entry = buckets[key_hash % 512]; entry; entry = entry->next) {
     if (entry->hash == key_hash && entry->length == key_length &&
         !memcmp(entry->key, key, key_length)) {
-      entry->used = ++clock_value;
+      if (entry != newest) {
+        unlink_recency(entry);
+        append_recency(entry);
+      }
       *style = entry->style;
       return 1;
     }
@@ -85,20 +121,13 @@ void css_cache_put(const Style *style) {
     return;
   }
   size_t size = sizeof(Entry) + key_length;
-  while (bytes + size > 2 * 1024 * 1024) {
-    Entry **oldest = NULL;
-    for (size_t i = 0; i < 512; i++) {
-      for (Entry **at = &buckets[i]; *at; at = &(*at)->next) {
-        if (!oldest || (*at)->used < (*oldest)->used) {
-          oldest = at;
-        }
-      }
+  while (bytes + size > 2 * 1024 * 1024 && oldest) {
+    Entry *entry = oldest;
+    unlink_recency(entry);
+    *entry->link = entry->next;
+    if (entry->next) {
+      entry->next->link = entry->link;
     }
-    if (!oldest) {
-      return;
-    }
-    Entry *entry = *oldest;
-    *oldest = entry->next;
     bytes -= sizeof *entry + entry->length;
     free(entry);
   }
@@ -107,12 +136,17 @@ void css_cache_put(const Style *style) {
     fputs("css: cannot allocate computed style cache\n", stderr);
     exit(1);
   }
-  *entry = (Entry){.next = buckets[key_hash % 512],
+  Entry **bucket = &buckets[key_hash % 512];
+  *entry = (Entry){.next = *bucket,
+                   .link = bucket,
                    .hash = key_hash,
-                   .used = ++clock_value,
                    .length = key_length,
                    .style = *style};
   memcpy(entry->key, key, key_length);
-  buckets[key_hash % 512] = entry;
+  if (entry->next) {
+    entry->next->link = &entry->next;
+  }
+  *bucket = entry;
+  append_recency(entry);
   bytes += size;
 }

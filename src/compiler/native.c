@@ -575,8 +575,27 @@ static void image_literal(FILE *out, const CompilerImage *image) {
   fputs(";\n", out);
 }
 
+static int uses_scalar_data(const ZxProgram *p) {
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *function = &p->functions[i];
+    for (uint32_t j = 0; j < function->length; j++) {
+      const ZxInstruction *op = &function->code[j];
+      if (op->op == ZX_OP_BUILTIN && (op->args[1] == 12 || op->args[1] == 13)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   fputs("#include \"zx/heap.h\"\n#include <stdio.h>\n\n", out);
+  if (uses_scalar_data(p)) {
+    fputs("#define ZIRAN_SCALAR_DATA 1\n", out);
+  }
+  if (!functions_only && p->view >= 0) {
+    fputs("#include <string.h>\n\n", out);
+  }
   for (uint32_t i = 0; i < p->function_count; i++) {
     function(out, p, i);
   }
@@ -617,9 +636,23 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
         "  fwrite(text, 1, length, stdout);\n"
         "}\n\n",
         out);
-  fputs("void zx_host_prepare(ZxRuntime *);\n\n"
-        "int main(void) {\n"
-        "  ZxRuntime r = {0};\n"
+  if (p->view >= 0) {
+    fputs("static void zx_stderr_write(void *host, const char *text, size_t length) {\n"
+          "  (void)host;\n"
+          "  fwrite(text, 1, length, stderr);\n"
+          "}\n\n",
+          out);
+  }
+  fputs("void zx_host_prepare(ZxRuntime *);\n\n", out);
+  if (p->view >= 0) {
+    fputs(
+        "int main(int argc, char **argv) {\n"
+        "  int request = argc == 3 && !strcmp(argv[1], \"--installed-app-request\");\n",
+        out);
+  } else {
+    fputs("int main(void) {\n", out);
+  }
+  fputs("  ZxRuntime r = {0};\n"
         "  zx_load(&r, image, sizeof image);\n"
         "  zx_host_prepare(&r);\n"
         "  r.write = zx_stdout_write;\n"
@@ -629,7 +662,19 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
         "  zx_native_bind(&r);\n",
         out);
   if (p->view >= 0) {
-    fputs("  zx_data_prepare(&r);\n", out);
+    fputs("  if (!zx_apps_prepare_ui(&r, request ? argv[0] : NULL, request ? argv[2] : "
+          "NULL)) {\n"
+          "    zx_error(\"could not activate the current installed application\");\n"
+          "  }\n"
+          "  zx_data_prepare(&r);\n"
+          "  if (request) {\n"
+          "    r.write = zx_stderr_write;\n"
+          "    zx_initialize(&r);\n"
+          "    int result = zx_apps_run_request(&r);\n"
+          "    zx_dispose(&r);\n"
+          "    return result;\n"
+          "  }\n",
+          out);
   }
   if (features & COMPILER_UI_IMAGES) {
     fputs("  x11_images_prepare();\n", out);

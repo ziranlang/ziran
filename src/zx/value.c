@@ -1520,14 +1520,14 @@ void zx_dispose(ZxRuntime *r) {
   zx_async_dispose(r);
 #endif
   run_userdata_finalizers(r, userdata_finalizers(r, 1));
-  if (r->apps_host) {
-    zx_apps_dispose(r);
-  }
   if (r->close_services) {
     r->close_services(r);
   }
   if (r->close_data) {
     r->close_data(r);
+  }
+  if (r->apps_host || r->live_app) {
+    zx_apps_dispose(r);
   }
   for (uint32_t i = 0; i < r->program.function_count; i++) {
     ZxFunction *f = &r->program.functions[i];

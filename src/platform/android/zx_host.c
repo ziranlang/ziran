@@ -16,6 +16,10 @@
 #include "../../ui/damage.h"
 #include "svg.h"
 
+/* Supplied only by the Three Android native provider. */
+void android_scene3d_draw(JNIEnv *, jobject, const AppImage *) __attribute__((weak));
+void android_scene3d_close(JNIEnv *) __attribute__((weak));
+
 static jmethodID shadow;
 static ZxRuntime machine;
 static int started_view;
@@ -281,6 +285,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   jni = env;
   if (scene) {
     zx_ui_close();
+  }
+  if (android_scene3d_close) {
+    android_scene3d_close(env);
   }
   free(loaded_images);
   loaded_images = NULL;
@@ -783,6 +790,17 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
     } else if (command.kind == PaintImage) {
       AppImage resolved = scene->image[i];
       const AppImage *image = &resolved;
+      if (image->scene3d) {
+        if (!android_scene3d_draw) {
+          zx_error("Three Android GLES renderer is unavailable");
+        }
+        android_scene3d_draw(env, canvas, image);
+        if ((*env)->ExceptionCheck(env)) {
+          damage.valid = 0;
+          return;
+        }
+        continue;
+      }
       if (image->svg) {
         android_svg_draw(env, activity, draw_svg, canvas, image);
         if ((*env)->ExceptionCheck(env)) {

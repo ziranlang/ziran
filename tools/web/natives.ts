@@ -9,6 +9,7 @@ export interface NativeBuild {
   sources: string[];
   includes: string[];
   ports: string[];
+  features?: string[];
 }
 
 const deriveWorker = "native-derive-worker.js";
@@ -86,6 +87,9 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "-sEXPORT_ES6=1",
         usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",
         "-sALLOW_MEMORY_GROWTH=1",
+        ...(natives.features?.includes("webgl2")
+          ? ["-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2"]
+          : []),
         "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32",
         "-sINCOMING_MODULE_JS_API=wasmBinary",
         "-I",

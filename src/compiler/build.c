@@ -134,6 +134,13 @@ void driver_native(Driver *d, const char *output) {
   for (size_t i = 0; flags[i]; i++) {
     driver_argument(d, flags[i]);
   }
+  const char *counts = getenv("ZIRAN_NATIVE_COUNTS");
+  if (counts) {
+    if (strcmp(counts, "1")) {
+      zx_error("ZIRAN_NATIVE_COUNTS must be 1 when set");
+    }
+    driver_argument(d, "-DZIRAN_NATIVE_COUNTS");
+  }
   driver_argument(d, "-I");
   driver_argument(d, driver_path(d, d->root, "src"));
   driver_argument(d, source);

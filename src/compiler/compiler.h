@@ -9,6 +9,7 @@ typedef struct {
 
 CompilerImage compiler_image(const ZxProgram *, int native_metadata);
 void compiler_emit_native(FILE *, const ZxProgram *, int functions_only);
+void compiler_emit_native_counts(FILE *, const ZxProgram *);
 
 enum {
   COMPILER_UI_IMAGES = 1,

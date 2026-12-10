@@ -494,9 +494,10 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   function_name(out, p, index);
   fprintf(out,
           "(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {\n"
+          "  ZX_NATIVE_COUNT(%u);\n"
           "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n"
           "  r->frame = &frame;\n",
-          registers.count);
+          index, registers.count);
   for (uint32_t i = 0; i < f->registers; i++) {
     if (registers.slots[i] == UINT32_MAX) {
       fprintf(out, "  ZxValue v%u = {0};\n", i);
@@ -590,6 +591,7 @@ static int uses_scalar_data(const ZxProgram *p) {
 
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   fputs("#include \"zx/heap.h\"\n#include <stdio.h>\n\n", out);
+  compiler_emit_native_counts(out, p);
   if (uses_scalar_data(p)) {
     fputs("#define ZIRAN_SCALAR_DATA 1\n", out);
   }
@@ -600,6 +602,10 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
     function(out, p, i);
   }
   fputs("void zx_native_bind(ZxRuntime *r) {\n", out);
+  fputs("#ifdef ZIRAN_NATIVE_COUNTS\n"
+        "  zx_native_counts_prepare();\n"
+        "#endif\n",
+        out);
   for (uint32_t i = 0; i < p->function_count; i++) {
     fprintf(out, "  r->program.functions[%u].native = ", i);
     function_name(out, p, i);

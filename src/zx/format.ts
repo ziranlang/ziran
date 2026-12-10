@@ -280,8 +280,7 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
     throw Error("not a current ZX image");
   }
   at = 4;
-  const version = word();
-  if (version !== 1 && version !== 2) {
+  if (word() !== 2) {
     throw Error("unsupported ZX version");
   }
   const strings = [];
@@ -345,17 +344,15 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
     entry = word() | 0,
     viewSlot = word() | 0;
   const resources: NonNullable<ZxProgram["resources"]> = [];
-  if (version >= 2) {
-    for (let n = count(); n; n--) {
-      const size = count(),
-        mime = new TextDecoder("utf-8", { fatal: true }).decode(
-          bytes.subarray(at, at + size)
-        );
-      at += size;
-      const length = count();
-      resources.push({ mime, bytes: Uint8Array.from(bytes.subarray(at, at + length)) });
-      at += length;
-    }
+  for (let n = count(); n; n--) {
+    const size = count(),
+      mime = new TextDecoder("utf-8", { fatal: true }).decode(
+        bytes.subarray(at, at + size)
+      );
+    at += size;
+    const length = count();
+    resources.push({ mime, bytes: Uint8Array.from(bytes.subarray(at, at + length)) });
+    at += length;
   }
   if (at !== bytes.length) {
     throw Error("trailing ZX data");

@@ -2,7 +2,6 @@
 #include "../../zx/runtime.h"
 #ifndef ZIRAN_NO_SCALAR_DATA
 #include "../../data.h"
-#include "../../bundle_format.h"
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>

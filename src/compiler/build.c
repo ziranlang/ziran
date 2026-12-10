@@ -101,7 +101,6 @@ void driver_ui_sources(Driver *d) {
                                    "src/ui/css/motion_values.c",
                                    "src/platform/posix/zx_data.c",
                                    "src/platform/posix/data.c",
-                                   "src/module.c",
                                    NULL};
   for (size_t i = 0; ui[i]; i++) {
     driver_argument(d, driver_path(d, d->root, ui[i]));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-'''Workspace orchestrator for the Tao ZX package cohort.
+'''Workspace orchestrator for the Ziran ZX package cohort.
 
 The cohort is the set of independent SDK module repositories checked out
 under modules/ and pinned by this core's gitlinks.  This tool enumerates
@@ -9,7 +9,7 @@ workflows against the local trees and the Gitea registrations, builds the
 whole cohort sequentially with the current core, and publishes the pinned
 cohort.
 
-Publishing is a root decision: the pinned gitlink cohort of ziran/tao is
+Publishing is a root decision: the pinned gitlink cohort of ziran/ziran is
 the package publisher.  `cohort publish` validates that every root HEAD
 gitlink matches a clean checked-out module commit and that every staged
 manifest and its dependency closure agree with the cohort and the core
@@ -39,7 +39,6 @@ TEMPLATE = os.path.join(TOOLS, 'workflow', 'package.yml')
 MODULES = os.path.join(CORE, 'modules')
 DEFAULT_REGISTRY = 'https://git.waozi.xyz'
 WORKFLOW_PATH = '.gitea/workflows/package.yml'
-CORE_REPOSITORY = 'ziran/tao'
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, TOOLS)
@@ -47,6 +46,8 @@ sys.path.insert(0, TOOLS)
 import manifest as pkg_manifest  # noqa: E402
 import registry as pkg_registry  # noqa: E402
 import zxpm as zxpm_module  # noqa: E402
+
+CORE_REPOSITORY = zxpm_module.CORE_REPOSITORY
 
 
 class CohortError(Exception):
@@ -153,7 +154,7 @@ def gitlink_commit(root_commit, path):
         return None
     fields = line.split('\t', 1)[0].split()
     if len(fields) < 3 or fields[0] != '160000' or fields[1] != 'commit':
-        raise CohortError('%s is not a gitlink in Tao %s' % (path, root_commit))
+        raise CohortError('%s is not a gitlink in Ziran %s' % (path, root_commit))
     return fields[2]
 
 
@@ -380,7 +381,7 @@ def reusable_publication(existing_data, staged, root_commit):
     if not isinstance(original_toolchain, dict):
         return None
     original_core = original_toolchain.get('commit')
-    if (original_toolchain.get('repository') != CORE_REPOSITORY
+    if (original_toolchain.get('repository') not in zxpm_module.CORE_HISTORY_ORIGINS
             or original_toolchain.get('dirty')
             or not isinstance(original_core, str)
             or not re.fullmatch(r'[0-9a-f]{40}', original_core)):
@@ -451,7 +452,7 @@ def _publish_cohort(options, rows, reg):
     '''Validate the pinned cohort, upload and verify, then move latest.'''
     root_commit = module_commit(CORE)
     if cohort_source_dirty():
-        raise CohortError('publish requires committed root files and Tao toolchain sources')
+        raise CohortError('publish requires committed root files and Ziran toolchain sources')
     staging_root = cohort_staging_root(root_commit)
     rows_by_name = {name: directory for directory, _slug, name in rows}
     owners = {pkg_registry.Registry.split_name(name)[0] for name in rows_by_name}
@@ -474,7 +475,7 @@ def _publish_cohort(options, rows, reg):
         retired_pointers = {package: baseline.get(package) for package in retired}
 
     # Validation first: nothing is written until the whole cohort agrees.
-    print('Validating %d staged packages for Tao %s' % (len(rows), root_commit), flush=True)
+    print('Validating %d staged packages for Ziran %s' % (len(rows), root_commit), flush=True)
     publications = {}
     conflicts = []
     for directory, slug, name in rows:
@@ -574,7 +575,7 @@ def _publish_cohort(options, rows, reg):
     # Phase B: one atomic generation after every immutable upload.
     if not options.dry_run:
         if module_commit(CORE) != root_commit or cohort_source_dirty():
-            raise CohortError('Tao root changed during publication; latest was not updated')
+            raise CohortError('Ziran root changed during publication; latest was not updated')
 
         def validate_previous(package, previous):
             directory = directories[package]
@@ -648,7 +649,7 @@ def command_publish(options):
 
 
 def parser():
-    program = argparse.ArgumentParser(description='Tao ZX package cohort orchestrator')
+    program = argparse.ArgumentParser(description='Ziran ZX package cohort orchestrator')
     sub = program.add_subparsers(dest='command', required=True)
 
     modules = sub.add_parser('modules', help='enumerate the checked-out module cohort')

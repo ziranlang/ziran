@@ -5,21 +5,14 @@
 
 typedef struct DataStore DataStore;
 
+enum { STATE_INT = 0, STATE_STR = 1 };
+
 typedef struct {
   const char *key;
-  int kind; /* STATE_INT or STATE_STR, from bundle_format.h */
+  int kind;
   int value;
   const char *text;
 } DataValue;
-
-typedef struct DataOps {
-  DataStore *(*open)(const char *, const char *);
-  int (*get)(DataStore *, const char *, const char *, DataValue *);
-  int (*put)(DataStore *, const char *, const DataValue *, size_t);
-  void (*close)(DataStore *);
-} DataOps;
-
-extern const DataOps data_posix;
 
 DataStore *data_open(const char *root, const char *app_id);
 int data_get(DataStore *, const char *instance, const char *key, DataValue *value);

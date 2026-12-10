@@ -6,7 +6,7 @@ CI workflow template, and the end-to-end fixtures. It is intentionally
 separate from the compiler: `zxpm` drives the current `./ziran` launcher,
 and the compiler keeps doing the actual source build.
 
-The core repository is `ziran/tao`. Package repositories live as
+The core repository is `ziran/ziran`. Package repositories live as
 `ziran/<module>` on the same Gitea host (`https://git.waozi.xyz`). Use
 `ziran/mesh`, `ziran/crypto` and `ziran/oqs` for new dependencies. Exact locks
 for earlier package names can still resolve their immutable versions.
@@ -162,7 +162,7 @@ python3 tools/packages/zxpm.py verify --directory build/packages/<commit>
 repository. Copy it to `.gitea/workflows/package.yml`, set `MODULE_DIR`,
 and configure the `TAO_PACKAGE_TOKEN` secret (package read/write for the
 `ziran` organization). The job runs on the `build-primary` runner label.
-On each push to `master` it checks out the current `ziran/tao` with
+On each push to `master` it checks out the current `ziran/ziran` with
 submodules, checks the module out under `modules/`, runs the package
 tooling contract fixtures, builds all entries against the checked-out
 peer commits as a staged candidate, uploads
@@ -181,7 +181,7 @@ the `build-primary` label.
 
 ### Core repository (pinned cohort publisher)
 
-`.gitea/workflows/package.yml` in `ziran/tao` runs on each push to
+`.gitea/workflows/package.yml` in `ziran/ziran` runs on each push to
 `master`: it checks out the core with its submodules (the recorded module
 cohort), installs the toolchain, runs the end-to-end fixtures, stages the
 whole cohort with `cohort.py build`, and then publishes the pinned cohort

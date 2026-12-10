@@ -79,7 +79,7 @@ organization. Inventory of 2026-12-09: 80 repositories, 22 with `.zi` files.
 | `qrcode` (2) | `modules/qr` (untracked, no repository yet) | Open: waits for the Terminal lane to give `modules/qr` its repository |
 | `mesh-client` (42) | none confirmed | Open |
 | `lua` (21) | core Lua frontend (`src/zx/lua.c`), not a module | Decided: archive after the release window |
-| `ziran` (1011) | core `ziran/tao` | Decided: archive the legacy compiler after the release window; `tao` keeps its name |
+| `ziran` (1011) | core `ziran/ziran` | Merge both Git histories at the canonical upstream and publish the current C checkout |
 | `av1` (88), `webp` (63), `image-codec` (13) | none | Open: Phase 6b C ports |
 | `telegram` (18), `compression` (11) | none | Open: Phase 6b C ports |
 | `tcl` (16), `tk` (16), `mermaid` (12), `clip-tokenizer` (5) | none | Open: Phase 6b C ports |

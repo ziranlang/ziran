@@ -38,7 +38,9 @@ import manifest as pkg_manifest
 import registry as pkg_registry
 
 
-CORE_REPOSITORY = "ziran/tao"
+CORE_REPOSITORY = "ziran/ziran"
+# Previously published manifests keep their original, hashed provenance.
+CORE_HISTORY_ORIGINS = (CORE_REPOSITORY, "ziran/tao")
 MANIFEST_NAME = "manifest.json"
 BUNDLE_NAME = "bundle.tar"
 DEFAULT_LOCK = "ziran-packages.lock"
@@ -663,8 +665,9 @@ def validate_publication(reg, publication, name, ziran_path, workdir):
     if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.match(commit):
         raise CommandError("%s: manifest has no full commit" % name)
     toolchain = publication.get("toolchain")
-    if not isinstance(toolchain, dict) or toolchain.get("repository") != CORE_REPOSITORY:
-        raise CommandError("%s: manifest names no %s toolchain" % (name, CORE_REPOSITORY))
+    if (not isinstance(toolchain, dict)
+            or toolchain.get("repository") not in CORE_HISTORY_ORIGINS):
+        raise CommandError("%s: manifest has unknown Ziran toolchain provenance" % name)
     if not isinstance(toolchain.get("commit"), str) or not pkg_manifest.COMMIT_RE.match(
         toolchain["commit"]
     ):

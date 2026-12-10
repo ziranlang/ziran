@@ -1,4 +1,4 @@
-# Core cohort workflow for ziran/tao.
+# Core cohort workflow for ziran/ziran.
 #
 # The pinned gitlink cohort recorded in this core revision is the package
 # publisher. A change to the SDK or its toolchain on master runs the package
@@ -36,7 +36,7 @@ on:
 
 # Finish the current publication and keep the newest pending cohort.
 concurrency:
-  group: tao-sdk-${{ github.ref }}
+  group: ziran-sdk-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -78,7 +78,11 @@ jobs:
       - name: Publish verified artifacts and advance the cohort index
         env:
           ZIRAN_GITEA_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
-        run: python3 tools/packages/cohort.py publish
+        run: >-
+          python3 tools/packages/cohort.py publish
+          --retire-latest ziran/crypto-module
+          --retire-latest ziran/mesh-module
+          --retire-latest ziran/oqs-module
 
       - name: Record cohort provenance
         if: always()

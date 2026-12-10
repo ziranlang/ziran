@@ -16,55 +16,11 @@ static inline unsigned long style_background_color(unsigned long rgb, unsigned a
   return (rgb & 0xffffffUL) | (alpha == 255 ? 0 : (unsigned long)(alpha + 1) << 24);
 }
 
-#define ZX_IMAGE_EXTENSION "zx"
-#define ZX_APP_MAGIC "ZX01"
-#define ZX_APP_VERSION 5
-#define ZX_LIBRARY_MAGIC "ZXL1"
-#define ZX_LIBRARY_VERSION 2
-
 enum { STYLE_NATIVE_NONE, STYLE_NATIVE_AUTO, STYLE_NATIVE_PRIMARY, STYLE_NATIVE_FLAT };
 
-/* State slot kinds shared by records, the VM and the data layer. */
-enum {
-  STATE_INT = 0,
-  STATE_STR = 1,
-};
-
-/* Per-handler string scratch registers. */
-#define BUNDLE_SREGS 64
 #define BUNDLE_MAX_FONTSTACKS 64
 #define BUNDLE_MAX_FONTFAM 8
 #define BUNDLE_FONTNAME 64
-
-enum {
-  REC_WINDOW = 0x02,
-  REC_ELEM = 0x03,
-  REC_DATA = 0x04,
-  REC_STATE = 0x05,
-  REC_HANDLER = 0x06,
-  REC_STYLE = 0x07,
-  REC_ARRAY = 0x08,
-  REC_SEM = 0x09,
-  REC_TEXT = 0x0A,
-  /* Reserved for app identity and module metadata coordination. */
-  REC_APP_ID = 0x0B,
-  REC_IMPORT = 0x0C,
-  REC_ARRAY_S = 0x10,
-  REC_STRPOOL = 0x11,
-  REC_FONTS = 0x12,
-  REC_EXPORT = 0x0D,
-  REC_META = 0x0E,
-  REC_ASSET = 0x0F,
-  REC_END = 0xFF,
-};
-
-enum {
-  ASSET_ICON = 1,
-  ASSET_SOCIAL_IMAGE = 2,
-  IMAGE_PNG = 1,
-  IMAGE_JPEG,
-  IMAGE_WEBP,
-};
 
 enum {
   SEM_ID = 0,
@@ -165,16 +121,6 @@ enum {
   STYLE_MIN_HEIGHT = 1u << 29,
   STYLE_MAX_HEIGHT = 1u << 30,
   STYLE_ACCENT = 1u << 31,
-};
-
-/* Style fields encoded by the current retained scene format. Checked ZX UI
- * modules compute the extended fields directly instead of serializing them. */
-enum {
-  BUNDLE_STYLE_FLAGS = STYLE_MARGIN | STYLE_PADDING | STYLE_WIDTH | STYLE_HEIGHT |
-                       STYLE_BG | STYLE_COLOR | STYLE_SIZE | STYLE_DISPLAY |
-                       STYLE_DIRECTION | STYLE_JUSTIFY | STYLE_ALIGN | STYLE_GAP |
-                       STYLE_GROW | STYLE_RADIUS | STYLE_BORDER | STYLE_BORDER_COLOR |
-                       STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC
 };
 
 enum {
@@ -289,63 +235,7 @@ enum {
   OVERFLOW_SCROLL
 };
 
-enum {
-  OP_PUSH = 0x01,
-  OP_LOAD = 0x02,
-  OP_ADD = 0x03,
-  OP_SUB = 0x04,
-  OP_STORE = 0x05,
-  OP_INC = 0x06,
-  OP_PRINT = 0x07,
-  OP_JMP = 0x08,
-  OP_JZ = 0x09,
-  OP_LT = 0x0a,
-  OP_LE = 0x0b,
-  OP_GT = 0x0c,
-  OP_GE = 0x0d,
-  OP_EQ = 0x0e,
-  OP_NE = 0x0f,
-  OP_MUL = 0x10,
-  OP_DIV = 0x11,
-  OP_MOD = 0x12,
-  OP_NOT = 0x13,
-  OP_NEG = 0x14,
-  OP_TODAY = 0x15,
-  OP_LAND = 0x16,
-  OP_LOR = 0x17,
-  OP_ARG = 0x18,
-  OP_LOADX = 0x19,
-  OP_STOREX = 0x1a,
-  OP_ARGX = 0x1b,
-  OP_CALLX = 0x1c,
-  OP_LLOAD = 0x1d,
-  OP_LSTORE = 0x1e,
-  OP_ITER = 0x1f,
-  OP_PUSHSTR = 0x20,
-  OP_SSET = 0x21,
-  OP_SLOAD = 0x22,
-  OP_SSTORE = 0x23,
-  OP_SCAT = 0x24,
-  OP_SNUM = 0x25,
-  OP_SLEN = 0x26,
-  OP_SCHAR = 0x27,
-  OP_SSLICE = 0x28,
-  OP_SFIND = 0x29,
-  OP_SRFIND = 0x2a,
-  OP_SCMP = 0x2b,
-  OP_SLOADX = 0x2c,
-  OP_SSTOREX = 0x2d,
-  OP_CALLXS = 0x2e,
-  OP_SRET = 0x2f,
-  OP_SARGX = 0x30,
-  OP_SLLOAD = 0x31,
-  OP_SLSTORE = 0x32,
-  OP_END = 0xFF,
-};
-
-enum {
-  EVENT_ENTRY = 0xFFFF,
-};
+enum { EVENT_ENTRY = 0xFFFF };
 
 enum {
   /* Options are semantic scene nodes too; match the existing style capacity. */
@@ -353,19 +243,10 @@ enum {
   BUNDLE_MAX_KIDS = 128,
   BUNDLE_MAX_SEM = 16,
   BUNDLE_MAX_STATE = 4096,
-  BUNDLE_MAX_HANDLERS = 1024,
-  BUNDLE_MAX_CODE = 1024,
   BUNDLE_MAX_SLOTS = 64,
-  BUNDLE_MAX_STR = 65536,
-  BUNDLE_MAX_STRLIT = 512,
   BUNDLE_MAX_DEPTH = 64,
   BUNDLE_MAX_STYLE = 1024,
   BUNDLE_MAX_WHEN = 32768,
-  BUNDLE_MAX_META = 64,
-  BUNDLE_MAX_META_KEY = 64,
-  BUNDLE_MAX_META_VALUE = 256,
-  BUNDLE_MAX_ASSET = 192 * 1024,
-  BUNDLE_MAX_APP_ID = 128,
 };
 
 #endif

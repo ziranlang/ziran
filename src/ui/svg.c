@@ -491,7 +491,6 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
                                                       .event = node->event,
                                                       .arg = node->arg,
                                                       .owner = b,
-                                                      .iter = b->iter,
                                                       .kind = 5};
   }
 }

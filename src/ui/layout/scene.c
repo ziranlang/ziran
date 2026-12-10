@@ -55,7 +55,7 @@ int layout_add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
 
 void layout_add_button(Bundle *b, int x, int y, int w, int h, unsigned long color,
                        const char *label, int event, int arg, unsigned char kind,
-                       int iter, int size, int font, int weight, int italic, int radius,
+                       int size, int font, int weight, int italic, int radius,
                        int border, unsigned long border_color) {
   AppButton *btn;
 
@@ -81,7 +81,6 @@ void layout_add_button(Bundle *b, int x, int y, int w, int h, unsigned long colo
   btn->border = (unsigned char)border;
   btn->border_color = border_color;
   btn->kind = kind;
-  btn->iter = iter;
   btn->foreground = 0xffffff;
   if (kind == 0) {
     layout_paint(b, PaintButton, b->scene.nbutton - 1);
@@ -91,17 +90,17 @@ void layout_add_button(Bundle *b, int x, int y, int w, int h, unsigned long colo
 void layout_register_gestures(Bundle *b, Node *n) {
   if (label_target(b, (int)(n - b->node)) >= 0 && n->w > 0 && n->h > 0) {
     layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, 0, (int)(n - b->node), 7, 0,
-                      0, 0, 0, 0, 0, 0, 0);
+                      0, 0, 0, 0, 0, 0);
   }
   if (n->drag_event != 0xFFFF && n->w > 0 && n->h > 0) {
-    int arg = n->drag_arg < 0 ? (b->iter < 0 ? 0 : b->iter) : n->drag_arg;
-    layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->drag_event, arg, 1, 0, 13,
-                      0, 0, 0, 0, 0, 0);
+    int arg = n->drag_arg < 0 ? 0 : n->drag_arg;
+    layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->drag_event, arg, 1, 13, 0,
+                      0, 0, 0, 0, 0);
   }
   if (n->drop_event != 0xFFFF && n->w > 0 && n->h > 0) {
-    int arg = n->drop_arg < 0 ? (b->iter < 0 ? 0 : b->iter) : n->drop_arg;
-    layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->drop_event, arg, 2, 0, 13,
-                      0, 0, 0, 0, 0, 0);
+    int arg = n->drop_arg < 0 ? 0 : n->drop_arg;
+    layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->drop_event, arg, 2, 13, 0,
+                      0, 0, 0, 0, 0);
   }
 }
 

@@ -27,7 +27,6 @@ static int tree_count;
 static int tree_revision = 1;
 static int focused_id;
 static char valuepool[BUNDLE_MAX_NODE + 1][32];
-static char textpool[BUNDLE_MAX_NODE + 1][256];
 static char labelledpool[BUNDLE_MAX_NODE + 1][256];
 static char native_labelpool[BUNDLE_MAX_NODE + 1][256];
 static const Node *source_nodes[BUNDLE_MAX_NODE + 1];
@@ -48,7 +47,7 @@ static const SemAttr *sem_find(const Node *n, int key) {
   return NULL;
 }
 
-static int sem_bool(Bundle *b, const Node *n, int key, int dflt) {
+static int sem_bool(const Node *n, int key, int dflt) {
   const SemAttr *a = sem_find(n, key);
 
   if (!a) {
@@ -59,24 +58,6 @@ static int sem_bool(Bundle *b, const Node *n, int key, int dflt) {
   }
   if (a->type == SEM_INT) {
     return a->int_value != 0;
-  }
-  if (a->type == SEM_CODE) {
-    return bundle_eval(b, b->whenpool + a->code_off, a->code_len);
-  }
-  return dflt;
-}
-
-static long sem_int(Bundle *b, const Node *n, int key, long dflt) {
-  const SemAttr *a = sem_find(n, key);
-
-  if (!a) {
-    return dflt;
-  }
-  if (a->type == SEM_INT || a->type == SEM_BOOL) {
-    return a->int_value;
-  }
-  if (a->type == SEM_CODE) {
-    return bundle_eval(b, b->whenpool + a->code_off, a->code_len);
   }
   return dflt;
 }
@@ -90,7 +71,7 @@ static int sem_exists(const Node *n, int key) {
   return sem_find(n, key) != NULL;
 }
 
-static int sem_number(Bundle *b, const Node *n, int key, double *out) {
+static int sem_number(const Node *n, int key, double *out) {
   const SemAttr *a = sem_find(n, key);
   if (!a) {
     return 0;
@@ -100,19 +81,16 @@ static int sem_number(Bundle *b, const Node *n, int key, double *out) {
     *out = strtod(a->str, &end);
     return end != a->str && !*end && isfinite(*out);
   }
-  if (a->type != SEM_INT && a->type != SEM_CODE) {
+  if (a->type != SEM_INT) {
     return 0;
   }
-  *out = sem_int(b, n, key, 0);
+  *out = a->int_value;
   return 1;
 }
 
 static const char *default_role(const Node *n) {
   const char *tag = tag_name(n->tag);
 
-  if (n->kind == NODE_TEXT) {
-    return "text";
-  }
   if (!strcmp(tag, "a")) {
     return "link";
   }
@@ -187,18 +165,15 @@ static const char *default_role(const Node *n) {
 static int intrinsic_text_node(const Node *n) {
   const char *tag = tag_name(n->tag);
 
-  return n->kind != NODE_TEXT && (elem_kinds[n->tag - 1] == ELEM_INLINE ||
-                                  elem_kinds[n->tag - 1] == ELEM_BUTTON ||
-                                  elem_kinds[n->tag - 1] == ELEM_INPUT ||
-                                  !strcmp(tag, "meter") || !strcmp(tag, "progress"));
+  return elem_kinds[n->tag - 1] == ELEM_INLINE ||
+         elem_kinds[n->tag - 1] == ELEM_BUTTON ||
+         elem_kinds[n->tag - 1] == ELEM_INPUT || !strcmp(tag, "meter") ||
+         !strcmp(tag, "progress");
 }
 
 static int visible(Bundle *b, const Node *n) {
   const Style *st = &b->style[n->style_id];
 
-  if (n->kind == NODE_TEXT) {
-    return 1;
-  }
   if (!bundle_tag_valid(n->tag)) {
     return 0;
   }
@@ -208,51 +183,13 @@ static int visible(Bundle *b, const Node *n) {
   if (elem_kinds[n->tag - 1] == ELEM_OBJECT3D) {
     return 0;
   }
-  if (sem_bool(b, n, SEM_ARIA_HIDDEN, 0)) {
+  if (sem_bool(n, SEM_ARIA_HIDDEN, 0)) {
     return 0;
   }
   if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE) {
     return 0;
   }
-  if (n->when_len && !bundle_eval(b, b->whenpool + n->when_off, n->when_len)) {
-    return 0;
-  }
   return 1;
-}
-
-static const char *format_a11y_text(Bundle *b, const Node *src, int id) {
-  char *out = textpool[id];
-  size_t used = 0;
-  int slot = 0;
-
-  for (const char *s = src->text; *s && used < sizeof textpool[0] - 1; s++) {
-    if (*s != '%') {
-      out[used++] = *s;
-      continue;
-    }
-    if (s[1] == '%') {
-      out[used++] = '%';
-      s++;
-      continue;
-    }
-    if (s[1] == 'd' && slot < src->nslots) {
-      int width = snprintf(out + used, sizeof textpool[0] - used, "%d",
-                           b->state[src->slots[slot++]]);
-      if (width < 0) {
-        return src->text;
-      }
-      if ((size_t)width >= sizeof textpool[0] - used) {
-        used = sizeof textpool[0] - 1;
-      } else {
-        used += (size_t)width;
-      }
-      s++;
-      continue;
-    }
-    out[used++] = '%';
-  }
-  out[used] = 0;
-  return out;
 }
 
 static int add_node(int parent, int x, int y, int w, int h) {
@@ -311,13 +248,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   if (!name) {
     name = sem_str(src, SEM_TITLE);
   }
-  if (!name && src->text &&
-      (src->kind == NODE_TEXT || intrinsic_text_node(src) || !src->nkids ||
-       src->nslots)) {
-    name = src->kind == NODE_TEXT || src->nslots ? format_a11y_text(b, src, out->id)
-                                                 : src->text;
-  }
-  if (!name && src->kind == NODE_TEXT) {
+  if (!name && (intrinsic_text_node(src) || !src->nkids)) {
     name = src->text;
   }
   if (src->select_prepared) {
@@ -353,10 +284,8 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   }
   if (!strcmp(out->role, "progressbar") || !strcmp(out->role, "meter")) {
     double min, max, now;
-    if (sem_number(b, src, SEM_VALUEMIN, &min) &&
-        sem_number(b, src, SEM_VALUEMAX, &max) &&
-        sem_number(b, src, SEM_VALUENOW, &now) && min < max && now >= min &&
-        now <= max) {
+    if (sem_number(src, SEM_VALUEMIN, &min) && sem_number(src, SEM_VALUEMAX, &max) &&
+        sem_number(src, SEM_VALUENOW, &now) && min < max && now >= min && now <= max) {
       out->flags |= A11Y_RANGE | A11Y_READONLY;
       out->range_min = min;
       out->range_max = max;
@@ -368,11 +297,11 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     }
   }
 
-  if (src->select_disabled || sem_bool(b, src, SEM_ARIA_DISABLED, 0) ||
-      sem_bool(b, src, SEM_DISABLED, 0)) {
+  if (src->select_disabled || sem_bool(src, SEM_ARIA_DISABLED, 0) ||
+      sem_bool(src, SEM_DISABLED, 0)) {
     out->flags |= A11Y_DISABLED;
   }
-  if (sem_bool(b, src, SEM_ARIA_CHECKED, 0) || sem_bool(b, src, SEM_CHECKED, 0)) {
+  if (sem_bool(src, SEM_ARIA_CHECKED, 0) || sem_bool(src, SEM_CHECKED, 0)) {
     out->flags |= A11Y_CHECKED;
   }
   const char *checked_text = sem_str(src, SEM_ARIA_CHECKED);
@@ -380,19 +309,19 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
       (!strcmp(out->role, "checkbox") || !strcmp(out->role, "menuitemcheckbox"))) {
     out->flags = (out->flags & ~A11Y_CHECKED) | A11Y_MIXED;
   }
-  if (sem_bool(b, src, SEM_ARIA_EXPANDED, 0)) {
+  if (sem_bool(src, SEM_ARIA_EXPANDED, 0)) {
     out->flags |= A11Y_EXPANDED;
   }
   if (sem_exists(src, SEM_ARIA_EXPANDED)) {
     out->flags |= A11Y_EXPANDABLE;
   }
-  if (sem_bool(b, src, SEM_ARIA_SELECTED, 0)) {
+  if (sem_bool(src, SEM_ARIA_SELECTED, 0)) {
     out->flags |= A11Y_SELECTED;
   }
-  if (sem_bool(b, src, SEM_ARIA_REQUIRED, 0) || sem_bool(b, src, SEM_REQUIRED, 0)) {
+  if (sem_bool(src, SEM_ARIA_REQUIRED, 0) || sem_bool(src, SEM_REQUIRED, 0)) {
     out->flags |= A11Y_REQUIRED;
   }
-  if (sem_bool(b, src, SEM_READONLY, 0)) {
+  if (sem_bool(src, SEM_READONLY, 0)) {
     out->flags |= A11Y_READONLY;
   }
   if (out->live) {
@@ -550,22 +479,16 @@ static void resolve_names(Bundle *b) {
 static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, int ah) {
   Node *src = &b->node[idx];
   int id;
-  int x = ax, y = ay, w = aw, h = ah;
+  int x = src->x, y = src->y, w = src->w, h = src->h;
 
   if (!visible(b, src)) {
     return;
   }
-  if (src->kind == NODE_ELEMENT) {
-    x = src->x;
-    y = src->y;
-    w = src->w;
-    h = src->h;
-    if (w <= 0 || h <= 0) {
-      x = ax;
-      y = ay;
-      w = aw;
-      h = ah;
-    }
+  if (w <= 0 || h <= 0) {
+    x = ax;
+    y = ay;
+    w = aw;
+    h = ah;
   }
   id = add_node(parent, x, y, w, h);
   if (id < 0) {

@@ -4,9 +4,6 @@
 #include <strings.h>
 
 static int labelable(const Node *node) {
-  if (node->kind != NODE_ELEMENT) {
-    return 0;
-  }
   return (select_tag(node, "input") &&
           strcasecmp(select_string(node, SEM_TYPE), "hidden")) ||
          select_tag(node, "select") || select_tag(node, "textarea") ||
@@ -31,7 +28,7 @@ static int descendant(const Bundle *b, int at) {
 
 int label_target(const Bundle *b, int index) {
   const Node *label = &b->node[index];
-  if (label->kind != NODE_ELEMENT || !select_tag(label, "label")) {
+  if (!select_tag(label, "label")) {
     return -1;
   }
   const char *target = select_string(label, SEM_FOR);

@@ -397,21 +397,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   if (value.type != ZX_OBJECT) {
     char *s = zx_ui_text_value(value);
-    size_t length = strlen(s);
-    char *escaped = calloc(length * 2 + 1, 1);
-    if (!escaped) {
-      zx_error("out of memory");
-    }
-    size_t j = 0;
-    for (size_t i = 0; i < length; i++) {
-      escaped[j++] = s[i];
-      if (s[i] == '%') {
-        escaped[j++] = '%';
-      }
-    }
-    zx_ui_append(&parent->text, escaped);
-    parent->text_length += length;
-    free(escaped);
+    zx_ui_append(&parent->text, s);
+    parent->text_length += strlen(s);
     free(s);
     return;
   }
@@ -507,7 +494,6 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
   }
-  node->value_slot = -1;
   node->tag = zx_ui_tag(name);
   zx_ui_svg_properties(node, name, props);
   zx_ui_scene3d_properties(node, name, props);
@@ -755,7 +741,6 @@ static void clear_tree(int keep) {
   if (!bundle->nfontstacks) {
     bundle->nfontstacks = 1;
   }
-  bundle->iter = bundle->focus_node = bundle->focus_slot = -1;
 }
 
 void zx_ui_tree_clear(void) {

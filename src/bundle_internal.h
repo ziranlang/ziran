@@ -10,39 +10,25 @@ typedef struct {
   unsigned char key;
   unsigned char type;
   const char *str;
-  int code_off;
-  int code_len;
   int int_value;
 } SemAttr;
 
 typedef struct {
-  int kind;
   int tag;
   int style_id;
   char *text;
   size_t text_length;
   size_t inline_offset;
-  int when_off;
-  int when_len;
-  int nslots;
-  unsigned short slots[BUNDLE_MAX_SLOTS];
-  unsigned char slotflags[BUNDLE_MAX_SLOTS];
-  unsigned int slotcode_off[BUNDLE_MAX_SLOTS];
-  unsigned short slotcode_len[BUNDLE_MAX_SLOTS];
   int event;
   int arg;
   int drag_event;
   int drag_arg;
-  unsigned char drag_argiter;
   int drop_event;
   int drop_arg;
-  unsigned char drop_argiter;
   int input_event;
   int change_event;
   int selection_event;
   int key_event;
-  unsigned char input_argiter;
-  int value_slot;
   int nkids;
   int kids[BUNDLE_MAX_KIDS];
   int parent;
@@ -53,8 +39,6 @@ typedef struct {
   AppClip clip;
   SemAttr sem[BUNDLE_MAX_SEM];
   int nsem;
-  const char *embed_module;
-  const char *embed_instance;
   struct Bundle *child;
   AppImage image;
   struct SvgNode *svg;
@@ -101,17 +85,11 @@ typedef struct Bundle {
   int nnode;
   int rootkids[BUNDLE_MAX_KIDS];
   int nrootkids;
-  int state[BUNDLE_MAX_STATE];
-  char *state_text[BUNDLE_MAX_STATE];
-  int iter;
-  int focus_node;
-  int focus_slot;
   Style style[BUNDLE_MAX_STYLE];
   int nfontstacks;
   int fontstack_len[BUNDLE_MAX_FONTSTACKS];
   char fontstacks[BUNDLE_MAX_FONTSTACKS][BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
   int nstyle;
-  unsigned char whenpool[BUNDLE_MAX_WHEN];
   char *linepool[MAX_TEXT + MAX_BUTTON];
   int nlines;
 } Bundle;
@@ -119,7 +97,6 @@ typedef struct Bundle {
 void bundle_fatal(const char *fmt, ...);
 Bundle *bundle_active(void);
 int bundle_tag_valid(int tag);
-int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
 void bundle_layout_cache_free(struct LayoutCache *cache);
 int bundle_layout_cache_rebase(struct LayoutCache *, int, int, size_t, size_t, int,

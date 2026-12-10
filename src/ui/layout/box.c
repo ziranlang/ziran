@@ -32,9 +32,6 @@ static int elem_kind(int tag) {
 }
 
 int layout_node_kind(const Bundle *b, const Node *node) {
-  if (node->kind == NODE_TEXT) {
-    return ELEM_INLINE;
-  }
   int kind = elem_kind(node->tag);
   const Style *style = &b->style[node->style_id];
   if (kind == ELEM_INLINE && (style->flags & STYLE_DISPLAY) &&
@@ -115,5 +112,5 @@ int layout_node_visible(Bundle *b, int idx) {
   if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE) {
     return 0;
   }
-  return !(n->when_len && !bundle_eval(b, b->whenpool + n->when_off, n->when_len));
+  return 1;
 }

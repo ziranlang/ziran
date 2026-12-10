@@ -22,6 +22,8 @@ void ui_mask_blur(const unsigned char *in, unsigned char *out, int w, int h, int
 /* Alpha bytes of a filled rounded rectangle, or of its border LINE pixels
    wide. NULL only when memory is out. */
 unsigned char *ui_mask_shape(int w, int h, int radius, int line, UiMaskSamples samples);
+unsigned char *ui_mask_shape_scaled(int w, int h, int radius, int line, float scale,
+                                    UiMaskSamples samples);
 
 /* Padding that a shadow mask adds around the element. */
 int ui_mask_shadow_pad(int blur, int spread);
@@ -31,5 +33,8 @@ int ui_mask_shadow_pad(int blur, int spread);
    receive the padded mask size even when the mask is too large. */
 unsigned char *ui_mask_shadow(int w, int h, int radius, const BoxShadow *shadow,
                               UiMaskSamples samples, int *mw, int *mh);
+unsigned char *ui_mask_shadow_scaled(int w, int h, int radius, const BoxShadow *shadow,
+                                     float scale, UiMaskSamples samples, int *mw,
+                                     int *mh);
 
 #endif

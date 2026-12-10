@@ -17,6 +17,7 @@ static unsigned module_features(const char *path) {
                  {"storage", "client.c", CRYPTO_SHA256},
                  {"storage", "posix.c", CRYPTO_SHA256},
                  {"graphics", "sealed.c", CRYPTO_SHA256 | CRYPTO_AEAD},
+                 {"dew-host", "native.c", CRYPTO_SHA256 | CRYPTO_MLDSA},
                  {"x25519", "openssl.c", CRYPTO_X25519},
                  {"device-secret", "secret.c", CRYPTO_RANDOM}};
 
@@ -99,7 +100,7 @@ void crypto_requirements(FILE *out, unsigned features) {
     require(out, "EC", "EC primitives required by Ed25519/X25519");
   }
   if (features & CRYPTO_MLDSA) {
-    require(out, "ML_DSA", "ML-DSA required by mldsa44");
+    require(out, "ML_DSA", "ML-DSA required by the linked consumer");
   }
   if (features & CRYPTO_ARGON2) {
     require(out, "ARGON2", "Argon2 required by argon2id");

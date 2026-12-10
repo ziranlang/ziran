@@ -759,7 +759,7 @@ export async function installLiveBrowserApp(directory: string): Promise<InstallR
   if (metadata?.live !== true) {
     throw Error("the installation record must declare a live application");
   }
-  return installBrowserApp(metadata, await fetchAsset("app.zx", IMAGE_LIMIT));
+  return installBrowserApp(metadata, await fetchAsset("index-web.zx", IMAGE_LIMIT));
 }
 
 function boundedMessage(text: unknown, limit = MESSAGE_LIMIT): text is string {

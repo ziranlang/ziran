@@ -89,7 +89,7 @@ def install_expression(prefix, record, payload):
     )
 
 
-NAMESPACE = "(async () => { const mod = await import('./service-apps.js'); "
+NAMESPACE = "(async () => { const mod = await import('./index-service-apps.js'); "
 NAMESPACE_END = " })()"
 
 
@@ -307,10 +307,9 @@ def main():
     )
     args = parser.parse_args()
     site = Path(args.site).resolve()
-    if not (site / "consumer-a/main.js").is_file() or not (
-        site / "installer/index.html"
-    ).is_file():
-        sys.exit(f"missing {site / 'consumer-a/main.js'}: build the consumers first")
+    for entry in ("consumer-a/index.js", "consumer-b/index.js", "installer/index.html"):
+        if not (site / entry).is_file():
+            sys.exit(f"missing {site / entry}: build the test site first")
     v1 = load_artifact(Path(args.v1).resolve())
     v2 = load_artifact(Path(args.v2).resolve())
     record1 = {"api": 1, "sequence": 1}

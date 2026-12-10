@@ -69,13 +69,30 @@ to the first changed frame, root `f086760`, Habits `eb3809e` → `edbc237`:
 | 20 habits, no history | 272 ms | 225 ms |
 | 100 habits, 6,000 days | 8,033 ms | 923 ms |
 
-The original 20-habit stack took 1,620 ms. The target is about 30 ms. Next:
+The original 20-habit stack took 1,620 ms. The target is about 30 ms.
 
-- byte-identical JSON stringify and UTF-8 encoding in the runtime (lane 1): with
-  history, most remaining time is writing the 1 MB document;
-- one document serialization per tap in Habits (Habits lane);
-- narrower selector matching for the slow hover mode, where the tree costs
-  about 10 ms more (10× lane).
+Linux, original app → signed stock build (root `5405828`, Habits `6588432`), Alpha
+medians of six pairs in ms:
+
+| Habits, profile | First paint | Counter editor paint | Record visible | Idle RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| 1, fresh | 1,821 → 187 | 60.8 → 29.4 | 12.7 → 11.8 | 368 → 118 |
+| 1, reused | 792 → 184 | 61.7 → 27.7 | 14.9 → 11.3 | 273 → 118 |
+| 100, fresh | 1,797 → 233 | 74.2 → 69.8 | 35.5 → 25.2 | 375 → 122 |
+| 100, reused | 822 → 220 | **63.2 → 72.1** | 35.8 → 23.3 | 280 → 122 |
+
+The 100-habit reused editor is still slower than the original. Next:
+
+- that editor regression first (10× lane);
+
+- a keyed row cache that reuses unchanged rows' nodes, styles and layout (10× lane).
+
+Landed since: one serialization per save in Habits (`df4d590`, 150 → 133 ms with
+history), framed storage (`ziran/storage` `630e211`, 155 → 135 ms with history),
+and pointer-state invalidation (`44324b8`, hover 3.5–4×, release 3–3.5×). The
+direct JSON writer missed its gate (the standard stringify row slowed from 0.131
+to 0.205 ms) and was reverted. The slow hover cluster was CPU clock ramp on
+Alpha, not Ziran work.
 
 1. Warm startup, parked at diminishing returns: Kanban about 135 ms on a warm
    display; Workbook about 273 ms, of which about 133 ms is Gnumeric's reader,

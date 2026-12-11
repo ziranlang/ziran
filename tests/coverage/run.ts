@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
+import { buildSync } from "esbuild";
 import {
   compile,
   compileImage,
@@ -11,7 +12,8 @@ import {
   buildNativeImage,
   buildCompiler
 } from "./compiler.ts";
-import { decode, encode } from "../../src/zx/format.ts";
+import { decode, encode, schema, type ZxProgram } from "../../src/zx/format.ts";
+import type { prepareNatives } from "../../src/platform/web/native.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 import { cases as cssCases } from "./css/cases.ts";
 import { cases as htmlCases } from "./html/cases.ts";
@@ -72,13 +74,13 @@ for (const key of [
   delete env[key];
 }
 
-function command(executable: string, argv: string[], cwd = root) {
+function command(executable: string, argv: string[], cwd = root, timeout = 60000) {
   const result = spawnSync(executable, argv, {
     cwd,
     env,
     input: "",
     encoding: "utf8",
-    timeout: 60000,
+    timeout,
     maxBuffer: 4 * 1024 * 1024
   });
   if (result.error) {
@@ -90,8 +92,13 @@ function command(executable: string, argv: string[], cwd = root) {
   return { ok: result.status === 0, stdout: result.stdout, stderr: result.stderr };
 }
 
-function requireCommand(executable: string, argv: string[]) {
-  const result = command(executable, argv);
+function requireCommand(
+  executable: string,
+  argv: string[],
+  cwd = root,
+  timeout = 60000
+) {
+  const result = command(executable, argv, cwd, timeout);
   if (!result.ok) {
     throw Error(
       `${executable} ${argv.join(" ")}\n${result.stderr.slice(-3000)}${result.stdout.slice(-3000)}`
@@ -356,10 +363,13 @@ function typescript(reference: Inventory): Result[] {
 
 type Outcome = { ok: boolean; stdout: string; stderr: string };
 
-function luaBackend(observe: () => Outcome, expected: Outcome) {
+async function luaBackend(
+  observe: () => Outcome | Promise<Outcome>,
+  expected: Outcome
+) {
   let observed: Outcome;
   try {
-    observed = observe();
+    observed = await observe();
   } catch (error) {
     observed = { ok: false, stdout: "", stderr: String(error) };
   }
@@ -378,13 +388,91 @@ function luaBackend(observe: () => Outcome, expected: Outcome) {
   };
 }
 
-function portable(image: Buffer): Outcome {
+/* Since browser packages execute Lua images with the C runtime compiled to
+   Wasm, the browser backend runs the same native module a web package ships. */
+const loadNatives = ["lua.load", "lua.loadstring", "lua.dofile", "lua.loadfile"];
+const nativeOpcode = schema.find(([name]) => name === "NATIVE")![1];
+
+function referencesLuaLoad(program: ZxProgram): boolean {
+  for (const fn of program.functions) {
+    for (const op of fn.code) {
+      if (op[0] === nativeOpcode && loadNatives.includes(program.strings[op[2]])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+type WebEnvironment = {
+  createModule: Parameters<typeof prepareNatives>[0];
+  prepareNatives: typeof prepareNatives;
+};
+
+/* Programs with the same natives share one compiled module; only programs
+   referencing the Lua loading functions additionally link the load sources. */
+async function webEnvironment(
+  directory: string,
+  withLoad: boolean
+): Promise<WebEnvironment> {
+  const stem = withLoad ? "load" : "plain";
+  const output = path.join(directory, "web-" + stem);
+  const source = path.join(directory, "web-bootstrap-" + stem + ".lua");
+  fs.writeFileSync(
+    source,
+    withLoad ? 'print(loadstring("return 1")())\n' : 'print("ok")\n'
+  );
+  const image = path.join(directory, "web-bootstrap-" + stem + ".zx");
+  fs.writeFileSync(image, compileImage(source));
+  requireCommand(
+    path.join(root, "build/ziran-compile"),
+    ["build", image, "--target", "web", "-o", output],
+    root,
+    600000
+  );
+  const module = await import(pathToFileURL(output + "-native-module.mjs").href);
+  // The production bridge contains const enums. Use the web packager's pinned
+  // bundler so Node's strip-only TS loader does not have to interpret them.
+  const bridge = path.join(directory, stem + "-bridge.mjs");
+  buildSync({
+    entryPoints: [path.join(root, "src/platform/web/native.ts")],
+    bundle: true,
+    format: "esm",
+    outfile: bridge
+  });
+  const { prepareNatives } = await import(pathToFileURL(bridge).href);
+  return {
+    createModule: module.default as WebEnvironment["createModule"],
+    prepareNatives
+  };
+}
+
+async function webRun(environment: WebEnvironment, image: Buffer): Promise<Outcome> {
   const chunks: string[] = [];
+  let timer: NodeJS.Timeout | undefined;
+  let natives: Awaited<ReturnType<typeof prepareNatives>> | undefined;
   try {
-    new Runtime(decode(image), { write: (text) => chunks.push(text + "\n") }).start();
+    const runtime = new Runtime(decode(image), {
+      write: (text) => chunks.push(text)
+    });
+    natives = await environment.prepareNatives(
+      environment.createModule,
+      () => runtime,
+      image
+    );
+    runtime.native = natives.native;
+    await Promise.race([
+      natives.start(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error("browser runtime timed out")), 60000);
+      })
+    ]);
     return { ok: true, stdout: chunks.join(""), stderr: "" };
   } catch (error) {
     return { ok: false, stdout: chunks.join(""), stderr: String(error) };
+  } finally {
+    clearTimeout(timer);
+    natives?.dispose();
   }
 }
 
@@ -399,7 +487,15 @@ async function lua(reference: Inventory): Promise<Result[]> {
   const directory = path.join(scratch, "lua");
   fs.mkdirSync(directory);
   buildCompiler();
-  return luaCases.map(({ id, feature, source }) => {
+  const environments = new Map<boolean, Promise<WebEnvironment>>();
+  const environmentFor = (withLoad: boolean) => {
+    if (!environments.has(withLoad)) {
+      environments.set(withLoad, webEnvironment(directory, withLoad));
+    }
+    return environments.get(withLoad)!;
+  };
+  const results: Result[] = [];
+  for (const { id, feature, source } of luaCases) {
     const filename = path.join(directory, id + ".lua");
     fs.writeFileSync(filename, source.replace(/^\n/, "") + "\n");
     const expected = command(oracle, [id + ".lua"], directory);
@@ -415,22 +511,26 @@ async function lua(reference: Inventory): Promise<Result[]> {
       result.detail = String(error)
         .replaceAll(directory + "/", "")
         .trim();
-      return result;
+      results.push(result);
+      continue;
     }
     const image = path.join(directory, id + ".zx");
     fs.writeFileSync(image, bytes);
     const binary = path.join(directory, id);
+    const withLoad = referencesLuaLoad(decode(bytes));
+    // A missing tool or failed web build is a runner error, not a Lua failure.
+    const environment = await environmentFor(withLoad);
     const checks = {
       zx: () => command(path.join(root, "ziran"), ["run", image], directory),
       native: () => {
         buildNativeImage(image, binary);
         return command(binary, [], directory);
       },
-      portable: () => portable(bytes)
+      portable: () => webRun(environment, bytes)
     };
     const details: string[] = [];
     for (const [backend, observe] of Object.entries(checks)) {
-      const outcome = luaBackend(observe, expected);
+      const outcome = await luaBackend(observe, expected);
       result.backends![backend] = outcome.status;
       if (outcome.detail) {
         details.push(`${backend}: ${outcome.detail}`);
@@ -440,8 +540,9 @@ async function lua(reference: Inventory): Promise<Result[]> {
     if (details.length) {
       result.detail = details.join("; ").replaceAll(directory + "/", "");
     }
-    return result;
-  });
+    results.push(result);
+  }
+  return results;
 }
 
 function rootCommit() {

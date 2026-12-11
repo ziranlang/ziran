@@ -14,7 +14,9 @@ npm run coverage:publish
 ```
 
 The runner needs Node 22.18+, Python 3 for reference refreshes, Make and a C11
-compiler. `npm ci` installs the pinned reference TypeScript checker. Tests run
+compiler. Lua coverage also needs Emscripten (`emcc` on PATH, or `EMCC` set to
+the compiler path) to build the production browser C/Wasm runtime. `npm ci`
+installs the pinned reference TypeScript checker. Tests run
 sequentially and delete their temporary sources and executables. Reports default
 to stdout; `--json` produces the full matrix. `--output` writes a report outside
 the checkout. `--require-complete` exits unsuccessfully while any inventory
@@ -111,7 +113,10 @@ downloads its pinned archive once, verifies the SHA-256 and builds it in
 `~/.cache/ziran/coverage`. The interpreter's standard output and exit status
 are the expected result, and a case it rejects is a runner error. Each case is
 compiled once. The image then runs in the C interpreter (`ziran run`), as a
-generated native executable, and in the portable JS interpreter. A case passes
+generated native executable, and in the browser C/Wasm runtime using the same
+web builder and native bridge as a browser package. The browser module runs in
+Node without a display. Cases that reference Lua loading functions link the
+frontend sources, just as web packages do. A case passes
 only when all three match the oracle. Library cases check the function's
 behavior. The wording of library error messages has a case of its own. Cases
 adapted from the official test suite name their source file and keep its MIT
@@ -165,8 +170,9 @@ same commit replaces its report. Every publish writes the next index generation
 Backend keys:
 
 - HTML and CSS: `native`.
-- TypeScript and Lua: `zx` (the C interpreter), `native` and `portable` (the JS
-  interpreter). A program that does not compile has `compile` instead.
+- TypeScript and Lua: `zx` (the C interpreter), `native` and `portable`.
+  `portable` runs the JS interpreter for TypeScript and the browser C/Wasm
+  runtime for Lua. A program that does not compile has `compile` instead.
 - TypeScript negative cases: `reference` and `ziran`.
 
 Current frontend cases also exercise logical-operator result types, indexed

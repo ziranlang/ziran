@@ -62,15 +62,16 @@ enum {
   HELPER_HEAP_FAILURE,
   HELPER_VALUE_BIND,
   HELPER_VALUE_CALLBACK,
+  HELPER_STRING_COPY,
   HELPER_COUNT
 };
 
 static const char *const helper_names[HELPER_COUNT] = {
-    "__c_block_new",    "__c_byte_at",    "__c_set_byte",      "__c_memcpy",
-    "__c_memmove",      "__c_memset",     "__c_float_round",   "__c_strlen",
-    "__c_strcmp",       "__c_strncmp",    "__c_assert_fail",   "__c_malloc",
-    "__c_calloc",       "__c_realloc",    "__c_free",          "__c_heap_block",
-    "__c_heap_failure", "__c_value_bind", "__c_value_callback"};
+    "__c_block_new",    "__c_byte_at",    "__c_set_byte",       "__c_memcpy",
+    "__c_memmove",      "__c_memset",     "__c_float_round",    "__c_strlen",
+    "__c_strcmp",       "__c_strncmp",    "__c_assert_fail",    "__c_malloc",
+    "__c_calloc",       "__c_realloc",    "__c_free",           "__c_heap_block",
+    "__c_heap_failure", "__c_value_bind", "__c_value_callback", "__c_string_copy"};
 
 typedef struct {
   uint32_t *data;
@@ -252,6 +253,21 @@ static uint32_t string_index(Emit *e, const char *text, size_t length) {
 
 static uint32_t name_index(Emit *e, const char *text) {
   return string_index(e, text, strlen(text));
+}
+
+/* Keep C bytes distinct from UTF-8 decoding, including embedded zeroes. */
+static uint32_t byte_string(Emit *e, const char *bytes, size_t length, int terminated) {
+  size_t count = length + (terminated != 0);
+  uint16_t *units = resize_array(NULL, count, sizeof *units);
+  for (size_t i = 0; i < length; i++) {
+    units[i] = (unsigned char)bytes[i];
+  }
+  if (terminated) {
+    units[length] = 0;
+  }
+  uint32_t index = frontend_units(e->frontend, units, count);
+  free(units);
+  return TEMP(e, STRING, index);
 }
 
 /* Forward declarations for lowering helpers referenced before definition. */
@@ -2206,12 +2222,16 @@ static uint32_t expression(Emit *e, CExpr *expr) {
 
 /* ---------- statements ---------- */
 
+static void clear_above(Emit *e, uint32_t watermark) {
+  if (e->registers > watermark) {
+    EMIT(e, CLEAR, watermark, e->registers - watermark);
+    e->registers = watermark;
+  }
+}
+
 /* Drops temporaries above the reserved watermark after a statement. */
 static void clear_temps(Emit *e) {
-  if (e->registers > e->reserved) {
-    EMIT(e, CLEAR, e->reserved, e->registers - e->reserved);
-    e->registers = e->reserved;
-  }
+  clear_above(e, e->reserved);
 }
 
 static void declare_variable(Emit *e, CVar *var) {
@@ -3213,6 +3233,28 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
     EMIT(&h.e, RETURN, TEMP(&h.e, CALL, function, context, values));
     break;
   }
+  case HELPER_STRING_COPY: {
+    static const unsigned char object_string[] = {ZX_OBJECT, ZX_STRING};
+    helper_begin(&h, m, index, helper, 2, object_string);
+    Emit *e = &h.e;
+    uint32_t destination = h_local(&h, 0), text = h_local(&h, 1);
+    uint32_t block = pointer_block(e, destination);
+    uint32_t offset = pointer_offset(e, destination);
+    uint32_t length = h_get_field(&h, text, "length");
+    uint32_t i = fresh(e);
+    move(e, i, const32(e, 0));
+    uint32_t top = here(e);
+    uint32_t end = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_LT, i, length), 0);
+    uint32_t byte = fresh(e);
+    EMIT(e, METHOD, byte, text, name_index(e, "charCodeAt"), i);
+    store_integer(e, block, TEMP(e, BINARY, BIN_ADD, offset, i), byte,
+                  c99_int_type(C_CHAR));
+    move(e, i, TEMP(e, BINARY, BIN_ADD, i, const32(e, 1)));
+    EMIT(e, JUMP, top);
+    patch(e, end, 1, here(e));
+    EMIT(e, RETURN, destination);
+    break;
+  }
   default:
     break;
   }
@@ -3236,16 +3278,9 @@ static void init_char_string(Emit *e, uint32_t base, CType *type, CExpr *init) {
   if (init->length > type->count) {
     c99_error(e->m->c, init->line, init->file, "string initializer exceeds the array");
   }
-  size_t bytes = init->length + (init->length < type->count);
-  for (size_t i = 0; i < bytes; i++) {
-    uint32_t offset =
-        TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base), const32(e, (double)i));
-    uint32_t at = make_object(e, pointer_block(e, base), offset);
-    uint32_t v = const32(
-        e,
-        (double)(unsigned char)(i < init->length ? (unsigned char)init->text[i] : 0));
-    store_integer(e, pointer_block(e, at), pointer_offset(e, at), v, type->base);
-  }
+  uint32_t arguments[] = {
+      base, byte_string(e, init->text, init->length, init->length < type->count)};
+  helper_call(e, HELPER_STRING_COPY, arguments, 2);
 }
 
 /* Walks a brace initializer or expression into storage at base. Handles
@@ -3284,6 +3319,7 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
               "aggregate initializers require a brace list (documented limitation)");
   }
   size_t position = 0;
+  uint32_t watermark = e->registers;
   for (CExpr *item = init->args; item; item = item->next) {
     CExpr *value = item;
     if (item->kind == CX_DESIGNATED && item->a == (CExpr *)1) {
@@ -3316,6 +3352,7 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
                              const32(e, (double)member->offset));
       uint32_t at = make_object(e, pointer_block(e, base), offset);
       init_aggregate(e, at, member->type, item->c);
+      clear_above(e, watermark);
       continue;
     }
     if (type->kind == C_ARRAY) {
@@ -3340,6 +3377,7 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
       uint32_t at = make_object(e, pointer_block(e, base), offset);
       init_aggregate(e, at, member->type, item);
     }
+    clear_above(e, watermark);
     position++;
   }
 }
@@ -3448,19 +3486,14 @@ typedef struct {
 } InitFn;
 
 static void emit_static_strings(Emit *e) {
+  uint32_t watermark = e->registers;
   for (CStatic *s = e->m->statics; s; s = s->next) {
     if (!s->var) {
       uint32_t block = static_block(e);
       uint32_t base = make_object(e, block, const32(e, (double)s->offset));
-      for (size_t i = 0; i <= s->length; i++) {
-        uint32_t offset =
-            TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base), const32(e, (double)i));
-        uint32_t at = make_object(e, pointer_block(e, base), offset);
-        uint32_t byte =
-            const32(e, (double)(i < s->length ? (unsigned char)s->text[i] : 0));
-        store_integer(e, pointer_block(e, at), pointer_offset(e, at), byte,
-                      c99_int_type(C_CHAR));
-      }
+      uint32_t arguments[] = {base, byte_string(e, s->text, s->length, 1)};
+      helper_call(e, HELPER_STRING_COPY, arguments, 2);
+      clear_above(e, watermark);
     }
   }
 }
@@ -3585,11 +3618,13 @@ void c99_lower(C99 *c) {
   }
   move(&e, block, new_block(&e, (mod->static_bytes + 3) / 4));
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, SLOT_STATIC_BLOCK, block);
+  clear_above(&e, block + 1);
   emit_static_strings(&e);
   for (CStatic *s = mod->statics; s; s = s->next) {
     if (s->var && s->init) {
       uint32_t base = make_object(&e, block, const32(&e, (double)s->offset));
       init_aggregate(&e, base, s->var->type, s->init);
+      clear_above(&e, block + 1);
     }
   }
   patch(&e, ready, 1, here(&e));

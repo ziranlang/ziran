@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Copy C byte-string initializers through a shared ZX loop and reuse aggregate
+  initialization registers, keeping large catalogs practical in native builds.
+
 - Expose shared clock, locale and UI host capabilities to portable C. Preserve event
   payloads and array-map arguments for portable callbacks.
 

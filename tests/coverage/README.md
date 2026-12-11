@@ -256,3 +256,14 @@ alternatives and narrowed const values captured by declared functions. Negative
 cases keep unsafe assignments, missing indexed properties, widened array element
 types and missing interface index signatures visible. These cases do not certify
 all TypeScript flow analysis, indexed access or inference rules.
+
+The grid fixtures exercise the production bounded track parser, track sizing,
+placement and cascade modules. Native layout uses the same lists and placement
+results, including spans and their interior gaps, implicit tracks, row/column
+flow, dense packing, fixed and fractional rows, and item alignment. The current
+bounds are 64 tracks per axis and positive numeric lines/spans. Named lines and
+areas, negative lines, auto-fill/auto-fit, subgrid, masonry, baseline alignment,
+and complete intrinsic sizing for complex spanning content remain untested and
+unsupported. These fixtures establish the listed behaviors, not full Grid
+conformance. A private native window and independent Chromium geometry checks
+also validate representative rendered placements.

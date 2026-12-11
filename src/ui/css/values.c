@@ -1,3 +1,4 @@
+#include "grid_values.h"
 #include "gradient.h"
 #include "internal.h"
 #include "motion.h"
@@ -549,6 +550,12 @@ static int apply_prop(const char *prop, const char *value, Style *style,
                                               source && !strcmp(source, "supports"));
   if (image_result) {
     return image_result > 0;
+  }
+
+  int grid_result = css_grid_declaration(p, v, style, parent, &image_context,
+                                         source && !strcmp(source, "supports"));
+  if (grid_result) {
+    return grid_result > 0;
   }
 
   Style writing = *style;

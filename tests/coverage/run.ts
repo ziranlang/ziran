@@ -1,3 +1,6 @@
+import { cases as gridPlacementCases } from "./css/grid_place.ts";
+import { styleCases as gridStyleCases } from "./css/grid_values.ts";
+import { cases as gridCases } from "./css/grid.ts";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -187,6 +190,8 @@ function css(): Result[] {
     "src/ui/css/color.c",
     "src/ui/css/supports.c",
     "src/ui/css/gradient.c",
+    "src/ui/css/grid.c",
+    "src/ui/css/grid_values.c",
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
@@ -203,7 +208,8 @@ function css(): Result[] {
     ...colorStyleCases,
     ...supportsCases,
     ...boxCases,
-    ...gradientStyleCases
+    ...gradientStyleCases,
+    ...gridStyleCases
   ].map(([id, feature, text, expected, mode, inlineStyle]) => {
     const result = command(probe, [
       mode ?? "inline",
@@ -314,6 +320,78 @@ function css(): Result[] {
     results.push({
       id: test.id,
       feature: test.feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass ? { detail } : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    });
+  }
+  const gridProbe = nativeProbe("css", "grid.c", [
+    "src/ui/css/grid.c",
+    "src/ui/css/numeric.c",
+    "src/ui/css/syntax.c"
+  ]);
+  for (const test of gridCases) {
+    const result = command(gridProbe, [
+      test.text,
+      String(test.available ?? 300),
+      String(test.gap ?? 0),
+      (test.min ?? []).join(","),
+      (test.max ?? []).join(",")
+    ]);
+    let pass = false;
+    let detail = result.stderr.trim();
+    if (result.ok) {
+      const actual = JSON.parse(result.stdout);
+      pass =
+        test.sizes === undefined
+          ? actual.valid === false && actual.unchanged === true
+          : actual.valid === true &&
+            actual.sizes.length === test.sizes.length &&
+            test.sizes.every(
+              (value, index) => Math.abs(value - actual.sizes[index]) <= 1e-6
+            );
+      if (!pass) {
+        detail = `expected ${JSON.stringify(test)}, observed ${result.stdout.trim()}`;
+      }
+    }
+    results.push({
+      id: test.id,
+      feature: test.feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass ? { detail } : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    });
+  }
+  const gridPlacementProbe = nativeProbe("css", "grid_place.c", [
+    "src/ui/css/grid.c",
+    "src/ui/css/numeric.c",
+    "src/ui/css/syntax.c"
+  ]);
+  for (const test of gridPlacementCases) {
+    const result = command(gridPlacementProbe, [
+      String(test.columns),
+      String(test.rows),
+      String(test.flow),
+      ...test.lines.flat()
+    ]);
+    let pass = false,
+      detail = result.stderr.trim();
+    if (result.ok) {
+      const actual = JSON.parse(result.stdout);
+      pass =
+        test.items === undefined
+          ? actual.valid === false && actual.unchanged === true
+          : actual.valid === true &&
+            JSON.stringify(actual.items) === JSON.stringify(test.items) &&
+            JSON.stringify([actual.columns, actual.rows]) ===
+              JSON.stringify(test.extent);
+      if (!pass) {
+        detail = `expected ${JSON.stringify(test)}, observed ${result.stdout.trim()}`;
+      }
+    }
+    results.push({
+      id: test.id,
+      feature: "properties/grid-auto-flow",
       status: pass ? "pass" : "fail",
       ...(!pass ? { detail } : {}),
       backends: { native: pass ? "pass" : "fail" }

@@ -1,5 +1,6 @@
 #include "../../../src/ui/css/css.h"
 #include "../../../src/ui/css/gradient.h"
+#include "../../../src/ui/css/grid.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -63,7 +64,19 @@ int main(int argc, char **argv) {
       css_gradient_prepare(style.background_gradient, 100, 100, &image_paint)) {
     image_color = css_gradient_sample(&image_paint, 50, 50);
   }
-  printf("{\"gradient\":%s,\"gradient_color\":%lu,",
+  printf("{\"grid_columns\":%u,\"grid_rows\":%u,\"auto_columns\":%u,\"auto_rows\":%u,"
+         "\"grid_flow\":%u,"
+         "\"grid_column_lines\":[%d,%d],\"grid_row_lines\":[%d,%d],"
+         "\"grid_justify_items\":%u,\"grid_justify_self\":%u,\"grid_align_self\":%u,"
+         "\"grid_row_gap\":%d,\"grid_column_gap\":%d,\"grid_order\":%d,",
+         style.grid_columns ? style.grid_columns->count : 0,
+         style.grid_rows ? style.grid_rows->count : 0,
+         style.grid_auto_columns ? style.grid_auto_columns->count : 0,
+         style.grid_auto_rows ? style.grid_auto_rows->count : 0, style.grid_flow,
+         style.grid_column[0], style.grid_column[1], style.grid_row[0],
+         style.grid_row[1], style.justify_items, style.justify_self, style.align_self,
+         style.row_gap, style.column_gap, style.order);
+  printf("\"gradient\":%s,\"gradient_color\":%lu,",
          style.background_gradient ? "true" : "false", image_color);
   printf("\"writing_mode\":%u,\"text_direction\":%u,"
          "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",

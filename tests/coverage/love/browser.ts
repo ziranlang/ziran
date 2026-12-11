@@ -55,6 +55,11 @@ export async function browser(entry: string, scratch: string, env: NodeJS.Proces
     ],
     { env, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] }
   );
+  // `exit` only observes the browser parent. `close` also waits for inherited
+  // pipes, so profile-writing children cannot outlive scratch cleanup.
+  const closed = new Promise<void>((resolve) =>
+    chromium.once("close", () => resolve())
+  );
   const input = chromium.stdio[3] as Writable;
   const output = chromium.stdio[4] as Readable;
   let nextId = 0;
@@ -156,18 +161,17 @@ export async function browser(entry: string, scratch: string, env: NodeJS.Proces
     return stdout;
   } finally {
     clearTimeout(timeout);
-    chromium.kill("SIGTERM");
-    await new Promise<void>((resolve) => {
-      if (!chromium.pid || chromium.exitCode !== null || chromium.signalCode !== null) {
-        resolve();
-        return;
-      }
-      const kill = setTimeout(() => chromium.kill("SIGKILL"), 3000);
-      chromium.once("exit", () => {
-        clearTimeout(kill);
-        resolve();
-      });
-    });
+    if (chromium.pid && chromium.exitCode === null && chromium.signalCode === null) {
+      // Ask Chromium to finish its profile writes before terminating its host.
+      void send("Browser.close").catch(() => {});
+      const terminate = setTimeout(() => chromium.kill("SIGTERM"), 3000);
+      const kill = setTimeout(() => chromium.kill("SIGKILL"), 6000);
+      await closed;
+      clearTimeout(terminate);
+      clearTimeout(kill);
+    } else {
+      await closed;
+    }
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

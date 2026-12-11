@@ -30,8 +30,22 @@ pixels, every argument variant and other hosts are not established by these
 cases. Smooth and rough line styles affect stroke geometry; the API cases
 check their state round trips, not complete raster conformance.
 
+Keyboard cases exercise every released 11.5 KeyConstant and Scancode name in
+both query argument forms, reject invalid names and verify setter errors. The
+private hosts have no keys held during these vocabulary cases; they do not
+establish physical delivery of every hardware key or every keyboard layout.
+
 Refresh the reference with `python3 tests/coverage/love/refresh.py --lua /path/to/lua`.
-The script pins the upstream API commit and records the archive SHA-256.
+The script pins the community API commit and records the archive SHA-256. Its
+keyboard glossary is reconciled with the official 11.5 runtime's string maps,
+also pinned and hashed: 191 KeyConstant and 241 Scancode names replace the
+incomplete 144/194 lists. This adds 103 missing names and records nine obsolete
+SDL 1 key names in `excluded`, with explicit reasons. The complete inventory
+therefore grows from 1,680 to 1,774 features. All non-keyboard entries remain.
+
+Case registration uses JSON-compatible double-quoted string literals so the
+runner can discover exact IDs, including quote and backslash key names, before
+building either backend. Every discovered case must appear in both results.
 
 Publish measured evidence with `scripts/site_coverage.py capture love`, run the
 suite, then `scripts/site_coverage.py update` (see `site/README.md`). Capture and

@@ -28,8 +28,11 @@ export async function love() {
       .sort()
       .map((name) => fs.readFileSync(path.join(here, name), "utf8"))
       .join("\n")
-      .matchAll(/test\("([^"]+)", "([^"]+)"/g)
-  ].map((match) => ({ id: match[1], feature: match[2] }));
+      .matchAll(/test\(("(?:\\.|[^"\\])*"), ("(?:\\.|[^"\\])*")/g)
+  ].map((match) => ({
+    id: JSON.parse(match[1]) as string,
+    feature: JSON.parse(match[2]) as string
+  }));
   if (!cases.length || new Set(cases.map((test) => test.id)).size !== cases.length) {
     throw Error("Empty or duplicate LÖVE case registration");
   }
@@ -131,7 +134,12 @@ export async function love() {
       };
     });
   } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
+    fs.rmSync(scratch, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100
+    });
   }
 }
 

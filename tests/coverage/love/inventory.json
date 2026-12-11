@@ -9,6 +9,13 @@
       "definitions": "https://github.com/love2d-community/love-api/tree/447486c14b7af6ffb610c47d9b800703b4e628f4",
       "sha256": "9a25409926a6ed00ac9282abc9d94550b327adf6ab9dfdb262bda941f1ab50ed",
       "license": "zlib"
+    },
+    {
+      "name": "Official LÖVE keyboard constants",
+      "version": "11.5 / 6eb8d546736d",
+      "url": "https://raw.githubusercontent.com/love2d/love/6eb8d546736d5915a8b5af30b2cf33456dfdcb1a/src/modules/keyboard/Keyboard.cpp",
+      "sha256": "d610fc403b197b2aa7986d7d4b37318e3792dd52fbb8e1758519bbf5193b619d",
+      "license": "zlib"
     }
   ],
   "features": [
@@ -3133,6 +3140,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/%",
+      "category": "keyboard enums",
+      "name": "KeyConstant/%",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/&",
       "category": "keyboard enums",
       "name": "KeyConstant/&",
@@ -3337,6 +3350,18 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/again",
+      "category": "keyboard enums",
+      "name": "KeyConstant/again",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/alterase",
+      "category": "keyboard enums",
+      "name": "KeyConstant/alterase",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/appback",
       "category": "keyboard enums",
       "name": "KeyConstant/appback",
@@ -3361,6 +3386,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/application",
+      "category": "keyboard enums",
+      "name": "KeyConstant/application",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/apprefresh",
       "category": "keyboard enums",
       "name": "KeyConstant/apprefresh",
@@ -3370,6 +3401,42 @@
       "id": "KeyConstant/appsearch",
       "category": "keyboard enums",
       "name": "KeyConstant/appsearch",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/appstop",
+      "category": "keyboard enums",
+      "name": "KeyConstant/appstop",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/audiomute",
+      "category": "keyboard enums",
+      "name": "KeyConstant/audiomute",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/audionext",
+      "category": "keyboard enums",
+      "name": "KeyConstant/audionext",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/audioplay",
+      "category": "keyboard enums",
+      "name": "KeyConstant/audioplay",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/audioprev",
+      "category": "keyboard enums",
+      "name": "KeyConstant/audioprev",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/audiostop",
+      "category": "keyboard enums",
+      "name": "KeyConstant/audiostop",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3385,9 +3452,15 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/break",
+      "id": "KeyConstant/brightnessdown",
       "category": "keyboard enums",
-      "name": "KeyConstant/break",
+      "name": "KeyConstant/brightnessdown",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/brightnessup",
+      "category": "keyboard enums",
+      "name": "KeyConstant/brightnessup",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3403,6 +3476,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/cancel",
+      "category": "keyboard enums",
+      "name": "KeyConstant/cancel",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/capslock",
       "category": "keyboard enums",
       "name": "KeyConstant/capslock",
@@ -3415,9 +3494,39 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/compose",
+      "id": "KeyConstant/clearagain",
       "category": "keyboard enums",
-      "name": "KeyConstant/compose",
+      "name": "KeyConstant/clearagain",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/computer",
+      "category": "keyboard enums",
+      "name": "KeyConstant/computer",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/copy",
+      "category": "keyboard enums",
+      "name": "KeyConstant/copy",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/currencysubunit",
+      "category": "keyboard enums",
+      "name": "KeyConstant/currencysubunit",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/currencyunit",
+      "category": "keyboard enums",
+      "name": "KeyConstant/currencyunit",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/cut",
+      "category": "keyboard enums",
+      "name": "KeyConstant/cut",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3427,9 +3536,21 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/decimalseparator",
+      "category": "keyboard enums",
+      "name": "KeyConstant/decimalseparator",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/delete",
       "category": "keyboard enums",
       "name": "KeyConstant/delete",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/displayswitch",
+      "category": "keyboard enums",
+      "name": "KeyConstant/displayswitch",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3445,6 +3566,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/eject",
+      "category": "keyboard enums",
+      "name": "KeyConstant/eject",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/end",
       "category": "keyboard enums",
       "name": "KeyConstant/end",
@@ -3457,9 +3584,9 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/euro",
+      "id": "KeyConstant/execute",
       "category": "keyboard enums",
-      "name": "KeyConstant/euro",
+      "name": "KeyConstant/execute",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3511,9 +3638,63 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/f16",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f16",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f17",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f17",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f18",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f18",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f19",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f19",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/f2",
       "category": "keyboard enums",
       "name": "KeyConstant/f2",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f20",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f20",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f21",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f21",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f22",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f22",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f23",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f23",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/f24",
+      "category": "keyboard enums",
+      "name": "KeyConstant/f24",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3556,6 +3737,12 @@
       "id": "KeyConstant/f9",
       "category": "keyboard enums",
       "name": "KeyConstant/f9",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/find",
+      "category": "keyboard enums",
+      "name": "KeyConstant/find",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3607,6 +3794,24 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/kbdillumdown",
+      "category": "keyboard enums",
+      "name": "KeyConstant/kbdillumdown",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/kbdillumtoggle",
+      "category": "keyboard enums",
+      "name": "KeyConstant/kbdillumtoggle",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/kbdillumup",
+      "category": "keyboard enums",
+      "name": "KeyConstant/kbdillumup",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/kp*",
       "category": "keyboard enums",
       "name": "KeyConstant/kp*",
@@ -3616,6 +3821,12 @@
       "id": "KeyConstant/kp+",
       "category": "keyboard enums",
       "name": "KeyConstant/kp+",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/kp,",
+      "category": "keyboard enums",
+      "name": "KeyConstant/kp,",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3733,21 +3944,15 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/lmeta",
+      "id": "KeyConstant/lgui",
       "category": "keyboard enums",
-      "name": "KeyConstant/lmeta",
+      "name": "KeyConstant/lgui",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
       "id": "KeyConstant/lshift",
       "category": "keyboard enums",
       "name": "KeyConstant/lshift",
-      "url": "https://love2d.org/wiki/KeyConstant"
-    },
-    {
-      "id": "KeyConstant/lsuper",
-      "category": "keyboard enums",
-      "name": "KeyConstant/lsuper",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3763,6 +3968,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/mediaselect",
+      "category": "keyboard enums",
+      "name": "KeyConstant/mediaselect",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/menu",
       "category": "keyboard enums",
       "name": "KeyConstant/menu",
@@ -3772,6 +3983,12 @@
       "id": "KeyConstant/mode",
       "category": "keyboard enums",
       "name": "KeyConstant/mode",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/mute",
+      "category": "keyboard enums",
+      "name": "KeyConstant/mute",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3793,6 +4010,18 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/oper",
+      "category": "keyboard enums",
+      "name": "KeyConstant/oper",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/out",
+      "category": "keyboard enums",
+      "name": "KeyConstant/out",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/p",
       "category": "keyboard enums",
       "name": "KeyConstant/p",
@@ -3811,6 +4040,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/paste",
+      "category": "keyboard enums",
+      "name": "KeyConstant/paste",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/pause",
       "category": "keyboard enums",
       "name": "KeyConstant/pause",
@@ -3823,9 +4058,15 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/print",
+      "id": "KeyConstant/printscreen",
       "category": "keyboard enums",
-      "name": "KeyConstant/print",
+      "name": "KeyConstant/printscreen",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/prior",
+      "category": "keyboard enums",
+      "name": "KeyConstant/prior",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3859,15 +4100,21 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/right",
+      "id": "KeyConstant/return2",
       "category": "keyboard enums",
-      "name": "KeyConstant/right",
+      "name": "KeyConstant/return2",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/rmeta",
+      "id": "KeyConstant/rgui",
       "category": "keyboard enums",
-      "name": "KeyConstant/rmeta",
+      "name": "KeyConstant/rgui",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/right",
+      "category": "keyboard enums",
+      "name": "KeyConstant/right",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3877,27 +4124,45 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/rsuper",
-      "category": "keyboard enums",
-      "name": "KeyConstant/rsuper",
-      "url": "https://love2d.org/wiki/KeyConstant"
-    },
-    {
       "id": "KeyConstant/s",
       "category": "keyboard enums",
       "name": "KeyConstant/s",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
-      "id": "KeyConstant/scrollock",
+      "id": "KeyConstant/scrolllock",
       "category": "keyboard enums",
-      "name": "KeyConstant/scrollock",
+      "name": "KeyConstant/scrolllock",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/select",
+      "category": "keyboard enums",
+      "name": "KeyConstant/select",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/separator",
+      "category": "keyboard enums",
+      "name": "KeyConstant/separator",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/sleep",
+      "category": "keyboard enums",
+      "name": "KeyConstant/sleep",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
       "id": "KeyConstant/space",
       "category": "keyboard enums",
       "name": "KeyConstant/space",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/stop",
+      "category": "keyboard enums",
+      "name": "KeyConstant/stop",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -3919,6 +4184,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/thsousandsseparator",
+      "category": "keyboard enums",
+      "name": "KeyConstant/thsousandsseparator",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/u",
       "category": "keyboard enums",
       "name": "KeyConstant/u",
@@ -3931,6 +4202,12 @@
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
+      "id": "KeyConstant/unknown",
+      "category": "keyboard enums",
+      "name": "KeyConstant/unknown",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
       "id": "KeyConstant/up",
       "category": "keyboard enums",
       "name": "KeyConstant/up",
@@ -3940,6 +4217,18 @@
       "id": "KeyConstant/v",
       "category": "keyboard enums",
       "name": "KeyConstant/v",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/volumedown",
+      "category": "keyboard enums",
+      "name": "KeyConstant/volumedown",
+      "url": "https://love2d.org/wiki/KeyConstant"
+    },
+    {
+      "id": "KeyConstant/volumeup",
+      "category": "keyboard enums",
+      "name": "KeyConstant/volumeup",
       "url": "https://love2d.org/wiki/KeyConstant"
     },
     {
@@ -6205,6 +6494,54 @@
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
+      "id": "Scancode/kp ",
+      "category": "keyboard enums",
+      "name": "Scancode/kp ",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp!",
+      "category": "keyboard enums",
+      "name": "Scancode/kp!",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp#",
+      "category": "keyboard enums",
+      "name": "Scancode/kp#",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp%",
+      "category": "keyboard enums",
+      "name": "Scancode/kp%",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp&",
+      "category": "keyboard enums",
+      "name": "Scancode/kp&",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp&&",
+      "category": "keyboard enums",
+      "name": "Scancode/kp&&",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp(",
+      "category": "keyboard enums",
+      "name": "Scancode/kp(",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp)",
+      "category": "keyboard enums",
+      "name": "Scancode/kp)",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
       "id": "Scancode/kp*",
       "category": "keyboard enums",
       "name": "Scancode/kp*",
@@ -6214,6 +6551,18 @@
       "id": "Scancode/kp+",
       "category": "keyboard enums",
       "name": "Scancode/kp+",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp+-",
+      "category": "keyboard enums",
+      "name": "Scancode/kp+-",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp,",
+      "category": "keyboard enums",
+      "name": "Scancode/kp,",
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
@@ -6307,15 +6656,207 @@
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
+      "id": "Scancode/kp:",
+      "category": "keyboard enums",
+      "name": "Scancode/kp:",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp<",
+      "category": "keyboard enums",
+      "name": "Scancode/kp<",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
       "id": "Scancode/kp=",
       "category": "keyboard enums",
       "name": "Scancode/kp=",
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
+      "id": "Scancode/kp=400",
+      "category": "keyboard enums",
+      "name": "Scancode/kp=400",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp>",
+      "category": "keyboard enums",
+      "name": "Scancode/kp>",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp@",
+      "category": "keyboard enums",
+      "name": "Scancode/kp@",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpa",
+      "category": "keyboard enums",
+      "name": "Scancode/kpa",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpb",
+      "category": "keyboard enums",
+      "name": "Scancode/kpb",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpbackspace",
+      "category": "keyboard enums",
+      "name": "Scancode/kpbackspace",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpbinary",
+      "category": "keyboard enums",
+      "name": "Scancode/kpbinary",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpc",
+      "category": "keyboard enums",
+      "name": "Scancode/kpc",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpclear",
+      "category": "keyboard enums",
+      "name": "Scancode/kpclear",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpclearentry",
+      "category": "keyboard enums",
+      "name": "Scancode/kpclearentry",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpd",
+      "category": "keyboard enums",
+      "name": "Scancode/kpd",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpdecimal",
+      "category": "keyboard enums",
+      "name": "Scancode/kpdecimal",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpe",
+      "category": "keyboard enums",
+      "name": "Scancode/kpe",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
       "id": "Scancode/kpenter",
       "category": "keyboard enums",
       "name": "Scancode/kpenter",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpf",
+      "category": "keyboard enums",
+      "name": "Scancode/kpf",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kphex",
+      "category": "keyboard enums",
+      "name": "Scancode/kphex",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpmem*",
+      "category": "keyboard enums",
+      "name": "Scancode/kpmem*",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpmem+",
+      "category": "keyboard enums",
+      "name": "Scancode/kpmem+",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpmem-",
+      "category": "keyboard enums",
+      "name": "Scancode/kpmem-",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpmem/",
+      "category": "keyboard enums",
+      "name": "Scancode/kpmem/",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpmemclear",
+      "category": "keyboard enums",
+      "name": "Scancode/kpmemclear",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpmemrecall",
+      "category": "keyboard enums",
+      "name": "Scancode/kpmemrecall",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpmemstore",
+      "category": "keyboard enums",
+      "name": "Scancode/kpmemstore",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpoctal",
+      "category": "keyboard enums",
+      "name": "Scancode/kpoctal",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpower",
+      "category": "keyboard enums",
+      "name": "Scancode/kpower",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kptab",
+      "category": "keyboard enums",
+      "name": "Scancode/kptab",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kpxor",
+      "category": "keyboard enums",
+      "name": "Scancode/kpxor",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp{",
+      "category": "keyboard enums",
+      "name": "Scancode/kp{",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp|",
+      "category": "keyboard enums",
+      "name": "Scancode/kp|",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp||",
+      "category": "keyboard enums",
+      "name": "Scancode/kp||",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/kp}",
+      "category": "keyboard enums",
+      "name": "Scancode/kp}",
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
@@ -6358,6 +6899,30 @@
       "id": "Scancode/lang5",
       "category": "keyboard enums",
       "name": "Scancode/lang5",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/lang6",
+      "category": "keyboard enums",
+      "name": "Scancode/lang6",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/lang7",
+      "category": "keyboard enums",
+      "name": "Scancode/lang7",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/lang8",
+      "category": "keyboard enums",
+      "name": "Scancode/lang8",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/lang9",
+      "category": "keyboard enums",
+      "name": "Scancode/lang9",
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
@@ -6406,6 +6971,12 @@
       "id": "Scancode/menu",
       "category": "keyboard enums",
       "name": "Scancode/menu",
+      "url": "https://love2d.org/wiki/Scancode"
+    },
+    {
+      "id": "Scancode/mode",
+      "category": "keyboard enums",
+      "name": "Scancode/mode",
       "url": "https://love2d.org/wiki/Scancode"
     },
     {
@@ -10093,5 +10664,69 @@
       "url": "https://love2d.org/wiki/love.window.updateMode"
     }
   ],
-  "excluded": []
+  "excluded": [
+    {
+      "id": "KeyConstant/break",
+      "category": "keyboard enums",
+      "name": "KeyConstant/break",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/compose",
+      "category": "keyboard enums",
+      "name": "KeyConstant/compose",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/euro",
+      "category": "keyboard enums",
+      "name": "KeyConstant/euro",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/lmeta",
+      "category": "keyboard enums",
+      "name": "KeyConstant/lmeta",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/lsuper",
+      "category": "keyboard enums",
+      "name": "KeyConstant/lsuper",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/print",
+      "category": "keyboard enums",
+      "name": "KeyConstant/print",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/rmeta",
+      "category": "keyboard enums",
+      "name": "KeyConstant/rmeta",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/rsuper",
+      "category": "keyboard enums",
+      "name": "KeyConstant/rsuper",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    },
+    {
+      "id": "KeyConstant/scrollock",
+      "category": "keyboard enums",
+      "name": "KeyConstant/scrollock",
+      "url": "https://love2d.org/wiki/KeyConstant",
+      "reason": "Not accepted by the official LÖVE 11.5 KeyConstant string map at 6eb8d546736d5915a8b5af30b2cf33456dfdcb1a; obsolete community glossary entry."
+    }
+  ]
 }

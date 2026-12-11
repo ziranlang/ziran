@@ -384,8 +384,11 @@ int main(int argc, char **argv) {
       driver_argument(&d, output);
       driver_argument(&d, driver_web_services(&d));
       driver_argument(&d, driver_web_natives(&d));
-      driver_run(&d);
+      int status = driver_run_status(&d);
       driver_remove_build(scratch);
+      if (status) {
+        return status;
+      }
       puts(output);
     } else {
       driver_write_image(&runtime.program, output);

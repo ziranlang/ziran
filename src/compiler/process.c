@@ -40,21 +40,26 @@ static pid_t start(Driver *d, int output) {
   return child;
 }
 
-static void wait_for(Driver *d, pid_t child) {
+static int wait_for(Driver *d, pid_t child) {
   int status;
   while (waitpid(child, &status, 0) < 0) {
     if (errno != EINTR) {
       zx_error("cannot wait for %s", d->args[0]);
     }
   }
-  if (!WIFEXITED(status) || WEXITSTATUS(status)) {
-    zx_error("%s failed", d->args[0]);
-  }
   d->count = 0;
+  return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+}
+
+int driver_run_status(Driver *d) {
+  return wait_for(d, start(d, -1));
 }
 
 void driver_run(Driver *d) {
-  wait_for(d, start(d, -1));
+  int status = driver_run_status(d);
+  if (status) {
+    zx_error("%s exited with status %d", d->args[0], status);
+  }
 }
 
 char *driver_capture(Driver *d) {
@@ -86,7 +91,10 @@ char *driver_capture(Driver *d) {
     length += n;
   }
   close(pipefd[0]);
-  wait_for(d, child);
+  int status = wait_for(d, child);
+  if (status) {
+    zx_error("%s exited with status %d", d->args[0], status);
+  }
   char *text = source_text(&d->arena, out ? out : "", length);
   free(out);
   return text;

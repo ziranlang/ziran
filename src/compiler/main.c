@@ -56,7 +56,7 @@ static void usage(void) {
        "       ziran check SOURCE\n"
        "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
-       "       ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]\n"
+       "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
        "         [--sdk-from SOURCE]\n"
        "       ziran inspect IMAGE.zx\n"
        "       ziran inspect-html DOCUMENT.html|-");
@@ -99,7 +99,9 @@ static void build_entries(Driver *d, const char *folder, const char *target,
   ZxRuntime manifest_runtime = {0};
   ZxValue entries = package_build_entries(&manifest_runtime, &d->arena, root);
   const char *build = driver_path(d, root, "build");
-  const char *extension = !strcmp(target, "zx") ? ".zx" : "";
+  const char *extension = !strcmp(target, "zx")        ? ".zx"
+                          : !strcmp(target, "windows") ? ".exe"
+                                                       : "";
   for (size_t i = 0; i < entries.heap->length; i++) {
     const char *name = package_string(&manifest_runtime, &d->arena,
                                       entries.heap->keys[i], "entry name");
@@ -252,7 +254,7 @@ int main(int argc, char **argv) {
     zx_error("package requires a source file or ZX image and -o DIRECTORY");
   }
   if (!strcmp(command, "build") && strcmp(target, "zx") && strcmp(target, "native") &&
-      strcmp(target, "web")) {
+      strcmp(target, "web") && strcmp(target, "windows")) {
     zx_error("unsupported target %s", target);
   }
   ZxRuntime runtime = {0};
@@ -360,7 +362,9 @@ int main(int argc, char **argv) {
       *dot = 0;
     }
     if (!output) {
-      const char *extension = !strcmp(target, "zx") ? ".zx" : "";
+      const char *extension = !strcmp(target, "zx")        ? ".zx"
+                              : !strcmp(target, "windows") ? ".exe"
+                                                           : "";
       char *filename = source_alloc(&d.arena, strlen(name) + strlen(extension) + 1);
       strcpy(filename, name);
       strcat(filename, extension);
@@ -368,8 +372,8 @@ int main(int argc, char **argv) {
           &d, driver_path(&d, d.project_root ? d.project_root : d.root, "build"),
           filename);
     }
-    if (!strcmp(target, "native")) {
-      driver_native(&d, output);
+    if (!strcmp(target, "native") || !strcmp(target, "windows")) {
+      driver_native(&d, target, output);
       puts(output);
     } else if (!strcmp(target, "web")) {
       const char *scratch = driver_build_scratch(&d);

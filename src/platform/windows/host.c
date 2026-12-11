@@ -55,6 +55,36 @@ static HANDLE open_path(const char *path, DWORD access, DWORD flags) {
   return file;
 }
 
+char *zx_windows_canonical_path(const char *path) {
+  HANDLE file = open_path(path, 0, FILE_FLAG_BACKUP_SEMANTICS);
+  if (file == INVALID_HANDLE_VALUE) {
+    return NULL;
+  }
+  DWORD size = GetFinalPathNameByHandleW(file, NULL, 0, FILE_NAME_NORMALIZED);
+  WCHAR *wide = size ? malloc((size_t)size * sizeof *wide) : NULL;
+  DWORD length =
+      wide ? GetFinalPathNameByHandleW(file, wide, size, FILE_NAME_NORMALIZED) : 0;
+  CloseHandle(file);
+  char *result = NULL;
+  if (length && length < size) {
+    const WCHAR *name = wide;
+    if (!wcsncmp(wide, L"\\\\?\\UNC\\", 8)) {
+      wide[6] = L'\\';
+      name = wide + 6;
+    } else if (!wcsncmp(wide, L"\\\\?\\", 4)) {
+      name = wide + 4;
+    }
+    result = zx_windows_utf8(name);
+    for (char *c = result; c && *c; c++) {
+      if (*c == '\\') {
+        *c = '/';
+      }
+    }
+  }
+  free(wide);
+  return result;
+}
+
 FILE *zx_windows_open_regular(const char *path) {
   HANDLE file = open_path(path, GENERIC_READ, FILE_FLAG_OPEN_REPARSE_POINT);
   if (file == INVALID_HANDLE_VALUE) {

@@ -8,6 +8,10 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef _WIN32
+#include "platform/windows/host.h"
+#endif
+
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 
@@ -83,14 +87,22 @@ int lua_process_close(FILE *stream, const char *command, const char *mode, int s
 #else
 FILE *lua_process_open(const char *command, const char *mode, int *status) {
   *status = 0;
+#ifdef _WIN32
+  return _popen(command, mode);
+#else
   return popen(command, mode);
+#endif
 }
 
 int lua_process_close(FILE *stream, const char *command, const char *mode, int status) {
   (void)command;
   (void)mode;
   (void)status;
+#ifdef _WIN32
+  return _pclose(stream);
+#else
   return pclose(stream);
+#endif
 }
 #endif
 
@@ -153,13 +165,22 @@ static ZxValue lua_date(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
                     : (time_t)lua_check_number(args, n, 1, "date");
   const char *spec = format;
   struct tm parts;
-  struct tm *ok;
+  int ok;
+#ifdef _WIN32
   if (*spec == '!') {
-    ok = gmtime_r(&when, &parts);
+    ok = gmtime_s(&parts, &when) == 0;
     spec++;
   } else {
-    ok = localtime_r(&when, &parts);
+    ok = localtime_s(&parts, &when) == 0;
   }
+#else
+  if (*spec == '!') {
+    ok = gmtime_r(&when, &parts) != NULL;
+    spec++;
+  } else {
+    ok = localtime_r(&when, &parts) != NULL;
+  }
+#endif
   if (!ok) {
     free(format);
     return zx_void();
@@ -292,6 +313,22 @@ static ZxValue lua_tmpname(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   (void)self;
   (void)args;
   (void)n;
+#ifdef _WIN32
+  WCHAR directory[MAX_PATH], temporary[MAX_PATH];
+  DWORD length = GetTempPathW(MAX_PATH, directory);
+  if (!length || length >= MAX_PATH ||
+      !GetTempFileNameW(directory, L"zx", 0, temporary)) {
+    zx_error("unable to generate a unique filename");
+  }
+  char *name = zx_windows_utf8(temporary);
+  if (!name) {
+    DeleteFileW(temporary);
+    zx_error("unable to encode the temporary filename");
+  }
+  ZxValue result = lua_text(r, name);
+  free(name);
+  return result;
+#else
   char name[] = "/tmp/lua_XXXXXX";
   int fd = mkstemp(name);
   if (fd < 0) {
@@ -299,6 +336,7 @@ static ZxValue lua_tmpname(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   }
   close(fd);
   return lua_text(r, name);
+#endif
 }
 
 static const LuaFunctionEntry os_functions[] = {

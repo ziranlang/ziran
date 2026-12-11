@@ -13,6 +13,8 @@ typedef struct {
   ZxValue web_files;
   /* NDK system libraries an Android build links, as "name\tmodule" texts. */
   ZxValue android_libraries;
+  ZxValue windows_libraries;
+  int windows;
   char **args;
   size_t count, capacity;
 } Driver;
@@ -28,7 +30,7 @@ char *driver_build_scratch(Driver *);
 void driver_remove_build(const char *);
 void driver_write_image(const ZxProgram *, const char *);
 void driver_package_host(Driver *, const char *input, const char *output);
-void driver_native(Driver *, const char *);
+void driver_native(Driver *, const char *target, const char *output);
 void driver_services(Driver *, const char *, const char *, int);
 char *driver_web_services(Driver *);
 char *driver_web_natives(Driver *);
@@ -37,8 +39,8 @@ char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *
 int driver_has_natives(Driver *);
 int driver_native_ui_host(Driver *, const char *target);
 void driver_native_services(Driver *, ZxValue names);
-void driver_android_libraries(Driver *, const char *target, ZxValue provider,
-                              const char *name, const char *manifest);
+void driver_system_libraries(Driver *, const char *target, ZxValue provider,
+                             const char *name, const char *manifest);
 typedef struct HostProviders HostProviders;
 void driver_natives(Driver *, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,

@@ -6,6 +6,10 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#ifdef _WIN32
+#include "platform/windows/host.h"
+#endif
+
 enum { LUA_COMPARE_BASE = 10, LUA_UNARY_PRIORITY = 8 };
 
 typedef struct BlockScope BlockScope;
@@ -184,7 +188,11 @@ static LuaNode *resolve(Parser *p, const char *text, size_t start) {
 /* Modules */
 
 static char *existing_file(Parser *p, const char *candidate) {
+#ifdef _WIN32
+  char *resolved = zx_windows_canonical_path(candidate);
+#else
   char *resolved = realpath(candidate, NULL);
+#endif
   struct stat status;
   if (!resolved || stat(resolved, &status) || !S_ISREG(status.st_mode)) {
     free(resolved);

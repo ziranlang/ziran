@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { serviceNames, type ZxProgram } from "../../src/zx/format.ts";
+import {
+  hasMountedService,
+  serviceNames,
+  type ZxProgram
+} from "../../src/zx/format.ts";
 import { readCService } from "./c-service.ts";
 
 export interface NativeService {
@@ -51,16 +55,6 @@ function readNativeService(
     adapter: values ? undefined : contained(directory, value.adapter, ".js"),
     register: value.register
   };
-}
-
-export function hasMountedService(program: ZxProgram): boolean {
-  const root = program.modules[program.root];
-  return (
-    program.view >= 0 &&
-    root.exports.some((item) =>
-      /^[A-Z][A-Za-z0-9]*Service$/.test(program.strings[item.name])
-    )
-  );
 }
 
 // `directories` maps each service the compiler resolved to its provider

@@ -1116,7 +1116,7 @@ static void resource_import(Function *f, Node *n) {
   asset->path = file;
   asset->next = f->frontend->assets;
   f->frontend->assets = asset;
-  FILE *in = fopen(file, "rb");
+  FILE *in = frontend_open(f->frontend, file);
   if (!in) {
     source_error(n->source, n->start, "cannot read resource %s", file);
   }

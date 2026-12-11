@@ -162,6 +162,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
           ]
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
       "-DZX_NO_ASYNC",
+      ...(process.env.ZIRAN_WEB_PREVIEW === "1" ? ["-DZIRAN_WEB_PREVIEW"] : []),
       "-sMODULARIZE=1",
       "-sEXPORT_ES6=1",
       usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",

@@ -114,6 +114,16 @@ export const schema: [string, number, number][] = [
 ];
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
 
+export function hasMountedService(program: ZxProgram): boolean {
+  const root = program.modules[program.root];
+  return (
+    program.view >= 0 &&
+    root.exports.some((item) =>
+      /^[A-Z][A-Za-z0-9]*Service$/.test(program.strings[item.name])
+    )
+  );
+}
+
 export function serviceNames(program: ZxProgram): string[] {
   return [
     ...new Set(

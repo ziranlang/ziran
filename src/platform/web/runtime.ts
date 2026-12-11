@@ -1,4 +1,10 @@
-import { ASYNC_RESULT, decode, OP, type ZxProgram } from "../../zx/format.ts";
+import {
+  ASYNC_RESULT,
+  decode,
+  OP,
+  type ZxFunction,
+  type ZxProgram
+} from "../../zx/format.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
@@ -53,6 +59,7 @@ export class Runtime {
   resources: any[] = [];
   root: any;
   onAsyncProgress?: () => void;
+  onSignal?: (fn: ZxFunction, cell: { value: unknown }) => void;
   callService?: (name: string, request: string) => string | undefined;
   callValueService?: (name: string, request: unknown) => unknown;
   native?: (name: string, snapshot?: boolean) => (...args: unknown[]) => unknown;
@@ -715,7 +722,11 @@ export class Runtime {
           if (typeof callee !== "function") {
             throw Error("value is not callable");
           }
-          write(a[1], callee(...a.slice(3).map(read)));
+          const result = callee(...a.slice(3).map(read));
+          if (this.onSignal && callee.builtin === 1) {
+            this.onSignal(fn, result);
+          }
+          write(a[1], result);
           break;
         }
         case OP.CLOSURE:
@@ -1142,6 +1153,7 @@ function method(value, name, args) {
 }
 
 export interface MountedView {
+  replace(next: Runtime): void;
   refresh(): void;
   setServing(active: boolean): void;
   advanceServiceFrames(): void;
@@ -1172,11 +1184,13 @@ export function mount(runtime, container = document.body): MountedView {
     return box;
   };
   const sheet = document.createElement("style");
-  sheet.textContent = [
-    ":where(ziran-img){display:inline-block}:where(ziran-img)>canvas{display:block;width:100%;height:100%;pointer-events:none}",
-    ":where(ziran-three){display:block;height:300px}:where(ziran-three)>canvas{display:block;width:100%;height:100%;touch-action:none}",
-    ...runtime.styles
-  ].join("\n");
+  const styles = () =>
+    [
+      ":where(ziran-img){display:inline-block}:where(ziran-img)>canvas{display:block;width:100%;height:100%;pointer-events:none}",
+      ":where(ziran-three){display:block;height:300px}:where(ziran-three)>canvas{display:block;width:100%;height:100%;touch-action:none}",
+      ...runtime.styles
+    ].join("\n");
+  sheet.textContent = styles();
   document.head.append(sheet);
   const evaluate = (value) => (typeof value === "function" ? value() : value);
   const keys = new WeakMap<Node, string>();
@@ -1424,13 +1438,10 @@ export function mount(runtime, container = document.body): MountedView {
     frames.update(wantedFrames);
     three.update(wantedThrees);
   };
-  const three = threeHost(runtime, () => refresh());
-  const paintImage = imagePainter(
-    runtime.program,
-    refresh,
-    runtime.image,
-    runtime.rgbaImage
-  );
+  let three = threeHost(runtime, refresh);
+  const painter = () =>
+    imagePainter(runtime.program, refresh, runtime.image, runtime.rgbaImage);
+  let paintImage = painter();
   const patchChildren = (parent, children) => {
     // Native services may keep a browser-owned surface beside the app view.
     const previous = (Array.from(parent.childNodes) as Node[]).filter(
@@ -2074,8 +2085,32 @@ export function mount(runtime, container = document.body): MountedView {
     },
     { passive: true, capture: true }
   );
+  // Keep one set of DOM listeners, frame bindings and keyed elements for the
+  // lifetime of the mount. Provider resources belong to the individual VM.
+  function bind(next: Runtime) {
+    three.update([]);
+    next.focus = runtime.focus;
+    next.bounds = runtime.bounds;
+    next.viewport = runtime.viewport;
+    next.onAsyncProgress = runtime.onAsyncProgress;
+    runtime.onAsyncProgress = undefined;
+    runtime = next;
+    three = threeHost(runtime, refresh);
+    paintImage = painter();
+    sheet.textContent = styles();
+    refresh();
+  }
   refresh();
   return {
+    replace(next) {
+      const old = runtime;
+      try {
+        bind(next);
+      } catch (error) {
+        bind(old);
+        throw error;
+      }
+    },
     refresh,
     setServing: frames.setServing,
     advanceServiceFrames: frames.advanceServiceFrames

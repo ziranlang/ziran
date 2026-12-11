@@ -227,6 +227,21 @@ cell = "src/cell.ts"
 Keys in `ziran.toml` tables may be bare (letters, digits, `_` and `-`) or
 quoted; package names contain `/` and stay quoted.
 
+## Editor previews
+
+Build a single source entry with `--overlay-stdin` to preview unsaved buffers.
+For `--target zx` and `--target web`, stdin is a JSON object mapping absolute
+paths of existing files to their replacement text. Imports, includes, resource
+paths and diagnostics still refer to the original files. The compiler leaves
+them untouched.
+
+`ZIRAN_WEB_PREVIEW=1` enables live updates in an editor web build. The preview
+can replace Lua entry callbacks in the running game or load a new ZX image in
+the same page. Mounted views reuse their DOM and matching scalar signals with
+unchanged initial values. Changing a game dependency or configuration starts
+a new game instance. Changes to host bindings require a new web build. Leave
+the variable unset for distribution builds.
+
 ## Installed application services on Linux
 
 `tools/install-app <application-directory> [artifact.zx]` publishes one numbered

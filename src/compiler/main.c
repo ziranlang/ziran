@@ -34,6 +34,35 @@ static CompilerImage read_stdin(const char *format) {
   return bytes;
 }
 
+static SourceOverlay *read_overlays(Arena *arena) {
+  CompilerImage bytes = read_stdin("source overlay");
+  ZxRuntime parser = {0};
+  ZxValue buffers = zx_json_parse(
+      &parser, zx_utf8_bytes(&parser, (const char *)bytes.data, bytes.length), 0);
+  free(bytes.data);
+  if (buffers.type != ZX_OBJECT) {
+    zx_error("--overlay-stdin expects a JSON object mapping absolute paths to text");
+  }
+  SourceOverlay *head = NULL;
+  for (size_t i = 0; i < buffers.heap->length; i++) {
+    char *path = package_string(&parser, arena, buffers.heap->keys[i], "source path");
+    char *resolved = path[0] == '/' ? realpath(path, NULL) : NULL;
+    if (!resolved) {
+      zx_error("expected an existing absolute source path: %s", path);
+    }
+    SourceOverlay *item = source_alloc(arena, sizeof *item);
+    item->path = source_text(arena, resolved, strlen(resolved));
+    free(resolved);
+    item->text =
+        package_string(&parser, arena, buffers.heap->items[i], "source buffer");
+    item->length = strlen(item->text);
+    item->next = head;
+    head = item;
+  }
+  zx_dispose(&parser);
+  return head;
+}
+
 static void load(ZxRuntime *r, const char *input) {
   if (strcmp(input, "-")) {
     zx_load_file(r, input);
@@ -57,7 +86,7 @@ static void usage(void) {
        "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
-       "         [--sdk-from SOURCE]\n"
+       "         [--sdk-from SOURCE] [--overlay-stdin]\n"
        "       ziran inspect IMAGE.zx\n"
        "       ziran inspect-html DOCUMENT.html|-");
 }
@@ -214,7 +243,7 @@ int main(int argc, char **argv) {
   }
   const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
   const char *sdk_from = NULL, *metadata_output = NULL;
-  int functions_only = 0, native_metadata = 0;
+  int functions_only = 0, native_metadata = 0, overlay = 0;
   int program_first = argc;
   for (int i = 3; i < argc; i++) {
     if (!strcmp(command, "run")) {
@@ -227,6 +256,8 @@ int main(int argc, char **argv) {
       target = argv[++i];
     } else if (!strcmp(argv[i], "--sdk-from") && i + 1 < argc) {
       sdk_from = argv[++i];
+    } else if (!strcmp(argv[i], "--overlay-stdin")) {
+      overlay = 1;
     } else if (!strcmp(argv[i], "--functions-only")) {
       functions_only = 1;
     } else if (!strcmp(argv[i], "--native-metadata")) {
@@ -236,6 +267,11 @@ int main(int argc, char **argv) {
     } else {
       zx_error("unknown compiler option %s", argv[i]);
     }
+  }
+  if (overlay &&
+      (strcmp(command, "build") || !strcmp(input, "-") || ends(input, ".zx") ||
+       (strcmp(target, "zx") && strcmp(target, "web")))) {
+    zx_error("--overlay-stdin requires a source file and a ZX or web build");
   }
   if (functions_only && strcmp(command, "emit-native")) {
     zx_error("--functions-only requires emit-native");
@@ -267,6 +303,9 @@ int main(int argc, char **argv) {
       S_ISDIR(input_status.st_mode)) {
     if (strcmp(command, "build")) {
       zx_error("%s is a folder; %s takes a source file or ZX image", input, command);
+    }
+    if (overlay) {
+      zx_error("--overlay-stdin requires a single source entry");
     }
     if (output || sdk_from) {
       zx_error("a project folder builds each entry into its build folder; -o and "
@@ -328,7 +367,8 @@ int main(int argc, char **argv) {
         zx_error("cannot allocate public type declarations");
       }
     }
-    compiler_source(&runtime, input, d.root, declarations);
+    compiler_source(&runtime, input, d.root, declarations,
+                    overlay ? read_overlays(&d.arena) : NULL);
     if (declarations && fclose(declarations)) {
       zx_error("cannot finish public type declarations");
     }

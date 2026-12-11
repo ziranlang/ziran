@@ -15,4 +15,22 @@ if [ "${1:-}" = icons ]; then
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
 make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
+# Only native compilation needs the installed host library search paths.
+# In particular, don't scan /nix/store for every editor rebuild.
+case "${1:-}" in
+    build)
+        target=zx
+        previous=
+        for argument do
+            if [ "$previous" = --target ]; then
+                target=$argument
+            fi
+            previous=$argument
+        done
+        case "$target" in zx|web) exec "$BUILD_DIR/ziran-compile" "$@" ;; esac
+        ;;
+    check|source|encode|inspect|inspect-html)
+        exec "$BUILD_DIR/ziran-compile" "$@"
+        ;;
+esac
 exec sh "$ZIRAN_ROOT/tools/native-env" "$BUILD_DIR/ziran-compile" "$@"

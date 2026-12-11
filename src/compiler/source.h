@@ -195,7 +195,17 @@ struct SourceAsset {
   SourceAsset *next;
 };
 
+typedef struct SourceOverlay SourceOverlay;
+
+struct SourceOverlay {
+  const char *path;
+  char *text;
+  size_t length;
+  SourceOverlay *next;
+};
+
 struct Frontend {
+  SourceOverlay *overlays;
   Arena arena;
   ZxRuntime *runtime;
   const char *compiler_root;
@@ -207,6 +217,7 @@ struct Frontend {
   size_t string_capacity;
 };
 
+FILE *frontend_open(Frontend *, const char *path);
 void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
-                     FILE *declarations);
+                     FILE *declarations, SourceOverlay *overlays);
 #endif

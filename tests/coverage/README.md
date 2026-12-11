@@ -292,3 +292,5 @@ Pointer changes invalidate related styles, including nested `:is()`/`:not()`
 arguments. Direction inferred from `dir=auto`, the `of <selector-list>` extension
 of `:nth-child()`, namespaces, and relational `:has()` remain unsupported. The
 registered selector cases do not certify the complete Selectors grammar.
+
+The modular background painter exercises one gradient image layer: physical and logical position/repeat controls, auto/length/percentage sizing, round/space tiling, and border/padding/content origin and clipping. The shorthand resets its longhands atomically. Attachment is limited to scroll; fixed/local, URL images, multiple layers, blend modes and text clipping are rejected and are not claimed. Gradient cover/contain fill the positioning area because gradients have no intrinsic dimensions.

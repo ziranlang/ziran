@@ -105,6 +105,7 @@ void driver_ui_core_sources(Driver *d, ZxValue sources) {
                                    "src/ui/css/tree_selectors.c",
                                    "src/ui/css/border.c",
                                    "src/ui/css/corner.c",
+                                   "src/ui/css/background.c",
                                    "src/ui/css/declarations.c",
                                    "src/ui/css/typography.c",
                                    "src/ui/css/shadows.c",

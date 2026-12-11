@@ -164,6 +164,12 @@ int main(int argc, char **argv) {
                  .background_gradient = style.background_gradient};
   css_border_prepare(&style, box.w, box.h,
                      (style.flags & STYLE_COLOR) ? style.color : 0, &box.css_box);
+  const CssBackgroundPaint *bp = &box.css_box.background;
+  printf("\"bg_origin\":[%g,%g],\"bg_area\":[%g,%g],\"bg_size\":[%g,%g],\"bg_offset\":["
+         "%g,%g],\"bg_repeat\":[%u,%u],\"bg_clip\":[%g,%g,%g,%g],",
+         bp->origin[0], bp->origin[1], bp->area[0], bp->area[1], bp->size[0],
+         bp->size[1], bp->offset[0], bp->offset[1], bp->repeat[0], bp->repeat[1],
+         bp->clip[0], bp->clip[1], bp->clip[2], bp->clip[3]);
   printf("\"corner_shapes\":[%g,%g,%g,%g],", box.css_box.shape[0], box.css_box.shape[1],
          box.css_box.shape[2], box.css_box.shape[3]);
   printf("\"corner_pixels\":[");

@@ -235,3 +235,18 @@ cases.push(
     "sheet"
   ]
 );
+
+cases.push([
+  "logical-inherit-absolute-cross-axis",
+  "properties/min-inline-size",
+  "main{writing-mode:vertical-rl;min-width:50%;min-height:37px}.card{writing-mode:horizontal-tb;min-inline-size:inherit}",
+  { min_width: 37 },
+  "sheet"
+]);
+cases.push([
+  "logical-inherit-percentage-height-unsupported",
+  "properties/min-inline-size",
+  "main{min-inline-size:50%}.card{writing-mode:vertical-rl;min-inline-size:10px;min-inline-size:inherit}",
+  { min_height: 10 },
+  "sheet"
+]);

@@ -661,8 +661,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     if (parent && !strcasecmp(v, "inherit")) {
       /* The physical height constraints currently accept absolute lengths. */
       if (!!parent->writing_mode != !!style->writing_mode &&
-          ((!strncasecmp(p, "min-", 4) && parent->min_width_mode == STYLE_PERCENT) ||
-           (!strncasecmp(p, "max-", 4) && parent->max_width_mode == STYLE_PERCENT))) {
+          ((!strcmp(logical.properties[0], "min-height") &&
+            parent->min_width_mode == STYLE_PERCENT) ||
+           (!strcmp(logical.properties[0], "max-height") &&
+            parent->max_width_mode == STYLE_PERCENT))) {
         return 0;
       }
       css_logical_parent(parent, style, &mapped_parent);
@@ -678,7 +680,6 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     return 1;
   }
-
 
   if ((p[0] == 'a' || p[0] == 'A' || p[0] == 't' || p[0] == 'T') &&
       css_motion_declaration(p, v, scope, &style->motion)) {

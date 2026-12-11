@@ -27,6 +27,7 @@ const char *driver_project(Driver *, const char *);
 char *driver_build_scratch(Driver *);
 void driver_remove_build(const char *);
 void driver_write_image(const ZxProgram *, const char *);
+void driver_package_host(Driver *, const char *input, const char *output);
 void driver_native(Driver *, const char *);
 void driver_services(Driver *, const char *, const char *, int);
 char *driver_web_services(Driver *);

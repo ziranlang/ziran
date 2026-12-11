@@ -55,6 +55,7 @@ static void usage(void) {
        "       ziran clean [DIRECTORY]\n"
        "       ziran check SOURCE\n"
        "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
+       "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]\n"
        "         [--sdk-from SOURCE]\n"
        "       ziran inspect IMAGE.zx\n"
@@ -244,8 +245,11 @@ int main(int argc, char **argv) {
   if (strcmp(command, "check") && strcmp(command, "run") && strcmp(command, "build") &&
       strcmp(command, "inspect") && strcmp(command, "source") &&
       strcmp(command, "encode") && strcmp(command, "emit-native") &&
-      strcmp(command, "services")) {
+      strcmp(command, "services") && strcmp(command, "package")) {
     zx_error("unknown command %s", command);
+  }
+  if (!strcmp(command, "package") && (!output || !strcmp(input, "-"))) {
+    zx_error("package requires a source file or ZX image and -o DIRECTORY");
   }
   if (!strcmp(command, "build") && strcmp(target, "zx") && strcmp(target, "native") &&
       strcmp(target, "web")) {
@@ -295,7 +299,7 @@ int main(int argc, char **argv) {
         ZxRuntime package_runtime = {0};
         package_check(&package_runtime, &d.arena, project_root,
                       !strcmp(command, "build") || !strcmp(command, "run") ||
-                          !strcmp(command, "services"));
+                          !strcmp(command, "services") || !strcmp(command, "package"));
         zx_dispose(&package_runtime);
       }
       free(path);
@@ -324,7 +328,8 @@ int main(int argc, char **argv) {
     if (declarations && fclose(declarations)) {
       zx_error("cannot finish public type declarations");
     }
-  } else if (!strcmp(command, "run") && strcmp(input, "-")) {
+  } else if ((!strcmp(command, "run") || !strcmp(command, "package")) &&
+             strcmp(input, "-")) {
     image.data = (unsigned char *)driver_read(&d, input, &image.length);
     zx_load(&runtime, image.data, image.length);
   } else {
@@ -344,6 +349,8 @@ int main(int argc, char **argv) {
     driver_services(&d, target, driver_path(&d, output, "services.h"), 0);
   } else if (!strcmp(command, "run")) {
     driver_run_image(&d, input, image, argv + program_first, package_fd);
+  } else if (!strcmp(command, "package")) {
+    driver_package_host(&d, input, output);
   } else {
     const char *base = strrchr(input, '/');
     base = base ? base + 1 : input;

@@ -23,7 +23,7 @@ struct RunLibrary {
 };
 
 static ZxValue property(ZxRuntime *r, ZxValue object, const char *name) {
-  return zx_get(r, object, zx_utf8(r, name));
+  return object.type == ZX_OBJECT ? zx_get(r, object, zx_utf8(r, name)) : zx_void();
 }
 
 static char *text(ZxRuntime *r, ZxValue object, const char *name) {
@@ -34,7 +34,15 @@ static char *text(ZxRuntime *r, ZxValue object, const char *name) {
   return zx_to_utf8_bytes(r, value, NULL);
 }
 
-static ZxValue config_read(ZxRuntime *r, int fd) {
+static ZxValue config_parse(ZxRuntime *r, const char *bytes, size_t length) {
+  ZxValue config = zx_json_parse(r, zx_utf8_bytes(r, bytes, length), 0);
+  if (config.type != ZX_OBJECT) {
+    zx_error("invalid ZX launch configuration");
+  }
+  return config;
+}
+
+static ZxValue config_read_fd(ZxRuntime *r, int fd) {
   struct stat status;
   if (fstat(fd, &status) || !S_ISREG(status.st_mode) || status.st_size <= 0 ||
       (uintmax_t)status.st_size > SIZE_MAX) {
@@ -46,46 +54,52 @@ static ZxValue config_read(ZxRuntime *r, int fd) {
   if (!file || !bytes || fread(bytes, 1, size, file) != size || fclose(file)) {
     zx_error("cannot read ZX launch configuration");
   }
-  ZxValue config = zx_json_parse(r, zx_utf8_bytes(r, bytes, size), 0);
+  ZxValue config = config_parse(r, bytes, size);
   free(bytes);
-  if (config.type != ZX_OBJECT) {
-    zx_error("invalid ZX launch configuration");
-  }
   return config;
 }
 
-RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
-  const char *configuration = getenv(ZIRAN_RUN_CONFIG_FD);
-  if (!configuration) {
-    if (argc != 2) {
-      zx_error("usage: ziran-run app.zx");
-    }
-    zx_load_file(runtime, argv[1]);
-    return (RunProviders){0};
+static ZxValue config_read_path(ZxRuntime *r, const char *path) {
+  struct stat status;
+  if (stat(path, &status) || !S_ISREG(status.st_mode) || status.st_size <= 0 ||
+      (uintmax_t)status.st_size > SIZE_MAX) {
+    zx_error("cannot read ZX launch configuration %s", path);
   }
-  char *end;
-  long fd = strtol(configuration, &end, 10);
-  if (end == configuration || *end || fd <= STDERR_FILENO || fd > INT_MAX ||
-      unsetenv(ZIRAN_RUN_CONFIG_FD)) {
-    zx_error("invalid ZX launch configuration descriptor");
+  size_t size = (size_t)status.st_size;
+  FILE *file = fopen(path, "rb");
+  char *bytes = malloc(size);
+  if (!file || !bytes || fread(bytes, 1, size, file) != size || fclose(file)) {
+    zx_error("cannot read ZX launch configuration %s", path);
   }
-  ZxRuntime r = {0};
-  ZxValue config = config_read(&r, (int)fd);
-  ZxValue modules = property(&r, config, "libraries");
-  ZxValue image_fd = property(&r, config, "imageFd");
-  char *root = text(&r, config, "root");
-  if (modules.type != ZX_ARRAY || image_fd.type != ZX_NUMBER ||
-      !(image_fd.number > STDERR_FILENO && image_fd.number <= INT_MAX) ||
-      strlen(root) >= sizeof zx_app_root) {
+  ZxValue config = config_parse(r, bytes, size);
+  free(bytes);
+  return config;
+}
+
+/* Launch configuration paths stay relative to the configuration file so a
+ * packaged runner, image and providers can move together. */
+static char *resolve_path(const char *base, const char *path) {
+  if (*path == '/') {
+    return strdup(path);
+  }
+  size_t base_length = strlen(base), path_length = strlen(path);
+  int separator = base_length && base[base_length - 1] != '/';
+  char *joined = malloc(base_length + (size_t)separator + path_length + 1);
+  if (!joined) {
+    zx_error("out of memory");
+  }
+  memcpy(joined, base, base_length);
+  if (separator) {
+    joined[base_length++] = '/';
+  }
+  memcpy(joined + base_length, path, path_length + 1);
+  return joined;
+}
+
+static RunProviders providers_load(ZxRuntime *r, ZxValue modules, const char *base) {
+  if (modules.type != ZX_ARRAY) {
     zx_error("invalid ZX launch configuration");
   }
-  strcpy(zx_app_root, root);
-  char path[64];
-  snprintf(path, sizeof path, "/proc/self/fd/%d", (int)image_fd.number);
-  zx_load_file(runtime, path);
-  close((int)image_fd.number);
-  free(root);
-
   RunProviders providers = {.count = modules.heap->length};
   providers.libraries = calloc(providers.count, sizeof *providers.libraries);
   if (providers.count && !providers.libraries) {
@@ -93,13 +107,116 @@ RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
   }
   for (size_t i = 0; i < providers.count; i++) {
     ZxValue module = modules.heap->items[i];
+    char *path = text(r, module, "path");
     providers.libraries[i] = (RunLibrary){
-        .path = text(&r, module, "path"),
-        .name = text(&r, module, "name"),
-        .entry = text(&r, module, "entry"),
-        .string_service = zx_truth(property(&r, module, "stringService")),
-        .ui = zx_truth(property(&r, module, "ui")),
+        .path = *base ? resolve_path(base, path) : path,
+        .name = text(r, module, "name"),
+        .entry = text(r, module, "entry"),
+        .string_service = zx_truth(property(r, module, "stringService")),
+        .ui = zx_truth(property(r, module, "ui")),
     };
+    if (*base) {
+      free(path);
+    }
+  }
+  return providers;
+}
+
+RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
+  /* Runner options precede the image path; everything after it belongs to
+   * the application and stays visible through the process command line. */
+  const char *configuration_file = NULL;
+  int at = 1;
+  while (at + 1 < argc) {
+    if (!strcmp(argv[at], "--config")) {
+      configuration_file = argv[at + 1];
+      at += 2;
+    } else if (!strcmp(argv[at], "--embed-parent")) {
+      if (setenv(ZIRAN_EMBED_PARENT, argv[at + 1], 1)) {
+        zx_error("cannot pass the embed parent window");
+      }
+      at += 2;
+    } else {
+      break;
+    }
+  }
+  const char *image = at < argc ? argv[at] : NULL;
+  const char *configuration =
+      configuration_file ? configuration_file : getenv(ZIRAN_RUN_CONFIG);
+  const char *descriptor = getenv(ZIRAN_RUN_CONFIG_FD);
+  if (!configuration && !descriptor) {
+    if (!image) {
+      zx_error("usage: ziran-run [--config FILE] [--embed-parent WINDOW] "
+               "app.zx [ARGUMENT...]");
+    }
+    zx_load_file(runtime, image);
+    return (RunProviders){0};
+  }
+  if (!configuration && descriptor) {
+    char *end;
+    long fd = strtol(descriptor, &end, 10);
+    if (end == descriptor || *end || fd <= STDERR_FILENO || fd > INT_MAX ||
+        unsetenv(ZIRAN_RUN_CONFIG_FD)) {
+      zx_error("invalid ZX launch configuration descriptor");
+    }
+    ZxRuntime r = {0};
+    ZxValue config = config_read_fd(&r, (int)fd);
+    ZxValue modules = property(&r, config, "libraries");
+    ZxValue image_fd = property(&r, config, "imageFd");
+    char *root = text(&r, config, "root");
+    if (modules.type != ZX_ARRAY || image_fd.type != ZX_NUMBER ||
+        !(image_fd.number > STDERR_FILENO && image_fd.number <= INT_MAX) ||
+        strlen(root) >= sizeof zx_app_root) {
+      zx_error("invalid ZX launch configuration");
+    }
+    strcpy(zx_app_root, root);
+    char path[64];
+    snprintf(path, sizeof path, "/proc/self/fd/%d", (int)image_fd.number);
+    zx_load_file(runtime, path);
+    close((int)image_fd.number);
+    free(root);
+    RunProviders providers = providers_load(&r, modules, "");
+    zx_dispose(&r);
+    return providers;
+  }
+  ZxRuntime r = {0};
+  ZxValue config = config_read_path(&r, configuration);
+  ZxValue modules = property(&r, config, "libraries");
+  ZxValue root = property(&r, config, "root");
+  const char *slash = strrchr(configuration, '/');
+  char *base =
+      slash ? strndup(configuration, (size_t)(slash - configuration)) : strdup(".");
+  if (!base) {
+    zx_error("out of memory");
+  }
+  if (root.type == ZX_STRING) {
+    char *configured = zx_to_utf8_bytes(&r, root, NULL);
+    char *resolved = resolve_path(base, configured);
+    free(configured);
+    if (strlen(resolved) >= sizeof zx_app_root) {
+      zx_error("invalid ZX launch configuration root");
+    }
+    strcpy(zx_app_root, resolved);
+    free(resolved);
+  } else if (strlen(base) >= sizeof zx_app_root) {
+    zx_error("invalid ZX launch configuration root");
+  } else {
+    strcpy(zx_app_root, base);
+  }
+  if (!image) {
+    ZxValue configured = property(&r, config, "image");
+    if (configured.type != ZX_STRING) {
+      zx_error("usage: ziran-run [--config FILE] app.zx [ARGUMENT...]");
+    }
+    char *name = zx_to_utf8_bytes(&r, configured, NULL);
+    image = resolve_path(base, name);
+    free(name);
+  }
+  RunProviders providers = providers_load(&r, modules, base);
+  free(base);
+  zx_load_file(runtime, image);
+  if (image != (at < argc ? argv[at] : NULL)) {
+    free((void *)image);
   }
   zx_dispose(&r);
   return providers;
@@ -143,11 +260,10 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
 
 void zx_run_providers_dispose(RunProviders providers) {
   for (size_t i = providers.count; i > 0; i--) {
-    RunLibrary *library = &providers.libraries[i - 1];
-    dlclose(library->library);
-    free(library->path);
-    free(library->name);
-    free(library->entry);
+    dlclose(providers.libraries[i - 1].library);
+    free(providers.libraries[i - 1].path);
+    free(providers.libraries[i - 1].name);
+    free(providers.libraries[i - 1].entry);
   }
   free(providers.libraries);
 }

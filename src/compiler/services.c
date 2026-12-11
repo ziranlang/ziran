@@ -437,6 +437,10 @@ char *driver_web_natives(Driver *d) {
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
                  NULL);
   ZxValue features = zx_array(r, NULL, 0);
+  if (driver_native_ui_host(d, "web")) {
+    driver_ui_core_sources(d, sources);
+    zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "c-executor"));
+  }
   for (size_t i = 0; i < initializers.heap->length; i++) {
     char *name = zx_to_utf8(r, zx_get(r, initializers, zx_number(i)));
     if (!strcmp(name, "zx_lua_register")) {

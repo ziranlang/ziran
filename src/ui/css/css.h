@@ -20,6 +20,14 @@ typedef struct CssNode {
   const Style *computed;
   const CssAttribute *attributes;
   size_t attribute_count;
+  /* Element position among siblings for structural pseudo-classes. The
+   * index is known while the tree builds; the count is filled afterwards. */
+  int child_index;
+  int child_count;
+  int child_elements;
+  int type_index, type_count;
+  const struct CssNode *previous_sibling;
+  const char *text;
 } CssNode;
 
 enum {

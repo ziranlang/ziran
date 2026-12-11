@@ -1,9 +1,13 @@
 #include "internal.h"
 #include "syntax.h"
 #include "supports.h"
+#include "tree_selectors.h"
+#include <math.h>
 #include <stdint.h>
 #include <strings.h>
 
+static int supported_selector(const char *, unsigned, int);
+static int parse_selector(const char *s, Compound *c, int *count);
 static int next_part(const char **cursor, char part[CSS_MAX_SELECTOR]);
 
 static int has_class(const char *classes, const char *want) {
@@ -45,30 +49,27 @@ unsigned css_pseudo(const char *name, size_t length) {
                  {"indeterminate", CSS_INDETERMINATE}};
 
   for (size_t i = 0; i < sizeof pseudos / sizeof *pseudos; i++) {
-    if (strlen(pseudos[i].name) == length && !strncmp(name, pseudos[i].name, length)) {
+    if (strlen(pseudos[i].name) == length &&
+        !strncasecmp(name, pseudos[i].name, length)) {
       return pseudos[i].bit;
     }
   }
   return 0;
 }
 
-static int delimiter(char c) {
-  return !c || c == '.' || c == '#' || c == ':' || c == '(' || c == '[';
-}
-
-static const char *attribute(const CssNode *node, const char *name) {
-  for (size_t i = 0; i < node->attribute_count; i++) {
-    if (!strcasecmp(name, node->attributes[i].name)) {
-      return node->attributes[i].value;
+int css_functional_pseudo(const char *name, size_t length) {
+  static const char *const names[] = {
+      "first-child", "last-child", "only-child", "empty", "nth-child", "is", "not"};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    if (strlen(names[i]) == length && !strncasecmp(name, names[i], length)) {
+      return 1;
     }
   }
-  if (!strcasecmp(name, "id") && node->id && *node->id) {
-    return node->id;
-  }
-  if (!strcasecmp(name, "class") && node->classes && *node->classes) {
-    return node->classes;
-  }
-  return NULL;
+  return css_tree_pseudo_known(name, length);
+}
+
+static int delimiter(char c) {
+  return !c || c == '.' || c == '#' || c == ':' || c == '(' || c == '[';
 }
 
 /* Attribute values stay opaque; punctuation and whitespace inside quotes are
@@ -90,7 +91,7 @@ static int match_attribute(const CssNode *node, const char **cursor) {
     return 0;
   }
   name[n] = 0;
-  const char *actual = attribute(node, name);
+  const char *actual = css_node_attribute(node, name);
   while (isspace((unsigned char)*q)) {
     q++;
   }
@@ -163,6 +164,162 @@ static int match_attribute(const CssNode *node, const char **cursor) {
   return 0;
 }
 
+/* Read one balanced argument of a functional pseudo-class. */
+static const char *functional_argument(const char *cursor, char *out, size_t cap) {
+  int depth = 0;
+  char quote = 0;
+  const char *start = cursor;
+  while (*cursor) {
+    if (*cursor == '\\' && cursor[1]) {
+      cursor += 2;
+      continue;
+    }
+    if (quote) {
+      if (*cursor == quote) {
+        quote = 0;
+      }
+    } else if (*cursor == '\'' || *cursor == '"') {
+      quote = *cursor;
+    } else if (*cursor == '(') {
+      depth++;
+    } else if (*cursor == ')') {
+      if (!depth) {
+        break;
+      }
+      depth--;
+    }
+    cursor++;
+  }
+  if (*cursor != ')' || quote) {
+    return NULL;
+  }
+  size_t length = (size_t)(cursor - start);
+  if (length >= cap) {
+    return NULL;
+  }
+  memcpy(out, start, length);
+  out[length] = 0;
+  return cursor + 1;
+}
+
+/* Specificity of one selector list item: ids, then classes and pseudo-classes
+ * and attributes, then types, the same order browsers compare. */
+static int selector_specificity(const char *selector);
+
+static int list_specificity(const char *arguments) {
+  const char *cursor = arguments;
+  char part[CSS_MAX_SELECTOR];
+  int maximum = 0;
+  while (*cursor && next_part(&cursor, part)) {
+    if (!supported_selector(part, 0, 2)) {
+      continue;
+    }
+    int value = selector_specificity(part);
+    if (value > maximum) {
+      maximum = value;
+    }
+  }
+  return maximum;
+}
+
+static int selector_specificity(const char *selector) {
+  Compound compounds[CSS_MAX_COMPOUND];
+  int count = 0, score = 0;
+  if (!parse_selector(selector, compounds, &count)) {
+    return 0;
+  }
+  for (int i = 0; i < count; i++) {
+    const char *q = compounds[i].text;
+    if (*q == '*') {
+      q++;
+    } else if (!delimiter(*q)) {
+      score++;
+      while (!delimiter(*q)) {
+        q++;
+      }
+    }
+    while (*q) {
+      int kind = *q++;
+      if (kind == '[') {
+        char quote = 0;
+        while (*q && (quote || *q != ']')) {
+          if (*q == '\\' && q[1]) {
+            q += 2;
+            continue;
+          }
+          if (quote) {
+            if (*q == quote) {
+              quote = 0;
+            }
+          } else if (*q == '\'' || *q == '"') {
+            quote = *q;
+          }
+          q++;
+        }
+        if (*q) {
+          q++;
+        }
+        score += 10;
+        continue;
+      }
+      if (kind == ':' && *q == ':') {
+        score++;
+        break;
+      }
+      const char *name = q;
+      while (!delimiter(*q)) {
+        q++;
+      }
+      size_t length = (size_t)(q - name);
+      if (!length) {
+        return score;
+      }
+      if (*q == '(') {
+        char args[CSS_MAX_SELECTOR];
+        const char *after = functional_argument(q + 1, args, sizeof args);
+        if (!after) {
+          return 0;
+        }
+        q = after;
+        if (kind == ':' && length == 5 && !strncmp(name, "where", length)) {
+          continue;
+        }
+        if (kind == ':' && ((length == 2 && !strncmp(name, "is", length)) ||
+                            (length == 3 && !strncmp(name, "not", length)))) {
+          score += list_specificity(args);
+          continue;
+        }
+      }
+      score += kind == '#' ? 100 : 10;
+    }
+  }
+  return score;
+}
+
+/* :is() and :where() share list matching; :not() negates it. The node keeps
+ * its pseudo-element request out of the argument match. */
+static int match_list_argument(const char *args, const CssNode *node,
+                               const CssNode *scope, int *max_spec) {
+  CssNode origin = *node;
+  origin.pseudo_element = NULL;
+  const char *cursor = args;
+  char part[CSS_MAX_SELECTOR];
+  int matched = 0;
+  while (*cursor && next_part(&cursor, part)) {
+    if (!supported_selector(part, 0, 2)) {
+      continue;
+    }
+    int spec = 0;
+    if (css_match_scoped(part, &origin, scope == node ? &origin : scope, &spec)) {
+      matched = 1;
+      if (spec > *max_spec) {
+        *max_spec = spec;
+      }
+    }
+  }
+  return matched;
+}
+
 static int match_compound(const CssNode *node, const Compound *c, const CssNode *scope,
                           int *spec) {
   const char *q = c->text;
@@ -209,28 +366,14 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
       return 0;
     }
     if (type == ':' && n == 5 && !strncmp(start, "where", 5) && *q == '(') {
-      const char *args = ++q;
-      int depth = 1;
-      while (*q && depth) {
-        if (*q == '(') {
-          depth++;
-        } else if (*q == ')') {
-          depth--;
-        }
-        if (depth) {
-          q++;
-        }
-      }
-      if (depth || (size_t)(q - args) >= CSS_MAX_SELECTOR) {
+      char choices[CSS_MAX_SELECTOR];
+      const char *after = functional_argument(q + 1, choices, sizeof choices);
+      if (!after) {
         return 0;
       }
-      char choices[CSS_MAX_SELECTOR];
-      memcpy(choices, args, (size_t)(q - args));
-      choices[q - args] = 0;
-      q++;
-      CssNode origin = *node;
-      origin.pseudo_element = NULL;
-      if (!css_match_scoped(choices, &origin, scope == node ? &origin : scope, NULL)) {
+      q = after;
+      int ignored_spec = 0;
+      if (!match_list_argument(choices, node, scope, &ignored_spec)) {
         return 0;
       }
       continue; /* :where() always has zero specificity. */
@@ -244,6 +387,59 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
         if (node != scope) {
           return 0;
         }
+      } else if (css_tree_pseudo_known(start, n)) {
+        char args[CSS_MAX_SELECTOR];
+        const char *argument = NULL;
+        if (*q == '(') {
+          const char *after = functional_argument(q + 1, args, sizeof args);
+          if (!after) {
+            return 0;
+          }
+          q = after;
+          argument = args;
+        }
+        if (!css_tree_pseudo_match(node, start, n, argument)) {
+          return 0;
+        }
+      } else if ((n == 2 && !strncmp(start, "is", 2)) && *q == '(') {
+        char args[CSS_MAX_SELECTOR];
+        const char *after = functional_argument(q + 1, args, sizeof args);
+        if (!after) {
+          return 0;
+        }
+        q = after;
+        int arg_spec = 0;
+        if (!match_list_argument(args, node, scope, &arg_spec)) {
+          return 0;
+        }
+        score += list_specificity(args);
+        continue;
+      } else if ((n == 3 && !strncmp(start, "not", 3)) && *q == '(') {
+        char args[CSS_MAX_SELECTOR];
+        const char *after = functional_argument(q + 1, args, sizeof args);
+        if (!after) {
+          return 0;
+        }
+        q = after;
+        if (!supported_selector(args, 0, 2)) {
+          return 0;
+        }
+        /* Specificity counts the most specific argument, matched or not. */
+        int arg_spec = 0;
+        const char *cursor = args;
+        char part[CSS_MAX_SELECTOR];
+        while (*cursor && next_part(&cursor, part)) {
+          int part_spec = selector_specificity(part);
+          if (part_spec > arg_spec) {
+            arg_spec = part_spec;
+          }
+        }
+        int ignored_spec = 0;
+        if (match_list_argument(args, node, scope, &ignored_spec)) {
+          return 0;
+        }
+        score += arg_spec;
+        continue;
       } else {
         unsigned bit = css_pseudo(start, n);
         if (!bit || !(node->state & bit)) {
@@ -312,7 +508,8 @@ static int parse_selector(const char *s, Compound *c, int *count) {
         quote = *s++;
         continue;
       }
-      if (!depth && !brackets && (isspace((unsigned char)*s) || *s == '>')) {
+      if (!depth && !brackets &&
+          (isspace((unsigned char)*s) || *s == '>' || *s == '+' || *s == '~')) {
         break;
       }
       if (*s == '(') {
@@ -335,11 +532,6 @@ static int parse_selector(const char *s, Compound *c, int *count) {
     }
     n = (size_t)(s - a);
     if (!n) {
-      if (*s == '>') {
-        child = 1;
-        s++;
-        continue;
-      }
       return 0;
     }
     if (nc >= CSS_MAX_COMPOUND) {
@@ -356,13 +548,13 @@ static int parse_selector(const char *s, Compound *c, int *count) {
     while (isspace((unsigned char)*s)) {
       s++;
     }
-    if (*s == '>') {
-      child = 1;
+    if (*s == '>' || *s == '+' || *s == '~') {
+      child = *s == '>' ? 1 : *s == '+' ? 2 : 3;
       s++;
     }
   }
   *count = nc;
-  return nc > 0;
+  return nc > 0 && !child;
 }
 
 static int supported_selector(const char *, unsigned, int);
@@ -479,7 +671,7 @@ static int supported_compound(const char *text, unsigned depth, int pseudo) {
       return 0;
     }
     if (*s == ':') {
-      return pseudo && !strcmp(s + 1, "backdrop");
+      return (pseudo & 1) && !strcmp(s + 1, "backdrop");
     }
     const char *name = s;
     if (!supported_ident(&s)) {
@@ -487,7 +679,8 @@ static int supported_compound(const char *text, unsigned depth, int pseudo) {
     }
     size_t n = (size_t)(s - name);
     if (*s != '(') {
-      if (!css_pseudo(name, n) && !(n == 4 && !strncmp(name, "root", n)) &&
+      if (!css_pseudo(name, n) && !css_tree_pseudo_valid(name, n, NULL) &&
+          !(n == 4 && !strncmp(name, "root", n)) &&
           !(n == 5 && !strncmp(name, "scope", n))) {
         return 0;
       }
@@ -498,11 +691,15 @@ static int supported_compound(const char *text, unsigned depth, int pseudo) {
     if (!s) {
       return 0;
     }
-    if (n == 5 && !strncmp(name, "where", n)) {
-      if (!supported_selector(args, depth + 1, 0)) {
+    if ((n == 5 && !strncmp(name, "where", n)) || (n == 2 && !strncmp(name, "is", n)) ||
+        (n == 3 && !strncmp(name, "not", n))) {
+      int forgiving =
+          (n == 5 && !strncmp(name, "where", n)) || (n == 2 && !strncmp(name, "is", n));
+      if (!(forgiving && (pseudo & 2)) &&
+          !supported_selector(args, depth + 1, pseudo & 2)) {
         return 0;
       }
-    } else {
+    } else if (!css_tree_pseudo_valid(name, n, args)) {
       return 0;
     }
   }
@@ -527,7 +724,7 @@ static int supported_selector(const char *text, unsigned depth, int pseudo) {
     Compound compounds[CSS_MAX_COMPOUND];
     int n;
     size_t length = strlen(part);
-    if (!length || part[0] == '>' || part[length - 1] == '>' ||
+    if (!length || strchr(">+~", part[0]) || strchr(">+~", part[length - 1]) ||
         !parse_selector(part, compounds, &n)) {
       return 0;
     }
@@ -552,14 +749,14 @@ static int supported_selector(const char *text, unsigned depth, int pseudo) {
       } else if (*s == ')' || *s == ']') {
         nesting--;
       } else if (!nesting && !isspace((unsigned char)*s)) {
-        if (*s == '>' && child) {
+        if (strchr(">+~", *s) && child) {
           return 0;
         }
-        child = *s == '>';
+        child = strchr(">+~", *s) != NULL;
       }
     }
     count++;
-    if (pseudo && count > 1) {
+    if ((pseudo & 1) && count > 1) {
       return 0; /* selector() takes one complex selector, not a selector list. */
     }
   }
@@ -587,7 +784,22 @@ static int match_at(const CssNode *node, const Compound *c, int i, const CssNode
     }
     return 1;
   }
-  if (c[i].child) {
+  if (c[i].child == 2 || c[i].child == 3) {
+    for (const CssNode *p = node->previous_sibling; p; p = p->previous_sibling) {
+      int trial = spec ? *spec : 0;
+      if (match_at(p, c, i - 1, scope, &trial)) {
+        if (spec) {
+          *spec = trial + own;
+        }
+        return 1;
+      }
+      if (c[i].child == 2) {
+        break;
+      }
+    }
+    return 0;
+  }
+  if (c[i].child == 1) {
     if (node->parent && match_at(node->parent, c, i - 1, scope, spec)) {
       if (spec) {
         *spec += own;
@@ -712,7 +924,8 @@ unsigned css_observed_states(const char *selector, int custom_properties) {
       continue;
     }
     for (int i = 0; i < nc; i++) {
-      if (i < nc - 1 || custom_properties || strstr(c[i].text, ":where(")) {
+      if (i < nc - 1 || custom_properties || strstr(c[i].text, ":where(") ||
+          strstr(c[i].text, ":is(") || strstr(c[i].text, ":not(")) {
         states |= compound_states(c[i].text);
       }
     }
@@ -825,6 +1038,9 @@ int css_selector_observes_attribute(const char *name) {
 }
 
 static void observe_selector(const char *selector) {
+  if (strstr(selector, ":lang(") || strstr(selector, ":dir(")) {
+    observe_all_attributes = 1;
+  }
   if (strchr(selector, '\\')) {
     observe_all_ids = observe_all_attributes = 1;
     return;
@@ -885,8 +1101,10 @@ CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
       part->count = nc;
       for (int i = 0; i < nc; i++) {
         c[i].states = compound_states(c[i].text);
-        const char *where = strstr(c[i].text, ":where(");
-        c[i].nested_states = where ? compound_states(where) : 0;
+        c[i].nested_states = (strstr(c[i].text, ":where(") ||
+                              strstr(c[i].text, ":is(") || strstr(c[i].text, ":not("))
+                                 ? c[i].states
+                                 : 0;
       }
       memcpy(part->compounds, c, bytes);
       compiled = part;

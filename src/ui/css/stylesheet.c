@@ -77,6 +77,7 @@ static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
 static unsigned observed_states;
 static int has_transition_rules;
+static int needs_tree_info, needs_sibling_info;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
 
@@ -264,6 +265,54 @@ static void selector_comments(char *text) {
   *out = 0;
 }
 
+static int forgiving_argument(const char *selector, const char *position) {
+  const char *ends[CSS_MAX_COMPOUND];
+  int count = 0;
+  char quote = 0;
+  int brackets = 0;
+  for (const char *q = selector; q < position; q++) {
+    if (*q == '\\' && q[1]) {
+      q++;
+      continue;
+    }
+    if (quote) {
+      if (*q == quote) {
+        quote = 0;
+      }
+      continue;
+    }
+    if (*q == '\'' || *q == '"') {
+      quote = *q;
+      continue;
+    }
+    if (*q == '[') {
+      brackets++;
+    }
+    if (*q == ']') {
+      brackets--;
+    }
+    if (brackets) {
+      continue;
+    }
+    if (*q == '(') {
+      if (count == CSS_MAX_COMPOUND) {
+        return 0;
+      }
+      int forgiving = (q - selector >= 3 && !strncasecmp(q - 3, ":is", 3)) ||
+                      (q - selector >= 6 && !strncasecmp(q - 6, ":where", 6));
+      ends[count++] = forgiving ? q : NULL;
+    } else if (*q == ')' && count) {
+      count--;
+    }
+  }
+  for (int i = 0; i < count; i++) {
+    if (ends[i]) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static int add_rule(CP *p, const char *selector) {
   char buf[CSS_MAX_SELECTOR];
 
@@ -311,7 +360,9 @@ static int add_rule(CP *p, const char *selector) {
           if (!((length == 8 && !strncmp(name, "backdrop", 8)) ||
                 (length == 9 && !strncmp(name, "selection", 9)) ||
                 (length == 11 && !strncmp(name, "placeholder", 11)))) {
-            css_die(p, "unsupported pseudo-element in '%s'", s);
+            if (!forgiving_argument(s, q)) {
+              css_die(p, "unsupported pseudo-element in '%s'", s);
+            }
           }
           q = end - 1;
           continue;
@@ -321,10 +372,13 @@ static int add_rule(CP *p, const char *selector) {
           end++;
         }
         if (!css_pseudo(name, (size_t)(end - name)) &&
+            !css_functional_pseudo(name, (size_t)(end - name)) &&
             !((end - name) == 4 && !strncmp(name, "root", 4)) &&
             !((end - name) == 5 && !strncmp(name, "where", 5)) &&
             !(p->scope && (end - name) == 5 && !strncmp(name, "scope", 5))) {
-          css_die(p, "unsupported pseudo-class in '%s'", s);
+          if (!forgiving_argument(s, q)) {
+            css_die(p, "unsupported pseudo-class in '%s'", s);
+          }
         }
       }
     }
@@ -354,6 +408,17 @@ static int add_rule(CP *p, const char *selector) {
   }
   copy_selector(p, r->selector, trim(buf));
   r->compiled = css_selector_compile(r->selector, &r->filter);
+  for (const char *q = r->selector; *q; q++) {
+    if (*q == ':' &&
+        (!strncasecmp(q + 1, "first-", 6) || !strncasecmp(q + 1, "last-", 5) ||
+         !strncasecmp(q + 1, "only-", 5) || !strncasecmp(q + 1, "nth-", 4) ||
+         !strncasecmp(q + 1, "empty", 5))) {
+      needs_tree_info = 1;
+    }
+  }
+  if (strchr(r->selector, '+') || strchr(r->selector, '~')) {
+    needs_sibling_info = needs_tree_info = 1;
+  }
   return index;
 }
 
@@ -672,6 +737,16 @@ unsigned css_ancestor_states(void) {
   return observed_states;
 }
 
+/* Rules that need sibling counts or child presence re-style after the whole
+ * element tree exists. */
+int css_sibling_info_needed(void) {
+  return needs_sibling_info;
+}
+
+int css_tree_info_needed(void) {
+  return needs_tree_info;
+}
+
 static unsigned long revision;
 
 unsigned long css_revision(void) {
@@ -695,6 +770,7 @@ void css_reset(void) {
   nrules = 0;
   rule_capacity = 0;
   observed_states = 0;
+  needs_tree_info = needs_sibling_info = 0;
   css_selector_observations_clear();
   has_transition_rules = 0;
   rules_changed();
@@ -935,18 +1011,34 @@ static void key_text(const char *text) {
   }
 }
 
-static void build_node_key(const CssNode *node) {
-  node_key_length = 0;
+static void append_node_key(const CssNode *node) {
   key_append(&node->state, sizeof node->state);
   key_text(node->tag);
   key_text(node->id);
   key_text(node->classes);
   key_text(node->inline_style);
   key_text(node->pseudo_element);
+  key_append(&node->child_index, sizeof node->child_index);
+  key_append(&node->child_count, sizeof node->child_count);
+  key_append(&node->child_elements, sizeof node->child_elements);
+  key_append(&node->type_index, sizeof node->type_index);
+  key_append(&node->type_count, sizeof node->type_count);
+  unsigned char empty_text = css_text_is_empty(node->text);
+  key_append(&empty_text, sizeof empty_text);
   key_append(&node->attribute_count, sizeof node->attribute_count);
   for (size_t i = 0; i < node->attribute_count; i++) {
     key_text(node->attributes[i].name);
     key_text(node->attributes[i].value);
+  }
+}
+
+static void build_node_key(const CssNode *node) {
+  node_key_length = 0;
+  append_node_key(node);
+  if (needs_sibling_info) {
+    for (const CssNode *p = node->previous_sibling; p; p = p->previous_sibling) {
+      append_node_key(p);
+    }
   }
 }
 

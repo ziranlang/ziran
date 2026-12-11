@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Implement RGBA8 ImageData mapping, clipped/overlapping pastes, cloning and raw
+  byte access in the LÖVE bindings; preserve events when refilling a consumed
+  queue. Include LÖVE in combined coverage runs and expand its native Lua/C
+  evidence from 39 to 105 of 1,680 API entries, retaining observed failures.
+
 - Catch browser runtime errors as message strings, matching native ZX while
   preserving explicitly thrown values.
 

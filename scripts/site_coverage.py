@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Refresh a Cockpit suite's chart, evidence and matrix from a local report."""
+
+import argparse
+import hashlib
+from html import escape
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGE = ROOT / "site/cockpit.html"
+SUITES = {
+    "css": ("CSS", "CSS engine", "Computed declarations, selectors and media conditions in the native CSS engine. Layout, rendering and the complete value grammar remain outside these cases."),
+    "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Cases compare the system C99 compiler with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
+    "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
+    "html": ("HTML", "HTML engine", "Cases exercise Ziran's native HTML parser, form rules and input models. Browser rendering and complete HTML conformance remain outside this evidence."),
+    "typescript": ("TypeScript", "TypeScript frontend", "Cases compare the pinned TypeScript checker with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter."),
+}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT).decode().strip()
+
+
+def digest(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def capture(name):
+    paths = {"Makefile", "package.json", "package-lock.json", "ziran",
+             "tests/coverage/run.ts", "tests/coverage/compiler.ts",
+             "tests/coverage/inventory.schema.json", "tests/coverage/README.md"}
+    directories = [f"tests/coverage/{name}"]
+    if name == "css":
+        directories += ["src/ui/css"]
+        paths.update(["src/bundle_format.h", "src/numeric_text.h"])
+    else:
+        directories += ["src"]
+    for directory in directories:
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file())
+    modified = set(git("diff", "HEAD", "--name-only").splitlines())
+    tracked = set(git("ls-files").splitlines())
+    return {
+        "suite": name,
+        "commit": git("rev-parse", "HEAD"),
+        "inputs": [{"path": p, "sha256": digest(ROOT / p),
+                    "modified": p in modified or p not in tracked,
+                    "tracked": p in tracked} for p in sorted(paths)],
+    }
+
+
+def card(name, suite, measured):
+    label = SUITES[name][0]
+    s = suite["summary"]
+    passed = sum(f["status"] == "pass" for f in suite["features"])
+    failed = sum(f["status"] == "fail" for f in suite["features"])
+    total = s["features"]
+    circumference = 2 * math.pi * 44
+    arc = circumference * passed / total
+    fail_arc = circumference * failed / total
+    timestamp = measured["generated_at"]
+    return f'''<article class="standard-card" aria-labelledby="{name}-card-title">
+      <div class="card-heading"><h2 id="{name}-card-title"><a href="#{name}">{label}</a></h2>
+        <span class="baseline">{'Webref ' if name == 'css' else ''}{escape(suite['inventory_version'])}</span></div>
+      <svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
+        <title id="{name}-diagram-title">{label} inventory: {passed} features with passing cases, {failed} with failures, {s['untested_features']} untested, out of {total}.</title>
+        <circle class="ring-track" cx="60" cy="60" r="44" />
+        <circle class="ring-pass" cx="60" cy="60" r="44" stroke-dasharray="{arc:.5f} {circumference:.5f}" transform="rotate(-90 60 60)" />
+        <circle class="ring-fail" cx="60" cy="60" r="44" stroke-dasharray="{fail_arc:.5f} {circumference:.5f}" stroke-dashoffset="{-arc:.5f}" transform="rotate(-90 60 60)" />
+        <text class="ring-value" x="60" y="58" text-anchor="middle">{s['tested_feature_percent']:g}%</text>
+        <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
+      </svg>
+      <p class="feature-total"><strong>{s['tested_features']:,}</strong> / {total:,} features exercised</p>
+      <ul class="chart-key" aria-label="{label} feature evidence">
+        <li><i class="swatch pass" aria-hidden="true"></i>{passed:,} passing</li>
+        <li><i class="swatch fail" aria-hidden="true"></i>{failed:,} failing</li>
+        <li><i class="swatch untested" aria-hidden="true"></i>{s['untested_features']:,} untested</li>
+      </ul>
+      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases · {s['case_pass_percent']:g}% case pass rate</span></div>
+      <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
+      <a class="detail-link" href="#{name}">Inspect {label} evidence <span aria-hidden="true">→</span></a>
+    </article>'''
+
+
+def explorer(name, suite):
+    label = SUITES[name][0]
+    options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
+    return f'''<details class="feature-explorer" data-suite="{name}">
+      <summary>Explore all {suite['summary']['features']:,} {label} inventory features</summary>
+      <div class="toolbar">
+        <label>Find a feature<input id="{name}-query" type="search" placeholder="Feature, definition or case ID" /></label>
+        <label>Category<select id="{name}-category"><option value="all">All categories</option>{options}</select></label>
+        <label>Evidence state<select id="{name}-state"><option value="all">All states</option><option value="pass">Passing cases</option><option value="fail">Failing cases</option><option value="untested">Untested</option></select></label>
+        <button type="button" id="{name}-reset">Reset</button><output id="{name}-count" aria-live="polite"></output>
+      </div>
+      <div class="table-wrap coverage-list" role="region" aria-label="{label} feature matrix" tabindex="0">
+        <table id="{name}-table" class="feature-table"><thead><tr><th scope="col">Inventory feature / definition</th><th scope="col">Category</th><th scope="col">Evidence state / cases</th></tr></thead><tbody></tbody></table>
+      </div>
+      <p id="{name}-empty" hidden>No features match these filters.</p>
+      <noscript><p>Enable JavaScript to search the feature matrix. The complete report is embedded in this page as <code>#snapshot-data</code>.</p></noscript>
+    </details>'''
+
+
+def section(name, suite, measured):
+    label, title, description = SUITES[name]
+    s = suite["summary"]
+    rows = "".join(f'<tr><th scope="row">{escape(c)}</th>' + "".join(f"<td>{v[k]:,}</td>" for k in ["total", "passing", "failing", "untested"]) + "</tr>" for c, v in suite["categories"].items())
+    failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{escape(r.get('detail', 'Failed registered assertions'))}</pre></li>" for r in suite["results"] if r["status"] == "fail")
+    recognition = ""
+    if "recognition" in suite:
+        r = suite["recognition"]
+        recognition = f'''<h3>Property recognition · {r['recognized']} / {r['total']}</h3><p>{r['percent']:g}% of property names have implementation branches. Partial value support counts as recognized; this does not measure rendering or complete value grammars.</p><details><summary>Recognized property names</summary><p><code>{escape(', '.join(r['names']))}</code></p></details>'''
+    backends = suite["summary"].get("backends", {})
+    backend_rows = "".join(f'<tr><th scope="row">{escape(k)}</th><td>{v["passed"]}</td><td>{v["failed"]}</td></tr>' for k, v in backends.items())
+    backend_table = f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results"><thead><tr><th scope="col">Backend</th><th scope="col">Passed</th><th scope="col">Failed</th></tr></thead><tbody>{backend_rows}</tbody></table></div>' if backends else ""
+    evidence = []
+    for item in measured.get("inputs", []):
+        path = escape(item["path"])
+        # Modified/untracked files have no immutable source link for these bytes.
+        link = f'<code>{path}</code>' if item["modified"] else f'<a href="https://git.waozi.xyz/ziran/ziran/src/commit/{measured["commit"]}/{path}">{path}</a>'
+        note = " · local source changes" if item["modified"] else ""
+        evidence.append(f'<li>{link}{note}<code class="digest">SHA-256 {item["sha256"]}</code></li>')
+    sources = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a><code class="digest">SHA-256 {x["sha256"]}</code></li>' for x in suite["sources"])
+    inputs = f'<details><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
+    return f'''<section id="{name}" aria-labelledby="{name}-title">
+      <div class="section-head"><h2 id="{name}-title">{title} · partial</h2><p>Local tests · {measured['generated_at']} · {escape(suite['inventory_version'])}</p></div>
+      <p><strong>{s['tested_features']:,} / {s['features']:,} inventory features exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed.</p>
+      <p>{description}</p>
+      <div class="table-wrap"><table aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{rows}</tbody></table></div>
+      {recognition}{backend_table}
+      <details><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
+      {explorer(name, suite)}
+      <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
+      <p class="muted">Measured checkout base <code>{measured['commit']}</code>. Local source changes, where present, are identified by exact input hashes below. This is a saved local measurement, not a CI result.</p>
+      {inputs}
+    </section>'''
+
+
+def update(report_path, inputs_path):
+    report = json.loads(report_path.read_text())
+    baseline = json.loads(inputs_path.read_text())
+    name = baseline["suite"]
+    suite, = [s for s in report["suites"] if s["name"] == name]
+    if report["commit"] != baseline["commit"]:
+        raise ValueError("Report checkout base differs from captured input base")
+    current = {x["path"]: x["sha256"] for x in capture(name)["inputs"]}
+    recorded = {x["path"]: x["sha256"] for x in baseline["inputs"]}
+    changed = sorted(path for path in current.keys() | recorded.keys()
+                     if current.get(path) != recorded.get(path))
+    if changed:
+        raise ValueError(f"Inputs changed during/after measurement; rerun: {changed}")
+    text = PAGE.read_text()
+    match = re.search(r'(<script type="application/json" id="snapshot-data">)(.*?)(</script>)', text, re.S)
+    snapshot = json.loads(match[2])
+    measured = {**baseline, "generated_at": report["generated_at"]}
+    snapshot[name] = suite
+    snapshot["measurements"][name] = measured
+    # Escaping '<' keeps future fixture strings from closing the JSON script tag.
+    serialized = json.dumps(snapshot, indent=2, ensure_ascii=False).replace("<", "\\u003c")
+    text = text[:match.start(2)] + "\n" + serialized + "\n" + text[match.end(2):]
+    pattern = rf'<article class="standard-card" aria-labelledby="{name}-card-title">.*?</article>'
+    if re.search(pattern, text, re.S):
+        text = re.sub(pattern, lambda _: card(name, suite, measured), text, count=1, flags=re.S)
+    else:
+        anchor = '<article class="standard-card" aria-labelledby="css-card-title">'
+        text = text.replace(anchor, card(name, suite, measured) + "\n" + anchor, 1)
+    pattern = rf'<section id="{name}" aria-labelledby="{name}-title">.*?</section>'
+    if re.search(pattern, text, re.S):
+        text = re.sub(pattern, lambda _: section(name, suite, measured), text, count=1, flags=re.S)
+    else:
+        text = text.replace('<section id="css"', section(name, suite, measured) + '\n<section id="css"', 1)
+    PAGE.write_text(text)
+    print(f"Refreshed {name}: {suite['summary']['tested_feature_percent']}% inventory exercised")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    before = commands.add_parser("capture", help="Capture inputs immediately before running a suite")
+    before.add_argument("suite", choices=SUITES)
+    before.add_argument("--output", type=Path, required=True)
+    after = commands.add_parser("update", help="Refresh one suite, preserving other saved measurements")
+    after.add_argument("--report", type=Path, required=True)
+    after.add_argument("--inputs", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "capture":
+        if args.output.resolve().is_relative_to(ROOT):
+            parser.error("Write measurement inputs outside the checkout")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
+    else:
+        update(args.report, args.inputs)
+
+
+if __name__ == "__main__":
+    main()

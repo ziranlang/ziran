@@ -118,6 +118,22 @@ static size_t dependency(Driver *d, const HostProviders *providers, size_t befor
   zx_error("missing native dependency %s", wanted);
 }
 
+static void write_bytes(const char *path, const char *bytes, size_t length) {
+  FILE *file = fopen(path, "wb");
+  if (!file || (length && fwrite(bytes, 1, length, file) != length) || fclose(file)) {
+    zx_error("cannot write %s", path);
+  }
+}
+
+static void copy_file(Driver *d, const char *from, const char *to, int executable) {
+  size_t length;
+  char *bytes = driver_read(d, from, &length);
+  write_bytes(to, bytes, length);
+  if (executable && chmod(to, 0755)) {
+    zx_error("cannot mark %s executable", to);
+  }
+}
+
 static void include_dependencies(Driver *compile, Driver *d,
                                  const HostProviders *providers, size_t index,
                                  unsigned char *included) {
@@ -446,4 +462,86 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
   }
   execv(driver_path(d, d->root, runner), d->args);
   zx_error("cannot start %s: %s", runner, strerror(errno));
+}
+
+/* Package export: stage the runner, the image and prebuilt providers into
+ * one deployable folder with a relocatable launch configuration. Hosts then
+ * exec the packaged runner directly through ZIRAN_RUN_CONFIG; no compiler
+ * or provider build runs at application start. */
+void driver_package_host(Driver *d, const char *input, const char *output) {
+  const char *build = getenv("BUILD_DIR");
+  if (!build || !*build) {
+    build = "build";
+  }
+  const char *runner_name = d->runtime->program.view >= 0 ? "ziran-ui" : "ziran-run";
+  const char *runner = driver_path(d, build, runner_name);
+  driver_argument(d, "make");
+  driver_argument(d, "-s");
+  driver_argument(d, "-C");
+  driver_argument(d, d->root);
+  driver_argument(d, runner);
+  driver_run(d);
+
+  driver_directory(output);
+  if (mkdir(output, 0755) && errno != EEXIST) {
+    zx_error("cannot create %s", output);
+  }
+  const char *providers = driver_path(d, output, "providers");
+  driver_directory(providers);
+  if (mkdir(providers, 0755) && errno != EEXIST) {
+    zx_error("cannot create %s", providers);
+  }
+
+  ZxRuntime *r = d->runtime;
+  HostProviders providers_list = {0};
+  driver_host_providers(d, &providers_list);
+  ZxValue libraries = zx_array(r, NULL, 0);
+  ZxValue keys[] = {zx_utf8(r, "path"), zx_utf8(r, "name"), zx_utf8(r, "entry"),
+                    zx_utf8(r, "stringService"), zx_utf8(r, "ui")};
+  if (providers_list.count) {
+    const char *directory = cache_directory(d), *abi = host_abi(d);
+    CachedLibrary *cached = calloc(providers_list.count, sizeof *cached);
+    if (!cached) {
+      zx_error("out of memory");
+    }
+    for (size_t i = 0; i < providers_list.count; i++) {
+      cached[i] = cache_provider(d, &providers_list, cached, i, directory, abi);
+      HostProvider *provider = &providers_list.items[i];
+      const char *leaf = strrchr(cached[i].path, '/') + 1;
+      copy_file(d, cached[i].path, driver_path(d, providers, leaf), 0);
+      char *relative = source_alloc(&d->arena, strlen("providers/") + strlen(leaf) + 1);
+      strcpy(relative, "providers/");
+      strcat(relative, leaf);
+      ZxValue values[] = {
+          zx_utf8(r, relative), zx_utf8(r, provider->name), zx_utf8(r, provider->entry),
+          zx_boolean(provider->string_service), zx_boolean(provider->ui)};
+      append(r, libraries, zx_object(r, keys, values, 5));
+    }
+    free(cached);
+  }
+  free(providers_list.items);
+
+  copy_file(d, driver_path(d, d->root, runner), driver_path(d, output, runner_name), 1);
+
+  const char *base = strrchr(input, '/');
+  base = base ? base + 1 : input;
+  char *name = source_text(&d->arena, base, strlen(base));
+  char *dot = strrchr(name, '.');
+  if (dot) {
+    *dot = 0;
+  }
+  char *image_name = source_alloc(&d->arena, strlen(name) + sizeof ".zx");
+  strcpy(image_name, name);
+  strcat(image_name, ".zx");
+  driver_write_image(&d->runtime->program, driver_path(d, output, image_name));
+
+  ZxValue config_keys[] = {zx_utf8(r, "root"), zx_utf8(r, "image"),
+                           zx_utf8(r, "libraries")};
+  ZxValue config_values[] = {zx_utf8(r, "."), zx_utf8(r, image_name), libraries};
+  ZxValue json = zx_json_stringify(r, zx_object(r, config_keys, config_values, 3));
+  size_t length;
+  char *bytes = zx_to_utf8_bytes(r, json, &length);
+  write_bytes(driver_path(d, output, "launch.json"), bytes, length);
+  free(bytes);
+  puts(output);
 }

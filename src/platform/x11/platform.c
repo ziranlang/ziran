@@ -14,6 +14,7 @@
 #include <string.h>
 #include <strings.h>
 #include <poll.h>
+#include <unistd.h>
 
 #include "platform.h"
 #include "appearance.h"
@@ -81,6 +82,16 @@ typedef struct {
 } FontEntry;
 
 static PlatformWindowOptions window_options = {.decorated = 1};
+
+/* Embedded runners live inside a host window: ZIRAN_EMBED_PARENT names the
+ * host container. The runner opens undecorated, reparents into it, fills
+ * it and exits when the container dies; the host reads the runner window
+ * from the _ZIRAN_EMBED_WINDOW property for focus, geometry and hide. */
+static Window embed_parent = None;
+
+/* After the container dies the teardown touches dead drawables; those
+ * expected errors stay silent instead of flooding the embed error tail. */
+static int embed_quiet = 0;
 
 void platform_window_options(const PlatformWindowOptions *options) {
   window_options = *options;
@@ -389,6 +400,10 @@ static unsigned long get_pixel(unsigned long rgb) {
 static int on_xerror(Display *d, XErrorEvent *e) {
   char msg[128];
 
+  if (embed_quiet) {
+    return 0;
+  }
+
   XGetErrorText(d, e->error_code, msg, sizeof msg);
   fprintf(stderr, "x11: %s (request %d.%d)\n", msg, e->request_code, e->minor_code);
   return 0;
@@ -411,6 +426,19 @@ int platform_open(const App *a) {
   scr = DefaultScreen(x11.d);
   x11.cmap = DefaultColormap(x11.d, scr);
   x11.visual = DefaultVisual(x11.d, scr);
+
+  {
+    const char *embedded = getenv("ZIRAN_EMBED_PARENT");
+    if (embedded && *embedded) {
+      char *end;
+      unsigned long value = strtoul(embedded, &end, 0);
+      if (*end || !value) {
+        die_x11("invalid ZIRAN_EMBED_PARENT window");
+      }
+      embed_parent = (Window)value;
+      window_options.decorated = 0;
+    }
+  }
 
   swa.background_pixel = get_pixel(a->bg);
   swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask |
@@ -480,6 +508,26 @@ int platform_open(const App *a) {
     }
     XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_STATE", False), XA_ATOM,
                     32, PropModeReplace, (unsigned char *)states, count);
+  }
+  if (embed_parent != None) {
+    Window root_return;
+    int x_return, y_return;
+    unsigned width, height, border, depth;
+    if (!XGetGeometry(x11.d, embed_parent, &root_return, &x_return, &y_return, &width,
+                      &height, &border, &depth)) {
+      fprintf(stderr, "x11: embed parent window is gone\n");
+      platform_close();
+      return 0;
+    }
+    XSelectInput(x11.d, embed_parent, StructureNotifyMask);
+    XReparentWindow(x11.d, x11.win, embed_parent, 0, 0);
+    XMoveResizeWindow(x11.d, x11.win, 0, 0, width, height);
+    Window window = x11.win;
+    XChangeProperty(x11.d, embed_parent, XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False),
+                    XA_WINDOW, 32, PropModeReplace, (unsigned char *)&window, 1);
+    long pid = (long)getpid();
+    XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False), XA_CARDINAL,
+                    32, PropModeReplace, (unsigned char *)&pid, 1);
   }
   XMapWindow(x11.d, x11.win);
   if (platform_apply(a) < 0) {
@@ -1353,6 +1401,15 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
           ev |= PlatformExpose;
         }
       } else if (e.type == ConfigureNotify) {
+        if (embed_parent != None && e.xconfigure.window == embed_parent) {
+          /* An embedded runner fills its container. */
+          XMoveResizeWindow(x11.d, x11.win, 0, 0, (unsigned)e.xconfigure.width,
+                            (unsigned)e.xconfigure.height);
+          continue;
+        }
+        if (e.xconfigure.window != x11.win) {
+          continue;
+        }
         if (x) {
           *x = e.xconfigure.width;
         }
@@ -1360,6 +1417,12 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
           *y = e.xconfigure.height;
         }
         return ev | PlatformResize;
+      } else if (e.type == DestroyNotify) {
+        if (embed_parent != None && e.xdestroywindow.window == embed_parent) {
+          embed_quiet = 1;
+          return ev | PlatformQuit;
+        }
+        continue;
       } else if (e.type == ClientMessage) {
         if ((Atom)e.xclient.data.l[0] == x11.wm_delete) {
           ev |= PlatformQuit;
@@ -1533,6 +1596,10 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
 void platform_close(void) {
   if (!x11.d) {
     return;
+  }
+  if (embed_parent != None) {
+    XDeleteProperty(x11.d, embed_parent, XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False));
+    embed_parent = None;
   }
   x11_clipboard_close();
   for (int i = 0; i < drop_count; i++) {

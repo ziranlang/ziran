@@ -28,7 +28,7 @@ HDRS += src/ui/css/numeric.h src/ui/css/syntax.h src/ui/css/logical.h src/ui/css
 HDRS += src/ui/css/gradient.h src/platform/x11/gradient.h
 HDRS += src/ui/css/motion.h
 
-all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
+all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
 
 check:
 	npm run check
@@ -107,6 +107,16 @@ HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/fr
 $(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) src/zx/ui.h $(ZX_HEADERS) Makefile $(ZX_UI_HOST) $(HDRS) src/data.h src/ui/css/css.h
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) -lm -ldl $(LDLIBS) $(shell pkg-config --libs libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2)
+
+$(BUILD_DIR)/zx_embed.a: src/zx_embed.c src/zx_embed.h Makefile
+	@mkdir -p $(BUILD_DIR)
+	@object=$$(mktemp -d)/zx_embed.o; \
+	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags x11) -std=gnu11 -O2 -Wall -Wextra -Isrc -c src/zx_embed.c -o $$object && \
+	ar rcs $@ $$object && rm -rf $$(dirname $$object)
+
+$(BUILD_DIR)/zx_embed.so: src/zx_embed.c src/zx_embed.h Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags x11) -std=gnu11 -O2 -Wall -Wextra -Isrc -fPIC -shared -Wl,-soname,zx_embed.so -o $@ src/zx_embed.c $(shell pkg-config --libs x11)
 
 ziran: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 

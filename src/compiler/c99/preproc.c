@@ -855,7 +855,7 @@ static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
 }
 
 static char *read_file(C99 *c, const char *path) {
-  FILE *file = fopen(path, "rb");
+  FILE *file = frontend_open(c->frontend, path);
   if (!file) {
     return NULL;
   }

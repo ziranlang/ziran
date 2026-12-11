@@ -155,8 +155,26 @@ Symbol *frontend_resolve(Symbol *s) {
   return s;
 }
 
+/* Resolve imports and diagnostics against real paths. Only the input stream
+   changes for an editor buffer, including relative C includes and styles. */
+FILE *frontend_open(Frontend *f, const char *path) {
+  if (f->overlays) {
+    char *resolved = realpath(path, NULL);
+    if (resolved) {
+      for (SourceOverlay *item = f->overlays; item; item = item->next) {
+        if (!strcmp(resolved, item->path)) {
+          free(resolved);
+          return fmemopen(item->text, item->length, "rb");
+        }
+      }
+      free(resolved);
+    }
+  }
+  return fopen(path, "rb");
+}
+
 static char *read_source(Frontend *f, const char *path, size_t *size) {
-  FILE *in = fopen(path, "rb");
+  FILE *in = frontend_open(f, path);
   if (!in) {
     zx_error("cannot open source %s", path);
   }
@@ -870,12 +888,13 @@ static Scope *core(Frontend *f) {
 }
 
 void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
-                     FILE *declarations) {
+                     FILE *declarations, SourceOverlay *overlays) {
   char *resolved = realpath(input, NULL);
   if (!resolved) {
     zx_error("source does not exist: %s", input);
   }
-  Frontend f = {.runtime = runtime, .compiler_root = compiler_root};
+  Frontend f = {
+      .runtime = runtime, .compiler_root = compiler_root, .overlays = overlays};
   char *slash = strrchr(resolved, '/');
   f.entry_dir = source_text(&f.arena, resolved, slash - resolved);
   Scope *builtins = core(&f);

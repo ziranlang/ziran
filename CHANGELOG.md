@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Update browser previews from unsaved editor buffers. Apply Lua entry edits
+  in the running game and replace compatible ZX images in the open page,
+  preserving focus and matching scalar signals in mounted views. Skip native
+  library discovery for ZX and browser builds.
+
 - Compile ZIP parsing, DEFLATE, CRC and entry verification into portable ZX.
   Keep file reads and atomic writes behind the filesystem host. In-memory
   archives now run in the browser without WebAssembly or zlib.

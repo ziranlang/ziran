@@ -34,8 +34,11 @@ static jmethodID begin_frame;
 static jmethodID paint_clip;
 static jmethodID paint_opacity;
 static jmethodID picture_available, picture_configure, picture_enter;
+static jmethodID playback_configure;
 static ZxValue picture_callback;
+static ZxValue playback_callback;
 static ZxRoots picture_callback_root;
+static ZxRoots playback_callback_root;
 static int picture_enabled;
 static UiDamage damage;
 static unsigned char *loaded_images;
@@ -161,16 +164,17 @@ const char *platform_clipboard_text(void) {
 }
 
 static ZxValue picture_in_picture_available(ZxRuntime *r, ZxValue self,
-                                           const ZxValue *args, size_t n) {
+                                            const ZxValue *args, size_t n) {
   (void)r;
   (void)self;
   (void)args;
   (void)n;
-  return zx_boolean(activity && (*jni)->CallBooleanMethod(jni, activity, picture_available));
+  return zx_boolean(activity &&
+                    (*jni)->CallBooleanMethod(jni, activity, picture_available));
 }
 
 static ZxValue picture_in_picture_configure(ZxRuntime *r, ZxValue self,
-                                           const ZxValue *args, size_t n) {
+                                            const ZxValue *args, size_t n) {
   (void)r;
   (void)self;
   if (n != 2 || args[0].type != ZX_BOOLEAN || args[1].type != ZX_FUNCTION) {
@@ -184,13 +188,34 @@ static ZxValue picture_in_picture_configure(ZxRuntime *r, ZxValue self,
   return zx_void();
 }
 
-static ZxValue picture_in_picture_enter(ZxRuntime *r, ZxValue self,
-                                       const ZxValue *args, size_t n) {
+static ZxValue picture_in_picture_enter(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                        size_t n) {
   (void)r;
   (void)self;
   (void)args;
   (void)n;
-  return zx_boolean(activity && (*jni)->CallBooleanMethod(jni, activity, picture_enter));
+  return zx_boolean(activity &&
+                    (*jni)->CallBooleanMethod(jni, activity, picture_enter));
+}
+
+static ZxValue background_playback(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                   size_t n) {
+  (void)r;
+  (void)self;
+  if (n != 3 || args[0].type != ZX_BOOLEAN || args[1].type != ZX_STRING ||
+      args[2].type != ZX_FUNCTION) {
+    zx_error("window.backgroundPlayback requires an enabled flag, status and listener");
+  }
+  playback_callback = args[2];
+  if (!activity) {
+    return zx_boolean(0);
+  }
+  ZxHeap *status = args[1].heap;
+  jstring text = (*jni)->NewString(jni, status->text, (jsize)status->length);
+  jboolean accepted = (*jni)->CallBooleanMethod(jni, activity, playback_configure,
+                                                (jboolean)(args[0].number != 0), text);
+  (*jni)->DeleteLocalRef(jni, text);
+  return zx_boolean(accepted);
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
@@ -224,12 +249,17 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   zx_native_bind(&machine);
   zx_host_prepare(&machine);
   picture_callback = zx_void();
+  playback_callback = zx_void();
   picture_enabled = 0;
   picture_callback_root = (ZxRoots){machine.roots, &picture_callback, 1};
-  machine.roots = &picture_callback_root;
-  zx_register_native(&machine, "window.pictureInPictureAvailable", picture_in_picture_available);
+  playback_callback_root = (ZxRoots){&picture_callback_root, &playback_callback, 1};
+  machine.roots = &playback_callback_root;
+  zx_register_native(&machine, "window.pictureInPictureAvailable",
+                     picture_in_picture_available);
   zx_register_native(&machine, "window.pictureInPicture", picture_in_picture_configure);
-  zx_register_native(&machine, "window.enterPictureInPicture", picture_in_picture_enter);
+  zx_register_native(&machine, "window.enterPictureInPicture",
+                     picture_in_picture_enter);
+  zx_register_native(&machine, "window.backgroundPlayback", background_playback);
 #ifdef ZIRAN_PREPARE_SERVICES
   ZxAndroidContext services = {env, application, window};
   ZIRAN_PREPARE_SERVICES(&machine, &services);
@@ -288,6 +318,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   picture_configure =
       (*env)->GetMethodID(env, activity_class, "configurePictureInPicture", "(Z)V");
   picture_enter = (*env)->GetMethodID(env, activity_class, "enterPictureWindow", "()Z");
+  playback_configure = (*env)->GetMethodID(
+      env, activity_class, "configureBackgroundPlayback", "(ZLjava/lang/String;)Z");
   shadow = (*env)->GetMethodID(env, activity_class, "drawShadow",
                                "(Landroid/graphics/Canvas;IIIIIIIIII)V");
   box = (*env)->GetMethodID(env, activity_class, "drawBox",
@@ -409,8 +441,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePause(JNIEnv *env,
   }
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePictureEvent(
-    JNIEnv *env, jobject self, jstring event) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePictureEvent(JNIEnv *env,
+                                                                        jobject self,
+                                                                        jstring event) {
   (void)self;
   jni = env;
   if (picture_callback.type != ZX_FUNCTION) {
@@ -423,6 +456,16 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePictureEvent(
   }
   if (scene) {
     zx_ui_update();
+  }
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePlaybackVisibility(
+    JNIEnv *env, jobject self, jboolean visible, jdouble time) {
+  (void)self;
+  jni = env;
+  if (playback_callback.type == ZX_FUNCTION) {
+    ZxValue arguments[] = {zx_boolean(visible), zx_number(time)};
+    zx_call(&machine, playback_callback, arguments, 2);
   }
 }
 

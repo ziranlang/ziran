@@ -1,5 +1,6 @@
 package com.ziran.app;
 
+import android.Manifest;
 import android.app.AppOpsManager;
 import android.app.PictureInPictureParams;
 import android.content.BroadcastReceiver;
@@ -21,6 +22,8 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -58,6 +61,7 @@ public final class ZxActivity extends ResultActivity {
     private native void nativeStop();
     private native void nativePause();
     private native void nativePictureEvent(String event);
+    private native void nativePlaybackVisibility(boolean visible, double time);
     private native void nativeDraw(Canvas canvas, boolean fresh);
     private native boolean nativeFrame(double time);
     private native boolean nativeFramesPending();
@@ -87,6 +91,10 @@ public final class ZxActivity extends ResultActivity {
     private EditText editor;
     private boolean pictureEnabled, pictureEntering, pictureVisible;
     private boolean stopped, resumed, openingOwnScreen, watchingRecents;
+    private final Handler playbackHandler = new Handler(Looper.getMainLooper());
+    private final Runnable playbackFrame = this::dispatchPlaybackFrame;
+    private boolean playbackEnabled, playbackFrameQueued, playbackVisibilityRequested;
+    private int playbackVisibility = -1;
     private final BroadcastReceiver recentsReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -166,6 +174,8 @@ public final class ZxActivity extends ResultActivity {
     protected void onStart() {
         super.onStart();
         stopped = false;
+        updatePlaybackVisibility();
+        updatePlaybackFrame();
     }
 
     @Override
@@ -173,6 +183,8 @@ public final class ZxActivity extends ResultActivity {
         super.onStop();
         stopped = true;
         pictureEntering = false;
+        updatePlaybackVisibility();
+        updatePlaybackFrame();
     }
 
     @Override
@@ -294,6 +306,60 @@ public final class ZxActivity extends ResultActivity {
         }
     }
 
+    private boolean configureBackgroundPlayback(boolean enabled, String status) {
+        if (!playbackVisibilityRequested) {
+            playbackVisibilityRequested = true;
+            playbackHandler.post(this::updatePlaybackVisibility);
+        }
+        boolean accepted = true;
+        if (enabled || playbackEnabled) {
+            accepted = SessionPlaybackService.configure(this, enabled, status);
+        }
+        if (enabled && accepted && !playbackEnabled && resumed) {
+            requestPlaybackNotification();
+        }
+        playbackEnabled = enabled && accepted;
+        updatePlaybackFrame();
+        return accepted;
+    }
+
+    private void requestPlaybackNotification() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !getPreferences(MODE_PRIVATE).getBoolean("asked_playback_notifications", false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("asked_playback_notifications", true).apply();
+            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 0);
+        }
+    }
+
+    private void updatePlaybackVisibility() {
+        int visible = stopped ? 0 : 1;
+        if (started && playbackVisibilityRequested && playbackVisibility != visible) {
+            playbackVisibility = visible;
+            nativePlaybackVisibility(!stopped, SystemClock.uptimeMillis());
+        }
+    }
+
+    private void updatePlaybackFrame() {
+        boolean needed = started && stopped && playbackEnabled;
+        if (needed != playbackFrameQueued) {
+            playbackFrameQueued = needed;
+            if (needed) {
+                playbackHandler.postDelayed(playbackFrame, 50);
+            } else {
+                playbackHandler.removeCallbacks(playbackFrame);
+            }
+        }
+    }
+
+    private void dispatchPlaybackFrame() {
+        playbackFrameQueued = false;
+        if (started && stopped && playbackEnabled) {
+            nativeFrame(SystemClock.uptimeMillis());
+            updatePlaybackFrame();
+        }
+    }
+
     @Override
     protected void onDestroy() {
         watchRecents(false);
@@ -310,6 +376,11 @@ public final class ZxActivity extends ResultActivity {
     void detachRuntime() {
         if (started) {
             started = false;
+            if (playbackEnabled) {
+                SessionPlaybackService.configure(this, false, "");
+                playbackEnabled = false;
+            }
+            updatePlaybackFrame();
             view.cancelFrameCallback();
             nativeStop();
             CheckedRuntime.detach(this);

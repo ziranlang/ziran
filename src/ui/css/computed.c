@@ -98,6 +98,39 @@ static int text(const char *value) {
   return append(&length, sizeof length) && append(value ? value : "", length);
 }
 
+static int append_node(const CssNode *p, unsigned observed) {
+  unsigned state = p->state & observed;
+  const char *id = css_selector_observes_id(p->id) ? p->id : NULL;
+  if (!append(&state, sizeof state) || !text(p->tag) || !text(id) ||
+      !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element) ||
+      !append(&p->child_index, sizeof p->child_index) ||
+      !append(&p->child_count, sizeof p->child_count) ||
+      !append(&p->child_elements, sizeof p->child_elements) ||
+      !append(&p->type_index, sizeof p->type_index) ||
+      !append(&p->type_count, sizeof p->type_count)) {
+    return 0;
+  }
+  unsigned char empty_text = css_text_is_empty(p->text);
+  if (!append(&empty_text, sizeof empty_text)) {
+    return 0;
+  }
+  size_t attribute_count = 0, count_position = key_length;
+  if (!append(&attribute_count, sizeof attribute_count)) {
+    return 0;
+  }
+  for (size_t i = 0; i < p->attribute_count; i++) {
+    const CssAttribute *a = &p->attributes[i];
+    if (css_selector_observes_attribute(a->name)) {
+      if (!text(a->name) || !text(a->value)) {
+        return 0;
+      }
+      attribute_count++;
+    }
+  }
+  memcpy(key + count_position, &attribute_count, sizeof attribute_count);
+  return 1;
+}
+
 int css_cache_get(const CssNode *node, Style *style) {
   key_length = 0;
   const Style *inherited = node->pseudo_element ? node->computed
@@ -122,35 +155,32 @@ int css_cache_get(const CssNode *node, Style *style) {
         break;
       }
     }
-    unsigned state = p == node ? p->state : p->state & observed;
-    const char *id = css_selector_observes_id(p->id) ? p->id : NULL;
-    if (!append(&state, sizeof state) || !text(p->tag) || !text(id) ||
-        !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element)) {
+    if (!append_node(p, p == node || css_sibling_info_needed() ? ~0u : observed)) {
       key_length = 0;
       return 0;
     }
-    size_t attribute_count = 0, count_position = key_length;
-    if (!append(&attribute_count, sizeof attribute_count)) {
-      key_length = 0;
-      return 0;
-    }
-    for (size_t i = 0; i < p->attribute_count; i++) {
-      const CssAttribute *a = &p->attributes[i];
-      if (css_selector_observes_attribute(a->name)) {
-        if (!text(a->name) || !text(a->value)) {
+    if (css_sibling_info_needed()) {
+      size_t count = 0;
+      for (const CssNode *q = p->previous_sibling; q; q = q->previous_sibling) {
+        count++;
+      }
+      if (!append(&count, sizeof count)) {
+        key_length = 0;
+        return 0;
+      }
+      for (const CssNode *q = p->previous_sibling; q; q = q->previous_sibling) {
+        if (!append_node(q, ~0u)) {
           key_length = 0;
           return 0;
         }
-        attribute_count++;
       }
     }
-    memcpy(key + count_position, &attribute_count, sizeof attribute_count);
   }
   if (cache_tree && !node->pseudo_element) {
     size_t length = key_length - start;
     Ancestor *saved = ancestor_slot(node);
     if (length <= sizeof saved->key) {
-      unsigned state = node->state & observed;
+      unsigned state = node->state & (css_sibling_info_needed() ? ~0u : observed);
       memcpy(saved->key, &state, sizeof state);
       memcpy(saved->key + sizeof state, key + start + sizeof state,
              length - sizeof state);

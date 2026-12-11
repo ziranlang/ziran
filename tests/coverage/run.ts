@@ -1,5 +1,6 @@
 import { cases as gridPlacementCases } from "./css/grid_place.ts";
 import { styleCases as gridStyleCases } from "./css/grid_values.ts";
+import { styleCases as treeSelectorCases } from "./css/tree_selectors.ts";
 import { cases as gridCases } from "./css/grid.ts";
 import fs from "node:fs";
 import path from "node:path";
@@ -192,6 +193,7 @@ function css(): Result[] {
     "src/ui/css/gradient.c",
     "src/ui/css/grid.c",
     "src/ui/css/grid_values.c",
+    "src/ui/css/tree_selectors.c",
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
@@ -209,7 +211,8 @@ function css(): Result[] {
     ...supportsCases,
     ...boxCases,
     ...gradientStyleCases,
-    ...gridStyleCases
+    ...gridStyleCases,
+    ...treeSelectorCases
   ].map(([id, feature, text, expected, mode, inlineStyle]) => {
     const result = command(probe, [
       mode ?? "inline",

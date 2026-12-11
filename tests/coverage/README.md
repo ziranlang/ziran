@@ -267,3 +267,12 @@ and complete intrinsic sizing for complex spanning content remain untested and
 unsupported. These fixtures establish the listed behaviors, not full Grid
 conformance. A private native window and independent Chromium geometry checks
 also validate representative rendered placements.
+
+The structural selector fixtures exercise child/type positions, bounded An+B
+arguments, adjacent and general siblings, inherited language ranges and explicit
+LTR/RTL direction. Native trees fill the sibling links and counts after building;
+computed styles and custom-property scopes include the observed sibling inputs.
+Pointer changes invalidate related styles, including nested `:is()`/`:not()`
+arguments. Direction inferred from `dir=auto`, the `of <selector-list>` extension
+of `:nth-child()`, namespaces, and relational `:has()` remain unsupported. The
+registered selector cases do not certify the complete Selectors grammar.

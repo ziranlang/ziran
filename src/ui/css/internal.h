@@ -64,6 +64,10 @@ typedef struct {
 } CssNodeFilter;
 
 unsigned css_pseudo(const char *, size_t);
+int css_functional_pseudo(const char *, size_t);
+int css_tree_info_needed(void);
+int css_sibling_info_needed(void);
+int css_text_is_empty(const char *);
 int css_match(const char *, const CssNode *, int *);
 int css_match_scoped(const char *, const CssNode *, const CssNode *, int *);
 typedef struct CssSelector CssSelector;

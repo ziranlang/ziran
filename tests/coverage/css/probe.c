@@ -47,6 +47,68 @@ int main(int argc, char **argv) {
                     .parent = &parent,
                     .state = state,
                     .inline_style = argc == 4 ? argv[3] : NULL};
+    /* Structural pseudo-classes see the target as an only child unless a
+     * case asks for a middle position among three siblings. */
+    node.child_index = 0;
+    node.child_count = 1;
+    parent.child_index = 0;
+    parent.child_count = 1;
+    if (!strcmp(argv[1], "middle")) {
+      node.child_index = 1;
+      node.child_count = 3;
+      parent.child_count = 3;
+    }
+    CssAttribute parent_attributes[] = {{"lang", "de-Latn-DE"}, {"dir", "rtl"}};
+    CssNode siblings[2] = {{.tag = "div",
+                            .id = "first",
+                            .classes = "first",
+                            .parent = &parent,
+                            .child_index = 0,
+                            .child_count = 5,
+                            .type_index = 0,
+                            .type_count = 3},
+                           {.tag = "span",
+                            .id = "second",
+                            .classes = "second",
+                            .parent = &parent,
+                            .child_index = 1,
+                            .child_count = 5,
+                            .type_index = 0,
+                            .type_count = 1}};
+    siblings[1].previous_sibling = &siblings[0];
+    node.type_count = 1;
+    if (!strncmp(argv[1], "tree", 4)) {
+      parent.attributes = parent_attributes;
+      parent.attribute_count = 2;
+      node.child_index = 2;
+      node.child_count = 5;
+      node.type_index = 1;
+      node.type_count = 3;
+      node.previous_sibling = &siblings[1];
+      if (!strcmp(argv[1], "tree-first")) {
+        node = siblings[0];
+        node.id = "target";
+      } else if (!strcmp(argv[1], "tree-last")) {
+        node.child_index = 4;
+        node.type_index = 2;
+      } else if (!strcmp(argv[1], "tree-single-type")) {
+        node.tag = "section";
+        node.type_index = 0;
+        node.type_count = 1;
+      }
+    }
+    if (!strcmp(argv[1], "root")) {
+      node.parent = NULL;
+    }
+    if (!strcmp(argv[1], "enabled")) {
+      node.state = CSS_ENABLED;
+    }
+    if (!strcmp(argv[1], "checked")) {
+      node.state = CSS_CHECKED;
+    }
+    if (!strcmp(argv[1], "indeterminate")) {
+      node.state = CSS_INDETERMINATE;
+    }
     css_add_text(argv[2]);
     css_viewport(!strcmp(argv[1], "narrow") ? 360 : 1000, 760);
     css_compute(&parent, &parent_style);
@@ -57,6 +119,22 @@ int main(int argc, char **argv) {
       node.pseudo_element = "backdrop";
     }
     css_compute(&node, &style);
+    if (!strcmp(argv[1], "tree-cache")) {
+      siblings[0].classes = "changed";
+      css_compute(&node, &style);
+    }
+    if (!strcmp(argv[1], "tree-state-cache")) {
+      siblings[0].state = CSS_HOVER;
+      css_compute(&node, &style);
+    }
+    if (!strcmp(argv[1], "tree-ancestor-cache")) {
+      parent.state = CSS_HOVER;
+      css_compute(&node, &style);
+    }
+    if (!strcmp(argv[1], "tree-type-cache")) {
+      node.type_count = 2;
+      css_compute(&node, &style);
+    }
   }
   CssGradientPaint image_paint;
   unsigned long image_color = 0;

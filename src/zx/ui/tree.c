@@ -2,6 +2,7 @@
 #include "../styles.h"
 #include "../../ui/svg.h"
 #include "../../ui/scene3d.h"
+#include "../../ui/css/internal.h"
 #include <stdlib.h>
 #include <math.h>
 #include <limits.h>
@@ -120,6 +121,15 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     return ZX_RESTYLE_REBUILD;
   }
   ZxRestyle result = ZX_RESTYLE_SAME;
+  int related_change = 0;
+  if (css_sibling_info_needed()) {
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      unsigned state =
+          (retained[i].css.state & ~pointer_states) | zx_ui.pointer.state[i];
+      related_change |= state != retained[i].css.state;
+      retained[i].css.state = zx_ui.bundle->node[i].control_state = state;
+    }
+  }
   unsigned char inherited[BUNDLE_MAX_NODE] = {0};
   unsigned char selectors[BUNDLE_MAX_NODE] = {0};
   css_cache_tree(1);
@@ -139,7 +149,8 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
     int parent = node->parent;
     int ancestor_changed = parent >= 0 && selectors[parent];
     selectors[i] = ancestor_changed || css_state_affects_descendants(css, changed);
-    if (changed || ancestor_changed || (parent >= 0 && inherited[parent])) {
+    if (related_change || changed || ancestor_changed ||
+        (parent >= 0 && inherited[parent])) {
       Style previous = retained[i].base;
       css->state = node->control_state = state;
       Style placeholder;
@@ -188,7 +199,11 @@ static int same_css(const StyleInput *a, const StyleInput *b) {
       memcmp(&a->base, &b->base, sizeof a->base) ||
       x->attribute_count != y->attribute_count || !same_text(x->tag, y->tag) ||
       !same_text(x->id, y->id) || !same_text(x->classes, y->classes) ||
-      !same_text(x->inline_style, y->inline_style)) {
+      !same_text(x->inline_style, y->inline_style) ||
+      x->child_index != y->child_index || x->child_count != y->child_count ||
+      x->type_index != y->type_index || x->type_count != y->type_count ||
+      css_sibling_info_needed() || x->child_elements != y->child_elements ||
+      same_text(x->text, y->text) == 0) {
     return 0;
   }
   for (size_t i = 0; i < x->attribute_count; i++) {
@@ -589,7 +604,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                         .classes = classes,
                         .parent = css_parent,
                         .state = control_state,
-                        .inline_style = css_inline};
+                        .inline_style = css_inline,
+                        .child_index = parent->nkids};
   css_node->attributes =
       zx_css_attributes(zx_ui.runtime, props, &css_node->attribute_count);
   if (zx_ui_get(props, "data-ziran-scope").type != ZX_VOID) {
@@ -793,6 +809,50 @@ void zx_ui_tree_refresh(void) {
   build(zx_ui.runtime->root, NULL, 0, NULL);
   css_cache_tree(0);
   zx_ui_evaluations_close();
+  if (css_tree_info_needed()) {
+    /* Count-dependent selectors need the finished sibling counts, so styles
+     * recompute once with the structural fields filled in. */
+    Bundle *b = zx_ui.bundle;
+    for (int i = 0; i < b->nnode; i++) {
+      const Node *node = &b->node[i];
+      CssNode *css = &retained[i].css;
+      css->child_elements = node->nkids;
+      css->child_count = node->parent >= 0 ? b->node[node->parent].nkids : b->nrootkids;
+      css->text = node->text;
+    }
+    int previous[BUNDLE_MAX_NODE + 1];
+    for (int i = 0; i <= BUNDLE_MAX_NODE; i++) {
+      previous[i] = -1;
+    }
+    for (int i = 0; i < b->nnode; i++) {
+      int parent = b->node[i].parent + 1;
+      CssNode *css = &retained[i].css;
+      css->previous_sibling =
+          previous[parent] < 0 ? NULL : &retained[previous[parent]].css;
+      previous[parent] = i;
+      css->type_index = 0;
+      for (const CssNode *p = css->previous_sibling; p; p = p->previous_sibling) {
+        css->type_index += !strcasecmp(css->tag, p->tag);
+      }
+      css->type_count = css->type_index + 1;
+    }
+    for (int i = b->nnode - 1; i >= 0; i--) {
+      CssNode *css = &retained[i].css;
+      for (const CssNode *p = css->previous_sibling; p; p = p->previous_sibling) {
+        if (!strcasecmp(css->tag, p->tag)) {
+          /* Sibling links point into retained, whose storage is stable. */
+          ((CssNode *)p)->type_count = css->type_count;
+          break;
+        }
+      }
+    }
+    css_cache_tree(1);
+    for (int i = 0; i < b->nnode; i++) {
+      apply_style(i);
+      b->style[b->node[i].style_id] = retained[i].base;
+    }
+    css_cache_tree(0);
+  }
   zx_ui.runtime->roots = prior.parent;
   forget_prior_tree();
   styles_settled = styles_before == zx_ui.stylesheet_count;

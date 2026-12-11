@@ -43,6 +43,12 @@ static void shift_scene(Bundle *bundle, int dy) {
 
 enum Refresh { LAYOUT, REBUILD, RESTYLE };
 
+static int can_keep_scene(void) {
+  return !zx_ui.dialogs.count && !zx_ui.popovers.count && !zx_ui.dialogs.keyboard &&
+         !zx_ui.dropdown.open && !zx_ui.focused_input && !zx_ui.pending_focus &&
+         !zx_ui.reveal_focus && !zx_ui_motion_pending();
+}
+
 static void update_frame(double time, enum Refresh refresh) {
   if (refresh != LAYOUT) {
     update_count++;
@@ -55,10 +61,25 @@ static void update_frame(double time, enum Refresh refresh) {
     /* Pointer hit testing can change after layout even when the new state
      * leaves computed styles and the already sampled scene untouched. */
     int keep_scene = sampled && !zx_ui.dialogs.count && !zx_ui.popovers.count;
-    ZxRestyle style =
-        refresh == RESTYLE ? zx_ui_tree_restyle(keep_scene) : ZX_RESTYLE_REBUILD;
-    if (keep_scene && style == ZX_RESTYLE_SAME) {
-      break;
+    ZxRestyle style = ZX_RESTYLE_REBUILD;
+    if (refresh == RESTYLE) {
+      int keep_published = pass == 0 && can_keep_scene();
+      style = zx_ui_tree_restyle(keep_scene || keep_published);
+      if (keep_published && style == ZX_RESTYLE_SAME) {
+        App *scene = &zx_ui.bundle->scene;
+        int cursor = ui_pointer_cursor(&zx_ui.pointer, zx_ui.bundle);
+        if (scene->cursor != cursor) {
+          scene->cursor = cursor;
+          if (platform_apply(scene) < 0) {
+            zx_error("cannot apply UI scene");
+          }
+          platform_redraw(scene);
+        }
+        return;
+      }
+      if (keep_scene && style == ZX_RESTYLE_SAME) {
+        break;
+      }
     }
     if (refresh == REBUILD || (refresh == RESTYLE && style == ZX_RESTYLE_REBUILD)) {
       ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
@@ -268,9 +289,7 @@ int zx_ui_scroll_element_by(ZxRuntime *r, const char *id, int pixels) {
 }
 
 static int can_retain_scroll(void) {
-  return !zx_ui.dialogs.count && !zx_ui.popovers.count && !zx_ui.dialogs.keyboard &&
-         !zx_ui.dropdown.open && !zx_ui.focused_input && !zx_ui.pointer.down &&
-         !zx_ui.pending_focus && !zx_ui.reveal_focus && !zx_ui_motion_pending();
+  return !zx_ui.pointer.down && can_keep_scene();
 }
 
 static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
@@ -338,6 +357,8 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
       saved = retain_scrollport();
     } else if (!scrollport_moved && zx_ui.scroll_y != previous) {
       saved = retain_document_scroll(previous);
+    } else if (!scrollport_moved && can_keep_scene()) {
+      return;
     }
   }
   if (!saved) {

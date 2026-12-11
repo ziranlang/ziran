@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 export interface NativeBuild {
@@ -23,20 +24,29 @@ export const nativeArtifacts = [
   deriveWorker
 ];
 
+function emscriptenCompiler(): string {
+  const candidates = process.env.EMCC
+    ? [process.env.EMCC]
+    : ["emcc", path.join(os.homedir(), "emsdk/upstream/emscripten/emcc")];
+  for (const compiler of candidates) {
+    try {
+      execFileSync(compiler, ["--version"], { stdio: "ignore" });
+      return compiler;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw error;
+      }
+    }
+  }
+  throw Error(
+    `Emscripten compiler not found: ${candidates.join(", ")}. Set EMCC to the emcc executable (ziran.emcc in VS Code).`
+  );
+}
+
 export function buildNatives(root: string, output: string, natives: NativeBuild) {
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
-    const compiler = process.env.EMCC || "emcc";
-    try {
-      execFileSync(compiler, ["--version"], { stdio: "ignore" });
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        throw Error(
-          `Emscripten compiler not found: ${compiler}. Set EMCC to the emcc executable (ziran.emcc in VS Code).`
-        );
-      }
-      throw error;
-    }
+    const compiler = emscriptenCompiler();
     const libraries = [...new Set(natives.ports)];
     const usesDeriveWorker = libraries.includes("crypto_worker");
     const luaFibers = natives.features?.includes("lua-fibers");

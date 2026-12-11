@@ -20,6 +20,7 @@ typedef struct {
 } Driver;
 
 void driver_argument(Driver *, const char *);
+int driver_run_status(Driver *);
 void driver_run(Driver *);
 char *driver_capture(Driver *);
 char *driver_path(Driver *, const char *, const char *);

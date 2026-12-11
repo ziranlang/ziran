@@ -152,6 +152,7 @@ typedef struct AppRect {
   unsigned long border_color;
   BoxShadows shadows;
   AppAppearance appearance;
+  const struct CssGradient *background_gradient;
 } AppRect;
 
 typedef struct {

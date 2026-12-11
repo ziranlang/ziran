@@ -200,27 +200,32 @@ public final class ZxActivity extends ResultActivity {
     }
 
     private boolean pictureInPictureAvailable() {
-        return Build.VERSION.SDK_INT >= 26 && getPackageManager().hasSystemFeature(
-            PackageManager.FEATURE_PICTURE_IN_PICTURE);
+        return Build.VERSION.SDK_INT >= 26
+            && getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_PICTURE_IN_PICTURE);
     }
 
     private boolean allowsPictureInPicture() {
         AppOpsManager ops = (AppOpsManager) getSystemService(APP_OPS_SERVICE);
-        return ops != null && ops.checkOpNoThrow(AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
-            android.os.Process.myUid(), getPackageName()) == AppOpsManager.MODE_ALLOWED;
+        return ops != null
+            && ops.checkOpNoThrow(AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+                   android.os.Process.myUid(), getPackageName())
+            == AppOpsManager.MODE_ALLOWED;
     }
 
     private PictureInPictureParams pictureWindowParams() {
-        PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
-            .setAspectRatio(new Rational(4, 5));
+        PictureInPictureParams.Builder builder =
+            new PictureInPictureParams.Builder().setAspectRatio(new Rational(4, 5));
         if (Build.VERSION.SDK_INT >= 31) {
-            builder.setAutoEnterEnabled(pictureEnabled && !openingOwnScreen && allowsPictureInPicture());
+            builder.setAutoEnterEnabled(
+                pictureEnabled && !openingOwnScreen && allowsPictureInPicture());
         }
         return builder.build();
     }
 
     private void updatePictureWindowParams() {
-        if (Build.VERSION.SDK_INT >= 31 && pictureInPictureAvailable() && !isFinishing()) {
+        if (Build.VERSION.SDK_INT >= 31 && pictureInPictureAvailable()
+            && !isFinishing()) {
             setPictureInPictureParams(pictureWindowParams());
         }
     }
@@ -234,9 +239,9 @@ public final class ZxActivity extends ResultActivity {
     }
 
     private boolean enterPictureWindow() {
-        if (!pictureEnabled || !pictureInPictureAvailable() || pictureEntering || pictureVisible
-            || isInPictureInPictureMode() || openingOwnScreen || isFinishing()
-            || !allowsPictureInPicture()) {
+        if (!pictureEnabled || !pictureInPictureAvailable() || pictureEntering
+            || pictureVisible || isInPictureInPictureMode() || openingOwnScreen
+            || isFinishing() || !allowsPictureInPicture()) {
             return false;
         }
         pictureEntering = true;
@@ -264,7 +269,8 @@ public final class ZxActivity extends ResultActivity {
         if (watch) {
             IntentFilter filter = new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
             if (Build.VERSION.SDK_INT >= 33) {
-                registerReceiver(recentsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                registerReceiver(
+                    recentsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
             } else {
                 registerReceiver(recentsReceiver, filter);
             }
@@ -276,8 +282,11 @@ public final class ZxActivity extends ResultActivity {
 
     @Override
     public void startActivityForResult(Intent intent, int request, Bundle options) {
-        boolean hold = pictureEnabled && intent != null && (intent.getFlags()
-            & (Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NEW_DOCUMENT)) == 0;
+        boolean hold = pictureEnabled && intent != null
+            && (intent.getFlags()
+                   & (Intent.FLAG_ACTIVITY_NEW_TASK
+                       | Intent.FLAG_ACTIVITY_NEW_DOCUMENT))
+                == 0;
         if (hold) {
             openingOwnScreen = true;
             updatePictureWindowParams();
@@ -294,13 +303,15 @@ public final class ZxActivity extends ResultActivity {
     }
 
     @Override
-    public void onPictureInPictureModeChanged(boolean visible, Configuration configuration) {
+    public void onPictureInPictureModeChanged(
+        boolean visible, Configuration configuration) {
         super.onPictureInPictureModeChanged(visible, configuration);
         pictureEntering = false;
         if (pictureVisible != visible) {
             pictureVisible = visible;
             if (started) {
-                nativePictureEvent(visible ? "picture" : (stopped ? "dismiss" : "restore"));
+                nativePictureEvent(
+                    visible ? "picture" : (stopped ? "dismiss" : "restore"));
                 requestFrame();
             }
         }
@@ -324,11 +335,17 @@ public final class ZxActivity extends ResultActivity {
     }
 
     private void requestPlaybackNotification() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-            !getPreferences(MODE_PRIVATE).getBoolean("asked_playback_notifications", false)) {
-            getPreferences(MODE_PRIVATE).edit().putBoolean("asked_playback_notifications", true).apply();
-            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 0);
+        if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            && !getPreferences(MODE_PRIVATE)
+                .getBoolean("asked_playback_notifications", false)) {
+            getPreferences(MODE_PRIVATE)
+                .edit()
+                .putBoolean("asked_playback_notifications", true)
+                .apply();
+            requestPermissions(
+                new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
         }
     }
 
@@ -570,6 +587,22 @@ public final class ZxActivity extends ResultActivity {
             bounds.inset(inset, inset);
             canvas.drawRoundRect(bounds, radius, radius, paint);
             paint.setStyle(Paint.Style.FILL);
+        }
+    }
+    public void drawGradientTile(Canvas canvas, int[] pixels, int x, int y, int w,
+        int h, int bx, int by, int bw, int bh, int radius) {
+        Bitmap tile = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888);
+        int saved = canvas.save();
+        try {
+            Path clip = new Path();
+            float r = Math.min(radius, Math.min(bw, bh) / 2f);
+            clip.addRoundRect(
+                new RectF(bx, by, bx + bw, by + bh), r, r, Path.Direction.CW);
+            canvas.clipPath(clip);
+            canvas.drawBitmap(tile, x, y, null);
+        } finally {
+            canvas.restoreToCount(saved);
+            tile.recycle();
         }
     }
     public void drawLabel(Canvas canvas, String text, int x, int y, int size, int color,

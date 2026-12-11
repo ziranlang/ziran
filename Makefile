@@ -23,8 +23,9 @@ HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/se
 HDRS += src/platform/x11/images.h src/platform/x11/image_mask.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h
 HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/platform/x11/shadows.h src/ui/svg_path.h src/ui/layout/internal.h src/zx/ui/internal.h
 CSS_MOTION_SRCS := src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c
-CSS_NUMERIC_SRCS := src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/supports.c
+CSS_NUMERIC_SRCS := src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/supports.c src/ui/css/gradient.c
 HDRS += src/ui/css/numeric.h src/ui/css/syntax.h src/ui/css/logical.h src/ui/css/color.h
+HDRS += src/ui/css/gradient.h src/platform/x11/gradient.h
 HDRS += src/ui/css/motion.h
 
 all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
@@ -92,6 +93,7 @@ $(BUILD_DIR)/ziran-run: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSI
 ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c
 
 ZX_UI_HOST := $(ZX_UI_ADAPTER) src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c $(ZX_POSIX_HOST)
+ZX_UI_HOST += src/platform/x11/gradient.c
 ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
 ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c src/zx/ui/hover.c
 ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c modules/graphics/cairo_x11.c

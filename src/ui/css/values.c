@@ -1,3 +1,4 @@
+#include "gradient.h"
 #include "internal.h"
 #include "motion.h"
 #include "logical.h"
@@ -539,6 +540,17 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   resolve_vars(value, vbuf, sizeof vbuf, 0);
   v = trim(vbuf);
 
+  CssNumericContext image_context = {style->size > 0              ? style->size
+                                     : parent && parent->size > 0 ? parent->size
+                                                                  : 16,
+                                     16, css_viewport_extent(0),
+                                     css_viewport_extent(1)};
+  int image_result = css_gradient_declaration(p, v, style, parent, &image_context,
+                                              source && !strcmp(source, "supports"));
+  if (image_result) {
+    return image_result > 0;
+  }
+
   Style writing = *style;
   int writing_result = css_writing_value(p, v, parent, &writing);
   if (writing_result) {
@@ -734,6 +746,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       }
       style->bg = style_background_color(c, alpha);
       style->flags |= STYLE_BG;
+    }
+    if (!strcasecmp(p, "background")) {
+      style->background_gradient = NULL;
     }
   } else if (strcasecmp(p, "color") == 0) {
     u32 c;

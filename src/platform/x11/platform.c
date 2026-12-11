@@ -25,6 +25,7 @@
 #include "text.h"
 #include "frame.h"
 #include "shadows.h"
+#include "gradient.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
 #include "../../ui/text_input.h"
@@ -1134,6 +1135,10 @@ static void paint_region(const App *a, const AppClip *damage) {
                        r->h, r->radius, &paint_clip);
       if (r->color != STYLE_TRANSPARENT) {
         fill_round(r->x, r->y, r->w, r->h, r->radius, r->color, &paint_clip);
+      }
+      if (r->background_gradient &&
+          !x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, r, &paint_clip)) {
+        die_x11("gradient painting failed");
       }
       if (r->border) {
         stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border, r->border_color,

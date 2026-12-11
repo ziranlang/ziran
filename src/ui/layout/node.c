@@ -153,7 +153,8 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return layout_button(b, idx, &box);
   }
 
-  if (((st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT) || st->shadows.count) {
+  if (((st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT) || st->shadows.count ||
+      st->background_gradient) {
     bgrect = layout_add_rect(b, bx, by, bw, 0,
                              (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT,
                              radius, border, border_color);
@@ -164,6 +165,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
 
   if (bgrect >= 0) {
     b->scene.rect[bgrect].shadows = st->shadows;
+    b->scene.rect[bgrect].background_gradient = st->background_gradient;
   }
 
   content->from = layout_scene_mark(b);
@@ -333,7 +335,7 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
         ((kind == ELEM_BUTTON && b->scene.paint[first_paint].kind == PaintButton) ||
          (b->scene.paint[first_paint].kind == PaintRect &&
           (((style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT) ||
-           style->shadows.count || style->border)))) {
+           style->shadows.count || style->border || style->background_gradient)))) {
       first_paint++;
     }
     layout_clip_contents(b, idx, first_paint);

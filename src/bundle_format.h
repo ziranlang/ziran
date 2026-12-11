@@ -216,6 +216,7 @@ typedef struct {
   BoxShadows shadows;
   unsigned long accent;
   unsigned char native_appearance;
+  const struct CssGradient *background_gradient;
   const struct CssMotionSpec *motion;
   const struct CssAnimationFrames *animation_frames;
   unsigned long long animation_important;

@@ -1,3 +1,4 @@
+#include "gradient.h"
 #include <ctype.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -712,6 +713,7 @@ void css_reset(void) {
   computed_frames = NULL;
   computed_count = computed_capacity = 0;
   css_motion_reset();
+  css_gradient_reset();
   while (media_conditions) {
     MediaCondition *next = media_conditions->next;
     free(media_conditions);

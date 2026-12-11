@@ -29,7 +29,7 @@ separate PNG/WebP renderer, and the [avif module](modules/avif/README.md) when
 they contain AVIF; the execution core has no image or Cairo dependency.
 
 Reusable SDK modules are independent repositories pinned under `modules/` as
-Git submodules. Initialize them with `git submodule update --init --recursive`.
+Git submodules. Initialize them with `git submodule update --init --recursive -- modules`.
 See [module repository boundaries](modules/repositories.md) and the
 [application hierarchy](apps/README.md).
 The independent Lumi app in `apps/waozi/lumi` supplies reusable guided onboarding;

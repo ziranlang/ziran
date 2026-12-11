@@ -264,9 +264,9 @@
 	path = apps/kryon/modules
 	url = https://git.waozi.xyz/kryon/module-catalog.git
 	branch = master
-[submodule "apps/harmony/kanban"]
-	path = apps/harmony/kanban
-	url = https://git.waozi.xyz/harmony/kanban.git
+[submodule "apps/harmony"]
+	path = apps/harmony
+	url = https://git.waozi.xyz/harmony/harmony.git
 	branch = master
 [submodule "modules/image-folders"]
 	path = modules/image-folders
@@ -275,10 +275,6 @@
 [submodule "modules/qr"]
 	path = modules/qr
 	url = https://git.waozi.xyz/ziran/qr.git
-	branch = master
-[submodule "apps/harmony/cockpit"]
-	path = apps/harmony/cockpit
-	url = https://git.waozi.xyz/harmony/cockpit.git
 	branch = master
 [submodule "apps/waozi/practice"]
 	path = apps/waozi/practice
@@ -331,22 +327,6 @@
 [submodule "apps/autotrade"]
 	path = apps/autotrade
 	url = https://git.waozi.xyz/harmony/autotrade.git
-	branch = master
-[submodule "apps/harmony/code"]
-	path = apps/harmony/code
-	url = https://git.waozi.xyz/harmony/code.git
-	branch = master
-[submodule "apps/harmony/xcode"]
-	path = apps/harmony/xcode
-	url = https://git.waozi.xyz/harmony/xcode.git
-	branch = master
-[submodule "apps/harmony/gitea-cockpit"]
-	path = apps/harmony/gitea-cockpit
-	url = https://git.waozi.xyz/harmony/gitea-cockpit.git
-	branch = master
-[submodule "apps/harmony/gitea-ops"]
-	path = apps/harmony/gitea-ops
-	url = https://git.waozi.xyz/harmony/gitea-ops.git
 	branch = master
 
 [submodule "apps/waozi/voyki"]

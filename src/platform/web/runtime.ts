@@ -1,20 +1,58 @@
-import { decode, OP, type ZxProgram } from "../../zx/format.ts";
+import { ASYNC_RESULT, decode, OP, type ZxProgram } from "../../zx/format.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
 import { frameHost, type FrameBinding } from "./frames.ts";
 import { threeHost } from "./three.ts";
 
+type Settlement = { ok: boolean; value: unknown };
+
+class ZxPromise {
+  result?: Settlement;
+  private waiters: ((result: Settlement) => void)[] = [];
+
+  observe(waiter: (result: Settlement) => void) {
+    if (this.result) {
+      waiter(this.result);
+    } else {
+      this.waiters.push(waiter);
+    }
+  }
+
+  settle(result: Settlement) {
+    if (result.value === this) {
+      result = { ok: false, value: Error("a promise cannot settle to itself") };
+    }
+    if (result.value instanceof ZxPromise) {
+      result.value.observe((settled) => this.settle(settled));
+      return;
+    }
+    this.result = result;
+    const waiters = this.waiters;
+    this.waiters = [];
+    for (const waiter of waiters) {
+      waiter(result);
+    }
+  }
+}
+
+type Execution = Generator<ZxPromise, any, Settlement>;
+
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
   private numbers = new WeakMap<number[], number>();
+  private thunks = new WeakMap<
+    Function,
+    (args: any[], suspend: boolean) => Execution
+  >();
   depth = 0;
   initialized = false;
   builtins: any[] = [];
   styles: string[] = [];
   resources: any[] = [];
   root: any;
+  onAsyncProgress?: () => void;
   callService?: (name: string, request: string) => string | undefined;
   callValueService?: (name: string, request: unknown) => unknown;
   native?: (name: string, snapshot?: boolean) => (...args: unknown[]) => unknown;
@@ -384,17 +422,74 @@ export class Runtime {
     return (this.builtins[id] = fn);
   }
   closure(id, captures = []) {
-    if (
-      !this.program.functions[id] ||
-      captures.length !== this.program.functions[id].captures
-    ) {
+    const target = this.program.functions[id];
+    if (!target || captures.length !== target.captures) {
       throw Error("invalid closure");
     }
-    const fn: any = (...args) => this.execute(id, captures, args);
-    fn.arity = this.program.functions[id].arity;
+    const frame = (args: any[], suspend: boolean) =>
+      this.executeFrame(id, captures, args, suspend);
+    const async = target.result === ASYNC_RESULT;
+    const fn: any = async
+      ? (...args) => this.schedule(frame(args, true))
+      : (...args) => this.execute(id, captures, args);
+    if (!async) {
+      this.thunks.set(fn, frame);
+    }
+    fn.arity = target.arity;
     return fn;
   }
+
   execute(id, captures, args) {
+    return this.step(this.executeFrame(id, captures, args, false)).value;
+  }
+
+  private step(frame: Execution, result?: Settlement) {
+    if (this.depth === 512) {
+      throw Error("function call depth exceeded");
+    }
+    this.depth++;
+    try {
+      return frame.next(result!);
+    } finally {
+      this.depth--;
+    }
+  }
+
+  private schedule(frame: Execution) {
+    const promise = new ZxPromise();
+    const resume = (result?: Settlement) => {
+      queueMicrotask(() => {
+        try {
+          const step = this.step(frame, result);
+          if (step.done) {
+            promise.settle({ ok: true, value: step.value });
+          } else {
+            step.value.observe(resume);
+          }
+        } catch (error) {
+          promise.settle({ ok: false, value: error });
+        }
+        this.onAsyncProgress?.();
+      });
+    };
+    resume();
+    return promise;
+  }
+
+  private *callTryThunk(fn: Function, args: any[], suspend: boolean): Execution {
+    const frame = this.thunks.get(fn);
+    if (!frame) {
+      return fn(...args);
+    }
+    const execution = frame(args, suspend);
+    let step = this.step(execution);
+    while (!step.done) {
+      step = this.step(execution, yield step.value);
+    }
+    return step.value;
+  }
+
+  private *executeFrame(id, captures, args, suspend: boolean): Execution {
     const fn = this.program.functions[id];
     if (args.length < fn.arity) {
       throw Error(
@@ -405,9 +500,6 @@ export class Runtime {
       if (fn.parameters[i] !== 255 && valueType(args[i]) !== fn.parameters[i]) {
         throw Error("function argument type mismatch");
       }
-    }
-    if (++this.depth > 512) {
-      throw Error("function call depth exceeded");
     }
     const registers = Array(fn.registers);
     const locals = Array(fn.locals).fill(undefined);
@@ -433,345 +525,324 @@ export class Runtime {
       }
       return this.globals[m];
     };
-    try {
-      for (let pc = 0; pc < fn.code.length; pc++) {
-        const a = fn.code[pc],
-          op = a[0];
-        switch (op) {
-          case OP.UNDEFINED:
-            write(a[1], undefined);
-            break;
-          case OP.NULL:
-            write(a[1], null);
-            break;
-          case OP.NUMBER: {
-            write(a[1], this.numbers.get(a));
-            break;
-          }
-          case OP.BOOLEAN:
-            write(a[1], !!a[2]);
-            break;
-          case OP.STRING:
-            if (a[2] >= this.program.strings.length) {
-              throw Error("bad string reference");
-            }
-            write(a[1], this.program.strings[a[2]]);
-            break;
-          case OP.NATIVE: {
-            const name = this.program.strings[a[2]];
-            if (!this.native || typeof name !== "string") {
-              throw Error(`native ${name} is not linked into this program`);
-            }
-            write(a[1], this.native(name));
-            break;
-          }
-          case OP.VALUE_SERVICE:
-          case OP.SERVICE: {
-            const name = this.program.strings[a[2]];
-            if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) {
-              throw Error("invalid service reference");
-            }
-            write(a[1], (...args) => {
-              if (op === OP.VALUE_SERVICE) {
-                if (args.length !== 1) {
-                  throw Error("value service requires one request");
-                }
-                return this.callValueService?.(name, args[0]);
-              }
-              if (args.length !== 1 || typeof args[0] !== "string") {
-                throw Error("service requires one string request");
-              }
-              const result = this.callService?.(name, args[0]);
-              if (result !== undefined && typeof result !== "string") {
-                throw Error("service returned a non-string response");
-              }
-              return result;
-            });
-            break;
-          }
-          case OP.MOVE:
-            write(a[1], read(a[2]));
-            break;
-          case OP.RESOURCE: {
-            const resource = this.program.resources?.[a[2]];
-            if (!resource) {
-              throw Error("invalid resource reference");
-            }
-            write(
-              a[1],
-              (this.resources[a[2]] ??= { __ziranResource: a[2], mime: resource.mime })
-            );
-            break;
-          }
-          case OP.LOCAL_GET: {
-            const index = a[2];
-            if (index >= fn.locals) {
-              throw Error("bad local");
-            }
-            const cell = localCells?.[index];
-            write(a[1], cell ? cell.value : locals[index]);
-            break;
-          }
-          case OP.LOCAL_NEW: {
-            const index = a[1];
-            if (index >= fn.locals) {
-              throw Error("bad local");
-            }
-            locals[index] = read(a[2]);
-            if (localCells) {
-              localCells[index] = undefined;
-            }
-            break;
-          }
-          case OP.LOCAL_SET: {
-            const index = a[1];
-            if (index >= fn.locals) {
-              throw Error("bad local");
-            }
-            const cell = localCells?.[index];
-            const value = read(a[2]);
-            if (cell) {
-              cell.value = value;
-            } else {
-              locals[index] = value;
-            }
-            break;
-          }
-          case OP.GLOBAL_GET:
-            write(a[1], global(a[2], a[3])[a[3]]);
-            break;
-          case OP.GLOBAL_SET:
-            global(a[1], a[2])[a[2]] = read(a[3]);
-            break;
-          case OP.CAPTURE_GET:
-            if (!captures[a[2]]) {
-              throw Error("bad capture");
-            }
-            write(a[1], captures[a[2]].value);
-            break;
-          case OP.CAPTURE_SET:
-            if (!captures[a[1]]) {
-              throw Error("bad capture");
-            }
-            captures[a[1]].value = read(a[2]);
-            break;
-          case OP.CELL_LOCAL: {
-            const index = a[2];
-            if (index >= fn.locals) {
-              throw Error("bad local capture");
-            }
-            localCells ??= Array(fn.locals).fill(undefined);
-            write(a[1], (localCells[index] ??= { value: locals[index] }));
-            break;
-          }
-          case OP.CELL_CAPTURE:
-            if (!captures[a[2]]) {
-              throw Error("bad capture");
-            }
-            write(a[1], captures[a[2]]);
-            break;
-          case OP.BINARY:
-            write(a[1], binary(a[2], read(a[3]), read(a[4])));
-            break;
-          case OP.UNARY: {
-            const value = read(a[3]);
-            if (a[2] === 0) {
-              write(a[1], !value);
-            } else {
-              if (typeof value !== "number") {
-                throw Error("numeric unary operator requires a number");
-              }
-              write(a[1], a[2] === 1 ? -value : a[2] === 3 ? ~value : value);
-            }
-            break;
-          }
-          case OP.JUMP:
-            pc = a[1] - 1;
-            break;
-          case OP.BRANCH:
-            if (!read(a[1])) {
-              pc = a[2] - 1;
-            }
-            break;
-          case OP.RETURN:
-            return read(a[1]);
-          case OP.CALL: {
-            const callee = read(a[2]);
-            if (typeof callee !== "function") {
-              throw Error("value is not callable");
-            }
-            write(a[1], callee(...a.slice(3).map(read)));
-            break;
-          }
-          case OP.CLOSURE:
-            write(a[1], this.closure(a[2], a.slice(3).map(read)));
-            break;
-          case OP.BUILTIN:
-            write(a[1], this.builtin(a[2]));
-            break;
-          case OP.ARRAY:
-            write(a[1], a.slice(2).map(read));
-            break;
-          case OP.OBJECT: {
-            const obj = Object.create(null);
-            for (let i = 2; i < a.length; i += 2) {
-              obj[this.program.strings[a[i]]] = read(a[i + 1]);
-            }
-            write(a[1], obj);
-            break;
-          }
-          case OP.GET: {
-            const obj = read(a[2]),
-              key = read(a[3]);
-            checkProperty(obj, key);
-            write(a[1], obj[key]);
-            break;
-          }
-          case OP.SET: {
-            const obj = read(a[1]),
-              key = read(a[2]);
-            checkProperty(obj, key);
-            if (typeof obj === "string") {
-              throw Error("property assignment requires an object");
-            }
-            if (Array.isArray(obj) && key === "length") {
-              throw Error("assigning array length is unsupported");
-            }
-            if (Array.isArray(obj) && key > obj.length) {
-              throw Error("sparse arrays are unsupported");
-            }
-            obj[key] = read(a[3]);
-            break;
-          }
-          case OP.METHOD:
-            write(
-              a[1],
-              method(read(a[2]), this.program.strings[a[3]], a.slice(4).map(read))
-            );
-            break;
-          case OP.THROW:
-            throw read(a[1]);
-          case OP.AWAIT:
-            throw Error("await is unsupported in the web runtime");
-          case OP.SPREAD_ARRAY: {
-            const out = [];
-            for (let i = 2; i < a.length; i += 2) {
-              const value = read(a[i]);
-              if (read(a[i + 1])) {
-                if (!Array.isArray(value)) {
-                  throw Error("spread requires an array");
-                }
-                out.push(...value);
-              } else {
-                out.push(value);
-              }
-            }
-            write(a[1], out);
-            break;
-          }
-          case OP.SPREAD_OBJECT: {
-            const obj = Object.create(null);
-            for (let i = 2; i < a.length; i += 3) {
-              const spread = read(a[i]),
-                keyOrObject = read(a[i + 1]);
-              if (spread) {
-                if (
-                  typeof keyOrObject !== "object" ||
-                  keyOrObject === null ||
-                  Array.isArray(keyOrObject)
-                ) {
-                  throw Error("object spread requires an object");
-                }
-                for (const key of Object.keys(keyOrObject)) {
-                  obj[key] = keyOrObject[key];
-                }
-              } else {
-                obj[keyOrObject] = read(a[i + 2]);
-              }
-            }
-            write(a[1], obj);
-            break;
-          }
-          case OP.CALL_SPREAD: {
-            const callee = read(a[2]);
-            if (typeof callee !== "function") {
-              throw Error("value is not callable");
-            }
-            write(a[1], callee(...spreadArguments(read, a, 3)));
-            break;
-          }
-          case OP.METHOD_SPREAD:
-            write(
-              a[1],
-              method(
-                read(a[2]),
-                this.program.strings[a[3]],
-                spreadArguments(read, a, 4)
-              )
-            );
-            break;
-          case OP.TRY: {
-            const body = read(a[2]),
-              catcher = read(a[3]),
-              finisher = read(a[4]),
-              mark = 2052674642;
-            const transfer = (value) =>
-              Array.isArray(value) && value.length === 3 && value[2] === mark;
-            const finish = () => {
-              if (typeof finisher === "function") {
-                finisher();
-              }
-            };
-            let result,
-              ok = true;
-            try {
-              result = body();
-            } catch (error) {
-              ok = false;
-              result = error;
-            }
-            if (ok && transfer(result)) {
-              finish();
-              write(a[1], result);
-              break;
-            }
-            if (ok) {
-              finish();
-              write(a[1], [0, result, mark]);
-              break;
-            }
-            if (typeof catcher !== "function") {
-              finish();
-              throw result;
-            }
-            let caught,
-              handled = true;
-            try {
-              caught = catcher(result);
-            } catch (error) {
-              handled = false;
-              caught = error;
-            }
-            if (handled && transfer(caught)) {
-              finish();
-              write(a[1], caught);
-              break;
-            }
-            finish();
-            if (!handled) {
-              throw caught;
-            }
-            write(a[1], [5, caught, mark]);
-            break;
-          }
-          default:
-            throw Error("unknown ZX instruction");
+    for (let pc = 0; pc < fn.code.length; pc++) {
+      const a = fn.code[pc],
+        op = a[0];
+      switch (op) {
+        case OP.UNDEFINED:
+          write(a[1], undefined);
+          break;
+        case OP.NULL:
+          write(a[1], null);
+          break;
+        case OP.NUMBER: {
+          write(a[1], this.numbers.get(a));
+          break;
         }
+        case OP.BOOLEAN:
+          write(a[1], !!a[2]);
+          break;
+        case OP.STRING:
+          if (a[2] >= this.program.strings.length) {
+            throw Error("bad string reference");
+          }
+          write(a[1], this.program.strings[a[2]]);
+          break;
+        case OP.NATIVE: {
+          const name = this.program.strings[a[2]];
+          if (!this.native || typeof name !== "string") {
+            throw Error(`native ${name} is not linked into this program`);
+          }
+          write(a[1], this.native(name));
+          break;
+        }
+        case OP.VALUE_SERVICE:
+        case OP.SERVICE: {
+          const name = this.program.strings[a[2]];
+          if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) {
+            throw Error("invalid service reference");
+          }
+          write(a[1], (...args) => {
+            if (op === OP.VALUE_SERVICE) {
+              if (args.length !== 1) {
+                throw Error("value service requires one request");
+              }
+              return this.callValueService?.(name, args[0]);
+            }
+            if (args.length !== 1 || typeof args[0] !== "string") {
+              throw Error("service requires one string request");
+            }
+            const result = this.callService?.(name, args[0]);
+            if (result !== undefined && typeof result !== "string") {
+              throw Error("service returned a non-string response");
+            }
+            return result;
+          });
+          break;
+        }
+        case OP.MOVE:
+          write(a[1], read(a[2]));
+          break;
+        case OP.RESOURCE: {
+          const resource = this.program.resources?.[a[2]];
+          if (!resource) {
+            throw Error("invalid resource reference");
+          }
+          write(
+            a[1],
+            (this.resources[a[2]] ??= { __ziranResource: a[2], mime: resource.mime })
+          );
+          break;
+        }
+        case OP.LOCAL_GET: {
+          const index = a[2];
+          if (index >= fn.locals) {
+            throw Error("bad local");
+          }
+          const cell = localCells?.[index];
+          write(a[1], cell ? cell.value : locals[index]);
+          break;
+        }
+        case OP.LOCAL_NEW: {
+          const index = a[1];
+          if (index >= fn.locals) {
+            throw Error("bad local");
+          }
+          locals[index] = read(a[2]);
+          if (localCells) {
+            localCells[index] = undefined;
+          }
+          break;
+        }
+        case OP.LOCAL_SET: {
+          const index = a[1];
+          if (index >= fn.locals) {
+            throw Error("bad local");
+          }
+          const cell = localCells?.[index];
+          const value = read(a[2]);
+          if (cell) {
+            cell.value = value;
+          } else {
+            locals[index] = value;
+          }
+          break;
+        }
+        case OP.GLOBAL_GET:
+          write(a[1], global(a[2], a[3])[a[3]]);
+          break;
+        case OP.GLOBAL_SET:
+          global(a[1], a[2])[a[2]] = read(a[3]);
+          break;
+        case OP.CAPTURE_GET:
+          if (!captures[a[2]]) {
+            throw Error("bad capture");
+          }
+          write(a[1], captures[a[2]].value);
+          break;
+        case OP.CAPTURE_SET:
+          if (!captures[a[1]]) {
+            throw Error("bad capture");
+          }
+          captures[a[1]].value = read(a[2]);
+          break;
+        case OP.CELL_LOCAL: {
+          const index = a[2];
+          if (index >= fn.locals) {
+            throw Error("bad local capture");
+          }
+          localCells ??= Array(fn.locals).fill(undefined);
+          write(a[1], (localCells[index] ??= { value: locals[index] }));
+          break;
+        }
+        case OP.CELL_CAPTURE:
+          if (!captures[a[2]]) {
+            throw Error("bad capture");
+          }
+          write(a[1], captures[a[2]]);
+          break;
+        case OP.BINARY:
+          write(a[1], binary(a[2], read(a[3]), read(a[4])));
+          break;
+        case OP.UNARY: {
+          const value = read(a[3]);
+          if (a[2] === 0) {
+            write(a[1], !value);
+          } else {
+            if (typeof value !== "number") {
+              throw Error("numeric unary operator requires a number");
+            }
+            write(a[1], a[2] === 1 ? -value : a[2] === 3 ? ~value : value);
+          }
+          break;
+        }
+        case OP.JUMP:
+          pc = a[1] - 1;
+          break;
+        case OP.BRANCH:
+          if (!read(a[1])) {
+            pc = a[2] - 1;
+          }
+          break;
+        case OP.RETURN:
+          return read(a[1]);
+        case OP.CALL: {
+          const callee = read(a[2]);
+          if (typeof callee !== "function") {
+            throw Error("value is not callable");
+          }
+          write(a[1], callee(...a.slice(3).map(read)));
+          break;
+        }
+        case OP.CLOSURE:
+          write(a[1], this.closure(a[2], a.slice(3).map(read)));
+          break;
+        case OP.BUILTIN:
+          write(a[1], this.builtin(a[2]));
+          break;
+        case OP.ARRAY:
+          write(a[1], a.slice(2).map(read));
+          break;
+        case OP.OBJECT: {
+          const obj = Object.create(null);
+          for (let i = 2; i < a.length; i += 2) {
+            obj[this.program.strings[a[i]]] = read(a[i + 1]);
+          }
+          write(a[1], obj);
+          break;
+        }
+        case OP.GET: {
+          const obj = read(a[2]),
+            key = read(a[3]);
+          checkProperty(obj, key);
+          write(a[1], obj[key]);
+          break;
+        }
+        case OP.SET: {
+          const obj = read(a[1]),
+            key = read(a[2]);
+          checkProperty(obj, key);
+          if (typeof obj === "string") {
+            throw Error("property assignment requires an object");
+          }
+          if (Array.isArray(obj) && key === "length") {
+            throw Error("assigning array length is unsupported");
+          }
+          if (Array.isArray(obj) && key > obj.length) {
+            throw Error("sparse arrays are unsupported");
+          }
+          obj[key] = read(a[3]);
+          break;
+        }
+        case OP.METHOD:
+          write(
+            a[1],
+            method(read(a[2]), this.program.strings[a[3]], a.slice(4).map(read))
+          );
+          break;
+        case OP.THROW:
+          throw read(a[1]);
+        case OP.AWAIT: {
+          const value = read(a[2]);
+          if (!(value instanceof ZxPromise)) {
+            write(a[1], value);
+            break;
+          }
+          if (!suspend && !value.result) {
+            throw Error("await requires a pending promise inside an async function");
+          }
+          const result = value.result ?? (yield value);
+          if (!result.ok) {
+            throw result.value;
+          }
+          write(a[1], result.value);
+          break;
+        }
+        case OP.SPREAD_ARRAY: {
+          const out = [];
+          for (let i = 2; i < a.length; i += 2) {
+            const value = read(a[i]);
+            if (read(a[i + 1])) {
+              if (!Array.isArray(value)) {
+                throw Error("spread requires an array");
+              }
+              out.push(...value);
+            } else {
+              out.push(value);
+            }
+          }
+          write(a[1], out);
+          break;
+        }
+        case OP.SPREAD_OBJECT: {
+          const obj = Object.create(null);
+          for (let i = 2; i < a.length; i += 3) {
+            const spread = read(a[i]),
+              keyOrObject = read(a[i + 1]);
+            if (spread) {
+              if (
+                typeof keyOrObject !== "object" ||
+                keyOrObject === null ||
+                Array.isArray(keyOrObject)
+              ) {
+                throw Error("object spread requires an object");
+              }
+              for (const key of Object.keys(keyOrObject)) {
+                obj[key] = keyOrObject[key];
+              }
+            } else {
+              obj[keyOrObject] = read(a[i + 2]);
+            }
+          }
+          write(a[1], obj);
+          break;
+        }
+        case OP.CALL_SPREAD: {
+          const callee = read(a[2]);
+          if (typeof callee !== "function") {
+            throw Error("value is not callable");
+          }
+          write(a[1], callee(...spreadArguments(read, a, 3)));
+          break;
+        }
+        case OP.METHOD_SPREAD:
+          write(
+            a[1],
+            method(read(a[2]), this.program.strings[a[3]], spreadArguments(read, a, 4))
+          );
+          break;
+        case OP.TRY: {
+          const body = read(a[2]),
+            catcher = read(a[3]),
+            finisher = read(a[4]),
+            mark = 2052674642;
+          const transfer = (value) =>
+            Array.isArray(value) && value.length === 3 && value[2] === mark;
+          let result,
+            tag = 0;
+          try {
+            try {
+              result = yield* this.callTryThunk(body, [], suspend);
+            } catch (error) {
+              if (typeof catcher !== "function") {
+                throw error;
+              }
+              tag = 5;
+              result = yield* this.callTryThunk(catcher, [error], suspend);
+            }
+          } finally {
+            if (typeof finisher === "function") {
+              yield* this.callTryThunk(finisher, [], suspend);
+            }
+          }
+          write(a[1], transfer(result) ? result : [tag, result, mark]);
+          break;
+        }
+        default:
+          throw Error("unknown ZX instruction");
       }
-      throw Error("function has no return");
-    } finally {
-      this.depth--;
     }
+    throw Error("function has no return");
   }
   initialize() {
     if (this.initialized) {
@@ -805,6 +876,20 @@ export class Runtime {
       if (typeof this.root === "function") {
         this.root = this.root();
       }
+    }
+    if (this.root instanceof ZxPromise) {
+      const pending = this.root;
+      this.root = undefined;
+      return new Promise<void>((resolve, reject) => {
+        pending.observe((result) => {
+          if (result.ok) {
+            this.root = result.value;
+            resolve();
+          } else {
+            reject(result.value);
+          }
+        });
+      });
     }
     return this.root;
   }
@@ -1936,6 +2021,16 @@ export function mount(runtime, container = document.body): MountedView {
       ?.current({ anchor: selection[0], caret: selection[1] });
   });
   window.addEventListener("resize", refresh);
+  let asyncQueued = false;
+  runtime.onAsyncProgress = () => {
+    if (!asyncQueued) {
+      asyncQueued = true;
+      requestAnimationFrame(() => {
+        asyncQueued = false;
+        refresh();
+      });
+    }
+  };
   let scrollQueued = false;
   window.addEventListener(
     "scroll",

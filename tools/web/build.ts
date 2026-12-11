@@ -4,14 +4,23 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { buildSync } from "esbuild";
-import { decode } from "../../src/zx/format.ts";
+import { ASYNC_RESULT, decode, OP, type ZxProgram } from "../../src/zx/format.ts";
 import { buildCService } from "./c-service.ts";
 import { buildNatives, nativeArtifacts, type NativeBuild } from "./natives.ts";
 import { hasMountedService, webServices } from "./services.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-export function buildWeb(program, output, directories, linked: NativeBuild) {
+export function buildWeb(program: ZxProgram, output, directories, linked: NativeBuild) {
+  const cExecutor = linked.features?.includes("c-executor") ?? false;
+  if (
+    cExecutor &&
+    program.functions.some(
+      (fn) => fn.result === ASYNC_RESULT || fn.code.some((op) => op[0] === OP.AWAIT)
+    )
+  ) {
+    throw Error("async functions are unavailable in the WebAssembly C executor");
+  }
   const selected = webServices(program, directories);
   const nativeServices = selected.filter((s) => s.native);
   const natives: NativeBuild = {
@@ -32,7 +41,6 @@ export function buildWeb(program, output, directories, linked: NativeBuild) {
   const providers = new Set(hosted.map((s) => s.artifact));
   const hasC = hosted.some((s) => s.c);
   const hasNatives = natives.initializers.length > 0;
-  const cExecutor = linked.features?.includes("c-executor") ?? false;
   const hasLiveProvider = hasMountedService(program);
   for (const name of fs.readdirSync(output)) {
     if (
@@ -129,7 +137,7 @@ export function buildWeb(program, output, directories, linked: NativeBuild) {
             .join("") +
           `addEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
         : "") +
-      `${cExecutor ? "await natives.start();" : "runtime.start();"}\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
+      `${cExecutor ? "await natives.start();" : "const startup=runtime.start();\nif(startup instanceof Promise)await startup;"}\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
       (hasLiveProvider ? `await attachMountedApp(runtime,bytes,view);\n` : "")
   );
   fs.writeFileSync(

@@ -672,7 +672,8 @@ static void parse_sheet(CP *p, int nested) {
       }
       int supports = !strncasecmp(s, "@supports", 9) &&
                      (isspace((unsigned char)s[9]) || s[9] == '(');
-      if (!supports && (strncasecmp(s, "@media", 6) || !isspace((unsigned char)s[6]))) {
+      if (!supports && (strncasecmp(s, "@media", 6) ||
+                        !(isspace((unsigned char)s[6]) || s[6] == '('))) {
         css_die(p, "unsupported at-rule");
       }
       const char *query = trim(s + (supports ? 9 : 6));

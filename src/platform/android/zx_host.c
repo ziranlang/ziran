@@ -330,9 +330,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
                                       "(Landroid/graphics/Canvas;[IIIIIIIIII)V");
   label = (*env)->GetMethodID(env, activity_class, "drawLabel",
                               "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIF)V");
-  clipped_label =
-      (*env)->GetMethodID(env, activity_class, "drawClippedLabel",
-                          "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIF)V");
+  clipped_label = (*env)->GetMethodID(
+      env, activity_class, "drawClippedLabel",
+      "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIFII)V");
   register_image =
       (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BIZ)Z");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
@@ -1003,7 +1003,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
       (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y,
                              t->size, (jint)t->color, (jint)t->weight, (jint)t->italic,
                              t->clip_x, t->clip_y, t->clip_w, t->clip_h,
-                             (jdouble)t->letter_spacing);
+                             (jdouble)t->letter_spacing, (jint)t->decoration,
+                             (jint)t->decoration_color);
       (*env)->DeleteLocalRef(env, text);
     } else if (command.kind == PaintButton) {
       const AppButton *b = &scene->button[i];

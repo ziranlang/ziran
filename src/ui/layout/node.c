@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../css/outline.h"
 #include "../css/border.h"
 #include "../../accessibility.h"
 #include "../svg.h"
@@ -420,6 +421,19 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     surface->y = n->y;
     surface->w = n->w;
     surface->h = n->h;
+  }
+  AppRect outline;
+  if (layout_node_visible(b, idx) &&
+      css_outline_prepare(style, n->w, n->h,
+                          (style->flags & STYLE_COLOR) ? style->color : color,
+                          &outline)) {
+    int rect = layout_add_rect(b, n->x + outline.x, n->y + outline.y, outline.w,
+                               outline.h, STYLE_TRANSPARENT, 0, 0, 0);
+    if (rect >= 0) {
+      outline.x += n->x;
+      outline.y += n->y;
+      b->scene.rect[rect] = outline;
+    }
   }
   if (group) {
     if (b->scene.npaint > first_paint) {

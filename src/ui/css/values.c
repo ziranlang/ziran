@@ -2,6 +2,10 @@
 #include "border.h"
 #include "corner.h"
 #include "background.h"
+#include "font.h"
+#include "outline.h"
+#include "shadow_values.h"
+#include "text_decoration.h"
 #include "gradient.h"
 #include "internal.h"
 #include "motion.h"
@@ -10,6 +14,18 @@
 #include "supports.h"
 #include <strings.h>
 #include <math.h>
+
+static double em_base = 16;
+
+static double em_reference(const Style *style, const Style *parent) {
+  if ((style->flags & STYLE_SIZE) && style->size) {
+    return style->size;
+  }
+  if (parent && (parent->flags & STYLE_SIZE) && parent->size) {
+    return parent->size;
+  }
+  return 16;
+}
 
 static int overflow_mode(const char *value) {
   if (!strcasecmp(value, "visible") || !strcasecmp(value, "initial") ||
@@ -287,6 +303,9 @@ static int parse_length(const char *s, int *mode, int *value, int allow_auto,
     end++;
   } else if (strcasecmp(end, "px") == 0) {
     end += 2;
+  } else if (strcasecmp(end, "em") == 0) {
+    v *= em_base;
+    end += 2;
   } else if (strcasecmp(end, "rem") == 0) {
     v *= 16.0;
     end += 3;
@@ -544,11 +563,25 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   resolve_vars(value, vbuf, sizeof vbuf, 0);
   v = trim(vbuf);
 
-  CssNumericContext image_context = {style->size > 0              ? style->size
-                                     : parent && parent->size > 0 ? parent->size
-                                                                  : 16,
-                                     16, css_viewport_extent(0),
+  CssNumericContext image_context = {em_base, 16, css_viewport_extent(0),
                                      css_viewport_extent(1)};
+  int decoration_result = css_text_decoration_declaration(p, v, style, parent);
+  if (decoration_result) {
+    return decoration_result > 0;
+  }
+  int outline_result = css_outline_declaration(p, v, style, parent, &image_context);
+  if (outline_result) {
+    return outline_result > 0;
+  }
+  int shadow_result = css_shadow_declaration(p, v, style, parent, &image_context);
+  if (shadow_result) {
+    return shadow_result > 0;
+  }
+  int font_result = css_font_declaration(p, v, style, parent, &image_context,
+                                         source && !strcmp(source, "supports"));
+  if (font_result) {
+    return font_result > 0;
+  }
   int background_result = css_background_declaration(
       p, v, style, parent, &image_context, source && !strcmp(source, "supports"));
   if (background_result) {
@@ -1121,11 +1154,40 @@ int css_supports_declaration(const char *name, const char *value) {
     return 1;
   }
   Style style = {0};
+  double saved = em_base;
+  em_base = 16;
   /* A syntactically valid var() is checked after substitution at computed-value
    * time. Query the property's initial value without resolving any variables. */
   int result = apply_prop(name, variable ? "initial" : declaration.value, &style, NULL,
                           "supports", NULL);
+  em_base = saved;
   return result;
+}
+
+/* Resolve the list's final font size first so em lengths resolve the way a
+ * browser computes them, independent of declaration order. Important
+ * declarations win, then source order. */
+static void prepare_em_base(const char *decls, const Style *style,
+                            const Style *parent) {
+  CssDeclaration scan;
+  const char *cursor = decls;
+  double reference = em_reference(style, parent), selected = reference;
+  int chosen = 0, chosen_important = 0;
+  CssNumericContext ctx = {reference, 16, css_viewport_extent(0),
+                           css_viewport_extent(1)};
+  while (css_declaration(&cursor, &scan)) {
+    if ((strcasecmp(scan.name, "font-size") && strcasecmp(scan.name, "font")) ||
+        (chosen && chosen_important > scan.important)) {
+      continue;
+    }
+    Style font = *style;
+    if (css_font_declaration(scan.name, scan.value, &font, parent, &ctx, 1) > 0) {
+      selected = font.size;
+      chosen = 1;
+      chosen_important = scan.important;
+    }
+  }
+  em_base = selected;
 }
 
 void css_writing_declarations(const char *text, Style *style, const Style *parent,
@@ -1162,6 +1224,7 @@ void css_declarations(const char *decls, Style *style, const Style *parent,
   if (important && !strchr(decls, '!')) {
     return;
   }
+  prepare_em_base(decls, style, parent);
   CssDeclaration decl;
   while (css_declaration(&decls, &decl)) {
     if (decl.important != important) {
@@ -1182,6 +1245,7 @@ uint64_t css_keyframe_declarations(const char *text, Style *style, const Style *
                                    const char *scope) {
   uint64_t mask = 0;
   CssDeclaration decl;
+  prepare_em_base(text, style, parent);
   while (css_declaration(&text, &decl)) {
     if (decl.important) {
       continue;

@@ -217,7 +217,13 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
   }
   Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
-  int width = (style->flags & STYLE_OUTLINE) ? style->outline : 2;
+  if (style->outline_css.set & 2) {
+    return; /* Explicit outlines already paint with the node. */
+  }
+  int width = (style->outline_css.set & 1) ? style->outline_css.width
+              : (style->flags & STYLE_OUTLINE) && !style->outline_css.set
+                  ? style->outline
+                  : 2;
   if (!width) {
     return;
   }
@@ -249,7 +255,10 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
       .color = STYLE_TRANSPARENT,
       .radius = (unsigned char)radius,
       .border = (unsigned char)width,
-      .border_color = (style->flags & STYLE_OUTLINE) ? style->outline_color : 0x00864b};
+      .border_color = (style->outline_css.set & 4) ? style->outline_color
+                      : (style->flags & STYLE_OUTLINE) && !style->outline_css.set
+                          ? style->outline_color
+                          : 0x00864b};
   b->scene.paint[b->scene.npaint++] = (AppPaint){
       .kind = PaintRect, .index = rect, .clipped = n->clipped, .clip = n->clip};
 }

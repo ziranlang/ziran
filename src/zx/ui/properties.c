@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../../ui/css/font.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
 #include "../../ui/gauge.h"
@@ -149,37 +150,14 @@ int bundle_tag_valid(int tag) {
 }
 
 void css_font_family(Style *style, const char *value) {
-  char families[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME] = {{0}};
-  char *copy = strdup(value), *save = NULL;
-  int n = 0;
-  for (char *p = strtok_r(copy, ",", &save); p && n < BUNDLE_MAX_FONTFAM;
-       p = strtok_r(NULL, ",", &save)) {
-    while (*p == ' ' || *p == '\'' || *p == '"') {
-      p++;
-    }
-    size_t len = strlen(p);
-    while (len && (p[len - 1] == ' ' || p[len - 1] == '\'' || p[len - 1] == '"')) {
-      p[--len] = 0;
-    }
-    snprintf(families[n++], BUNDLE_FONTNAME, "%s", p);
-  }
-  int index = 1;
-  while (index < zx_ui.bundle->nfontstacks &&
-         (zx_ui.bundle->fontstack_len[index] != n ||
-          memcmp(zx_ui.bundle->fontstacks[index], families, sizeof families))) {
-    index++;
-  }
-  if (index == zx_ui.bundle->nfontstacks) {
-    if (index >= BUNDLE_MAX_FONTSTACKS) {
-      zx_error("too many font stacks");
-    }
-    zx_ui.bundle->nfontstacks++;
-    zx_ui.bundle->fontstack_len[index] = n;
-    memcpy(zx_ui.bundle->fontstacks[index], families, sizeof families);
+  int index =
+      css_font_stack_register(value, &zx_ui.bundle->nfontstacks,
+                              zx_ui.bundle->fontstack_len, zx_ui.bundle->fontstacks);
+  if (!index) {
+    zx_error("invalid font family or too many font stacks");
   }
   style->font = (unsigned char)index;
   style->flags |= STYLE_FONT;
-  free(copy);
 }
 
 void zx_ui_append(char **to, const char *part) {

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Evaluate typed CSS numeric functions in a reusable parser and support
+  piecewise `linear()` animation easing, including discontinuities and
+  extrapolation. Exercise native numeric, animation and transition behavior
+  against the pinned CSS inventory.
 - Measure the portable C99 frontend against a pinned C99 TC3 section inventory
   and independent compiler behavior cases across ZX, native and portable JS.
   Refresh Cockpit charts and searchable evidence from measured local reports.

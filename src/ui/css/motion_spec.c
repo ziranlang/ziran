@@ -366,6 +366,7 @@ void css_motion_reset(void) {
     release_list(lists);
     lists = next;
   }
+  css_easing_reset();
 }
 
 static const MotionItem *item(const CssMotionSpec *spec, MotionField field, size_t i) {

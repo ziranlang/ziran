@@ -4,7 +4,18 @@
 #include "css.h"
 #include <stdint.h>
 
-typedef enum { CSS_EASE_LINEAR, CSS_EASE_BEZIER, CSS_EASE_STEPS } CssEasingKind;
+typedef enum {
+  CSS_EASE_LINEAR,
+  CSS_EASE_BEZIER,
+  CSS_EASE_STEPS,
+  CSS_EASE_PIECEWISE
+} CssEasingKind;
+
+enum { CSS_EASING_POINTS = 64 };
+
+typedef struct {
+  double input, output;
+} CssEasingPoint;
 
 typedef enum {
   CSS_STEP_END,
@@ -18,6 +29,8 @@ typedef struct {
   float x1, y1, x2, y2;
   unsigned steps;
   CssStepPosition position;
+  unsigned count;
+  const CssEasingPoint *points;
 } CssEasing;
 
 typedef enum {
@@ -37,6 +50,7 @@ typedef struct {
 
 extern const CssEasing css_ease;
 int css_easing_read(const char *, CssEasing *);
+void css_easing_reset(void);
 double css_easing_value(const CssEasing *, double progress, int before);
 int css_time_read(const char *, double *);
 int css_animation_progress(const CssAnimationTiming *, double elapsed, double *progress,

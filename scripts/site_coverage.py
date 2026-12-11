@@ -14,7 +14,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/coverage.html"
 SUITES = {
-    "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Native C implementations are exercised through compiled Lua on a private Xvfb display. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
+    "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Feature percentages reflect registered cases; complete rendering, text shaping and value-grammar conformance are not established."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Cases compare the system C99 compiler with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
@@ -35,7 +35,8 @@ def digest(path):
 def capture(name):
     paths = {"Makefile", "package.json", "package-lock.json", "ziran",
              "tests/coverage/run.ts", "tests/coverage/compiler.ts",
-             "tests/coverage/inventory.schema.json", "tests/coverage/README.md"}
+             "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
+             "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
     if name == "css":
         directories += ["src/ui/css"]
@@ -45,7 +46,8 @@ def capture(name):
         # graphics providers; CSS/layout and the C99 frontend are not its inputs.
         paths.difference_update({"tests/coverage/run.ts", "tests/coverage/README.md"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
-        directories += ["src/zx", "modules/love", "modules/math", "modules/audio"]
+        directories += ["src/zx", "src/compiler", "src/platform/web", "tools/web",
+                        "modules/love", "modules/math", "modules/audio"]
     else:
         directories += ["src"]
     for directory in directories:
@@ -55,6 +57,7 @@ def capture(name):
     modified = set(git("diff", "HEAD", "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
     inputs = []
+    modules = {}
     for p in sorted(paths):
         item = {"path": p, "sha256": digest(ROOT / p),
                 "modified": p in modified or p not in tracked, "tracked": p in tracked}
@@ -62,16 +65,23 @@ def capture(name):
         if name == "love" and len(parts) > 2 and parts[0] == "modules":
             module = ROOT / parts[0] / parts[1]
             relative = str(Path(*parts[2:]))
-            def module_git(*args):
-                return subprocess.check_output(["git", "-C", str(module), *args]).decode().strip()
-            module_changes = set(module_git("diff", "HEAD", "--name-only").splitlines())
-            module_tracked = relative in module_git("ls-files", "--", relative).splitlines()
-            item.update(modified=relative in module_changes or not module_tracked, tracked=module_tracked)
+            if module not in modules:
+                def module_git(*args):
+                    return subprocess.check_output(["git", "-C", str(module), *args]).decode().strip()
+                modules[module] = {
+                    "changes": set(module_git("diff", "HEAD", "--name-only").splitlines()),
+                    "tracked": set(module_git("ls-files").splitlines()),
+                    "origin": module_git("remote", "get-url", "origin").removesuffix(".git"),
+                    "commit": module_git("rev-parse", "HEAD"),
+                }
+            metadata = modules[module]
+            module_tracked = relative in metadata["tracked"]
+            item.update(modified=relative in metadata["changes"] or not module_tracked, tracked=module_tracked)
             if not item["modified"]:
-                origin = module_git("remote", "get-url", "origin").removesuffix(".git")
+                origin = metadata["origin"]
                 if not origin.startswith("https://git.waozi.xyz/"):
                     raise ValueError(f"Unexpected module origin: {origin}")
-                item["source_url"] = f'{origin}/src/commit/{module_git("rev-parse", "HEAD")}/{relative}'
+                item["source_url"] = f'{origin}/src/commit/{metadata["commit"]}/{relative}'
         inputs.append(item)
     return {"suite": name, "commit": git("rev-parse", "HEAD"), "inputs": inputs}
 

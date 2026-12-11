@@ -43,6 +43,15 @@ static int c_identifier(const char *name) {
   return 1;
 }
 
+static int android_window_binding(const ZxHeap *name) {
+  return (name->length == sizeof u"window.pictureInPictureAvailable" / 2 - 1 &&
+          !memcmp(name->text, u"window.pictureInPictureAvailable", name->length * 2)) ||
+         (name->length == sizeof u"window.pictureInPicture" / 2 - 1 &&
+          !memcmp(name->text, u"window.pictureInPicture", name->length * 2)) ||
+         (name->length == sizeof u"window.enterPictureInPicture" / 2 - 1 &&
+          !memcmp(name->text, u"window.enterPictureInPicture", name->length * 2));
+}
+
 static void collect_module_names(Driver *d, ZxValue names, const ZxProgram *p,
                                  int include_guests, unsigned depth) {
   for (uint32_t i = 0; i < p->function_count; i++) {
@@ -56,6 +65,10 @@ static void collect_module_names(Driver *d, ZxValue names, const ZxProgram *p,
         continue;
       }
       ZxHeap *name = binding.heap;
+      /* The Android host provides these bindings directly to applications. */
+      if (android_window_binding(name)) {
+        continue;
+      }
       size_t length = 0;
       while (length < name->length && name->text[length] != '.') {
         length++;

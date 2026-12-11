@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Report a missing Emscripten compiler before native browser dependencies build,
+  including the EMCC and VS Code configuration needed to select it.
+
 - Map logical sizes, spacing and border edges using the final cascaded writing
   mode and text direction. Preserve declaration order against physical properties,
   inherit logical axes, and reject negative padding atomically.

@@ -26,6 +26,16 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
     const compiler = process.env.EMCC || "emcc";
+    try {
+      execFileSync(compiler, ["--version"], { stdio: "ignore" });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        throw Error(
+          `Emscripten compiler not found: ${compiler}. Set EMCC to the emcc executable (ziran.emcc in VS Code).`
+        );
+      }
+      throw error;
+    }
     const libraries = [...new Set(natives.ports)];
     const usesDeriveWorker = libraries.includes("crypto_worker");
     const luaFibers = natives.features?.includes("lua-fibers");

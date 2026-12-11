@@ -182,6 +182,10 @@ argument passed to its `prepare` function.
 
 A `web` provider can instead be C that runs in the app's WebAssembly:
 `"web": {"sources": [...], "adapter": "adapter.js", "register": "name"}`.
+This object can also declare `"packages": ["openssl"]` for libraries needed by
+its C sources. The build merges these Emscripten ports with the app's native
+libraries; the service does not need a native module shim to supply them.
+A C `webExecutor` descriptor accepts the same optional `packages` array.
 The browser build compiles the sources with the app's native module and
 links the adapter as an Emscripten JavaScript library for the browser calls
 the C makes. The `register` function runs when natives register and calls

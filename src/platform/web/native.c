@@ -536,6 +536,17 @@ static void focus(ZxRuntime *r, const char *id, int caret, int has_caret) {
   call_host(5, 0, args, has_caret ? 2 : 1);
 }
 
+/* Native providers use the same scoped browser storage as the TS runtime. */
+static ZxValue read_data(ZxRuntime *r, const char *name, const char *key, ZxValue initial) {
+  ZxValue args[] = {zx_utf8(r, name), zx_utf8(r, key), initial};
+  return call_host(6, 0, args, 3);
+}
+
+static void write_data(ZxRuntime *r, const char *name, const char *key, ZxValue value) {
+  ZxValue args[] = {zx_utf8(r, name), zx_utf8(r, key), value};
+  call_host(7, 0, args, 3);
+}
+
 static void release_callback(void *data) {
   host_release((unsigned)(uintptr_t)data);
 }
@@ -715,6 +726,8 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(void) {
   runtime.viewport = viewport;
   runtime.bounds = bounds;
   runtime.focus = focus;
+  runtime.read_data = read_data;
+  runtime.write_data = write_data;
   runtime.explicit_services = 1;
   return call(zx_native_closure(&runtime, register_modules, NULL, 0), NULL, 0);
 }

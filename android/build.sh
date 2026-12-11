@@ -9,10 +9,20 @@ if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
     MODE=$1
     shift
 fi
+EDITION=${ZIRAN_ANDROID_EDITION:-standard}
+BUNDLE=${ZIRAN_ANDROID_BUNDLE:-}
+case "$EDITION" in
+    standard|fdroid|gplay) ;;
+    *) echo 'ZIRAN_ANDROID_EDITION must be standard, fdroid or gplay' >&2; exit 1 ;;
+esac
 COMPRESSION=${ZIRAN_ANDROID_COMPRESSION:-standard}
 case "$COMPRESSION" in
     standard) ;;
     maximum)
+        if [ "$EDITION" = gplay ]; then
+            echo 'The gplay edition uses Gradle packaging with standard compression' >&2
+            exit 1
+        fi
         ZIP_MAX=$(command -v 7z) || { echo 'maximum APK compression requires 7z' >&2; exit 1; }
         ;;
     *) echo 'ZIRAN_ANDROID_COMPRESSION must be standard or maximum' >&2; exit 1 ;;
@@ -40,8 +50,13 @@ ENTRY=${ENTRY%.*}
 LAYOUT_SOURCES="src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/flex_column.c src/ui/layout/grid.c src/ui/layout/scroll.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c"
 UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/scene3d_values.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/hover.c src/zx/ui/view.c src/zx/ui/motion.c"
 APK=${ZIRAN_ANDROID_APK:-$PROJECT/build/$ENTRY.apk}
-mkdir -p "$(dirname "$APK")"
-SYMBOLS=${ZIRAN_ANDROID_SYMBOLS:-${APK%.apk}.symbols.zip}
+OUTPUT=${BUNDLE:-$APK}
+mkdir -p "$(dirname "$OUTPUT")"
+case "$OUTPUT" in
+    *.aab) symbol_base=${OUTPUT%.aab} ;;
+    *) symbol_base=${OUTPUT%.apk} ;;
+esac
+SYMBOLS=${ZIRAN_ANDROID_SYMBOLS:-$symbol_base.symbols.zip}
 mkdir -p "$(dirname "$SYMBOLS")"
 SYMBOLS=$(realpath -m "$SYMBOLS")
 RES=${ZIRAN_ANDROID_RES:-}
@@ -53,6 +68,22 @@ case "$SIGNING:$MODE" in
     debug:*|unsigned:build) ;;
     *) echo "select debug signing, or build an unsigned APK without installing" >&2; exit 1 ;;
 esac
+if [ -n "$BUNDLE" ] && [ "$EDITION:$SIGNING:$MODE" != gplay:unsigned:build ]; then
+    echo 'ZIRAN_ANDROID_BUNDLE requires the gplay edition and unsigned build mode' >&2
+    exit 1
+fi
+
+install_apk() {
+    if [ "$MODE" = build ]; then
+        return
+    fi
+    SERIAL=${ANDROID_SERIAL:-}
+    test -n "$SERIAL" || { echo "set ANDROID_SERIAL to the device resolved from the device registry" >&2; exit 1; }
+    adb -s "$SERIAL" install -r -t "$APK"
+    if [ "$MODE" = run ]; then
+        adb -s "$SERIAL" shell am start -n "$1/$ACTIVITY"
+    fi
+}
 
 SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}
 NDK=${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)}
@@ -110,11 +141,57 @@ make -s "$COMPILER_BUILD/ziran-compile"
 # resources and any unselected bytecode. Service discovery scans the full ZX.
 "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only \
     -o "$BUILD/app.c" --metadata-out "$BUILD/assets/app.zx"
+if [ -n "${ZIRAN_ANDROID_RECEIPT:-}" ]; then
+    node --input-type=module - "$BUILD/assets" "$ZIRAN_ANDROID_RECEIPT" <<'JS'
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+
+const [assets, receiptName] = process.argv.slice(2);
+const parts = receiptName.split('/');
+if (receiptName.includes('\\') || parts.some(part => !part || part === '.' || part === '..')) {
+    throw Error('ZIRAN_ANDROID_RECEIPT must name a relative asset file');
+}
+const root = fs.realpathSync(assets);
+const receiptPath = fs.realpathSync(path.join(root, ...parts));
+if (!receiptPath.startsWith(root + path.sep) || !fs.statSync(receiptPath).isFile()) {
+    throw Error('Android receipt must be a file in the staged assets');
+}
+const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) {
+    throw Error('Android receipt must be a JSON object');
+}
+const file = 'app.zx';
+const image = path.join(root, file);
+const hash = createHash('sha256');
+for await (const chunk of fs.createReadStream(image)) hash.update(chunk);
+receipt.runtime = {file, sha256: hash.digest('hex'), bytes: fs.statSync(image).size};
+fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
+JS
+fi
 CFLAGS="$CFLAGS -DZIRAN_NATIVE"
 LDFLAGS="-Wl,--no-undefined"
 "$COMPILER_BUILD/ziran-compile" services "$IMAGE" --sdk-from "$APP" --target android -o "$BUILD"
+if [ "$EDITION" = gplay ]; then
+    for bridge in services.c android.c; do
+        if ! grep -Fqx "$ZIRAN_ROOT/modules/host/$bridge" "$BUILD/services.sources"; then
+            printf '%s\n' "$ZIRAN_ROOT/modules/host/$bridge" >>"$BUILD/services.sources"
+        fi
+    done
+    printf '%s\n' "$ZIRAN_ROOT/modules/host/play-billing/native.c" >>"$BUILD/services.sources"
+    printf '%s\n' "$ZIRAN_ROOT/modules/host/play-billing/java/PlayBilling.java" >>"$BUILD/services.java"
+    cat >>"$BUILD/services.h" <<'EOF'
+void zx_play_billing_prepare(ZxRuntime *, void *);
+static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) {
+    zx_prepare_services(runtime, platform);
+    zx_play_billing_prepare(runtime, platform);
+}
+#undef ZIRAN_PREPARE_SERVICES
+#define ZIRAN_PREPARE_SERVICES zx_prepare_play_services
+EOF
+fi
 CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"
-SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/gauge.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/async.c src/zx/lua/context.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/supports.c src/ui/css/gradient.c src/ui/css/grid.c src/ui/css/grid_values.c src/ui/css/tree_selectors.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c src/platform/posix/zx_data.c src/platform/posix/host.c"
+SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/gauge.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/async.c src/zx/lua/context.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/supports.c src/ui/css/gradient.c src/ui/css/grid.c src/ui/css/grid_values.c src/ui/css/tree_selectors.c src/ui/css/border.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c src/platform/posix/zx_data.c src/platform/posix/host.c"
 set --
 while IFS= read -r source; do
     set -- "$@" "$source"
@@ -257,6 +334,14 @@ for abi in $ABIS; do
     mkdir -p "$BUILD/apk/lib/$abi"
     cp "$BUILD/libs/$abi/libziran.so" "$BUILD/apk/lib/$abi/"
 done
+if [ "$EDITION" = gplay ]; then
+    package=$(sh android/gplay.sh "$BUILD" "$SDK" "$MANIFEST" "$RES" \
+        "$TARGET_SDK" "$VERSION_CODE" "$VERSION_NAME" "$SIGNING" "$OUTPUT" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUNDLE")
+    rm -rf "$BUILD"
+    echo "built $OUTPUT"
+    install_apk "$package"
+    exit 0
+fi
 if [ "$COMPRESSION" = maximum ]; then
     mkdir -p "$BUILD/apk/assets"
     mv "$BUILD/assets/app.zx" "$BUILD/apk/assets/app.zx"
@@ -331,15 +416,4 @@ fi
 rm -rf "$BUILD"
 echo "built $APK"
 
-if [ "$MODE" = build ]; then
-    exit 0
-fi
-
-SERIAL=${ANDROID_SERIAL:-}
-test -n "$SERIAL" || { echo "set ANDROID_SERIAL to the device resolved from the device registry" >&2; exit 1; }
-
-adb -s "$SERIAL" install -r -t "$APK"
-if [ "$MODE" = run ]; then
-    PACKAGE=${ZIRAN_ANDROID_PACKAGE:-org.ziranlang.app}
-    adb -s "$SERIAL" shell am start -n "$PACKAGE/$ACTIVITY"
-fi
+install_apk "${ZIRAN_ANDROID_PACKAGE:-org.ziranlang.app}"

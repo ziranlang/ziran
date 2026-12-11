@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def appId = providers.gradleProperty('appId').get()
+def appTarget = providers.gradleProperty('targetSdkVersion').get().toInteger()
+
+android {
+    namespace appId
+    compileSdk Math.max(35, appTarget)
+
+    defaultConfig {
+        applicationId appId
+        minSdk 23
+        targetSdk appTarget
+        versionCode providers.gradleProperty('appVersionCode').get().toInteger()
+        versionName providers.gradleProperty('appVersionName').get()
+    }
+
+    sourceSets.main {
+        assets.srcDirs = ['../assets']
+        jniLibs.srcDirs = ['../apk/lib']
+    }
+
+    packaging.jniLibs.useLegacyPackaging = true
+}
+
+dependencies {
+    implementation 'com.android.billingclient:billing:9.1.0'
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+}

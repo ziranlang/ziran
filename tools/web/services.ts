@@ -33,7 +33,8 @@ function readNativeService(
   values = false
 ): NativeService {
   const keys = Object.keys(value)
-    .filter((key) => key !== "packages")
+    // The compiler validates and passes provider files with the link inputs.
+    .filter((key) => key !== "packages" && (values || key !== "files"))
     .sort()
     .join(",");
   const packages = Object.hasOwn(value, "packages") ? value.packages : [];

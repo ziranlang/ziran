@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile document storage, account scoping, glTF inspection and the HTTP and
+  Paint clients into portable ZX. Browser C services can now bundle data files
+  such as Paint’s story font alongside their rendering code.
+
 - Update browser previews from unsaved editor buffers. Apply Lua entry edits
   in the running game and replace compatible ZX images in the open page,
   preserving focus and matching scalar signals in mounted views. Skip native

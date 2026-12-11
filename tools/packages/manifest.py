@@ -188,7 +188,7 @@ def validate_web_packages(value, label, service_path):
         raise PackageError("invalid %s.packages in %s" % (label, service_path))
 
 
-def service_referenced_files(root, service_path, link_service):
+def service_referenced_files(root, service_path, link_service, module_name):
     """Return provider files named by a service.json descriptor.
 
     The compiler resolves providers from these paths, so packaging keeps
@@ -287,7 +287,7 @@ def service_referenced_files(root, service_path, link_service):
                 add(item, "webExecutor.sources")
         elif key == "web" and isinstance(value, dict):
             if (
-                set(value) - {"sources", "adapter", "register", "packages"}
+                set(value) - {"sources", "adapter", "register", "packages", "files"}
                 or not {"sources", "adapter", "register"} <= set(value)
                 or not isinstance(value["sources"], list)
                 or not value["sources"]
@@ -298,6 +298,7 @@ def service_referenced_files(root, service_path, link_service):
             ):
                 raise PackageError("invalid browser C service descriptor: %s" % service_path)
             validate_web_packages(value, "web", service_path)
+            add_native_files(root, service_path, module_name, value.get("files", []), files)
             for item in value["sources"]:
                 if not isinstance(item, str) or not item.endswith(".c"):
                     raise PackageError("browser C service source must end in .c: %r" % item)
@@ -440,7 +441,9 @@ def collect_files(root, package):
     host_files = []
     if hosts.get("service"):
         host_files.extend(
-            service_referenced_files(root, hosts["service"], "link_service" in hosts)
+            service_referenced_files(
+                root, hosts["service"], "link_service" in hosts, package["name"].split("/")[1]
+            )
         )
     if hosts.get("native"):
         host_files.extend(native_referenced_files(root, hosts["native"], package["name"].split("/")[1]))

@@ -107,10 +107,9 @@ static const char *string(Driver *d, ZxValue value) {
   return package_string(d->runtime, &d->arena, value, "host provider");
 }
 
-static size_t dependency(Driver *d, const HostProviders *providers, size_t before,
-                         ZxValue name) {
+static size_t dependency(Driver *d, const HostProviders *providers, ZxValue name) {
   const char *wanted = string(d, name);
-  for (size_t i = 0; i < before; i++) {
+  for (size_t i = 0; i < providers->count; i++) {
     if (providers->items[i].native && !strcmp(providers->items[i].name, wanted)) {
       return i;
     }
@@ -139,7 +138,7 @@ static void include_dependencies(Driver *compile, Driver *d,
                                  unsigned char *included) {
   ZxValue names = providers->items[index].dependencies;
   for (size_t i = 0; names.type == ZX_ARRAY && i < names.heap->length; i++) {
-    size_t dep = dependency(d, providers, index, names.heap->items[i]);
+    size_t dep = dependency(d, providers, names.heap->items[i]);
     if (included[dep]) {
       continue;
     }
@@ -232,7 +231,7 @@ static void compile_library(Driver *d, const HostProviders *providers,
   driver_argument(&compile, provider->directory);
   ZxValue dependencies = provider->dependencies;
   if (dependencies.type == ZX_ARRAY && dependencies.heap->length) {
-    unsigned char *included = calloc(index, 1);
+    unsigned char *included = calloc(providers->count, 1);
     if (!included) {
       zx_error("out of memory");
     }
@@ -248,7 +247,7 @@ static void compile_library(Driver *d, const HostProviders *providers,
   }
   for (size_t j = 0; dependencies.type == ZX_ARRAY && j < dependencies.heap->length;
        j++) {
-    size_t dep = dependency(d, providers, index, dependencies.heap->items[j]);
+    size_t dep = dependency(d, providers, dependencies.heap->items[j]);
     driver_argument(&compile, libraries[dep].path);
   }
   if (flags_from_packages) {
@@ -323,7 +322,7 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
   ZxValue dependencies = provider->dependencies;
   for (size_t i = 0; dependencies.type == ZX_ARRAY && i < dependencies.heap->length;
        i++) {
-    size_t dep = dependency(d, providers, index, dependencies.heap->items[i]);
+    size_t dep = dependency(d, providers, dependencies.heap->items[i]);
     key_text(d, key, libraries[dep].digest);
   }
   char *digest = key_digest(d, key);
@@ -334,6 +333,27 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
   compile_library(d, providers, libraries, index, path, driver_path(d, directory, lock),
                   flags_from_packages);
   return (CachedLibrary){path, digest};
+}
+
+/* Native modules are collected in dependency order. Build them before services
+   that link against them, while preserving the runner's registration order. */
+static CachedLibrary *cache_providers(Driver *d, const HostProviders *providers,
+                                      const char *directory, const char *abi) {
+  CachedLibrary *libraries = calloc(providers->count, sizeof *libraries);
+  if (!libraries || atexit(discard_partial_library)) {
+    zx_error("cannot prepare native cache");
+  }
+  for (size_t i = 0; i < providers->count; i++) {
+    if (providers->items[i].native) {
+      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi);
+    }
+  }
+  for (size_t i = 0; i < providers->count; i++) {
+    if (!providers->items[i].native) {
+      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi);
+    }
+  }
+  return libraries;
 }
 
 static const char *cache_directory(Driver *d) {
@@ -427,14 +447,10 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
   ZxValue modules = zx_array(r, NULL, 0);
   if (providers.count) {
     const char *directory = cache_directory(d), *abi = host_abi(d);
-    CachedLibrary *libraries = calloc(providers.count, sizeof *libraries);
-    if (!libraries || atexit(discard_partial_library)) {
-      zx_error("cannot prepare native cache");
-    }
+    CachedLibrary *libraries = cache_providers(d, &providers, directory, abi);
     ZxValue keys[] = {zx_utf8(r, "path"), zx_utf8(r, "name"), zx_utf8(r, "entry"),
                       zx_utf8(r, "stringService"), zx_utf8(r, "ui")};
     for (size_t i = 0; i < providers.count; i++) {
-      libraries[i] = cache_provider(d, &providers, libraries, i, directory, abi);
       HostProvider *provider = &providers.items[i];
       ZxValue values[] = {zx_utf8(r, libraries[i].path), zx_utf8(r, provider->name),
                           zx_utf8(r, provider->entry),
@@ -500,12 +516,8 @@ void driver_package_host(Driver *d, const char *input, const char *output) {
                     zx_utf8(r, "stringService"), zx_utf8(r, "ui")};
   if (providers_list.count) {
     const char *directory = cache_directory(d), *abi = host_abi(d);
-    CachedLibrary *cached = calloc(providers_list.count, sizeof *cached);
-    if (!cached) {
-      zx_error("out of memory");
-    }
+    CachedLibrary *cached = cache_providers(d, &providers_list, directory, abi);
     for (size_t i = 0; i < providers_list.count; i++) {
-      cached[i] = cache_provider(d, &providers_list, cached, i, directory, abi);
       HostProvider *provider = &providers_list.items[i];
       const char *leaf = strrchr(cached[i].path, '/') + 1;
       copy_file(d, cached[i].path, driver_path(d, providers, leaf), 0);

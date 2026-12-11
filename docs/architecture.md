@@ -128,7 +128,11 @@ Native closures and userdata stay in the C heap while their browser wrappers
 are alive. Service calls go through the configured browser host.
 Target builds select `modules/<name>/service.json` from bindings in the linked
 image, including separately compiled libraries. Type-only imports add no
-runtime dependency. Generated headers and JavaScript stay in build output.
+runtime dependency. A service descriptor can declare `dependencies` on native
+modules by name. Native and Android builds include those modules and their
+headers even when the linked image has no direct call to them. On desktop, the
+service shared library also links to the declared providers. Generated headers
+and JavaScript stay in build output.
 `modules/http` supplies polled UTF-8 transfers with cancellation, timeouts and
 byte limits through libcurl, Android's HTTP connection API or browser fetch.
 

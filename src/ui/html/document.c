@@ -14,6 +14,12 @@ typedef enum {
   AFTER_AFTER_BODY
 } HtmlInsertionMode;
 
+typedef struct HtmlFormatting {
+  HtmlTreeNode *element;
+  struct HtmlFormatting *previous;
+  struct HtmlFormatting *next;
+} HtmlFormatting;
+
 typedef struct {
   HtmlParser *parser;
   HtmlTreeNode *open;
@@ -24,6 +30,8 @@ typedef struct {
   HtmlTreeNode *text_element;
   const HtmlNode *context;
   const HtmlNode *context_form;
+  HtmlFormatting *formatting_first;
+  HtmlFormatting *formatting_last;
   HtmlInsertionMode mode;
   int ignore_line_feed;
 } HtmlTree;
@@ -54,8 +62,30 @@ static HtmlTreeNode *root(const HtmlTree *tree) {
   return &tree->parser->document->root;
 }
 
+static void detach_node(HtmlTreeNode *node) {
+  HtmlTreeNode *parent = (HtmlTreeNode *)node->node.parent;
+  if (!parent) {
+    return;
+  }
+  HtmlTreeNode *next = (HtmlTreeNode *)node->node.next_sibling;
+  if (node->previous_sibling) {
+    node->previous_sibling->node.next_sibling = node->node.next_sibling;
+  } else {
+    parent->node.first_child = node->node.next_sibling;
+  }
+  if (next) {
+    next->previous_sibling = node->previous_sibling;
+  } else {
+    parent->last_child = node->previous_sibling;
+  }
+  node->node.parent = NULL;
+  node->node.next_sibling = NULL;
+  node->previous_sibling = NULL;
+}
+
 static void insert_child(HtmlTreeNode *parent, HtmlTreeNode *child,
                          HtmlTreeNode *before) {
+  detach_node(child);
   HtmlTreeNode *previous = before ? before->previous_sibling : parent->last_child;
   child->previous_sibling = previous;
   child->node.parent = &parent->node;
@@ -159,7 +189,157 @@ static int paragraph_break(const char *name) {
 }
 
 static int scope_boundary(const char *name) {
-  return ONE_OF(name, "caption", "html", "table", "td", "th", "object", "template");
+  return ONE_OF(name, "applet", "caption", "html", "table", "td", "th", "marquee",
+                "object", "select", "template");
+}
+
+static int special_element(const char *name) {
+  return paragraph_break(name) ||
+         ONE_OF(name, "applet", "area", "base", "basefont", "bgsound", "body", "br",
+                "button", "caption", "center", "col", "colgroup", "dd", "dir", "dt",
+                "embed", "frame", "frameset", "head", "html", "iframe", "img", "input",
+                "keygen", "link", "listing", "marquee", "meta", "noembed", "noframes",
+                "noscript", "object", "param", "plaintext", "script", "select",
+                "source", "style", "tbody", "td", "template", "textarea", "tfoot", "th",
+                "thead", "title", "tr", "track", "wbr", "xmp");
+}
+
+static int formatting_element(const char *name) {
+  return ONE_OF(name, "a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small",
+                "strike", "strong", "tt", "u");
+}
+
+static int formatting_boundary(const char *name) {
+  return ONE_OF(name, "applet", "caption", "marquee", "object", "td", "th", "template");
+}
+
+static HtmlTreeNode **open_link(HtmlTree *tree, HtmlTreeNode *element) {
+  HtmlTreeNode **link = &tree->open;
+  while (*link && *link != element) {
+    link = &(*link)->open_parent;
+  }
+  return link;
+}
+
+static int in_scope(HtmlTree *tree, HtmlTreeNode *element) {
+  for (HtmlTreeNode *node = tree->open; node; node = node->open_parent) {
+    if (node == element) {
+      return 1;
+    }
+    if (scope_boundary(node->node.name)) {
+      break;
+    }
+  }
+  return 0;
+}
+
+static HtmlFormatting *formatting_entry(HtmlTree *tree, HtmlTreeNode *element) {
+  for (HtmlFormatting *entry = tree->formatting_last; entry; entry = entry->previous) {
+    if (entry->element == element) {
+      return entry;
+    }
+  }
+  return NULL;
+}
+
+static HtmlFormatting *find_formatting(HtmlTree *tree, const char *name) {
+  for (HtmlFormatting *entry = tree->formatting_last; entry && entry->element;
+       entry = entry->previous) {
+    if (named(entry->element, name)) {
+      return entry;
+    }
+  }
+  return NULL;
+}
+
+static void remove_formatting(HtmlTree *tree, HtmlFormatting *entry) {
+  if (entry->previous) {
+    entry->previous->next = entry->next;
+  } else {
+    tree->formatting_first = entry->next;
+  }
+  if (entry->next) {
+    entry->next->previous = entry->previous;
+  } else {
+    tree->formatting_last = entry->previous;
+  }
+}
+
+static void insert_formatting(HtmlTree *tree, HtmlFormatting *entry,
+                              HtmlFormatting *previous) {
+  HtmlFormatting *next = previous ? previous->next : tree->formatting_first;
+  *entry =
+      (HtmlFormatting){.element = entry->element, .previous = previous, .next = next};
+  if (previous) {
+    previous->next = entry;
+  } else {
+    tree->formatting_first = entry;
+  }
+  if (next) {
+    next->previous = entry;
+  } else {
+    tree->formatting_last = entry;
+  }
+}
+
+static int same_formatting(const HtmlTreeNode *left, const HtmlTreeNode *right) {
+  if (strcmp(left->node.name, right->node.name)) {
+    return 0;
+  }
+  size_t left_count = 0;
+  size_t right_count = 0;
+  for (const HtmlAttribute *attribute = left->node.attributes; attribute;
+       attribute = attribute->next) {
+    const char *other = html_element_attribute(&right->node, attribute->name);
+    if (!other || strcmp(attribute->value, other)) {
+      return 0;
+    }
+    left_count++;
+  }
+  for (const HtmlAttribute *attribute = right->node.attributes; attribute;
+       attribute = attribute->next) {
+    right_count++;
+  }
+  return left_count == right_count;
+}
+
+static void push_formatting(HtmlTree *tree, HtmlTreeNode *element) {
+  if (element) {
+    size_t matches = 0;
+    HtmlFormatting *earliest = NULL;
+    for (HtmlFormatting *entry = tree->formatting_last; entry && entry->element;
+         entry = entry->previous) {
+      if (same_formatting(element, entry->element)) {
+        matches++;
+        earliest = entry;
+      }
+    }
+    if (matches >= 3) {
+      remove_formatting(tree, earliest);
+    }
+  }
+  HtmlFormatting *entry = html_allocate(tree->parser, sizeof *entry);
+  *entry = (HtmlFormatting){.element = element};
+  insert_formatting(tree, entry, tree->formatting_last);
+}
+
+static void clear_formatting(HtmlTree *tree) {
+  while (tree->formatting_last) {
+    HtmlFormatting *entry = tree->formatting_last;
+    remove_formatting(tree, entry);
+    if (!entry->element) {
+      break;
+    }
+  }
+}
+
+static void clear_closed_formatting(HtmlTree *tree, HtmlTreeNode *remaining) {
+  for (HtmlTreeNode *node = tree->open; node && node != remaining;
+       node = node->open_parent) {
+    if (formatting_boundary(node->node.name)) {
+      clear_formatting(tree);
+    }
+  }
 }
 
 static HtmlTreeNode *find_open(HtmlTree *tree, const char *name, int button_scope) {
@@ -258,6 +438,7 @@ static int table_token(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
     for (HtmlTreeNode *node = tree->open; node != table->open_parent;
          node = node->open_parent) {
       if (named(node, name)) {
+        clear_closed_formatting(tree, node->open_parent);
         close_through(tree, node);
         break;
       }
@@ -268,6 +449,7 @@ static int table_token(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
     const char *context = table_context_name(tree, table);
     if ((table_section(context) && !cell && !row) ||
         (!strcmp(context, "tr") && !cell)) {
+      clear_closed_formatting(tree, table);
       tree->open = table;
       return 1;
     }
@@ -280,6 +462,7 @@ static int table_token(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
         break;
       }
     }
+    clear_closed_formatting(tree, target);
     tree->open = target;
     if ((cell || row) && tree->open == table && !table_section(context) &&
         strcmp(context, "tr")) {
@@ -292,6 +475,9 @@ static int table_token(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
       implied_element(tree, "colgroup", tree->open);
     }
     insert_element(tree, token, tree->open, NULL, !void_element(name));
+    if (cell || !strcmp(name, "caption")) {
+      push_formatting(tree, NULL);
+    }
     return 1;
   }
   return 0;
@@ -299,6 +485,148 @@ static int table_token(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
 
 static int table_children(const HtmlTreeNode *node) {
   return ONE_OF(node->node.name, "table", "colgroup", "tbody", "tfoot", "thead", "tr");
+}
+
+static void insertion_location(HtmlTree *tree, HtmlTreeNode *target,
+                               HtmlTreeNode **parent, HtmlTreeNode **before) {
+  *parent = target;
+  *before = NULL;
+  if (!table_children(target)) {
+    return;
+  }
+  HtmlTreeNode *table = open_table(tree, 1);
+  if (table && table != tree->html && table->node.parent) {
+    *parent = (HtmlTreeNode *)table->node.parent;
+    *before = table;
+  } else if (table) {
+    *parent = tree->html;
+  }
+}
+
+static HtmlTreeNode *clone_element(HtmlTree *tree, const HtmlTreeNode *original) {
+  HtmlTreeNode *node = html_allocate(tree->parser, sizeof *node);
+  *node = (HtmlTreeNode){.node = {.type = HTML_ELEMENT,
+                                  .name = original->node.name,
+                                  .attributes = original->node.attributes}};
+  return node;
+}
+
+static void reconstruct_formatting(HtmlTree *tree) {
+  HtmlFormatting *entry = tree->formatting_last;
+  if (!entry || !entry->element || *open_link(tree, entry->element)) {
+    return;
+  }
+  while (entry->previous && entry->previous->element &&
+         !*open_link(tree, entry->previous->element)) {
+    entry = entry->previous;
+  }
+  for (; entry; entry = entry->next) {
+    HtmlTreeNode *parent;
+    HtmlTreeNode *before;
+    insertion_location(tree, tree->open, &parent, &before);
+    HtmlTreeNode *node = clone_element(tree, entry->element);
+    insert_child(parent, node, before);
+    node->open_parent = tree->open;
+    tree->open = node;
+    entry->element = node;
+  }
+}
+
+static void generic_end(HtmlTree *tree, const char *name) {
+  for (HtmlTreeNode *node = tree->open; node; node = node->open_parent) {
+    if (named(node, name)) {
+      close_through(tree, node);
+      return;
+    }
+    if (special_element(node->node.name)) {
+      return;
+    }
+  }
+}
+
+/* The stack follows parser ancestry, which can differ from DOM ancestry after
+ * adoption. Clones therefore replace stack/list entries independently of moving
+ * tree children; popped formatting entries remain available for reconstruction. */
+static void adopt_formatting(HtmlTree *tree, const char *name) {
+  if (named(tree->open, name) && !formatting_entry(tree, tree->open)) {
+    close_through(tree, tree->open);
+    return;
+  }
+  for (size_t outer = 0; outer < 8; outer++) {
+    HtmlFormatting *entry = find_formatting(tree, name);
+    if (!entry) {
+      generic_end(tree, name);
+      return;
+    }
+    HtmlTreeNode *formatting = entry->element;
+    HtmlTreeNode **formatting_link = open_link(tree, formatting);
+    if (!*formatting_link) {
+      remove_formatting(tree, entry);
+      return;
+    }
+    if (!in_scope(tree, formatting)) {
+      return;
+    }
+    HtmlTreeNode *furthest = NULL;
+    for (HtmlTreeNode *node = tree->open; node != formatting;
+         node = node->open_parent) {
+      if (special_element(node->node.name)) {
+        furthest = node;
+      }
+    }
+    if (!furthest) {
+      close_through(tree, formatting);
+      remove_formatting(tree, entry);
+      return;
+    }
+    HtmlTreeNode *ancestor = formatting->open_parent;
+    HtmlFormatting *bookmark = entry->previous;
+    int bookmark_moved = 0;
+    HtmlTreeNode *last = furthest;
+    HtmlTreeNode *node = furthest->open_parent;
+    for (size_t inner = 1; node != formatting; inner++) {
+      HtmlTreeNode *previous = node->open_parent;
+      HtmlFormatting *node_entry = formatting_entry(tree, node);
+      if (inner > 3 && node_entry) {
+        remove_formatting(tree, node_entry);
+        node_entry = NULL;
+      }
+      HtmlTreeNode **link = open_link(tree, node);
+      if (!node_entry) {
+        *link = previous;
+        node = previous;
+        continue;
+      }
+      HtmlTreeNode *clone = clone_element(tree, node);
+      clone->open_parent = previous;
+      *link = clone;
+      node_entry->element = clone;
+      if (!bookmark_moved) {
+        bookmark = node_entry;
+        bookmark_moved = 1;
+      }
+      insert_child(clone, last, NULL);
+      last = clone;
+      node = previous;
+    }
+    HtmlTreeNode *parent;
+    HtmlTreeNode *before;
+    insertion_location(tree, ancestor, &parent, &before);
+    insert_child(parent, last, before);
+    HtmlTreeNode *clone = clone_element(tree, formatting);
+    while (furthest->node.first_child) {
+      insert_child(clone, (HtmlTreeNode *)furthest->node.first_child, NULL);
+    }
+    insert_child(furthest, clone, NULL);
+    remove_formatting(tree, entry);
+    entry->element = clone;
+    insert_formatting(tree, entry, bookmark);
+    formatting_link = open_link(tree, formatting);
+    *formatting_link = formatting->open_parent;
+    HtmlTreeNode **furthest_link = open_link(tree, furthest);
+    clone->open_parent = furthest;
+    *furthest_link = clone;
+  }
 }
 
 static size_t leading_space(const char *text) {
@@ -349,6 +677,30 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
       }
     }
   }
+  if (!strcmp(name, "a")) {
+    HtmlFormatting *entry = find_formatting(tree, name);
+    if (entry) {
+      HtmlTreeNode *previous = entry->element;
+      adopt_formatting(tree, name);
+      entry = formatting_entry(tree, previous);
+      if (entry) {
+        remove_formatting(tree, entry);
+      }
+      HtmlTreeNode **link = open_link(tree, previous);
+      if (*link) {
+        *link = previous->open_parent;
+      }
+    }
+  }
+  if (!paragraph_break(name) &&
+      !ONE_OF(name, "dd", "dt", "base", "link", "meta", "title", "style", "script",
+              "textarea", "iframe", "noembed", "noframes", "plaintext")) {
+    reconstruct_formatting(tree);
+  }
+  if (!strcmp(name, "nobr") && find_open(tree, name, 0)) {
+    adopt_formatting(tree, name);
+    reconstruct_formatting(tree);
+  }
   int foster = table && table_children(tree->open);
   HtmlTreeNode *before = foster && table != tree->html ? table : NULL;
   HtmlTreeNode *parent =
@@ -358,7 +710,12 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
     return;
   }
   HtmlTreeNode *node = insert_element(tree, token, parent, before, !void_element(name));
-  if (ONE_OF(name, "textarea", "iframe", "xmp", "noembed", "noframes", "plaintext")) {
+  if (formatting_element(name)) {
+    push_formatting(tree, node);
+  } else if (formatting_boundary(name)) {
+    push_formatting(tree, NULL);
+  } else if (ONE_OF(name, "textarea", "iframe", "xmp", "noembed", "noframes",
+                    "plaintext")) {
     start_text_element(tree, node, named(node, "textarea"));
   } else if (named(node, "pre")) {
     tree->ignore_line_feed = 1;
@@ -369,6 +726,10 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
 
 static void body_end(HtmlTree *tree, HtmlToken token) {
   const char *name = token.name;
+  if (formatting_element(name)) {
+    adopt_formatting(tree, name);
+    return;
+  }
   if (ONE_OF(name, "body", "html")) {
     if (tree->context) {
       return;
@@ -389,12 +750,21 @@ static void body_end(HtmlTree *tree, HtmlToken token) {
     return;
   }
   if (!strcmp(name, "br")) {
-    insert_element(tree, (HtmlToken){.name = name}, tree->open, NULL, 0);
+    body_start(tree, (HtmlToken){.type = HTML_TOKEN_START, .name = name},
+               open_table(tree, 0));
+    return;
+  }
+  if (!paragraph_break(name) && !ONE_OF(name, "dd", "dt", "button") &&
+      !formatting_boundary(name)) {
+    generic_end(tree, name);
     return;
   }
   HtmlTreeNode *node = find_open(tree, name, !strcmp(name, "p"));
   if (!node && !strcmp(name, "p")) {
     node = implied_element(tree, name, tree->open);
+  }
+  if (node && formatting_boundary(name)) {
+    clear_closed_formatting(tree, node->open_parent);
   }
   close_through(tree, node);
 }
@@ -410,6 +780,16 @@ static void body_token(HtmlTree *tree, HtmlToken token) {
     }
     return;
   }
+  if ((token.type == HTML_TOKEN_START &&
+       ONE_OF(token.name, "caption", "col", "colgroup", "tbody", "td", "tfoot", "th",
+              "thead", "tr")) ||
+      token_is(token, HTML_TOKEN_END, "table")) {
+    HtmlTreeNode *caption = find_open(tree, "caption", 0);
+    if (caption) {
+      clear_closed_formatting(tree, caption->open_parent);
+      close_through(tree, caption);
+    }
+  }
   HtmlTreeNode *table = open_table(tree, 1);
   if (table_token(tree, token, table)) {
     return;
@@ -417,6 +797,10 @@ static void body_token(HtmlTree *tree, HtmlToken token) {
   switch (token.type) {
   case HTML_TOKEN_TEXT: {
     size_t length = token.data_length;
+    if (length &&
+        !(table && table_children(tree->open) && leading_space(token.data) == length)) {
+      reconstruct_formatting(tree);
+    }
     int foster =
         table && table_children(tree->open) && leading_space(token.data) != length;
     HtmlTreeNode *before = foster && table != tree->html ? table : NULL;

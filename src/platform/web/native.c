@@ -183,6 +183,10 @@ static ZxResource *resource_at(uint32_t index) {
   return &runtime.program.resources[index];
 }
 
+EMSCRIPTEN_KEEPALIVE uint32_t zx_web_resource_count(void) {
+  return runtime.program.resource_count;
+}
+
 EMSCRIPTEN_KEEPALIVE int zx_web_resource_mime(uint32_t index) {
   return put(zx_utf8(&runtime, resource_at(index)->mime));
 }
@@ -377,12 +381,6 @@ static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   return call_host(1, 0, args, 2);
 }
 
-static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
-  (void)r;
-  ZxValue args[] = {name, request};
-  return call_host(2, 0, args, 2);
-}
-
 typedef struct {
   char *name;
   ZxWebService call;
@@ -394,6 +392,49 @@ typedef struct {
 static WebService *web_services;
 static size_t web_service_count;
 static const uint16_t *service_output;
+
+typedef struct WebValueService {
+  struct WebValueService *next;
+  const char *name;
+  ZxWebValueService call;
+  void *state;
+  ZxWebServiceDispose dispose;
+} WebValueService;
+
+static WebValueService *web_value_services;
+
+void zx_web_register_value_service(const char *name, ZxWebValueService call,
+                                   void *state, ZxWebServiceDispose dispose) {
+  for (WebValueService *s = web_value_services; s; s = s->next) {
+    if (!strcmp(s->name, name)) {
+      zx_error("duplicate browser value service: %s", name);
+    }
+  }
+  WebValueService *service = malloc(sizeof *service);
+  if (!service) {
+    zx_error("out of memory");
+  }
+  *service = (WebValueService){web_value_services, name, call, state, dispose};
+  web_value_services = service;
+}
+
+static int service_name(const char *known, const uint16_t *name, size_t length) {
+  size_t at = 0;
+  while (at < length && known[at] && name[at] == (unsigned char)known[at]) {
+    at++;
+  }
+  return at == length && !known[at];
+}
+
+static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
+  for (WebValueService *s = web_value_services; s; s = s->next) {
+    if (service_name(s->name, name.heap->text, name.heap->length)) {
+      return s->call(r, s->state, request);
+    }
+  }
+  ZxValue args[] = {name, request};
+  return call_host(2, 0, args, 2);
+}
 
 void zx_web_register_service(const char *name, ZxWebService call,
                              ZxWebServiceDispose dispose, void *state) {
@@ -425,6 +466,14 @@ static void dispose_web_services(void) {
   web_services = NULL;
   web_service_count = 0;
   service_output = NULL;
+  while (web_value_services) {
+    WebValueService *service = web_value_services;
+    web_value_services = service->next;
+    if (service->dispose) {
+      service->dispose(service->state);
+    }
+    free(service);
+  }
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_service_find(size_t length) {
@@ -442,12 +491,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_service_find(size_t length) {
   zx_web_request_units(0, length, name);
   int index = -1;
   for (size_t i = 0; i < web_service_count; i++) {
-    const char *known = web_services[i].name;
-    size_t at = 0;
-    while (at < length && known[at] && name[at] == (unsigned char)known[at]) {
-      at++;
-    }
-    if (at == length && !known[at]) {
+    if (service_name(web_services[i].name, name, length)) {
       index = (int)i;
       break;
     }

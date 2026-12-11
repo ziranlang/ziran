@@ -147,7 +147,9 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
               "-sASYNCIFY=1",
               "-sSUPPORT_LONGJMP=emscripten",
               // Give the main interpreter stack as much space as a Lua coroutine.
-              "-sSTACK_SIZE=2097152"
+              "-sSTACK_SIZE=2097152",
+              // Browser image decoding can suspend inside a guest called by Lua.
+              "-sASYNCIFY_STACK_SIZE=65536"
             ]
           : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
         "-DZX_NO_ASYNC",

@@ -142,6 +142,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "-sEXPORT_ES6=1",
         usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",
         "-sALLOW_MEMORY_GROWTH=1",
+        "-lidbfs.js",
         ...(natives.features?.includes("webgl2")
           ? ["-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2"]
           : []),

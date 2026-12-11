@@ -327,10 +327,8 @@ static int retain_scrollport(void) {
     return 0;
   }
   UiBounds *measurements = &zx_ui.measurements;
-  for (size_t i = 0; i < measurements->count; i++) {
-    if (measurements->items[i].read) {
-      return 0;
-    }
+  if (ui_bounds_scrollport_moves_read(measurements, zx_ui.bundle)) {
+    return 0;
   }
   AppScrollPaint scrollport = {0};
   if (!ui_scroll_reposition(zx_ui.bundle, &zx_ui.scrolling, &scrollport)) {

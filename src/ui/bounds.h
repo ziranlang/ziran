@@ -11,7 +11,7 @@ typedef struct {
   char *id;
   UiBox box;
   uint32_t hash;
-  int found, read, seen;
+  int found, read, seen, node_index;
 } UiMeasurement;
 
 typedef struct {
@@ -30,6 +30,7 @@ void ui_bounds_move_contents(UiBounds *, const Bundle *, int parent, int dx, int
 int ui_bounds_commit(UiBounds *, const Bundle *, int scroll);
 /* Return false when a render read a found box in viewport coordinates. */
 int ui_bounds_scroll(UiBounds *, int scroll);
+int ui_bounds_scrollport_moves_read(const UiBounds *, const Bundle *);
 void ui_bounds_reposition(UiBounds *, const Bundle *);
 void ui_bounds_dispose(UiBounds *);
 #endif

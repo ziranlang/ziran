@@ -2,54 +2,62 @@
 #include <math.h>
 #include <strings.h>
 
-static int length(const char *s, float *result, int *relative) {
-  char *end;
-  float n = ascii_strtof(s, &end);
-  if (end == s || !isfinite(n)) {
-    return 0;
-  }
-  *relative = !*end;
-  if (!strcmp(end, "rem")) {
-    n *= 16;
-    end += 3;
-  } else if (!strcmp(end, "px")) {
-    end += 2;
-  }
-  if (*end || n < -32768 || n > 32767) {
-    return 0;
-  }
-  *result = n;
-  return 1;
-}
-
 int css_text_property(const char *p, const char *v, Style *s) {
   if (!strcasecmp(p, "line-height")) {
-    float n;
-    int relative;
     if (!strcmp(v, "normal")) {
       s->line_height = -1;
       s->line_height_relative = 0;
     } else {
-      if (!length(v, &n, &relative) || n < 0) {
-        return 0;
+      /* Unitless numbers and percentages are multipliers; em resolves to a
+       * fixed pixel height for this element. */
+      char *end;
+      double unitless = ascii_strtod(v, &end);
+      if (end != v && !*end && unitless >= 0 && isfinite(unitless)) {
+        s->line_height = (float)unitless;
+        s->line_height_relative = 1;
+      } else {
+        int mode;
+        double n;
+        if (!css_parse_length_float(v, &mode, &n, 0, 1) || n < 0) {
+          return 0;
+        }
+        if (mode == STYLE_PERCENT) {
+          s->line_height = (float)(n / 100.0);
+          s->line_height_relative = 1;
+        } else if (mode == STYLE_PX) {
+          s->line_height = (float)n;
+          s->line_height_relative = 0;
+        } else {
+          return 0;
+        }
       }
-      s->line_height = n;
-      s->line_height_relative = (unsigned char)relative;
     }
     s->flags |= STYLE_LINE_HEIGHT;
   } else if (!strcasecmp(p, "letter-spacing")) {
-    float n = 0;
-    int relative;
-    if (strcmp(v, "normal") && !length(v, &n, &relative)) {
-      return 0;
+    if (!strcmp(v, "normal")) {
+      s->letter_spacing = 0;
+    } else {
+      int mode;
+      double n;
+      if (!css_parse_length_float(v, &mode, &n, 0, 0) || mode != STYLE_PX) {
+        return 0;
+      }
+      s->letter_spacing = (float)n;
     }
-    s->letter_spacing = n;
     s->flags |= STYLE_LETTER_SPACING;
   } else if (!strcasecmp(p, "white-space")) {
     if (!strcasecmp(v, "normal") || !strcasecmp(v, "initial")) {
       s->white_space = WHITE_SPACE_NORMAL;
     } else if (!strcasecmp(v, "nowrap")) {
       s->white_space = WHITE_SPACE_NOWRAP;
+    } else if (!strcasecmp(v, "pre")) {
+      s->white_space = WHITE_SPACE_PRE;
+    } else if (!strcasecmp(v, "pre-wrap")) {
+      s->white_space = WHITE_SPACE_PRE_WRAP;
+    } else if (!strcasecmp(v, "pre-line")) {
+      s->white_space = WHITE_SPACE_PRE_LINE;
+    } else if (!strcasecmp(v, "unset")) {
+      s->white_space = WHITE_SPACE_NORMAL;
     } else {
       return 0;
     }

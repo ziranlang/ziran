@@ -5,8 +5,158 @@
 #include "../svg.h"
 #include "../scroll.h"
 #include "../scene3d.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+
+static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
+                                unsigned long color, int size, int font, int weight,
+                                int italic);
+static int containing_height;
+
+/* Out-of-flow positioning. Absolute and fixed children are recorded while
+ * their parent lays out and painted afterwards, in z-index order, so they
+ * stack above in-flow siblings like a browser stacks positioned elements.
+ * The containing block is the nearest positioned ancestor's box, tracked in
+ * the cb_ statics while that ancestor lays out its children. */
+typedef struct {
+  int index, parent, owner;
+  int x, y;
+  int cb_x, cb_y, cb_w, cb_h;
+  int fixed;
+  int z, has_z;
+  unsigned long color;
+  int size, font, weight, italic;
+} DeferredPosition;
+
+static DeferredPosition deferred[BUNDLE_MAX_NODE];
+static int ndef;
+static int cb_x, cb_y, cb_w, cb_h, cb_owner = -1;
+
+static int inset_offset(const Style *st, int side, int extent) {
+  if (st->inset_mode[side] == STYLE_AUTO) {
+    return INT_MIN;
+  }
+  if (st->inset_mode[side] == STYLE_PERCENT) {
+    return (int)((long long)extent * st->inset[side] / 100);
+  }
+  return st->inset[side];
+}
+
+static void layout_deferred(Bundle *b, const DeferredPosition *d) {
+  Node *n = &b->node[d->index];
+  Style *st = &b->style[n->style_id];
+  int cbx = d->fixed ? 0 : d->cb_x;
+  int cby = d->fixed ? 0 : d->cb_y;
+  int cbw = d->fixed ? b->scene.w : d->cb_w;
+  int cbh;
+  if (d->fixed || d->owner < 0) {
+    cbh = b->scene.h;
+  } else {
+    Node *o = &b->node[d->owner];
+    Style *os = &b->style[o->style_id];
+    int dm, dp, ds;
+    layout_elem_defaults(o->tag, &dm, &dp, &ds);
+    int padding =
+        (os->flags & STYLE_PADDING) ? os->padding[0] + os->padding[2] : dp * 2;
+    cbh = o->h + padding;
+  }
+  int left = inset_offset(st, 3, cbw);
+  int right = inset_offset(st, 1, cbw);
+  int top = inset_offset(st, 0, cbh);
+  int bottom = inset_offset(st, 2, cbh);
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int margin_r = (st->flags & STYLE_MARGIN) ? st->margin[1] : dm;
+  int margin_b = (st->flags & STYLE_MARGIN) ? st->margin[2] : dm;
+
+  int avail, x, y;
+  if (left != INT_MIN) {
+    x = cbx + left;
+    avail = right != INT_MIN ? cbw - left - right : cbw - left;
+  } else if (right != INT_MIN) {
+    /* The right edge anchors the box once its width is known. */
+    x = cbx;
+    avail = cbw - right;
+  } else {
+    x = d->x;
+    avail = cbw;
+  }
+  if (top != INT_MIN) {
+    y = cby + top;
+  } else if (bottom != INT_MIN || !d->fixed) {
+    y = d->y;
+  } else {
+    y = cby;
+  }
+
+  int outer_height = containing_height;
+  containing_height = cbh;
+  LayoutMark from = layout_scene_mark(b);
+  layout_node_uncached(b, d->index, x, y, avail, d->color, d->size, d->font, d->weight,
+                       d->italic);
+  int dx = 0, dy = 0;
+  if (left == INT_MIN && right != INT_MIN) {
+    dx = cbx + cbw - right - margin_r - n->w - n->x;
+  }
+  if (top == INT_MIN && bottom != INT_MIN) {
+    dy = cby + cbh - bottom - margin_b - n->h - n->y;
+  }
+  if (dx || dy) {
+    layout_scene_shift(b, from, layout_scene_mark(b), dx, dy);
+    layout_shift_nodes(b, d->index, dx, dy);
+  }
+  containing_height = outer_height;
+}
+
+/* Stable insertion sort keeps document order inside one z-index level. */
+static void sort_deferred(DeferredPosition *items, int count) {
+  for (int i = 1; i < count; i++) {
+    DeferredPosition item = items[i];
+    int j = i - 1;
+    while (j >= 0 && ((items[j].has_z && !item.has_z) ||
+                      ((items[j].has_z == item.has_z) && items[j].z > item.z))) {
+      items[j + 1] = items[j];
+      j--;
+    }
+    items[j + 1] = item;
+  }
+}
+
+static void flush_deferred(Bundle *b, int parent) {
+  int count = 0;
+  for (int i = 0; i < ndef; i++) {
+    if (deferred[i].parent == parent) {
+      count++;
+    }
+  }
+  if (!count) {
+    return;
+  }
+  DeferredPosition *mine = malloc((size_t)count * sizeof *mine);
+  if (!mine) {
+    bundle_fatal("cannot retain positioned children");
+  }
+  int at = 0;
+  for (int i = 0; i < ndef; i++) {
+    if (deferred[i].parent == parent) {
+      mine[at++] = deferred[i];
+    }
+  }
+  sort_deferred(mine, count);
+  /* Compact the pending list, then lay the children out on top. */
+  int kept = 0;
+  for (int i = 0; i < ndef; i++) {
+    if (deferred[i].parent != parent) {
+      deferred[kept++] = deferred[i];
+    }
+  }
+  ndef = kept;
+  for (int i = 0; i < count; i++) {
+    layout_deferred(b, &mine[i]);
+  }
+  free(mine);
+}
 
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
                              unsigned long inh_color, int inh_size, int inh_font,
@@ -93,6 +243,15 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   cw = bw - pl - pr;
   if (cw < 0) {
     cw = 0;
+  }
+  /* Positioned elements become the containing block for their descendants;
+   * the height stays unresolved until the flush knows the final box. */
+  if (st->position != POSITION_STATIC) {
+    cb_x = bx;
+    cb_y = by;
+    cb_w = bw;
+    cb_h = -1;
+    cb_owner = idx;
   }
 
   if (kind == ELEM_BR) {
@@ -246,7 +405,8 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     int xcur = cx;
 
     for (int i = 0; i < n->nkids; i++) {
-      if (layout_node_visible(b, n->kids[i])) {
+      if (layout_node_visible(b, n->kids[i]) &&
+          !layout_out_of_flow(&b->style[b->node[n->kids[i]].style_id])) {
         kids[nk++] = n->kids[i];
       }
     }
@@ -306,6 +466,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
   Style *style = &b->style[n->style_id], saved = *style;
+  int saved_cb_x = cb_x, saved_cb_y = cb_y, saved_cb_w = cb_w, saved_cb_h = cb_h,
+      saved_cb_owner = cb_owner;
   int parent_height = b->overlay_root == idx + 1 ? b->scene.h : containing_height,
       outer_height = containing_height,
       percent = (style->flags & STYLE_HEIGHT) && style->height_mode == STYLE_PERCENT;
@@ -340,7 +502,9 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     hit = b->scene.nbutton;
     layout_add_button(b, 0, 0, 0, 0, 0, NULL, n->event, idx, 9, 0, 0, 0, 0, 0, 0, 0);
   }
+  LayoutMark all_from = layout_scene_mark(b);
   LayoutContents content = {layout_scene_mark(b), layout_scene_mark(b)};
+  LayoutMark self_from = content.from;
   int border_paint = b->scene.npaint;
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
@@ -368,7 +532,48 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     style->height_mode = saved.height_mode;
     style->height = saved.height;
   }
+  /* position:relative shifts the painted box without moving the flow. */
+  if (style->position == POSITION_RELATIVE && layout_node_visible(b, idx)) {
+    int dx = 0, dy = 0;
+    int left = inset_offset(style, 3, saved_cb_w);
+    int right = inset_offset(style, 1, saved_cb_w);
+    int top = inset_offset(style, 0, saved_cb_h >= 0 ? saved_cb_h : 0);
+    int rel_bottom = inset_offset(style, 2, saved_cb_h >= 0 ? saved_cb_h : 0);
+    if (left != INT_MIN) {
+      dx = left;
+    } else if (right != INT_MIN) {
+      dx = -right;
+    }
+    if (top != INT_MIN) {
+      dy = top;
+    } else if (rel_bottom != INT_MIN) {
+      dy = -rel_bottom;
+    }
+    if (dx || dy) {
+      layout_scene_shift(b, self_from, layout_scene_mark(b), dx, dy);
+      layout_shift_nodes(b, idx, dx, dy);
+      /* Absolute children of this element resolve against its shifted box. */
+      for (int i = 0; i < ndef; i++) {
+        if (deferred[i].owner == idx) {
+          deferred[i].cb_x += dx;
+          deferred[i].cb_y += dy;
+        }
+      }
+    }
+  }
   layout_scroll_contents(b, idx, content);
+  /* Children recorded while this subtree laid out paint above it now. */
+  flush_deferred(b, idx);
+  if (style->visibility == VISIBILITY_HIDDEN) {
+    /* visibility:hidden keeps the box in flow but paints nothing. */
+    layout_scene_restore(b, all_from);
+    cb_x = saved_cb_x;
+    cb_y = saved_cb_y;
+    cb_w = saved_cb_w;
+    cb_h = saved_cb_h;
+    cb_owner = saved_cb_owner;
+    return bottom;
+  }
   if ((style->overflow_x != OVERFLOW_VISIBLE ||
        style->overflow_y != OVERFLOW_VISIBLE) &&
       layout_node_visible(b, idx)) {
@@ -442,6 +647,11 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
       b->scene.npaint--;
     }
   }
+  cb_x = saved_cb_x;
+  cb_y = saved_cb_y;
+  cb_w = saved_cb_w;
+  cb_h = saved_cb_h;
+  cb_owner = saved_cb_owner;
   return bottom;
 }
 
@@ -717,6 +927,32 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
 int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long color,
                 int size, int font, int weight, int italic) {
   Node *node = &b->node[index];
+  const Style *style = &b->style[node->style_id];
+  if (layout_out_of_flow(style) && layout_node_visible(b, index) && !b->overlay_root &&
+      !b->modal_root) {
+    /* Keep the element out of the parent flow; its parent paints it after
+     * its in-flow content, ordered by z-index. */
+    if (ndef < (int)(sizeof deferred / sizeof deferred[0])) {
+      deferred[ndef++] = (DeferredPosition){.index = index,
+                                            .parent = node->parent,
+                                            .owner = cb_owner,
+                                            .x = x,
+                                            .y = y,
+                                            .cb_x = cb_x,
+                                            .cb_y = cb_y,
+                                            .cb_w = cb_w,
+                                            .cb_h = cb_h,
+                                            .fixed = style->position == POSITION_FIXED,
+                                            .z = style->z_index,
+                                            .has_z = style->z_index_set,
+                                            .color = color,
+                                            .size = size,
+                                            .font = font,
+                                            .weight = weight,
+                                            .italic = italic};
+    }
+    return y;
+  }
   if (!node->retained_end || b->overlay_root || b->modal_root) {
     return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
                                 italic);
@@ -762,8 +998,16 @@ void bundle_layout_all(Bundle *b) {
   }
   int outer_height = containing_height;
   containing_height = b->scene.h;
+  cb_x = 0;
+  cb_y = 0;
+  cb_w = b->scene.w;
+  cb_h = b->scene.h;
+  cb_owner = -1;
+  ndef = 0;
   for (int i = 0; i < b->nrootkids; i++) {
     y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, 0xFFFFFF, 16, 0, 0, 0);
   }
+  /* Positioned children of the window itself paint above everything. */
+  flush_deferred(b, -1);
   containing_height = outer_height;
 }

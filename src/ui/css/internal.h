@@ -65,9 +65,6 @@ typedef struct {
 
 unsigned css_pseudo(const char *, size_t);
 int css_functional_pseudo(const char *, size_t);
-int css_tree_info_needed(void);
-int css_sibling_info_needed(void);
-int css_text_is_empty(const char *);
 int css_match(const char *, const CssNode *, int *);
 int css_match_scoped(const char *, const CssNode *, const CssNode *, int *);
 typedef struct CssSelector CssSelector;
@@ -78,6 +75,9 @@ int css_selector_observes_id(const char *);
 int css_selector_observes_attribute(const char *);
 int css_selector_match(const CssSelector *, const CssNode *, const CssNode *, int *);
 unsigned css_observed_states(const char *, int custom_properties);
+int css_tree_info_needed(void);
+int css_sibling_info_needed(void);
+int css_text_is_empty(const char *);
 int css_selector_affects_descendants(const CssSelector *, const CssNode *,
                                      unsigned changed, int custom_properties);
 unsigned css_ancestor_states(void);
@@ -97,4 +97,7 @@ int css_media_matches(const char *, int, int);
 int css_viewport_extent(int vertical);
 int css_cache_get(const CssNode *, Style *);
 void css_cache_put(const Style *);
+void css_root_font_size(int);
+int css_parse_length(const char *, int *, int *, int, int);
+int css_parse_length_float(const char *, int *, double *, int, int);
 #endif

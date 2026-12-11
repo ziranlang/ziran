@@ -99,14 +99,18 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
       widths[BUNDLE_MAX_KIDS];
   LayoutMark marks[BUNDLE_MAX_KIDS], ends[BUNDLE_MAX_KIDS],
       start = layout_scene_mark(b);
-  int count = 0, gap = (st->flags & STYLE_GAP) ? st->gap : 0, ycur = 0, margin_sum = 0;
+  int count = 0, gap = (st->flags & STYLE_GAP) ? st->row_gap : 0, ycur = 0,
+      margin_sum = 0;
   int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
   int justify = (st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START;
+  int reversed = st->direction == FLEX_COLUMN_REVERSE;
   for (int i = 0; i < n->nkids; i++) {
-    if (layout_node_visible(b, n->kids[i])) {
+    if (layout_node_visible(b, n->kids[i]) &&
+        !layout_out_of_flow(&b->style[b->node[n->kids[i]].style_id])) {
       kids[count++] = n->kids[i];
     }
   }
+  flex_order_items(b, kids, count);
   for (int i = 0; i < count; i++) {
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id];
@@ -186,16 +190,26 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
   int base = justify == JUSTIFY_CENTER                  ? extra / 2
              : justify == JUSTIFY_END                   ? extra
              : justify == JUSTIFY_SPACE_AROUND && count ? extra / count / 2
+             : justify == JUSTIFY_SPACE_EVENLY && count ? extra / (count + 1)
                                                         : 0;
   int step = justify == JUSTIFY_SPACE_BETWEEN && count > 1 ? extra / (count - 1)
              : justify == JUSTIFY_SPACE_AROUND && count    ? extra / count
+             : justify == JUSTIFY_SPACE_EVENLY && count    ? extra / (count + 1)
                                                            : 0;
   for (int i = 0; i < count; i++) {
     int origin = b->node[kids[i]].x - (bx + st->padding[3]);
-    int dx = align == ALIGN_CENTER ? (cw - widths[i]) / 2 - origin
-             : align == ALIGN_END  ? cw - widths[i] - origin
-                                   : 0;
+    Style *cs = &b->style[b->node[kids[i]].style_id];
+    int self = cs->align_self ? cs->align_self : align;
+    int dx = self == ALIGN_CENTER ? (cw - widths[i]) / 2 - origin
+             : self == ALIGN_END  ? cw - widths[i] - origin
+                                  : 0;
     int dy = base + step * i;
+    /* column-reverse mirrors the stacked items within the content box. */
+    if (reversed) {
+      Node *child = &b->node[kids[i]];
+      int content_box = height - padding;
+      dy += cy + content_box - (child->y - cy) - child->h - child->y;
+    }
     if (dx || dy) {
       layout_scene_shift(b, marks[i], ends[i], dx, dy);
       layout_shift_nodes(b, kids[i], dx, dy);

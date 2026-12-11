@@ -1,7 +1,119 @@
 #include "internal.h"
+#include <stdint.h>
+#include "../../zx/unicode_upper.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Encode one code point; returns the byte count. */
+static int encode_utf8(char *out, uint32_t point) {
+  if (point < 0x80) {
+    out[0] = (char)point;
+    return 1;
+  }
+  if (point < 0x800) {
+    out[0] = (char)(0xc0 | (point >> 6));
+    out[1] = (char)(0x80 | (point & 0x3f));
+    return 2;
+  }
+  if (point < 0x10000) {
+    out[0] = (char)(0xe0 | (point >> 12));
+    out[1] = (char)(0x80 | ((point >> 6) & 0x3f));
+    out[2] = (char)(0x80 | (point & 0x3f));
+    return 3;
+  }
+  out[0] = (char)(0xf0 | (point >> 18));
+  out[1] = (char)(0x80 | ((point >> 12) & 0x3f));
+  out[2] = (char)(0x80 | ((point >> 6) & 0x3f));
+  out[3] = (char)(0x80 | (point & 0x3f));
+  return 4;
+}
+
+/* Uppercase can expand to several UTF-16 units (lowercase sharp s becomes
+ * "SS"); encode every unit so the mapping stays exact. */
+static int upper_write(char *out, uint32_t point) {
+  size_t low = 0, high = sizeof unicode_upper / sizeof *unicode_upper;
+  while (low < high) {
+    size_t mid = low + (high - low) / 2;
+    if (unicode_upper[mid].point < point) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  int used = 0;
+  if (low < sizeof unicode_upper / sizeof *unicode_upper &&
+      unicode_upper[low].point == point) {
+    const unsigned char count = unicode_upper[low].length;
+    for (int i = 0; i < count; i++) {
+      uint32_t unit = unicode_upper[low].units[i];
+      if (unit >= 0xd800 && unit <= 0xdbff && i + 1 < count) {
+        uint32_t next = unicode_upper[low].units[i + 1];
+        unit = 0x10000 + ((unit - 0xd800) << 10) + next - 0xdc00;
+        i++;
+      }
+      used += encode_utf8(out + used, unit);
+    }
+    return used;
+  }
+  return encode_utf8(out, point);
+}
+
+/* ASCII and Latin-1 lowercase mappings; other scripts pass through. */
+static uint32_t lower_point(uint32_t point) {
+  if (point >= 'A' && point <= 'Z') {
+    return point + 32;
+  }
+  if (point >= 0xc0 && point <= 0xde && point != 0xd7) {
+    return point + 32;
+  }
+  return point;
+}
+
+/* CSS text-transform on a UTF-8 buffer. The buffer must have headroom for
+ * uppercase expansion, which can grow up to three bytes per code point. */
+static void transform_text(char *text, int mode) {
+  if (mode == TEXT_TRANSFORM_NONE) {
+    return;
+  }
+  /* Mappings can expand one input code point into several output bytes, so
+   * the source is snapshotted and the result written to a separate buffer
+   * region instead of overwriting unread input. */
+  char *source = strdup(text);
+  if (!source) {
+    bundle_fatal("cannot allocate transformed text");
+  }
+  size_t used = 0;
+  for (size_t at = 0; source[at]; at++) {
+    uint32_t point = (unsigned char)source[at];
+    size_t extra = 0;
+    if (point >= 0xf0) {
+      point = ((point & 0x07) << 18) | ((source[at + 1] & 0x3f) << 12) |
+              ((source[at + 2] & 0x3f) << 6) | (source[at + 3] & 0x3f);
+      extra = 3;
+    } else if (point >= 0xe0) {
+      point = ((point & 0x0f) << 12) | ((source[at + 1] & 0x3f) << 6) |
+              (source[at + 2] & 0x3f);
+      extra = 2;
+    } else if (point >= 0xc0) {
+      point = ((point & 0x1f) << 6) | (source[at + 1] & 0x3f);
+      extra = 1;
+    }
+    at += extra;
+    int word_start = mode == TEXT_TRANSFORM_CAPITALIZE &&
+                     (used == 0 || (unsigned char)text[used - 1] == ' ');
+    if (mode == TEXT_TRANSFORM_UPPERCASE ||
+        (mode == TEXT_TRANSFORM_CAPITALIZE && word_start)) {
+      used += (size_t)upper_write(text + used, point);
+    } else if (mode == TEXT_TRANSFORM_LOWERCASE) {
+      used += (size_t)encode_utf8(text + used, lower_point(point));
+    } else {
+      used += (size_t)encode_utf8(text + used, point);
+    }
+  }
+  text[used] = 0;
+  free(source);
+}
 
 char *layout_copy_text(const Node *node) {
   char *text = strdup(node->text ? node->text : "");
@@ -125,6 +237,45 @@ static void collapse_spaces(char *text, InlineRuns *runs) {
   }
 }
 
+/* Pre-line keeps hard breaks while collapsing other whitespace runs. */
+static void collapse_spaces_keep_breaks(char *text, InlineRuns *runs) {
+  size_t written = 0, run = 0;
+  int pending_break = 0;
+  for (size_t at = 0; text[at]; at++) {
+    char c = text[at];
+    int space = c == ' ' || c == '\t' || c == '\r' || c == '\f';
+    int brk = c == '\n';
+    if (brk) {
+      pending_break = 1;
+      continue;
+    }
+    if (space) {
+      if (!written || text[written - 1] == ' ' || text[written - 1] == '\n') {
+        goto sync;
+      }
+      text[written++] = ' ';
+      goto sync;
+    }
+    if (pending_break) {
+      if (written) {
+        text[written++] = '\n';
+      }
+      pending_break = 0;
+    }
+    text[written++] = c;
+  sync:
+    while (run < runs->count && runs->items[run].end == at + 1) {
+      runs->items[run++].end = written;
+    }
+  }
+  text[written] = 0;
+  for (size_t i = 0; i < runs->count; i++) {
+    if (runs->items[i].end > written) {
+      runs->items[i].end = written;
+    }
+  }
+}
+
 /* Find a fitting UTF-8 boundary without measuring every growing prefix. */
 static size_t fitting_end(TextLayout *layout, TextLine line, int width) {
   size_t low = line.start, high = line.end;
@@ -174,6 +325,18 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
   const Style *style = &b->style[node->style_id];
   TextFont font = {box->font, box->size, box->weight, box->italic,
                    style->letter_spacing};
+  /* Case mapping before measuring so wrapping sees the rendered widths.
+   * Uppercase can expand three UTF-16 units per code point; the copy grows
+   * before the in-place rewrite. */
+  if (style->text_transform != TEXT_TRANSFORM_NONE) {
+    size_t room = strlen(text) * 3 + 4;
+    char *grown = realloc(text, room);
+    if (!grown) {
+      bundle_fatal("cannot allocate transformed text");
+    }
+    text = grown;
+    transform_text(text, style->text_transform);
+  }
   InlineRuns runs = {0};
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
@@ -183,7 +346,10 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
     }
   }
   int multiline = style->white_space != WHITE_SPACE_NOWRAP;
-  if (!multiline) {
+  if (style->white_space == WHITE_SPACE_PRE_LINE) {
+    /* Pre-line collapses space runs but keeps hard line breaks. */
+    collapse_spaces_keep_breaks(text, &runs);
+  } else if (!multiline) {
     collapse_spaces(text, &runs);
   }
   TextLayout layout;

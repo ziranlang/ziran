@@ -9,13 +9,25 @@
 #include "gradient.h"
 #include "internal.h"
 #include "motion.h"
+#include "numeric.h"
 #include "logical.h"
 #include "color.h"
 #include "supports.h"
 #include <strings.h>
 #include <math.h>
 
+/* Length values resolve against the declaration list being applied. The list
+ * pre-scan fixes the element font size first, so em lengths are order
+ * independent the way a browser computes them. The engine is single threaded
+ * per UI, so the two statics below do not need locking. */
 static double em_base = 16;
+static int root_font = 16;
+
+void css_root_font_size(int px) {
+  if (px >= 1 && px <= 255) {
+    root_font = px;
+  }
+}
 
 static double em_reference(const Style *style, const Style *parent) {
   if ((style->flags & STYLE_SIZE) && style->size) {
@@ -25,6 +37,346 @@ static double em_reference(const Style *style, const Style *parent) {
     return parent->size;
   }
   return 16;
+}
+
+/* A resolved length: absolute pixels, or a bare percentage kept symbolic so
+ * layout can size it against the containing block. Mixed percentage
+ * expressions stay unsupported and their declaration is dropped. */
+typedef struct {
+  int mode;
+  double value;
+} CssLength;
+
+static int numeric_length(const char *text, CssLength *out) {
+  const CssNumericContext context = {em_base, root_font, css_viewport_extent(0),
+                                     css_viewport_extent(1)};
+  CssNumeric numeric;
+  if (!css_numeric_read(text, &context, &numeric)) {
+    return 0;
+  }
+  if (numeric.unit == CSS_NUM_PX ||
+      (numeric.unit == CSS_NUM_NUMBER && numeric.value == 0)) {
+    out->mode = STYLE_PX;
+  } else if (numeric.unit == CSS_NUM_PERCENT) {
+    out->mode = STYLE_PERCENT;
+  } else {
+    return 0;
+  }
+  out->value = numeric.value;
+  return 1;
+}
+
+static int parse_math(const char **cursor, CssLength *out);
+static int skip_comma(const char **cursor);
+static int parse_math_function(const char *value, CssLength *out);
+
+typedef struct {
+  const char *start;
+  size_t length;
+} CssToken;
+
+static int split_value_tokens(char *buffer, CssToken *tokens, int max);
+static int token_text(const CssToken *token, char *out, int cap);
+static int token_is(const CssToken *token, const char *text);
+
+static int grid_alignment(unsigned char *out, const char *value);
+
+static int read_number_token(const char **cursor, double *out) {
+  const char *s = *cursor;
+  char *end;
+  double value = ascii_strtod(s, &end);
+  if (end == s || !isfinite(value)) {
+    return 0;
+  }
+  *cursor = end;
+  *out = value;
+  return 1;
+}
+
+static int length_unit(const char *name, double amount, CssLength *out) {
+  if (!strcasecmp(name, "px")) {
+    out->mode = STYLE_PX;
+    out->value = amount;
+  } else if (!strcasecmp(name, "em")) {
+    out->mode = STYLE_PX;
+    out->value = amount * em_base;
+  } else if (!strcasecmp(name, "rem")) {
+    out->mode = STYLE_PX;
+    out->value = amount * root_font;
+  } else if (!strcasecmp(name, "vw") || !strcasecmp(name, "vh") ||
+             !strcasecmp(name, "vmin") || !strcasecmp(name, "vmax")) {
+    int vertical = strcasecmp(name, "vw") != 0;
+    int extent = css_viewport_extent(vertical);
+    if (!strcasecmp(name, "vmin")) {
+      extent = css_viewport_extent(0) < css_viewport_extent(1) ? css_viewport_extent(0)
+                                                               : css_viewport_extent(1);
+    } else if (!strcasecmp(name, "vmax")) {
+      extent = css_viewport_extent(0) > css_viewport_extent(1) ? css_viewport_extent(0)
+                                                               : css_viewport_extent(1);
+    }
+    out->mode = STYLE_PX;
+    out->value = amount * extent / 100.0;
+  } else if (!strcasecmp(name, "cm")) {
+    out->mode = STYLE_PX;
+    out->value = amount * 96 / 2.54;
+  } else if (!strcasecmp(name, "mm")) {
+    out->mode = STYLE_PX;
+    out->value = amount * 96 / 25.4;
+  } else if (!strcasecmp(name, "q")) {
+    out->mode = STYLE_PX;
+    out->value = amount * 96 / 101.6;
+  } else if (!strcasecmp(name, "in")) {
+    out->mode = STYLE_PX;
+    out->value = amount * 96;
+  } else if (!strcasecmp(name, "pt")) {
+    out->mode = STYLE_PX;
+    out->value = amount * 96 / 72.0;
+  } else if (!strcasecmp(name, "pc")) {
+    out->mode = STYLE_PX;
+    out->value = amount * 16;
+  } else if (!strcasecmp(name, "%")) {
+    out->mode = STYLE_PERCENT;
+    out->value = amount;
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
+static void skip_spaces(const char **cursor) {
+  while (isspace((unsigned char)**cursor)) {
+    (*cursor)++;
+  }
+}
+
+static int read_term(const char **cursor, CssLength *out) {
+  CssLength left;
+  double number;
+  skip_spaces(cursor);
+  /* Math functions nest: calc(min(10px, 1em) + 2px) is a single term. */
+  if (!strncasecmp(*cursor, "calc(", 5) || !strncasecmp(*cursor, "min(", 4) ||
+      !strncasecmp(*cursor, "max(", 4) || !strncasecmp(*cursor, "clamp(", 6)) {
+    const char *start = *cursor;
+    const char *stop = strchr(start, '(');
+    const char *scan = stop;
+    int depth = 1;
+    while (*scan && depth) {
+      scan++;
+      if (*scan == '(') {
+        depth++;
+      } else if (*scan == ')') {
+        depth--;
+      }
+    }
+    if (depth || !*scan) {
+      return 0;
+    }
+    char inner[512];
+    size_t n = (size_t)(scan - start + 1);
+    if (n >= sizeof inner) {
+      return 0;
+    }
+    memcpy(inner, start, n);
+    inner[n] = 0;
+    if (!parse_math_function(inner, out)) {
+      return 0;
+    }
+    *cursor = scan + 1;
+    return 1;
+  }
+  if (**cursor == '(') {
+    (*cursor)++;
+    if (!parse_math(cursor, &left)) {
+      return 0;
+    }
+    skip_spaces(cursor);
+    if (**cursor != ')') {
+      return 0;
+    }
+    (*cursor)++;
+    *out = left;
+    return 1;
+  }
+  if (!read_number_token(cursor, &number)) {
+    return 0;
+  }
+  skip_spaces(cursor);
+  const char *start = *cursor;
+  while (isalnum((unsigned char)**cursor) || **cursor == '%') {
+    (*cursor)++;
+  }
+  size_t n = (size_t)(*cursor - start);
+  if (!n) {
+    /* Unitless numbers keep working as pixels: JSX inline styles feed plain
+     * numbers such as width={320} into the same parser. */
+    out->mode = STYLE_PX;
+    out->value = number;
+    return 1;
+  }
+  char unit[8];
+  if (n >= sizeof unit) {
+    return 0;
+  }
+  memcpy(unit, start, n);
+  unit[n] = 0;
+  return length_unit(unit, number, out);
+}
+
+static int combine_terms(CssLength *left, const CssLength *right, char op) {
+  if (left->mode != right->mode) {
+    return 0;
+  }
+  if (op == '+') {
+    left->value += right->value;
+  } else if (op == '-') {
+    left->value -= right->value;
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
+static int read_factor(const char **cursor, CssLength *out) {
+  CssLength left;
+  if (!read_term(cursor, &left)) {
+    return 0;
+  }
+  for (;;) {
+    const char *look = *cursor;
+    skip_spaces(&look);
+    if (*look != '*' && *look != '/') {
+      break;
+    }
+    const char *next = look + 1;
+    CssLength right;
+    if (!read_term(&next, &right) || right.mode != STYLE_PX ||
+        (look[0] == '/' && right.value == 0)) {
+      return 0;
+    }
+    if (left.mode == STYLE_PX) {
+      left.value = look[0] == '*' ? left.value * right.value : left.value / right.value;
+    } else {
+      double factor = look[0] == '*' ? right.value : 1 / right.value;
+      left.value *= factor;
+    }
+    *cursor = next;
+  }
+  *out = left;
+  return 1;
+}
+
+/* calc() argument: a CSS sum of terms. Percentages and pixels never mix, so
+ * mixed sums are rejected and the whole declaration is dropped. */
+static int parse_math(const char **cursor, CssLength *out) {
+  CssLength left;
+  if (!read_factor(cursor, &left)) {
+    return 0;
+  }
+  for (;;) {
+    const char *look = *cursor;
+    skip_spaces(&look);
+    if (*look != '+' && *look != '-') {
+      break;
+    }
+    const char *next = look + 1;
+    CssLength right;
+    if (!read_factor(&next, &right) || !combine_terms(&left, &right, *look)) {
+      return 0;
+    }
+    *cursor = next;
+  }
+  *out = left;
+  return 1;
+}
+
+/* min(), max() and clamp(): every argument must resolve to the same mode. */
+static int parse_extremum(const char **cursor, CssLength *out, char kind) {
+  CssLength result;
+  int count = 0;
+  for (;;) {
+    CssLength part;
+    if (!parse_math(cursor, &part)) {
+      return 0;
+    }
+    if (!count) {
+      result = part;
+    } else if (part.mode != result.mode) {
+      return 0;
+    } else if (kind == 'n'   ? part.value < result.value
+               : kind == 'x' ? part.value > result.value
+                             : 0) {
+      result = part;
+    }
+    count++;
+    skip_spaces(cursor);
+    if (**cursor == ',') {
+      (*cursor)++;
+      continue;
+    }
+    break;
+  }
+  *out = result;
+  return 1;
+}
+
+/* clamp(min, preferred, max) evaluates as max(min, min(preferred, max)). */
+static int parse_clamp(const char **cursor, CssLength *out) {
+  CssLength parts[3];
+  for (int i = 0; i < 3; i++) {
+    if (i && !skip_comma(cursor)) {
+      return 0;
+    }
+    if (!parse_math(cursor, &parts[i]) || (i && parts[i].mode != parts[0].mode)) {
+      return 0;
+    }
+  }
+  CssLength middle = parts[1];
+  if (middle.value > parts[2].value) {
+    middle = parts[2];
+  }
+  if (parts[0].value > middle.value) {
+    middle = parts[0];
+  }
+  *out = middle;
+  return 1;
+}
+
+static int skip_comma(const char **cursor) {
+  skip_spaces(cursor);
+  if (**cursor != ',') {
+    return 0;
+  }
+  (*cursor)++;
+  return 1;
+}
+
+static int parse_math_function(const char *value, CssLength *out) {
+  const char *cursor = value;
+  if (!strncasecmp(cursor, "calc(", 5)) {
+    cursor += 5;
+    if (!parse_math(&cursor, out)) {
+      return 0;
+    }
+  } else if (!strncasecmp(cursor, "min(", 4)) {
+    cursor += 4;
+    if (!parse_extremum(&cursor, out, 'n')) {
+      return 0;
+    }
+  } else if (!strncasecmp(cursor, "max(", 4)) {
+    cursor += 4;
+    if (!parse_extremum(&cursor, out, 'x')) {
+      return 0;
+    }
+  } else if (!strncasecmp(cursor, "clamp(", 6)) {
+    cursor += 6;
+    if (!parse_clamp(&cursor, out)) {
+      return 0;
+    }
+  } else {
+    return 0;
+  }
+  skip_spaces(&cursor);
+  return *cursor == ')' && !cursor[1];
 }
 
 static int overflow_mode(const char *value) {
@@ -264,19 +616,10 @@ static void resolve_vars(const char *value, char *out, int cap, int depth) {
   out[o] = 0;
 }
 
-static int parse_color_value(const char *text, const Style *style, const Style *parent,
-                             u32 *rgb) {
-  unsigned alpha;
-  return css_color(text, style, parent, rgb, &alpha) && alpha == 255;
-}
-
 static int parse_length(const char *s, int *mode, int *value, int allow_auto,
                         int allow_percent) {
-  char buf[128];
+  char buf[256];
   char *q;
-  char *end;
-  double v;
-  int unit = 0;
 
   snprintf(buf, sizeof buf, "%s", s);
   q = trim(buf);
@@ -288,48 +631,84 @@ static int parse_length(const char *s, int *mode, int *value, int allow_auto,
     *value = 0;
     return 1;
   }
-  v = ascii_strtod(q, &end);
-  if (end == q) {
+  CssLength length;
+  const char *cursor = q;
+  /* A bare sum like "10px + 5px" is invalid CSS; math functions only. */
+  if (strchr(cursor, '(')) {
+    if (!numeric_length(cursor, &length)) {
+      return 0;
+    }
+  } else {
+    if (!read_term(&cursor, &length)) {
+      return 0;
+    }
+    skip_spaces(&cursor);
+    if (*cursor) {
+      return 0;
+    }
+  }
+  if (!isfinite(length.value) || length.value <= -32768.5 || length.value >= 32767.5) {
     return 0;
   }
-  while (isspace((unsigned char)*end)) {
-    end++;
-  }
-  if (*end == '%') {
+  if (length.mode == STYLE_PERCENT) {
     if (!allow_percent) {
       return 0;
     }
-    unit = 1;
-    end++;
-  } else if (strcasecmp(end, "px") == 0) {
-    end += 2;
-  } else if (strcasecmp(end, "em") == 0) {
-    v *= em_base;
-    end += 2;
-  } else if (strcasecmp(end, "rem") == 0) {
-    v *= 16.0;
-    end += 3;
-  } else if (strcasecmp(end, "vw") == 0 || strcasecmp(end, "vh") == 0) {
-    v *= css_viewport_extent(end[1] == 'h' || end[1] == 'H') / 100.0;
-    end += 2;
-  } else if (*end) {
-    return 0;
-  }
-  while (isspace((unsigned char)*end)) {
-    end++;
-  }
-  if (*end) {
-    return 0;
-  }
-  if (unit) {
     *mode = STYLE_PERCENT;
-  } else {
-    *mode = STYLE_PX;
+    *value = (int)(length.value < 0 ? length.value - 0.5 : length.value + 0.5);
+    return *value >= -32768 && *value <= 32767;
   }
-  if (v < -32768 || v > 32767) {
+  *mode = STYLE_PX;
+  *value = (int)(length.value < 0 ? length.value - 0.5 : length.value + 0.5);
+  return *value >= -32768 && *value <= 32767;
+}
+
+int css_parse_length(const char *s, int *mode, int *value, int allow_auto,
+                     int allow_percent) {
+  return parse_length(s, mode, value, allow_auto, allow_percent);
+}
+
+/* Fractional lengths for line-height and letter-spacing: absolute units give
+ * pixels, a percentage keeps its number for the caller to interpret. */
+int css_parse_length_float(const char *s, int *mode, double *value, int allow_auto,
+                           int allow_percent) {
+  char buf[256];
+  snprintf(buf, sizeof buf, "%s", s);
+  char *q = trim(buf);
+  if (strcasecmp(q, "auto") == 0) {
+    if (!allow_auto) {
+      return 0;
+    }
+    *mode = STYLE_AUTO;
+    *value = 0;
+    return 1;
+  }
+  CssLength length;
+  const char *cursor = q;
+  if (strchr(cursor, '(')) {
+    if (!numeric_length(cursor, &length)) {
+      return 0;
+    }
+  } else {
+    if (!read_term(&cursor, &length)) {
+      return 0;
+    }
+    skip_spaces(&cursor);
+    if (*cursor) {
+      return 0;
+    }
+  }
+  if (!isfinite(length.value)) {
     return 0;
   }
-  *value = (int)(v < 0 ? v - 0.5 : v + 0.5);
+  if (length.mode == STYLE_PERCENT && !allow_percent) {
+    return 0;
+  }
+  if (length.value < -32768 || length.value > 32767) {
+    return 0;
+  }
+  *mode = length.mode;
+  *value = length.value;
   return 1;
 }
 
@@ -353,53 +732,54 @@ static int flex_basis(const char *token, int *mode, int *basis) {
 }
 
 static int parse_flex(Style *style, const char *value) {
-  char buf[512], *t[3], *save = NULL;
-  int count = 0;
+  char buf[512];
+  CssToken tokens[4];
+  char text[4][128];
   if (strlen(value) >= sizeof buf) {
     return 0;
   }
   strcpy(buf, value);
-  for (char *token = strtok_r(buf, " \t\r\n", &save); token;
-       token = strtok_r(NULL, " \t\r\n", &save)) {
-    if (count == 3) {
+  int count = split_value_tokens(buf, tokens, 4);
+  if (count < 1 || count > 3) {
+    return 0;
+  }
+  for (int i = 0; i < count; i++) {
+    if (!token_text(&tokens[i], text[i], sizeof text[i])) {
       return 0;
     }
-    t[count++] = token;
   }
   float grow = 1, shrink = 1;
   int mode = STYLE_PX, basis = 0;
-  if (count == 1 && strcasecmp(t[0], "none") == 0) {
+  if (count == 1 && strcasecmp(text[0], "none") == 0) {
     grow = 0;
     shrink = 0;
     mode = STYLE_AUTO;
-  } else if (count == 1 && strcasecmp(t[0], "auto") == 0) {
+  } else if (count == 1 && strcasecmp(text[0], "auto") == 0) {
     mode = STYLE_AUTO;
-  } else if (count == 1 && strcasecmp(t[0], "initial") == 0) {
+  } else if (count == 1 && strcasecmp(text[0], "initial") == 0) {
     grow = 0;
     mode = STYLE_AUTO;
   } else if (count == 1) {
-    if (!flex_factor(t[0], &grow) && !flex_basis(t[0], &mode, &basis)) {
+    if (!flex_factor(text[0], &grow) && !flex_basis(text[0], &mode, &basis)) {
       return 0;
     }
   } else if (count == 2) {
-    if (flex_factor(t[0], &grow)) {
-      if (!flex_factor(t[1], &shrink) && !flex_basis(t[1], &mode, &basis)) {
+    if (flex_factor(text[0], &grow)) {
+      if (!flex_factor(text[1], &shrink) && !flex_basis(text[1], &mode, &basis)) {
         return 0;
       }
-    } else if (!flex_basis(t[0], &mode, &basis) || !flex_factor(t[1], &grow)) {
-      return 0;
-    }
-  } else if (count == 3) {
-    if (flex_factor(t[0], &grow)) {
-      if (!flex_factor(t[1], &shrink) || !flex_basis(t[2], &mode, &basis)) {
-        return 0;
-      }
-    } else if (!flex_basis(t[0], &mode, &basis) || !flex_factor(t[1], &grow) ||
-               !flex_factor(t[2], &shrink)) {
+    } else if (!flex_basis(text[0], &mode, &basis) || !flex_factor(text[1], &grow)) {
       return 0;
     }
   } else {
-    return 0;
+    if (flex_factor(text[0], &grow)) {
+      if (!flex_factor(text[1], &shrink) || !flex_basis(text[2], &mode, &basis)) {
+        return 0;
+      }
+    } else if (!flex_basis(text[0], &mode, &basis) || !flex_factor(text[1], &grow) ||
+               !flex_factor(text[2], &shrink)) {
+      return 0;
+    }
   }
   style->grow = grow;
   style->shrink = shrink;
@@ -409,25 +789,77 @@ static int parse_flex(Style *style, const char *value) {
   return 1;
 }
 
+/* Split on whitespace outside parentheses and quotes so rgb(10 20 30) or
+ * calc(2px + 1px) stays a single token. */
+static int split_value_tokens(char *buffer, CssToken *tokens, int max) {
+  int count = 0;
+  int depth = 0;
+  char quote = 0;
+  const char *start = NULL;
+  for (const char *s = buffer;; s++) {
+    int boundary = !*s || (!quote && !depth && isspace((unsigned char)*s));
+    if (!boundary) {
+      if (!start) {
+        start = s;
+      }
+      if (!quote && *s == '(') {
+        depth++;
+      } else if (!quote && *s == ')') {
+        depth--;
+      } else if (!quote && (*s == '\'' || *s == '"')) {
+        quote = *s;
+      } else if (quote && *s == quote) {
+        quote = 0;
+      }
+      continue;
+    }
+    if (start) {
+      if (count == max) {
+        return 0;
+      }
+      tokens[count].start = start;
+      tokens[count].length = (size_t)(s - start);
+      count++;
+      start = NULL;
+    }
+    if (!*s) {
+      break;
+    }
+  }
+  return count;
+}
+
+static int token_text(const CssToken *token, char *out, int cap) {
+  if ((int)token->length >= cap) {
+    return 0;
+  }
+  memcpy(out, token->start, token->length);
+  out[token->length] = 0;
+  return 1;
+}
+
+static int token_is(const CssToken *token, const char *text) {
+  return strlen(text) == token->length &&
+         !strncasecmp(token->start, text, token->length);
+}
+
 static int split_box(const char *value, int out[4]) {
-  char buf[256];
-  char *tok[5];
-  int n = 0;
-  char *save = NULL;
+  char buf[512];
+  CssToken tokens[5];
+  int n;
 
   snprintf(buf, sizeof buf, "%s", value);
-  for (char *t = strtok_r(buf, " \t\r\n", &save); t && n < 5;
-       t = strtok_r(NULL, " \t\r\n", &save)) {
-    tok[n++] = t;
-  }
+  n = split_value_tokens(buf, tokens, 5);
   if (n < 1 || n > 4) {
     return 0;
   }
   {
     int vals[4];
     for (int i = 0; i < n; i++) {
+      char token[128];
       int mode, v;
-      if (!parse_length(tok[i], &mode, &v, 0, 0) || mode != STYLE_PX) {
+      if (!token_text(&tokens[i], token, sizeof token) ||
+          !parse_length(token, &mode, &v, 0, 0) || mode != STYLE_PX) {
         return 0;
       }
       vals[i] = v;
@@ -452,6 +884,18 @@ static int split_box(const char *value, int out[4]) {
 
 static void inherit_fields(Style *style, const Style *from, unsigned flags) {
   style->flags = (style->flags & ~flags) | (from->flags & flags);
+}
+
+/* Properties a browser inherits. Only these respond to `unset` by taking the
+ * parent value; everything else resets to its initial value. */
+static int property_inherits(const char *p) {
+  return !strcasecmp(p, "color") || !strcasecmp(p, "font-size") ||
+         !strcasecmp(p, "font-family") || !strcasecmp(p, "font-weight") ||
+         !strcasecmp(p, "font-style") || !strcasecmp(p, "line-height") ||
+         !strcasecmp(p, "letter-spacing") || !strcasecmp(p, "text-align") ||
+         !strcasecmp(p, "white-space") || !strcasecmp(p, "text-overflow") ||
+         !strcasecmp(p, "cursor") || !strcasecmp(p, "pointer-events") ||
+         !strcasecmp(p, "visibility") || !strcasecmp(p, "text-transform");
 }
 
 static int inherit_property(const char *p, Style *style, const Style *parent) {
@@ -542,6 +986,173 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->white_space = from->white_space;
   } else if (!strcasecmp(p, "text-overflow")) {
     style->text_overflow = from->text_overflow;
+  } else if (!strcasecmp(p, "cursor")) {
+    inherit_fields(style, from, STYLE_CURSOR);
+    style->cursor = from->cursor;
+  } else if (!strcasecmp(p, "visibility")) {
+    style->visibility = from->visibility;
+  } else if (!strcasecmp(p, "text-transform")) {
+    style->text_transform = from->text_transform;
+  } else if (!strcasecmp(p, "pointer-events")) {
+    style->pointer_events = from->pointer_events;
+  } else if (!strcasecmp(p, "opacity")) {
+    style->opacity = from->opacity_set ? from->opacity : 1;
+    style->opacity_set = 1;
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
+/* `initial`, `unset` and `revert`: inherited properties take the parent
+ * value, everything else resets to the initial style. Layout fields reset to
+ * the zero style, which is how this engine expresses "auto" or "none". */
+static int reset_property(const char *p, const char *v, Style *style,
+                          const Style *parent) {
+  static const Style initial;
+  if (!strcasecmp(v, "unset") && property_inherits(p)) {
+    return inherit_property(p, style, parent);
+  }
+  if (!strcasecmp(p, "width") || !strcasecmp(p, "height")) {
+    unsigned flag = p[0] == 'w' ? STYLE_WIDTH : STYLE_HEIGHT;
+    style->flags &= ~flag;
+    if (p[0] == 'w') {
+      style->width = 0;
+      style->width_mode = STYLE_AUTO;
+    } else {
+      style->height = 0;
+      style->height_mode = STYLE_AUTO;
+    }
+    return 1;
+  }
+  if (!strcasecmp(p, "min-width") || !strcasecmp(p, "max-width") ||
+      !strcasecmp(p, "min-height") || !strcasecmp(p, "max-height")) {
+    unsigned flag = !strcasecmp(p, "min-width")    ? STYLE_MIN_WIDTH
+                    : !strcasecmp(p, "max-width")  ? STYLE_MAX_WIDTH
+                    : !strcasecmp(p, "min-height") ? STYLE_MIN_HEIGHT
+                                                   : STYLE_MAX_HEIGHT;
+    style->flags &= ~flag;
+    return 1;
+  }
+  if (!strcasecmp(p, "margin") || !strcasecmp(p, "padding")) {
+    style->flags &=
+        ~(unsigned)(!strcasecmp(p, "margin") ? STYLE_MARGIN : STYLE_PADDING);
+    return 1;
+  }
+  if (!strcasecmp(p, "margin-top") || !strcasecmp(p, "margin-right") ||
+      !strcasecmp(p, "margin-bottom") || !strcasecmp(p, "margin-left")) {
+    int idx = !strcasecmp(p, "margin-top")      ? 0
+              : !strcasecmp(p, "margin-right")  ? 1
+              : !strcasecmp(p, "margin-bottom") ? 2
+                                                : 3;
+    style->flags &= ~(unsigned)STYLE_MARGIN;
+    style->margin[idx] = 0;
+    return 1;
+  }
+  if (!strcasecmp(p, "padding-top") || !strcasecmp(p, "padding-right") ||
+      !strcasecmp(p, "padding-bottom") || !strcasecmp(p, "padding-left")) {
+    int idx = !strcasecmp(p, "padding-top")      ? 0
+              : !strcasecmp(p, "padding-right")  ? 1
+              : !strcasecmp(p, "padding-bottom") ? 2
+                                                 : 3;
+    style->flags &= ~(unsigned)STYLE_PADDING;
+    style->padding[idx] = 0;
+    return 1;
+  }
+  if (!strcasecmp(p, "gap") || !strcasecmp(p, "row-gap") ||
+      !strcasecmp(p, "column-gap")) {
+    style->gap = 0;
+    style->row_gap = 0;
+    style->column_gap = 0;
+    style->flags &= ~(unsigned)STYLE_GAP;
+    return 1;
+  }
+  if (!strcasecmp(p, "display")) {
+    style->display = STYLE_DISPLAY_DEFAULT;
+    style->flags &= ~(unsigned)STYLE_DISPLAY;
+    return 1;
+  }
+  if (!strcasecmp(p, "flex-grow") || !strcasecmp(p, "flex-shrink")) {
+    style->grow = 0;
+    style->shrink = 0;
+    style->flags &= ~(unsigned)(STYLE_GROW | STYLE_SHRINK);
+    return 1;
+  }
+  if (!strcasecmp(p, "flex-basis") || !strcasecmp(p, "flex") ||
+      !strcasecmp(p, "flex-direction") || !strcasecmp(p, "flex-wrap") ||
+      !strcasecmp(p, "flex-flow")) {
+    style->wrap = FLEX_WRAP_NOWRAP;
+  }
+  if (!strcasecmp(p, "flex-basis") || !strcasecmp(p, "flex") ||
+      !strcasecmp(p, "flex-direction")) {
+    style->basis = 0;
+    style->basis_mode = STYLE_AUTO;
+    style->grow = 0;
+    style->shrink = 0;
+    style->direction = FLEX_ROW;
+    style->flags &= ~(unsigned)(STYLE_GROW | STYLE_SHRINK | STYLE_DIRECTION);
+    return 1;
+  }
+  if (!strcasecmp(p, "border-radius") || !strcasecmp(p, "border-width")) {
+    style->radius = 0;
+    style->border = 0;
+    style->flags &= ~(unsigned)(STYLE_RADIUS | STYLE_BORDER);
+    style->edge_width_set = 0;
+    return 1;
+  }
+  if (!strcasecmp(p, "border")) {
+    style->border = 0;
+    style->edge_width_set = style->edge_color_set = 0;
+    style->flags |= STYLE_BORDER;
+    return 1;
+  }
+  if (!strcasecmp(p, "outline")) {
+    style->outline = 0;
+    style->flags |= STYLE_OUTLINE;
+    return 1;
+  }
+  if (!strcasecmp(p, "outline-offset")) {
+    style->outline_offset = 0;
+    style->flags &= ~(unsigned)STYLE_OUTLINE_OFFSET;
+    return 1;
+  }
+  if (!strcasecmp(p, "box-shadow")) {
+    memset(&style->shadows, 0, sizeof style->shadows);
+    style->flags |= STYLE_SHADOW;
+    return 1;
+  }
+  if (!strcasecmp(p, "text-transform")) {
+    style->text_transform = TEXT_TRANSFORM_NONE;
+    return 1;
+  }
+  if (!strcasecmp(p, "visibility")) {
+    style->visibility = VISIBILITY_VISIBLE;
+    return 1;
+  }
+  if (!strcasecmp(p, "text-decoration")) {
+    style->decoration = 0;
+    style->decoration_set = 1;
+    style->decoration_color = 0;
+    return 1;
+  }
+  if (!strcasecmp(p, "accent-color")) {
+    style->accent = 0;
+    style->flags &= ~(unsigned)STYLE_ACCENT;
+    return 1;
+  }
+  return inherit_property(p, style, &initial);
+}
+
+/* Grid alignment shares the flex align scale; grid defaults to stretch. */
+static int grid_alignment(unsigned char *out, const char *value) {
+  if (!strcasecmp(value, "stretch") || !strcasecmp(value, "normal")) {
+    *out = ALIGN_STRETCH;
+  } else if (!strcasecmp(value, "start") || !strcasecmp(value, "flex-start")) {
+    *out = ALIGN_START;
+  } else if (!strcasecmp(value, "center")) {
+    *out = ALIGN_CENTER;
+  } else if (!strcasecmp(value, "end") || !strcasecmp(value, "flex-end")) {
+    *out = ALIGN_END;
   } else {
     return 0;
   }
@@ -563,7 +1174,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   resolve_vars(value, vbuf, sizeof vbuf, 0);
   v = trim(vbuf);
 
-  CssNumericContext image_context = {em_base, 16, css_viewport_extent(0),
+  CssNumericContext image_context = {style->size > 0              ? style->size
+                                     : parent && parent->size > 0 ? parent->size
+                                                                  : 16,
+                                     16, css_viewport_extent(0),
                                      css_viewport_extent(1)};
   int decoration_result = css_text_decoration_declaration(p, v, style, parent);
   if (decoration_result) {
@@ -650,9 +1264,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     return 1;
   }
 
-  if ((!strcasecmp(v, "inherit") ||
-       (!strcasecmp(v, "unset") && !strcasecmp(p, "white-space"))) &&
-      inherit_property(p, style, parent)) {
+  if ((!strcasecmp(v, "inherit") && inherit_property(p, style, parent)) ||
+      ((!strcasecmp(v, "initial") || !strcasecmp(v, "unset") ||
+        !strcasecmp(v, "revert")) &&
+       reset_property(p, v, style, parent))) {
     return 1;
   }
   static const char *const edges[] = {"border-top", "border-right", "border-bottom",
@@ -819,11 +1434,23 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->color = c;
     style->flags |= STYLE_COLOR;
   } else if (strcasecmp(p, "font-size") == 0) {
-    int mode, n;
-    if (!parse_length(v, &mode, &n, 0, 0) || mode != STYLE_PX || n < 1 || n > 255) {
+    /* em and percentages in font-size resolve against the parent size, not
+     * the element's final font size; the list base returns afterwards. */
+    int mode = 0, n = 0;
+    double saved = em_base;
+    double parent_base =
+        parent && (parent->flags & STYLE_SIZE) && parent->size ? parent->size : 16;
+    em_base = parent_base;
+    int ok = parse_length(v, &mode, &n, 0, 1) && mode != STYLE_AUTO;
+    double resolved = n;
+    if (mode == STYLE_PERCENT) {
+      resolved = parent_base * n / 100.0;
+    }
+    em_base = saved;
+    if (!ok || resolved < 1 || resolved > 255) {
       goto bad;
     }
-    style->size = (unsigned char)n;
+    style->size = (unsigned char)(resolved + 0.5);
     style->flags |= STYLE_SIZE;
   } else if (strcasecmp(p, "font-family") == 0) {
     if (!css_supports_font_family(v)) {
@@ -865,6 +1492,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->display = STYLE_DISPLAY_FLEX;
     } else if (strcasecmp(v, "none") == 0) {
       style->display = STYLE_DISPLAY_NONE;
+    } else if (strcasecmp(v, "grid") == 0) {
+      style->display = STYLE_DISPLAY_GRID;
     } else {
       goto bad;
     }
@@ -874,10 +1503,72 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->direction = FLEX_ROW;
     } else if (strcasecmp(v, "column") == 0) {
       style->direction = FLEX_COLUMN;
+    } else if (strcasecmp(v, "row-reverse") == 0) {
+      style->direction = FLEX_ROW_REVERSE;
+    } else if (strcasecmp(v, "column-reverse") == 0) {
+      style->direction = FLEX_COLUMN_REVERSE;
     } else {
       goto bad;
     }
     style->flags |= STYLE_DIRECTION;
+  } else if (strcasecmp(p, "flex-wrap") == 0) {
+    if (strcasecmp(v, "nowrap") == 0 || strcasecmp(v, "initial") == 0) {
+      style->wrap = FLEX_WRAP_NOWRAP;
+    } else if (strcasecmp(v, "wrap") == 0) {
+      style->wrap = FLEX_WRAP_WRAP;
+    } else if (strcasecmp(v, "wrap-reverse") == 0) {
+      style->wrap = FLEX_WRAP_REVERSE;
+    } else {
+      goto bad;
+    }
+  } else if (strcasecmp(p, "flex-flow") == 0) {
+    /* flex-flow = <flex-direction> || <flex-wrap>, in either order. */
+    char buf[256];
+    CssToken tokens[4];
+    snprintf(buf, sizeof buf, "%s", v);
+    int count = split_value_tokens(buf, tokens, 4);
+    int seen_direction = 0, seen_wrap = 0;
+    if (count < 1 || count > 2) {
+      goto bad;
+    }
+    for (int i = 0; i < count; i++) {
+      char token[64];
+      if (!token_text(&tokens[i], token, sizeof token)) {
+        goto bad;
+      }
+      const char *directions[] = {"row", "column", "row-reverse", "column-reverse"};
+      int matched = 0;
+      for (int d = 0; d < 4; d++) {
+        if (!strcasecmp(token, directions[d])) {
+          style->direction = d == 0   ? FLEX_ROW
+                             : d == 1 ? FLEX_COLUMN
+                             : d == 2 ? FLEX_ROW_REVERSE
+                                      : FLEX_COLUMN_REVERSE;
+          style->flags |= STYLE_DIRECTION;
+          seen_direction = 1;
+          matched = 1;
+          break;
+        }
+      }
+      if (matched) {
+        continue;
+      }
+      if (!strcasecmp(token, "nowrap") || !strcasecmp(token, "wrap") ||
+          !strcasecmp(token, "wrap-reverse")) {
+        if (seen_wrap) {
+          goto bad;
+        }
+        Style saved = *style;
+        if (!apply_prop("flex-wrap", token, style, parent, source, scope)) {
+          *style = saved;
+          goto bad;
+        }
+        seen_wrap = 1;
+        continue;
+      }
+      goto bad;
+    }
+    (void)seen_direction;
   } else if (strcasecmp(p, "justify-content") == 0) {
     if (strcasecmp(v, "flex-start") == 0 || strcasecmp(v, "start") == 0) {
       style->justify = JUSTIFY_START;
@@ -889,6 +1580,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->justify = JUSTIFY_SPACE_BETWEEN;
     } else if (strcasecmp(v, "space-around") == 0) {
       style->justify = JUSTIFY_SPACE_AROUND;
+    } else if (strcasecmp(v, "space-evenly") == 0) {
+      style->justify = JUSTIFY_SPACE_EVENLY;
     } else {
       goto bad;
     }
@@ -906,12 +1599,94 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       goto bad;
     }
     style->flags |= STYLE_ALIGN;
-  } else if (strcasecmp(p, "gap") == 0) {
-    int mode, n;
-    if (!parse_length(v, &mode, &n, 0, 0) || mode != STYLE_PX) {
+  } else if (strcasecmp(p, "align-content") == 0) {
+    /* Reuses the justify distribution values; zero stays the start default. */
+    if (strcasecmp(v, "flex-start") == 0 || strcasecmp(v, "start") == 0 ||
+        strcasecmp(v, "normal") == 0 || strcasecmp(v, "initial") == 0) {
+      style->align_content = JUSTIFY_START;
+    } else if (strcasecmp(v, "center") == 0) {
+      style->align_content = JUSTIFY_CENTER;
+    } else if (strcasecmp(v, "flex-end") == 0 || strcasecmp(v, "end") == 0) {
+      style->align_content = JUSTIFY_END;
+    } else if (strcasecmp(v, "space-between") == 0) {
+      style->align_content = JUSTIFY_SPACE_BETWEEN;
+    } else if (strcasecmp(v, "space-around") == 0) {
+      style->align_content = JUSTIFY_SPACE_AROUND;
+    } else if (strcasecmp(v, "space-evenly") == 0) {
+      style->align_content = JUSTIFY_SPACE_EVENLY;
+    } else if (strcasecmp(v, "stretch") == 0) {
+      style->align_content = JUSTIFY_START;
+    } else {
       goto bad;
     }
-    style->gap = (short)n;
+    return 1;
+  } else if (strcasecmp(p, "align-self") == 0) {
+    if (strcasecmp(v, "auto") == 0 || strcasecmp(v, "initial") == 0) {
+      style->align_self = ALIGN_SELF_AUTO;
+      return 1;
+    }
+    Style saved = *style;
+    if (apply_prop("align-items", v, style, parent, source, scope)) {
+      style->align_self = style->align;
+      style->align = saved.align;
+      style->flags = saved.flags;
+      return 1;
+    }
+    *style = saved;
+    goto bad;
+  } else if (strcasecmp(p, "order") == 0) {
+    char *end;
+    long n = strtol(v, &end, 10);
+    if (*end || !isfinite((double)n) || n < -32768 || n > 32767) {
+      goto bad;
+    }
+    style->order = (short)n;
+  } else if (strcasecmp(p, "gap") == 0 || strcasecmp(p, "row-gap") == 0 ||
+             strcasecmp(p, "column-gap") == 0) {
+    int modes[2], vals[2];
+    int sides = strcasecmp(p, "gap") == 0 ? 2 : 1;
+    if (sides == 2) {
+      char buf[512];
+      CssToken tokens[3];
+      snprintf(buf, sizeof buf, "%s", v);
+      int count = split_value_tokens(buf, tokens, 3);
+      if (count > 2) {
+        goto bad;
+      }
+      for (int i = 0; i < count; i++) {
+        char token[128];
+        if (!token_text(&tokens[i], token, sizeof token) ||
+            !parse_length(token, &modes[i], &vals[i], 1, 1)) {
+          goto bad;
+        }
+      }
+      if (count == 1) {
+        modes[1] = modes[0];
+        vals[1] = vals[0];
+      }
+    } else {
+      if (!parse_length(v, &modes[0], &vals[0], 1, 1)) {
+        goto bad;
+      }
+      modes[1] = modes[0];
+      vals[1] = vals[0];
+    }
+    /* Only pixel gaps resolve in this engine's layout; percentages stay
+     * unsupported and drop the declaration. */
+    for (int i = 0; i < 2; i++) {
+      if (modes[i] != STYLE_PX) {
+        goto bad;
+      }
+    }
+    if (sides == 1 && !strcasecmp(p, "row-gap")) {
+      style->row_gap = (short)vals[0];
+    } else if (sides == 1) {
+      style->column_gap = (short)vals[0];
+    } else {
+      style->row_gap = (short)vals[0];
+      style->column_gap = (short)vals[1];
+    }
+    style->gap = (short)vals[0];
     style->flags |= STYLE_GAP;
   } else if (strcasecmp(p, "min-width") == 0 || strcasecmp(p, "max-width") == 0) {
     int mode, n;
@@ -946,7 +1721,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->flags |= STYLE_SHADOW;
   } else if (!strcasecmp(p, "accent-color")) {
     u32 color;
-    if (!parse_color_value(v, style, parent, &color)) {
+    unsigned alpha;
+    /* Accent colors render as opaque RGB; alpha-carrying values are not
+     * supported and their declaration is dropped. */
+    if (!css_color(v, style, parent, &color, &alpha) || alpha != 255) {
       goto bad;
     }
     style->accent = color;
@@ -1023,24 +1801,31 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->flags |= STYLE_OUTLINE;
       return 1;
     }
-    char value[512], *save = NULL;
+    char value[512];
     snprintf(value, sizeof value, "%s", v);
+    CssToken tokens[16];
+    int count = split_value_tokens(value, tokens, 16);
     int width = -1;
     u32 color = 0;
     int has_color = 0;
-    for (char *part = strtok_r(value, " \t", &save); part;
-         part = strtok_r(NULL, " \t", &save)) {
+    for (int i = 0; i < count; i++) {
+      char part[128];
       int mode, n;
-      if (!strcmp(part, "solid")) {
+      if (!token_text(&tokens[i], part, sizeof part)) {
+        goto bad;
+      }
+      if (token_is(&tokens[i], "solid")) {
         continue;
       }
       if (parse_length(part, &mode, &n, 0, 0) && mode == STYLE_PX && n >= 0 &&
           n <= 255) {
         width = n;
-      } else if (parse_color_value(part, style, parent, &color)) {
-        has_color = 1;
       } else {
-        goto bad;
+        unsigned alpha;
+        if (!css_color(part, style, parent, &color, &alpha) || alpha != 255) {
+          goto bad;
+        }
+        has_color = 1;
       }
     }
     if (width < 0 || !has_color) {
@@ -1078,7 +1863,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->edge_width_set = 0;
   } else if (strcasecmp(p, "border-color") == 0) {
     u32 c;
-    if (!parse_color_value(v, style, parent, &c)) {
+    unsigned alpha;
+    /* Border colors render as opaque RGB; alpha-carrying values are not
+     * supported and their declaration is dropped. */
+    if (!css_color(v, style, parent, &c, &alpha) || alpha != 255) {
       goto bad;
     }
     style->border_color = c;
@@ -1086,9 +1874,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->edge_color_set = 0;
   } else if (strcasecmp(p, "border") == 0) {
     char bbuf[512];
-    char *tok[8];
-    int n = 0;
-    char *save = NULL;
+    CssToken tokens[8];
+    int n;
     if (strcasecmp(v, "none") == 0) {
       style->edge_width_set = style->edge_color_set = 0;
       style->border = 0;
@@ -1096,23 +1883,25 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       return 1;
     }
     snprintf(bbuf, sizeof bbuf, "%s", v);
-    for (char *t = strtok_r(bbuf, " \t", &save); t && n < 8;
-         t = strtok_r(NULL, " \t", &save)) {
-      tok[n++] = t;
-    }
+    n = split_value_tokens(bbuf, tokens, 8);
     for (int i = 0; i < n; i++) {
       int mode, w;
       u32 c;
-      if (strcasecmp(tok[i], "solid") == 0) {
+      unsigned alpha;
+      char tok[128];
+      if (!token_text(&tokens[i], tok, sizeof tok)) {
+        goto bad;
+      }
+      if (token_is(&tokens[i], "solid")) {
         continue;
       }
-      if (parse_length(tok[i], &mode, &w, 0, 0) && mode == STYLE_PX) {
+      if (parse_length(tok, &mode, &w, 0, 0) && mode == STYLE_PX) {
         if (w < 0 || w > 255) {
           goto bad;
         }
         style->border = (unsigned char)w;
         style->flags |= STYLE_BORDER;
-      } else if (parse_color_value(tok[i], style, parent, &c)) {
+      } else if (css_color(tok, style, parent, &c, &alpha) && alpha == 255) {
         style->border_color = c;
         style->flags |= STYLE_BORDER_COLOR;
       } else {
@@ -1124,6 +1913,246 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     if (strcasecmp(v, "border-box") != 0) {
       goto bad;
     }
+  } else if (strcasecmp(p, "position") == 0) {
+    if (!strcasecmp(v, "static")) {
+      style->position = POSITION_STATIC;
+    } else if (!strcasecmp(v, "relative")) {
+      style->position = POSITION_RELATIVE;
+    } else if (!strcasecmp(v, "absolute")) {
+      style->position = POSITION_ABSOLUTE;
+    } else if (!strcasecmp(v, "fixed")) {
+      style->position = POSITION_FIXED;
+    } else {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "top") || !strcasecmp(p, "right") ||
+             !strcasecmp(p, "bottom") || !strcasecmp(p, "left")) {
+    int side = !strcasecmp(p, "top")      ? 0
+               : !strcasecmp(p, "right")  ? 1
+               : !strcasecmp(p, "bottom") ? 2
+                                          : 3;
+    int mode, n;
+    if (!parse_length(v, &mode, &n, 1, 1)) {
+      goto bad;
+    }
+    style->inset[side] = (short)n;
+    style->inset_mode[side] = (unsigned char)mode;
+  } else if (!strcasecmp(p, "inset")) {
+    int vals[4], modes[4];
+    char buf[512];
+    CssToken tokens[5];
+    snprintf(buf, sizeof buf, "%s", v);
+    int count = split_value_tokens(buf, tokens, 5);
+    if (count < 1 || count > 4) {
+      goto bad;
+    }
+    for (int i = 0; i < count; i++) {
+      char token[128];
+      if (!token_text(&tokens[i], token, sizeof token) ||
+          !parse_length(token, &modes[i], &vals[i], 1, 1)) {
+        goto bad;
+      }
+    }
+    int order[4];
+    if (count == 1) {
+      order[0] = order[1] = order[2] = order[3] = 0;
+    } else if (count == 2) {
+      order[0] = order[2] = 0;
+      order[1] = order[3] = 1;
+    } else if (count == 3) {
+      order[0] = 0;
+      order[1] = order[3] = 1;
+      order[2] = 2;
+    } else {
+      order[0] = 0;
+      order[1] = 1;
+      order[2] = 2;
+      order[3] = 3;
+    }
+    for (int side = 0; side < 4; side++) {
+      style->inset[side] = (short)vals[order[side]];
+      style->inset_mode[side] = (unsigned char)modes[order[side]];
+    }
+  } else if (!strcasecmp(p, "z-index")) {
+    if (!strcasecmp(v, "auto")) {
+      style->z_index = 0;
+      style->z_index_set = 0;
+      return 1;
+    }
+    char *end;
+    long n = strtol(v, &end, 10);
+    if (*end || !isfinite((double)n) || n < -32768 || n > 32767) {
+      goto bad;
+    }
+    style->z_index = (short)n;
+    style->z_index_set = 1;
+  } else if (!strcasecmp(p, "text-transform")) {
+    if (!strcasecmp(v, "none") || !strcasecmp(v, "initial") ||
+        !strcasecmp(v, "unset")) {
+      style->text_transform = TEXT_TRANSFORM_NONE;
+    } else if (!strcasecmp(v, "uppercase")) {
+      style->text_transform = TEXT_TRANSFORM_UPPERCASE;
+    } else if (!strcasecmp(v, "lowercase")) {
+      style->text_transform = TEXT_TRANSFORM_LOWERCASE;
+    } else if (!strcasecmp(v, "capitalize")) {
+      style->text_transform = TEXT_TRANSFORM_CAPITALIZE;
+    } else {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "visibility")) {
+    if (!strcasecmp(v, "visible") || !strcasecmp(v, "initial")) {
+      style->visibility = VISIBILITY_VISIBLE;
+    } else if (!strcasecmp(v, "hidden")) {
+      style->visibility = VISIBILITY_HIDDEN;
+    } else if (!strcasecmp(v, "unset")) {
+      /* visibility inherits; unset takes the parent value. */
+      style->visibility = parent ? parent->visibility : VISIBILITY_VISIBLE;
+    } else if (!strcasecmp(v, "inherit")) {
+      style->visibility = parent ? parent->visibility : VISIBILITY_VISIBLE;
+    } else {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "text-decoration")) {
+    /* Supported lines: underline and line-through, with an optional color. */
+    char buf[512];
+    CssToken tokens[8];
+    snprintf(buf, sizeof buf, "%s", v);
+    int count = split_value_tokens(buf, tokens, 8);
+    unsigned char decoration = 0;
+    u32 color = 0;
+    int has_color = 0;
+    for (int i = 0; i < count; i++) {
+      char token[64];
+      if (!token_text(&tokens[i], token, sizeof token)) {
+        goto bad;
+      }
+      if (!strcasecmp(token, "none") || !strcasecmp(token, "solid") ||
+          !strcasecmp(token, "currentcolor")) {
+        continue;
+      }
+      if (!strcasecmp(token, "underline")) {
+        decoration |= DECORATION_UNDERLINE;
+        continue;
+      }
+      if (!strcasecmp(token, "line-through")) {
+        decoration |= DECORATION_LINE_THROUGH;
+        continue;
+      }
+      unsigned alpha;
+      if (css_color(token, style, parent, &color, &alpha) && alpha == 255) {
+        has_color = 1;
+        continue;
+      }
+      goto bad;
+    }
+    if (strcasecmp(v, "none") != 0 || has_color) {
+      style->decoration = decoration;
+      style->decoration_set = 1;
+      if (has_color) {
+        style->decoration_color = color;
+      }
+    } else {
+      style->decoration = 0;
+      style->decoration_set = 1;
+    }
+  } else if (!strcasecmp(p, "grid-template-columns") ||
+             !strcasecmp(p, "grid-template-rows")) {
+    const struct CssGridTracks *tracks = css_grid_intern(v, &image_context);
+    if (!tracks) {
+      goto bad;
+    }
+    if (strcasecmp(p, "grid-template-columns") == 0) {
+      style->grid_columns = tracks;
+    } else {
+      style->grid_rows = tracks;
+    }
+  } else if (!strcasecmp(p, "grid-column") || !strcasecmp(p, "grid-row")) {
+    /* <start> / <end>: 1-based line numbers; a plain number spans one cell. */
+    char buf[256];
+    CssToken tokens[4];
+    snprintf(buf, sizeof buf, "%s", v);
+    int count = split_value_tokens(buf, tokens, 4);
+    short *lines =
+        strcasecmp(p, "grid-column") == 0 ? style->grid_column : style->grid_row;
+    if (count == 1) {
+      char token[64];
+      if (!token_text(&tokens[0], token, sizeof token)) {
+        goto bad;
+      }
+      char *end;
+      long value = strtol(token, &end, 10);
+      if (*end || value < 1 || value > 1000) {
+        goto bad;
+      }
+      lines[0] = (short)value;
+      lines[1] = 0;
+    } else if (count == 3 && token_is(&tokens[1], "/")) {
+      char start_text[64], end_text[64];
+      if (!token_text(&tokens[0], start_text, sizeof start_text) ||
+          !token_text(&tokens[2], end_text, sizeof end_text)) {
+        goto bad;
+      }
+      char *end;
+      long start = strtol(start_text, &end, 10);
+      if (*end || start < 1 || start > 1000) {
+        goto bad;
+      }
+      long span = 1;
+      if (!strcasecmp(end_text, "span")) {
+        goto bad;
+      }
+      long stop = strtol(end_text, &end, 10);
+      if (*end || stop < start || stop > 1001) {
+        goto bad;
+      }
+      span = stop - start;
+      lines[0] = (short)start;
+      lines[1] = (short)span;
+    } else {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "justify-items")) {
+    if (grid_alignment(&style->justify_items, v)) {
+      return 1;
+    }
+    goto bad;
+  } else if (!strcasecmp(p, "justify-self")) {
+    unsigned char value;
+    if (!grid_alignment(&value, v)) {
+      goto bad;
+    }
+    style->justify_self = value;
+    return 1;
+  } else if (!strcasecmp(p, "place-items")) {
+    char buf[256];
+    CssToken tokens[4];
+    snprintf(buf, sizeof buf, "%s", v);
+    int count = split_value_tokens(buf, tokens, 4);
+    if (count < 1 || count > 2) {
+      goto bad;
+    }
+    char align_text[64], justify_text[64];
+    if (!token_text(&tokens[0], align_text, sizeof align_text)) {
+      goto bad;
+    }
+    if (count == 2) {
+      if (!token_text(&tokens[1], justify_text, sizeof justify_text)) {
+        goto bad;
+      }
+    } else {
+      snprintf(justify_text, sizeof justify_text, "%s", align_text);
+    }
+    unsigned char value;
+    if (!grid_alignment(&value, justify_text)) {
+      goto bad;
+    }
+    Style saved = *style;
+    if (!apply_prop("align-items", align_text, style, parent, source, scope)) {
+      *style = saved;
+      goto bad;
+    }
+    style->justify_items = value + 1;
+    return 1;
   } else {
     return css_text_property(p, v, style);
   }

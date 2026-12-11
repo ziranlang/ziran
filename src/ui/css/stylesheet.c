@@ -1245,6 +1245,8 @@ void css_compute(const CssNode *node, Style *style) {
     style->text_align = (inherited & STYLE_TEXT_ALIGN) ? parent->text_align : 0;
     style->white_space = parent->white_space;
     style->color = parent->color;
+    style->visibility = parent->visibility;
+    style->text_transform = parent->text_transform;
     style->writing_mode = parent->writing_mode;
     style->text_direction = parent->text_direction;
   }
@@ -1276,6 +1278,11 @@ void css_compute(const CssNode *node, Style *style) {
                    parent ? parent->overflow_y : 0);
   if (style->motion) {
     style->animation_frames = resolve_keyframes(style->motion, parent);
+  }
+  /* rem lengths follow the root element font size. */
+  if (!node->parent && !node->pseudo_element && (style->flags & STYLE_SIZE) &&
+      style->size) {
+    css_root_font_size(style->size);
   }
   css_cache_put(style);
 }

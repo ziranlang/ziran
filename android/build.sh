@@ -9,6 +9,14 @@ if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
     MODE=$1
     shift
 fi
+COMPRESSION=${ZIRAN_ANDROID_COMPRESSION:-standard}
+case "$COMPRESSION" in
+    standard) ;;
+    maximum)
+        ZIP_MAX=$(command -v 7z) || { echo 'maximum APK compression requires 7z' >&2; exit 1; }
+        ;;
+    *) echo 'ZIRAN_ANDROID_COMPRESSION must be standard or maximum' >&2; exit 1 ;;
+esac
 APP=${1:-examples/two-counters/main.tsx}
 # Resolve the owning project exactly as the driver does, including modules.
 PROJECT=$(dirname "$(realpath "$APP")")
@@ -257,6 +265,11 @@ for abi in $ABIS; do
     mkdir -p "$BUILD/apk/lib/$abi"
     cp "$BUILD/libs/$abi/libziran.so" "$BUILD/apk/lib/$abi/"
 done
+if [ "$COMPRESSION" = maximum ]; then
+    mkdir -p "$BUILD/apk/assets"
+    mv "$BUILD/assets/app.zx" "$BUILD/apk/assets/app.zx"
+    cp "$BUILD/dex/classes.dex" "$BUILD/apk/classes.dex"
+fi
 
 "$BT/aapt2" compile --dir android/res -o "$BUILD/zx-resources.zip"
 set -- "$BUILD/zx-resources.zip"
@@ -274,9 +287,13 @@ fi
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     ${ZIRAN_ANDROID_PACKAGE:+--rename-manifest-package "$ZIRAN_ANDROID_PACKAGE"}
 
-(cd "$BUILD/dex" && zip -q -9 ../ziran-unsigned.apk classes.dex)
-
-(cd "$BUILD/apk" && zip -q -9 -r ../ziran-unsigned.apk lib)
+if [ "$COMPRESSION" = maximum ]; then
+    (cd "$BUILD/apk" && "$ZIP_MAX" a -tzip -mm=Deflate -mx=9 -mmt=1 -bso0 \
+        ../ziran-unsigned.apk assets/app.zx classes.dex lib)
+else
+    (cd "$BUILD/dex" && zip -q -9 ../ziran-unsigned.apk classes.dex)
+    (cd "$BUILD/apk" && zip -q -9 -r ../ziran-unsigned.apk lib)
+fi
 
 "$BT/zipalign" -f 4 $BUILD/ziran-unsigned.apk $BUILD/ziran-aligned.apk
 

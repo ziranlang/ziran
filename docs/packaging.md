@@ -20,6 +20,11 @@ Rebuild previously generated scene images from their original source on the
 current compiler. Keep the package ID, Android application ID and app signing
 identity when upgrading an existing installation.
 
+Set `ZIRAN_ANDROID_COMPRESSION=maximum` to use `7z` for stronger ZIP Deflate
+compression of the app image, DEX and native libraries. This setting requires
+`7z` on the build host and takes additional packaging time. The default is
+`ZIRAN_ANDROID_COMPRESSION=standard`.
+
 ## Project dependencies
 
 Add `[dependencies]` to the project's `ziran.toml`. The table maps published

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Read compressed 2D KTX images with LÖVE. Query the available texture formats
+  and upload supported mip chains on native and browser graphics hosts.
+
 - Run the Namespace filesystem provider in the browser. Apps can read bundled
   assets and commands can work in a persistent IndexedDB directory.
 

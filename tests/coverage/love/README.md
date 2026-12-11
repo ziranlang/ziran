@@ -34,6 +34,15 @@ after errors. Samples away from shape edges avoid device-specific raster
 rounding. These cases cover 2D single-level textures, with no claim about
 other formats, multisampling, every argument variant or other hosts.
 
+Compressed image cases build 2D KTX 1.1 files in both byte orders and check
+all 36 [LÖVE compressed format names](https://github.com/love2d/love/blob/11.5/src/common/pixelformat.cpp).
+They check block sizes, metadata, level boundaries, binary copies, truncated
+files and rejection of invalid dimensions. The `PixelFormat` cases compare the
+active context's capability table with actual image creation, including explicit
+errors for unsupported formats. A DXT1 texture with four mip levels must draw
+red and green pixels on both hosts. The suite does not require every GPU to
+decode all 36 formats or cover DDS, PVR containers or KTX 2.
+
 Filesystem cases use a temporary native `XDG_DATA_HOME` and the browser's
 private profile. They check identity isolation, the browser save mount, file
 metadata filters, nested paths, binary strings and `FileData`, partial reads,

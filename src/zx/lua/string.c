@@ -26,22 +26,30 @@ static void range(long long *start, long long *end, size_t length) {
 
 static ZxValue lua_len(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  size_t length;
-  free(lua_check_bytes(r, args, n, 0, &length, "len"));
-  return zx_number((double)length);
+  ZxValue bytes = lua_check_byte_string(r, args, n, 0, "len");
+  return zx_number((double)bytes.heap->length);
 }
 
 static ZxValue lua_sub(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  size_t length;
-  char *s = lua_check_bytes(r, args, n, 0, &length, "sub");
+  ZxValue bytes = lua_check_byte_string(r, args, n, 0, "sub");
+  size_t length = bytes.heap->length;
   long long start = lua_optional_integer(args, n, 1, 1, "sub");
   long long end = lua_optional_integer(args, n, 2, -1, "sub");
   range(&start, &end, length);
-  ZxValue result = start > end
-                       ? zx_lua_string(r, "", 0)
-                       : zx_lua_string(r, s + start - 1, (size_t)(end - start + 1));
-  free(s);
+  if (start > end) {
+    return zx_lua_string(r, "", 0);
+  }
+  size_t count = (size_t)(end - start + 1);
+  char *slice = malloc(count);
+  if (!slice) {
+    zx_error("out of memory");
+  }
+  for (size_t i = 0; i < count; i++) {
+    slice[i] = (char)bytes.heap->text[(size_t)(start - 1) + i];
+  }
+  ZxValue result = zx_lua_string(r, slice, count);
+  free(slice);
   return result;
 }
 
@@ -118,14 +126,16 @@ static ZxValue lua_reverse(ZxRuntime *r, ZxValue self, const ZxValue *args, size
 
 static ZxValue lua_byte(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  size_t length;
-  char *s = lua_check_bytes(r, args, n, 0, &length, "byte");
+  ZxValue bytes = lua_check_byte_string(r, args, n, 0, "byte");
+  size_t length = bytes.heap->length;
   long long start = lua_optional_integer(args, n, 1, 1, "byte");
   long long end = lua_optional_integer(args, n, 2, start, "byte");
   range(&start, &end, length);
   if (start > end) {
-    free(s);
     return zx_lua_pack(r, NULL, 0);
+  }
+  if (start == end) {
+    return zx_number(bytes.heap->text[start - 1]);
   }
   size_t count = (size_t)(end - start + 1);
   ZxValue *values = malloc(count * sizeof *values);
@@ -133,11 +143,10 @@ static ZxValue lua_byte(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
     zx_error("out of memory");
   }
   for (size_t i = 0; i < count; i++) {
-    values[i] = zx_number((unsigned char)s[start - 1 + (long long)i]);
+    values[i] = zx_number(bytes.heap->text[(size_t)(start - 1) + i]);
   }
   ZxValue result = lua_values(r, values, count);
   free(values);
-  free(s);
   return result;
 }
 

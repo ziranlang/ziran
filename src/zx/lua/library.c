@@ -72,8 +72,8 @@ ZxValue *lua_env_cell(ZxValue fn) {
   return &last.heap->items[0];
 }
 
-char *lua_check_bytes(ZxRuntime *r, const ZxValue *args, size_t count, size_t index,
-                      size_t *length, const char *function) {
+ZxValue lua_check_byte_string(ZxRuntime *r, const ZxValue *args, size_t count,
+                              size_t index, const char *function) {
   ZxValue value = lua_argument(args, count, index);
   if (value.type == ZX_NUMBER) {
     value = zx_lua_tostring(r, value);
@@ -81,7 +81,13 @@ char *lua_check_bytes(ZxRuntime *r, const ZxValue *args, size_t count, size_t in
   if (value.type != ZX_STRING) {
     lua_type_error(index, function, "string", value);
   }
-  return zx_to_utf8_bytes(r, zx_lua_bytes(r, value), length);
+  return zx_lua_bytes(r, value);
+}
+
+char *lua_check_bytes(ZxRuntime *r, const ZxValue *args, size_t count, size_t index,
+                      size_t *length, const char *function) {
+  return zx_to_utf8_bytes(r, lua_check_byte_string(r, args, count, index, function),
+                          length);
 }
 
 char *lua_optional_bytes(ZxRuntime *r, const ZxValue *args, size_t count, size_t index,

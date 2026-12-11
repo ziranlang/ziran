@@ -311,7 +311,9 @@ const char *zx_embed_error(const ZxEmbed *embed) {
 }
 
 void zx_embed_rect(ZxEmbed *embed, int x, int y, int width, int height) {
-  if (!embed || width <= 0 || height <= 0) {
+  if (!embed || width <= 0 || height <= 0 ||
+      (embed->have_rect && embed->rect_x == x && embed->rect_y == y &&
+       embed->rect_width == width && embed->rect_height == height)) {
     return;
   }
   embed->have_rect = 1;
@@ -325,7 +327,7 @@ void zx_embed_rect(ZxEmbed *embed, int x, int y, int width, int height) {
 }
 
 void zx_embed_show(ZxEmbed *embed) {
-  if (!embed) {
+  if (!embed || embed->mapped) {
     return;
   }
   embed->mapped = 1;
@@ -335,7 +337,7 @@ void zx_embed_show(ZxEmbed *embed) {
 }
 
 void zx_embed_hide(ZxEmbed *embed) {
-  if (!embed) {
+  if (!embed || !embed->mapped) {
     return;
   }
   embed->mapped = 0;

@@ -32,6 +32,9 @@ typedef enum {
 typedef struct {
   HtmlTokenType type;
   const char *name;
+  /* DOCTYPE identifiers are null when omitted and may be explicitly empty. */
+  const char *public_id;
+  const char *system_id;
   const char *data;
   size_t data_length;
   HtmlAttribute *attributes;

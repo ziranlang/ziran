@@ -47,7 +47,8 @@ def capture(name):
         paths.difference_update({"tests/coverage/run.ts", "tests/coverage/README.md"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/zx", "src/compiler", "src/platform/web", "tools/web",
-                        "modules/love", "modules/math", "modules/audio"]
+                        "modules/love", "modules/math", "modules/audio",
+                        "modules/files", "modules/host", "src/ui/html"]
     elif name == "lua":
         # Pure Lua links the compiler and non-UI runtime, not native UI layout.
         # Keep the HTML parser because it is part of the compiler executable,

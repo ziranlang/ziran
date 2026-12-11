@@ -8,6 +8,7 @@ typedef enum {
   BEFORE_HTML,
   BEFORE_HEAD,
   IN_HEAD,
+  IN_HEAD_NOSCRIPT,
   AFTER_HEAD,
   IN_BODY,
   IN_TEMPLATE,
@@ -128,6 +129,8 @@ static HtmlTreeNode *new_node(HtmlTree *tree, HtmlNodeType type, HtmlToken token
   HtmlTreeNode *node = html_allocate(tree->parser, sizeof *node);
   *node = (HtmlTreeNode){.node = {.type = type,
                                   .name = token.name,
+                                  .public_id = token.public_id,
+                                  .system_id = token.system_id,
                                   .data = token.data,
                                   .data_length = token.data_length,
                                   .attributes = token.attributes}};
@@ -200,8 +203,9 @@ static void merge_attributes(HtmlTreeNode *node, HtmlAttribute *attributes) {
 }
 
 static int void_element(const char *name) {
-  return ONE_OF(name, "area", "base", "br", "col", "embed", "hr", "img", "input",
-                "link", "meta", "source", "track", "wbr");
+  return ONE_OF(name, "area", "base", "basefont", "bgsound", "br", "col", "embed",
+                "frame", "hr", "img", "input", "keygen", "param", "link", "meta",
+                "source", "track", "wbr");
 }
 
 static int paragraph_break(const char *name) {
@@ -384,9 +388,10 @@ static void close_through(HtmlTree *tree, HtmlTreeNode *node) {
   }
 }
 
-static void implied_end_tags(HtmlTree *tree) {
-  while (tree->open && ONE_OF(tree->open->node.name, "dd", "dt", "li", "optgroup",
-                              "option", "p", "rb", "rp", "rt", "rtc")) {
+static void implied_end_tags_except(HtmlTree *tree, const char *except) {
+  while (tree->open && (!except || !named(tree->open, except)) &&
+         ONE_OF(tree->open->node.name, "dd", "dt", "li", "optgroup", "option", "p",
+                "rb", "rp", "rt", "rtc")) {
     close_through(tree, tree->open);
   }
 }
@@ -441,7 +446,7 @@ static int head_element(HtmlTree *tree, HtmlToken token, HtmlTreeNode *parent) {
   if (token.type != HTML_TOKEN_START) {
     return 0;
   }
-  if (ONE_OF(token.name, "base", "link", "meta")) {
+  if (ONE_OF(token.name, "base", "basefont", "bgsound", "link", "meta")) {
     insert_element(tree, token, parent, NULL, 0);
     return 1;
   }
@@ -716,7 +721,14 @@ static size_t leading_space(const char *text) {
   return length;
 }
 
+static int heading(const char *name) {
+  return ONE_OF(name, "h1", "h2", "h3", "h4", "h5", "h6");
+}
+
 static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
+  if (!strcmp(token.name, "image")) {
+    token.name = "img";
+  }
   const char *name = token.name;
   if (ONE_OF(name, "html", "body")) {
     if (tree->context || tree->templates) {
@@ -736,16 +748,20 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
   if (ONE_OF(name, "li", "dd", "dt")) {
     close_list_item(tree, name);
   }
-  if (paragraph_break(name) || ONE_OF(name, "dd", "dt")) {
+  if (paragraph_break(name) ||
+      ONE_OF(name, "dd", "dt", "plaintext", "xmp", "listing")) {
     close_through(tree, find_open(tree, "p", 1));
   }
-  if (!strcmp(name, "button")) {
+  if (heading(name) && heading(tree->open->node.name)) {
+    close_through(tree, tree->open);
+  } else if (ONE_OF(name, "rb", "rtc", "rp", "rt") && find_open(tree, "ruby", 0)) {
+    implied_end_tags_except(tree, ONE_OF(name, "rp", "rt") ? "rtc" : NULL);
+  } else if (!strcmp(name, "button")) {
     close_through(tree, find_open(tree, "button", 0));
   } else if (ONE_OF(name, "option", "optgroup", "hr")) {
-    if (named(tree->open, "option")) {
-      close_through(tree, tree->open);
-    }
-    if (named(tree->open, "optgroup") && strcmp(name, "option")) {
+    if (find_open(tree, "select", 0)) {
+      implied_end_tags_except(tree, !strcmp(name, "option") ? "optgroup" : NULL);
+    } else if (named(tree->open, "option") && strcmp(name, "hr")) {
       close_through(tree, tree->open);
     }
   } else if (ONE_OF(name, "input", "textarea", "select")) {
@@ -773,8 +789,9 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
     }
   }
   if (!paragraph_break(name) &&
-      !ONE_OF(name, "dd", "dt", "base", "link", "meta", "title", "style", "script",
-              "template", "textarea", "iframe", "noembed", "noframes", "plaintext")) {
+      !ONE_OF(name, "dd", "dt", "rb", "rtc", "rp", "rt", "listing", "base", "link",
+              "meta", "title", "style", "script", "template", "textarea", "iframe",
+              "noembed", "noframes", "plaintext")) {
     reconstruct_formatting(tree);
   }
   if (!strcmp(name, "nobr") && find_open(tree, name, 0)) {
@@ -797,7 +814,7 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
   } else if (ONE_OF(name, "textarea", "iframe", "xmp", "noembed", "noframes",
                     "plaintext")) {
     start_text_element(tree, node, named(node, "textarea"));
-  } else if (named(node, "pre")) {
+  } else if (ONE_OF(name, "pre", "listing")) {
     tree->ignore_line_feed = 1;
   } else if (named(node, "form") && !tree->templates) {
     tree->form = node;
@@ -821,7 +838,7 @@ static void body_end(HtmlTree *tree, HtmlToken token) {
     if (tree->templates) {
       HtmlTreeNode *node = find_open(tree, name, 0);
       if (node) {
-        implied_end_tags(tree);
+        implied_end_tags_except(tree, NULL);
         close_through(tree, node);
       }
       return;
@@ -830,9 +847,21 @@ static void body_end(HtmlTree *tree, HtmlToken token) {
     tree->form = NULL;
     tree->context_form = NULL;
     if (node && in_scope(tree, node)) {
-      implied_end_tags(tree);
+      implied_end_tags_except(tree, NULL);
       HtmlTreeNode **link = open_link(tree, node);
       *link = node->open_parent;
+    }
+    return;
+  }
+  if (heading(name)) {
+    for (HtmlTreeNode *node = tree->open; node; node = node->open_parent) {
+      if (heading(node->node.name)) {
+        close_through(tree, node);
+        break;
+      }
+      if (scope_boundary(node->node.name)) {
+        break;
+      }
     }
     return;
   }
@@ -1030,6 +1059,36 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
         tree->head = implied_element(tree, "head", tree->html);
       }
       break;
+    case IN_HEAD_NOSCRIPT:
+      if (token.type == HTML_TOKEN_TEXT && space) {
+        append_text(tree, token.data, space, tree->open, NULL);
+        token.data += space;
+        token.data_length -= space;
+        if (!token.data_length) {
+          return;
+        }
+      }
+      if (token.type == HTML_TOKEN_DOCTYPE ||
+          (token.type == HTML_TOKEN_START && ONE_OF(token.name, "head", "noscript")) ||
+          (token.type == HTML_TOKEN_END && !ONE_OF(token.name, "noscript", "br"))) {
+        return;
+      }
+      if (token_is(token, HTML_TOKEN_START, "html")) {
+        merge_attributes(tree->html, token.attributes);
+        return;
+      }
+      if (token.type == HTML_TOKEN_START &&
+          ONE_OF(token.name, "basefont", "bgsound", "link", "meta", "noframes",
+                 "style")) {
+        head_element(tree, token, tree->open);
+        return;
+      }
+      close_through(tree, tree->open);
+      tree->mode = IN_HEAD;
+      if (token_is(token, HTML_TOKEN_END, "noscript")) {
+        return;
+      }
+      break;
     case IN_HEAD:
     case AFTER_HEAD:
       if (token.type == HTML_TOKEN_TEXT && space) {
@@ -1046,6 +1105,11 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
       }
       if (token_is(token, HTML_TOKEN_START, "html")) {
         merge_attributes(tree->html, token.attributes);
+        return;
+      }
+      if (tree->mode == IN_HEAD && token_is(token, HTML_TOKEN_START, "noscript")) {
+        insert_element(tree, token, tree->head, NULL, 1);
+        tree->mode = IN_HEAD_NOSCRIPT;
         return;
       }
       if ((tree->mode == IN_HEAD || !token_is(token, HTML_TOKEN_START, "title")) &&
@@ -1105,6 +1169,168 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
   }
 }
 
+/* Finalize select controls after tree construction. Walking the finished
+   tree also handles omitted end tags and nodes moved during error recovery.
+   Templates are separate, disconnected documents. */
+static const HtmlNode *next_descendant(const HtmlNode *parent, const HtmlNode *node,
+                                       int descend) {
+  if (descend && node->first_child) {
+    return node->first_child;
+  }
+  while (node != parent && !node->next_sibling) {
+    node = node->parent;
+  }
+  return node != parent ? node->next_sibling : NULL;
+}
+
+static int option_in_select(const HtmlNode *option, const HtmlNode *select,
+                            int *disabled) {
+  int group = 0;
+  *disabled = html_element_attribute(option, "disabled") != NULL;
+  for (const HtmlNode *node = option->parent; node != select; node = node->parent) {
+    if (ONE_OF(node->name, "datalist", "hr", "option", "selectedcontent", "select")) {
+      return 0;
+    }
+    if (ONE_OF(node->name, "optgroup")) {
+      if (group) {
+        return 0;
+      }
+      group = 1;
+      *disabled |= html_element_attribute(node, "disabled") != NULL;
+    }
+  }
+  return 1;
+}
+
+static int single_row(const HtmlNode *select) {
+  const char *size = html_element_attribute(select, "size");
+  if (!size) {
+    return 1;
+  }
+  while (html_space(*size)) {
+    size++;
+  }
+  if (*size == '+') {
+    size++;
+  }
+  while (*size == '0') {
+    size++;
+  }
+  return *size < '1' || *size > '9' ||
+         (*size == '1' && (size[1] < '0' || size[1] > '9'));
+}
+
+/* The document owns immutable text and attributes. A clone needs its own node
+   and links, including an independent fragment for any nested template. */
+static HtmlTreeNode *copy_node(HtmlTree *tree, HtmlTreeNode *target,
+                               const HtmlNode *source) {
+  HtmlTreeNode *copy = html_allocate(tree->parser, sizeof *copy);
+  *copy = (HtmlTreeNode){.node = *source};
+  copy->node.parent = NULL;
+  copy->node.first_child = NULL;
+  copy->node.next_sibling = NULL;
+  copy->node.template_content = NULL;
+  insert_child(target, copy, NULL);
+  return copy;
+}
+
+static void copy_option_children(HtmlTree *tree, HtmlTreeNode *target,
+                                 const HtmlNode *option) {
+  typedef struct CopyFrame {
+    const HtmlNode *next;
+    HtmlTreeNode *parent;
+    struct CopyFrame *previous;
+  } CopyFrame;
+
+  CopyFrame initial = {.next = option->first_child, .parent = target};
+  CopyFrame *frame = &initial;
+  while (frame) {
+    const HtmlNode *child = frame->next;
+    if (!child) {
+      frame = frame->previous;
+      continue;
+    }
+    frame->next = child->next_sibling;
+    if (frame == &initial && child->type == HTML_ELEMENT &&
+        ONE_OF(child->name, "script", "frame", "iframe", "embed", "object")) {
+      continue;
+    }
+    HtmlTreeNode *copy = copy_node(tree, frame->parent, child);
+    if (child->template_content) {
+      HtmlTreeNode *fragment = html_allocate(tree->parser, sizeof *fragment);
+      *fragment = (HtmlTreeNode){.node = {.type = HTML_DOCUMENT_FRAGMENT}};
+      copy->node.template_content = &fragment->node;
+      child = child->template_content;
+      copy = fragment;
+    }
+    if (child->first_child) {
+      CopyFrame *nested = html_allocate(tree->parser, sizeof *nested);
+      *nested =
+          (CopyFrame){.next = child->first_child, .parent = copy, .previous = frame};
+      frame = nested;
+    }
+  }
+}
+
+static void fill_selected_content(HtmlTree *tree, const HtmlNode *select,
+                                  HtmlTreeNode *target) {
+  target->node.first_child = NULL;
+  target->last_child = NULL;
+  int multiple = html_element_attribute(select, "multiple") != NULL;
+  const HtmlNode *selected = NULL;
+  const HtmlNode *first_enabled = NULL;
+  for (const HtmlNode *node = select->first_child; node;
+       node = next_descendant(
+           select, node,
+           !ONE_OF(node->name, "selectedcontent", "option", "datalist", "select"))) {
+    int disabled;
+    if (node->type != HTML_ELEMENT || !ONE_OF(node->name, "option") ||
+        !option_in_select(node, select, &disabled)) {
+      continue;
+    }
+    if (multiple) {
+      copy_option_children(tree, copy_node(tree, target, node), node);
+    } else if (html_element_attribute(node, "selected")) {
+      selected = node;
+    } else if (!first_enabled && !disabled) {
+      first_enabled = node;
+    }
+  }
+  if (!multiple) {
+    if (!selected && single_row(select)) {
+      selected = first_enabled;
+    }
+    if (selected) {
+      copy_option_children(tree, target, selected);
+    }
+  }
+}
+
+static void finalize_selects(HtmlTree *tree) {
+  const HtmlNode *document = &root(tree)->node;
+  for (const HtmlNode *node = document->first_child; node;
+       node = next_descendant(document, node,
+                              !ONE_OF(node->name, "selectedcontent", "option"))) {
+    if (node->type != HTML_ELEMENT || !ONE_OF(node->name, "selectedcontent")) {
+      continue;
+    }
+    const HtmlNode *select = NULL;
+    for (const HtmlNode *ancestor = node->parent; ancestor;
+         ancestor = ancestor->parent) {
+      if (ONE_OF(ancestor->name, "select")) {
+        if (select) {
+          select = NULL;
+          break;
+        }
+        select = ancestor;
+      }
+    }
+    if (select) {
+      fill_selected_content(tree, select, (HtmlTreeNode *)node);
+    }
+  }
+}
+
 static int parse_document(HtmlDocument *document, const HtmlNode *context,
                           const char *bytes, size_t length) {
   HtmlParser parser = {.document = document, .fragment = context != NULL};
@@ -1142,7 +1368,9 @@ static int parse_document(HtmlDocument *document, const HtmlNode *context,
     token = html_next_token(&parser);
     insert_token(&tree, token);
   } while (token.type != HTML_TOKEN_EOF);
-  if (context) {
+  if (!context) {
+    finalize_selects(&tree);
+  } else {
     document->root.node.first_child = tree.html->node.first_child;
     document->root.last_child = tree.html->last_child;
     for (const HtmlNode *node = document->root.node.first_child; node;

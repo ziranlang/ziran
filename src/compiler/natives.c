@@ -229,36 +229,41 @@ static int listed(ZxValue names, ZxValue name) {
   return 0;
 }
 
-/* Android providers may link NDK system libraries by name. The Android build
-   checks each against the NDK sysroot; other targets declare packages. */
-void driver_android_libraries(Driver *d, const char *target, ZxValue provider,
-                              const char *name, const char *manifest) {
+void driver_system_libraries(Driver *d, const char *target, ZxValue provider,
+                             const char *name, const char *manifest) {
   ZxValue list = get(d, provider, "libraries");
   if (list.type == ZX_VOID) {
     return;
   }
-  if (strcmp(target, "android")) {
-    zx_error("%s declares NDK system libraries outside its android provider", manifest);
+  int android = !strcmp(target, "android");
+  if (!android && strcmp(target, "windows")) {
+    zx_error("%s declares system libraries outside an android or windows provider",
+             manifest);
   }
   if (list.type != ZX_ARRAY) {
-    zx_error("invalid NDK system library list in %s", manifest);
+    zx_error("invalid system library list in %s", manifest);
   }
-  if (d->android_libraries.type != ZX_ARRAY) {
-    d->android_libraries = zx_array(d->runtime, NULL, 0);
+  ZxValue *libraries = android ? &d->android_libraries : &d->windows_libraries;
+  if (libraries->type != ZX_ARRAY) {
+    *libraries = zx_array(d->runtime, NULL, 0);
   }
   for (size_t k = 0; k < list.heap->length; k++) {
     char *library = text(d, list.heap->items[k], "NDK system library");
     if (!*library ||
         strspn(library, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
                         "0123456789_") != strlen(library)) {
-      zx_error("invalid NDK system library name %s in %s", library, manifest);
+      zx_error("invalid system library name %s in %s", library, manifest);
     }
-    size_t size = strlen(library) + strlen(name) + 2;
-    char *record = source_alloc(&d->arena, size);
-    snprintf(record, size, "%s\t%s", library, name);
-    ZxValue value = zx_utf8(d->runtime, record);
-    if (!listed(d->android_libraries, value)) {
-      push(d, d->android_libraries, value);
+    if (android) {
+      /* The Android build checks that each provider's library is in its NDK. */
+      size_t size = strlen(library) + strlen(name) + 2;
+      char *record = source_alloc(&d->arena, size);
+      snprintf(record, size, "%s\t%s", library, name);
+      library = record;
+    }
+    ZxValue value = zx_utf8(d->runtime, library);
+    if (!listed(*libraries, value)) {
+      push(d, *libraries, value);
     }
   }
 }
@@ -488,7 +493,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
     if (!strcmp(target, "web") && d->web_files.type == ZX_ARRAY) {
       native_files(d, directory, name, provider);
     }
-    driver_android_libraries(d, target, provider, name, manifest);
+    driver_system_libraries(d, target, provider, name, manifest);
     list = get(d, provider, "packages");
     if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
       zx_error("invalid native package list in %s", manifest);
@@ -517,7 +522,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
           zx_error("conditional sources in %s need a nonempty list", manifest);
         }
         native_sources(d, directory, list, module_sources, sources, append_sources);
-        driver_android_libraries(d, target, conditional, name, manifest);
+        driver_system_libraries(d, target, conditional, name, manifest);
         list = get(d, conditional, "packages");
         if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
           zx_error("invalid conditional package list in %s", manifest);

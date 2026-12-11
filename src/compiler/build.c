@@ -17,7 +17,7 @@ void driver_package_flags(Driver *d, char *flags) {
        word = strtok_r(NULL, " \t\r\n", &save)) {
     driver_argument(d, word);
     /* Keep non-system dependencies discoverable when the linker output runs. */
-    if (!strncmp(word, "-L/", 3)) {
+    if (!d->windows && !strncmp(word, "-L/", 3)) {
       driver_argument(d, "-Xlinker");
       driver_argument(d, "-rpath");
       driver_argument(d, "-Xlinker");
@@ -150,7 +150,12 @@ void driver_ui_libraries(Driver *d) {
   }
 }
 
-void driver_native(Driver *d, const char *output) {
+void driver_native(Driver *d, const char *target, const char *output) {
+  d->windows = !strcmp(target, "windows");
+  ZxProgram *p = &d->runtime->program;
+  if (d->windows && p->view >= 0) {
+    zx_error("the Windows target requires a native window provider");
+  }
   driver_directory(output);
   const char *scratch = driver_build_scratch(d);
   const char *source = driver_path(d, scratch, "app.c");
@@ -170,7 +175,12 @@ void driver_native(Driver *d, const char *output) {
   if (fclose(out)) {
     zx_error("cannot finish %s", source);
   }
-  driver_argument(d, getenv("CC") ? getenv("CC") : "cc");
+  const char *cc = getenv(d->windows ? "ZIRAN_WINDOWS_CC" : "CC");
+  driver_argument(d, cc ? cc : d->windows ? "x86_64-w64-mingw32-gcc" : "cc");
+  if (d->windows) {
+    driver_argument(d, "-mcrtdll=ucrt");
+    driver_argument(d, "-DWIN32_LEAN_AND_MEAN");
+  }
   static const char *const flags[] = {"-std=gnu11",     "-O2", "-Wall", "-Wextra",
                                       "-DZIRAN_NATIVE", NULL};
   for (size_t i = 0; flags[i]; i++) {
@@ -186,26 +196,20 @@ void driver_native(Driver *d, const char *output) {
   driver_argument(d, "-I");
   driver_argument(d, driver_path(d, d->root, "src"));
   driver_argument(d, source);
-  static const char *const core[] = {"src/zx/value.c",
-                                     "src/zx/native.c",
-                                     "src/zx/table.c",
-                                     "src/zx/lua.c",
-                                     "src/zx/protect.c",
-                                     "src/zx/number.c",
-                                     "src/zx/load.c",
-                                     "src/zx/json.c",
-                                     "src/zx/resources.c",
-                                     "src/zx/execute.c",
-                                     "src/zx/apps.c",
-                                     "src/zx/async.c",
-                                     "src/zx/lua/context.c",
-                                     "src/platform/posix/host.c",
-                                     NULL};
+  static const char *const core[] = {"src/zx/value.c",       "src/zx/native.c",
+                                     "src/zx/table.c",       "src/zx/lua.c",
+                                     "src/zx/protect.c",     "src/zx/number.c",
+                                     "src/zx/load.c",        "src/zx/json.c",
+                                     "src/zx/resources.c",   "src/zx/execute.c",
+                                     "src/zx/apps.c",        "src/zx/async.c",
+                                     "src/zx/lua/context.c", NULL};
   for (size_t i = 0; core[i]; i++) {
     driver_argument(d, driver_path(d, d->root, core[i]));
   }
-  ZxProgram *p = &d->runtime->program;
-  int ui_host = p->view < 0 && driver_native_ui_host(d, "native");
+  driver_argument(d, driver_path(d, d->root,
+                                 d->windows ? "src/platform/windows/host.c"
+                                            : "src/platform/posix/host.c"));
+  int ui_host = p->view < 0 && driver_native_ui_host(d, target);
   if (p->view >= 0 || ui_host) {
     driver_ui_sources(d);
   }
@@ -250,10 +254,18 @@ void driver_native(Driver *d, const char *output) {
     driver_argument(d, "-lX11");
     driver_argument(d, "-lfontconfig");
   }
-  if (p->view >= 0 || ui_host) {
+  if ((p->view >= 0 || ui_host) && !d->windows) {
     driver_ui_libraries(d);
   }
-  driver_services(d, "native", driver_path(d, scratch, "services.h"), 1);
+  driver_services(d, target, driver_path(d, scratch, "services.h"), 1);
+  if (d->windows) {
+    driver_argument(d, "-lbcrypt");
+    ZxValue libraries = d->windows_libraries;
+    for (size_t i = 0; libraries.type == ZX_ARRAY && i < libraries.heap->length; i++) {
+      const char *name = zx_to_utf8(d->runtime, libraries.heap->items[i]);
+      driver_argument(d, suffix(d, "-l", name));
+    }
+  }
   driver_argument(d, "-lm");
   driver_argument(d, "-o");
   driver_argument(d, output);

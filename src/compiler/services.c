@@ -156,13 +156,13 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
     verify_source_members(d, files, folder, sources);
   } else {
     int native = !strcmp(kind, "native");
-    const char *targets[] = {"native", "android", "web"};
+    const char *targets[] = {"native", "android", "windows", "web"};
     const char *lists[] = {"sources", "java"};
     ZxValue shared = get(d, provider, "sources");
     if (native && shared.type != ZX_VOID) {
       verify_source_members(d, files, folder, shared);
     }
-    for (size_t i = 0; i < (native ? 3u : 2u); i++) {
+    for (size_t i = 0; i < (native ? 4u : 3u); i++) {
       ZxValue target = get(d, provider, targets[i]);
       if (target.type == ZX_VOID) {
         continue;
@@ -579,6 +579,7 @@ static void services(Driver *d, const char *target, const char *output,
           abi.number != 1 || prepare.type != ZX_VOID || dependencies.type != ZX_VOID ||
           get(d, descriptor, "native").type != ZX_VOID ||
           get(d, descriptor, "android").type != ZX_VOID ||
+          get(d, descriptor, "windows").type != ZX_VOID ||
           get(d, descriptor, "web").type != ZX_VOID ||
           get(d, descriptor, "ui").type != ZX_VOID) {
         zx_error("invalid C service descriptor: %s", manifest);
@@ -648,7 +649,7 @@ static void services(Driver *d, const char *target, const char *output,
       }
       host.dependencies = dependencies;
     }
-    driver_android_libraries(d, target, provider, name, manifest);
+    driver_system_libraries(d, target, provider, name, manifest);
     char *initializer = text(d, prepare);
     if (!c_identifier(initializer)) {
       zx_error("invalid service initializer");
@@ -743,7 +744,11 @@ static void services(Driver *d, const char *target, const char *output,
     driver_argument(d, output);
     if (packages.heap->length) {
       Driver pkg = {.root = d->root, .runtime = d->runtime};
-      driver_argument(&pkg, "pkg-config");
+      const char *config = d->windows ? getenv("ZIRAN_WINDOWS_PKG_CONFIG") : NULL;
+      if (d->windows && !config) {
+        zx_error("set ZIRAN_WINDOWS_PKG_CONFIG to the Windows dependency resolver");
+      }
+      driver_argument(&pkg, config ? config : "pkg-config");
       driver_argument(&pkg, "--cflags");
       driver_argument(&pkg, "--libs");
       for (size_t i = 0; i < packages.heap->length; i++) {

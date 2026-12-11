@@ -627,6 +627,7 @@ static void services(Driver *d, const char *target, const char *output,
     if (provider.type != ZX_OBJECT) {
       zx_error("host service %s has no %s provider", name, target);
     }
+    driver_android_libraries(d, target, provider, name, manifest);
     char *initializer = text(d, prepare);
     if (!c_identifier(initializer)) {
       zx_error("invalid service initializer");

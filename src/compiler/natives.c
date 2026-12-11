@@ -212,8 +212,8 @@ static int listed(ZxValue names, ZxValue name) {
 
 /* Android providers may link NDK system libraries by name. The Android build
    checks each against the NDK sysroot; other targets declare packages. */
-static void native_libraries(Driver *d, const char *target, ZxValue provider,
-                             const char *name, const char *manifest) {
+void driver_android_libraries(Driver *d, const char *target, ZxValue provider,
+                              const char *name, const char *manifest) {
   ZxValue list = get(d, provider, "libraries");
   if (list.type == ZX_VOID) {
     return;
@@ -462,7 +462,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
     if (!strcmp(target, "web") && d->web_files.type == ZX_ARRAY) {
       native_files(d, directory, name, provider);
     }
-    native_libraries(d, target, provider, name, manifest);
+    driver_android_libraries(d, target, provider, name, manifest);
     list = get(d, provider, "packages");
     if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
       zx_error("invalid native package list in %s", manifest);
@@ -491,7 +491,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
           zx_error("conditional sources in %s need a nonempty list", manifest);
         }
         native_sources(d, directory, list, module_sources, sources, append_sources);
-        native_libraries(d, target, conditional, name, manifest);
+        driver_android_libraries(d, target, conditional, name, manifest);
         list = get(d, conditional, "packages");
         if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
           zx_error("invalid conditional package list in %s", manifest);

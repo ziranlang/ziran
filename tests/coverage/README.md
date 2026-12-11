@@ -100,9 +100,13 @@ cell, column, form, HTML, head, raw-text and RCDATA contexts, and checks parent
 links before serializing the result. Fragment input retains its initial BOM and
 does not recognize a context element's apparent closing tag as an end tag.
 Serialization cases cover escaping, void elements, raw text, comments, doctypes
-and processing instructions. Template contents, formatting element reconstruction,
-foreign content, DOM APIs, constraint validation, submission encoding, navigation
-and multimedia remain outside this evidence.
+and processing instructions. Formatting cases cover reconstruction after implicit
+paragraph, list and block closure, adoption of misnested inline and block tags,
+repeated anchors, attribute-preserving clones, the three-identical-entry limit,
+and cell, caption and embedded-object markers. Their expected trees were checked
+against Chromium. Template contents, foreign content, DOM APIs, constraint
+validation, submission encoding, navigation and multimedia remain outside this
+evidence.
 
 CSS tests Ziran's actual native declaration and selector engine in `src/ui/css`.
 Assertions check computed style fields, not browser CSS, including interaction

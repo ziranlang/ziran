@@ -1,5 +1,6 @@
 #include "grid_values.h"
 #include "border.h"
+#include "corner.h"
 #include "gradient.h"
 #include "internal.h"
 #include "motion.h"
@@ -557,6 +558,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
                                          source && !strcmp(source, "supports"));
   if (grid_result) {
     return grid_result > 0;
+  }
+
+  int corner_result = css_corner_declaration(p, v, style, parent, &image_context);
+  if (corner_result) {
+    return corner_result > 0;
   }
 
   int border_result = css_border_declaration(p, v, style, parent, &image_context);

@@ -140,6 +140,12 @@ Raster antialiasing and dash spacing can differ from browsers. Widths are limite
 to 255 pixels and radii to 32767 units; these cases do not certify border images,
 translucent border colors, native widget appearance, or the complete box model.
 
+The separate corner module adds convex corner clipping (round, bevel, square,
+squircle and nonnegative superellipse parameters), physical/logical shorthands,
+inheritance and atomic rejection of unsupported values. Concave shapes, precise
+constant-width offsets for nonround borders, shaped shadows and child clipping
+remain outside this evidence.
+
 The shared syntax probe checks token kinds and decoded values, including
 comments, hexadecimal escapes, UTF-8 identifiers, number boundaries, strings,
 URLs and error recovery. Declaration names and typed numeric functions use

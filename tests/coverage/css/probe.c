@@ -164,6 +164,22 @@ int main(int argc, char **argv) {
                  .background_gradient = style.background_gradient};
   css_border_prepare(&style, box.w, box.h,
                      (style.flags & STYLE_COLOR) ? style.color : 0, &box.css_box);
+  printf("\"corner_shapes\":[%g,%g,%g,%g],", box.css_box.shape[0], box.css_box.shape[1],
+         box.css_box.shape[2], box.css_box.shape[3]);
+  printf("\"corner_pixels\":[");
+  for (int c = 0; c < 4; c++) {
+    static const int samples[] = {0, 7, 12};
+    for (int k = 0; k < 3; k++) {
+      int x = c == 0 || c == 3 ? samples[k] : 99 - samples[k];
+      int y = c < 2 ? samples[k] : 79 - samples[k];
+      uint32_t pixel;
+      if (!css_border_raster(&box, x, y, 1, 1, &pixel, 1, 0)) {
+        return 3;
+      }
+      printf("%s%u", c || k ? "," : "", pixel);
+    }
+  }
+  printf("],");
   printf("\"border_radii\":[");
   for (int i = 0; i < 8; i++) {
     printf("%s%g", i ? "," : "", box.css_box.radius[i]);

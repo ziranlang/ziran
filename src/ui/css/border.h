@@ -2,6 +2,7 @@
 #define ZIRAN_CSS_BORDER_H
 #include "css.h"
 #include "numeric.h"
+int css_border_corner_sequence(const char *, const Style *, int[4]);
 int css_border_declaration(const char *, const char *, Style *, const Style *,
                            const CssNumericContext *);
 void css_border_prepare(const Style *, int, int, unsigned long, CssBorderPaint *);

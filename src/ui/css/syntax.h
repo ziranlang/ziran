@@ -37,4 +37,7 @@ void css_token_next(const char **, CssLexeme *);
 int css_ident_read(const char **, char *, size_t);
 int css_number_read(const char **, double *);
 
+/* Split bounded declaration values while retaining functions and strings. */
+int css_value_parts(const char *, char[][512], unsigned, int);
+
 #endif

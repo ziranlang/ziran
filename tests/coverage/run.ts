@@ -27,6 +27,7 @@ import { cases as motionCases } from "./css/motion.ts";
 import { cases as syntaxCases } from "./css/syntax.ts";
 import { cases as logicalCases } from "./css/logical.ts";
 import { cases as colorCases, styleCases as colorStyleCases } from "./css/color.ts";
+import { cases as supportsCases } from "./css/supports.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -179,6 +180,7 @@ function css(): Result[] {
     "src/ui/css/values.c",
     "src/ui/css/logical.c",
     "src/ui/css/color.c",
+    "src/ui/css/supports.c",
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
@@ -189,33 +191,36 @@ function css(): Result[] {
     "src/ui/css/motion_spec.c",
     "src/ui/css/motion_values.c"
   ]);
-  const results: Result[] = [...cssCases, ...logicalCases, ...colorStyleCases].map(
-    ([id, feature, text, expected, mode, inlineStyle]) => {
-      const result = command(probe, [
-        mode ?? "inline",
-        text,
-        ...(inlineStyle ? [inlineStyle] : [])
-      ]);
-      let detail = result.stderr.trim();
-      let pass = false;
-      if (result.ok) {
-        const actual = JSON.parse(result.stdout);
-        pass = Object.entries(expected).every(([key, value]) =>
-          isDeepStrictEqual(actual[key], value)
-        );
-        if (!pass) {
-          detail = `expected ${JSON.stringify(expected)}, observed ${JSON.stringify(Object.fromEntries(Object.keys(expected).map((key) => [key, actual[key]])))}`;
-        }
+  const results: Result[] = [
+    ...cssCases,
+    ...logicalCases,
+    ...colorStyleCases,
+    ...supportsCases
+  ].map(([id, feature, text, expected, mode, inlineStyle]) => {
+    const result = command(probe, [
+      mode ?? "inline",
+      text,
+      ...(inlineStyle ? [inlineStyle] : [])
+    ]);
+    let detail = result.stderr.trim();
+    let pass = false;
+    if (result.ok) {
+      const actual = JSON.parse(result.stdout);
+      pass = Object.entries(expected).every(([key, value]) =>
+        isDeepStrictEqual(actual[key], value)
+      );
+      if (!pass) {
+        detail = `expected ${JSON.stringify(expected)}, observed ${JSON.stringify(Object.fromEntries(Object.keys(expected).map((key) => [key, actual[key]])))}`;
       }
-      return {
-        id,
-        feature,
-        status: pass ? "pass" : "fail",
-        ...(!pass ? { detail } : {}),
-        backends: { native: pass ? "pass" : "fail" }
-      };
     }
-  );
+    return {
+      id,
+      feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass ? { detail } : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    };
+  });
   const numericProbe = nativeProbe("css", "numeric.c", [
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c"

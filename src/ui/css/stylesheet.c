@@ -14,12 +14,14 @@
 #include "motion.h"
 #include "logical.h"
 #include "color.h"
+#include "supports.h"
 #include <math.h>
 
 typedef struct MediaCondition {
   struct MediaCondition *next;
   const struct MediaCondition *parent;
   unsigned depth;
+  int supports, supported;
   char query[CSS_MAX_SELECTOR];
 } MediaCondition;
 
@@ -28,7 +30,9 @@ static int viewport_width = 1000, viewport_height = 760;
 
 static int media_active(const MediaCondition *condition) {
   for (; condition; condition = condition->parent) {
-    if (!css_media_matches(condition->query, viewport_width, viewport_height)) {
+    if (!(condition->supports
+              ? condition->supported
+              : css_media_matches(condition->query, viewport_width, viewport_height))) {
       return 0;
     }
   }
@@ -560,6 +564,12 @@ static void parse_keyframes(CP *p, char *name) {
   keyframes = group;
 }
 
+static int supports_test(const char *name, const char *value, void *context) {
+  (void)context;
+  return !strcmp(name, "selector()") ? css_selector_supported(value)
+                                     : css_supports_declaration(name, value);
+}
+
 static void parse_sheet(CP *p, int nested) {
   for (;;) {
     char sel[CSS_MAX_SELECTOR];
@@ -571,7 +581,7 @@ static void parse_sheet(CP *p, int nested) {
 
     if (kind == 0) {
       if (nested) {
-        css_die(p, "unterminated media rule");
+        css_die(p, "unterminated conditional rule");
       }
       return;
     }
@@ -593,18 +603,23 @@ static void parse_sheet(CP *p, int nested) {
         parse_keyframes(p, trim(s + 10));
         continue;
       }
-      if (strncasecmp(s, "@media", 6) || !isspace((unsigned char)s[6])) {
+      int supports = !strncasecmp(s, "@supports", 9) &&
+                     (isspace((unsigned char)s[9]) || s[9] == '(');
+      if (!supports && (strncasecmp(s, "@media", 6) || !isspace((unsigned char)s[6]))) {
         css_die(p, "unsupported at-rule");
       }
-      const char *query = trim(s + 6);
+      const char *query = trim(s + (supports ? 9 : 6));
       if (strlen(query) >= CSS_MAX_SELECTOR || (p->media && p->media->depth >= 32)) {
-        css_die(p, "media condition too large or deeply nested");
+        css_die(p, "conditional rule too large or deeply nested");
       }
       MediaCondition *condition = calloc(1, sizeof *condition);
       if (!condition) {
-        css_die(p, "cannot allocate media condition");
+        css_die(p, "cannot allocate conditional rule");
       }
       strcpy(condition->query, query);
+      condition->supports = supports;
+      condition->supported =
+          supports && css_supports_matches(query, supports_test, NULL);
       condition->parent = p->media;
       condition->depth = p->media ? p->media->depth + 1 : 1;
       condition->next = media_conditions;

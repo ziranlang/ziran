@@ -97,6 +97,7 @@ void driver_ui_sources(Driver *d) {
                                    "src/ui/css/syntax.c",
                                    "src/ui/css/logical.c",
                                    "src/ui/css/color.c",
+                                   "src/ui/css/supports.c",
                                    "src/ui/css/declarations.c",
                                    "src/ui/css/typography.c",
                                    "src/ui/css/shadows.c",

@@ -146,6 +146,15 @@ limits. Matrix conversion assertions allow one 8-bit channel step. Native
 output clips to 8-bit sRGB; this does not certify perceptual gamut mapping,
 relative colors, all interpolation spaces, or alpha text rendering.
 
+Conditional-rule fixtures exercise native `@supports` declarations, `not`,
+`and`/`or`, parenthesized conditions, general-enclosed expressions and nested
+media/supports groups. Declaration queries reuse the native value parser;
+font queries validate syntax without contacting the active font host.
+`selector()` advertises the integrated matcher subset: type, universal,
+class/ID, attribute, state, root/scope, child/descendant, `:where()` and backdrop
+selectors. Structural and sibling selectors, `:is()`/`:not()` and other pseudo
+elements are not advertised by this capability interface yet.
+
 TypeScript cases first compile and run with the pinned reference checker and
 Node. Their expected output is checked before testing Ziran. Each supported
 fixture then runs through the C ZX interpreter, generated native executable

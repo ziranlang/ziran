@@ -2,6 +2,7 @@
 #include "motion.h"
 #include "logical.h"
 #include "color.h"
+#include "supports.h"
 #include <strings.h>
 #include <math.h>
 
@@ -752,7 +753,12 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->size = (unsigned char)n;
     style->flags |= STYLE_SIZE;
   } else if (strcasecmp(p, "font-family") == 0) {
-    css_font_family(style, v);
+    if (!css_supports_font_family(v)) {
+      goto bad;
+    }
+    if (!source || strcmp(source, "supports")) {
+      css_font_family(style, v);
+    }
   } else if (strcasecmp(p, "font-weight") == 0) {
     if (strcmp(v, "bold") == 0) {
       style->weight = 70;
@@ -1052,6 +1058,34 @@ static int apply_prop(const char *prop, const char *value, Style *style,
 bad:
   (void)source;
   return 0;
+}
+
+int css_supports_declaration(const char *name, const char *value) {
+  char text[CSS_MAX_DECLS];
+  if (!name || !value || strlen(name) >= sizeof((CssDeclaration *)0)->name ||
+      strlen(value) >= sizeof((CssDeclaration *)0)->value) {
+    return 0;
+  }
+  int variable;
+  if (!css_supports_value_valid(value, &variable)) {
+    return 0;
+  }
+  snprintf(text, sizeof text, "%s:%s", name, value);
+  const char *cursor = text;
+  CssDeclaration declaration, extra;
+  if (!css_declaration(&cursor, &declaration) || css_declaration(&cursor, &extra) ||
+      strcasecmp(declaration.name, name)) {
+    return 0;
+  }
+  if (name[0] == '-' && name[1] == '-' && name[2]) {
+    return 1;
+  }
+  Style style = {0};
+  /* A syntactically valid var() is checked after substitution at computed-value
+   * time. Query the property's initial value without resolving any variables. */
+  int result = apply_prop(name, variable ? "initial" : declaration.value, &style, NULL,
+                          "supports", NULL);
+  return result;
 }
 
 void css_writing_declarations(const char *text, Style *style, const Style *parent,

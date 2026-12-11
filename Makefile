@@ -23,6 +23,8 @@ HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/se
 HDRS += src/platform/x11/images.h src/platform/x11/image_mask.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h
 HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/platform/x11/shadows.h src/ui/svg_path.h src/ui/layout/internal.h src/zx/ui/internal.h
 CSS_MOTION_SRCS := src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c
+CSS_NUMERIC_SRCS := src/ui/css/numeric.c
+HDRS += src/ui/css/numeric.h
 HDRS += src/ui/css/motion.h
 
 all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
@@ -94,6 +96,7 @@ ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
 ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c src/zx/ui/hover.c
 ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c modules/graphics/cairo_x11.c
 ZX_UI_HOST += $(CSS_MOTION_SRCS)
+ZX_UI_HOST += $(CSS_NUMERIC_SRCS)
 ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c modules/three/surface.c
 ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h

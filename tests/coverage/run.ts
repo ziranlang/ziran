@@ -22,6 +22,8 @@ import { cases as tsCases, errors as tsErrors } from "./typescript/cases.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { c } from "./c/run.ts";
+import { cases as numericCases } from "./css/numeric.ts";
+import { cases as motionCases } from "./css/motion.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -172,6 +174,7 @@ function css(): Result[] {
     "src/ui/css/computed.c",
     "src/ui/css/selectors.c",
     "src/ui/css/values.c",
+    "src/ui/css/numeric.c",
     "src/ui/css/declarations.c",
     "src/ui/css/typography.c",
     "src/ui/css/shadows.c",
@@ -180,31 +183,91 @@ function css(): Result[] {
     "src/ui/css/motion_spec.c",
     "src/ui/css/motion_values.c"
   ]);
-  return cssCases.map(([id, feature, text, expected, mode, inlineStyle]) => {
-    const result = command(probe, [
-      mode ?? "inline",
-      text,
-      ...(inlineStyle ? [inlineStyle] : [])
-    ]);
-    let detail = result.stderr.trim();
+  const results: Result[] = cssCases.map(
+    ([id, feature, text, expected, mode, inlineStyle]) => {
+      const result = command(probe, [
+        mode ?? "inline",
+        text,
+        ...(inlineStyle ? [inlineStyle] : [])
+      ]);
+      let detail = result.stderr.trim();
+      let pass = false;
+      if (result.ok) {
+        const actual = JSON.parse(result.stdout);
+        pass = Object.entries(expected).every(([key, value]) =>
+          isDeepStrictEqual(actual[key], value)
+        );
+        if (!pass) {
+          detail = `expected ${JSON.stringify(expected)}, observed ${JSON.stringify(Object.fromEntries(Object.keys(expected).map((key) => [key, actual[key]])))}`;
+        }
+      }
+      return {
+        id,
+        feature,
+        status: pass ? "pass" : "fail",
+        ...(!pass ? { detail } : {}),
+        backends: { native: pass ? "pass" : "fail" }
+      };
+    }
+  );
+  const numericProbe = nativeProbe("css", "numeric.c", ["src/ui/css/numeric.c"]);
+  for (const test of numericCases) {
+    const result = command(numericProbe, [test.text]);
     let pass = false;
+    let detail = result.stderr.trim();
     if (result.ok) {
       const actual = JSON.parse(result.stdout);
-      pass = Object.entries(expected).every(([key, value]) =>
-        isDeepStrictEqual(actual[key], value)
-      );
+      pass =
+        test.value === undefined
+          ? actual.valid === false
+          : actual.valid === true &&
+            actual.unit === test.unit &&
+            Math.abs(actual.value - test.value) <=
+              1e-9 * Math.max(1, Math.abs(test.value));
       if (!pass) {
-        detail = `expected ${JSON.stringify(expected)}, observed ${JSON.stringify(Object.fromEntries(Object.keys(expected).map((key) => [key, actual[key]])))}`;
+        detail = `expected ${JSON.stringify(test)}, observed ${result.stdout.trim()}`;
       }
     }
-    return {
-      id,
-      feature,
+    results.push({
+      id: test.id,
+      feature: test.feature,
       status: pass ? "pass" : "fail",
       ...(!pass ? { detail } : {}),
       backends: { native: pass ? "pass" : "fail" }
-    };
-  });
+    });
+  }
+  const motionProbe = nativeProbe("css", "motion.c", [
+    "src/ui/css/declarations.c",
+    "src/ui/css/motion.c",
+    "src/ui/css/motion_spec.c",
+    "src/ui/css/motion_values.c",
+    "src/ui/css/numeric.c"
+  ]);
+  for (const test of motionCases) {
+    const result = command(motionProbe, test.args);
+    let pass = false;
+    let detail = result.stderr.trim();
+    if (result.ok) {
+      const actual = JSON.parse(result.stdout);
+      pass = Object.entries(test.expected).every(([key, value]) =>
+        typeof value === "number"
+          ? typeof actual[key] === "number" &&
+            Math.abs(actual[key] - value) <= 1e-6 * Math.max(1, Math.abs(value))
+          : actual[key] === value
+      );
+      if (!pass) {
+        detail = `expected ${JSON.stringify(test.expected)}, observed ${result.stdout.trim()}`;
+      }
+    }
+    results.push({
+      id: test.id,
+      feature: test.feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass ? { detail } : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    });
+  }
+  return results;
 }
 
 function html(): Result[] {
@@ -683,6 +746,20 @@ try {
           (match) => match[1]
         )
       );
+      const motion = fs.readFileSync(
+        path.join(root, "src/ui/css/motion_spec.c"),
+        "utf8"
+      );
+      const motionNames =
+        motion.match(/names\[MOTION_FIELDS\]\s*=\s*\{([^}]+)\}/s)?.[1] ?? "";
+      for (const match of motionNames.matchAll(/"([^"]+)"/g)) {
+        names.add(match[1]);
+      }
+      for (const match of motion.matchAll(
+        /strcasecmp\(\s*name\s*,\s*"([^"]+)"\s*\)/g
+      )) {
+        names.add(match[1]);
+      }
       const properties = reference.features.filter(
         (feature) => feature.category === "properties"
       );

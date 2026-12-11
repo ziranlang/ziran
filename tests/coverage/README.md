@@ -112,6 +112,15 @@ Font-host behavior is untested: reaching it in this isolated probe fails
 explicitly. The separate property-recognition percentage counts implementation
 branches only; partially supported properties count as recognized.
 
+Separate native probes exercise the production typed numeric evaluator and
+motion declarations. Numeric assertions include unit conversion, nested math,
+invalid dimensions and finite result checks. Motion assertions include time
+values, cubic Bézier and step easing, piecewise `linear()` interpolation,
+discontinuities, extrapolation and animation/transition longhands. These are
+parser and timing-model checks; they do not establish rendered animation or
+complete support for every value. The current linear easing parser accepts up
+to 64 control points.
+
 TypeScript cases first compile and run with the pinned reference checker and
 Node. Their expected output is checked before testing Ziran. Each supported
 fixture then runs through the C ZX interpreter, generated native executable

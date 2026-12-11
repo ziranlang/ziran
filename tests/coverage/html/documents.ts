@@ -4,6 +4,7 @@ type Tree = {
   data?: string;
   attributes?: Record<string, string>;
   children: Tree[];
+  content?: Tree;
 };
 
 function element(name: string, children: Tree[] = [], attributes = {}): Tree {
@@ -29,8 +30,49 @@ function document(body: Tree[], head: Tree[] = []): Tree {
   };
 }
 
+function template(children: Tree[], attributes = {}): Tree {
+  return {
+    ...element("template", [], attributes),
+    content: { type: "document-fragment", children }
+  };
+}
+
 export const documents = [
   ...parserCases(),
+  {
+    id: "document-template-detached-content",
+    feature: "elements/template",
+    input: "<template id=x><p>A</template><p>B",
+    expected: document(
+      [element("p", [text("B")])],
+      [template([element("p", [text("A")])], { id: "x" })]
+    )
+  },
+  {
+    id: "document-template-nested-content",
+    feature: "sections/scripting.html#the-template-element",
+    input: "<div>A<template>B<template>C</template>D</template>E",
+    expected: document([
+      element("div", [
+        text("A"),
+        template([text("B"), template([text("C")]), text("D")]),
+        text("E")
+      ])
+    ])
+  },
+  {
+    id: "document-template-table-content",
+    feature: "sections/parsing.html#parsing-main-intemplate",
+    input: "<template><tr><td>A<td>B</template>",
+    expected: document(
+      [],
+      [
+        template([
+          element("tr", [element("td", [text("A")]), element("td", [text("B")])])
+        ])
+      ]
+    )
+  },
   {
     id: "document-implied-structure",
     feature: "sections/parsing.html#the-initial-insertion-mode",

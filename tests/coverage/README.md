@@ -104,9 +104,17 @@ and processing instructions. Formatting cases cover reconstruction after implici
 paragraph, list and block closure, adoption of misnested inline and block tags,
 repeated anchors, attribute-preserving clones, the three-identical-entry limit,
 and cell, caption and embedded-object markers. Their expected trees were checked
-against Chromium. Template contents, foreign content, DOM APIs, constraint
-validation, submission encoding, navigation and multimedia remain outside this
-evidence.
+against Chromium. Template cases check detached content fragments, nested content,
+head and body placement, table insertion contexts, EOF recovery, and isolation of
+form pointers and active formatting. The inspector exposes template content as a
+separate document fragment, and serialization walks it without changing DOM
+parent links. Form-end regressions cover implied paragraphs, scope barriers,
+inline descendants and nested forms in templates. Their browser comparison enables
+Chromium's `CorrectTemplateFormParsing` feature, which implements the current
+WHATWG form-end rules; Chromium's older default behavior differs on malformed
+template forms. Declarative shadow roots, template patching, foreign content, DOM
+APIs, constraint validation, submission encoding, navigation and multimedia remain
+outside this evidence.
 
 CSS tests Ziran's actual native declaration and selector engine in `src/ui/css`.
 Assertions check computed style fields, not browser CSS, including interaction

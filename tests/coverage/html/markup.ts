@@ -1,4 +1,6 @@
-type MarkupCase = {
+import { templates } from "./templates.ts";
+
+export type MarkupCase = {
   id: string;
   feature: string;
   context: string;
@@ -34,6 +36,31 @@ function fragment(
 }
 
 export const markup: MarkupCase[] = [
+  fragment(
+    "fragment-form-block-end",
+    "div",
+    "<form><div></form>x",
+    "<form><div>x</div></form>"
+  ),
+  fragment(
+    "fragment-form-implied-paragraph-end",
+    "div",
+    "<form><p></form>x",
+    "<form><p></p></form>x"
+  ),
+  fragment(
+    "fragment-form-inline-end",
+    "div",
+    "<form><span></form>x",
+    "<form><span>x</span></form>"
+  ),
+  fragment(
+    "fragment-form-scope-barrier",
+    "div",
+    "<form><object></form>x</object>y<form>z",
+    "<form><object>x</object>y<form>z</form></form>"
+  ),
+  ...templates,
   formatting(
     "misnested-inline",
     "<p>1<b>2<i>3</b>4</i>5",

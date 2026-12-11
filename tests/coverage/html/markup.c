@@ -7,6 +7,12 @@
 static int valid_parents(const HtmlNode *parent) {
   const HtmlNode *node = parent->first_child;
   while (node) {
+    if (node->template_content &&
+        (node->type != HTML_ELEMENT || strcmp(node->name, "template") ||
+         node->first_child || node->template_content->type != HTML_DOCUMENT_FRAGMENT ||
+         node->template_content->parent || !valid_parents(node->template_content))) {
+      return 0;
+    }
     if (node->first_child) {
       if (node->first_child->parent != node) {
         return 0;

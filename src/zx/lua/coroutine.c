@@ -66,9 +66,13 @@ static void trace(void *data, void (*mark)(ZxValue)) {
   }
 }
 
-/* The collector hook chains to whichever mark function registered first, so
+/* Register each process-wide hook once: re-inserting a hook that is already
+   in the chain creates a cycle when another runtime installs the other hook.
+   The hooks stay registered and only mark the runtime being collected.
+   The collector hook chains to whichever mark function registered first, so
    coroutines and async tasks can coexist in one runtime. */
 static void (*previous_mark)(ZxRuntime *, void (*mark)(ZxValue));
+static int mark_registered;
 
 /* While coroutines run, the frames of everything that resumed them wait. */
 static void mark_waiting(ZxRuntime *r, void (*mark)(ZxValue)) {
@@ -76,6 +80,9 @@ static void mark_waiting(ZxRuntime *r, void (*mark)(ZxValue)) {
     previous_mark(r, mark);
   }
   for (Coroutine *co = current; co; co = co->resumer) {
+    if (co->runtime != r) {
+      continue;
+    }
     mark(co->function);
     mark(co->transfer);
     mark_frames(co->resumer_frame, mark);
@@ -125,9 +132,10 @@ static ZxValue create(ZxRuntime *r, ZxValue fn) {
   if (fn.type != ZX_FUNCTION) {
     zx_error("bad argument #1 to 'create' (function expected)");
   }
-  if (zx_extra_mark != mark_waiting) {
+  if (!mark_registered) {
     previous_mark = zx_extra_mark;
     zx_extra_mark = mark_waiting;
+    mark_registered = 1;
   }
   Coroutine *co = calloc(1, sizeof *co);
   if (!co) {

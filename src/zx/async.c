@@ -78,9 +78,13 @@ static void mark_roots(ZxRoots *roots, void (*mark)(ZxValue));
 static void async_mark(ZxRuntime *r, void (*mark)(ZxValue));
 static void async_mark_hook(ZxRuntime *r, void (*mark)(ZxValue));
 
-/* The collector hook chains to whichever mark function registered first, so
+/* Register each process-wide hook once: re-inserting a hook that is already
+   in the chain creates a cycle when another runtime installs the other hook.
+   The hooks stay registered and only mark the runtime being collected.
+   The collector hook chains to whichever mark function registered first, so
    async tasks and Lua coroutines can coexist in one runtime. */
 static void (*previous_mark)(ZxRuntime *, void (*mark)(ZxValue));
+static int mark_registered;
 
 static Async *state(ZxRuntime *r) {
   if (!r->async) {
@@ -88,9 +92,10 @@ static Async *state(ZxRuntime *r) {
     if (!r->async) {
       zx_error("out of memory");
     }
-    if (zx_extra_mark != async_mark_hook) {
+    if (!mark_registered) {
       previous_mark = zx_extra_mark;
       zx_extra_mark = async_mark_hook;
+      mark_registered = 1;
     }
   }
   return r->async;
@@ -481,8 +486,4 @@ void zx_async_dispose(ZxRuntime *r) {
   free(async->retained);
   free(async);
   r->async = NULL;
-  if (zx_extra_mark == async_mark_hook) {
-    zx_extra_mark = previous_mark;
-    previous_mark = NULL;
-  }
 }

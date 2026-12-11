@@ -46,6 +46,10 @@ int c99_is_arithmetic(CType *t) {
   return c99_is_integer(t) || t->kind == C_FLOAT || t->kind == C_DOUBLE;
 }
 
+int c99_is_wide_integer(CType *t) {
+  return c99_is_integer(t) && c99_width(t) == 8;
+}
+
 int c99_is_scalar(CType *t) {
   return c99_is_arithmetic(t) || t->kind == C_POINTER;
 }
@@ -157,7 +161,21 @@ CType *c99_promote(C99 *c, CType *t) {
   }
 }
 
-/* Usual arithmetic conversions after promotion. */
+static int integer_rank(CType *t) {
+  switch (t->kind) {
+  case C_LONG:
+  case C_ULONG:
+    return 2;
+  case C_LLONG:
+  case C_ULLONG:
+    return 3;
+  default:
+    return 1;
+  }
+}
+
+/* Usual arithmetic conversions after promotion. Long long has higher rank
+ * than long even though both have the same width in the portable ABI. */
 CType *c99_usual(C99 *c, CType *a, CType *b) {
   (void)c;
   a = c99_promote(c, a);
@@ -168,9 +186,16 @@ CType *c99_usual(C99 *c, CType *a, CType *b) {
   if (a->kind == C_FLOAT || b->kind == C_FLOAT) {
     return c99_int_type(C_FLOAT);
   }
-  size_t aw = c99_width(a), bw = c99_width(b);
-  if (aw == bw) {
-    return a->is_unsigned ? a : b;
+  if (integer_rank(a) < integer_rank(b)) {
+    CType *lower = a;
+    a = b;
+    b = lower;
   }
-  return aw > bw ? a : b;
+  if (a->is_unsigned || !b->is_unsigned || c99_width(a) > c99_width(b)) {
+    return a;
+  }
+  if (integer_rank(a) == integer_rank(b)) {
+    return b;
+  }
+  return c99_int_type(C_ULLONG);
 }

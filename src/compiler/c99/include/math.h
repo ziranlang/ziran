@@ -1,7 +1,7 @@
 /* Floating-point functions map to exact ZX builtin operations except where
  * docs/c99.md documents the deviation. */
-#ifndef ZIRAN_MATH_H
-#define ZIRAN_MATH_H
+#ifndef ZIRAN_C99_MATH_H
+#define ZIRAN_C99_MATH_H
 
 #define M_E 2.7182818284590452354
 #define M_LOG2E 1.4426950408889634074

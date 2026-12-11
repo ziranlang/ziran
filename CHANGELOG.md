@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Compile C module implementations into one portable ZX image with distinct
+  function tables, cross-unit function linking and stored function pointers.
+  Lower exact 64-bit arithmetic and fix nested includes, source-ordered macros,
+  nested macro arguments and the portable math bindings used by the math core.
+
 - Share native color parsing across declarations and shadows. Convert HWB, Lab,
   LCH, OKLab, OKLCH and predefined RGB/XYZ spaces to native sRGB; premultiply
   alpha in sRGB color mixing and resolve currentColor after the color cascade.

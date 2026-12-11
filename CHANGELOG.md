@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Validate the complete LÖVE 11.5 keyboard vocabulary and track held keys by
+  physical scancode without exhausting a lifetime key table. Reconcile stale
+  keyboard reference entries against the pinned official runtime, retaining
+  explicit exclusion reasons and adding previously missing constants.
+
+- Restore compiler execute permissions during builds even when its timestamps are
+  current. Include the root module index in ZX inspection for entry diagnostics.
+
 - Implement LÖVE Transform and BézierCurve objects through shared portable math
   algorithms, plus global random-state restoration with atomic validation. Add
   passing native and browser evidence for all 52 pinned math API entries.

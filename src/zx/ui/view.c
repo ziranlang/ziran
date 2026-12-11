@@ -362,6 +362,16 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
     }
   }
   if (!saved) {
+    if (!handled && scrollport_moved) {
+      /* Render with the new positions of measured scrollport descendants.
+       * Layout still validates the prediction if the tree changes. */
+      for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+        if (box->layout_x != box->x || box->layout_y != box->y) {
+          ui_bounds_move_contents(&zx_ui.measurements, zx_ui.bundle, box->index,
+                                  box->layout_x - box->x, box->layout_y - box->y);
+        }
+      }
+    }
     zx_ui_update();
   }
 }

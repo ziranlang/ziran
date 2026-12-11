@@ -272,7 +272,148 @@ static int text_end(const HtmlParser *parser) {
   return delimiter >= 0 && name_end(delimiter);
 }
 
+typedef enum {
+  SCRIPT_DATA,
+  SCRIPT_LESS_THAN,
+  SCRIPT_ESCAPE_START,
+  SCRIPT_ESCAPE_START_DASH,
+  SCRIPT_ESCAPED,
+  SCRIPT_ESCAPED_DASH,
+  SCRIPT_ESCAPED_DASH_DASH,
+  SCRIPT_ESCAPED_LESS_THAN,
+  SCRIPT_DOUBLE_ESCAPE_START,
+  SCRIPT_DOUBLE_ESCAPED,
+  SCRIPT_DOUBLE_ESCAPED_DASH,
+  SCRIPT_DOUBLE_ESCAPED_DASH_DASH,
+  SCRIPT_DOUBLE_ESCAPED_LESS_THAN,
+  SCRIPT_DOUBLE_ESCAPE_END
+} HtmlScriptState;
+
+/* Script text is one character-token batch, ending only at an appropriate end
+ * tag or EOF. The escape state therefore stays local to this scan. A literal
+ * <script in escaped text suppresses end tags until its double escape ends. */
+static HtmlToken script_text(HtmlParser *parser) {
+  HtmlScriptState state = SCRIPT_DATA;
+  char word[6];
+  size_t word_length = 0;
+  int byte;
+  while ((byte = peek(parser, 0)) >= 0) {
+    int can_end = state == SCRIPT_DATA || state == SCRIPT_ESCAPED ||
+                  state == SCRIPT_ESCAPED_DASH || state == SCRIPT_ESCAPED_DASH_DASH;
+    if (can_end && byte == '<' && text_end(parser)) {
+      if (parser->buffer_length) {
+        return data_token(parser, HTML_TOKEN_TEXT);
+      }
+      parser->text_element = NULL;
+      return markup(parser);
+    }
+    switch (state) {
+    case SCRIPT_DATA:
+      if (byte == '<') {
+        state = SCRIPT_LESS_THAN;
+      }
+      break;
+    case SCRIPT_LESS_THAN:
+      if (byte == '!') {
+        state = SCRIPT_ESCAPE_START;
+      } else {
+        state = SCRIPT_DATA;
+        continue;
+      }
+      break;
+    case SCRIPT_ESCAPE_START:
+      if (byte == '-') {
+        state = SCRIPT_ESCAPE_START_DASH;
+      } else {
+        state = SCRIPT_DATA;
+        continue;
+      }
+      break;
+    case SCRIPT_ESCAPE_START_DASH:
+      if (byte == '-') {
+        state = SCRIPT_ESCAPED_DASH_DASH;
+      } else {
+        state = SCRIPT_DATA;
+        continue;
+      }
+      break;
+    case SCRIPT_ESCAPED:
+    case SCRIPT_ESCAPED_DASH:
+    case SCRIPT_ESCAPED_DASH_DASH:
+      if (byte == '-') {
+        state =
+            state == SCRIPT_ESCAPED ? SCRIPT_ESCAPED_DASH : SCRIPT_ESCAPED_DASH_DASH;
+      } else if (byte == '<') {
+        state = SCRIPT_ESCAPED_LESS_THAN;
+      } else if (byte == '>' && state == SCRIPT_ESCAPED_DASH_DASH) {
+        state = SCRIPT_DATA;
+      } else {
+        state = SCRIPT_ESCAPED;
+      }
+      break;
+    case SCRIPT_ESCAPED_LESS_THAN:
+      word_length = 0;
+      state = alpha(byte) ? SCRIPT_DOUBLE_ESCAPE_START : SCRIPT_ESCAPED;
+      continue;
+    case SCRIPT_DOUBLE_ESCAPE_START:
+    case SCRIPT_DOUBLE_ESCAPE_END: {
+      int entering = state == SCRIPT_DOUBLE_ESCAPE_START;
+      if (alpha(byte)) {
+        if (word_length < sizeof word) {
+          word[word_length++] = (char)html_ascii_lower(byte);
+        } else {
+          word_length = sizeof word + 1;
+        }
+      } else if (html_space(byte) || byte == '/' || byte == '>') {
+        int matches =
+            word_length == sizeof word && !memcmp(word, "script", sizeof word);
+        if (entering) {
+          state = matches ? SCRIPT_DOUBLE_ESCAPED : SCRIPT_ESCAPED;
+        } else {
+          state = matches ? SCRIPT_ESCAPED : SCRIPT_DOUBLE_ESCAPED;
+        }
+      } else {
+        state = entering ? SCRIPT_ESCAPED : SCRIPT_DOUBLE_ESCAPED;
+        continue;
+      }
+      break;
+    }
+    case SCRIPT_DOUBLE_ESCAPED:
+    case SCRIPT_DOUBLE_ESCAPED_DASH:
+    case SCRIPT_DOUBLE_ESCAPED_DASH_DASH:
+      if (byte == '-') {
+        state = state == SCRIPT_DOUBLE_ESCAPED ? SCRIPT_DOUBLE_ESCAPED_DASH
+                                               : SCRIPT_DOUBLE_ESCAPED_DASH_DASH;
+      } else if (byte == '<') {
+        state = SCRIPT_DOUBLE_ESCAPED_LESS_THAN;
+      } else if (byte == '>' && state == SCRIPT_DOUBLE_ESCAPED_DASH_DASH) {
+        state = SCRIPT_DATA;
+      } else {
+        state = SCRIPT_DOUBLE_ESCAPED;
+      }
+      break;
+    case SCRIPT_DOUBLE_ESCAPED_LESS_THAN:
+      if (byte == '/') {
+        word_length = 0;
+        state = SCRIPT_DOUBLE_ESCAPE_END;
+      } else {
+        state = SCRIPT_DOUBLE_ESCAPED;
+        continue;
+      }
+      break;
+    }
+    parser->cursor++;
+    append_character(parser, byte);
+  }
+  return parser->buffer_length ? data_token(parser, HTML_TOKEN_TEXT)
+                               : (HtmlToken){.type = HTML_TOKEN_EOF};
+}
+
 HtmlToken html_next_token(HtmlParser *parser) {
+  if (parser->text_element && !parser->text_fragment &&
+      !strcmp(parser->text_element, "script")) {
+    return script_text(parser);
+  }
   int byte;
   while ((byte = peek(parser, 0)) >= 0) {
     if (parser->text_element) {

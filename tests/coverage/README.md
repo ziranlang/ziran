@@ -100,8 +100,13 @@ cell, column, form, HTML, head, raw-text and RCDATA contexts, and checks parent
 links before serializing the result. Fragment input retains its initial BOM and
 does not recognize a context element's apparent closing tag as an end tag.
 Serialization cases cover escaping, void elements, raw text, comments, doctypes
-and processing instructions. Formatting cases cover reconstruction after implicit
-paragraph, list and block closure, adoption of misnested inline and block tags,
+and processing instructions. Script parsing covers escaped and double-escaped
+HTML comment-like text, appropriate end tags, case folding, delimiter recovery,
+null replacement and EOF in each escape phase. The expected trees come from
+inert Firefox document and detached-fragment parsing; these cases do not execute
+scripts. Randomized comparisons retain the standard's null-discard rule in data
+after a malformed tag opening, where Chromium instead inserts a replacement
+character. Formatting cases cover reconstruction after implicit paragraph, list and block closure, adoption of misnested inline and block tags,
 repeated anchors, attribute-preserving clones, the three-identical-entry limit,
 and cell, caption and embedded-object markers. Their expected trees were checked
 against Chromium. Template cases check detached content fragments, nested content,

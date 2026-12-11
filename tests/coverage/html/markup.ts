@@ -1,4 +1,5 @@
 import { templates } from "./templates.ts";
+import { scripts } from "./scripts.ts";
 
 export type MarkupCase = {
   id: string;
@@ -36,6 +37,7 @@ function fragment(
 }
 
 export const markup: MarkupCase[] = [
+  ...scripts,
   fragment(
     "fragment-form-block-end",
     "div",

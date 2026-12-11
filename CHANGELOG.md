@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile ZIP parsing, DEFLATE, CRC and entry verification into portable ZX.
+  Keep file reads and atomic writes behind the filesystem host. In-memory
+  archives now run in the browser without WebAssembly or zlib.
+
 - Install only compiled ZX images in app modules folders; keep declarations and
   platform build inputs in the managed project cache. Preserve those inputs
   through clean, cache unchanged browser hosts, and bundle browser adapters into

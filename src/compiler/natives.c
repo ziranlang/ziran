@@ -416,8 +416,15 @@ static void native_files(Driver *d, const char *directory, const char *name,
 
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,
-                    ZxValue collected, ZxValue includes, HostProviders *providers) {
+                    ZxValue collected, ZxValue includes, ZxValue required,
+                    HostProviders *providers) {
   ZxValue names = module_names(d, 1);
+  for (size_t i = 0; required.type == ZX_ARRAY && i < required.heap->length; i++) {
+    ZxValue name = required.heap->items[i];
+    if (!listed(names, name)) {
+      push(d, names, name);
+    }
+  }
   ZxValue web = d->web_service_modules;
   if (!strcmp(target, "web") && web.type == ZX_ARRAY) {
     for (size_t i = 0; i < web.heap->length; i++) {

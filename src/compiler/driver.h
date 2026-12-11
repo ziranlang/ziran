@@ -42,7 +42,8 @@ void driver_android_libraries(Driver *, const char *target, ZxValue provider,
 typedef struct HostProviders HostProviders;
 void driver_natives(Driver *, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,
-                    ZxValue collected, ZxValue includes, HostProviders *);
+                    ZxValue collected, ZxValue includes, ZxValue required,
+                    HostProviders *);
 void driver_inspect(Driver *);
 void driver_inspect_html(const char *, size_t);
 void driver_declarations(Driver *, const char *, const char *, size_t);

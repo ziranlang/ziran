@@ -435,7 +435,7 @@ char *driver_web_natives(Driver *d) {
           packages = zx_array(r, NULL, 0), includes = zx_array(r, NULL, 0);
   d->web_files = zx_array(r, NULL, 0);
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
-                 NULL);
+                 zx_void(), NULL);
   ZxValue features = zx_array(r, NULL, 0);
   if (driver_native_ui_host(d, "web")) {
     driver_ui_core_sources(d, sources);
@@ -497,7 +497,8 @@ static void services(Driver *d, const char *target, const char *output,
   int has_c_service = 0;
   ZxValue initializers = zx_array(d->runtime, NULL, 0),
           packages = zx_array(d->runtime, NULL, 0),
-          includes = zx_array(d->runtime, NULL, 0);
+          includes = zx_array(d->runtime, NULL, 0),
+          required = zx_array(d->runtime, NULL, 0);
   FILE *sources = NULL, *java = NULL, *permissions = NULL, *package_file = NULL,
        *include_file = NULL, *library_file = NULL;
   if (!strcmp(target, "android")) {
@@ -570,11 +571,12 @@ static void services(Driver *d, const char *target, const char *output,
     ZxValue descriptor =
                 zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0),
             c = get(d, descriptor, "c"), provider = get(d, descriptor, target),
-            prepare = get(d, descriptor, "prepare");
+            prepare = get(d, descriptor, "prepare"),
+            dependencies = get(d, descriptor, "dependencies");
     if (c.type != ZX_VOID) {
       ZxValue abi = get(d, c, "abi");
       if (c.type != ZX_OBJECT || c.heap->length != 3 || abi.type != ZX_NUMBER ||
-          abi.number != 1 || prepare.type != ZX_VOID ||
+          abi.number != 1 || prepare.type != ZX_VOID || dependencies.type != ZX_VOID ||
           get(d, descriptor, "native").type != ZX_VOID ||
           get(d, descriptor, "android").type != ZX_VOID ||
           get(d, descriptor, "web").type != ZX_VOID ||
@@ -632,6 +634,20 @@ static void services(Driver *d, const char *target, const char *output,
     if (provider.type != ZX_OBJECT) {
       zx_error("host service %s has no %s provider", name, target);
     }
+    if (dependencies.type != ZX_VOID) {
+      if (dependencies.type != ZX_ARRAY) {
+        zx_error("invalid native dependencies in %s", manifest);
+      }
+      for (size_t j = 0; j < dependencies.heap->length; j++) {
+        ZxValue dependency = dependencies.heap->items[j];
+        const char *component = text(d, dependency);
+        if (!package_component(component, strlen(component))) {
+          zx_error("invalid native dependency in %s", manifest);
+        }
+        zx_method(d->runtime, required, zx_utf8(d->runtime, "push"), &dependency, 1);
+      }
+      host.dependencies = dependencies;
+    }
     driver_android_libraries(d, target, provider, name, manifest);
     char *initializer = text(d, prepare);
     if (!c_identifier(initializer)) {
@@ -682,9 +698,9 @@ static void services(Driver *d, const char *target, const char *output,
       driver_add_provider(providers, host);
     }
   }
-  if (natives) {
+  if (natives || required.heap->length) {
     driver_natives(d, target, header, initializers, packages, sources, append_sources,
-                   zx_void(), includes, providers);
+                   zx_void(), includes, required, providers);
   }
   if (providers) {
     return;

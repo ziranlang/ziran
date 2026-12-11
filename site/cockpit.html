@@ -410,7 +410,9 @@
     </header>
     <main id="main">
       <div class="intro">
-        <p class="eyebrow">Local development snapshot · 2026-12-11 00:50 UTC</p>
+        <p class="eyebrow">
+          Module/CSS snapshot · 2026-12-11 00:50 UTC; HTML measurement updated below
+        </p>
         <h1>What exists.<br />What still needs evidence.</h1>
         <p>
           Module implementations and native standards coverage from this checkout. This
@@ -429,8 +431,8 @@
           ><small>54 implemented · 8 in progress · 0 missing</small>
         </div>
         <div class="metric">
-          <strong>18/18</strong><span>HTML behavior cases passing</span
-          ><small>6 / 1718 features exercised · conformance incomplete</small>
+          <strong>32/32</strong><span>HTML behavior cases passing</span
+          ><small>19 / 1718 features exercised · conformance incomplete</small>
         </div>
         <div class="metric">
           <strong>195/195</strong><span>CSS behavior cases passing</span
@@ -7996,20 +7998,36 @@
       <section id="html" aria-labelledby="html-title">
         <div class="section-head">
           <h2 id="html-title">HTML support · incomplete</h2>
-          <p>Local tests · 2026-12-11T00:49:50.536Z · Living Standard inventory</p>
+          <p>Local tests · 2026-12-11T01:14:46.279Z · Living Standard inventory</p>
         </div>
         <p>
-          <strong>All 1718 checked-in inventory rows are included below.</strong> 6
-          features have passing registered cases; 1712 are untested and their behavior
-          is unknown / to inspect. The inventory covers elements, attributes, handlers
-          and specification sections; it is not an exhaustive list of normative
-          assertions.
+          <strong>All 1718 checked-in inventory rows are included below.</strong>
+          19 features have passing registered cases; 1699 are untested. The inventory
+          covers conforming elements, attributes, handlers and specification sections.
+          Obsolete authoring features are outside the target. It is not an exhaustive
+          list of normative assertions.
         </p>
         <p>
-          The 18 native cases cover UTF-16 maxlength, selection replacement and numeric
-          range sanitization. Document parsing, DOM APIs, constraint validation,
-          submission, multimedia and most other HTML behavior still need cases and
-          implementation. A TSX element name is not evidence of complete HTML behavior.
+          The 32 native cases cover UTF-16 maxlength, selection replacement, numeric
+          range sanitization, progress and meter values, disabled fieldsets, form
+          ownership and default submitter selection. Native progress and meter
+          rendering, first-legend activation, label focus, and associated form
+          submission were also verified in the runnable preview on a private display. A
+          browser preview verifies the web runtime separately and contributes no native
+          coverage credit.
+        </p>
+        <p>
+          Document parsing, DOM APIs, constraint validation, submission encoding and
+          navigation, media playback and most other HTML behavior still require
+          implementation and tests. Full HTML Living Standard support is unfinished.
+        </p>
+        <p>
+          Run the current source preview from the checkout:
+          <code>./ziran run examples/html-controls/main.tsx</code>.
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/html-controls/README.md"
+            >Preview source and build commands</a
+          >.
         </p>
         <div class="table-wrap">
           <table aria-label="HTML inventory categories">
@@ -8026,16 +8044,16 @@
               <tr>
                 <th scope="row">attributes</th>
                 <td>297</td>
-                <td>4</td>
+                <td>12</td>
                 <td>0</td>
-                <td>293</td>
+                <td>285</td>
               </tr>
               <tr>
                 <th scope="row">elements</th>
                 <td>113</td>
+                <td>2</td>
                 <td>0</td>
-                <td>0</td>
-                <td>113</td>
+                <td>111</td>
               </tr>
               <tr>
                 <th scope="row">handlers</th>
@@ -8047,9 +8065,9 @@
               <tr>
                 <th scope="row">sections</th>
                 <td>1219</td>
-                <td>2</td>
+                <td>5</td>
                 <td>0</td>
-                <td>1217</td>
+                <td>1214</td>
               </tr>
             </tbody>
           </table>
@@ -8108,55 +8126,60 @@
         >
         <details>
           <summary>HTML inputs and source hashes</summary>
+          <p>
+            Source base <code>529a0755b26ac4ae970a0b3134b1710c93b72d1d</code>. Links
+            show that base; SHA-256 values identify the measured local bytes, including
+            local changes.
+          </p>
           <ul class="evidence">
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/316449f6338758b5296ea339ad0fd4c172e8dec5/tests/coverage/README.md"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/tests/coverage/README.md"
                 >tests/coverage/README.md</a
               ><code class="digest"
                 >SHA-256
-                6500f8ba1c8320da551e63804a26626e155819bce8c0fc171b37987d0dc92d6e</code
+                2bf7998d316ba4c9352150197144dc9d8720d5dcececa44906fdb3dd1e517210</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/316449f6338758b5296ea339ad0fd4c172e8dec5/tests/coverage/run.ts"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/tests/coverage/run.ts"
                 >tests/coverage/run.ts</a
               ><code class="digest"
                 >SHA-256
-                c580e757093bbc2476a1d9a4b621582db9eed51c266af5382271b8167a54aee7</code
+                eb43c28fff83700c918c13dbecec6e4868ed01cf3d0bb02a8d2e49b0cd5d440c</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/316449f6338758b5296ea339ad0fd4c172e8dec5/tests/coverage/html/inventory.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/tests/coverage/html/inventory.json"
                 >tests/coverage/html/inventory.json</a
               ><code class="digest"
                 >SHA-256
-                cbaa463412c93b867705e1355a78bef4d50369727ea2714f6f3837adc786b3e6</code
+                cc8bca947bdc7c9aba2860c09a6cf81a2d1e87b096b27214c6cf9a8d01d73ca7</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/316449f6338758b5296ea339ad0fd4c172e8dec5/tests/coverage/html/cases.ts"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/tests/coverage/html/cases.ts"
                 >tests/coverage/html/cases.ts</a
               ><code class="digest"
                 >SHA-256
-                7b82e3fcaf09295824aec8fa4ad51ec3b328f4915fcb91e647f4ae63ee3c06c9</code
+                4490ba46cd2709a1d28010353ba04a2b7f999a02212606e1644599eb5c8e8773</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/316449f6338758b5296ea339ad0fd4c172e8dec5/tests/coverage/html/input.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/tests/coverage/html/input.c"
                 >tests/coverage/html/input.c</a
               ><code class="digest"
                 >SHA-256
-                ad4c48ba84f774939ffbd135451a849189944c3ca543e5012cafb58f662b1ce9</code
+                2de72030a2df5c14df510be24cada1bde376ad656ce8f8eb88de34d87b5d05dc</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/316449f6338758b5296ea339ad0fd4c172e8dec5/src/ui/text_input.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/ui/text_input.c"
                 >src/ui/text_input.c</a
               ><code class="digest"
                 >SHA-256
@@ -8165,11 +8188,101 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/316449f6338758b5296ea339ad0fd4c172e8dec5/src/ui/range_values.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/ui/range_values.c"
                 >src/ui/range_values.c</a
               ><code class="digest"
                 >SHA-256
                 f95d820249ec37e09f8f85f5c2f171d6dbbaa6832acca9ac084fcf70777ab5c3</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/ui/gauge.c"
+                >src/ui/gauge.c</a
+              ><code class="digest"
+                >SHA-256
+                0757b2a97b703b65a7d5fef1f65ca88cfc3bd8148ba56291bb69f0bb9be2f14c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/ui/gauge.h"
+                >src/ui/gauge.h</a
+              ><code class="digest"
+                >SHA-256
+                c03d0f1dfd35c05f548cf94dc13edb27de65dd3597123ccb1413e81cff74a103</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/ui/tree.c"
+                >src/ui/tree.c</a
+              ><code class="digest"
+                >SHA-256
+                8e03f769aa0f16bea0108ddc15a1b3c18caa17109d1a4cd7ec1cba6cc52abd19</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/ui/layout/controls.c"
+                >src/ui/layout/controls.c</a
+              ><code class="digest"
+                >SHA-256
+                66ee13468193a051f661ff77a7528feffdc19a952a405bfa6007a6437617bdd4</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/zx/ui/properties.c"
+                >src/zx/ui/properties.c</a
+              ><code class="digest"
+                >SHA-256
+                470cf76e1c9dd361d93a9bce2e716374db6b693b89248a848b3ad15732648094</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/zx/ui/controls.c"
+                >src/zx/ui/controls.c</a
+              ><code class="digest"
+                >SHA-256
+                9e2da8cd5a2affb0f2edfa0536502dca401d9abf96623a554927e5b0eed68055</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/zx/ui/input.c"
+                >src/zx/ui/input.c</a
+              ><code class="digest"
+                >SHA-256
+                9e837d677016eed7351809e2de3f41563fc1e6e2a0fbc8aeb3a2951cbcf64a94</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/zx/ui/pointer.c"
+                >src/zx/ui/pointer.c</a
+              ><code class="digest"
+                >SHA-256
+                9b9170d1d92dd514aebc1085575b41ad3a22ea197f2262dce7d2b1c1994c4d3a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/zx/ui/tree.c"
+                >src/zx/ui/tree.c</a
+              ><code class="digest"
+                >SHA-256
+                c62320c1f79c2c8ba147e9a4141c76f8c78e67db18d4ad1d028bfd13fda11f5c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/529a0755b26ac4ae970a0b3134b1710c93b72d1d/src/accessibility.c"
+                >src/accessibility.c</a
+              ><code class="digest"
+                >SHA-256
+                7cf9c0784eff5d4b84be213e45c60f6324ee2e465235b8c933add296e03b3d61</code
               >
             </li>
           </ul>
@@ -8241,31 +8354,31 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "name": "WHATWG HTML Living Standard conforming index",
               "version": "Living Standard",
               "url": "https://html.spec.whatwg.org/multipage/indices.html",
-              "sha256": "3242ded17d2e5a4795aa98b5f891456d654476d2ea715d61b5bb87dc4ecaef82",
+              "sha256": "451fa497062b76cb537b1ca79b7014a60ab0415f14586820b55e2bdab721b8fa",
               "license": "CC-BY-4.0"
             },
             {
               "name": "WHATWG HTML Living Standard contents",
               "version": "Living Standard",
               "url": "https://html.spec.whatwg.org/multipage/",
-              "sha256": "844848081117f98b49b06c550023fbcb237ab8fcea57d9898f4c1514f187be58",
+              "sha256": "7ca330723f58ccffb08c4c815f593c0b6018c329d77b3eb3d2877bc520fb7db0",
               "license": "CC-BY-4.0"
             }
           ],
           "excluded": [],
           "summary": {
             "features": 1718,
-            "tested_features": 6,
-            "untested_features": 1712,
-            "tested_feature_percent": 0.35,
-            "cases": 18,
-            "passed": 18,
+            "tested_features": 19,
+            "untested_features": 1699,
+            "tested_feature_percent": 1.11,
+            "cases": 32,
+            "passed": 32,
             "failed": 0,
             "case_pass_percent": 100,
             "inventory_complete": false,
             "backends": {
               "native": {
-                "passed": 18,
+                "passed": 32,
                 "failed": 0
               }
             }
@@ -8273,19 +8386,19 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
           "categories": {
             "attributes": {
               "total": 297,
-              "tested": 4,
-              "passing": 4,
+              "tested": 12,
+              "passing": 12,
               "failing": 0,
-              "untested": 293,
-              "tested_percent": 1.35
+              "untested": 285,
+              "tested_percent": 4.04
             },
             "elements": {
               "total": 113,
-              "tested": 0,
-              "passing": 0,
+              "tested": 2,
+              "passing": 2,
               "failing": 0,
-              "untested": 113,
-              "tested_percent": 0
+              "untested": 111,
+              "tested_percent": 1.77
             },
             "handlers": {
               "total": 89,
@@ -8297,11 +8410,11 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
             },
             "sections": {
               "total": 1219,
-              "tested": 2,
-              "passing": 2,
+              "tested": 5,
+              "passing": 5,
               "failing": 0,
-              "untested": 1217,
-              "tested_percent": 0.16
+              "untested": 1214,
+              "tested_percent": 0.41
             }
           },
           "results": [
@@ -8444,6 +8557,118 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
             {
               "id": "range-tiny",
               "feature": "sections/input.html#range-state-(type=range)",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "progress-indeterminate",
+              "feature": "elements/progress",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "progress-limits",
+              "feature": "attributes/progress/max",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "progress-invalid-value",
+              "feature": "attributes/progress/value",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "progress-floating-prefix",
+              "feature": "sections/form-elements.html#the-progress-element",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "meter-reversed",
+              "feature": "attributes/meter/max",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "meter-boundaries",
+              "feature": "attributes/meter/high",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "meter-regions",
+              "feature": "attributes/meter/optimum",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "meter-large",
+              "feature": "elements/meter",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "fieldset-legend-exception",
+              "feature": "attributes/fieldset/disabled",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "form-external-submitter",
+              "feature": "attributes/button/form",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "form-empty-and-duplicate-id",
+              "feature": "sections/form-control-infrastructure.html#association-of-controls-and-forms",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "form-disabled-first-submit",
+              "feature": "sections/form-control-infrastructure.html#implicit-submission",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "form-blocking-input-types",
+              "feature": "sections/form-control-infrastructure.html#implicit-submission",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "form-button-auto-command",
+              "feature": "attributes/button/type",
               "status": "pass",
               "backends": {
                 "native": "pass"
@@ -8976,8 +9201,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "attributes",
               "name": "button/form",
               "url": "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fae-form",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["form-external-submitter"]
             },
             {
               "id": "attributes/button/formaction",
@@ -9048,8 +9273,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "attributes",
               "name": "button/type",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#attr-button-type",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["form-button-auto-command"]
             },
             {
               "id": "attributes/button/value",
@@ -9192,8 +9417,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "attributes",
               "name": "fieldset/disabled",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#attr-fieldset-disabled",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["fieldset-legend-exception"]
             },
             {
               "id": "attributes/fieldset/form",
@@ -10015,8 +10240,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "attributes",
               "name": "meter/high",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#attr-meter-high",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["meter-boundaries"]
             },
             {
               "id": "attributes/meter/low",
@@ -10031,8 +10256,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "attributes",
               "name": "meter/max",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#attr-meter-max",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["meter-reversed"]
             },
             {
               "id": "attributes/meter/min",
@@ -10047,8 +10272,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "attributes",
               "name": "meter/optimum",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#attr-meter-optimum",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["meter-regions"]
             },
             {
               "id": "attributes/meter/value",
@@ -10223,16 +10448,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "attributes",
               "name": "progress/max",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#attr-progress-max",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["progress-limits"]
             },
             {
               "id": "attributes/progress/value",
               "category": "attributes",
               "name": "progress/value",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#attr-progress-value",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["progress-invalid-value"]
             },
             {
               "id": "attributes/q/cite",
@@ -11351,8 +11576,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "elements",
               "name": "meter",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#the-meter-element",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["meter-large"]
             },
             {
               "id": "elements/nav",
@@ -11439,8 +11664,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "elements",
               "name": "progress",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#the-progress-element",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["progress-indeterminate"]
             },
             {
               "id": "elements/q",
@@ -14559,8 +14784,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "sections",
               "name": "form-control-infrastructure.html#association-of-controls-and-forms",
               "url": "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#association-of-controls-and-forms",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["form-empty-and-duplicate-id"]
             },
             {
               "id": "sections/form-control-infrastructure.html#attributes-common-to-form-controls",
@@ -14679,8 +14904,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "sections",
               "name": "form-control-infrastructure.html#implicit-submission",
               "url": "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#implicit-submission",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["form-disabled-first-submit", "form-blocking-input-types"]
             },
             {
               "id": "sections/form-control-infrastructure.html#introduction-5",
@@ -14879,8 +15104,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
               "category": "sections",
               "name": "form-elements.html#the-progress-element",
               "url": "https://html.spec.whatwg.org/multipage/form-elements.html#the-progress-element",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["progress-floating-prefix"]
             },
             {
               "id": "sections/form-elements.html#the-select-element",

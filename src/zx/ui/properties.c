@@ -275,7 +275,8 @@ void zx_ui_semantics(Node *node, ZxValue props) {
   static const struct {
     const char *name;
     int key;
-  } extra[] = {{"maxLength", SEM_MAXLENGTH},
+  } extra[] = {{"htmlFor", SEM_FOR},
+               {"maxLength", SEM_MAXLENGTH},
                {"minLength", SEM_MINLENGTH},
                {"min", SEM_MIN},
                {"max", SEM_MAX},

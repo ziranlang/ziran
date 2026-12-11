@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile the functions selected by `ZIRAN_NATIVE_PROFILE` to native code and
+  retain the remaining bytecode in native executables and Android packages.
+- Pack Android DEX and native libraries with maximum Deflate compression.
+- Run pending async tasks before a headless native executable exits.
 - Collect UI garbage at allocation thresholds instead of forcing full collections
   during every tree rebuild and Android draw.
 - Support element-targeted scrolling for captured drag and press gestures.

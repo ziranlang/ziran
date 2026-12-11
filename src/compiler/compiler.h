@@ -8,7 +8,11 @@ typedef struct {
 } CompilerImage;
 
 CompilerImage compiler_image(const ZxProgram *, int native_metadata);
-void compiler_emit_native(FILE *, const ZxProgram *, int functions_only);
+CompilerImage compiler_native_image(const ZxProgram *, const unsigned char *compiled);
+/* compiled marks the functions to emit as C; NULL compiles every function. */
+void compiler_emit_native(FILE *, const ZxProgram *, int functions_only,
+                          const unsigned char *compiled);
+unsigned char *compiler_native_selection(const ZxProgram *);
 void compiler_emit_native_counts(FILE *, const ZxProgram *);
 
 enum {

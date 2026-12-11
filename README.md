@@ -74,6 +74,12 @@ counters. Instrumented runs measure reachability; use ordinary builds for timing
 Forced process termination does not write a profile, and an unobserved function
 may still be needed by another scenario.
 
+Set `ZIRAN_NATIVE_PROFILE` to the counts TSV when building a native executable
+or Android APK. Functions with nonzero counts compile to native code, and the
+remaining functions run as bytecode. The profile must match the whole ZX image,
+including its resources. Collect new counts after changing the image. Counting
+builds require all functions to be native.
+
 ## Counters
 
 The existing `examples/two-counters/` folder contains the counter component and

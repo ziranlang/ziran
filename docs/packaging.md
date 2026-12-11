@@ -172,8 +172,9 @@ not `NULL`, runs once, when the app disposes the service or the page unloads.
 
 `[entries]` names the programs a project builds. Each key is an output name,
 each value a source path inside the project. `ziran build PROJECT_FOLDER`
-builds every entry into the project's flat `build/` folder as `NAME.zx`, or
-`NAME` and `NAME-web` with `--target native` and `--target web`:
+builds every entry into the project's flat `build/` folder. The default output
+is `NAME.zx`. The native target writes `NAME`, and the web target writes
+`NAME.html` and its accompanying assets in the same folder.
 
 ```toml
 [entries]

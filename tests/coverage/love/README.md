@@ -50,3 +50,11 @@ building either backend. Every discovered case must appear in both results.
 Publish measured evidence with `scripts/site_coverage.py capture love`, run the
 suite, then `scripts/site_coverage.py update` (see `site/README.md`). Capture and
 measure with the same environment and current source tree.
+
+Event cases invoke the public default `love.run()` frame function and exercise
+configuration, load arguments, update/draw ordering, quit vetoes, exit status,
+handler overrides and unknown-event errors. They push events through the real
+queue and check callback arity, argument order, nil padding, replacement and
+multiple return values against the [11.5 handlers](https://github.com/love2d/love/blob/6eb8d546736d5915a8b5af30b2cf33456dfdcb1a/src/modules/love/callbacks.lua).
+Opaque arguments check identity only. The cases do not establish hardware input,
+file-drop or thread support. The legacy shorthand event names remain untested.

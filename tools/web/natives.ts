@@ -45,10 +45,37 @@ function emscriptenCompiler(): { command: string; version: string } {
   );
 }
 
-export function buildNatives(root: string, output: string, natives: NativeBuild) {
+export function buildNatives(
+  root: string,
+  output: string,
+  natives: NativeBuild,
+  inputs?: Set<string>
+) {
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
     const { command: compiler, version } = emscriptenCompiler();
+    if (inputs) {
+      const executable = compiler.includes("/")
+        ? path.resolve(compiler)
+        : (process.env.PATH || "")
+            .split(path.delimiter)
+            .map((dir) => path.resolve(dir, compiler))
+            .find((file) => fs.existsSync(file));
+      if (!executable) {
+        throw Error(`Cannot locate compiler: ${compiler}`);
+      }
+      inputs.add(executable);
+      const directory = path.dirname(fs.realpathSync(executable));
+      for (const name of ["emcc.py", "emscripten-version.txt", ".emscripten"]) {
+        const file = path.join(directory, name);
+        if (fs.existsSync(file)) {
+          inputs.add(file);
+        }
+      }
+      if (process.env.EM_CONFIG) {
+        inputs.add(path.resolve(process.env.EM_CONFIG));
+      }
+    }
     const libraries = [...new Set(natives.ports)];
     const usesDeriveWorker = libraries.includes("crypto_worker");
     const luaFibers = natives.features?.includes("lua-fibers");
@@ -151,7 +178,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
     ].map((name) => path.join(root, `src/zx/${name}.c`));
     const arguments_ = [
       "-std=gnu11",
-      "-O2",
+      ...(process.env.ZIRAN_WEB_PREVIEW === "1" ? ["-O0", "-sASSERTIONS=0"] : ["-O2"]),
       "-Wall",
       "-Wextra",
       "--no-entry",
@@ -261,7 +288,8 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         ...(openssl ? [path.join(openssl, "libcrypto.a")] : [])
       ],
       natives.includes,
-      assets
+      assets,
+      inputs
     );
     if (cache.restore()) {
       return;

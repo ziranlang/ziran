@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
-ZIRAN_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "$0" in */*) directory=${0%/*} ;; *) directory=. ;; esac
+ZIRAN_ROOT=$(CDPATH= cd -- "${directory:-/}" && pwd)
 export ZIRAN_ROOT
 if [ "${1:-}" = "pkg" ]; then
     shift
@@ -14,7 +15,7 @@ if [ "${1:-}" = icons ]; then
     make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-icons"
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
-make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
+make -sr -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
 # Only native compilation needs the installed host library search paths.
 # In particular, don't scan /nix/store for every editor rebuild.
 case "${1:-}" in

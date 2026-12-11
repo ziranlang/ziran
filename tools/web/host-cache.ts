@@ -10,7 +10,8 @@ export function hostCache(
   identity: unknown,
   sources: string[],
   includes: string[],
-  assets?: string
+  assets?: string,
+  inputs?: Set<string>
 ) {
   const slot = createHash("sha256").update(JSON.stringify(identity)).digest("hex");
   const directory = path.join(
@@ -22,6 +23,7 @@ export function hostCache(
   hash.update(JSON.stringify(identity));
   const files = new Set(sources);
   function collect(directory: string, resources = false) {
+    inputs?.add(directory);
     for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
       if (!resources && [".git", "node_modules", "build"].includes(item.name)) {
         continue;
@@ -42,6 +44,7 @@ export function hostCache(
     collect(assets, true);
   }
   for (const file of [...files].sort()) {
+    inputs?.add(file);
     hash.update(file).update("\0").update(fs.readFileSync(file)).update("\0");
   }
   const digest = hash.digest("hex");

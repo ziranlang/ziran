@@ -5,6 +5,10 @@
 - Run the Namespace filesystem provider in the browser. Apps can read bundled
   assets and commands can work in a persistent IndexedDB directory.
 
+- Rebuild only affected compiler sources. Reuse the preview web host across
+  app edits, check its inputs and outputs before each reuse, and return module
+  metadata during compilation so the editor can skip a separate inspection.
+
 - Support LÖVE `File` and `FileData` on native and web hosts. Preserve binary
   data, file positions and write buffers, reuse filtered metadata tables, and
   keep browser saves on the same mounted filesystem across identity changes.

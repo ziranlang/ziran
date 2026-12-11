@@ -47,7 +47,7 @@ BUNDLE_NAME = "bundle.tar"
 DEFAULT_LOCK = "ziran-packages.lock"
 TOOLCHAIN_SOURCES = (
     "GNUmakefile", "makefile", "Makefile", "ziran", "src", "types",
-    "tools/native-env", "tools/packages",
+    "tools/native-env", "tools/compiler-cache.py", "tools/packages",
 )
 
 

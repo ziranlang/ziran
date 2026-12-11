@@ -1,7 +1,7 @@
 BUILD_DIR ?= build
 CACHE_HOME := $(if $(filter /%,$(XDG_CACHE_HOME)),$(XDG_CACHE_HOME),$(HOME)/.cache)
-PROJECT_KEY := $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
-PROJECT_CACHE := $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
+PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
+PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
 
 CC ?= cc
 CPPFLAGS ?= -Isrc
@@ -72,12 +72,12 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
 
-$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile | ziran-compiler-mode
+$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	$(CC) $(COMPILER_FLAGS) -o "$$output" $(COMPILER_SRCS) $(ZX_CORE) -lm; \
+	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) -- $(COMPILER_SRCS) $(ZX_CORE); \
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
 
@@ -85,13 +85,13 @@ $(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compil
 # before launchers hand it to native-env, preserving the owner umask.
 .PHONY: ziran-compiler-mode
 ziran-compiler-mode:
-	@if test -f $(BUILD_DIR)/ziran-compile; then chmod u+x $(BUILD_DIR)/ziran-compile; fi
+	@if test -f $(BUILD_DIR)/ziran-compile && ! test -x $(BUILD_DIR)/ziran-compile; then chmod u+x $(BUILD_DIR)/ziran-compile; fi
 
 # Package images use this compiler. Report its preprocessing inputs with the
 # same sources and flags so the publisher can check untracked dependencies.
 .PHONY: ziran-compiler-inputs
 ziran-compiler-inputs:
-	@printf 'ziran-compile: %s\n' $(MAKEFILE_LIST)
+	@printf 'ziran-compile: %s\n' $(MAKEFILE_LIST) tools/compiler-cache.py
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_RUN_SRCS := src/zx/main.c src/zx/runner.c src/zx/execute.c $(ZX_CORE) modules/host/services.c modules/host/c_service.c

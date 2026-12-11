@@ -20,7 +20,8 @@ export async function buildWeb(
   program: ZxProgram,
   output,
   directories,
-  linked: NativeBuild
+  linked: NativeBuild,
+  inputs?: Set<string>
 ) {
   const preview = process.env.ZIRAN_WEB_PREVIEW === "1";
   const cExecutor = linked.features?.includes("c-executor") ?? false;
@@ -75,7 +76,7 @@ export async function buildWeb(
     }
   }
   if (hasNatives) {
-    buildNatives(root, output, natives);
+    buildNatives(root, output, natives, inputs);
   }
   const appService = hosted.find((s) => s.name === "apps");
   const entry =
@@ -145,9 +146,19 @@ export async function buildWeb(
           ? `${hasLiveProvider ? "const view=" : ""}mount(app.runtime);\n`
           : "") +
         (hasLiveProvider ? `await attachMountedApp(app.runtime,bytes,view);\n` : ""));
+  // Start the independent webview requests together instead of discovering
+  // them one after another as the entry module and native loader execute.
+  const preload = preview
+    ? '<link rel="preload" as="fetch" crossorigin href="./app.zx">' +
+      (hasNatives
+        ? '<link rel="modulepreload" href="./native-module.mjs"><link rel="preload" as="fetch" crossorigin href="./native-module.wasm">'
+        : "")
+    : "";
   fs.writeFileSync(
     path.join(output, "index.html"),
-    '<!doctype html>\n<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziran</title><style>body{margin:0;font:16px sans-serif;color:white;background:#202020}p{margin:8px 0}button{padding:6px;background:#333;color:inherit;border:0}</style><body><script type="module" src="./main.js"></script></body></html>\n'
+    '<!doctype html>\n<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziran</title>' +
+      preload +
+      '<style>body{margin:0;font:16px sans-serif;color:white;background:#202020}p{margin:8px 0}button{padding:6px;background:#333;color:inherit;border:0}</style><body><script type="module" src="./main.js"></script></body></html>\n'
   );
   // Resolve the original TypeScript graph once. Tree shaking removes unused
   // hosts (for example Three in a Lua window) without staging adapter scripts.
@@ -156,6 +167,7 @@ export async function buildWeb(
     stdin: { contents: entry, resolveDir: root, sourcefile: "main.js" },
     nodePaths: [path.join(root, "node_modules")],
     bundle: true,
+    metafile: !!inputs,
     write: false,
     format: "esm",
     platform: "browser",
@@ -163,7 +175,15 @@ export async function buildWeb(
     external: ["./native-module.mjs"],
     legalComments: "eof"
   });
+  if (inputs) {
+    for (const file of Object.keys(bundle.metafile!.inputs)) {
+      if (file !== "main.js") {
+        inputs.add(path.resolve(root, file));
+      }
+    }
+  }
   fs.writeFileSync(path.join(output, "main.js"), bundle.outputFiles![0].contents);
+  return hasC;
 }
 
 /* Compile in the project cache, then publish only final entry-owned files. */
@@ -220,20 +240,73 @@ function publishWeb(staging: string, output: string) {
   }
   fs.mkdirSync(cache, { recursive: true });
   fs.writeFileSync(manifest, JSON.stringify([...names.values()]));
+  names.delete("app.zx");
+  return [...names.values()].map((name) => path.join(directory, name));
+}
+
+// The compiler can update just the ZX image when all of the host's inputs
+// and outputs are unchanged. Never record a build that raced a source edit.
+function recordPreview(
+  record: string,
+  inputs: Set<string>,
+  outputs: string[],
+  started: number
+) {
+  for (const file of [
+    "build.ts",
+    "services.ts",
+    "natives.ts",
+    "host-cache.ts",
+    "c-service.ts"
+  ]) {
+    inputs.add(path.join(root, "tools/web", file));
+  }
+  inputs.add(path.join(root, "package-lock.json"));
+  inputs.add(path.join(root, "node_modules/esbuild/package.json"));
+  const rows = [];
+  for (const file of [...inputs, ...outputs]) {
+    if (file.includes("\n")) {
+      return;
+    }
+    const stat = fs.statSync(file, { bigint: true });
+    if (inputs.has(file) && stat.ctimeMs >= BigInt(started)) {
+      return;
+    }
+    rows.push(`${stat.ctimeNs} ${stat.size} ${path.resolve(file)}\n`);
+  }
+  const temporary = `${record}.${process.pid}`;
+  fs.writeFileSync(temporary, rows.join("") + "end\n");
+  fs.renameSync(temporary, record);
 }
 
 try {
-  const [, , staging, output, directories, natives] = process.argv;
+  const [, , staging, output, directories, natives, record] = process.argv;
+  const started = Date.now();
+  const inputs = record ? new Set<string>() : undefined;
   if (!staging || !output || !directories || !natives) {
     throw Error("usage: build.ts STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD");
   }
-  await buildWeb(
+  const hasC = await buildWeb(
     decode(fs.readFileSync(path.join(staging, "app.zx"))),
     staging,
     JSON.parse(directories),
-    JSON.parse(natives)
+    JSON.parse(natives),
+    inputs
   );
-  publishWeb(staging, output);
+  const outputs = publishWeb(staging, output);
+  if (record && inputs && !hasC) {
+    const services: Record<string, string | null> = JSON.parse(directories);
+    for (const directory of Object.values(services)) {
+      if (directory) {
+        inputs.add(directory);
+        const manifest = path.join(directory, "service.json");
+        if (fs.existsSync(manifest)) {
+          inputs.add(manifest);
+        }
+      }
+    }
+    recordPreview(record, inputs, outputs, started);
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

@@ -1,4 +1,8 @@
 #include "providers.h"
+#include "../zx/opcodes.h"
+#include "../zx/sha256.h"
+#include "packages.h"
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -9,6 +13,119 @@ static char *suffix(Driver *d, const char *file, const char *extension) {
   memcpy(out, file, a);
   memcpy(out + a, extension, b);
   return out;
+}
+
+/* For editor previews, only the application image changes on most builds.
+   Match the host choices made in tools/web/build.ts before reusing its output.
+   Service adapters and async validation still go through the full web builder. */
+static const char *preview_record(Driver *d, const char *output, const char *services,
+                                  const char *natives) {
+  const char *preview = getenv("ZIRAN_WEB_PREVIEW");
+  if (!preview || strcmp(preview, "1") || output[0] != '/' ||
+      getenv("ZIRAN_WEB_ASSETS")) {
+    return NULL;
+  }
+  ZxProgram *p = &d->runtime->program;
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *fn = &p->functions[i];
+    if (fn->result == ZX_RESULT_ASYNC) {
+      return NULL;
+    }
+    for (uint32_t j = 0; j < fn->length; j++) {
+      int op = fn->code[j].op;
+      if (op == ZX_OP_SERVICE || op == ZX_OP_VALUE_SERVICE || op == ZX_OP_AWAIT) {
+        return NULL;
+      }
+    }
+  }
+  ZxSha256 hash = zx_sha256_begin();
+  const char *inputs[] = {"preview-v1",
+                          d->root,
+                          output,
+                          services,
+                          natives,
+                          p->view >= 0 ? "view" : "command",
+                          getenv("PATH"),
+                          getenv("EMCC"),
+                          getenv("EMCC_CFLAGS"),
+                          getenv("EM_CONFIG"),
+                          getenv("HOME"),
+                          getenv("XDG_CACHE_HOME")};
+  for (size_t i = 0; i < sizeof inputs / sizeof *inputs; i++) {
+    const char *value = inputs[i] ? inputs[i] : "";
+    zx_sha256_update(&hash, value, strlen(value) + 1);
+  }
+  if (p->view >= 0) {
+    /* Exporting a mounted service changes the browser entry point. */
+    ZxModule *root = &p->modules[p->root];
+    for (uint32_t i = 0; i < root->export_count; i++) {
+      ZxValue name = p->strings[root->exports[i].name];
+      zx_sha256_update(&hash, &name.heap->length, sizeof name.heap->length);
+      zx_sha256_update(&hash, name.heap->text, name.heap->length * 2);
+    }
+  }
+  char digest[65];
+  zx_sha256_finish(hash, digest);
+  const char *project = d->project_root ? d->project_root : d->root;
+  const char *cache = package_project_cache(&d->arena, project);
+  return driver_path(d, driver_path(d, cache, "web-artifacts"),
+                     suffix(d, digest, ".preview"));
+}
+
+/* Each row records the last change to an input or published host artifact.
+   Require the end marker so an incomplete record can never validate a host. */
+static int preview_current(const char *record) {
+  FILE *file = fopen(record, "r");
+  if (!file) {
+    return 0;
+  }
+  char *line = NULL;
+  size_t capacity = 0;
+  int valid = 0, found = 0;
+  ssize_t length;
+  while ((length = getline(&line, &capacity, file)) > 0) {
+    if (!strcmp(line, "end\n")) {
+      valid = found;
+      break;
+    }
+    long long changed, size;
+    int offset = 0;
+    struct stat st;
+    line[length - 1] = 0;
+    if (sscanf(line, "%lld %lld %n", &changed, &size, &offset) != 2 ||
+        line[offset] != '/' || stat(line + offset, &st) || size != st.st_size ||
+        changed != st.st_ctim.tv_sec * 1000000000LL + st.st_ctim.tv_nsec) {
+      break;
+    }
+    found = 1;
+  }
+  free(line);
+  fclose(file);
+  return valid;
+}
+
+int driver_web(Driver *d, const char *output) {
+  const char *services = driver_web_services(d);
+  const char *natives = driver_web_natives(d);
+  const char *record = preview_record(d, output, services, natives);
+  if (record && preview_current(record)) {
+    driver_write_image(&d->runtime->program, suffix(d, output, "-web.zx"));
+    return 0;
+  }
+  const char *scratch = driver_build_scratch(d);
+  driver_write_image(&d->runtime->program, driver_path(d, scratch, "app.zx"));
+  driver_argument(d, "node");
+  driver_argument(d, driver_path(d, d->root, "tools/web/build.ts"));
+  driver_argument(d, scratch);
+  driver_argument(d, output);
+  driver_argument(d, services);
+  driver_argument(d, natives);
+  if (record) {
+    driver_argument(d, record);
+  }
+  int status = driver_run_status(d);
+  driver_remove_build(scratch);
+  return status;
 }
 
 void driver_package_flags(Driver *d, char *flags) {

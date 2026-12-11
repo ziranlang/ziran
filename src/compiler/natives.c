@@ -205,7 +205,23 @@ static void push(Driver *d, ZxValue list, ZxValue value) {
   zx_method(d->runtime, list, zx_utf8(d->runtime, "push"), &value, 1);
 }
 
-static ZxValue descriptor_of(Driver *d, const char *directory, const char *name) {
+/* Dependency resolution, service discovery and code generation all use the
+   same verified provider within this invocation and project lock. */
+typedef struct NativeDescriptor {
+  const char *name, *identity;
+  char *directory;
+  ZxValue descriptor;
+  struct NativeDescriptor *next;
+} NativeDescriptor;
+
+static NativeDescriptor *native_descriptor(Driver *d, ZxValue lock, const char *name) {
+  for (NativeDescriptor *item = d->native_descriptors; item; item = item->next) {
+    if (!strcmp(item->name, name)) {
+      return item;
+    }
+  }
+  const char *identity = NULL;
+  char *directory = module_directory(d, lock, name, &identity);
   char *manifest = driver_path(d, directory, "native.json");
   if (access(manifest, R_OK)) {
     zx_error("native module %s has no descriptor: %s", name, manifest);
@@ -217,7 +233,11 @@ static ZxValue descriptor_of(Driver *d, const char *directory, const char *name)
   if (descriptor.type != ZX_OBJECT) {
     zx_error("invalid native descriptor: %s", manifest);
   }
-  return descriptor;
+  NativeDescriptor *item = source_alloc(&d->arena, sizeof *item);
+  *item =
+      (NativeDescriptor){name, identity, directory, descriptor, d->native_descriptors};
+  d->native_descriptors = item;
+  return item;
 }
 
 static int listed(ZxValue names, ZxValue name) {
@@ -277,8 +297,7 @@ static void resolve_module(Driver *d, ZxValue lock, ZxValue name, ZxValue path,
   if (listed(path, name)) {
     zx_error("cyclic native dependency on %s", component);
   }
-  char *directory = module_directory(d, lock, component, NULL);
-  ZxValue descriptor = descriptor_of(d, directory, component);
+  ZxValue descriptor = native_descriptor(d, lock, component)->descriptor;
   ZxValue dependencies = get(d, descriptor, "dependencies");
   if (dependencies.type != ZX_VOID && dependencies.type != ZX_ARRAY) {
     zx_error("native module %s dependencies must be a list", component);
@@ -312,8 +331,7 @@ int driver_native_ui_host(Driver *d, const char *target) {
   modules = resolve_modules(d, modules, lock);
   for (size_t i = 0; i < modules.heap->length; i++) {
     char *name = text(d, modules.heap->items[i], "module name");
-    char *directory = module_directory(d, lock, name, NULL);
-    ZxValue provider = get(d, descriptor_of(d, directory, name), target);
+    ZxValue provider = get(d, native_descriptor(d, lock, name)->descriptor, target);
     ZxValue conditional =
         provider.type == ZX_OBJECT ? get(d, provider, "load") : zx_void();
     if (conditional.type != ZX_OBJECT || !zx_truth(get(d, conditional, "ui"))) {
@@ -339,8 +357,7 @@ void driver_native_services(Driver *d, ZxValue names) {
   modules = resolve_modules(d, modules, lock);
   for (size_t i = 0; i < modules.heap->length; i++) {
     char *name = text(d, modules.heap->items[i], "module name");
-    char *directory = module_directory(d, lock, name, NULL);
-    ZxValue list = get(d, descriptor_of(d, directory, name), "services");
+    ZxValue list = get(d, native_descriptor(d, lock, name)->descriptor, "services");
     for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
       ZxValue service = list.heap->items[k];
       text(d, service, "service");
@@ -444,13 +461,14 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
   names = resolve_modules(d, names, lock);
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i], "module name");
-    const char *identity = NULL;
-    char *directory = module_directory(d, lock, name, providers ? &identity : NULL);
+    NativeDescriptor *module = native_descriptor(d, lock, name);
+    const char *identity = module->identity;
+    char *directory = module->directory;
     ZxValue module_sources = providers ? zx_array(d->runtime, NULL, 0) : collected;
     ZxValue module_packages = providers ? zx_array(d->runtime, NULL, 0) : packages;
     push(d, includes, zx_utf8(d->runtime, directory));
     char *manifest = driver_path(d, directory, "native.json");
-    ZxValue descriptor = descriptor_of(d, directory, name);
+    ZxValue descriptor = module->descriptor;
     char *initializer = text(d, get(d, descriptor, "register"), "register");
     if (!c_identifier(initializer)) {
       zx_error("invalid native registration function in %s", manifest);

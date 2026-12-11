@@ -6,7 +6,8 @@
 #
 # Builds the application image from the manifest checkout with the current
 # compiler unless an image path is given, validates the stable ID, API,
-# sequence and service export, and replaces the current revision atomically.
+# sequence and any advertised service export, and replaces the current revision
+# atomically.
 # A lower sequence is rejected as a downgrade; the same sequence is accepted
 # only for identical content and metadata. Pass a specific manifest such as
 # ziran-v2.toml to install an alternate release.
@@ -194,8 +195,11 @@ fi
 make -s build/ziran-compile
 
 export_name=$(printf '%s' "$id" | awk -F'-' '{out=""; for (i = 1; i <= NF; i++) out = out toupper(substr($i, 1, 1)) substr($i, 2); print out "Service"}')
+has_service_export() {
+    ./build/ziran-compile inspect "$1" | grep -qF "\"name\": \"$export_name\""
+}
 verify_export() {
-    if ! ./build/ziran-compile inspect "$1" | grep -qF "\"name\": \"$export_name\""; then
+    if ! has_service_export "$1"; then
         echo "tools/install-app: $1 does not export $export_name" >&2
         exit 2
     fi
@@ -262,7 +266,13 @@ trap 'exit 2' INT TERM HUP
 mkdir "$staging"
 cp "$image" "$staging/artifact.zx"
 
-verify_export "$staging/artifact.zx"
+ui_service=false
+if [ "$ui" != true ] || [ -n "$capability_metadata" ]; then
+    verify_export "$staging/artifact.zx"
+    ui_service=true
+elif has_service_export "$staging/artifact.zx"; then
+    ui_service=true
+fi
 digest=$(sha256sum < "$staging/artifact.zx")
 digest=${digest%% *}
 service_metadata=""
@@ -287,7 +297,7 @@ if [ "$ui" = true ]; then
     rm -f "$staging/ui.c"
     chmod 0555 "$staging/ui"
     ui_digest=$(sha256sum < "$staging/ui")
-    ui_metadata=",\"ui_sha256\":\"${ui_digest%% *}\",\"ui_service\":true"
+    ui_metadata=",\"ui_sha256\":\"${ui_digest%% *}\",\"ui_service\":$ui_service"
 fi
 printf '{"id":"%s","api":%s,"sequence":%s,"artifact":"artifact.zx","sha256":"%s"%s%s%s}\n' \
     "$id" "$api" "$sequence" "$digest" "$service_metadata" "$ui_metadata" "$capability_metadata" > "$staging/install.json"

@@ -194,13 +194,17 @@ quoted; package names contain `/` and stay quoted.
 
 `tools/install-app <application-directory> [artifact.zx]` publishes one numbered
 revision into the local application registry. The `[app]` table in `ziran.toml`
-identifies the app, API, sequence and service export source. Consumers use
+identifies the app, API, sequence and entry source. Consumers use
 `requestInstalledApp` from `modules/app/installed.ts` to resolve that revision at
 each call. See the [app module](../modules/app/README.md) for the protocol.
 
 For `ui = true`, the installer builds the native UI from the same checked
 image and records the executable digest. `tools/open-app <id>` opens that
-revision. While its window is open, requests go to the running process. A
+revision. A UI without a service export or advertised capabilities records
+`ui_service: false` and opens without a request listener. An app advertising
+capabilities must still export its service.
+
+For a UI with a service, requests go to the running process while its window is open. A
 background request to a closed window starts the same installed executable
 without a display. That invocation reserves the same per-revision socket
 address until its runtime closes, which serializes service activation for

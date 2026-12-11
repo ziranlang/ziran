@@ -5,3 +5,4 @@ import "./drawing-cases.lua";
 import "./cases.lua";
 import "./math-cases.lua";
 import "./keyboard-cases.lua";
+import "./filesystem-cases.lua";

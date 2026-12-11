@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Support LÖVE `File` and `FileData` on native and web hosts. Preserve binary
+  data, file positions and write buffers, reuse filtered metadata tables, and
+  keep browser saves on the same mounted filesystem across identity changes.
+
 - Install single-image packages directly under the owner, such as
   `modules/ziran/audio.zx`. Run `ziran install` to refresh an older layout.
   Multi-image packages keep their directories.

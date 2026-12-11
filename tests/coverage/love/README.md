@@ -34,6 +34,14 @@ after errors. Samples away from shape edges avoid device-specific raster
 rounding. These cases cover 2D single-level textures, with no claim about
 other formats, multisampling, every argument variant or other hosts.
 
+Filesystem cases use a temporary native `XDG_DATA_HOME` and the browser's
+private profile. They check identity isolation, the browser save mount, file
+metadata filters, nested paths, binary strings and `FileData`, partial reads,
+open modes, iterators, cursor ownership and write visibility across flushes.
+They do not exercise persistence across browser restarts, packaged resources,
+symlinks or native device files. The stream expectations follow the LÖVE 11.5
+[File bindings](https://github.com/love2d/love/blob/11.5/src/modules/filesystem/wrap_File.cpp).
+
 Keyboard cases exercise every released 11.5 KeyConstant and Scancode name in
 both query argument forms, reject invalid names and verify setter errors. The
 private hosts have no keys held during these vocabulary cases; they do not

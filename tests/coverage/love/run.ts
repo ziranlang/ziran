@@ -57,7 +57,8 @@ export async function love() {
       ["-a", "-s", "-screen 0 800x600x24 -nolisten tcp", executable],
       {
         cwd: root,
-        env,
+        // Isolate all native save identities from the user's game data.
+        env: { ...env, XDG_DATA_HOME: path.join(scratch, "saves") },
         encoding: "utf8",
         timeout: 60000,
         maxBuffer: 4 * 1024 * 1024

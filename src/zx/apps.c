@@ -38,6 +38,9 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include "../platform/windows/host.h"
+#endif
 #if defined(__linux__) && !defined(__ANDROID__)
 #include <poll.h>
 #include <signal.h>
@@ -86,6 +89,21 @@ static const char *apps_root(void) {
   if (override_root && *override_root) {
     return override_root;
   }
+#ifdef _WIN32
+  WCHAR directory[4096];
+  DWORD size = GetEnvironmentVariableW(L"LOCALAPPDATA", directory,
+                                       sizeof directory / sizeof *directory);
+  if (size && size < sizeof directory / sizeof *directory) {
+    char *path = zx_windows_utf8(directory);
+    if (path) {
+      int length = snprintf(root, sizeof root, "%s/ziran/apps", path);
+      free(path);
+      if (length >= 0 && length < (int)sizeof root) {
+        return root;
+      }
+    }
+  }
+#else
   const char *xdg = getenv("XDG_DATA_HOME");
   if (xdg && *xdg) {
     snprintf(root, sizeof root, "%s/ziran/apps", xdg);
@@ -96,6 +114,7 @@ static const char *apps_root(void) {
     snprintf(root, sizeof root, "%s/.local/share/ziran/apps", home);
     return root;
   }
+#endif
   return NULL;
 }
 
@@ -156,11 +175,11 @@ static int read_integer(const char *text, long *out) {
   }
   char *end = NULL;
   errno = 0;
-  long value = strtol(text, &end, 10);
+  long long value = strtoll(text, &end, 10);
   if (errno || !end || *end || value < 1 || value > APPS_SEQUENCE_MAX) {
     return 0;
   }
-  *out = value;
+  *out = (long)value;
   return 1;
 }
 
@@ -175,6 +194,12 @@ static int current_revision(const char *root, const char *name, char *out, size_
     return -1;
   }
   char target[1024];
+#ifdef _WIN32
+  int found = zx_windows_relative_link(pointer, target, sizeof target);
+  if (found != 1) {
+    return found;
+  }
+#else
   ssize_t length = readlink(pointer, target, sizeof target - 1);
   if (length < 0) {
     return errno == ENOENT ? 0 : -1;
@@ -183,6 +208,7 @@ static int current_revision(const char *root, const char *name, char *out, size_
     return -1;
   }
   target[length] = 0;
+#endif
   if (strncmp(target, "revisions/", sizeof("revisions/") - 1)) {
     return -1;
   }
@@ -219,6 +245,9 @@ static char *read_file(FILE *file, size_t limit, size_t *length_out) {
 }
 
 static FILE *open_file(const char *path) {
+#ifdef _WIN32
+  return zx_windows_open_regular(path);
+#else
   int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW);
   if (fd < 0) {
     return NULL;
@@ -228,6 +257,7 @@ static FILE *open_file(const char *path) {
     close(fd);
   }
   return file;
+#endif
 }
 
 static char *read_whole_file(const char *path, size_t limit, size_t *length_out) {

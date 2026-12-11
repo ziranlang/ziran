@@ -11,6 +11,15 @@ Linux native build dependencies in `modules/love/native.json`, its audio service
 packages, and `xvfb-run`. All window operations use a private display. The Lua
 fixture is imported by a TS entry so it can finish without the default game loop.
 Build/runtime failures abort measurement; assertion failures remain in the report.
+The shared runner also includes this suite in `all` and `publish`, or selects it
+with `node tests/coverage/run.ts love`.
+
+Cases check pixel buffers, clipped and overlapping copies, callback results and
+errors, random generator state, graphics transforms and state, canvas targets,
+quad geometry, input queries, event queues and timer/window queries. Drawing
+pixels, every argument variant and other hosts are not established by these
+native cases. The rough line-style round trip exposes the current no-op setter;
+it remains a failing case rather than being counted as supported.
 
 Refresh the reference with `python3 tests/coverage/love/refresh.py --lua /path/to/lua`.
 The script pins the upstream API commit and records the archive SHA-256.

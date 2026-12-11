@@ -26,6 +26,7 @@ import { cases as tsCases, errors as tsErrors } from "./typescript/cases.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { c } from "./c/run.ts";
+import { love } from "./love/run.ts";
 import { cases as numericCases } from "./css/numeric.ts";
 import { cases as motionCases } from "./css/motion.ts";
 import { cases as syntaxCases } from "./css/syntax.ts";
@@ -69,9 +70,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
-const suiteNames = ["html", "css", "typescript", "lua", "c"];
+const suiteNames = ["html", "css", "typescript", "lua", "c", "love"];
 if (![...suiteNames, "all", "publish"].includes(selected)) {
-  throw Error("Use html, css, typescript, lua, c, all or publish");
+  throw Error("Use html, css, typescript, lua, c, love, all or publish");
 }
 let output: string | undefined;
 for (let i = 0; i < args.length; i++) {
@@ -906,7 +907,8 @@ try {
     css,
     typescript,
     lua,
-    c
+    c,
+    love
   };
   for (const name of suiteNames.includes(selected) ? [selected] : suiteNames) {
     const reference = inventory(name);

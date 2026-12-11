@@ -40,6 +40,27 @@ static int service_name(const char *name) {
   return 1;
 }
 
+static int external_service(Driver *d, ZxValue descriptor, const char *path) {
+  if (descriptor.type != ZX_OBJECT) {
+    zx_error("invalid service descriptor: %s", path);
+  }
+  ZxValue external = get(d, descriptor, "external");
+  if (external.type == ZX_VOID) {
+    return 0;
+  }
+  if (descriptor.heap->length != 1 || external.type != ZX_BOOLEAN || !external.number) {
+    zx_error("invalid external service contract: %s", path);
+  }
+  return 1;
+}
+
+static int external_service_file(Driver *d, const char *path) {
+  if (access(path, F_OK) && errno == ENOENT) {
+    return 0;
+  }
+  return external_service(d, package_json(d->runtime, &d->arena, path), path);
+}
+
 static int c_identifier(const char *name) {
   if (!isalpha((unsigned char)name[0]) && name[0] != '_') {
     return 0;
@@ -141,6 +162,13 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
   if (provider.type != ZX_OBJECT) {
     zx_error("invalid package provider descriptor: %s", descriptor);
   }
+  if (!strcmp(kind, "service")) {
+    int external = record_key && !strcmp(record_key, "external_service");
+    if (external_service(d, provider, descriptor) != external ||
+        (external && get(d, hosts, "link_service").type != ZX_VOID)) {
+      zx_error("locked service kind differs from its publication: %s", package);
+    }
+  }
   if (!record_key && (get(d, provider, "android").type != ZX_OBJECT ||
                       get(d, provider, "c").type != ZX_VOID)) {
     zx_error("project Android service requires an Android provider: %s", descriptor);
@@ -195,8 +223,8 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
   return descriptor;
 }
 
-char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *kind,
-                         const char **identity) {
+static char *locked_host(Driver *d, ZxValue lock, const char *name, const char *kind,
+                         const char **identity, int *external) {
   if (identity) {
     *identity = NULL;
   }
@@ -219,8 +247,8 @@ char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *
     if (link) {
       ZxValue manifest =
           package_json(d->runtime, &d->arena, driver_path(d, link, "zx-package.json"));
-      ZxValue host =
-          package_field(d->runtime, package_field(d->runtime, manifest, "hosts"), kind);
+      ZxValue hosts = package_field(d->runtime, manifest, "hosts");
+      ZxValue host = package_field(d->runtime, hosts, kind);
       if (host.type != ZX_STRING) {
         continue;
       }
@@ -231,14 +259,37 @@ char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *
       if (strcmp(name, package_provider_name(&d->arena, id, file))) {
         continue;
       }
+      char *path = driver_path(d, link, file);
+      if (external && external_service_file(d, path)) {
+        const char *slash = strrchr(path, '/');
+        if (strcmp(slash + 1, "service.json") ||
+            get(d, hosts, "link_service").type != ZX_VOID) {
+          zx_error("invalid linked external service contract: %s", path);
+        }
+        *external = 1;
+        continue;
+      }
       if (package) {
         zx_error("multiple packages provide the %s %s", kind, name);
       }
       package = id;
-      local = driver_path(d, link, file);
+      local = path;
       char *slash = strrchr(local, '/');
       *slash = 0;
       continue;
+    }
+    if (external) {
+      ZxValue contract = get(d, record, "external_service");
+      if (contract.type != ZX_VOID &&
+          !strcmp(name, text(d, get(d, contract, "name")))) {
+        const char *file = text(d, get(d, contract, "descriptor"));
+        if (!package_subpath(file) ||
+            strcmp(name, package_provider_name(&d->arena, id, file))) {
+          zx_error("invalid locked external service descriptor: %s", file);
+        }
+        verify_locked_host(d, id, record, file, kind, "external_service");
+        *external = 1;
+      }
     }
     for (size_t j = first; j < end; j++) {
       ZxValue provider = get(d, record, keys[j]);
@@ -268,6 +319,11 @@ char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *
   return directory;
 }
 
+char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *kind,
+                         const char **identity) {
+  return locked_host(d, lock, name, kind, identity, NULL);
+}
+
 static void c_service_sources(Driver *d, ZxValue c, const char *directory,
                               FILE *sources, int append_sources, ZxValue collected) {
   ZxValue list = get(d, c, "sources");
@@ -294,16 +350,18 @@ static void c_service_sources(Driver *d, ZxValue c, const char *directory,
   }
 }
 
-/* A host service comes from the project's own [services] declaration or from
-   an installed package provider, never both. Outside a project it resolves
-   to the SDK's modules folder. A declared provider has no package identity,
-   so the provider cache keys it by its files. */
+/* The project's [services] and installed packages supply providers. An external
+   contract permits the host to bind the name at runtime. Outside a project,
+   the SDK's modules folder supplies the descriptor. */
 static char *service_directory(Driver *d, ZxValue locked, const char *name,
                                const char **identity) {
-  char *directory = driver_locked_host(d, locked, name, "service", identity);
+  int external = 0;
+  char *directory = locked_host(d, locked, name, "service", identity, &external);
   if (!d->sdk_lock) {
-    return directory ? directory
-                     : driver_path(d, driver_path(d, d->root, "modules"), name);
+    directory = driver_path(d, driver_path(d, d->root, "modules"), name);
+    return external_service_file(d, driver_path(d, directory, "service.json"))
+               ? NULL
+               : directory;
   }
   const char *root = package_lock_root(&d->arena, d->sdk_lock);
   char *declared = package_service_directory(d->runtime, &d->arena, root, name);
@@ -312,12 +370,16 @@ static char *service_directory(Driver *d, ZxValue locked, const char *name,
              PACKAGE_MANIFEST);
   }
   if (declared) {
+    if (external_service_file(d, driver_path(d, declared, "service.json"))) {
+      zx_error("host service %s needs a provider in [services] in %s", name,
+               PACKAGE_MANIFEST);
+    }
     if (identity) {
       *identity = NULL;
     }
     return declared;
   }
-  if (!directory) {
+  if (!directory && !external) {
     zx_error("host service %s is missing: declare its provider folder under [services] "
              "in %s, or add the package that provides it and run ziran update",
              name, PACKAGE_MANIFEST);
@@ -422,8 +484,11 @@ char *driver_web_services(Driver *d) {
         continue;
       }
       char *directory = service_directory(d, locked, name, NULL);
-      zx_set(d->runtime, directories, key, zx_utf8(d->runtime, directory));
-      collect_web_service_modules(d, directory);
+      zx_set(d->runtime, directories, key,
+             directory ? zx_utf8(d->runtime, directory) : zx_null());
+      if (directory) {
+        collect_web_service_modules(d, directory);
+      }
     }
   }
   return text(d, zx_json_stringify(d->runtime, directories));
@@ -551,6 +616,9 @@ static void services(Driver *d, const char *target, const char *output,
       directory = android_service_entry(d, locked, name, entry);
     } else {
       directory = service_directory(d, locked, name, providers ? &identity : NULL);
+    }
+    if (!directory) {
+      continue;
     }
     HostProvider host = {.name = name, .directory = directory, .identity = identity};
     if (providers) {

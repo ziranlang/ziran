@@ -149,11 +149,18 @@ dew-host = "host/dew-host"
 ```
 
 The compiler checks every declaration when it reads the project: a provider
-folder outside the project or without `service.json` is an error. A service
-the program binds must come from a declaration or from an installed package
-provider, and naming it in both places is an error. Provider sources can
-include headers from the installed packages by owner and name, such as
-`"ziran/host/services.h"`.
+folder outside the project or without `service.json` is an error. An app
+provider and a package provider cannot supply the same service. Provider
+sources can include headers from installed packages by owner and name, such
+as `"ziran/host/services.h"`.
+
+A package with `hosts.service` pointing to a `service.json` containing only
+`{ "external": true }` declares an external service. Use this when the app's
+`[services]`, another package's provider, or the embedding supplies the
+named service. The build leaves the service unbound when no provider is
+linked, and a call returns `undefined` when the runtime has no binding.
+Without an external contract, locked builds require a provider. An external
+contract can coexist with a provider and omits `hosts.link_service`.
 
 For a service that intentionally runs only on native platforms, declare
 `"web": null`. The browser leaves that service unavailable to the app.

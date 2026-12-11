@@ -1920,7 +1920,6 @@ void c99_frontend(C99 *c) {
   c->scope = NULL;
   c->file_scope = NULL;
   c->functions = NULL;
-  c->globals = NULL;
   c->at = 0;
   c->count = 0;
   c->capacity_tokens = 0;

@@ -249,7 +249,7 @@ export async function prepareNatives(
       }
     },
     zxHostValue(kind: number, id: number, argv: number, count: number) {
-      const current = transfer!;
+      const current = transfer ?? new Transfer(false);
       try {
         const values = Array.from({ length: count }, (_, index) =>
           wasm._zx_web_argument(argv, index)

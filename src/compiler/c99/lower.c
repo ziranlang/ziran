@@ -60,14 +60,17 @@ enum {
   HELPER_FREE,
   HELPER_HEAP_BLOCK,
   HELPER_HEAP_FAILURE,
+  HELPER_VALUE_BIND,
+  HELPER_VALUE_CALLBACK,
   HELPER_COUNT
 };
 
 static const char *const helper_names[HELPER_COUNT] = {
-    "__c_block_new",   "__c_byte_at",     "__c_set_byte", "__c_memcpy",  "__c_memmove",
-    "__c_memset",      "__c_float_round", "__c_strlen",   "__c_strcmp",  "__c_strncmp",
-    "__c_assert_fail", "__c_malloc",      "__c_calloc",   "__c_realloc", "__c_free",
-    "__c_heap_block",  "__c_heap_failure"};
+    "__c_block_new",    "__c_byte_at",    "__c_set_byte",      "__c_memcpy",
+    "__c_memmove",      "__c_memset",     "__c_float_round",   "__c_strlen",
+    "__c_strcmp",       "__c_strncmp",    "__c_assert_fail",   "__c_malloc",
+    "__c_calloc",       "__c_realloc",    "__c_free",          "__c_heap_block",
+    "__c_heap_failure", "__c_value_bind", "__c_value_callback"};
 
 typedef struct {
   uint32_t *data;
@@ -1706,15 +1709,19 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   static const struct {
     const char *name;
     size_t arity;
-  } operations[] = {
-      {"number", 1},  {"as_number", 1}, {"undefined", 0}, {"empty_string", 0},
-      {"null", 0},    {"array", 0},     {"object", 0},    {"get", 2},
-      {"set", 3},     {"length", 1},    {"concat", 2},    {"equal", 2},
-      {"boolean", 1}, {"is_number", 1}, {"is_string", 1}, {"is_array", 1},
-      {"char", 1},    {"char_code", 2}, {"throw", 1},     {"print", 1},
-      {"call0", 1},   {"call1", 2},     {"call2", 3},     {"call3", 4},
-      {"typeof", 1},  {"to_string", 1}, {"keys", 1},      {"service", 1},
-      {"method0", 2}, {"method1", 3},   {"method2", 4},   {"method3", 5}};
+  } operations[] = {{"number", 1},         {"as_number", 1},     {"undefined", 0},
+                    {"empty_string", 0},   {"null", 0},          {"array", 0},
+                    {"object", 0},         {"get", 2},           {"set", 3},
+                    {"length", 1},         {"concat", 2},        {"equal", 2},
+                    {"boolean", 1},        {"is_number", 1},     {"is_string", 1},
+                    {"is_array", 1},       {"char", 1},          {"char_code", 2},
+                    {"throw", 1},          {"print", 1},         {"call0", 1},
+                    {"call1", 2},          {"call2", 3},         {"call3", 4},
+                    {"typeof", 1},         {"to_string", 1},     {"keys", 1},
+                    {"service", 1},        {"method0", 2},       {"method1", 3},
+                    {"method2", 4},        {"method3", 5},       {"less_equal", 2},
+                    {"bind", 2},           {"value_service", 1}, {"json_parse_safe", 1},
+                    {"json_stringify", 1}, {"call", 2}};
 
   size_t expected = (size_t)-1;
   for (size_t i = 0; i < sizeof operations / sizeof *operations; i++) {
@@ -1758,8 +1765,9 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = TEMP(e, UNARY, UNARY_POS, TEMP(e, GET, a, key));
   } else if (!strcmp(op, "concat")) {
     result = TEMP(e, BINARY, BIN_ADD, a, b);
-  } else if (!strcmp(op, "equal")) {
-    result = branch_select(e, TEMP(e, BINARY, BIN_EQ, a, b));
+  } else if (!strcmp(op, "equal") || !strcmp(op, "less_equal")) {
+    unsigned operation = !strcmp(op, "equal") ? BIN_EQ : BIN_LE;
+    result = branch_select(e, TEMP(e, BINARY, operation, a, b));
   } else if (!strcmp(op, "boolean")) {
     result = fresh(e);
     move(e, result, TEMP(e, BOOLEAN, 0));
@@ -1772,8 +1780,14 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = branch_select(e, TEMP(e, BINARY, BIN_EQ, kind, expected));
   } else if (!strcmp(op, "to_string") || !strcmp(op, "keys")) {
     result = call_closure(e, TEMP(e, BUILTIN, !strcmp(op, "keys") ? 21 : 2), &args);
-  } else if (!strcmp(op, "service") || !strncmp(op, "method", 6)) {
-    int service = !strcmp(op, "service");
+  } else if (!strcmp(op, "bind")) {
+    result = helper_call(e, HELPER_VALUE_BIND, args.data, args.count);
+  } else if (!strcmp(op, "json_parse_safe") || !strcmp(op, "json_stringify")) {
+    result = call_closure(e, TEMP(e, BUILTIN, !strcmp(op, "json_parse_safe") ? 17 : 16),
+                          &args);
+  } else if (!strcmp(op, "service") || !strcmp(op, "value_service") ||
+             !strncmp(op, "method", 6)) {
+    int service = !strcmp(op, "service") || !strcmp(op, "value_service");
     CExpr *name_argument = argument_at(expr->args, service ? 0 : 1);
     if (name_argument->kind != CX_STRING) {
       c99_error(e->m->c, expr->line, expr->file,
@@ -1781,7 +1795,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     }
     uint32_t index = string_index(e, name_argument->text, name_argument->length);
     if (service) {
-      result = TEMP(e, SERVICE, index);
+      result = !strcmp(op, "value_service") ? TEMP(e, VALUE_SERVICE, index)
+                                            : TEMP(e, SERVICE, index);
     } else {
       CWords operands = {0};
       result = fresh(e);
@@ -1808,6 +1823,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = undefined_value(e);
   } else if (!strcmp(op, "print")) {
     result = call_closure(e, TEMP(e, BUILTIN, 0), &args);
+  } else if (!strcmp(op, "call")) {
+    result = TEMP(e, CALL_SPREAD, a, b, TEMP(e, BOOLEAN, 1));
   } else if (!strncmp(op, "call", 4) && strlen(op) == 5 && op[4] >= '0' &&
              op[4] <= '3') {
     CWords call_args = {.data = args.data + 1, .count = args.count - 1};
@@ -3126,6 +3143,28 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
     helper_begin(&h, m, index, helper, 1, any_one);
     EMIT(&h.e, RETURN, null_pointer(&h.e));
     break;
+  case HELPER_VALUE_BIND: {
+    static const unsigned char any_two[] = {255, 255};
+    helper_begin(&h, m, index, helper, 2, any_two);
+    uint32_t function = TEMP(&h.e, CELL_LOCAL, 0);
+    uint32_t context = TEMP(&h.e, CELL_LOCAL, 1);
+    uint32_t callback = TEMP(&h.e, CLOSURE, m->c->function_base + HELPER_VALUE_CALLBACK,
+                             function, context);
+    EMIT(&h.e, RETURN, callback);
+    break;
+  }
+  case HELPER_VALUE_CALLBACK: {
+    helper_begin(&h, m, index, helper, 0, NULL);
+    output(&h.e)->captures = 2;
+    uint32_t function = TEMP(&h.e, CAPTURE_GET, 0);
+    uint32_t context = TEMP(&h.e, CAPTURE_GET, 1);
+    uint32_t arguments = TEMP(&h.e, VARARGS, 0);
+    /* VARARGS carries Lua's multiple-return marker in the native runtime.
+     * A C callback exposes an ordinary ZX array, including when returned. */
+    uint32_t values = TEMP(&h.e, SPREAD_ARRAY, arguments, TEMP(&h.e, BOOLEAN, 1));
+    EMIT(&h.e, RETURN, TEMP(&h.e, CALL, function, context, values));
+    break;
+  }
   default:
     break;
   }
@@ -3485,7 +3524,7 @@ void c99_lower(C99 *c) {
   /* Helper and function closures must be published before the static block
    * allocator runs, because __c_block_new lives in a helper slot. */
   for (int helper = 0; helper < HELPER_COUNT; helper++) {
-    if (helper == HELPER_HEAP_BLOCK) {
+    if (helper == HELPER_HEAP_BLOCK || helper == HELPER_VALUE_CALLBACK) {
       continue;
     }
     uint32_t closure = TEMP(&e, CLOSURE, function_base + (uint32_t)helper);

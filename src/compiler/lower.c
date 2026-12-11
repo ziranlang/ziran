@@ -268,7 +268,8 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
   }
   if (!method && (n->a->kind == N_GET || n->a->kind == N_INDEX)) {
     Type *fn_type = frontend_infer(f->frontend, n->scope, n->a);
-    for (size_t i = args.count - 1; i < fn_type->arity; i++) {
+    size_t fixed = fn_type->arity - (fn_type->rest ? 1 : 0);
+    for (size_t i = args.count - 1; i < fixed; i++) {
       push(&args, undefined(f));
     }
   }
@@ -926,7 +927,8 @@ static uint32_t expression(Function *f, Node *n) {
     }
     if (id < 0 && !method) {
       Type *fn = frontend_infer(f->frontend, n->scope, n->a);
-      for (size_t i = args.count - 1; i < fn->arity; i++) {
+      size_t fixed = fn->arity - (fn->rest ? 1 : 0);
+      for (size_t i = args.count - 1; i < fixed; i++) {
         push(&args, undefined(f));
       }
     }

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile the Records and Bytes modules into portable ZX and update native
+  consumers to their shared C codecs. Add portable C callbacks with captured
+  state and argument arrays for stateful module bindings.
+
 - Link shared C data across units and expose ZX arrays, strings, objects and
   functions directly to portable C modules through `ziran_value.h`. Preserve
   tagged values in aligned aggregate and overlapping memory copies.

@@ -4,14 +4,15 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { buildCompiler } from "../compiler.ts";
+import { browser } from "./browser.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../..");
 
-export function love() {
+export async function love() {
   buildCompiler();
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-love-coverage-"));
-  const env = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" };
+  const env: NodeJS.ProcessEnv = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" };
   for (const name of [
     "DISPLAY",
     "WAYLAND_DISPLAY",
@@ -22,7 +23,11 @@ export function love() {
   }
   const cases = [
     ...fs
-      .readFileSync(path.join(here, "cases.lua"), "utf8")
+      .readdirSync(here)
+      .filter((name) => name === "cases.lua" || name.endsWith("-cases.lua"))
+      .sort()
+      .map((name) => fs.readFileSync(path.join(here, name), "utf8"))
+      .join("\n")
       .matchAll(/test\("([^"]+)", "([^"]+)"/g)
   ].map((match) => ({ id: match[1], feature: match[2] }));
   if (!cases.length || new Set(cases.map((test) => test.id)).size !== cases.length) {
@@ -58,38 +63,71 @@ export function love() {
     if (result.error || result.status !== 0) {
       throw Error(`LÖVE native execution failed: ${result.error ?? result.stderr}`);
     }
-    const observed = new Map<
-      string,
-      { feature: string; status: "pass" | "fail"; detail: string }
-    >();
-    for (const line of result.stdout.split("\n")) {
-      if (!line.startsWith("LOVE_CASE\t")) {
-        continue;
-      }
-      const [, id, feature, status, ...detail] = line.split("\t");
-      if (observed.has(id) || !["pass", "fail"].includes(status)) {
-        throw Error(`Invalid LÖVE result: ${line}`);
-      }
-      observed.set(id, {
-        feature,
-        status: status as "pass" | "fail",
-        detail: detail.join(" ")
-      });
+    const web = path.join(scratch, "web");
+    const webBuild = spawnSync(
+      path.join(root, "ziran"),
+      ["build", path.join(here, "web-driver.ts"), "--target", "web", "-o", web],
+      { cwd: root, env, encoding: "utf8", timeout: 180000, maxBuffer: 4 * 1024 * 1024 }
+    );
+    if (webBuild.error || webBuild.status !== 0) {
+      throw Error(`LÖVE browser build failed: ${webBuild.error ?? webBuild.stderr}`);
     }
-    if (observed.size !== cases.length) {
-      throw Error("LÖVE execution did not report every registered case");
+    const webOutput = await browser(web, scratch, env);
+    function parse(stdout: string) {
+      const observed = new Map<
+        string,
+        { feature: string; status: "pass" | "fail"; detail: string }
+      >();
+      for (const line of stdout.split("\n")) {
+        if (!line.startsWith("LOVE_CASE\t")) {
+          continue;
+        }
+        const [, id, feature, status, ...detail] = line.split("\t");
+        if (observed.has(id) || !["pass", "fail"].includes(status)) {
+          throw Error(`Invalid LÖVE result: ${line}`);
+        }
+        observed.set(id, {
+          feature,
+          status: status as "pass" | "fail",
+          detail: detail.join(" ")
+        });
+      }
+      if (observed.size !== cases.length) {
+        throw Error("LÖVE execution did not report every registered case");
+      }
+      return observed;
     }
+    const native = parse(result.stdout);
+    const wasm = parse(webOutput);
     return cases.map(({ id, feature }) => {
-      const value = observed.get(id);
-      if (!value || value.feature !== feature) {
+      const value = native.get(id);
+      const webValue = wasm.get(id);
+      if (
+        !value ||
+        !webValue ||
+        value.feature !== feature ||
+        webValue.feature !== feature
+      ) {
         throw Error(`Missing/mismatched LÖVE result: ${id}`);
       }
       return {
         id,
         feature,
-        status: value.status,
-        ...(value.detail ? { detail: value.detail } : {}),
-        backends: { "native Lua/C": value.status }
+        status:
+          value.status === "pass" && webValue.status === "pass"
+            ? ("pass" as const)
+            : ("fail" as const),
+        ...(value.detail || webValue.detail
+          ? {
+              detail: [
+                value.detail && `native: ${value.detail}`,
+                webValue.detail && `browser: ${webValue.detail}`
+              ]
+                .filter(Boolean)
+                .join("\n")
+            }
+          : {}),
+        backends: { "native Lua/C": value.status, "browser C/Wasm": webValue.status }
       };
     });
   } finally {
@@ -108,7 +146,7 @@ if (
     cwd: root,
     encoding: "utf8"
   }).stdout.trim();
-  const results = love();
+  const results = await love();
   const ids = new Set(reference.features.map((f: { id: string }) => f.id));
   for (const result of results) {
     if (!ids.has(result.feature)) {
@@ -168,7 +206,14 @@ if (
     failed: results.length - passed,
     case_pass_percent: percent(passed, results.length),
     inventory_complete: tested === features.length && passed === results.length,
-    backends: { "native Lua/C": { passed, failed: results.length - passed } }
+    backends: Object.fromEntries(
+      ["native Lua/C", "browser C/Wasm"].map((name) => {
+        const passed = results.filter(
+          (r) => r.backends[name as keyof typeof r.backends] === "pass"
+        ).length;
+        return [name, { passed, failed: results.length - passed }];
+      })
+    )
   };
   const report = {
     format: 1,
@@ -196,7 +241,7 @@ if (
     fs.writeFileSync(path.resolve(args[1]), JSON.stringify(report, null, 2) + "\n");
   }
   console.log(
-    `love: ${passed}/${results.length} native Lua/C cases pass; ${tested}/${features.length} API features exercised (${summary.tested_feature_percent}%).`
+    `love: ${passed}/${results.length} cases pass on native Lua/C and browser C/Wasm; ${tested}/${features.length} API features exercised (${summary.tested_feature_percent}%).`
   );
   for (const result of results.filter((r) => r.status === "fail")) {
     console.log(`FAIL ${result.id}: ${result.detail}`);

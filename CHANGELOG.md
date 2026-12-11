@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Measure LÖVE API cases on both native Linux and the browser C/Wasm host.
+  Implement smooth and rough line rendering and preserve line style in graphics
+  state, with unsupported API entries still visible in the coverage inventory.
+
 - Find Emscripten in `~/emsdk/upstream/emscripten/emcc` when it is absent from
   PATH, honoring explicit `EMCC` settings. Preserve web build errors and exit
   statuses without a redundant `ziran: node failed`, and clean failed build caches.

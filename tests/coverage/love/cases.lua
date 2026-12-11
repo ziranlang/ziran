@@ -1,4 +1,4 @@
--- Native LÖVE API assertions. The TS driver imports this Lua module without
+-- LÖVE API assertions. The TS driver imports this Lua module without
 -- entering love.run, so cases control their private window and terminate.
 local function near(a, b)
     assert(math.abs(a - b) < 0.00001, tostring(a) .. " != " .. tostring(b))
@@ -127,7 +127,7 @@ test("timer-delta", "love.timer.getDelta", function()
     near(love.timer.step(), love.timer.getDelta())
 end)
 test("system-os", "love.system.getOS", function()
-    assert(love.system.getOS() == "Linux")
+    assert(love.system.getOS() == (COVERAGE_OS or "Linux"))
 end)
 test("system-processors", "love.system.getProcessorCount", function()
     local count = love.system.getProcessorCount()
@@ -466,7 +466,7 @@ test("keyboard-scancode-idle", "love.keyboard.isScancodeDown", function()
     assert(not love.keyboard.isScancodeDown({"a", "space"}))
 end)
 test("keyboard-screen", "love.keyboard.hasScreenKeyboard", function()
-    assert(not love.keyboard.hasScreenKeyboard())
+    assert(love.keyboard.hasScreenKeyboard() == (COVERAGE_SCREEN_KEYBOARD or false))
 end)
 test("mouse-position", "love.mouse.getPosition", function()
     local x,y = love.mouse.getPosition()

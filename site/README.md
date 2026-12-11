@@ -18,7 +18,7 @@ Pages project `ziran` from this directory.
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
       npx prettier --write site/coverage.html
 
-  Use `c` and `coverage:c` for the C99 frontend. Use `love` and `coverage:love` for the separate compiled Lua/C LÖVE API suite (requires native audio/graphics development packages and private Xvfb). The updater rejects reports
+  Use `c` and `coverage:c` for the C99 frontend. Use `love` and `coverage:love` for the separate LÖVE API suite, which requires each case to pass on both native Lua/C and browser C/Wasm (requires native audio/graphics development packages, private Xvfb, Emscripten and Chromium). The updater rejects reports
   whose captured inputs changed during measurement, preserves the other suites,
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed page; pushing compiler changes alone

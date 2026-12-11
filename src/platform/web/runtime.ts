@@ -858,7 +858,11 @@ export class Runtime {
                 throw error;
               }
               tag = 5;
-              result = yield* this.callTryThunk(catcher, [error], suspend);
+              result = yield* this.callTryThunk(
+                catcher,
+                [error instanceof Error ? error.message : error],
+                suspend
+              );
             }
           } finally {
             if (typeof finisher === "function") {

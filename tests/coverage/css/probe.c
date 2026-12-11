@@ -62,6 +62,10 @@ int main(int argc, char **argv) {
          style.edge_width[1], style.edge_width[2], style.edge_width[3],
          style.edge_color[0], style.edge_color[1], style.edge_color[2],
          style.edge_color[3]);
+  printf("\"appearance\":%u,\"pointer_events\":%u,\"opacity\":%g,"
+         "\"opacity_set\":%u,\"basis\":%d,\"basis_mode\":%u,\"text_overflow\":%u,",
+         style.native_appearance, style.pointer_events, style.opacity,
+         style.opacity_set, style.basis, style.basis_mode, style.text_overflow);
   printf("\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
          "\"height_mode\":%u,\"overflow_x\":%u,\"overflow_y\":%u,\"margin\":[%d,%d,%d,%"
          "d],\"padding\":[%d,%d,%d,%d],"

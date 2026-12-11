@@ -28,6 +28,7 @@ import { cases as syntaxCases } from "./css/syntax.ts";
 import { cases as logicalCases } from "./css/logical.ts";
 import { cases as colorCases, styleCases as colorStyleCases } from "./css/color.ts";
 import { cases as supportsCases } from "./css/supports.ts";
+import { cases as boxCases } from "./css/box.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -195,7 +196,8 @@ function css(): Result[] {
     ...cssCases,
     ...logicalCases,
     ...colorStyleCases,
-    ...supportsCases
+    ...supportsCases,
+    ...boxCases
   ].map(([id, feature, text, expected, mode, inlineStyle]) => {
     const result = command(probe, [
       mode ?? "inline",

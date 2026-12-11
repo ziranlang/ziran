@@ -1,7 +1,3 @@
-import { cases as gridPlacementCases } from "./css/grid_place.ts";
-import { styleCases as gridStyleCases } from "./css/grid_values.ts";
-import { styleCases as treeSelectorCases } from "./css/tree_selectors.ts";
-import { cases as gridCases } from "./css/grid.ts";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -27,9 +23,13 @@ import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { c } from "./c/run.ts";
 import { love } from "./love/run.ts";
-import { cases as numericCases } from "./css/numeric.ts";
+import {
+  cases as numericCases,
+  styleCases as numericStyleCases
+} from "./css/numeric.ts";
 import { cases as motionCases } from "./css/motion.ts";
-import { cases as syntaxCases } from "./css/syntax.ts";
+import { cases as syntaxCases, styleCases as syntaxStyleCases } from "./css/syntax.ts";
+import { cases as grammarCases } from "./css/grammar.ts";
 import { cases as logicalCases } from "./css/logical.ts";
 import { cases as colorCases, styleCases as colorStyleCases } from "./css/color.ts";
 import { cases as supportsCases } from "./css/supports.ts";
@@ -38,12 +38,16 @@ import {
   cases as gradientCases,
   styleCases as gradientStyleCases
 } from "./css/gradient.ts";
+import { cases as gridPlacementCases } from "./css/grid_place.ts";
+import { styleCases as gridStyleCases } from "./css/grid_values.ts";
+import { styleCases as treeSelectorCases } from "./css/tree_selectors.ts";
 import { cases as decorationCases } from "./css/decoration.ts";
 import { cases as computedGrammarCases } from "./css/computed_grammar.ts";
 import { cases as fontCases } from "./css/font.ts";
 import { cases as backgroundCases } from "./css/background.ts";
 import { cases as cornerCases } from "./css/corner.ts";
 import { cases as borderCases } from "./css/border.ts";
+import { cases as gridCases } from "./css/grid.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -220,6 +224,9 @@ function css(): Result[] {
   ]);
   const results: Result[] = [
     ...cssCases,
+    ...numericStyleCases,
+    ...syntaxStyleCases,
+    ...grammarCases,
     ...logicalCases,
     ...colorStyleCases,
     ...supportsCases,

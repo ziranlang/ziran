@@ -155,6 +155,8 @@ struct CssGridTracks;
 enum {
   FLEX_ROW = 0,
   FLEX_COLUMN = 1,
+  FLEX_ROW_REVERSE = 2,
+  FLEX_COLUMN_REVERSE = 3,
 };
 
 enum {
@@ -163,7 +165,12 @@ enum {
   JUSTIFY_END = 2,
   JUSTIFY_SPACE_BETWEEN = 3,
   JUSTIFY_SPACE_AROUND = 4,
+  JUSTIFY_SPACE_EVENLY = 5,
 };
+
+enum { FLEX_WRAP_NOWRAP = 0, FLEX_WRAP_WRAP = 1, FLEX_WRAP_REVERSE = 2 };
+
+enum { ALIGN_SELF_AUTO = 0 };
 
 enum {
   ALIGN_START = 0,
@@ -231,29 +238,59 @@ typedef struct {
   /* Runtime CSS edges; legacy serialized uniform-border fields stay unchanged. */
   unsigned char edge_width[4], edge_width_set, edge_color_set;
   unsigned long edge_color[4];
-  /* Runtime grid tracks, positive line/span placement and item alignment. */
+  /* Out-of-flow positioning. inset holds top, right, bottom, left; the mode
+   * byte distinguishes auto from pixels and percentages. */
+  unsigned char position;
+  short inset[4];
+  unsigned char inset_mode[4];
+  short z_index;
+  unsigned char z_index_set;
+  /* Flex item placement: row/column gaps, per-item cross alignment and
+   * visual order. Zero values mean the defaults (no wrap, auto align). */
+  short row_gap, column_gap;
+  unsigned char wrap;
+  unsigned char align_self;
+  unsigned char align_content;
+  short order;
+  /* Text presentation and painting gates. */
+  unsigned char text_transform;
+  unsigned char visibility;
+  unsigned char decoration;
+  unsigned long decoration_color;
+  unsigned char decoration_set;
+  /* Grid placement: interned track lists and per-item lines (auto = 0). */
   const struct CssGridTracks *grid_columns, *grid_rows;
   const struct CssGridTracks *grid_auto_columns, *grid_auto_rows;
   unsigned char grid_flow;
   short grid_column[2], grid_row[2];
-  unsigned char justify_items, justify_self, align_self;
-  short row_gap, column_gap, order;
-  unsigned char position;
+  unsigned char justify_items, justify_self;
   CssBorder border_css;
   CssBackground background_css;
-  unsigned char decoration;
-  unsigned long decoration_color;
-  unsigned char decoration_set;
   unsigned char decoration_color_set;
   CssOutline outline_css;
   CssShadowValues shadow_css;
 } Style;
 
+enum {
+  TEXT_TRANSFORM_NONE = 0,
+  TEXT_TRANSFORM_UPPERCASE,
+  TEXT_TRANSFORM_LOWERCASE,
+  TEXT_TRANSFORM_CAPITALIZE
+};
+
+enum { VISIBILITY_VISIBLE = 0, VISIBILITY_HIDDEN };
+
 enum { DECORATION_UNDERLINE = 1, DECORATION_LINE_THROUGH = 2 };
 
 enum { POSITION_STATIC = 0, POSITION_RELATIVE, POSITION_ABSOLUTE, POSITION_FIXED };
 
-enum { WHITE_SPACE_NORMAL, WHITE_SPACE_NOWRAP };
+enum {
+  WHITE_SPACE_NORMAL,
+  WHITE_SPACE_NOWRAP,
+  WHITE_SPACE_PRE,
+  WHITE_SPACE_PRE_WRAP,
+  WHITE_SPACE_PRE_LINE
+};
 
 enum { TEXT_OVERFLOW_CLIP, TEXT_OVERFLOW_ELLIPSIS };
 

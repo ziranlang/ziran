@@ -134,7 +134,7 @@ export const cases = [
     { border_color: 0x123456 }
   ],
   ["max-width", "properties/max-width", "max-width:640px", { max_width: 640 }],
-  ["grid", "properties/display", "display:grid", { display: "grid" }],
+  ["grid", "properties/display", "display:grid", { display_name: "grid" }],
   ["color-modern-rgb", "properties/color", "color:rgb(10 20 30)", { color: 0x0a141e }],
   [
     "calc-width",
@@ -658,5 +658,406 @@ export const cases = [
     ".card{background:#123456}.card::backdrop{background:#ffffff}",
     { bg: 0x123456 },
     "sheet"
+  ],
+  ["calc-min", "functions/min()", "width:min(30px,20px)", { width: 20, width_mode: 1 }],
+  ["calc-max", "functions/max()", "width:max(30px,20px)", { width: 30, width_mode: 1 }],
+  [
+    "calc-clamp",
+    "functions/clamp()",
+    "width:clamp(10px,100px,50px)",
+    { width: 50, width_mode: 1 }
+  ],
+  [
+    "calc-nested",
+    "types/calc-sum",
+    "width:calc(min(30px,20px) + 10px)",
+    { width: 30, width_mode: 1 }
+  ],
+  [
+    "em-width",
+    "types/length",
+    "font-size:20px;width:2em",
+    { width: 40, width_mode: 1 }
+  ],
+  [
+    "em-width-order",
+    "types/length",
+    "width:2em;font-size:20px",
+    { width: 40, width_mode: 1 }
+  ],
+  ["rem-width", "types/length", "width:2rem", { width: 32, width_mode: 1 }],
+  [
+    "viewport-units",
+    "types/length",
+    ".card{width:50vmin;height:10vmax}",
+    { width: 180, width_mode: 1, height: 76, height_mode: 1 },
+    "narrow"
+  ],
+  [
+    "font-size-em",
+    "properties/font-size",
+    ".container{font-size:20px}",
+    { size: 40 },
+    "sheet",
+    "font-size:2em"
+  ],
+  [
+    "font-size-percent",
+    "properties/font-size",
+    ".container{font-size:20px}",
+    { size: 30 },
+    "sheet",
+    "font-size:150%"
+  ],
+  [
+    "line-height-percent",
+    "properties/line-height",
+    "line-height:150%",
+    { line_height: 1.5, line_height_relative: 1 }
+  ],
+  [
+    "line-height-em",
+    "properties/line-height",
+    "font-size:20px;line-height:1.2em",
+    { line_height: 24, line_height_relative: 0 }
+  ],
+  [
+    "letter-spacing-em",
+    "properties/letter-spacing",
+    "font-size:10px;letter-spacing:0.2em",
+    { letter_spacing: 2 }
+  ],
+  [
+    "named-color-rebeccapurple",
+    "types/named-color",
+    "color:rebeccapurple",
+    { color: 0x663399 }
+  ],
+  [
+    "hex-alpha-background",
+    "types/hex-color",
+    "background:#12345680",
+    { bg: 0x81123456 }
+  ],
+  [
+    "rgb-modern-alpha-background",
+    "functions/rgb()",
+    "background:rgb(18 52 86 / 50%)",
+    { bg: 0x81123456 }
+  ],
+  [
+    "rgba-legacy-background",
+    "functions/rgba()",
+    "background:rgba(18,52,86,0.5)",
+    { bg: 0x81123456 }
+  ],
+  ["hsl-color", "functions/hsl()", "color:hsl(120,100%,50%)", { color: 0x00ff00 }],
+  [
+    "hsl-modern-color",
+    "types/modern-hsl-syntax",
+    "color:hsl(120 100% 50%)",
+    { color: 0x00ff00 }
+  ],
+  [
+    "color-mix",
+    "functions/color-mix()",
+    "color:color-mix(in srgb, red, blue)",
+    { color: 0x800080 }
+  ],
+  [
+    "currentcolor-background",
+    "types/color",
+    ".container{color:#123456}",
+    { bg: 0x123456 },
+    "sheet",
+    "background:currentcolor"
+  ],
+  [
+    "color-inherit",
+    "properties/color",
+    ".container{color:#123456}",
+    { color: 0x123456 },
+    "sheet",
+    "color:inherit"
+  ],
+  [
+    "width-initial",
+    "properties/width",
+    "width:20px;width:initial",
+    { width: 0, width_mode: 0 }
+  ],
+  [
+    "width-unset",
+    "properties/width",
+    "width:20px;width:unset",
+    { width: 0, width_mode: 0 }
+  ],
+  ["position-absolute", "properties/position", "position:absolute", { position: 2 }],
+  ["position-fixed", "properties/position", "position:fixed", { position: 3 }],
+  ["position-relative", "properties/position", "position:relative", { position: 1 }],
+  [
+    "inset-longhand",
+    "properties/top",
+    "top:5px;left:7px;bottom:9px",
+    { inset: [5, 0, 9, 7], inset_mode: [1, 0, 1, 1] }
+  ],
+  [
+    "inset-shorthand",
+    "properties/inset",
+    "inset:10px 20px",
+    { inset: [10, 20, 10, 20], inset_mode: [1, 1, 1, 1] }
+  ],
+  [
+    "inset-auto",
+    "properties/inset",
+    "inset:auto;top:12px",
+    { inset: [12, 0, 0, 0], inset_mode: [1, 0, 0, 0] }
+  ],
+  [
+    "z-index-negative",
+    "properties/z-index",
+    "z-index:-3",
+    { z_index: -3, z_index_set: 1 }
+  ],
+  [
+    "z-index-auto",
+    "properties/z-index",
+    "z-index:auto;z-index:4",
+    { z_index: 4, z_index_set: 1 }
+  ],
+  ["flex-wrap-values", "properties/flex-wrap", "flex-wrap:wrap", { wrap: 1 }],
+  ["flex-wrap-reverse", "properties/flex-wrap", "flex-wrap:wrap-reverse", { wrap: 2 }],
+  [
+    "flex-direction-row-reverse",
+    "properties/flex-direction",
+    "flex-direction:row-reverse",
+    { direction: 2 }
+  ],
+  [
+    "flex-direction-column-reverse",
+    "properties/flex-direction",
+    "flex-direction:column-reverse",
+    { direction: 3 }
+  ],
+  [
+    "flex-flow-shorthand",
+    "properties/flex-flow",
+    "flex-flow:column wrap",
+    { direction: 1, wrap: 1 }
+  ],
+  [
+    "gap-two-values",
+    "properties/gap",
+    "gap:4px 8px",
+    { row_gap: 4, column_gap: 8, gap: 4 }
+  ],
+  [
+    "row-column-gap",
+    "properties/row-gap",
+    "row-gap:3px;column-gap:5px",
+    { row_gap: 3, column_gap: 5 }
+  ],
+  [
+    "align-self-center",
+    "properties/align-self",
+    "align-self:center",
+    { align_self: 1 }
+  ],
+  [
+    "align-self-end",
+    "properties/align-self",
+    "align-self:flex-end;align-self:auto",
+    { align_self: 0 }
+  ],
+  ["order-negative", "properties/order", "order:-2", { order: -2 }],
+  [
+    "justify-space-evenly",
+    "properties/justify-content",
+    "justify-content:space-evenly",
+    { justify: 5 }
+  ],
+  [
+    "align-content-between",
+    "properties/align-content",
+    "align-content:space-between",
+    { align_content: 3 }
+  ],
+  [
+    "first-child-matches-only-child",
+    "selectors/:first-child",
+    ".card:first-child{width:31px}",
+    { width: 31 },
+    "sheet"
+  ],
+  [
+    "first-child-middle-fails",
+    "selectors/:first-child",
+    ".card:first-child{width:31px}.card{width:10px}",
+    { width: 10 },
+    "middle"
+  ],
+  [
+    "last-child-matches-only-child",
+    "selectors/:last-child",
+    ".card:last-child{width:32px}",
+    { width: 32 },
+    "sheet"
+  ],
+  [
+    "only-child-matches",
+    "selectors/:only-child",
+    ".card:only-child{width:33px}",
+    { width: 33 },
+    "sheet"
+  ],
+  [
+    "nth-child-second",
+    "selectors/:nth-child()",
+    ".card:nth-child(2){width:34px}.card:nth-child(1){width:9px}",
+    { width: 34 },
+    "middle"
+  ],
+  [
+    "nth-child-odd",
+    "selectors/:nth-child()",
+    ".card:nth-child(odd){width:35px}",
+    { width: 35 },
+    "sheet"
+  ],
+  [
+    "nth-child-an-b",
+    "selectors/:nth-child()",
+    ".card:nth-child(2n){width:36px}.card:nth-child(odd){width:8px}",
+    { width: 36 },
+    "middle"
+  ],
+  [
+    "empty-matches-no-text",
+    "selectors/:empty",
+    ".card:empty{width:37px}",
+    { width: 37 },
+    "sheet"
+  ],
+  [
+    "not-matches",
+    "selectors/:not()",
+    ".card:not(.other){width:38px}",
+    { width: 38 },
+    "sheet"
+  ],
+  [
+    "not-fails-on-match",
+    "selectors/:not()",
+    ".card:not(.selected){width:39px}.card{width:11px}",
+    { width: 11 },
+    "sheet"
+  ],
+  [
+    "not-specificity",
+    "selectors/:not()",
+    "#target:not(.other){width:40px}.card{width:12px}",
+    { width: 40 },
+    "sheet"
+  ],
+  [
+    "is-matches-list",
+    "selectors/:is()",
+    ".card:is(.selected,.other){width:41px}",
+    { width: 41 },
+    "sheet"
+  ],
+  [
+    "is-specificity-beats-class",
+    "selectors/:is()",
+    ".card{width:13px}:is(.card.selected){width:42px}",
+    { width: 42 },
+    "sheet"
+  ],
+  [
+    "text-transform-uppercase",
+    "properties/text-transform",
+    "text-transform:uppercase",
+    { text_transform: 1 }
+  ],
+  [
+    "text-transform-none",
+    "properties/text-transform",
+    "text-transform:uppercase;text-transform:none",
+    { text_transform: 0 }
+  ],
+  [
+    "visibility-hidden",
+    "properties/visibility",
+    "visibility:hidden",
+    { visibility: 1 }
+  ],
+  [
+    "visibility-inherits-hidden",
+    "properties/visibility",
+    ".container{visibility:hidden}",
+    { visibility: 1 },
+    "sheet"
+  ],
+  [
+    "text-decoration-underline",
+    "properties/text-decoration",
+    "text-decoration:underline",
+    { decoration: 1, decoration_set: 1 }
+  ],
+  [
+    "text-decoration-line-through",
+    "properties/text-decoration",
+    "text-decoration:line-through",
+    { decoration: 2, decoration_set: 1 }
+  ],
+  [
+    "text-decoration-color",
+    "properties/text-decoration",
+    "text-decoration:underline #123456",
+    { decoration: 1, decoration_color: 0x123456, decoration_set: 1 }
+  ],
+  [
+    "text-decoration-none",
+    "properties/text-decoration",
+    "text-decoration:underline;text-decoration:none",
+    { decoration: 0, decoration_set: 1 }
+  ],
+  ["white-space-pre", "properties/white-space", "white-space:pre", { white_space: 2 }],
+  [
+    "white-space-pre-wrap",
+    "properties/white-space",
+    "white-space:pre-wrap",
+    { white_space: 3 }
+  ],
+  [
+    "white-space-pre-line",
+    "properties/white-space",
+    "white-space:pre-line",
+    { white_space: 4 }
+  ],
+  [
+    "grid-template-columns",
+    "properties/grid-template-columns",
+    "display:grid;grid-template-columns:100px 1fr 20%",
+    { display_name: "grid" }
+  ],
+  [
+    "grid-column-lines",
+    "properties/grid-column",
+    "grid-column:2 / 4",
+    { grid_column: [2, 4] }
+  ],
+  ["grid-row-line", "properties/grid-row", "grid-row:3", { grid_row: [3, 0] }],
+  [
+    "justify-items-center",
+    "properties/justify-items",
+    "justify-items:center",
+    { justify_items: 2 }
+  ],
+  [
+    "place-items",
+    "properties/place-items",
+    "place-items:end center",
+    { align: 2, justify_items: 2 }
   ]
 ] as const;

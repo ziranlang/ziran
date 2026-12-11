@@ -283,7 +283,15 @@ int main(int argc, char **argv) {
          "d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_"
          "offset\":%d,\"outline_color\":%lu,\"line_height\":%g,\"line_height_"
          "relative\":%u,\"letter_spacing\":%g,\"text_align\":%u,\"min_height\":%d,"
-         "\"max_height\":%d,\"shadows\":%u,\"shadow_color\":%u,\"accent\":%lu}\n",
+         "\"max_height\":%d,\"shadows\":%u,\"shadow_color\":%u,\"accent\":%lu,"
+         "\"position\":%u,\"inset\":[%d,%d,%d,%d],\"inset_mode\":[%u,%u,%u,%u],"
+         "\"z_index\":%d,\"z_index_set\":%u,"
+         "\"wrap\":%u,\"align_self\":%u,\"align_content\":%u,\"order\":%d,"
+         "\"row_gap\":%d,\"column_gap\":%d,"
+         "\"text_transform\":%u,\"visibility\":%u,\"decoration\":%u,"
+         "\"decoration_color\":%lu,\"decoration_set\":%u,\"white_space\":%u,"
+         "\"display_name\":\"%s\",\"grid_column\":[%d,%d],\"grid_row\":[%d,%d],"
+         "\"justify_items\":%u,\"justify_self\":%u}\n",
          style.flags, style.width, style.height, style.width_mode, style.height_mode,
          style.overflow_x, style.overflow_y, style.margin[0], style.margin[1],
          style.margin[2], style.margin[3], style.padding[0], style.padding[1],
@@ -294,7 +302,18 @@ int main(int argc, char **argv) {
          style.cursor, style.outline, style.outline_offset, style.outline_color,
          style.line_height, style.line_height_relative, style.letter_spacing,
          style.text_align, style.min_height, style.max_height, style.shadows.count,
-         style.shadows.layers[0].color, style.accent);
+         style.shadows.layers[0].color, style.accent, style.position, style.inset[0],
+         style.inset[1], style.inset[2], style.inset[3], style.inset_mode[0],
+         style.inset_mode[1], style.inset_mode[2], style.inset_mode[3], style.z_index,
+         style.z_index_set, style.wrap, style.align_self, style.align_content,
+         style.order, style.row_gap, style.column_gap, style.text_transform,
+         style.visibility, style.decoration, style.decoration_color,
+         style.decoration_set, style.white_space,
+         (style.flags & STYLE_DISPLAY) && style.display <= STYLE_DISPLAY_GRID
+             ? display_names[style.display]
+             : "",
+         style.grid_column[0], style.grid_column[1], style.grid_row[0],
+         style.grid_row[1], style.justify_items, style.justify_self);
   css_reset();
   return 0;
 }

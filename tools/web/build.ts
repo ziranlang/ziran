@@ -2,8 +2,7 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
-import { buildSync } from "esbuild";
+import { buildSync, transformSync } from "esbuild";
 import { ASYNC_RESULT, decode, OP, type ZxProgram } from "../../src/zx/format.ts";
 import { buildCService } from "./c-service.ts";
 import { buildNatives, nativeArtifacts, type NativeBuild } from "./natives.ts";
@@ -73,12 +72,11 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
       .replace('"./popover.ts"', '"./popover.js"')
       .replace('"./frames.ts"', '"./frames.js"')
       .replace('"./three.ts"', '"./three.js"');
-    const js = ts.transpileModule(text, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext
-      }
-    }).outputText;
+    const js = transformSync(text, {
+      loader: "ts",
+      target: "es2022",
+      format: "esm"
+    }).code;
     fs.writeFileSync(path.join(output, name), js);
   }
   for (const service of hosted) {
@@ -157,6 +155,26 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
     path.join(output, "index.html"),
     '<!doctype html>\n<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ziran</title><style>body{margin:0;font:16px sans-serif;color:white;background:#202020}p{margin:8px 0}button{padding:6px;background:#333;color:inherit;border:0}</style><body><script type="module" src="./main.js"></script></body></html>\n'
   );
+  // Ship one browser entry instead of exposing the runtime's source-file layout.
+  // Unused presentation hosts (for example Three in a Lua window) tree-shake away.
+  const bundle = buildSync({
+    entryPoints: [path.join(output, "main.js")],
+    bundle: true,
+    write: false,
+    metafile: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    external: ["./native-module.mjs"],
+    legalComments: "eof"
+  });
+  for (const input of Object.keys(bundle.metafile!.inputs)) {
+    const file = path.resolve(input);
+    if (path.dirname(file) === path.resolve(output) && file.endsWith(".js")) {
+      fs.rmSync(file);
+    }
+  }
+  fs.writeFileSync(path.join(output, "main.js"), bundle.outputFiles![0].contents);
 }
 
 /* Compile in the project cache, then publish only final entry-owned files. */

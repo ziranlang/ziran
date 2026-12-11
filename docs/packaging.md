@@ -68,13 +68,20 @@ these entries.
 Run `ziran install` after cloning or changing branches. CI should run the same
 command before compilation. Ziran downloads the exact locked revisions and
 checks each manifest, ZX image, declaration, host file and asset with SHA-256
-before replacing `modules/`. Each package installs at `modules/OWNER/NAME`, such
-as `modules/ziran/kanban` next to `modules/kryon/kanban`, so packages from
-different owners never share a folder. A `modules/` installed with another
+before replacing `modules/`. Only compiled `.zx` images install at
+`modules/OWNER/NAME`, such as `modules/ziran/kanban` next to
+`modules/kryon/kanban`, so packages from different owners never share a folder.
+Declarations, manifests, assets and platform provider inputs live in the
+lock-addressed project cache. The compiler links the installed ZX images
+directly; it resolves types and host build inputs from that cache. A source
+filename shown by `ziran inspect`, such as `audio.ts`, identifies a compiled
+module; the image does not contain that TypeScript source file.
+A `modules/` installed with another
 layout reads as out of date until `ziran install` replaces it. Build and run use
 the installed files offline.
 Downloads stage under the project’s external cache in
 `${XDG_CACHE_HOME:-$HOME/.cache}/ziran/projects/`.
+`ziran clean` preserves installed package inputs while removing build output.
 The package commands need `curl` and `tar`. For private packages, set
 `ZIRAN_GITEA_TOKEN` or put a read token in
 `${XDG_CONFIG_HOME:-$HOME/.config}/ziran/package-token`.
@@ -92,9 +99,9 @@ Import a published entry as `ziran/mui/checkbox`. A package name by itself
 selects its `index` entry, an entry named after the package slug, or its only
 entry. A published resource keeps its path and extension, for example
 `import "ziran/mui/foundation.css"`. A published type source can be imported
-with `import type`. TypeScript tooling can map the same specifiers in
-`tsconfig.json` with one entry per package owner, such as
-`"paths": { "ziran/*": ["./modules/ziran/*.zx.d.ts", "./modules/ziran/*"] }`.
+with `import type`. The Ziran compiler resolves declarations from the managed
+cache; standalone TypeScript tooling needs declaration paths mapped to that
+cache rather than the image-only `modules/` directory.
 
 ## Local module development
 

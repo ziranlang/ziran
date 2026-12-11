@@ -171,7 +171,15 @@ def validate_system_libraries(libraries, label, descriptor):
         raise PackageError("invalid %s.libraries in %s" % (label, descriptor))
 
 
-def service_referenced_files(root, service_path):
+def is_external_service(service, descriptor, link_service):
+    if "external" not in service:
+        return False
+    if set(service) != {"external"} or service["external"] is not True or link_service:
+        raise PackageError("invalid external service contract: %s" % descriptor)
+    return True
+
+
+def service_referenced_files(root, service_path, link_service):
     """Return provider files named by a service.json descriptor.
 
     The compiler resolves providers from these paths, so packaging keeps
@@ -186,6 +194,8 @@ def service_referenced_files(root, service_path):
             raise PackageError("%s is not valid JSON: %s" % (service_path, error))
     if not isinstance(service, dict):
         raise PackageError("%s must contain an object" % service_path)
+    if is_external_service(service, service_path, link_service):
+        return files
 
     def add(value, what):
         relpath = relative_path(root, value, "%s in %s" % (what, service_path))
@@ -416,7 +426,9 @@ def collect_files(root, package):
     hosts = package.get("hosts", {})
     host_files = []
     if hosts.get("service"):
-        host_files.extend(service_referenced_files(root, hosts["service"]))
+        host_files.extend(
+            service_referenced_files(root, hosts["service"], "link_service" in hosts)
+        )
     if hosts.get("native"):
         host_files.extend(native_referenced_files(root, hosts["native"], package["name"].split("/")[1]))
     for item in hosts.get("include", []):

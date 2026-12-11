@@ -888,6 +888,10 @@ def lock_record(publication, fetched):
                 raise CommandError("host %s descriptor must be a JSON object" % kind)
             if kind == "native":
                 record_key = "native_module"
+            elif pkg_manifest.is_external_service(
+                provider, descriptor, "link_service" in hosts
+            ):
+                record_key = "external_service"
             elif "c" in provider:
                 record_key = "c_service"
             elif hosts.get("link_service") is True:

@@ -481,7 +481,14 @@ static void set_provider(Project *p, ZxValue record, ZxValue hosts, ZxValue file
   }
   const char *key = "native_module";
   if (strcmp(kind, "native")) {
-    if (get(p, config, "c").type == ZX_OBJECT) {
+    ZxValue external = get(p, config, "external");
+    if (external.type != ZX_VOID) {
+      if (config.heap->length != 1 || external.type != ZX_BOOLEAN || !external.number ||
+          get(p, hosts, "link_service").type != ZX_VOID) {
+        zx_error("invalid external service contract: %s", descriptor);
+      }
+      key = "external_service";
+    } else if (get(p, config, "c").type == ZX_OBJECT) {
       key = "c_service";
     } else {
       key = "host_service";

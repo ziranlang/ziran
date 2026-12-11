@@ -14,6 +14,7 @@
     "coverage:html": "node tests/coverage/run.ts html",
     "coverage:css": "node tests/coverage/run.ts css",
     "coverage:typescript": "node tests/coverage/run.ts typescript",
+    "coverage:love": "node tests/coverage/love/run.ts",
     "coverage:lua": "node tests/coverage/run.ts lua",
     "coverage:c": "node tests/coverage/run.ts c",
     "coverage:publish": "node tests/coverage/run.ts publish",

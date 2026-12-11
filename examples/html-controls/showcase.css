@@ -1,0 +1,69 @@
+.html-controls {
+  padding: 24px;
+  color: #172c3d;
+  font-family: sans-serif;
+  font-size: 15px;
+}
+
+.html-controls h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.html-controls h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+}
+
+.html-controls section {
+  margin: 16px 0 0;
+  padding: 16px;
+  border: 1px solid #c8d5df;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.html-controls p {
+  margin: 8px 0;
+}
+
+.html-controls label {
+  display: block;
+  margin: 10px 0 4px;
+}
+
+.html-controls progress,
+.html-controls meter {
+  display: block;
+  width: 280px;
+  max-width: 100%;
+  height: 18px;
+}
+
+.html-controls button {
+  padding: 8px 12px;
+  border: 1px solid #67859a;
+  border-radius: 5px;
+  background: #e8f2f8;
+  color: #172c3d;
+}
+
+.html-controls input {
+  width: 240px;
+  padding: 8px;
+  border: 1px solid #67859a;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #172c3d;
+}
+
+.html-controls button:disabled {
+  background: #eef1f3;
+  color: #768895;
+}
+
+.html-controls fieldset {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #c8d5df;
+}

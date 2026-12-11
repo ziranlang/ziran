@@ -18,6 +18,7 @@ export const nativeArtifacts = [
   "native.js",
   "native-module.mjs",
   "native-module.wasm",
+  "native-module.data",
   "native-cairo-licenses.txt",
   deriveWorker
 ];
@@ -75,6 +76,18 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
           }
         ).trim()
       : undefined;
+    // An explicit staging directory supplies application files at /app.
+    // Emscripten hydrates this package before createModule resolves and before
+    // any app code starts. Provider files keep their separate /ziran namespace.
+    const assetSetting = process.env.ZIRAN_WEB_ASSETS;
+    if (assetSetting !== undefined && assetSetting.trim() === "") {
+      throw Error("ZIRAN_WEB_ASSETS must name an application asset directory");
+    }
+    const assets = assetSetting === undefined ? undefined : path.resolve(assetSetting);
+    if (assets !== undefined && !fs.statSync(assets).isDirectory()) {
+      throw Error("ZIRAN_WEB_ASSETS must name an application asset directory");
+    }
+    fs.rmSync(path.join(output, "native-module.data"), { force: true });
     const files = new Map<string, string>();
     for (const file of natives.files ?? []) {
       if (
@@ -168,8 +181,11 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
               path.join(cairo, "lib", "libpixman-1.a")
             ]
           : []),
+        ...(assets === undefined
+          ? []
+          : ["--preload-file", `${assets.replaceAll("@", "@@")}@/app`]),
         ...[...files].flatMap(([target, source]) => [
-          "--embed-file",
+          assets === undefined ? "--embed-file" : "--preload-file",
           `${source.replaceAll("@", "@@")}@${target.replaceAll("@", "@@")}`
         ]),
         ...(openssl

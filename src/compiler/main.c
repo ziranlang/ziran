@@ -63,13 +63,19 @@ static SourceOverlay *read_overlays(Arena *arena) {
   return head;
 }
 
-static void load(ZxRuntime *r, const char *input) {
+static void load(Driver *d, const char *input, ZxImageLayout *layout) {
   if (strcmp(input, "-")) {
-    zx_load_file(r, input);
+    if (layout) {
+      size_t length;
+      const unsigned char *data = (unsigned char *)driver_read(d, input, &length);
+      zx_load_with_layout(d->runtime, data, length, layout);
+    } else {
+      zx_load_file(d->runtime, input);
+    }
     return;
   }
   CompilerImage bytes = read_stdin("ZX");
-  zx_load(r, bytes.data, bytes.length);
+  zx_load_with_layout(d->runtime, bytes.data, bytes.length, layout);
   free(bytes.data);
 }
 
@@ -87,7 +93,7 @@ static void usage(void) {
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin]\n"
-       "       ziran inspect IMAGE.zx\n"
+       "       ziran inspect IMAGE.zx|- [--details]\n"
        "       ziran inspect-html DOCUMENT.html|-");
 }
 
@@ -244,6 +250,7 @@ int main(int argc, char **argv) {
   const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
   const char *sdk_from = NULL, *metadata_output = NULL;
   int functions_only = 0, native_metadata = 0, overlay = 0;
+  ZxImageLayout layout = {0}, *details = NULL;
   int program_first = argc;
   for (int i = 3; i < argc; i++) {
     if (!strcmp(command, "run")) {
@@ -258,6 +265,11 @@ int main(int argc, char **argv) {
       sdk_from = argv[++i];
     } else if (!strcmp(argv[i], "--overlay-stdin")) {
       overlay = 1;
+    } else if (!strcmp(argv[i], "--details")) {
+      if (strcmp(command, "inspect") || (strcmp(input, "-") && !ends(input, ".zx"))) {
+        zx_error("--details requires inspect with a ZX image");
+      }
+      details = &layout;
     } else if (!strcmp(argv[i], "--functions-only")) {
       functions_only = 1;
     } else if (!strcmp(argv[i], "--native-metadata")) {
@@ -377,12 +389,15 @@ int main(int argc, char **argv) {
     image.data = (unsigned char *)driver_read(&d, input, &image.length);
     zx_load(&runtime, image.data, image.length);
   } else {
-    load(&runtime, input);
+    load(&d, input, details);
   }
   if (!strcmp(command, "check")) {
     printf("%s: types and supported constructs verified\n", input);
   } else if (!strcmp(command, "inspect")) {
-    driver_inspect(&d);
+    driver_inspect(&d, details);
+    free(layout.module_offsets);
+    free(layout.function_offsets);
+    free(layout.resource_payloads);
   } else if (!strcmp(command, "source") || !strcmp(command, "encode") ||
              !strcmp(command, "emit-native")) {
     emit(&d, command, output, functions_only, native_metadata, metadata_output);

@@ -13,13 +13,82 @@ static void string(Driver *d, FILE *out, ZxValue value, int quote) {
   free(text);
 }
 
-void driver_inspect(Driver *d) {
+static const char *type_name(unsigned char type) {
+  static const char *const names[] = {"void",  "number", "boolean",  "string",
+                                      "array", "object", "function", "null"};
+  if (type <= ZX_NULL) {
+    return names[type];
+  }
+  if (type == ZX_RESULT_LUA) {
+    return "lua";
+  }
+  if (type == ZX_RESULT_ASYNC) {
+    return "async";
+  }
+  return "dynamic";
+}
+
+static void record_range(const size_t *offsets, uint32_t i, uint32_t count,
+                         size_t end) {
+  size_t next = i + 1 < count ? offsets[i + 1] : end;
+  printf(", \"offset\": %zu, \"size\": %zu", offsets[i], next - offsets[i]);
+}
+
+static void image_details(Driver *d, const ZxImageLayout *layout) {
+  ZxProgram *p = &d->runtime->program;
+  const char *names[] = {"Header",    "Strings",      "Modules",
+                         "Functions", "Entry points", "Resources"};
+  size_t positions[] = {0,
+                        ZX_IMAGE_HEADER_SIZE,
+                        layout->modules,
+                        layout->functions,
+                        layout->entries,
+                        layout->resources,
+                        layout->end};
+  printf(
+      ",\n  \"format\": \"%s\", \"version\": %u, \"strings\": %u,\n  \"sections\": [",
+      ZX_IMAGE_MAGIC, ZX_IMAGE_VERSION, p->string_count);
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    printf("%s{\"name\": \"%s\", \"offset\": %zu, \"size\": %zu}", i ? ", " : "",
+           names[i], positions[i], positions[i + 1] - positions[i]);
+  }
+  fputs("],\n  \"functionTable\": [", stdout);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *f = &p->functions[i];
+    printf("%s\n    {\"name\": ", i ? "," : "");
+    string(d, stdout, p->strings[f->name], 1);
+    printf(", \"module\": %u, \"parameters\": [", f->module);
+    for (uint32_t j = 0; j < f->arity; j++) {
+      printf("%s\"%s\"", j ? ", " : "", type_name(f->parameters[j]));
+    }
+    printf(
+        "], \"result\": \"%s\", \"captures\": %u, \"locals\": %u, \"registers\": %u, "
+        "\"instructions\": %u",
+        type_name(f->result), f->captures, f->locals, f->registers, f->length);
+    record_range(layout->function_offsets, i, p->function_count, layout->entries);
+    fputc('}', stdout);
+  }
+  fputs("\n  ],\n  \"resources\": [", stdout);
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    const ZxResource *resource = &p->resources[i];
+    /* The loader limits MIME types to the ZX ASCII token alphabet. */
+    printf("%s{\"mime\": \"%s\", \"offset\": %zu, \"size\": %zu}", i ? ", " : "",
+           resource->mime, layout->resource_payloads[i], resource->length);
+  }
+  fputc(']', stdout);
+}
+
+void driver_inspect(Driver *d, const ZxImageLayout *layout) {
   ZxProgram *p = &d->runtime->program;
   fputs("{\n  \"modules\": [", stdout);
   for (uint32_t i = 0; i < p->module_count; i++) {
     ZxModule *m = &p->modules[i];
     fputs(i ? ",\n    {\"id\": " : "\n    {\"id\": ", stdout);
     string(d, stdout, p->strings[m->id], 1);
+    if (layout) {
+      printf(", \"init\": %u, \"slots\": %u", m->init, m->slots);
+      record_range(layout->module_offsets, i, p->module_count, layout->functions);
+    }
     fputs(", \"exports\": [", stdout);
     for (uint32_t j = 0; j < m->export_count; j++) {
       ZxExport *e = &m->exports[j];
@@ -27,6 +96,9 @@ void driver_inspect(Driver *d) {
       string(d, stdout, p->strings[e->name], 1);
       fputs(", \"type\": ", stdout);
       string(d, stdout, p->strings[e->signature], 1);
+      if (layout) {
+        printf(", \"slot\": %u, \"kind\": \"%s\"", e->slot, type_name(e->type));
+      }
       fputc('}', stdout);
     }
     fputs("]}", stdout);
@@ -61,7 +133,11 @@ void driver_inspect(Driver *d) {
       string(d, stdout, p->strings[op->args[1]], 1);
     }
   }
-  puts("]\n}");
+  fputc(']', stdout);
+  if (layout) {
+    image_details(d, layout);
+  }
+  puts("\n}");
 }
 
 void driver_declarations(Driver *d, const char *image, const char *types,

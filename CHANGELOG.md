@@ -6,6 +6,10 @@
   across page loads. ZX commands can receive arguments and environment values
   and report output and status without requiring child processes.
 
+- Add `ziran inspect IMAGE.zx --details` for section offsets, export slots,
+  compiled function records and resource sizes. The VS Code ZX editor links
+  these records to their bytes and can edit and save the image.
+
 - Inspect event declarations on HTML elements and show which ones target the
   window. Read typed properties from parsed HTML, including table spans,
   inherited translation, form defaults and keyboard tab order.

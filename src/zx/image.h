@@ -9,6 +9,17 @@
 
 enum { ZX_IMAGE_HEADER_SIZE = 8, ZX_IMAGE_VERSION = 2 };
 
+/* Optional byte positions from the validating reader. Only inspectors request
+ * these tables. The caller owns all three allocated arrays. */
+typedef struct {
+  size_t modules, functions, entries, resources, end;
+  size_t *module_offsets, *function_offsets, *resource_payloads;
+} ZxImageLayout;
+
+struct ZxRuntime;
+void zx_load_with_layout(struct ZxRuntime *, const unsigned char *, size_t,
+                         ZxImageLayout *);
+
 static inline uint32_t zx_image_word(const unsigned char *p) {
   return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
          ((uint32_t)p[3] << 24);

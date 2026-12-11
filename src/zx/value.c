@@ -902,6 +902,10 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     if (n != 1) {
       zx_error("typeof requires one value");
     }
+    if (args[0].type == ZX_USERDATA || args[0].type == ZX_TABLE ||
+        args[0].type == ZX_PROMISE) {
+      return zx_utf8(r, "object");
+    }
     static const char *names[] = {"undefined", "number", "boolean",  "string",
                                   "object",    "object", "function", "object"};
     if (args[0].type > ZX_NULL) {

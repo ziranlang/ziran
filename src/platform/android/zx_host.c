@@ -33,6 +33,10 @@ static jmethodID backdrop;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
 static jmethodID paint_opacity;
+static jmethodID picture_available, picture_configure, picture_enter;
+static ZxValue picture_callback;
+static ZxRoots picture_callback_root;
+static int picture_enabled;
 static UiDamage damage;
 static unsigned char *loaded_images;
 static int dynamic_images[7];
@@ -156,6 +160,39 @@ const char *platform_clipboard_text(void) {
   return "";
 }
 
+static ZxValue picture_in_picture_available(ZxRuntime *r, ZxValue self,
+                                           const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)n;
+  return zx_boolean(activity && (*jni)->CallBooleanMethod(jni, activity, picture_available));
+}
+
+static ZxValue picture_in_picture_configure(ZxRuntime *r, ZxValue self,
+                                           const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  if (n != 2 || args[0].type != ZX_BOOLEAN || args[1].type != ZX_FUNCTION) {
+    zx_error("window.pictureInPicture requires an enabled flag and a listener");
+  }
+  picture_callback = args[1];
+  picture_enabled = args[0].number != 0;
+  if (activity) {
+    (*jni)->CallVoidMethod(jni, activity, picture_configure, (jboolean)picture_enabled);
+  }
+  return zx_void();
+}
+
+static ZxValue picture_in_picture_enter(ZxRuntime *r, ZxValue self,
+                                       const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)n;
+  return zx_boolean(activity && (*jni)->CallBooleanMethod(jni, activity, picture_enter));
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
     JNIEnv *env, jclass host, jobject application, jobject assets, jstring directory,
     jobject window) {
@@ -186,6 +223,13 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   free(bytes);
   zx_native_bind(&machine);
   zx_host_prepare(&machine);
+  picture_callback = zx_void();
+  picture_enabled = 0;
+  picture_callback_root = (ZxRoots){machine.roots, &picture_callback, 1};
+  machine.roots = &picture_callback_root;
+  zx_register_native(&machine, "window.pictureInPictureAvailable", picture_in_picture_available);
+  zx_register_native(&machine, "window.pictureInPicture", picture_in_picture_configure);
+  zx_register_native(&machine, "window.enterPictureInPicture", picture_in_picture_enter);
 #ifdef ZIRAN_PREPARE_SERVICES
   ZxAndroidContext services = {env, application, window};
   ZIRAN_PREPARE_SERVICES(&machine, &services);
@@ -239,6 +283,11 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
       (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;III)I");
   height = (*env)->GetMethodID(env, activity_class, "textHeight", "(III)I");
   invalidate = (*env)->GetMethodID(env, activity_class, "requestFrame", "()V");
+  picture_available =
+      (*env)->GetMethodID(env, activity_class, "pictureInPictureAvailable", "()Z");
+  picture_configure =
+      (*env)->GetMethodID(env, activity_class, "configurePictureInPicture", "(Z)V");
+  picture_enter = (*env)->GetMethodID(env, activity_class, "enterPictureWindow", "()Z");
   shadow = (*env)->GetMethodID(env, activity_class, "drawShadow",
                                "(Landroid/graphics/Canvas;IIIIIIIIII)V");
   box = (*env)->GetMethodID(env, activity_class, "drawBox",
@@ -278,6 +327,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
     started_view = 1;
   }
   zx_ui_open(&machine);
+  if (picture_enabled) {
+    (*env)->CallVoidMethod(env, activity, picture_configure, JNI_TRUE);
+  }
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
@@ -354,6 +406,23 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePause(JNIEnv *env,
   (void)activity;
   if (machine.flush_services) {
     machine.flush_services(&machine);
+  }
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePictureEvent(
+    JNIEnv *env, jobject self, jstring event) {
+  (void)self;
+  jni = env;
+  if (picture_callback.type != ZX_FUNCTION) {
+    return;
+  }
+  ZxValue argument = from_java(event);
+  zx_call(&machine, picture_callback, &argument, 1);
+  if (machine.flush_services) {
+    machine.flush_services(&machine);
+  }
+  if (scene) {
+    zx_ui_update();
   }
 }
 

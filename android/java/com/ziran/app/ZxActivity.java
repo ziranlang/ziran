@@ -1,5 +1,13 @@
 package com.ziran.app;
 
+import android.app.AppOpsManager;
+import android.app.PictureInPictureParams;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -26,6 +34,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.text.style.UnderlineSpan;
+import android.util.Rational;
 import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -48,6 +57,7 @@ public final class ZxActivity extends ResultActivity {
     private native void nativeStart();
     private native void nativeStop();
     private native void nativePause();
+    private native void nativePictureEvent(String event);
     private native void nativeDraw(Canvas canvas, boolean fresh);
     private native boolean nativeFrame(double time);
     private native boolean nativeFramesPending();
@@ -75,6 +85,16 @@ public final class ZxActivity extends ResultActivity {
     private FrameLayout root;
     private SceneView view;
     private EditText editor;
+    private boolean pictureEnabled, pictureEntering, pictureVisible;
+    private boolean stopped, resumed, openingOwnScreen, watchingRecents;
+    private final BroadcastReceiver recentsReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if ("recentapps".equals(intent.getStringExtra("reason"))) {
+                enterPictureWindow();
+            }
+        }
+    };
     private int editorDefaultHighlight, editorSelectionColor;
     private boolean editorSelectionForeground;
     private ForegroundColorSpan editorSelectionSpan;
@@ -134,6 +154,8 @@ public final class ZxActivity extends ResultActivity {
 
     @Override
     protected void onPause() {
+        resumed = false;
+        watchRecents(false);
         if (started) {
             nativePause();
         }
@@ -141,7 +163,140 @@ public final class ZxActivity extends ResultActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        stopped = false;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        stopped = true;
+        pictureEntering = false;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        openingOwnScreen = false;
+        pictureEntering = false;
+        if (pictureEnabled) {
+            updatePictureWindowParams();
+            watchRecents(true);
+        }
+    }
+
+    private boolean pictureInPictureAvailable() {
+        return Build.VERSION.SDK_INT >= 26 && getPackageManager().hasSystemFeature(
+            PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    private boolean allowsPictureInPicture() {
+        AppOpsManager ops = (AppOpsManager) getSystemService(APP_OPS_SERVICE);
+        return ops != null && ops.checkOpNoThrow(AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+            android.os.Process.myUid(), getPackageName()) == AppOpsManager.MODE_ALLOWED;
+    }
+
+    private PictureInPictureParams pictureWindowParams() {
+        PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(4, 5));
+        if (Build.VERSION.SDK_INT >= 31) {
+            builder.setAutoEnterEnabled(pictureEnabled && !openingOwnScreen && allowsPictureInPicture());
+        }
+        return builder.build();
+    }
+
+    private void updatePictureWindowParams() {
+        if (Build.VERSION.SDK_INT >= 31 && pictureInPictureAvailable() && !isFinishing()) {
+            setPictureInPictureParams(pictureWindowParams());
+        }
+    }
+
+    private void configurePictureInPicture(boolean enabled) {
+        if (pictureEnabled != enabled && pictureInPictureAvailable()) {
+            pictureEnabled = enabled;
+            updatePictureWindowParams();
+            watchRecents(enabled && resumed);
+        }
+    }
+
+    private boolean enterPictureWindow() {
+        if (!pictureEnabled || !pictureInPictureAvailable() || pictureEntering || pictureVisible
+            || isInPictureInPictureMode() || openingOwnScreen || isFinishing()
+            || !allowsPictureInPicture()) {
+            return false;
+        }
+        pictureEntering = true;
+        try {
+            if (enterPictureInPictureMode(pictureWindowParams())) {
+                return true;
+            }
+        } catch (IllegalStateException | IllegalArgumentException refused) {
+            android.util.Log.w("Ziran", "Picture-in-picture was refused", refused);
+        }
+        pictureEntering = false;
+        return false;
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        enterPictureWindow();
+    }
+
+    private void watchRecents(boolean watch) {
+        if (watchingRecents == watch) {
+            return;
+        }
+        if (watch) {
+            IntentFilter filter = new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(recentsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(recentsReceiver, filter);
+            }
+        } else {
+            unregisterReceiver(recentsReceiver);
+        }
+        watchingRecents = watch;
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int request, Bundle options) {
+        boolean hold = pictureEnabled && intent != null && (intent.getFlags()
+            & (Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NEW_DOCUMENT)) == 0;
+        if (hold) {
+            openingOwnScreen = true;
+            updatePictureWindowParams();
+        }
+        try {
+            super.startActivityForResult(intent, request, options);
+        } catch (RuntimeException error) {
+            if (hold) {
+                openingOwnScreen = false;
+                updatePictureWindowParams();
+            }
+            throw error;
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean visible, Configuration configuration) {
+        super.onPictureInPictureModeChanged(visible, configuration);
+        pictureEntering = false;
+        if (pictureVisible != visible) {
+            pictureVisible = visible;
+            if (started) {
+                nativePictureEvent(visible ? "picture" : (stopped ? "dismiss" : "restore"));
+                requestFrame();
+            }
+        }
+    }
+
+    @Override
     protected void onDestroy() {
+        watchRecents(false);
         detachRuntime();
         if (view != null)
             view.frame.close();

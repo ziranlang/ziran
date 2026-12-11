@@ -12,7 +12,9 @@
   construction and processing instructions.
 - Compile the functions selected by `ZIRAN_NATIVE_PROFILE` to native code and
   retain the remaining bytecode in native executables and Android packages.
-- Pack Android DEX and native libraries with maximum Deflate compression.
+- Pack Android DEX and native libraries with Deflate level 9 by default.
+- Offer opt-in higher APK compression for the app image, DEX and native
+  libraries through `ZIRAN_ANDROID_COMPRESSION=maximum`.
 - Run pending async tasks before a headless native executable exits.
 - Collect UI garbage at allocation thresholds instead of forcing full collections
   during every tree rebuild and Android draw.

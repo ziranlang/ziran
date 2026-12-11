@@ -1098,7 +1098,18 @@ static uint32_t convert(Emit *e, uint32_t v, CType *from, CType *to) {
   }
   if ((from->kind == C_POINTER || from->kind == C_FUNCTION || from->kind == C_ARRAY) &&
       (to->kind == C_POINTER || to->kind == C_FUNCTION)) {
-    return v;
+    if (function_pointer(from) == function_pointer(to)) {
+      return v;
+    }
+    /* A null pointer constant such as (void *)0 crosses representations. */
+    uint32_t at = EMIT(e, BRANCH, truth_of(e, v, from), 0);
+    uint32_t message = TEMP(
+        e, STRING,
+        name_index(
+            e, "cannot convert a non-null pointer between object and function types"));
+    EMIT(e, THROW, message);
+    patch(e, at, 1, here(e));
+    return function_pointer(to) ? const32(e, 0.0) : null_pointer(e);
   }
   if (to->kind == C_POINTER && c99_is_integer(from)) {
     /* Only a null pointer constant can reach this conversion. */
@@ -1549,7 +1560,14 @@ static uint32_t binary_value(Emit *e, int op, uint32_t a, uint32_t b, CType *lef
   }
   case C_TOK_EQUAL:
   case C_TOK_NOT_EQUAL:
-    if (left->kind == C_POINTER && !function_pointer(left)) {
+    if (left->kind == C_POINTER && right->kind == C_POINTER &&
+        function_pointer(left) != function_pointer(right)) {
+      if (function_pointer(left)) {
+        b = convert(e, b, right, left);
+      } else {
+        a = convert(e, a, left, right);
+      }
+    } else if (left->kind == C_POINTER && !function_pointer(left)) {
       return pointer_equal(e, a, b, op == C_TOK_NOT_EQUAL);
     }
     return branch_select(e, TEMP(e, BINARY, op == C_TOK_EQUAL ? BIN_EQ : BIN_NE, a, b));
@@ -2056,6 +2074,9 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     CVar *var = target->kind == CX_NAME ? (CVar *)target->cast : NULL;
     if (expr->op == '=') {
       uint32_t v = expression(e, expr->b);
+      if (function_pointer(expr->b->type) != function_pointer(target->type)) {
+        v = convert(e, v, expr->b->type, target->type);
+      }
       if (var) {
         store_var(e, var, v);
       } else {
@@ -2200,11 +2221,16 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       }
     }
     uint32_t fn = expression(e, callee);
+    CType *signature =
+        callee->type->kind == C_POINTER ? callee->type->base : callee->type;
     CWords args = {0};
     for (CExpr *item = expr->args; item; item = item->next) {
       uint32_t v = expression(e, item);
+      CType *parameter = signature->params[args.count];
       if (item->type->kind == C_RECORD) {
         v = aggregate_copy(e, v, c99_sizeof(e->m->c, item->type));
+      } else if (function_pointer(item->type) != function_pointer(parameter)) {
+        v = convert(e, v, item->type, parameter);
       }
       words_push(&args, v);
     }
@@ -2249,7 +2275,11 @@ static void declare_variable(Emit *e, CVar *var) {
     move(e, var->reg, make_object(e, block, const32(e, 0.0)));
     init_aggregate(e, var->reg, var->type, var->init);
   } else if (var->init) {
-    move(e, var->reg, expression(e, var->init));
+    uint32_t value = expression(e, var->init);
+    if (function_pointer(var->init->type) != function_pointer(var->type)) {
+      value = convert(e, value, var->init->type, var->type);
+    }
+    move(e, var->reg, value);
   }
 }
 
@@ -2576,14 +2606,12 @@ static void statement(Emit *e, CStmt *stmt) {
 /* The portable ABI passes wide integer pairs, pointers and aggregates as
  * objects. Narrow arithmetic uses canonical numbers. */
 static unsigned char parameter_byte(CType *type) {
-  if (type->kind == C_VALUE) {
+  if (type->kind == C_VALUE || function_pointer(type)) {
+    /* C callbacks may be a ZX function or the numeric null pointer. */
     return 255;
   }
   if (c99_is_arithmetic(type) && !c99_is_wide_integer(type)) {
     return ZX_NUMBER;
-  }
-  if (type->kind == C_POINTER && type->base->kind == C_FUNCTION) {
-    return ZX_FUNCTION;
   }
   return ZX_OBJECT;
 }

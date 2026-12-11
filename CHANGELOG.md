@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Evaluate native CSS media types, boolean conditions, dimension ranges,
+  orientation and aspect ratios. Preserve nested media conditions for rules
+  and keyframes across viewport changes.
 - Render native HTML progress and meter controls with normalized values and expose
   their values to assistive technology. Honor disabled fieldsets and explicit
   form ownership in native controls.

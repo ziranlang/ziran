@@ -14,13 +14,32 @@
 #include "motion.h"
 #include <math.h>
 
+typedef struct MediaCondition {
+  struct MediaCondition *next;
+  const struct MediaCondition *parent;
+  unsigned depth;
+  char query[CSS_MAX_SELECTOR];
+} MediaCondition;
+
+static MediaCondition *media_conditions;
+static int viewport_width = 1000, viewport_height = 760;
+
+static int media_active(const MediaCondition *condition) {
+  for (; condition; condition = condition->parent) {
+    if (!css_media_matches(condition->query, viewport_width, viewport_height)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 typedef struct {
   const char *path;
   const char *s;
   const char *scope;
   int i;
   int line;
-  char media[256];
+  const MediaCondition *media;
 } CP;
 
 typedef struct {
@@ -30,7 +49,7 @@ typedef struct {
   int order;
   int has_custom_properties;
   unsigned ancestor_states;
-  char media[256];
+  const MediaCondition *media;
   char scope[64];
   CssFilter filter;
   CssSelector *compiled;
@@ -46,7 +65,6 @@ enum { CSS_MAX_DEPTH = 128 };
 
 static Rule *rules;
 static int nrules, rule_capacity;
-static int viewport_width = 1000, viewport_height = 760;
 static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
 static unsigned observed_states;
@@ -61,7 +79,8 @@ typedef struct {
 
 typedef struct Keyframes {
   struct Keyframes *next;
-  char name[CSS_MAX_SELECTOR], scope[64], media[256];
+  char name[CSS_MAX_SELECTOR], scope[64];
+  const MediaCondition *media;
   size_t count;
   KeyframeSource *frames;
 } Keyframes;
@@ -321,7 +340,7 @@ static int add_rule(CP *p, const char *selector) {
   Rule *r = &rules[index];
   memset(r, 0, sizeof *r);
   r->order = index;
-  snprintf(r->media, sizeof r->media, "%s", p->media);
+  r->media = p->media;
   if (p->scope) {
     snprintf(r->scope, sizeof r->scope, "%s", p->scope);
   }
@@ -478,7 +497,7 @@ static void parse_keyframes(CP *p, char *name) {
   }
   snprintf(group->name, sizeof group->name, "%s", name);
   snprintf(group->scope, sizeof group->scope, "%s", p->scope ? p->scope : "");
-  snprintf(group->media, sizeof group->media, "%s", p->media);
+  group->media = p->media;
   for (;;) {
     char selector[CSS_MAX_SELECTOR];
     int kind;
@@ -572,17 +591,25 @@ static void parse_sheet(CP *p, int nested) {
         parse_keyframes(p, trim(s + 10));
         continue;
       }
-      if (strncmp(s, "@media ", 7) || *p->media) {
-        css_die(p, "unsupported at-rule or nested media condition");
+      if (strncasecmp(s, "@media", 6) || !isspace((unsigned char)s[6])) {
+        css_die(p, "unsupported at-rule");
       }
-      const char *query = s + 7;
-      if (strlen(query) >= sizeof p->media ||
-          css_media_matches(query, viewport_width, viewport_height) < 0) {
-        css_die(p, "unsupported media condition: %s", query);
+      const char *query = trim(s + 6);
+      if (strlen(query) >= CSS_MAX_SELECTOR || (p->media && p->media->depth >= 32)) {
+        css_die(p, "media condition too large or deeply nested");
       }
-      strcpy(p->media, query);
+      MediaCondition *condition = calloc(1, sizeof *condition);
+      if (!condition) {
+        css_die(p, "cannot allocate media condition");
+      }
+      strcpy(condition->query, query);
+      condition->parent = p->media;
+      condition->depth = p->media ? p->media->depth + 1 : 1;
+      condition->next = media_conditions;
+      media_conditions = condition;
+      p->media = condition;
       parse_sheet(p, 1);
-      p->media[0] = 0;
+      p->media = condition->parent;
       continue;
     }
     parse_block(p, s);
@@ -668,6 +695,11 @@ void css_reset(void) {
   computed_frames = NULL;
   computed_count = computed_capacity = 0;
   css_motion_reset();
+  while (media_conditions) {
+    MediaCondition *next = media_conditions->next;
+    free(media_conditions);
+    media_conditions = next;
+  }
 }
 
 int css_has_transition_rules(void) {
@@ -735,8 +767,7 @@ void css_viewport(int width, int height) {
 }
 
 static int active_rule(const Rule *rule) {
-  return !*rule->media ||
-         css_media_matches(rule->media, viewport_width, viewport_height) > 0;
+  return media_active(rule->media);
 }
 
 int css_state_affects_descendants(const CssNode *node, unsigned changed) {
@@ -985,9 +1016,7 @@ static void overflow_compute(Style *style, unsigned char x, unsigned char y) {
 static const Keyframes *find_keyframes(const CssAnimation *animation) {
   const Keyframes *global = NULL;
   for (const Keyframes *group = keyframes; group; group = group->next) {
-    if (strcmp(group->name, animation->name) ||
-        (*group->media &&
-         css_media_matches(group->media, viewport_width, viewport_height) != 1)) {
+    if (strcmp(group->name, animation->name) || !media_active(group->media)) {
       continue;
     }
     if (!strcmp(group->scope, animation->scope)) {

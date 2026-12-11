@@ -266,7 +266,7 @@ def service_referenced_files(root, service_path):
                 add(value, "web")
         elif key == "webNatives":
             if (
-                not isinstance(service.get("web"), str)
+                not isinstance(service.get("web"), (str, dict))
                 or not isinstance(value, list)
                 or any(
                     not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", name)

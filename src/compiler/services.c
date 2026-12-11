@@ -385,7 +385,8 @@ static void collect_web_service_modules(Driver *d, const char *directory) {
   if (modules.type == ZX_VOID) {
     return;
   }
-  if (modules.type != ZX_ARRAY || get(d, descriptor, "web").type != ZX_STRING) {
+  ZxValue web = get(d, descriptor, "web");
+  if (modules.type != ZX_ARRAY || (web.type != ZX_STRING && web.type != ZX_OBJECT)) {
     zx_error("webNatives needs a list of native modules and a web entry in %s", path);
   }
   for (size_t i = 0; i < modules.heap->length; i++) {

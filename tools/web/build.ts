@@ -132,7 +132,7 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
           nativeServices
             .map(
               (s) =>
-                `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),dispose(){natives.disposeService(${JSON.stringify(s.name)});}});\n`
+                `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),${s.name === "graphics" ? "image:natives.graphicsImage," : ""}dispose(){natives.disposeService(${JSON.stringify(s.name)});}});\n`
             )
             .join("") +
           `addEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`

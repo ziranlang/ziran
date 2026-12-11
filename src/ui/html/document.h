@@ -28,6 +28,8 @@ typedef struct HtmlNode {
   const struct HtmlNode *parent;
   const struct HtmlNode *first_child;
   const struct HtmlNode *next_sibling;
+  /* A template's detached content fragment; null for all other nodes. */
+  const struct HtmlNode *template_content;
 } HtmlNode;
 
 typedef struct HtmlDocument HtmlDocument;
@@ -40,8 +42,9 @@ HtmlDocument *html_document_parse(const char *bytes, size_t length);
    is disabled. The result owns its nodes, without retaining the context. */
 HtmlDocument *html_fragment_parse(const HtmlNode *context, const char *bytes,
                                   size_t length);
-/* Serialize a node's children as HTML with scripting disabled. The returned
-   UTF-8 string is allocated with malloc; the caller frees it. */
+/* Serialize a node's children as HTML with scripting disabled. Templates use
+   their content fragment. The returned UTF-8 string is allocated with malloc;
+   the caller frees it. */
 char *html_serialize_children(const HtmlNode *node, size_t *length);
 const HtmlNode *html_document_root(const HtmlDocument *document);
 void html_document_free(HtmlDocument *document);

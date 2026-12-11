@@ -1,0 +1,29 @@
+#ifndef ZIRAN_CSS_BORDER_TYPES_H
+#define ZIRAN_CSS_BORDER_TYPES_H
+#include <stdint.h>
+
+enum {
+  CSS_BORDER_NONE,
+  CSS_BORDER_HIDDEN,
+  CSS_BORDER_DOTTED,
+  CSS_BORDER_DASHED,
+  CSS_BORDER_SOLID,
+  CSS_BORDER_DOUBLE,
+  CSS_BORDER_GROOVE,
+  CSS_BORDER_RIDGE,
+  CSS_BORDER_INSET,
+  CSS_BORDER_OUTSET
+};
+
+/* Radii are TL, TR, BR, BL pairs; percentages retain their separate axes. */
+typedef struct {
+  float radius[8];
+  unsigned char percent, radius_set, style[4], style_set, current_color;
+} CssBorder;
+
+typedef struct {
+  float radius[8], width[4];
+  uint32_t color[4];
+  unsigned char style[4], active;
+} CssBorderPaint;
+#endif

@@ -138,6 +138,7 @@ typedef struct AppButton {
   unsigned char border;
   unsigned long border_color;
   BoxShadows shadows;
+  CssBorderPaint css_box;
   AppAppearance appearance;
   void *owner;
   unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5
@@ -153,6 +154,7 @@ typedef struct AppRect {
   BoxShadows shadows;
   AppAppearance appearance;
   const struct CssGradient *background_gradient;
+  CssBorderPaint css_box;
 } AppRect;
 
 typedef struct {

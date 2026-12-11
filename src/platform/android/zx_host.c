@@ -15,6 +15,7 @@
 #include "../../ui/masks.h"
 #include "../../ui/damage.h"
 #include "../../ui/css/gradient.h"
+#include "../../ui/css/border.h"
 #include "svg.h"
 
 /* Supplied only by the Three Android native provider. */
@@ -753,7 +754,8 @@ static int draw_gradient(JNIEnv *env, jobject canvas, const AppRect *rect,
     return 1;
   }
   CssGradientPaint paint;
-  if (!css_gradient_prepare(rect->background_gradient, rect->w, rect->h, &paint)) {
+  if (!rect->css_box.active &&
+      !css_gradient_prepare(rect->background_gradient, rect->w, rect->h, &paint)) {
     return 0;
   }
   int left = rect->x > clip.x ? rect->x : clip.x;
@@ -777,11 +779,19 @@ static int draw_gradient(JNIEnv *env, jobject canvas, const AppRect *rect,
     for (int x = left; x < right; x += 64) {
       unsigned w = right - x < 64 ? right - x : 64;
       unsigned h = bottom - y < 64 ? bottom - y : 64;
-      css_gradient_raster(&paint, x - rect->x, y - rect->y, w, h, pixels, w, 0);
+      if (rect->css_box.active) {
+        if (!css_border_raster(rect, x - rect->x, y - rect->y, w, h, pixels, w, 0)) {
+          (*env)->DeleteLocalRef(env, data);
+          return 0;
+        }
+      } else {
+        css_gradient_raster(&paint, x - rect->x, y - rect->y, w, h, pixels, w, 0);
+      }
       (*env)->SetIntArrayRegion(env, data, 0, w * h, (const jint *)pixels);
       if (!(*env)->ExceptionCheck(env)) {
         (*env)->CallVoidMethod(env, activity, gradient_tile, canvas, data, x, y, w, h,
-                               rect->x, rect->y, rect->w, rect->h, (jint)rect->radius);
+                               rect->x, rect->y, rect->w, rect->h,
+                               (jint)(rect->css_box.active ? 0 : rect->radius));
       }
       if ((*env)->ExceptionCheck(env)) {
         (*env)->DeleteLocalRef(env, data);
@@ -951,11 +961,12 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
     } else if (command.kind == PaintRect) {
       const AppRect *r = &scene->rect[i];
       draw_shadows(env, canvas, &r->shadows, r->x, r->y, r->w, r->h, r->radius);
-      (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
-                             (jint)r->color, (jint)r->radius,
-                             (jint)(r->background_gradient ? 0 : r->border),
-                             (jint)r->border_color);
-      if (r->background_gradient) {
+      (*env)->CallVoidMethod(
+          env, activity, box, canvas, r->x, r->y, r->w, r->h,
+          (jint)(r->css_box.active ? STYLE_TRANSPARENT : r->color), (jint)r->radius,
+          (jint)(r->background_gradient || r->css_box.active ? 0 : r->border),
+          (jint)r->border_color);
+      if (r->background_gradient || r->css_box.active) {
         AppClip image_clip = paints;
         if (command.clipped) {
           int right = image_clip.x + image_clip.w, bottom = image_clip.y + image_clip.h;
@@ -978,7 +989,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
           damage.valid = 0;
           return;
         }
-        if (r->border) {
+        if (!r->css_box.active && r->border) {
           (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
                                  (jint)STYLE_TRANSPARENT, (jint)r->radius,
                                  (jint)r->border, (jint)r->border_color);
@@ -997,9 +1008,25 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
     } else if (command.kind == PaintButton) {
       const AppButton *b = &scene->button[i];
       draw_shadows(env, canvas, &b->shadows, b->x, b->y, b->w, b->h, b->radius);
-      (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
-                             (jint)b->color, (jint)b->radius, (jint)b->border,
-                             (jint)b->border_color);
+      if (b->css_box.active) {
+        AppRect face = {.x = b->x,
+                        .y = b->y,
+                        .w = b->w,
+                        .h = b->h,
+                        .color = b->color,
+                        .css_box = b->css_box};
+        if (!draw_gradient(env, canvas, &face,
+                           command.clipped ? app_clip_intersect(paints, command.clip)
+                                           : paints)) {
+          damage.valid = 0;
+          return;
+        }
+      }
+      if (!b->css_box.active) {
+        (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
+                               (jint)b->color, (jint)b->radius, (jint)b->border,
+                               (jint)b->border_color);
+      }
       if (!b->label) {
         continue;
       }

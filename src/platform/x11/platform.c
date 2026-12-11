@@ -1186,14 +1186,14 @@ static void paint_region(const App *a, const AppClip *damage) {
       }
       x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &r->shadows, r->x, r->y, r->w,
                        r->h, r->radius, &paint_clip);
-      if (r->color != STYLE_TRANSPARENT) {
+      if (!r->css_box.active && r->color != STYLE_TRANSPARENT) {
         fill_round(r->x, r->y, r->w, r->h, r->radius, r->color, &paint_clip);
       }
-      if (r->background_gradient &&
+      if ((r->background_gradient || r->css_box.active) &&
           !x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, r, &paint_clip)) {
         die_x11("gradient painting failed");
       }
-      if (r->border) {
+      if (!r->css_box.active && r->border) {
         stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border, r->border_color,
                      &paint_clip);
       }
@@ -1243,10 +1243,22 @@ static void paint_region(const App *a, const AppClip *damage) {
       } else {
         x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &b->shadows, b->x, b->y, b->w,
                          b->h, b->radius, &paint_clip);
-        if (b->color != STYLE_TRANSPARENT) {
+        if (b->css_box.active) {
+          AppRect face = {.x = b->x,
+                          .y = b->y,
+                          .w = b->w,
+                          .h = b->h,
+                          .color = b->color,
+                          .css_box = b->css_box};
+          if (!x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, &face,
+                                 &paint_clip)) {
+            die_x11("CSS button border painting failed");
+          }
+        }
+        if (!b->css_box.active && b->color != STYLE_TRANSPARENT) {
           fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
         }
-        if (b->border) {
+        if (!b->css_box.active && b->border) {
           stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color,
                        &paint_clip);
         }

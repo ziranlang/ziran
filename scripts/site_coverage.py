@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/coverage.html"
 SUITES = {
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Native C implementations are exercised through compiled Lua on a private Xvfb display. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
-    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling and bounded grid track sizing/placement. Feature percentages reflect registered cases; complete rendering, text shaping and value-grammar conformance are not established."),
+    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Feature percentages reflect registered cases; complete rendering, text shaping and value-grammar conformance are not established."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Cases compare the system C99 compiler with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "html": ("HTML", "HTML engine", "Cases exercise Ziran's native HTML parser, form rules and input models. Browser rendering and complete HTML conformance remain outside this evidence."),
@@ -39,7 +39,7 @@ def capture(name):
     directories = [f"tests/coverage/{name}"]
     if name == "css":
         directories += ["src/ui/css"]
-        paths.update(["src/bundle_format.h", "src/numeric_text.h"])
+        paths.update(["src/app.h", "src/bundle_format.h", "src/numeric_text.h"])
     elif name == "love":
         # This standalone runner links the non-UI ZX runtime and LÖVE's own
         # graphics providers; CSS/layout and the C99 frontend are not its inputs.

@@ -49,7 +49,9 @@ static int android_window_binding(const ZxHeap *name) {
          (name->length == sizeof u"window.pictureInPicture" / 2 - 1 &&
           !memcmp(name->text, u"window.pictureInPicture", name->length * 2)) ||
          (name->length == sizeof u"window.enterPictureInPicture" / 2 - 1 &&
-          !memcmp(name->text, u"window.enterPictureInPicture", name->length * 2));
+          !memcmp(name->text, u"window.enterPictureInPicture", name->length * 2)) ||
+         (name->length == sizeof u"window.backgroundPlayback" / 2 - 1 &&
+          !memcmp(name->text, u"window.backgroundPlayback", name->length * 2));
 }
 
 static void collect_module_names(Driver *d, ZxValue names, const ZxProgram *p,

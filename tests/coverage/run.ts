@@ -24,6 +24,7 @@ import { luaOracle } from "./lua/oracle.ts";
 import { c } from "./c/run.ts";
 import { cases as numericCases } from "./css/numeric.ts";
 import { cases as motionCases } from "./css/motion.ts";
+import { cases as syntaxCases } from "./css/syntax.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -175,6 +176,7 @@ function css(): Result[] {
     "src/ui/css/selectors.c",
     "src/ui/css/values.c",
     "src/ui/css/numeric.c",
+    "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
     "src/ui/css/typography.c",
     "src/ui/css/shadows.c",
@@ -210,7 +212,10 @@ function css(): Result[] {
       };
     }
   );
-  const numericProbe = nativeProbe("css", "numeric.c", ["src/ui/css/numeric.c"]);
+  const numericProbe = nativeProbe("css", "numeric.c", [
+    "src/ui/css/numeric.c",
+    "src/ui/css/syntax.c"
+  ]);
   for (const test of numericCases) {
     const result = command(numericProbe, [test.text]);
     let pass = false;
@@ -241,7 +246,8 @@ function css(): Result[] {
     "src/ui/css/motion.c",
     "src/ui/css/motion_spec.c",
     "src/ui/css/motion_values.c",
-    "src/ui/css/numeric.c"
+    "src/ui/css/numeric.c",
+    "src/ui/css/syntax.c"
   ]);
   for (const test of motionCases) {
     const result = command(motionProbe, test.args);
@@ -255,6 +261,32 @@ function css(): Result[] {
             Math.abs(actual[key] - value) <= 1e-6 * Math.max(1, Math.abs(value))
           : actual[key] === value
       );
+      if (!pass) {
+        detail = `expected ${JSON.stringify(test.expected)}, observed ${result.stdout.trim()}`;
+      }
+    }
+    results.push({
+      id: test.id,
+      feature: test.feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass ? { detail } : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    });
+  }
+  const syntaxProbe = nativeProbe("css", "syntax.c", ["src/ui/css/syntax.c"]);
+  for (const test of syntaxCases) {
+    const result = command(syntaxProbe, [test.text]);
+    let pass = false;
+    let detail = result.stderr.trim();
+    if (result.ok) {
+      const actual = JSON.parse(result.stdout);
+      pass =
+        actual.length === test.expected.length &&
+        test.expected.every((expected, index) =>
+          Object.entries(expected).every(([key, value]) =>
+            isDeepStrictEqual(actual[index][key], value)
+          )
+        );
       if (!pass) {
         detail = `expected ${JSON.stringify(test.expected)}, observed ${result.stdout.trim()}`;
       }

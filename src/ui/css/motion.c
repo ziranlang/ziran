@@ -178,12 +178,15 @@ int css_easing_read(const char *text, CssEasing *out) {
     return 1;
   }
   if (!strncasecmp(text, "steps(", 6)) {
-    const char *next = text + 6;
-    double count;
-    if (!read_number(&next, &count) || count < 1 || count > UINT_MAX - 1 ||
-        count != floor(count)) {
+    const char *next = spaces(text + 6);
+    CssLexeme count_token;
+    css_token_next(&next, &count_token);
+    double count = count_token.number;
+    if (count_token.kind != CSS_TOKEN_NUMBER || !count_token.integer || count < 1 ||
+        count > UINT_MAX - 1) {
       return 0;
     }
+    next = spaces(next);
     CssStepPosition position = CSS_STEP_END;
     if (*next == ',') {
       next = spaces(next + 1);

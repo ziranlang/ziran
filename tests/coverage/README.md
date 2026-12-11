@@ -121,6 +121,12 @@ parser and timing-model checks; they do not establish rendered animation or
 complete support for every value. The current linear easing parser accepts up
 to 64 control points.
 
+The shared syntax probe checks token kinds and decoded values, including
+comments, hexadecimal escapes, UTF-8 identifiers, number boundaries, strings,
+URLs and error recovery. Declaration names and typed numeric functions use
+the same identifier and number readers. Token cases measure this lexical
+layer; they do not certify the corresponding higher-level property grammar.
+
 TypeScript cases first compile and run with the pinned reference checker and
 Node. Their expected output is checked before testing Ziran. Each supported
 fixture then runs through the C ZX interpreter, generated native executable

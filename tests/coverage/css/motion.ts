@@ -130,6 +130,8 @@ export const cases: Case[] = [
   invalid("easing-reject-bezier-x", "cubic-bezier(-.1, 0, 1, 1)"),
   invalid("easing-reject-one-jump-none", "steps(1, jump-none)"),
   invalid("easing-reject-fraction-step", "steps(2.5)"),
+  invalid("easing-reject-integral-decimal-step", "steps(2.0)"),
+  invalid("easing-reject-exponent-step", "steps(2e0)"),
   invalid("easing-reject-step-zero", "steps(0)"),
   invalid("easing-reject-linear-empty", "linear()"),
   invalid("easing-reject-linear-no-output", "linear(0%, 1)"),

@@ -28,6 +28,13 @@ const invalid = (id: string, text: string): Case => ({
 });
 
 export const cases: Case[] = [
+  valid(
+    "numeric-escaped-function",
+    "functions/calc()",
+    "c\\61lc(8px + 2p\\78)",
+    10,
+    px
+  ),
   valid("numeric-sum", "types/calc-sum", "calc(8px + 2px - 3px)", 7, px),
   valid("numeric-product", "types/calc-product", "calc(3 * 8px / 2)", 12, px),
   valid("numeric-parenthesized", "types/calc-value", "calc((3px + 5px) * 2)", 16, px),

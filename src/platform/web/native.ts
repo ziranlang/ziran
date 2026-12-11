@@ -28,6 +28,8 @@ type Host = Pick<
   | "viewport"
   | "bounds"
   | "focus"
+  | "readData"
+  | "writeData"
   | "program"
   | "resources"
 >;
@@ -288,6 +290,10 @@ export async function prepareNatives(
             throw Error("focus host is unavailable");
           }
           callback(args[0] as string, args[1] as number | undefined);
+        } else if (kind === 6) {
+          result = activeHost().readData(args[0] as string, args[1] as string, args[2] as string | number);
+        } else if (kind === 7) {
+          activeHost().writeData(args[0] as string, args[1] as string, args[2] as string | number);
         } else {
           throw Error(`unknown native host operation: ${kind}`);
         }

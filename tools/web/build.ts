@@ -32,6 +32,7 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
     ],
     sources: [...linked.sources, ...nativeServices.flatMap((s) => s.native!.sources)],
     includes: [...linked.includes, ...nativeServices.map((s) => s.native!.directory)],
+    ports: [...linked.ports, ...nativeServices.flatMap((s) => s.native!.packages)],
     libraries: [
       ...(linked.libraries ?? []),
       ...nativeStringServices.map((s) => s.native!.adapter!)

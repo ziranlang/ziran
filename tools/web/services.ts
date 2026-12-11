@@ -7,6 +7,7 @@ import { readCService } from "./c-service.ts";
 export interface NativeService {
   directory: string;
   sources: string[];
+  packages: string[];
   adapter?: string;
   register: string;
 }
@@ -27,11 +28,17 @@ function readNativeService(
   directory: string,
   values = false
 ): NativeService {
-  const keys = Object.keys(value).sort().join(",");
+  const keys = Object.keys(value)
+    .filter((key) => key !== "packages")
+    .sort()
+    .join(",");
+  const packages = Object.hasOwn(value, "packages") ? value.packages : [];
   if (
     keys !== (values ? "register,sources" : "adapter,register,sources") ||
     !Array.isArray(value.sources) ||
     value.sources.length === 0 ||
+    !Array.isArray(packages) ||
+    packages.some((name) => typeof name !== "string" || !/^[a-z0-9_]+$/.test(name)) ||
     typeof value.register !== "string" ||
     !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.register)
   ) {
@@ -40,6 +47,7 @@ function readNativeService(
   return {
     directory,
     sources: value.sources.map((source) => contained(directory, source, ".c")),
+    packages: packages as string[],
     adapter: values ? undefined : contained(directory, value.adapter, ".js"),
     register: value.register
   };

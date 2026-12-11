@@ -106,11 +106,16 @@ def explorer(name, suite):
     </details>'''
 
 
+def failure_detail(result):
+    detail = result.get("detail", "Failed registered assertions")
+    return escape("\n".join(line.rstrip() for line in detail.splitlines()))
+
+
 def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
     rows = "".join(f'<tr><th scope="row">{escape(c)}</th>' + "".join(f"<td>{v[k]:,}</td>" for k in ["total", "passing", "failing", "untested"]) + "</tr>" for c, v in suite["categories"].items())
-    failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{escape(r.get('detail', 'Failed registered assertions'))}</pre></li>" for r in suite["results"] if r["status"] == "fail")
+    failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{failure_detail(r)}</pre></li>" for r in suite["results"] if r["status"] == "fail")
     recognition = ""
     if "recognition" in suite:
         r = suite["recognition"]

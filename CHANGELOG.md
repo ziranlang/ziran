@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Measure the portable C99 frontend against a pinned C99 TC3 section inventory
+  and independent compiler behavior cases across ZX, native and portable JS.
+  Refresh Cockpit charts and searchable evidence from measured local reports.
+- Execute C source-line metadata and register clearing in the portable JS runtime.
 - Implement Lua 5.1 file I/O, package loaders, and debugger operations across
   ZX, native, and portable Wasm. Let Lua serialize and reload ZX functions
   and preserve method names and argument positions in library errors.

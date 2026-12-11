@@ -340,9 +340,30 @@ void zx_local_time(double seconds, struct tm *local) {
     zx_error("timestamp is outside the platform local-time range");
   }
   time_t whole = (time_t)floor(seconds);
+#ifdef _WIN32
+  if (localtime_s(local, &whole)) {
+#else
   if (!localtime_r(&whole, local)) {
+#endif
     zx_error("cannot convert local time");
   }
+}
+
+static long local_offset(double seconds, const struct tm *local) {
+#ifdef _WIN32
+  time_t whole = (time_t)floor(seconds);
+  struct tm utc;
+  if (gmtime_s(&utc, &whole)) {
+    zx_error("cannot convert UTC time");
+  }
+  int days = local->tm_year == utc.tm_year ? local->tm_yday - utc.tm_yday
+                                         : local->tm_year > utc.tm_year ? 1 : -1;
+  return days * 86400L + (local->tm_hour - utc.tm_hour) * 3600L +
+         (local->tm_min - utc.tm_min) * 60L + local->tm_sec - utc.tm_sec;
+#else
+  (void)seconds;
+  return local->tm_gmtoff;
+#endif
 }
 
 ZxValue zx_builtin(ZxRuntime *r, unsigned id) {
@@ -927,7 +948,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
                                   zx_number(local.tm_hour),
                                   zx_number(local.tm_min),
                                   zx_number(local.tm_sec),
-                                  zx_number(-(double)local.tm_gmtoff / 60)};
+                                  zx_number(-(double)local_offset(args[0].number, &local) / 60)};
     for (int i = 0; i < 7; i++) {
       keys[i] = zx_utf8(r, names[i]);
     }

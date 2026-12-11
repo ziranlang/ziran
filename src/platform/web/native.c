@@ -537,7 +537,8 @@ static void focus(ZxRuntime *r, const char *id, int caret, int has_caret) {
 }
 
 /* Native providers use the same scoped browser storage as the TS runtime. */
-static ZxValue read_data(ZxRuntime *r, const char *name, const char *key, ZxValue initial) {
+static ZxValue read_data(ZxRuntime *r, const char *name, const char *key,
+                         ZxValue initial) {
   ZxValue args[] = {zx_utf8(r, name), zx_utf8(r, key), initial};
   return call_host(6, 0, args, 3);
 }
@@ -620,6 +621,25 @@ EMSCRIPTEN_KEEPALIVE int zx_web_assign(int target, int key, int value) {
 EMSCRIPTEN_KEEPALIVE int zx_web_find(int name) {
   ZxValue arg = get(name);
   return call(zx_native_closure(&runtime, find_native, NULL, 0), &arg, 1);
+}
+
+static ZxValue find_export(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                           size_t count) {
+  (void)self;
+  (void)count;
+  unsigned module = (unsigned)args[0].number;
+  unsigned index = (unsigned)args[1].number;
+  if (!program_loaded || module >= r->program.module_count ||
+      index >= r->program.modules[module].export_count) {
+    zx_error("unknown portable export");
+  }
+  zx_initialize(r);
+  return *zx_global(r, module, r->program.modules[module].exports[index].slot);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_export(unsigned module, unsigned index) {
+  ZxValue args[] = {zx_number(module), zx_number(index)};
+  return call(zx_native_closure(&runtime, find_export, NULL, 0), args, 2);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_find_guest(int name) {

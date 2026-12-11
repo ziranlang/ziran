@@ -154,6 +154,13 @@ provider and a package provider cannot supply the same service. Provider
 sources can include headers from installed packages by owner and name, such
 as `"ziran/host/services.h"`.
 
+Browser providers receive a host with `portable(name)`, which returns a callable
+for one uniquely named function exported by the linked ZX program. Resolve it
+during preparation and call it while handling requests. The function runs in the
+active JavaScript or C executor and shares the program's module state. Missing,
+ambiguous and non-callable exports fail explicitly. This lets a browser provider
+reuse portable C validation without a native binding or a JavaScript copy.
+
 A package with `hosts.service` pointing to a `service.json` containing only
 `{ "external": true }` declares an external service. Use this when the app's
 `[services]`, another package's provider, or the embedding supplies the

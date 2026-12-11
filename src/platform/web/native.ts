@@ -291,9 +291,17 @@ export async function prepareNatives(
           }
           callback(args[0] as string, args[1] as number | undefined);
         } else if (kind === 6) {
-          result = activeHost().readData(args[0] as string, args[1] as string, args[2] as string | number);
+          result = activeHost().readData(
+            args[0] as string,
+            args[1] as string,
+            args[2] as string | number
+          );
         } else if (kind === 7) {
-          activeHost().writeData(args[0] as string, args[1] as string, args[2] as string | number);
+          activeHost().writeData(
+            args[0] as string,
+            args[1] as string,
+            args[2] as string | number
+          );
         } else {
           throw Error(`unknown native host operation: ${kind}`);
         }
@@ -1024,6 +1032,12 @@ export async function prepareNatives(
       } finally {
         wasm._zx_web_free(size);
       }
+    },
+    export(module: number, index: number) {
+      return scope(
+        (current) => current.result(wasm._zx_web_export(module, index)),
+        host
+      );
     },
     native(name: string, snapshot = false) {
       const callable = scope(

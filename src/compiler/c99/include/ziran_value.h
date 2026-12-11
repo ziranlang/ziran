@@ -21,6 +21,9 @@ int __zxv_is_number(zx_value value);
 int __zxv_is_string(zx_value value);
 int __zxv_is_array(zx_value value);
 zx_value __zxv_typeof(zx_value value);
+zx_value __zxv_to_string(zx_value value);
+zx_value __zxv_keys(zx_value object);
+zx_value __zxv_service(const char *name);
 zx_value __zxv_char(unsigned int unit);
 zx_value __zxv_empty_string(void);
 double __zxv_char_code(zx_value string, double index);
@@ -30,6 +33,11 @@ zx_value __zxv_call0(zx_value function);
 zx_value __zxv_call1(zx_value function, zx_value a);
 zx_value __zxv_call2(zx_value function, zx_value a, zx_value b);
 zx_value __zxv_call3(zx_value function, zx_value a, zx_value b, zx_value c);
+zx_value __zxv_method0(zx_value receiver, const char *method);
+zx_value __zxv_method1(zx_value receiver, const char *method, zx_value a);
+zx_value __zxv_method2(zx_value receiver, const char *method, zx_value a, zx_value b);
+zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_value b,
+                       zx_value c);
 
 #define zxv_number __zxv_number
 #define zxv_as_number __zxv_as_number
@@ -47,6 +55,9 @@ zx_value __zxv_call3(zx_value function, zx_value a, zx_value b, zx_value c);
 #define zxv_is_string __zxv_is_string
 #define zxv_is_array __zxv_is_array
 #define zxv_typeof __zxv_typeof
+#define zxv_to_string __zxv_to_string
+#define zxv_keys __zxv_keys
+#define zxv_service __zxv_service
 #define zxv_char __zxv_char
 #define zxv_char_code __zxv_char_code
 #define zxv_throw __zxv_throw
@@ -55,6 +66,10 @@ zx_value __zxv_call3(zx_value function, zx_value a, zx_value b, zx_value c);
 #define zxv_call1 __zxv_call1
 #define zxv_call2 __zxv_call2
 #define zxv_call3 __zxv_call3
+#define zxv_method0 __zxv_method0
+#define zxv_method1 __zxv_method1
+#define zxv_method2 __zxv_method2
+#define zxv_method3 __zxv_method3
 
 /* Decode a NUL-terminated UTF-8 C string, replacing malformed sequences with
  * U+FFFD. ZX strings store UTF-16 units on every runner. */

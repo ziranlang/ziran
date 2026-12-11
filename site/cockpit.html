@@ -151,7 +151,7 @@
       }
       .metrics {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 1rem;
         margin: 1.4rem 0;
       }
@@ -285,7 +285,7 @@
         border-bottom: 0;
       }
       #module-table {
-        min-width: 1000px;
+        min-width: 800px;
       }
       #module-table th {
         width: 17%;
@@ -294,7 +294,7 @@
         width: 23%;
       }
       #module-table td:nth-child(3) {
-        width: 32%;
+        width: 60%;
       }
       #module-table td p {
         color: var(--muted);
@@ -413,9 +413,9 @@
         <p class="eyebrow">Local development snapshot · 2026-12-11 00:50 UTC</p>
         <h1>What exists.<br />What still needs evidence.</h1>
         <p>
-          Module implementations, stylesheet resources and native standards coverage
-          from this checkout. This is a fixed, offline snapshot; it does not poll CI,
-          the registry or a running app.
+          Module implementations and native standards coverage from this checkout. This
+          is a fixed, offline snapshot; it does not poll CI, the registry or a running
+          app.
         </p>
         <p class="muted">
           Base <code>316449f6338758b5296ea339ad0fd4c172e8dec5</code> · existing local
@@ -427,10 +427,6 @@
         <div class="metric">
           <strong>62</strong><span>real module packages</span
           ><small>54 implemented · 8 in progress · 0 missing</small>
-        </div>
-        <div class="metric">
-          <strong>3</strong><span>modules own CSS resources</span
-          ><small>Per-module CSS behavior: unknown / to inspect</small>
         </div>
         <div class="metric">
           <strong>18/18</strong><span>HTML behavior cases passing</span
@@ -473,13 +469,6 @@
               <option value="unknown / to inspect">Unknown / to inspect</option>
             </select></label
           >
-          <label
-            >CSS resources<select id="module-css">
-              <option value="all">All modules</option>
-              <option value="styles">Own stylesheets</option>
-              <option value="none">No own stylesheet</option>
-            </select></label
-          >
           <button type="button" id="module-reset">Reset</button
           ><output id="module-count" aria-live="polite">62 / 62 modules</output>
         </div>
@@ -495,11 +484,10 @@
                 <th scope="col">Module</th>
                 <th scope="col">Implementation</th>
                 <th scope="col">Description &amp; evidence</th>
-                <th scope="col">CSS support</th>
               </tr>
             </thead>
             <tbody>
-              <tr data-state="implemented" data-css="none" data-module="app">
+              <tr data-state="implemented" data-module="app">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/app/src/commit/a52b91a1947ab7090572605fe5f14c700bce4d56/zx-package.json"
@@ -589,15 +577,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="argon2id">
+              <tr data-state="implemented" data-module="argon2id">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/argon2id/src/commit/117ee2772b41271e017bfee9b39968e844a0faac/zx-package.json"
@@ -669,15 +650,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="assets">
+              <tr data-state="implemented" data-module="assets">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/assets/src/commit/1af4e1cf9039bebd613b22421e950e245253cf59/zx-package.json"
@@ -767,15 +741,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="audio">
+              <tr data-state="implemented" data-module="audio">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/audio/src/commit/aed6bdb8e3197e1d933356f42640c92d3607ea4e/zx-package.json"
@@ -910,15 +877,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="avif">
+              <tr data-state="implemented" data-module="avif">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/avif/src/commit/e3f6d3a9d241cf1de3008f5d877623f977a8faf9/zx-package.json"
@@ -1008,15 +968,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="bytes">
+              <tr data-state="implemented" data-module="bytes">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/bytes/src/commit/9cdb6f86deddfe995193bb40107d3535408a4f2f/zx-package.json"
@@ -1097,15 +1050,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="camera">
+              <tr data-state="implemented" data-module="camera">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/camera/src/commit/950fa37d978f70329ebb289d211f7237fa5a43f4/zx-package.json"
@@ -1187,15 +1133,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="styles" data-module="charts">
+              <tr data-state="implemented" data-module="charts">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/charts/src/commit/0f61896e3e3f1050ca5d76944b66e65152e5a51f/zx-package.json"
@@ -1411,16 +1350,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>Stylesheets present · support unknown</strong>
-                  <p>
-                    2 CSS resources; shared engine is partial. Per-module rendering is
-                    unknown / to inspect.
-                  </p>
-                  <code>charts.css, values.css</code>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="clipboard">
+              <tr data-state="implemented" data-module="clipboard">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/clipboard/src/commit/b403a0bfdaa938d46a3ada08a635d6da8b6c79e9/zx-package.json"
@@ -1529,15 +1460,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="color">
+              <tr data-state="implemented" data-module="color">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/color/src/commit/809f1547c978c4c0c9286f970ae7f9c1f00925c1/zx-package.json"
@@ -1600,15 +1524,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Produces CSS color strings; no stylesheet. Consumer rendering is
-                    unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="counter">
+              <tr data-state="implemented" data-module="counter">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/counter/src/commit/ed5099588ecf3dd32d80dc284268acc761f5e72f/zx-package.json"
@@ -1671,15 +1588,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="crypto">
+              <tr data-state="implemented" data-module="crypto">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/crypto/src/commit/e62db9c6b3e4da41f348b5f020dd669979973a39/zx-package.json"
@@ -1886,15 +1796,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="csv">
+              <tr data-state="implemented" data-module="csv">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/csv/src/commit/52c0e943f9def8ce2edf02fd4bbd5b041c40219d/zx-package.json"
@@ -1966,15 +1869,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="none" data-module="cui">
+              <tr data-state="in progress" data-module="cui">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/zx-package.json"
@@ -2064,15 +1960,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Widgets are painted by CUI, not styled individually with CSS
-                    (README); host surface CSS is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="device-secret">
+              <tr data-state="implemented" data-module="device-secret">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/device-secret/src/commit/58b5cbefdaf34fdf6bb04d6330cafbbcccc49423/zx-package.json"
@@ -2144,15 +2033,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="ed25519">
+              <tr data-state="implemented" data-module="ed25519">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/ed25519/src/commit/1208c143527ee303b139cedd4e4ec1708944af97/zx-package.json"
@@ -2224,15 +2106,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="embedded-app">
+              <tr data-state="implemented" data-module="embedded-app">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/embedded-app/src/commit/b6be7c252df737933dccb982fa75d4daed418d36/zx-package.json"
@@ -2304,15 +2179,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="files">
+              <tr data-state="implemented" data-module="files">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/files/src/commit/672210a315d1000b70b46ed736a19799ce9cd396/zx-package.json"
@@ -2483,15 +2351,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="formula">
+              <tr data-state="implemented" data-module="formula">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/formula/src/commit/121d81860d3fdf14d4c09bc8a04ba43361ff1001/zx-package.json"
@@ -2590,15 +2451,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="gltf">
+              <tr data-state="implemented" data-module="gltf">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/gltf/src/commit/e5ec55d367b9087c27d0d4f426c17988b9c66bb2/zx-package.json"
@@ -2688,15 +2542,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="gnumeric">
+              <tr data-state="implemented" data-module="gnumeric">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7a6f4a6fc695022c2394fa23157a846b18f8e5d1/zx-package.json"
@@ -2768,15 +2615,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="graphics">
+              <tr data-state="implemented" data-module="graphics">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/graphics/src/commit/26835acdf469544c92ab2a57949c3c410a01ddaa/zx-package.json"
@@ -2875,15 +2715,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="host">
+              <tr data-state="implemented" data-module="host">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/host/src/commit/769588508ceb7348a469175133ec5fc1bda74b0a/zx-package.json"
@@ -2991,15 +2824,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="http">
+              <tr data-state="implemented" data-module="http">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/http/src/commit/8420233e7ee2cbb5001ac741300b20becef1b784/zx-package.json"
@@ -3107,15 +2933,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="none" data-module="i18n">
+              <tr data-state="in progress" data-module="i18n">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/i18n/src/commit/a5251073aee41b76c78d635c6573c1bac3b2e165/zx-package.json"
@@ -3195,15 +3014,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="icons">
+              <tr data-state="implemented" data-module="icons">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/icons/src/commit/ff71fdf5a6a85eb9f4679329ea710d83879dbda8/zx-package.json"
@@ -3293,15 +3105,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="image-folders">
+              <tr data-state="implemented" data-module="image-folders">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/image-folders/src/commit/a0474e3fc92153bf84189b1bc029c3f006e99d3e/zx-package.json"
@@ -3391,15 +3196,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="json">
+              <tr data-state="implemented" data-module="json">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/json/src/commit/e267d4c3023c621f344cf6c7acce5fa7f7c6a996/zx-package.json"
@@ -3489,15 +3287,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="kanban">
+              <tr data-state="implemented" data-module="kanban">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/kanban/src/commit/a04b4cdce6beca854f5475fc89664129886e1f69/zx-package.json"
@@ -3596,15 +3387,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="none" data-module="love">
+              <tr data-state="in progress" data-module="love">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/love/src/commit/581097e2640fedc430d828d8f94ade61245217a2/zx-package.json"
@@ -3883,15 +3667,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="math">
+              <tr data-state="implemented" data-module="math">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/math/src/commit/34546cca1f4e427d110a51d319c9c14d30db6d35/zx-package.json"
@@ -3963,15 +3740,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="mesh">
+              <tr data-state="implemented" data-module="mesh">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/zx-package.json"
@@ -4583,15 +4353,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="migrate">
+              <tr data-state="implemented" data-module="migrate">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/migrate/src/commit/b3ada7650946d2930df9e492fb2a1d3c712c459f/zx-package.json"
@@ -4681,15 +4444,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="mldsa44">
+              <tr data-state="implemented" data-module="mldsa44">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/mldsa44/src/commit/cdc3d5b4170915f59565aca9f265085409401e05/zx-package.json"
@@ -4761,15 +4517,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="styles" data-module="mui">
+              <tr data-state="in progress" data-module="mui">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/zx-package.json"
@@ -5201,21 +4950,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>Stylesheets present · support unknown</strong>
-                  <p>
-                    14 CSS resources; shared engine is partial. Per-module rendering is
-                    unknown / to inspect.
-                  </p>
-                  <code
-                    >accordion.css, controls.css, forms.css, foundation.css,
-                    language-menu.css, layout.css, navigation.css, palette.css,
-                    platform.css, progress.css, selection.css, settings.css,
-                    surfaces.css, typography.css</code
-                  >
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="namespace">
+              <tr data-state="implemented" data-module="namespace">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/namespace/src/commit/63652d9ce7ea90644d7ce5d6dd4d8d60b3cd4c45/zx-package.json"
@@ -5305,15 +5041,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="oqs">
+              <tr data-state="implemented" data-module="oqs">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/oqs/src/commit/1b0d11539b7764c17e216ff859ace8d2100ccf02/zx-package.json"
@@ -5403,15 +5132,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="none" data-module="paint">
+              <tr data-state="in progress" data-module="paint">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/paint/src/commit/5f8cb632b9ed0dad57195eeb66681c1997cf6152/zx-package.json"
@@ -5520,15 +5242,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="place">
+              <tr data-state="implemented" data-module="place">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/place/src/commit/189ad74bac1c5fa07c2ab2e4bb43a632b6bbf557/zx-package.json"
@@ -5618,15 +5333,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="none" data-module="print">
+              <tr data-state="in progress" data-module="print">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/print/src/commit/237c8e282c4c980396a61ba59a35da86d0938608/zx-package.json"
@@ -5716,19 +5424,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr
-                data-state="implemented"
-                data-css="none"
-                data-module="private-storage"
-              >
+              <tr data-state="implemented" data-module="private-storage">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/private-storage/src/commit/a054c9695560f381332bb5738aa69927ee3e44b7/zx-package.json"
@@ -5827,15 +5524,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="process">
+              <tr data-state="implemented" data-module="process">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/process/src/commit/effeae1e31caae5e7d22f2019c1afbfd5177e35e/zx-package.json"
@@ -5907,15 +5597,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="qr">
+              <tr data-state="implemented" data-module="qr">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/qr/src/commit/26c52ba320dd8a45282ed481677da0ee6637661f/zx-package.json"
@@ -6060,15 +5743,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="raster">
+              <tr data-state="implemented" data-module="raster">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/raster/src/commit/0fd2857dac1757812b7e27fd6cb83eafd29ce2b7/zx-package.json"
@@ -6158,15 +5834,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="records">
+              <tr data-state="implemented" data-module="records">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/records/src/commit/e55d317e8d745017c201a3a2a74af669dcb341c1/zx-package.json"
@@ -6238,15 +5907,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="rpc">
+              <tr data-state="implemented" data-module="rpc">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/rpc/src/commit/b8dc4b34baba83854b7e92706c3bb28c4fc9eaaa/zx-package.json"
@@ -6309,15 +5971,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="scroll">
+              <tr data-state="implemented" data-module="scroll">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/scroll/src/commit/4d9888e5f7548e1713d6392b0a858d552514ba49/zx-package.json"
@@ -6407,15 +6062,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="server">
+              <tr data-state="implemented" data-module="server">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/server/src/commit/7c5fa0bacd49cb61dc994705bf064706baf8d62f/zx-package.json"
@@ -6487,15 +6135,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="sqlite">
+              <tr data-state="implemented" data-module="sqlite">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/sqlite/src/commit/aea51619538cab7a6e72298e5a0d6042d6c18078/zx-package.json"
@@ -6585,15 +6226,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="statistics">
+              <tr data-state="implemented" data-module="statistics">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/statistics/src/commit/f7069d6a78fe35df96b0059069008f63a13131c4/zx-package.json"
@@ -6656,15 +6290,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="storage">
+              <tr data-state="implemented" data-module="storage">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/storage/src/commit/184096bc7005d13360abf808d00c60defdade56f/zx-package.json"
@@ -6781,15 +6408,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="sync">
+              <tr data-state="implemented" data-module="sync">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/sync/src/commit/6d4266e07bad0785164ee505c6ad686bc92f6e13/zx-package.json"
@@ -6861,15 +6481,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="tasks">
+              <tr data-state="implemented" data-module="tasks">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/tasks/src/commit/564dea579e1705f3cbb7ff443c5d2c6d956f972c/zx-package.json"
@@ -6950,15 +6563,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="terminal">
+              <tr data-state="implemented" data-module="terminal">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/terminal/src/commit/d2c9586862eb6f09dfa000a40ec3f5cadde2533e/zx-package.json"
@@ -7057,15 +6663,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="text">
+              <tr data-state="implemented" data-module="text">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/text/src/commit/5f8889f5c890c00466f8cbfe956e102eaa78a84e/zx-package.json"
@@ -7182,15 +6781,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="theme">
+              <tr data-state="implemented" data-module="theme">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/theme/src/commit/d413670f5c39ff1ed51b433cc657352efbe4f142/zx-package.json"
@@ -7289,15 +6881,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="none" data-module="three">
+              <tr data-state="in progress" data-module="three">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/three/src/commit/4403dda30e028cd0c17e4724f4797a8f51463792/zx-package.json"
@@ -7423,15 +7008,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="time">
+              <tr data-state="implemented" data-module="time">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/time/src/commit/cd9b64f306c1e7185836267a837bfbfd9a63abf1/zx-package.json"
@@ -7548,15 +7126,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="in progress" data-css="styles" data-module="ui">
+              <tr data-state="in progress" data-module="ui">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/zx-package.json"
@@ -7898,19 +7469,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>Stylesheets present · support unknown</strong>
-                  <p>
-                    8 CSS resources; shared engine is partial. Per-module rendering is
-                    unknown / to inspect.
-                  </p>
-                  <code
-                    >dialog.css, markdown.css, popover.css, rich-editor.css,
-                    text-fit.css, text-width.css, time-picker.css, tooltip.css</code
-                  >
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="websocket">
+              <tr data-state="implemented" data-module="websocket">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/websocket/src/commit/2bf9652cdb5b6c5cce3521e337622d414a00e92a/zx-package.json"
@@ -7982,15 +7542,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="x25519">
+              <tr data-state="implemented" data-module="x25519">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/x25519/src/commit/5ebd348b53343ef1d99761c8b47a8ca5f8cc96db/zx-package.json"
@@ -8062,15 +7615,8 @@
                     </ul>
                   </details>
                 </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
-                </td>
               </tr>
-              <tr data-state="implemented" data-css="none" data-module="zip">
+              <tr data-state="implemented" data-module="zip">
                 <th scope="row">
                   <a
                     href="https://git.waozi.xyz/ziran/zip/src/commit/7314088ea1d2e20c2c07a5a1d74d344c4503a49f/zx-package.json"
@@ -8150,13 +7696,6 @@
                       </li>
                     </ul>
                   </details>
-                </td>
-                <td>
-                  <strong>No own stylesheet · support unknown</strong>
-                  <p>
-                    Source inspection found no module-owned .css file. Caller/inline CSS
-                    behavior is unknown / to inspect.
-                  </p>
                 </td>
               </tr>
             </tbody>
@@ -24748,12 +24287,10 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
       function filterModules() {
         const query = byId("module-query").value.trim().toLowerCase();
         const state = byId("module-state").value;
-        const css = byId("module-css").value;
         let count = 0;
         for (const row of rows) {
           const show =
             (state === "all" || row.dataset.state === state) &&
-            (css === "all" || row.dataset.css === css) &&
             row.textContent.toLowerCase().includes(query);
           row.hidden = !show;
           if (show) count++;
@@ -24832,7 +24369,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tm
         });
       }
 
-      wireFilters("module", ["query", "state", "css"], filterModules);
+      wireFilters("module", ["query", "state"], filterModules);
       wireFilters("html", ["query", "category", "state"], filterHtml);
       filterModules();
       filterHtml();

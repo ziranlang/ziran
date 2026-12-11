@@ -276,7 +276,7 @@ HtmlToken html_next_token(HtmlParser *parser) {
   int byte;
   while ((byte = peek(parser, 0)) >= 0) {
     if (parser->text_element) {
-      if (text_end(parser)) {
+      if (!parser->text_fragment && text_end(parser)) {
         if (parser->buffer_length) {
           break;
         }

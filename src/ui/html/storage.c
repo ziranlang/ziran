@@ -137,7 +137,8 @@ void html_append_codepoint(HtmlParser *parser, unsigned long codepoint) {
    invalid continuation byte is left for the next decoder iteration. */
 void html_preprocess(HtmlParser *parser, const char *input, size_t length) {
   const unsigned char *bytes = (const unsigned char *)input;
-  size_t at = length >= 3 && !memcmp(bytes, "\xef\xbb\xbf", 3) ? 3 : 0;
+  size_t at =
+      !parser->fragment && length >= 3 && !memcmp(bytes, "\xef\xbb\xbf", 3) ? 3 : 0;
   while (at < length) {
     unsigned char lead = bytes[at++];
     if (lead == '\r') {

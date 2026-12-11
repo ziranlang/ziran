@@ -22,6 +22,8 @@ typedef struct {
   HtmlTreeNode *body;
   HtmlTreeNode *form;
   HtmlTreeNode *text_element;
+  const HtmlNode *context;
+  const HtmlNode *context_form;
   HtmlInsertionMode mode;
   int ignore_line_feed;
 } HtmlTree;
@@ -173,7 +175,7 @@ static HtmlTreeNode *find_open(HtmlTree *tree, const char *name, int button_scop
 }
 
 static void close_through(HtmlTree *tree, HtmlTreeNode *node) {
-  if (node) {
+  if (node && (!tree->context || node != tree->html)) {
     tree->open = node->open_parent;
   }
 }
@@ -196,6 +198,7 @@ static void start_text_element(HtmlTree *tree, HtmlTreeNode *node, int reference
   tree->text_element = node;
   tree->parser->text_element = node->node.name;
   tree->parser->text_references = references;
+  tree->parser->text_fragment = named(node, "plaintext");
   tree->ignore_line_feed = named(node, "textarea");
 }
 
@@ -222,10 +225,18 @@ static HtmlTreeNode *open_table(HtmlTree *tree, int within_cell) {
     }
     if (named(node, "template") || named(node, "caption") ||
         (!within_cell && ONE_OF(node->node.name, "td", "th"))) {
-      break;
+      return NULL;
     }
   }
+  if (tree->context &&
+      ONE_OF(tree->context->name, "table", "tbody", "tfoot", "thead", "tr")) {
+    return tree->html;
+  }
   return NULL;
+}
+
+static const char *table_context_name(const HtmlTree *tree, const HtmlTreeNode *node) {
+  return tree->context && node == tree->html ? tree->context->name : node->node.name;
 }
 
 static int table_section(const char *name) {
@@ -254,6 +265,12 @@ static int table_token(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
     return 1;
   }
   if (cell || row || section || ONE_OF(name, "caption", "col", "colgroup")) {
+    const char *context = table_context_name(tree, table);
+    if ((table_section(context) && !cell && !row) ||
+        (!strcmp(context, "tr") && !cell)) {
+      tree->open = table;
+      return 1;
+    }
     HtmlTreeNode *target = table;
     for (HtmlTreeNode *node = tree->open; node != table; node = node->open_parent) {
       if ((cell && named(node, "tr")) ||
@@ -264,10 +281,11 @@ static int table_token(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
       }
     }
     tree->open = target;
-    if ((cell || row) && tree->open == table) {
+    if ((cell || row) && tree->open == table && !table_section(context) &&
+        strcmp(context, "tr")) {
       implied_element(tree, "tbody", tree->open);
     }
-    if (cell && !named(tree->open, "tr")) {
+    if (cell && strcmp(table_context_name(tree, tree->open), "tr")) {
       implied_element(tree, "tr", tree->open);
     }
     if (!strcmp(name, "col") && !named(tree->open, "colgroup")) {
@@ -294,12 +312,17 @@ static size_t leading_space(const char *text) {
 static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
   const char *name = token.name;
   if (ONE_OF(name, "html", "body")) {
+    if (tree->context) {
+      return;
+    }
     merge_attributes(!strcmp(name, "html") ? tree->html : tree->body, token.attributes);
     return;
   }
   if (ONE_OF(name, "caption", "col", "colgroup", "head", "tbody", "td", "tfoot", "th",
              "thead", "tr") ||
-      (!strcmp(name, "form") && tree->form)) {
+      (!strcmp(name, "form") && (tree->form || tree->context_form)) ||
+      (!strcmp(name, "select") && tree->context &&
+       !strcmp(tree->context->name, "select"))) {
     return;
   }
   if (ONE_OF(name, "li", "dd", "dt")) {
@@ -326,13 +349,16 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
       }
     }
   }
-  HtmlTreeNode *before = table && table_children(tree->open) ? table : NULL;
-  HtmlTreeNode *parent = before ? (HtmlTreeNode *)table->node.parent : tree->open;
+  int foster = table && table_children(tree->open);
+  HtmlTreeNode *before = foster && table != tree->html ? table : NULL;
+  HtmlTreeNode *parent =
+      foster ? (table == tree->html ? tree->html : (HtmlTreeNode *)table->node.parent)
+             : tree->open;
   if (head_element(tree, token, parent)) {
     return;
   }
   HtmlTreeNode *node = insert_element(tree, token, parent, before, !void_element(name));
-  if (ONE_OF(name, "textarea", "iframe")) {
+  if (ONE_OF(name, "textarea", "iframe", "xmp", "noembed", "noframes", "plaintext")) {
     start_text_element(tree, node, named(node, "textarea"));
   } else if (named(node, "pre")) {
     tree->ignore_line_feed = 1;
@@ -344,6 +370,9 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
 static void body_end(HtmlTree *tree, HtmlToken token) {
   const char *name = token.name;
   if (ONE_OF(name, "body", "html")) {
+    if (tree->context) {
+      return;
+    }
     tree->mode = !strcmp(name, "html") ? AFTER_AFTER_BODY : AFTER_BODY;
     return;
   }
@@ -356,6 +385,7 @@ static void body_end(HtmlTree *tree, HtmlToken token) {
       *link = (*link)->open_parent;
     }
     tree->form = NULL;
+    tree->context_form = NULL;
     return;
   }
   if (!strcmp(name, "br")) {
@@ -370,6 +400,16 @@ static void body_end(HtmlTree *tree, HtmlToken token) {
 }
 
 static void body_token(HtmlTree *tree, HtmlToken token) {
+  if (tree->context && !strcmp(tree->context->name, "colgroup") &&
+      tree->open == tree->html) {
+    if (token.type == HTML_TOKEN_START && !strcmp(token.name, "col")) {
+      insert_element(tree, token, tree->open, NULL, 0);
+    } else if (token.type == HTML_TOKEN_TEXT) {
+      size_t space = leading_space(token.data);
+      append_text(tree, token.data, space, tree->open, NULL);
+    }
+    return;
+  }
   HtmlTreeNode *table = open_table(tree, 1);
   if (table_token(tree, token, table)) {
     return;
@@ -377,11 +417,12 @@ static void body_token(HtmlTree *tree, HtmlToken token) {
   switch (token.type) {
   case HTML_TOKEN_TEXT: {
     size_t length = token.data_length;
-    HtmlTreeNode *before =
-        table && table_children(tree->open) && leading_space(token.data) != length
-            ? table
-            : NULL;
-    HtmlTreeNode *parent = before ? (HtmlTreeNode *)table->node.parent : tree->open;
+    int foster =
+        table && table_children(tree->open) && leading_space(token.data) != length;
+    HtmlTreeNode *before = foster && table != tree->html ? table : NULL;
+    HtmlTreeNode *parent =
+        foster ? (table == tree->html ? tree->html : (HtmlTreeNode *)table->node.parent)
+               : tree->open;
     append_text(tree, token.data, length, parent, before);
     break;
   }
@@ -546,26 +587,231 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
   }
 }
 
-static int parse_document(HtmlDocument *document, const char *bytes, size_t length) {
-  HtmlParser parser = {.document = document};
+static int parse_document(HtmlDocument *document, const HtmlNode *context,
+                          const char *bytes, size_t length) {
+  HtmlParser parser = {.document = document, .fragment = context != NULL};
   if (setjmp(parser.allocation_failure)) {
     return 0;
   }
-  HtmlTree tree = {.parser = &parser, .open = &document->root};
+  HtmlTree tree = {.parser = &parser, .open = &document->root, .context = context};
+  if (context) {
+    document->root.node.type = HTML_DOCUMENT_FRAGMENT;
+    tree.html = implied_element(&tree, "html", &document->root);
+    tree.head = tree.body = tree.html;
+    tree.mode = !strcmp(context->name, "html") ? BEFORE_HEAD : IN_BODY;
+    for (const HtmlNode *node = context; node; node = node->parent) {
+      if (node->type == HTML_ELEMENT && !strcmp(node->name, "form")) {
+        tree.context_form = node;
+        break;
+      }
+    }
+    if (ONE_OF(context->name, "title", "textarea", "style", "xmp", "iframe", "noembed",
+               "noframes", "script", "plaintext")) {
+      parser.text_element = context->name;
+      parser.text_references = ONE_OF(context->name, "title", "textarea");
+      parser.text_fragment = 1;
+    }
+  }
   html_preprocess(&parser, bytes, length);
   HtmlToken token;
   do {
     token = html_next_token(&parser);
     insert_token(&tree, token);
   } while (token.type != HTML_TOKEN_EOF);
+  if (context) {
+    document->root.node.first_child = tree.html->node.first_child;
+    document->root.last_child = tree.html->last_child;
+    for (const HtmlNode *node = document->root.node.first_child; node;
+         node = node->next_sibling) {
+      ((HtmlNode *)node)->parent = &document->root.node;
+    }
+  }
   return 1;
 }
 
 HtmlDocument *html_document_parse(const char *bytes, size_t length) {
   HtmlDocument *document = calloc(1, sizeof *document);
-  if (document && !parse_document(document, bytes, length)) {
+  if (document && !parse_document(document, NULL, bytes, length)) {
     html_document_free(document);
     return NULL;
   }
   return document;
+}
+
+HtmlDocument *html_fragment_parse(const HtmlNode *context, const char *bytes,
+                                  size_t length) {
+  if (!context || context->type != HTML_ELEMENT || !context->name) {
+    return NULL;
+  }
+  HtmlDocument *document = calloc(1, sizeof *document);
+  if (document && !parse_document(document, context, bytes, length)) {
+    html_document_free(document);
+    return NULL;
+  }
+  return document;
+}
+
+typedef struct {
+  char *bytes;
+  size_t length;
+  size_t capacity;
+  int failed;
+} HtmlSerialization;
+
+static void serialize_bytes(HtmlSerialization *output, const char *bytes,
+                            size_t length) {
+  if (output->failed || length >= SIZE_MAX - output->length) {
+    output->failed = 1;
+    return;
+  }
+  size_t needed = output->length + length + 1;
+  if (needed > output->capacity) {
+    size_t capacity = needed > SIZE_MAX / 2 ? needed : needed * 2;
+    char *next = realloc(output->bytes, capacity);
+    if (!next) {
+      output->failed = 1;
+      return;
+    }
+    output->bytes = next;
+    output->capacity = capacity;
+  }
+  if (length) {
+    memcpy(output->bytes + output->length, bytes, length);
+  }
+  output->length += length;
+  output->bytes[output->length] = 0;
+}
+
+static void serialize_string(HtmlSerialization *output, const char *text) {
+  serialize_bytes(output, text, strlen(text));
+}
+
+static void serialize_escaped(HtmlSerialization *output, const char *bytes,
+                              size_t length, int attribute) {
+  if (!length) {
+    return;
+  }
+  size_t start = 0;
+  for (size_t i = 0; i < length; i++) {
+    const char *replacement = NULL;
+    size_t consumed = 1;
+    switch ((unsigned char)bytes[i]) {
+    case '&':
+      replacement = "&amp;";
+      break;
+    case '<':
+      replacement = "&lt;";
+      break;
+    case '>':
+      replacement = "&gt;";
+      break;
+    case '"':
+      replacement = attribute ? "&quot;" : NULL;
+      break;
+    case 0xc2:
+      if (i + 1 < length && (unsigned char)bytes[i + 1] == 0xa0) {
+        replacement = "&nbsp;";
+        consumed = 2;
+      }
+      break;
+    }
+    if (replacement) {
+      serialize_bytes(output, bytes + start, i - start);
+      serialize_string(output, replacement);
+      i += consumed - 1;
+      start = i + 1;
+    }
+  }
+  serialize_bytes(output, bytes + start, length - start);
+}
+
+static void serialize_start(HtmlSerialization *output, const HtmlNode *node) {
+  switch (node->type) {
+  case HTML_ELEMENT:
+    serialize_string(output, "<");
+    serialize_string(output, node->name);
+    for (const HtmlAttribute *attribute = node->attributes; attribute;
+         attribute = attribute->next) {
+      serialize_string(output, " ");
+      serialize_string(output, attribute->name);
+      serialize_string(output, "=\"");
+      serialize_escaped(output, attribute->value, strlen(attribute->value), 1);
+      serialize_string(output, "\"");
+    }
+    serialize_string(output, ">");
+    break;
+  case HTML_TEXT:
+    if (node->parent && node->parent->type == HTML_ELEMENT &&
+        ONE_OF(node->parent->name, "style", "script", "xmp", "iframe", "noembed",
+               "noframes", "plaintext")) {
+      serialize_bytes(output, node->data, node->data_length);
+    } else {
+      serialize_escaped(output, node->data, node->data_length, 0);
+    }
+    break;
+  case HTML_COMMENT:
+    serialize_string(output, "<!--");
+    serialize_bytes(output, node->data, node->data_length);
+    serialize_string(output, "-->");
+    break;
+  case HTML_PROCESSING_INSTRUCTION:
+    serialize_string(output, "<?");
+    serialize_string(output, node->name);
+    serialize_string(output, " ");
+    serialize_bytes(output, node->data, node->data_length);
+    serialize_string(output, "?>");
+    break;
+  case HTML_DOCTYPE:
+    serialize_string(output, "<!DOCTYPE ");
+    serialize_string(output, node->name);
+    serialize_string(output, ">");
+    break;
+  case HTML_DOCUMENT:
+  case HTML_DOCUMENT_FRAGMENT:
+    break;
+  }
+}
+
+static void serialize_end(HtmlSerialization *output, const HtmlNode *node) {
+  if (node->type == HTML_ELEMENT && !void_element(node->name)) {
+    serialize_string(output, "</");
+    serialize_string(output, node->name);
+    serialize_string(output, ">");
+  }
+}
+
+char *html_serialize_children(const HtmlNode *parent, size_t *length) {
+  if (length) {
+    *length = 0;
+  }
+  if (!parent) {
+    return NULL;
+  }
+  HtmlSerialization output = {0};
+  serialize_string(&output, "");
+  const HtmlNode *node = parent->type == HTML_ELEMENT && void_element(parent->name)
+                             ? NULL
+                             : parent->first_child;
+  while (node && !output.failed) {
+    serialize_start(&output, node);
+    if (node->first_child &&
+        (node->type != HTML_ELEMENT || !void_element(node->name))) {
+      node = node->first_child;
+      continue;
+    }
+    serialize_end(&output, node);
+    while (node->parent != parent && !node->next_sibling) {
+      node = node->parent;
+      serialize_end(&output, node);
+    }
+    node = node->next_sibling;
+  }
+  if (output.failed) {
+    free(output.bytes);
+    return NULL;
+  }
+  if (length) {
+    *length = output.length;
+  }
+  return output.bytes;
 }

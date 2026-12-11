@@ -48,6 +48,8 @@ typedef struct {
   size_t buffer_capacity;
   const char *text_element;
   int text_references;
+  int text_fragment;
+  int fragment;
 } HtmlParser;
 
 void *html_allocate(HtmlParser *parser, size_t size);

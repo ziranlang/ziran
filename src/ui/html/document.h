@@ -9,7 +9,8 @@ typedef enum {
   HTML_ELEMENT,
   HTML_TEXT,
   HTML_COMMENT,
-  HTML_PROCESSING_INSTRUCTION
+  HTML_PROCESSING_INSTRUCTION,
+  HTML_DOCUMENT_FRAGMENT
 } HtmlNodeType;
 
 typedef struct HtmlAttribute {
@@ -34,6 +35,14 @@ typedef struct HtmlDocument HtmlDocument;
 /* Parse a complete UTF-8 document with scripting disabled. The document owns all
    node, attribute and string storage. A null result means allocation failed. */
 HtmlDocument *html_document_parse(const char *bytes, size_t length);
+/* Parse children for an HTML context element. Its ancestor chain supplies the
+   form context; it is read only and need not belong to this document. Scripting
+   is disabled. The result owns its nodes, without retaining the context. */
+HtmlDocument *html_fragment_parse(const HtmlNode *context, const char *bytes,
+                                  size_t length);
+/* Serialize a node's children as HTML with scripting disabled. The returned
+   UTF-8 string is allocated with malloc; the caller frees it. */
+char *html_serialize_children(const HtmlNode *node, size_t *length);
 const HtmlNode *html_document_root(const HtmlDocument *document);
 void html_document_free(HtmlDocument *document);
 const char *html_element_attribute(const HtmlNode *node, const char *name);

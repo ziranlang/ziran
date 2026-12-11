@@ -1709,19 +1709,53 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   static const struct {
     const char *name;
     size_t arity;
-  } operations[] = {{"number", 1},         {"as_number", 1},     {"undefined", 0},
-                    {"empty_string", 0},   {"null", 0},          {"array", 0},
-                    {"object", 0},         {"get", 2},           {"set", 3},
-                    {"length", 1},         {"concat", 2},        {"equal", 2},
-                    {"boolean", 1},        {"is_number", 1},     {"is_string", 1},
-                    {"is_array", 1},       {"char", 1},          {"char_code", 2},
-                    {"throw", 1},          {"print", 1},         {"call0", 1},
-                    {"call1", 2},          {"call2", 3},         {"call3", 4},
-                    {"typeof", 1},         {"to_string", 1},     {"keys", 1},
-                    {"service", 1},        {"method0", 2},       {"method1", 3},
-                    {"method2", 4},        {"method3", 5},       {"less_equal", 2},
-                    {"bind", 2},           {"value_service", 1}, {"json_parse_safe", 1},
-                    {"json_stringify", 1}, {"call", 2}};
+  } operations[] = {{"number", 1},
+                    {"as_number", 1},
+                    {"undefined", 0},
+                    {"empty_string", 0},
+                    {"null", 0},
+                    {"array", 0},
+                    {"object", 0},
+                    {"get", 2},
+                    {"set", 3},
+                    {"length", 1},
+                    {"concat", 2},
+                    {"equal", 2},
+                    {"truth", 1},
+                    {"boolean", 1},
+                    {"is_number", 1},
+                    {"is_string", 1},
+                    {"is_array", 1},
+                    {"char", 1},
+                    {"char_code", 2},
+                    {"throw", 1},
+                    {"print", 1},
+                    {"call0", 1},
+                    {"call1", 2},
+                    {"call2", 3},
+                    {"call3", 4},
+                    {"typeof", 1},
+                    {"to_string", 1},
+                    {"keys", 1},
+                    {"service", 1},
+                    {"method0", 2},
+                    {"method1", 3},
+                    {"method2", 4},
+                    {"method3", 5},
+                    {"less_equal", 2},
+                    {"bind", 2},
+                    {"value_service", 1},
+                    {"json_parse_safe", 1},
+                    {"json_stringify", 1},
+                    {"call", 2},
+                    {"now", 0},
+                    {"local_time", 1},
+                    {"host_locale", 0},
+                    {"ui_capabilities", 0},
+                    {"viewport", 0},
+                    {"bounds", 1},
+                    {"focus", 1},
+                    {"focus_caret", 2}};
 
   size_t expected = (size_t)-1;
   for (size_t i = 0; i < sizeof operations / sizeof *operations; i++) {
@@ -1765,6 +1799,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = TEMP(e, UNARY, UNARY_POS, TEMP(e, GET, a, key));
   } else if (!strcmp(op, "concat")) {
     result = TEMP(e, BINARY, BIN_ADD, a, b);
+  } else if (!strcmp(op, "truth")) {
+    result = branch_select(e, a);
   } else if (!strcmp(op, "equal") || !strcmp(op, "less_equal")) {
     unsigned operation = !strcmp(op, "equal") ? BIN_EQ : BIN_LE;
     result = branch_select(e, TEMP(e, BINARY, operation, a, b));
@@ -1785,6 +1821,18 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   } else if (!strcmp(op, "json_parse_safe") || !strcmp(op, "json_stringify")) {
     result = call_closure(e, TEMP(e, BUILTIN, !strcmp(op, "json_parse_safe") ? 17 : 16),
                           &args);
+  } else if (!strcmp(op, "now") || !strcmp(op, "local_time") ||
+             !strcmp(op, "host_locale") || !strcmp(op, "ui_capabilities") ||
+             !strcmp(op, "viewport") || !strcmp(op, "bounds") || !strcmp(op, "focus") ||
+             !strcmp(op, "focus_caret")) {
+    unsigned builtin = !strcmp(op, "host_locale")       ? ZX_BUILTIN_HOST_LOCALE
+                       : !strcmp(op, "now")             ? 18
+                       : !strcmp(op, "local_time")      ? 25
+                       : !strcmp(op, "ui_capabilities") ? ZX_BUILTIN_UI_CAPABILITIES
+                       : !strcmp(op, "viewport")        ? 27
+                       : !strcmp(op, "bounds")          ? 28
+                                                        : ZX_BUILTIN_FOCUS;
+    result = call_closure(e, TEMP(e, BUILTIN, builtin), &args);
   } else if (!strcmp(op, "service") || !strcmp(op, "value_service") ||
              !strncmp(op, "method", 6)) {
     int service = !strcmp(op, "service") || !strcmp(op, "value_service");

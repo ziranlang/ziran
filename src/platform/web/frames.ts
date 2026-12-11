@@ -1,6 +1,12 @@
 export interface FrameBinding {
   element: Element;
-  handler: Function & { arity?: number };
+  handler: Function & { arity?: number; builtin?: number };
+}
+
+export function invokeHandler(handler: FrameBinding["handler"], payload: unknown) {
+  return handler.builtin !== undefined && handler.arity === 0
+    ? handler()
+    : handler(payload);
 }
 
 const SERVICE_INTERVAL_MS = 250;
@@ -30,7 +36,7 @@ export function frameHost(refresh: () => void) {
     lastTick = time;
     let changed = false;
     for (const { handler } of bindings.filter(rendered)) {
-      if (handler(...(handler.arity === 0 ? [] : [time])) !== false) {
+      if (invokeHandler(handler, time) !== false) {
         changed = true;
       }
     }

@@ -1,5 +1,6 @@
 /* Android's platform widgets and Canvas host the same checked ZX UI as X11. */
 #include <android/asset_manager_jni.h>
+#include <android/configuration.h>
 #include <android/looper.h>
 #include <jni.h>
 #include "../../../modules/host/android.h"
@@ -24,6 +25,33 @@ void android_scene3d_close(JNIEnv *) __attribute__((weak));
 
 static jmethodID shadow;
 static ZxRuntime machine;
+static char system_locale[32];
+
+static void prepare_locale(AAssetManager *manager) {
+  system_locale[0] = 0;
+  AConfiguration *configuration = AConfiguration_new();
+  if (!configuration) {
+    zx_error("cannot read the Android locale");
+  }
+  char language[2], country[2];
+  AConfiguration_fromAssetManager(configuration, manager);
+  AConfiguration_getLanguage(configuration, language);
+  AConfiguration_getCountry(configuration, country);
+  if (language[0] && language[1]) {
+    system_locale[0] = language[0];
+    system_locale[1] = language[1];
+    size_t at = 2;
+    if (country[0] && country[1]) {
+      system_locale[at++] = '-';
+      system_locale[at++] = country[0];
+      system_locale[at++] = country[1];
+    }
+    system_locale[at] = 0;
+  }
+  AConfiguration_delete(configuration);
+  machine.locale = system_locale;
+}
+
 static int started_view;
 static JNIEnv *jni;
 static jobject activity;
@@ -233,6 +261,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   }
   (*env)->ReleaseStringUTFChars(env, directory, root);
   AAssetManager *manager = AAssetManager_fromJava(env, assets);
+  prepare_locale(manager);
   AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
   if (!asset) {
     zx_error("missing checked app.zx asset");

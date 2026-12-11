@@ -36,6 +36,8 @@ enum {
   ZX_BUILTIN_WINDOW_BOUNDS,
   ZX_BUILTIN_REQUEST_CLOSE,
   ZX_BUILTIN_CLOSE,
+  ZX_BUILTIN_UI_CAPABILITIES,
+  ZX_BUILTIN_HOST_LOCALE,
   ZX_BUILTIN_COUNT
 };
 
@@ -45,6 +47,23 @@ enum {
    ((id) >= ZX_BUILTIN_TAN && (id) <= ZX_BUILTIN_ATAN) ||                              \
    ((id) >= ZX_BUILTIN_EXP && (id) <= ZX_BUILTIN_CBRT))
 #define ZX_BUILTIN_MATH_BINARY(id) ((id) == ZX_BUILTIN_ATAN2 || (id) == ZX_BUILTIN_POW)
+
+/* Builtins have a fixed host ABI; portable callbacks can inspect extra arguments. */
+static inline unsigned zx_builtin_arity(unsigned id) {
+  if (id == 3 || id == 18 || id == 26 || id == 27 || id == ZX_BUILTIN_DROPPED ||
+      id == ZX_BUILTIN_MONITOR_BOUNDS || id == ZX_BUILTIN_REQUEST_CLOSE ||
+      id == ZX_BUILTIN_CLOSE || id == ZX_BUILTIN_UI_CAPABILITIES ||
+      id == ZX_BUILTIN_HOST_LOCALE) {
+    return 0;
+  }
+  if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
+    return 4;
+  }
+  if (id == 4 || id == 12 || id == 13 || id == 24) {
+    return 3;
+  }
+  return id == 23 || ZX_BUILTIN_MATH_BINARY(id) || id == ZX_BUILTIN_HYPOT ? 2 : 1;
+}
 
 enum {
   ZX_VOID,
@@ -245,6 +264,9 @@ struct ZxRuntime {
   void (*lua_debug_event)(ZxRuntime *, unsigned event, uint32_t line);
   int lua_debug_running;
   void *async;
+  /* Raw platform locale, owned by the host for this runtime's lifetime.
+     A NULL value selects the process locale environment on native hosts. */
+  const char *locale;
 };
 
 _Noreturn void zx_error(const char *, ...);

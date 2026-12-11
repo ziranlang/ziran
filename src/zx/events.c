@@ -3,11 +3,8 @@
 #include "../platform.h"
 
 ZxValue zx_event_call(ZxRuntime *r, ZxValue handler, ZxValue payload) {
-  size_t count = handler.heap->builtin != -1 ||
-                         r->program.functions[handler.heap->function].arity > 0
-                     ? 1
-                     : 0;
-  return zx_call(r, handler, count ? &payload : NULL, count);
+  int empty = handler.heap->builtin >= 0 && !zx_builtin_arity(handler.heap->builtin);
+  return zx_call(r, handler, empty ? NULL : &payload, empty ? 0 : 1);
 }
 
 static ZxValue event(ZxRuntime *r, const char **names, ZxValue *values, size_t count) {

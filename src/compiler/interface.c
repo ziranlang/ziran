@@ -111,10 +111,17 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     append(out, "(");
     for (size_t i = 0; i < t->arity; i++) {
       char name[32];
-      snprintf(name, sizeof name, "%sarg%zu%s: ", i ? ", " : "", i,
-               i >= t->required ? "?" : "");
+      int rest = t->rest && i + 1 == t->arity;
+      snprintf(name, sizeof name, "%s%sarg%zu%s: ", i ? ", " : "", rest ? "..." : "", i,
+               !rest && i >= t->required ? "?" : "");
       append(out, name);
+      if (rest) {
+        append(out, "Array<");
+      }
       signature(out, t->parameters[i], node, seen, depth);
+      if (rest) {
+        append(out, ">");
+      }
     }
     append(out, ") => ");
     if (t->predicate || t->assertion) {

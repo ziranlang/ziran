@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve rest parameters in packaged function signatures so portable C
+  callbacks accept the same arguments across source and compiled imports.
+
 - Compile the Records and Bytes modules into portable ZX and update native
   consumers to their shared C codecs. Add portable C callbacks with captured
   state and argument arrays for stateful module bindings.

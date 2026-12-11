@@ -407,7 +407,21 @@ static CRecord *record_specifier(C99 *c, int is_union, const char *tag) {
 
 static CType *enum_specifier(C99 *c) {
   CType *type = c99_new_type(c, C_ENUM);
+  const char *tag = NULL;
+  if (kind(c) == C_TOK_NAME) {
+    tag = c->tokens[c->at++].text;
+  }
   if (accept(c, '{')) {
+    if (tag) {
+      for (CEnumTag *existing = c->scope->enums; existing; existing = existing->next) {
+        if (!strcmp(existing->name, tag)) {
+          c99_error(c, c->line, c->file, "redefinition of enum %s", tag);
+        }
+      }
+      CEnumTag *entry = node_memory(c, sizeof *entry);
+      *entry = (CEnumTag){tag, type, c->scope->enums};
+      c->scope->enums = entry;
+    }
     long long value = 0;
     while (!accept(c, '}')) {
       if (kind(c) != C_TOK_NAME) {
@@ -423,8 +437,20 @@ static CType *enum_specifier(C99 *c) {
       value++;
       if (!accept(c, ',')) {
         expect(c, '}', "'}' or ','");
+        break;
       }
     }
+  } else if (tag) {
+    for (CScope *scope = c->scope; scope; scope = scope->parent) {
+      for (CEnumTag *entry = scope->enums; entry; entry = entry->next) {
+        if (!strcmp(entry->name, tag)) {
+          return entry->type;
+        }
+      }
+    }
+    c99_error(c, c->line, c->file, "unknown enum %s", tag);
+  } else {
+    c99_error(c, c->line, c->file, "enum definition expected");
   }
   return type;
 }
@@ -1276,12 +1302,14 @@ static CExpr *binary_expression(C99 *c, int min_precedence) {
       } else if (additive && lt->kind == C_POINTER && c99_is_integer(rt)) {
         right = cast_expr(c, right, c99_promote(c, rt));
         result = lt;
-      } else if (additive && rt->kind == C_POINTER && c99_is_integer(lt)) {
+      } else if (k == '+' && rt->kind == C_POINTER && c99_is_integer(lt)) {
         left = cast_expr(c, left, c99_promote(c, lt));
         result = rt;
       } else if (k == '-' && lt->kind == C_POINTER && rt->kind == C_POINTER) {
-        c99_error(c, left->line, left->file,
-                  "pointer difference is not lowered yet (documented limitation)");
+        if (lt->base->kind != rt->base->kind) {
+          c99_error(c, left->line, left->file, "incompatible pointer subtraction");
+        }
+        result = c99_int_type(C_INT); /* portable ptrdiff_t */
       } else {
         c99_error(c, left->line, left->file, "invalid operands to binary operator");
       }

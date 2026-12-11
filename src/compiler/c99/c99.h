@@ -252,7 +252,14 @@ struct CScope {
   CRecord *records;
   CType *types;
   const char **type_names;
+  struct CEnumTag *enums;
 };
+
+typedef struct CEnumTag {
+  const char *name;
+  CType *type;
+  struct CEnumTag *next;
+} CEnumTag;
 
 struct CFn {
   const char *name;

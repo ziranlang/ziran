@@ -141,3 +141,19 @@ messages to its service export. An explicit open can attach the Activity to
 that runtime. Private calls from the shared provider class require the caller
 and provider package signatures to match. Each app validates the account
 scope before exposing private data.
+
+## Node application releases
+
+`scripts/node_release.py` signs and imports single-module Mesh release-v2
+packets. `node_app_release` reads `NAME.zx` from the caller's build directory
+and signs the release using the version, sequence and APIs in its `node_apps`
+ledger. The ledger's `zx_revision` must match the current compiler's ZX02
+image revision. The caller supplies an Ed25519 key and a publisher pin whose
+`node_app_ids` explicitly names the app.
+
+`import_node_app` takes four members under the app ID: the digest-named `.zx`,
+its `.release-v2.json` lookup, `release-SEQUENCE.json` and `latest-v2.json`.
+The three descriptors must match byte for byte. An import verifies the
+signature, module digest, size and current image header, then updates the
+store under its per-app lock. The caller handles node registration and any
+required product gate before importing into a served store.

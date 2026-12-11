@@ -25,10 +25,14 @@ errors, global and independent random generator state, all Transform and
 BézierCurve methods (including matrix layouts, composition, inverse round trips,
 control-point wrapping, derivative values and subdivided polygons), graphics
 transforms and state, canvas targets,
-quad geometry, input queries, event queues and timer/window queries. Drawing
-pixels, every argument variant and other hosts are not established by these
-cases. Smooth and rough line styles affect stroke geometry; the API cases
-check their state round trips, not complete raster conformance.
+quad geometry, input queries, event queues and timer/window queries.
+
+Drawing cases sample RGBA8 canvas pixels after geometry, blending,
+texture uploads, wrapping, filtering, scissoring, and mesh draws. They check
+cropped readback, nested render targets, callback arguments and restoration
+after errors. Samples away from shape edges avoid device-specific raster
+rounding. These cases cover 2D single-level textures, with no claim about
+other formats, multisampling, every argument variant or other hosts.
 
 Keyboard cases exercise every released 11.5 KeyConstant and Scancode name in
 both query argument forms, reject invalid names and verify setter errors. The

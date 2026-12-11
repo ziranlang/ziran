@@ -129,14 +129,24 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
     return check_assignable(from->element, to->element, depth + 1);
   }
   if (from->kind == ZX_FUNCTION) {
-    if (from->required > to->arity) {
+    if (from->required > to->arity && !to->rest) {
       return 0;
     }
+    Type *from_rest = from->rest ? from->parameters[from->arity - 1] : NULL;
+    Type *to_rest = to->rest ? to->parameters[to->arity - 1] : NULL;
     size_t count = from->arity < to->arity ? from->arity : to->arity;
     for (size_t i = 0; i < count; i++) {
       if (!check_assignable(to->parameters[i], from->parameters[i], depth + 1)) {
         return 0;
       }
+    }
+    for (size_t i = count; from_rest && i < to->arity; i++) {
+      if (!check_assignable(to->parameters[i], from_rest, depth + 1)) {
+        return 0;
+      }
+    }
+    if (from_rest && to_rest && !check_assignable(to_rest, from_rest, depth + 1)) {
+      return 0;
     }
     return to->result->kind == ZX_VOID ||
            check_assignable(from->result, to->result, depth + 1);

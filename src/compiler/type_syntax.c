@@ -72,14 +72,14 @@ static Node *type_atom(Parser *p) {
   } else if (token_is(l, "(")) {
     Lexer look = *l;
     lex_next(&look);
-    int function = token_is(&look, ")");
+    int function = token_is(&look, ")") || token_is(&look, "...");
     if (look.token.kind == TOK_NAME) {
       lex_next(&look);
       function = token_is(&look, ":") || token_is(&look, "?");
     }
     if (function) {
       n->kind = N_TYPE_FUNCTION;
-      n->items = parse_parameters(p);
+      n->items = parse_parameters(p, 1);
       token_expect(l, "=>");
       n->a = parse_type(p);
     } else {
@@ -233,15 +233,23 @@ Node *parse_pattern(Parser *p) {
   return n;
 }
 
-Node *parse_parameters(Parser *p) {
+Node *parse_parameters(Parser *p, int allow_rest) {
   Lexer *l = &p->lex;
   token_expect(l, "(");
   Node *head = NULL, *tail = NULL;
+  int rest = 0;
   while (!token_take(l, ")")) {
     if (token_is(l, "...")) {
-      source_error(l->source, l->token.start, "rest parameters are unsupported");
+      if (!allow_rest) {
+        source_error(l->source, l->token.start, "rest parameters are unsupported");
+      }
+      lex_next(l);
+      rest = 1;
     }
     Node *n = source_node(l->source, N_PARAM, l->token.start);
+    if (rest) {
+      n->flags |= F_REST;
+    }
     n->a = parse_pattern(p);
     if (token_take(l, "?")) {
       n->flags |= F_OPTIONAL;
@@ -256,6 +264,9 @@ Node *parse_parameters(Parser *p) {
     parse_append(&head, &tail, n);
     if (!token_is(l, ")")) {
       token_expect(l, ",");
+      if (rest && !token_is(l, ")")) {
+        source_error(l->source, l->token.start, "a rest parameter must be last");
+      }
     }
   }
   return head;

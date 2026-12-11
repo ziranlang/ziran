@@ -26,7 +26,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (token_is(l, "<")) {
     source_error(l->source, n->start, "user-defined generic functions are unsupported");
   }
-  n->items = parse_parameters(p);
+  n->items = parse_parameters(p, 0);
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);
   }
@@ -85,7 +85,7 @@ static Node *arrow(Parser *p, int single, int is_async) {
     param->a = parse_pattern(p);
     n->items = param;
   } else {
-    n->items = parse_parameters(p);
+    n->items = parse_parameters(p, 0);
   }
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);

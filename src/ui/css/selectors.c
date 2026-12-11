@@ -1,6 +1,10 @@
 #include "internal.h"
+#include "syntax.h"
+#include "supports.h"
 #include <stdint.h>
 #include <strings.h>
+
+static int next_part(const char **cursor, char part[CSS_MAX_SELECTOR]);
 
 static int has_class(const char *classes, const char *want) {
   const char *s = classes;
@@ -359,6 +363,215 @@ static int parse_selector(const char *s, Compound *c, int *count) {
   }
   *count = nc;
   return nc > 0;
+}
+
+static int supported_selector(const char *, unsigned, int);
+
+static const char *supported_argument(const char *s, char *out, size_t capacity) {
+  const char *begin = s;
+  unsigned depth = 1;
+  CssLexeme token;
+  while (depth) {
+    css_token_next(&s, &token);
+    if (!token.kind || token.truncated || token.kind == CSS_TOKEN_BAD_STRING ||
+        token.kind == CSS_TOKEN_BAD_URL) {
+      return NULL;
+    }
+    if (token.kind == '(' || token.kind == CSS_TOKEN_FUNCTION) {
+      if (++depth > 32) {
+        return NULL;
+      }
+    } else if (token.kind == ')') {
+      depth--;
+    }
+  }
+  size_t length = (size_t)(token.start - begin);
+  if (length >= capacity) {
+    return NULL;
+  }
+  memcpy(out, begin, length);
+  out[length] = 0;
+  return s;
+}
+
+static int supported_ident(const char **cursor) {
+  char name[512];
+  return css_ident_read(cursor, name, sizeof name);
+}
+
+static int supported_attribute(const char **cursor) {
+  const char *s = *cursor;
+  CssLexeme token;
+  do {
+    css_token_next(&s, &token);
+  } while (token.kind == CSS_TOKEN_WHITESPACE);
+  if (token.kind != CSS_TOKEN_IDENT || token.truncated) {
+    return 0;
+  }
+  do {
+    css_token_next(&s, &token);
+  } while (token.kind == CSS_TOKEN_WHITESPACE);
+  if (token.kind == ']') {
+    *cursor = s;
+    return 1;
+  }
+  if (token.kind != CSS_TOKEN_DELIM || !strchr("=~|^$*", token.text[0]) ||
+      token.text[1]) {
+    return 0;
+  }
+  if (token.text[0] != '=') {
+    css_token_next(&s, &token);
+    if (token.kind != CSS_TOKEN_DELIM || strcmp(token.text, "=")) {
+      return 0;
+    }
+  }
+  do {
+    css_token_next(&s, &token);
+  } while (token.kind == CSS_TOKEN_WHITESPACE);
+  if ((token.kind != CSS_TOKEN_IDENT && token.kind != CSS_TOKEN_STRING) ||
+      token.truncated) {
+    return 0;
+  }
+  do {
+    css_token_next(&s, &token);
+  } while (token.kind == CSS_TOKEN_WHITESPACE);
+  if (token.kind == CSS_TOKEN_IDENT &&
+      (!strcasecmp(token.text, "i") || !strcasecmp(token.text, "s"))) {
+    do {
+      css_token_next(&s, &token);
+    } while (token.kind == CSS_TOKEN_WHITESPACE);
+  }
+  if (token.kind != ']') {
+    return 0;
+  }
+  *cursor = s;
+  return 1;
+}
+
+static int supported_compound(const char *text, unsigned depth, int pseudo) {
+  const char *s = text;
+  int parts = 0;
+  if (*s == '*') {
+    s++;
+    parts++;
+  } else if (*s != '#' && *s != '.' && *s != ':' && *s != '[') {
+    if (!supported_ident(&s)) {
+      return 0;
+    }
+    parts++;
+  }
+  while (*s) {
+    int kind = *s++;
+    parts++;
+    if (kind == '[') {
+      if (!supported_attribute(&s)) {
+        return 0;
+      }
+      continue;
+    }
+    if (kind == '#' || kind == '.') {
+      if (!supported_ident(&s)) {
+        return 0;
+      }
+      continue;
+    }
+    if (kind != ':') {
+      return 0;
+    }
+    if (*s == ':') {
+      return pseudo && !strcmp(s + 1, "backdrop");
+    }
+    const char *name = s;
+    if (!supported_ident(&s)) {
+      return 0;
+    }
+    size_t n = (size_t)(s - name);
+    if (*s != '(') {
+      if (!css_pseudo(name, n) && !(n == 4 && !strncmp(name, "root", n)) &&
+          !(n == 5 && !strncmp(name, "scope", n))) {
+        return 0;
+      }
+      continue;
+    }
+    char args[CSS_MAX_SELECTOR];
+    s = supported_argument(s + 1, args, sizeof args);
+    if (!s) {
+      return 0;
+    }
+    if (n == 5 && !strncmp(name, "where", n)) {
+      if (!supported_selector(args, depth + 1, 0)) {
+        return 0;
+      }
+    } else {
+      return 0;
+    }
+  }
+  return parts > 0;
+}
+
+static int supported_selector(const char *text, unsigned depth, int pseudo) {
+  if (depth >= 32 || !*text || strlen(text) >= CSS_MAX_SELECTOR || strchr(text, '\\')) {
+    return 0;
+  }
+  const char *cursor = text;
+  char part[CSS_MAX_SELECTOR];
+  int count = 0;
+  while (*cursor) {
+    if (!next_part(&cursor, part)) {
+      return 0;
+    }
+    char *trimmed = trim(part);
+    if (trimmed != part) {
+      memmove(part, trimmed, strlen(trimmed) + 1);
+    }
+    Compound compounds[CSS_MAX_COMPOUND];
+    int n;
+    size_t length = strlen(part);
+    if (!length || part[0] == '>' || part[length - 1] == '>' ||
+        !parse_selector(part, compounds, &n)) {
+      return 0;
+    }
+    for (int i = 0; i < n; i++) {
+      if (!supported_compound(compounds[i].text, depth, pseudo)) {
+        return 0;
+      }
+    }
+    /* The native combinator parser supports descendants and children. Reject
+     * repeated child combinators that its tolerant splitter would collapse. */
+    int nesting = 0, child = 0;
+    char quote = 0;
+    for (const char *s = part; *s; s++) {
+      if (quote) {
+        if (*s == quote) {
+          quote = 0;
+        }
+      } else if (*s == '\'' || *s == '"') {
+        quote = *s;
+      } else if (*s == '(' || *s == '[') {
+        nesting++;
+      } else if (*s == ')' || *s == ']') {
+        nesting--;
+      } else if (!nesting && !isspace((unsigned char)*s)) {
+        if (*s == '>' && child) {
+          return 0;
+        }
+        child = *s == '>';
+      }
+    }
+    count++;
+    if (pseudo && count > 1) {
+      return 0; /* selector() takes one complex selector, not a selector list. */
+    }
+  }
+  size_t length = strlen(text);
+  while (length && isspace((unsigned char)text[length - 1])) {
+    length--;
+  }
+  return count && length && text[length - 1] != ',';
+}
+
+int css_selector_supported(const char *text) {
+  return text && supported_selector(text, 0, 1);
 }
 
 static int match_at(const CssNode *node, const Compound *c, int i, const CssNode *scope,

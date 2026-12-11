@@ -210,6 +210,16 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
       }
     }
     ZxValue web = get(d, provider, "web");
+    if (web.type == ZX_OBJECT) {
+      ZxValue data = get(d, web, "files");
+      if (data.type != ZX_VOID && data.type != ZX_ARRAY) {
+        zx_error("invalid browser provider files in %s", descriptor);
+      }
+      for (size_t i = 0; data.type == ZX_ARRAY && i < data.heap->length; i++) {
+        ZxValue source = get(d, data.heap->items[i], "source");
+        verify_source_members(d, files, folder, zx_array(d->runtime, &source, 1));
+      }
+    }
     if (!native && web.type == ZX_OBJECT) {
       ZxValue adapter = get(d, web, "adapter");
       verify_source_members(d, files, folder, get(d, web, "sources"));
@@ -437,17 +447,21 @@ static ZxValue service_lock(Driver *d) {
   return d->sdk_lock ? package_lock(d->runtime, &d->arena, d->sdk_lock) : zx_void();
 }
 
-static void collect_web_service_modules(Driver *d, const char *directory) {
+static void collect_web_service_modules(Driver *d, const char *directory,
+                                        const char *service) {
   char *path = driver_path(d, directory, "service.json");
   if (access(path, F_OK) && errno == ENOENT) {
     return;
   }
   ZxValue descriptor = package_json(d->runtime, &d->arena, path);
+  ZxValue web = get(d, descriptor, "web");
+  if (web.type == ZX_OBJECT) {
+    driver_web_files(d, directory, service, web);
+  }
   ZxValue modules = get(d, descriptor, "webNatives");
   if (modules.type == ZX_VOID) {
     return;
   }
-  ZxValue web = get(d, descriptor, "web");
   if (modules.type != ZX_ARRAY || (web.type != ZX_STRING && web.type != ZX_OBJECT)) {
     zx_error("webNatives needs a list of native modules and a web entry in %s", path);
   }
@@ -464,6 +478,7 @@ static void collect_web_service_modules(Driver *d, const char *directory) {
 
 char *driver_web_services(Driver *d) {
   d->web_service_modules = zx_array(d->runtime, NULL, 0);
+  d->web_files = zx_array(d->runtime, NULL, 0);
   ZxValue names = service_names(d), directories = zx_object(d->runtime, NULL, NULL, 0);
   if (names.heap->length) {
     ZxValue locked = service_lock(d);
@@ -487,7 +502,7 @@ char *driver_web_services(Driver *d) {
       zx_set(d->runtime, directories, key,
              directory ? zx_utf8(d->runtime, directory) : zx_null());
       if (directory) {
-        collect_web_service_modules(d, directory);
+        collect_web_service_modules(d, directory, name);
       }
     }
   }
@@ -498,7 +513,6 @@ char *driver_web_natives(Driver *d) {
   ZxRuntime *r = d->runtime;
   ZxValue initializers = zx_array(r, NULL, 0), sources = zx_array(r, NULL, 0),
           packages = zx_array(r, NULL, 0), includes = zx_array(r, NULL, 0);
-  d->web_files = zx_array(r, NULL, 0);
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
                  zx_void(), NULL);
   ZxValue features = zx_array(r, NULL, 0);

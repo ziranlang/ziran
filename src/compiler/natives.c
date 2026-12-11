@@ -391,8 +391,8 @@ static int canonical_file_path(const char *path) {
   return 0;
 }
 
-static void native_files(Driver *d, const char *directory, const char *name,
-                         ZxValue provider) {
+void driver_web_files(Driver *d, const char *directory, const char *name,
+                      ZxValue provider) {
   ZxValue files = get(d, provider, "files");
   if (files.type == ZX_VOID) {
     return;
@@ -491,7 +491,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
     }
     native_sources(d, directory, list, module_sources, sources, append_sources);
     if (!strcmp(target, "web") && d->web_files.type == ZX_ARRAY) {
-      native_files(d, directory, name, provider);
+      driver_web_files(d, directory, name, provider);
     }
     driver_system_libraries(d, target, provider, name, manifest);
     list = get(d, provider, "packages");

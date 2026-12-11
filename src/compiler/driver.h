@@ -35,6 +35,8 @@ void driver_native(Driver *, const char *target, const char *output);
 void driver_services(Driver *, const char *, const char *, int);
 char *driver_web_services(Driver *);
 char *driver_web_natives(Driver *);
+void driver_web_files(Driver *, const char *directory, const char *name,
+                      ZxValue provider);
 char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *kind,
                          const char **identity);
 int driver_has_natives(Driver *);

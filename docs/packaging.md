@@ -193,6 +193,11 @@ This object can also declare `"packages": ["openssl"]` for libraries needed by
 its C sources. The build merges these Emscripten ports with the app's native
 libraries; the service does not need a native module shim to supply them.
 A C `webExecutor` descriptor accepts the same optional `packages` array.
+A C `web` provider can also list `files`. Each record supplies a `source`
+relative to the descriptor and a `path` under `/ziran/<module>/` in the
+browser filesystem. The package keeps these files in its host bundle.
+The compiler checks the paths and passes the files to the WebAssembly build.
+
 The browser build compiles the sources with the app's native module and
 links the adapter as an Emscripten JavaScript library for the browser calls
 the C makes. The `register` function runs when natives register and calls

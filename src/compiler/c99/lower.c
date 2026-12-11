@@ -1,5 +1,6 @@
 #include "c99.h"
 #include "../../zx/opcodes.h"
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -255,6 +256,7 @@ static uint32_t truth_of(Emit *e, uint32_t v, CType *type);
 static uint32_t branch_select(Emit *e, uint32_t condition);
 static uint32_t null_pointer(Emit *e);
 static uint32_t function_value(Emit *e, CVar *var);
+static uint32_t static_address(Emit *e, CVar *var);
 static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init);
 
 /* Blocks and labels, mirroring the Lua lowering. */
@@ -592,6 +594,19 @@ static uint32_t static_block(Emit *e) {
   return TEMP(e, GLOBAL_GET, (uint32_t)e->m->module->index, SLOT_STATIC_BLOCK);
 }
 
+/* An earlier initializer can refer to another unit. The target publishes its
+ * block before filling it, so mutually referential address constants work. */
+static uint32_t ensure_static_block(Emit *e, C99 *unit) {
+  uint32_t block =
+      TEMP(e, GLOBAL_GET, (uint32_t)unit->module->index, SLOT_STATIC_BLOCK);
+  uint32_t missing = TEMP(e, UNARY, UNARY_NOT, block);
+  uint32_t present = EMIT(e, BRANCH, missing, 0);
+  uint32_t init = TEMP(e, CLOSURE, unit->function_base + unit->function_count);
+  move(e, block, TEMP(e, CALL, init));
+  patch(e, present, 1, here(e));
+  return block;
+}
+
 /* Byte-addressed memory access on slot arrays. */
 
 static uint32_t slot_of(Emit *e, uint32_t offset) {
@@ -691,11 +706,23 @@ static CStatic *static_intern_string(CModule *m, const char *text, size_t length
   return s;
 }
 
-static void static_place_var(CModule *m, CVar *var) {
+static size_t static_place_var(C99 *c, size_t bytes, CVar *var) {
+  CType *element = var->type;
+  while (element->kind == C_ARRAY) {
+    element = element->base;
+  }
+  if (element->kind == C_RECORD && !element->record->complete) {
+    c99_error(c, var->line, var->file, "object '%s' has incomplete type", var->name);
+  }
+  size_t size = c99_sizeof(c, var->type);
   size_t align = c99_align(var->type);
-  size_t offset = (m->static_bytes + align - 1) / align * align;
+  size_t offset = (bytes + align - 1) / align * align;
+  if (offset > INT_MAX || size > INT_MAX - offset) {
+    c99_error(c, var->line, var->file,
+              "static storage exceeds the portable address range");
+  }
   var->slot = (int)offset;
-  m->static_bytes = offset + c99_sizeof(m->c, var->type);
+  return offset + size;
 }
 
 static void static_register_var(CModule *m, CVar *var, CExpr *init) {
@@ -705,7 +732,9 @@ static void static_register_var(CModule *m, CVar *var, CExpr *init) {
       return;
     }
   }
-  static_place_var(m, var);
+  if (var->slot < 0) {
+    m->static_bytes = static_place_var(m->c, m->static_bytes, var);
+  }
   CStatic *s = calloc(1, sizeof *s);
   if (!s) {
     zx_error("out of memory");
@@ -740,6 +769,8 @@ static void prescan_stmt(CModule *m, CStmt *s) {
       CVar *var = (CVar *)n->expr;
       if (var && var->storage == 1 && var->type->kind != C_FUNCTION) {
         static_register_var(m, var, var->init);
+      }
+      if (var) {
         prescan_expr(m, var->init);
       }
     }
@@ -791,15 +822,13 @@ static void prescan_expr(CModule *m, CExpr *e) {
   case CX_SIZEOF_TYPE:
   case CX_ALIGNOF_TYPE:
     return;
-  case CX_INITIALIZER:
   case CX_COMPOUND:
+    prescan_expr(m, e->b);
+    return;
+  case CX_INITIALIZER:
     for (CExpr *item = e->args; item; item = item->next) {
       prescan_expr(m, item);
     }
-    if (e->kind == CX_INITIALIZER) {
-      return;
-    }
-    prescan_stmt(m, e->body);
     return;
   case CX_DESIGNATED:
     prescan_expr(m, e->c);
@@ -867,8 +896,7 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
       return function_value(e, var);
     }
     if (var->storage == 1 || (var->storage == 2 && var->is_global)) {
-      uint32_t block = static_block(e);
-      return make_object(e, block, number(e, (double)var->slot));
+      return static_address(e, var);
     }
     if (var->storage == 0) {
       return var->reg;
@@ -956,6 +984,7 @@ static uint32_t load_value(Emit *e, uint32_t addr, CType *type) {
     return make_object(e, stored_block, stored_offset);
   }
   case C_FLOAT:
+  case C_VALUE:
   case C_DOUBLE: {
     uint32_t block = pointer_block(e, addr);
     uint32_t offset = pointer_offset(e, addr);
@@ -1002,6 +1031,7 @@ static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
     array_set(e, block, slot_of(e, offset), float_round(e, v));
     return;
   }
+  case C_VALUE:
   case C_DOUBLE: {
     uint32_t block = pointer_block(e, addr);
     uint32_t offset = pointer_offset(e, addr);
@@ -1019,6 +1049,9 @@ static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
 
 /* Assignment conversion with exact portable semantics. */
 static uint32_t convert(Emit *e, uint32_t v, CType *from, CType *to) {
+  if (from->kind == C_VALUE && to->kind == C_VALUE) {
+    return v;
+  }
   if (to->kind == C_BOOL) {
     return truth_of(e, v, from);
   }
@@ -1095,6 +1128,9 @@ static uint32_t pointer_truth(Emit *e, uint32_t p) {
 }
 
 static uint32_t truth_of(Emit *e, uint32_t v, CType *type) {
+  if (type->kind == C_VALUE) {
+    return branch_select(e, v);
+  }
   if (function_pointer(type)) {
     return branch_select(e, v);
   }
@@ -1163,11 +1199,15 @@ static uint32_t pointer_offset_adjust(Emit *e, uint32_t p, uint32_t index,
 
 /* Static storage address for a file-scope variable or static local. */
 static uint32_t static_address(Emit *e, CVar *var) {
-  if (var->slot < 0) {
-    c99_error(e->m->c, 0, e->m->module->path,
-              "data symbol '%s' has no storage in this ZX module", var->name);
+  CVar *def = var->definition ? var->definition : var;
+  if (def->slot < 0) {
+    c99_error(e->m->c, var->line, var->file,
+              "undefined reference to data symbol '%s' in portable ZX image",
+              var->name);
   }
-  return make_object(e, static_block(e), const32(e, (double)var->slot));
+  uint32_t block = def->unit && def->unit != e->m->c ? ensure_static_block(e, def->unit)
+                                                     : static_block(e);
+  return make_object(e, block, const32(e, (double)def->slot));
 }
 
 /* Memory-resident variables live in blocks so pointer writes stay coherent;
@@ -1210,73 +1250,33 @@ static void store_var(Emit *e, CVar *var, uint32_t v) {
       "block-scope extern declarations are not supported yet (documented limitation)");
 }
 
-typedef struct TypePair TypePair;
-
-struct TypePair {
-  CType *left, *right;
-  const TypePair *parent;
-};
-
-/* Declarations in separate translation units have separate type objects.
- * Compare their C layouts, remembering recursive record pairs. */
-static int compatible_type(CType *a, CType *b, const TypePair *seen) {
-  if (a == b) {
-    return 1;
-  }
-  if (!a || !b || a->kind != b->kind || a->is_unsigned != b->is_unsigned) {
-    return 0;
-  }
-  for (const TypePair *pair = seen; pair; pair = pair->parent) {
-    if (pair->left == a && pair->right == b) {
-      return 1;
+static void link_data(C99 *c, CVar *var) {
+  CVar *definition = var->defined ? var : NULL;
+  for (SourceModule *module = c->frontend->modules; module; module = module->next) {
+    C99 *unit = module->c99;
+    if (!unit || unit == c) {
+      continue;
     }
-  }
-  TypePair pair = {a, b, seen};
-  switch (a->kind) {
-  case C_POINTER:
-    return compatible_type(a->base, b->base, &pair);
-  case C_ARRAY:
-    return (!a->count || !b->count || a->count == b->count) &&
-           compatible_type(a->base, b->base, &pair);
-  case C_FUNCTION:
-    if (a->param_count != b->param_count || a->variadic != b->variadic ||
-        !compatible_type(a->base, b->base, &pair)) {
-      return 0;
-    }
-    for (size_t i = 0; i < a->param_count; i++) {
-      if (!compatible_type(a->params[i], b->params[i], &pair)) {
-        return 0;
+    for (CVar *other = unit->file_scope->vars; other; other = other->next) {
+      if (other->storage != 2 || strcmp(other->name, var->name)) {
+        continue;
       }
-    }
-    return 1;
-  case C_RECORD: {
-    CRecord *ar = a->record, *br = b->record;
-    if (ar == br) {
-      return 1;
-    }
-    if (ar->is_union != br->is_union || (ar->tag && !br->tag) ||
-        (!ar->tag && br->tag) || (ar->tag && strcmp(ar->tag, br->tag))) {
-      return 0;
-    }
-    if (!ar->complete || !br->complete) {
-      return 1;
-    }
-    if (ar->size != br->size || ar->align != br->align) {
-      return 0;
-    }
-    CMember *am = ar->members, *bm = br->members;
-    for (; am && bm; am = am->next, bm = bm->next) {
-      if (am->offset != bm->offset || (am->name && !bm->name) ||
-          (!am->name && bm->name) || (am->name && strcmp(am->name, bm->name)) ||
-          !compatible_type(am->type, bm->type, &pair)) {
-        return 0;
+      if (!c99_compatible_type(var->type, other->type, 0)) {
+        c99_error(c, var->line, var->file, "incompatible declaration of '%s' in %s",
+                  var->name, module->path);
       }
+      if (other->defined) {
+        if (definition) {
+          c99_error(c, other->line, other->file,
+                    "multiple definitions of '%s' (also defined in %s)", var->name,
+                    definition->unit->module->path);
+        }
+        definition = other;
+      }
+      break;
     }
-    return !am && !bm;
   }
-  default:
-    return 1;
-  }
+  var->definition = definition;
 }
 
 static CFn *linked_function(C99 *c, const char *name, CType *type,
@@ -1296,7 +1296,7 @@ static CFn *linked_function(C99 *c, const char *name, CType *type,
                   "multiple definitions of '%s' (also defined in %s)", name,
                   found->file);
       }
-      if (!compatible_type(type, fn->type, NULL)) {
+      if (!c99_compatible_type(type, fn->type, 0)) {
         c99_error(c, fn->line, fn->file, "incompatible declaration of '%s' in %s", name,
                   c->module->path);
       }
@@ -1330,6 +1330,9 @@ static uint32_t function_value(Emit *e, CVar *var) {
   if (!fn) {
     c99_error(e->m->c, 0, e->m->module->path,
               "undefined reference to '%s' in portable ZX image", var->name);
+  }
+  if (owner != e->m->module) {
+    ensure_static_block(e, owner->c99);
   }
   return function_closure(e, owner, fn);
 }
@@ -1582,10 +1585,15 @@ enum {
   SPECIAL_FMOD,
   SPECIAL_ZX_PRINT,
   SPECIAL_ZX_SERVICE,
+  SPECIAL_ZX_VALUE,
   SPECIAL_MATH
 };
 
 static int builtin_special(const char *name) {
+  if (!strncmp(name, "__zxv_", 6)) {
+    return SPECIAL_ZX_VALUE;
+  }
+
   static const struct {
     const char *name;
     int special;
@@ -1688,6 +1696,102 @@ static size_t argument_count(CExpr *args) {
     count++;
   }
   return count;
+}
+
+/* These operations expose ZX values to portable C without a provider ABI.
+ * The opcodes and builtins are shared by the native and browser runners. */
+static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
+  const char *op = name + 6;
+
+  static const struct {
+    const char *name;
+    size_t arity;
+  } operations[] = {
+      {"number", 1},  {"as_number", 1}, {"undefined", 0}, {"empty_string", 0},
+      {"null", 0},    {"array", 0},     {"object", 0},    {"get", 2},
+      {"set", 3},     {"length", 1},    {"concat", 2},    {"equal", 2},
+      {"boolean", 1}, {"is_number", 1}, {"is_string", 1}, {"is_array", 1},
+      {"char", 1},    {"char_code", 2}, {"throw", 1},     {"print", 1},
+      {"call0", 1},   {"call1", 2},     {"call2", 3},     {"call3", 4},
+      {"typeof", 1}};
+
+  size_t expected = (size_t)-1;
+  for (size_t i = 0; i < sizeof operations / sizeof *operations; i++) {
+    if (!strcmp(op, operations[i].name)) {
+      expected = operations[i].arity;
+      break;
+    }
+  }
+  if (expected == (size_t)-1 || argument_count(expr->args) != expected) {
+    c99_error(e->m->c, expr->line, expr->file,
+              "invalid ZX value operation '%s' or argument count", op);
+  }
+  CWords args = {0};
+  for (CExpr *item = expr->args; item; item = item->next) {
+    words_push(&args, expression(e, item));
+  }
+  uint32_t a = args.count ? args.data[0] : 0;
+  uint32_t b = args.count > 1 ? args.data[1] : 0;
+  uint32_t result = 0;
+  if (!strcmp(op, "number")) {
+    result = a;
+  } else if (!strcmp(op, "as_number")) {
+    result = TEMP(e, UNARY, UNARY_POS, a);
+  } else if (!strcmp(op, "undefined")) {
+    result = undefined_value(e);
+  } else if (!strcmp(op, "empty_string")) {
+    result = TEMP(e, STRING, name_index(e, ""));
+  } else if (!strcmp(op, "null")) {
+    result = TEMP(e, NULL);
+  } else if (!strcmp(op, "array")) {
+    result = TEMP(e, ARRAY);
+  } else if (!strcmp(op, "object")) {
+    result = TEMP(e, OBJECT);
+  } else if (!strcmp(op, "get")) {
+    result = TEMP(e, GET, a, b);
+  } else if (!strcmp(op, "set")) {
+    EMIT(e, SET, a, b, args.data[2]);
+    result = undefined_value(e);
+  } else if (!strcmp(op, "length")) {
+    uint32_t key = TEMP(e, STRING, name_index(e, "length"));
+    result = TEMP(e, UNARY, UNARY_POS, TEMP(e, GET, a, key));
+  } else if (!strcmp(op, "concat")) {
+    result = TEMP(e, BINARY, BIN_ADD, a, b);
+  } else if (!strcmp(op, "equal")) {
+    result = branch_select(e, TEMP(e, BINARY, BIN_EQ, a, b));
+  } else if (!strcmp(op, "boolean")) {
+    result = fresh(e);
+    move(e, result, TEMP(e, BOOLEAN, 0));
+    uint32_t done = EMIT(e, BRANCH, a, 0);
+    move(e, result, TEMP(e, BOOLEAN, 1));
+    patch(e, done, 1, here(e));
+  } else if (!strcmp(op, "is_number") || !strcmp(op, "is_string")) {
+    uint32_t kind = call_closure(e, TEMP(e, BUILTIN, 19), &args);
+    uint32_t expected = TEMP(e, STRING, name_index(e, op + 3));
+    result = branch_select(e, TEMP(e, BINARY, BIN_EQ, kind, expected));
+  } else if (!strcmp(op, "typeof")) {
+    result = call_closure(e, TEMP(e, BUILTIN, 19), &args);
+  } else if (!strcmp(op, "is_array")) {
+    result = branch_select(e, call_closure(e, TEMP(e, BUILTIN, 20), &args));
+  } else if (!strcmp(op, "char")) {
+    result = call_closure(e, TEMP(e, BUILTIN, 22), &args);
+  } else if (!strcmp(op, "char_code")) {
+    result = fresh(e);
+    EMIT(e, METHOD, result, a, name_index(e, "charCodeAt"), b);
+  } else if (!strcmp(op, "throw")) {
+    EMIT(e, THROW, a);
+    result = undefined_value(e);
+  } else if (!strcmp(op, "print")) {
+    result = call_closure(e, TEMP(e, BUILTIN, 0), &args);
+  } else if (!strncmp(op, "call", 4) && strlen(op) == 5 && op[4] >= '0' &&
+             op[4] <= '3') {
+    CWords call_args = {.data = args.data + 1, .count = args.count - 1};
+    result = call_closure(e, a, &call_args);
+  } else {
+    c99_error(e->m->c, expr->line, expr->file, "unknown ZX value operation '%s'", op);
+  }
+  words_free(&args);
+  return result;
 }
 
 static uint32_t expression(Emit *e, CExpr *expr) {
@@ -1908,6 +2012,8 @@ static uint32_t expression(Emit *e, CExpr *expr) {
           special = SPECIAL_MATH;
         }
         switch (special) {
+        case SPECIAL_ZX_VALUE:
+          return value_intrinsic(e, expr, name);
         case SPECIAL_NONE:
           c99_error(e->m->c, expr->line, expr->file,
                     "undefined reference to '%s' in portable ZX image", name);
@@ -2360,6 +2466,9 @@ static void statement(Emit *e, CStmt *stmt) {
 /* The portable ABI passes wide integer pairs, pointers and aggregates as
  * objects. Narrow arithmetic uses canonical numbers. */
 static unsigned char parameter_byte(CType *type) {
+  if (type->kind == C_VALUE) {
+    return 255;
+  }
   if (c99_is_arithmetic(type) && !c99_is_wide_integer(type)) {
     return ZX_NUMBER;
   }
@@ -2642,6 +2751,36 @@ static void copy_index(Helper *h, uint32_t dst, uint32_t src, uint32_t i) {
   h_call_helper(h, HELPER_BYTE_SET, set_args, 2);
 }
 
+/* Complete aligned slots preserve tagged values as well as integer bytes.
+ * Partial and unaligned copies retain the byte-oriented C memory behavior. */
+static void copy_step(Helper *h, uint32_t dst, uint32_t src, uint32_t i, uint32_t n,
+                      int backward) {
+  Emit *e = &h->e;
+  uint32_t four = const32(e, 4.0);
+  uint32_t offset = backward ? TEMP(e, BINARY, BIN_SUB, i, const32(e, 3.0)) : i;
+  uint32_t fits = backward
+                      ? TEMP(e, BINARY, BIN_GE, i, const32(e, 3.0))
+                      : TEMP(e, BINARY, BIN_LE, TEMP(e, BINARY, BIN_ADD, i, four), n);
+  uint32_t src_offset = TEMP(e, BINARY, BIN_ADD, h_get_field(h, src, "o"), offset);
+  uint32_t dst_offset = TEMP(e, BINARY, BIN_ADD, h_get_field(h, dst, "o"), offset);
+  uint32_t src_aligned = TEMP(
+      e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_MOD, src_offset, four), const32(e, 0.0));
+  uint32_t dst_aligned = TEMP(
+      e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_MOD, dst_offset, four), const32(e, 0.0));
+  uint32_t aligned = TEMP(e, BINARY, BIN_BAND, branch_select(e, src_aligned),
+                          branch_select(e, dst_aligned));
+  uint32_t whole = TEMP(e, BINARY, BIN_BAND, branch_select(e, fits), aligned);
+  uint32_t partial = EMIT(e, BRANCH, whole, 0);
+  uint32_t value = array_get(e, h_get_field(h, src, "b"), slot_of(e, src_offset));
+  array_set(e, h_get_field(h, dst, "b"), slot_of(e, dst_offset), value);
+  move(e, i, TEMP(e, BINARY, backward ? BIN_SUB : BIN_ADD, i, four));
+  uint32_t done = jump(e);
+  patch(e, partial, 1, here(e));
+  copy_index(h, dst, src, i);
+  move(e, i, TEMP(e, BINARY, backward ? BIN_SUB : BIN_ADD, i, const32(e, 1.0)));
+  patch(e, done, 0, here(e));
+}
+
 /* __c_memcpy(dst, src, n): byte loop, returns dst. */
 static void emit_memcpy(Helper *h) {
   Emit *e = &h->e;
@@ -2651,8 +2790,7 @@ static void emit_memcpy(Helper *h) {
   uint32_t top = here(e);
   uint32_t again = TEMP(e, BINARY, BIN_LT, i, n);
   uint32_t at = EMIT(e, BRANCH, again, 0);
-  copy_index(h, dst, src, i);
-  move(e, i, TEMP(e, BINARY, BIN_ADD, i, const32(e, 1.0)));
+  copy_step(h, dst, src, i, n, 0);
   EMIT(e, JUMP, top);
   patch(e, at, 1, here(e));
   EMIT(e, RETURN, dst);
@@ -2676,8 +2814,7 @@ static void emit_memmove(Helper *h) {
   uint32_t back_top = here(e);
   uint32_t back_again = TEMP(e, BINARY, BIN_GE, back, const32(e, 0.0));
   uint32_t back_at = EMIT(e, BRANCH, back_again, 0);
-  copy_index(h, dst, src, back);
-  move(e, back, TEMP(e, BINARY, BIN_SUB, back, const32(e, 1.0)));
+  copy_step(h, dst, src, back, n, 1);
   EMIT(e, JUMP, back_top);
   patch(e, back_at, 1, here(e));
   uint32_t done = jump(e);
@@ -2688,8 +2825,7 @@ static void emit_memmove(Helper *h) {
   uint32_t top = here(e);
   uint32_t again = TEMP(e, BINARY, BIN_LT, i, n);
   uint32_t at = EMIT(e, BRANCH, again, 0);
-  copy_index(h, dst, src, i);
-  move(e, i, TEMP(e, BINARY, BIN_ADD, i, const32(e, 1.0)));
+  copy_step(h, dst, src, i, n, 0);
   EMIT(e, JUMP, top);
   patch(e, at, 1, here(e));
   patch(e, done, 0, here(e));
@@ -2984,16 +3120,19 @@ static void init_scalar(Emit *e, uint32_t base, CType *type, CExpr *init) {
   store_value(e, base, v, type);
 }
 
-static void init_char_string(Emit *e, uint32_t base, CExpr *init) {
-  CType *char_type = c99_int_type(C_CHAR);
-  for (size_t i = 0; i <= init->length; i++) {
+static void init_char_string(Emit *e, uint32_t base, CType *type, CExpr *init) {
+  if (init->length > type->count) {
+    c99_error(e->m->c, init->line, init->file, "string initializer exceeds the array");
+  }
+  size_t bytes = init->length + (init->length < type->count);
+  for (size_t i = 0; i < bytes; i++) {
     uint32_t offset =
         TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base), const32(e, (double)i));
     uint32_t at = make_object(e, pointer_block(e, base), offset);
     uint32_t v = const32(
         e,
         (double)(unsigned char)(i < init->length ? (unsigned char)init->text[i] : 0));
-    store_integer(e, pointer_block(e, at), pointer_offset(e, at), v, char_type);
+    store_integer(e, pointer_block(e, at), pointer_offset(e, at), v, type->base);
   }
 }
 
@@ -3004,16 +3143,23 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
   if (!init) {
     return; /* block_new zero-fills, matching static default initialization */
   }
+  CExpr *string = c99_string_initializer(type, init);
+  if (string) {
+    init_char_string(e, base, type, string);
+    return;
+  }
   if (type->kind != C_ARRAY && type->kind != C_RECORD) {
+    while (init->kind == CX_INITIALIZER) {
+      if (!init->args || init->args->next || init->args->kind == CX_DESIGNATED) {
+        c99_error(e->m->c, init->line, init->file,
+                  "scalar requires a single initializer");
+      }
+      init = init->args;
+    }
     init_scalar(e, base, type, init);
     return;
   }
   if (init->kind != CX_INITIALIZER) {
-    if (type->kind == C_ARRAY && init->kind == CX_STRING &&
-        c99_width(type->base) == 1) {
-      init_char_string(e, base, init);
-      return;
-    }
     if (type->kind == C_RECORD) {
       /* A record initialized from an expression (C99 6.7.8): evaluate the
        * source object and copy its bytes into the declared storage so the
@@ -3092,6 +3238,9 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
  * Arithmetic widens to number, pointer-to-function narrows to a ZX function,
  * aggregates stay objects and void functions return undefined. */
 Type *c99_host_type(Frontend *f, CType *t) {
+  if (t->kind == C_VALUE) {
+    return frontend_primitive(f, TYPE_UNKNOWN);
+  }
   if (c99_is_wide_integer(t)) {
     Type *host = frontend_primitive(f, ZX_OBJECT);
     Symbol *lo = source_alloc(&f->arena, sizeof *lo);
@@ -3207,6 +3356,17 @@ static void emit_static_strings(Emit *e) {
 /* Reserve image-wide indices before any unit emits references to another. */
 void c99_prepare(C99 *c) {
   ZxProgram *p = &c->frontend->runtime->program;
+  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+    if (var->type->kind == C_FUNCTION || (var->storage != 1 && var->storage != 2)) {
+      continue;
+    }
+    if (var->storage == 2) {
+      link_data(c, var);
+    }
+    if (var->defined) {
+      c->file_static_bytes = static_place_var(c, c->file_static_bytes, var);
+    }
+  }
   c->function_base = p->function_count;
   c->function_count = HELPER_COUNT;
   for (CFn *fn = c->functions; fn; fn = fn->next) {
@@ -3227,16 +3387,19 @@ void c99_lower(C99 *c) {
   SourceModule *m = c->module;
   ZxProgram *p = &f->runtime->program;
   ZxModule *zm = &p->modules[m->index];
-  CModule cm = {.frontend = f, .module = m, .c = c, .program = p, .zm = zm};
+  CModule cm = {.frontend = f,
+                .module = m,
+                .c = c,
+                .program = p,
+                .zm = zm,
+                .static_bytes = c->file_static_bytes};
   CModule *mod = &cm;
   /* Statics first: file-scope storage and every string literal in bodies. */
-  for (CScope *scope = c->file_scope; scope; scope = NULL) {
-    for (CVar *var = scope->vars; var; var = var->next) {
-      if (var->storage == 1 && var->type->kind != C_FUNCTION) {
-        static_register_var(mod, var, var->init);
-      }
+  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+    if (var->slot >= 0) {
+      static_register_var(mod, var, var->init);
+      prescan_expr(mod, var->init);
     }
-    break;
   }
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->body) {
@@ -3258,8 +3421,8 @@ void c99_lower(C99 *c) {
     }
   }
   uint32_t init_index = function_base + (uint32_t)function_count;
-  /* Module initializer: allocate the static block, fill string bytes, run
-   * static initializers, then publish helper and function closures. */
+  /* The initializer can be entered early by another C unit or normally by
+   * the loader. Both paths share the same globals and run this body once. */
   InitFn init;
   init.base.name = "__c_init";
   init.base.type = c99_new_type(c, C_FUNCTION);
@@ -3291,6 +3454,9 @@ void c99_lower(C99 *c) {
   out->locals = 0;
   out->parameters = resize_array(NULL, 1, 1);
   out->parameters[0] = ZX_VOID;
+  uint32_t block = static_block(&e);
+  uint32_t missing = TEMP(&e, UNARY, UNARY_NOT, block);
+  uint32_t ready = EMIT(&e, BRANCH, missing, 0);
   /* Helper and function closures must be published before the static block
    * allocator runs, because __c_block_new lives in a helper slot. */
   for (int helper = 0; helper < HELPER_COUNT; helper++) {
@@ -3305,8 +3471,7 @@ void c99_lower(C99 *c) {
       function_closure(&e, m, fn);
     }
   }
-  /* new_block takes the slot COUNT, not a register holding it. */
-  uint32_t block = new_block(&e, (mod->static_bytes + 3) / 4);
+  move(&e, block, new_block(&e, (mod->static_bytes + 3) / 4));
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, SLOT_STATIC_BLOCK, block);
   emit_static_strings(&e);
   for (CStatic *s = mod->statics; s; s = s->next) {
@@ -3315,7 +3480,8 @@ void c99_lower(C99 *c) {
       init_aggregate(&e, base, s->var->type, s->init);
     }
   }
-  EMIT(&e, RETURN, undefined_value(&e));
+  patch(&e, ready, 1, here(&e));
+  EMIT(&e, RETURN, block);
   out->registers = e.peak;
   free(e.parents);
   zm->init = init_index;

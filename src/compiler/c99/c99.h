@@ -11,6 +11,8 @@
 
 typedef struct CRecord CRecord;
 typedef struct CMember CMember;
+typedef struct CEnum CEnum;
+typedef struct CEnumerator CEnumerator;
 typedef struct CType CType;
 typedef struct CVar CVar;
 typedef struct CExpr CExpr;
@@ -36,10 +38,19 @@ struct CRecord {
   CRecord *next;
 };
 
-/* Arithmetic kinds carry width and signedness so the lowering applies exact
- * wraparound on canonical tagged doubles. 64-bit kinds parse and take part in
- * constant rules; arithmetic on them is rejected precisely until the two-word
- * lowering lands (documented limitation). */
+struct CEnumerator {
+  const char *name;
+  long long value;
+  CEnumerator *next;
+};
+
+struct CEnum {
+  const char *tag;
+  size_t count;
+  CEnumerator *members;
+};
+
+/* Arithmetic kinds carry width and signedness for the portable target. */
 enum {
   C_VOID,
   C_BOOL,
@@ -60,18 +71,21 @@ enum {
   C_ARRAY,
   C_FUNCTION,
   C_RECORD,
-  C_ENUM
+  C_ENUM,
+  C_VALUE
 };
 
 struct CType {
   int kind;
   int is_unsigned;
+  unsigned qualifiers;
   CType *base;  /* pointer/array element and function return type */
   size_t count; /* array element count, 0 while incomplete */
   int variadic;
   CType **params;
   size_t param_count;
   CRecord *record;
+  CEnum *enumeration;
 };
 
 /* Token kinds: punctuation is its literal character code; keywords start at
@@ -143,7 +157,8 @@ enum {
   C_KW_WHILE,
   C_KW_BOOL,
   C_KW_COMPLEX,
-  C_KW_IMAGINARY
+  C_KW_IMAGINARY,
+  C_KW_VALUE
 };
 
 typedef struct {
@@ -237,9 +252,14 @@ struct CVar {
   CExpr *init;
   int storage; /* 0 automatic, 1 static, 2 extern, 3 typedef, 4 enum constant */
   long long enum_value;
-  int slot; /* module global slot for static storage */
+  int slot; /* byte offset in the module's static block */
   int is_global;
   int defined;
+  int tentative;
+  size_t line;
+  const char *file;
+  C99 *unit;
+  CVar *definition;
   int address_taken;
   uint32_t reg;         /* register or pointer register for automatic storage */
   struct CFn *function; /* set when the declaration names a defined function */
@@ -282,7 +302,7 @@ struct C99 {
   size_t count, capacity_tokens, at;
   CScope *scope;
   CFn *functions;
-  CVar *globals;
+  size_t file_static_bytes;
   uint32_t function_base, function_count;
   int storage_hint; /* parse_type_name records the storage class here */
   int typedef_names;
@@ -311,6 +331,8 @@ size_t c99_sizeof(C99 *c, CType *t);
 void c99_complete_record(C99 *c, CRecord *record);
 CType *c99_promote(C99 *c, CType *t);
 CType *c99_usual(C99 *c, CType *a, CType *b);
+int c99_compatible_type(CType *left, CType *right, int same_unit);
+CExpr *c99_string_initializer(CType *type, CExpr *init);
 void c99_parse(C99 *c);
 void c99_prepare(C99 *c);
 void c99_lower(C99 *c);

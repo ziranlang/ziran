@@ -39,7 +39,7 @@ CType *c99_new_type(C99 *c, int kind) {
 int c99_is_integer(CType *t) {
   int k = t->kind;
   return k != C_VOID && k != C_FLOAT && k != C_DOUBLE && k != C_POINTER &&
-         k != C_ARRAY && k != C_FUNCTION && k != C_RECORD;
+         k != C_ARRAY && k != C_FUNCTION && k != C_RECORD && k != C_VALUE;
 }
 
 int c99_is_arithmetic(CType *t) {
@@ -51,7 +51,7 @@ int c99_is_wide_integer(CType *t) {
 }
 
 int c99_is_scalar(CType *t) {
-  return c99_is_arithmetic(t) || t->kind == C_POINTER;
+  return c99_is_arithmetic(t) || t->kind == C_POINTER || t->kind == C_VALUE;
 }
 
 size_t c99_width(CType *t) {
@@ -67,6 +67,7 @@ size_t c99_width(CType *t) {
   case C_INT:
   case C_UINT:
   case C_ENUM:
+  case C_VALUE:
     return 4;
   case C_LONG:
   case C_ULONG:
@@ -128,11 +129,16 @@ size_t c99_sizeof(C99 *c, CType *t) {
   switch (t->kind) {
   case C_VOID:
     c99_error(c, c->line, c->file, "sizeof(void) is not defined");
-  case C_ARRAY:
+  case C_ARRAY: {
     if (!t->count) {
       c99_error(c, c->line, c->file, "array size is not known");
     }
-    return t->count * c99_sizeof(c, t->base);
+    size_t element = c99_sizeof(c, t->base);
+    if (element && t->count > SIZE_MAX / element) {
+      c99_error(c, c->line, c->file, "array size exceeds the portable address range");
+    }
+    return t->count * element;
+  }
   case C_RECORD:
     if (!t->record->complete) {
       c99_complete_record(c, t->record);
@@ -198,4 +204,137 @@ CType *c99_usual(C99 *c, CType *a, CType *b) {
     return b;
   }
   return c99_int_type(C_ULLONG);
+}
+
+typedef struct TypePair TypePair;
+
+struct TypePair {
+  CType *left, *right;
+  const TypePair *parent;
+};
+
+static int same_name(const char *a, const char *b) {
+  return a == b || (a && b && !strcmp(a, b));
+}
+
+static int compatible_enums(CEnum *a, CEnum *b, int same_unit) {
+  if (a == b) {
+    return 1;
+  }
+  if (same_unit || !same_name(a->tag, b->tag) || a->count != b->count) {
+    return 0;
+  }
+  for (CEnumerator *item = a->members; item; item = item->next) {
+    CEnumerator *other = b->members;
+    while (other && strcmp(item->name, other->name)) {
+      other = other->next;
+    }
+    if (!other || item->value != other->value) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Tags in separate translation units have separate type objects. Compare
+ * their declarations and layouts, remembering recursive record pairs. */
+static int compatible_type(CType *a, CType *b, const TypePair *seen, int same_unit,
+                           int ignore_qualifiers) {
+  if (a == b) {
+    return 1;
+  }
+  if (!a || !b || a->is_unsigned != b->is_unsigned ||
+      (!ignore_qualifiers && a->qualifiers != b->qualifiers)) {
+    return 0;
+  }
+  if (a->kind != b->kind) {
+    /* The portable ABI represents C enums as signed int. */
+    return (a->kind == C_ENUM && b->kind == C_INT) ||
+           (a->kind == C_INT && b->kind == C_ENUM);
+  }
+  for (const TypePair *pair = seen; pair; pair = pair->parent) {
+    if (pair->left == a && pair->right == b) {
+      return 1;
+    }
+  }
+  TypePair pair = {a, b, seen};
+  switch (a->kind) {
+  case C_POINTER:
+    return compatible_type(a->base, b->base, &pair, same_unit, 0);
+  case C_ARRAY:
+    return (!a->count || !b->count || a->count == b->count) &&
+           compatible_type(a->base, b->base, &pair, same_unit, 0);
+  case C_FUNCTION:
+    if (a->param_count != b->param_count || a->variadic != b->variadic ||
+        !compatible_type(a->base, b->base, &pair, same_unit, 0)) {
+      return 0;
+    }
+    for (size_t i = 0; i < a->param_count; i++) {
+      if (!compatible_type(a->params[i], b->params[i], &pair, same_unit, 1)) {
+        return 0;
+      }
+    }
+    return 1;
+  case C_ENUM:
+    return compatible_enums(a->enumeration, b->enumeration, same_unit);
+  case C_RECORD: {
+    CRecord *ar = a->record, *br = b->record;
+    if (ar == br) {
+      return 1;
+    }
+    if (same_unit) {
+      return 0;
+    }
+    if (ar->is_union != br->is_union || !same_name(ar->tag, br->tag)) {
+      return 0;
+    }
+    if (!ar->complete || !br->complete) {
+      return 1;
+    }
+    if (ar->size != br->size || ar->align != br->align) {
+      return 0;
+    }
+    CMember *am = ar->members, *bm = br->members;
+    if (ar->is_union) {
+      size_t count_a = 0, count_b = 0;
+      for (; bm; bm = bm->next) {
+        count_b++;
+      }
+      for (; am; am = am->next) {
+        for (bm = br->members; bm && !same_name(am->name, bm->name); bm = bm->next) {
+        }
+        if (!bm || !compatible_type(am->type, bm->type, &pair, same_unit, 0)) {
+          return 0;
+        }
+        count_a++;
+      }
+      return count_a == count_b;
+    }
+    for (; am && bm; am = am->next, bm = bm->next) {
+      if (am->offset != bm->offset || !same_name(am->name, bm->name) ||
+          !compatible_type(am->type, bm->type, &pair, same_unit, 0)) {
+        return 0;
+      }
+    }
+    return !am && !bm;
+  }
+  default:
+    return 1;
+  }
+}
+
+int c99_compatible_type(CType *left, CType *right, int same_unit) {
+  return compatible_type(left, right, NULL, same_unit, 0);
+}
+
+CExpr *c99_string_initializer(CType *type, CExpr *init) {
+  if (type->kind != C_ARRAY ||
+      (type->base->kind != C_CHAR && type->base->kind != C_SCHAR &&
+       type->base->kind != C_UCHAR)) {
+    return NULL;
+  }
+  if (init->kind == CX_INITIALIZER && init->args && !init->args->next) {
+    init = init->args;
+  }
+  return init->kind == CX_STRING ? init : NULL;
 }

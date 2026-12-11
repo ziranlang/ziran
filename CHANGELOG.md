@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Link shared C data across units and expose ZX arrays, strings, objects and
+  functions directly to portable C modules through `ziran_value.h`. Preserve
+  tagged values in aligned aggregate and overlapping memory copies.
+
 - Run the math module's numeric implementation directly from portable ZX.
   Add portable C allocation, C-locale character functions and overlapping
   memory moves; fix enum tags, array designators and pointer subtraction.

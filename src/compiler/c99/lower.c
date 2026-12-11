@@ -8,7 +8,8 @@
  * use canonical tagged numbers. Wide integers are pairs of unsigned 32-bit
  * words. Floats round to binary32 on every store. Memory is
  * ZX arrays of four-byte slots (little-endian integer bit patterns, rounded
- * float values, pointer pairs or function closures). Pointer values are
+ * float values, pointer pairs or function closures). Each memory block has
+ * a separate identity so free can detach its slot array. Pointer values are
  * OBJECT {b, o} with a block reference and a byte offset. The same image runs
  * on the native interpreter and the browser engine; unsupported constructs
  * fail with exact locations instead of falling back to another backend. */
@@ -52,13 +53,20 @@ enum {
   HELPER_STRCMP,
   HELPER_STRNCMP,
   HELPER_ASSERT_FAIL,
+  HELPER_MALLOC,
+  HELPER_CALLOC,
+  HELPER_REALLOC,
+  HELPER_FREE,
+  HELPER_HEAP_BLOCK,
+  HELPER_HEAP_FAILURE,
   HELPER_COUNT
 };
 
 static const char *const helper_names[HELPER_COUNT] = {
-    "__c_block_new", "__c_byte_at", "__c_set_byte",    "__c_memcpy",
-    "__c_memmove",   "__c_memset",  "__c_float_round", "__c_strlen",
-    "__c_strcmp",    "__c_strncmp", "__c_assert_fail"};
+    "__c_block_new",   "__c_byte_at",     "__c_set_byte", "__c_memcpy",  "__c_memmove",
+    "__c_memset",      "__c_float_round", "__c_strlen",   "__c_strcmp",  "__c_strncmp",
+    "__c_assert_fail", "__c_malloc",      "__c_calloc",   "__c_realloc", "__c_free",
+    "__c_heap_block",  "__c_heap_failure"};
 
 typedef struct {
   uint32_t *data;
@@ -595,12 +603,16 @@ static uint32_t lane_of(Emit *e, uint32_t offset) {
   return TEMP(e, BINARY, BIN_BAND, to_u32(e, offset), const32(e, 3.0));
 }
 
+static uint32_t block_data(Emit *e, uint32_t block) {
+  return TEMP(e, GET, block, const32(e, 0.0));
+}
+
 static uint32_t array_get(Emit *e, uint32_t block, uint32_t slot) {
-  return TEMP(e, GET, block, slot);
+  return TEMP(e, GET, block_data(e, block), slot);
 }
 
 static void array_set(Emit *e, uint32_t block, uint32_t slot, uint32_t value) {
-  EMIT(e, SET, block, slot, value);
+  EMIT(e, SET, block_data(e, block), slot, value);
 }
 
 /* Reads one integer slot and applies the declared type's width and sign. */
@@ -1430,6 +1442,21 @@ static uint32_t wide_binary(Emit *e, int op, uint32_t a, uint32_t b, CType *type
  * type. Integer results renormalize to the canonical form of the result. */
 static uint32_t binary_value(Emit *e, int op, uint32_t a, uint32_t b, CType *left,
                              CType *right, CType *result) {
+  if (op == '-' && left->kind == C_POINTER && right->kind == C_POINTER) {
+    uint32_t same = TEMP(e, BINARY, BIN_EQ, pointer_block(e, a), pointer_block(e, b));
+    uint32_t invalid = EMIT(e, BRANCH, same, 0);
+    uint32_t difference =
+        TEMP(e, BINARY, BIN_SUB, pointer_offset(e, a), pointer_offset(e, b));
+    uint32_t value = norm_i32(e, TEMP(e, BINARY, BIN_DIV, difference,
+                                      const32(e, c99_sizeof(e->m->c, left->base))));
+    uint32_t done = jump(e);
+    patch(e, invalid, 1, here(e));
+    uint32_t message =
+        TEMP(e, STRING, name_index(e, "pointer subtraction across blocks"));
+    EMIT(e, THROW, message);
+    patch(e, done, 0, here(e));
+    return value;
+  }
   if ((op == '+' || op == '-') && result->kind == C_POINTER) {
     size_t stride = c99_sizeof(e->m->c, result->base);
     if (left->kind == C_POINTER) {
@@ -1549,19 +1576,12 @@ static uint32_t increment_value(Emit *e, uint32_t v, CType *type, int up) {
 /* Declared library functions route to real in-image helpers or ZX builtins;
  * unknown externals fail with a precise diagnostic. */
 enum {
-  SPECIAL_NONE,
-  SPECIAL_SQRT,
+  SPECIAL_NONE = -1,
+  SPECIAL_SQRT = HELPER_COUNT,
   SPECIAL_FABS,
   SPECIAL_FMOD,
-  SPECIAL_MEMCPY,
-  SPECIAL_MEMMOVE,
-  SPECIAL_MEMSET,
-  SPECIAL_STRLEN,
-  SPECIAL_STRCMP,
-  SPECIAL_STRNCMP,
   SPECIAL_ZX_PRINT,
   SPECIAL_ZX_SERVICE,
-  SPECIAL_ASSERT_FAIL,
   SPECIAL_MATH
 };
 
@@ -1572,15 +1592,19 @@ static int builtin_special(const char *name) {
   } table[] = {{"sqrt", SPECIAL_SQRT},
                {"fabs", SPECIAL_FABS},
                {"fmod", SPECIAL_FMOD},
-               {"memcpy", SPECIAL_MEMCPY},
-               {"memmove", SPECIAL_MEMMOVE},
-               {"memset", SPECIAL_MEMSET},
-               {"strlen", SPECIAL_STRLEN},
-               {"strcmp", SPECIAL_STRCMP},
-               {"strncmp", SPECIAL_STRNCMP},
+               {"memcpy", HELPER_MEMCPY},
+               {"memmove", HELPER_MEMMOVE},
+               {"memset", HELPER_MEMSET},
+               {"strlen", HELPER_STRLEN},
+               {"strcmp", HELPER_STRCMP},
+               {"strncmp", HELPER_STRNCMP},
+               {"__c_malloc", HELPER_MALLOC},
+               {"__c_calloc", HELPER_CALLOC},
+               {"__c_realloc", HELPER_REALLOC},
+               {"__c_free", HELPER_FREE},
                {"zx_print", SPECIAL_ZX_PRINT},
                {"zx_service", SPECIAL_ZX_SERVICE},
-               {"__c_assert_fail", SPECIAL_ASSERT_FAIL}};
+               {"__c_assert_fail", HELPER_ASSERT_FAIL}};
 
   for (size_t i = 0; i < sizeof table / sizeof *table; i++) {
     if (!strcmp(table[i].name, name)) {
@@ -1903,25 +1927,22 @@ static uint32_t expression(Emit *e, CExpr *expr) {
           uint32_t b = expression(e, argument_at(expr->args, 1));
           return TEMP(e, BINARY, BIN_MOD, a, b);
         }
-        case SPECIAL_MEMCPY:
-        case SPECIAL_MEMMOVE:
-        case SPECIAL_MEMSET:
-        case SPECIAL_STRLEN:
-        case SPECIAL_STRCMP:
-        case SPECIAL_STRNCMP:
-        case SPECIAL_ASSERT_FAIL: {
-          int helper = special == SPECIAL_MEMCPY    ? HELPER_MEMCPY
-                       : special == SPECIAL_MEMMOVE ? HELPER_MEMMOVE
-                       : special == SPECIAL_MEMSET  ? HELPER_MEMSET
-                       : special == SPECIAL_STRLEN  ? HELPER_STRLEN
-                       : special == SPECIAL_STRCMP  ? HELPER_STRCMP
-                       : special == SPECIAL_STRNCMP ? HELPER_STRNCMP
-                                                    : HELPER_ASSERT_FAIL;
+        case HELPER_MEMCPY:
+        case HELPER_MEMMOVE:
+        case HELPER_MEMSET:
+        case HELPER_STRLEN:
+        case HELPER_STRCMP:
+        case HELPER_STRNCMP:
+        case HELPER_ASSERT_FAIL:
+        case HELPER_MALLOC:
+        case HELPER_CALLOC:
+        case HELPER_REALLOC:
+        case HELPER_FREE: {
           CWords args = {0};
           for (CExpr *item = expr->args; item; item = item->next) {
             words_push(&args, expression(e, item));
           }
-          uint32_t value = helper_call(e, helper, args.data, args.count);
+          uint32_t value = helper_call(e, special, args.data, args.count);
           words_free(&args);
           return value;
         }
@@ -2471,10 +2492,9 @@ static void helper_end(Helper *h) {
   free(h->e.parents);
 }
 
-/* __c_block_new(n): an array of n zeroed slots. */
-static void emit_block_new(Helper *h) {
-  Emit *e = &h->e;
-  uint32_t n = h_local(h, 0);
+/* Keep storage separate from block identity so all copies of a C pointer
+ * refer to the same allocation and can release its backing array. */
+static uint32_t zeroed_block(Emit *e, uint32_t n) {
   uint32_t arr = empty_array(e);
   uint32_t i = fresh(e);
   move(e, i, const32(e, 0.0));
@@ -2485,7 +2505,95 @@ static void emit_block_new(Helper *h) {
   move(e, i, TEMP(e, BINARY, BIN_ADD, i, const32(e, 1.0)));
   EMIT(e, JUMP, top);
   patch(e, at, 1, here(e));
-  EMIT(e, RETURN, arr);
+  return TEMP(e, ARRAY, arr);
+}
+
+static void emit_block_new(Helper *h) {
+  EMIT(&h->e, RETURN, zeroed_block(&h->e, h_local(h, 0)));
+}
+
+static void emit_heap_block(Helper *h) {
+  Emit *e = &h->e;
+  uint32_t bytes = TEMP(e, CAPTURE_GET, 0);
+  uint32_t rounded = TEMP(e, BINARY, BIN_ADD, bytes, const32(e, 3.0));
+  uint32_t slots = norm_u32(e, TEMP(e, BINARY, BIN_DIV, rounded, const32(e, 4.0)));
+  uint32_t block = zeroed_block(e, slots);
+  EMIT(e, RETURN, h_pointer(h, block, const32(e, 0.0)));
+}
+
+static void emit_malloc(Helper *h) {
+  Emit *e = &h->e;
+  uint32_t base = (uint32_t)e->m->c->function_base;
+  uint32_t size = TEMP(e, CELL_LOCAL, 0);
+  uint32_t body = TEMP(e, CLOSURE, base + HELPER_HEAP_BLOCK, size);
+  uint32_t failure = TEMP(e, GLOBAL_GET, (uint32_t)e->m->module->index,
+                          SLOT_HELPERS + HELPER_HEAP_FAILURE);
+  uint32_t result = TEMP(e, TRY, body, failure, undefined_value(e));
+  EMIT(e, RETURN, TEMP(e, GET, result, const32(e, 1.0)));
+}
+
+static void emit_calloc(Helper *h) {
+  Emit *e = &h->e;
+  uint32_t bytes = TEMP(e, BINARY, BIN_MUL, h_local(h, 0), h_local(h, 1));
+  /* Every product that fits in portable size_t is exact as a ZX number. */
+  uint32_t overflow = TEMP(e, BINARY, BIN_GT, bytes, const32(e, UINT32_MAX));
+  uint32_t fits = EMIT(e, BRANCH, overflow, 0);
+  EMIT(e, RETURN, null_pointer(e));
+  patch(e, fits, 1, here(e));
+  EMIT(e, RETURN, h_call_helper(h, HELPER_MALLOC, &bytes, 1));
+}
+
+static void emit_free(Helper *h) {
+  Emit *e = &h->e;
+  uint32_t pointer = h_local(h, 0);
+  uint32_t absent = EMIT(e, BRANCH, pointer_truth(e, pointer), 0);
+  uint32_t block = pointer_block(e, pointer);
+  EMIT(e, SET, block, const32(e, 0.0), undefined_value(e));
+  patch(e, absent, 1, here(e));
+  EMIT(e, RETURN, undefined_value(e));
+}
+
+static void emit_realloc(Helper *h) {
+  Emit *e = &h->e;
+  uint32_t pointer = h_local(h, 0);
+  uint32_t bytes = h_local(h, 1);
+  uint32_t live = pointer_truth(e, pointer);
+  uint32_t empty = branch_select(e, TEMP(e, BINARY, BIN_EQ, bytes, const32(e, 0.0)));
+  uint32_t release = TEMP(e, BINARY, BIN_BAND, live, empty);
+  uint32_t allocate = EMIT(e, BRANCH, release, 0);
+  h_call_helper(h, HELPER_FREE, &pointer, 1);
+  EMIT(e, RETURN, null_pointer(e));
+  patch(e, allocate, 1, here(e));
+
+  uint32_t replacement = h_call_helper(h, HELPER_MALLOC, &bytes, 1);
+  uint32_t copy = TEMP(e, BINARY, BIN_BAND, live, pointer_truth(e, replacement));
+  uint32_t skip_copy = EMIT(e, BRANCH, copy, 0);
+  uint32_t from = block_data(e, pointer_block(e, pointer));
+  uint32_t to = block_data(e, pointer_block(e, replacement));
+  uint32_t length_key = TEMP(e, STRING, name_index(e, "length"));
+  uint32_t from_length = TEMP(e, GET, from, length_key);
+  uint32_t to_length = TEMP(e, GET, to, length_key);
+  uint32_t limit = fresh(e);
+  move(e, limit, from_length);
+  uint32_t shorter = TEMP(e, BINARY, BIN_LT, to_length, from_length);
+  uint32_t keep_limit = EMIT(e, BRANCH, shorter, 0);
+  move(e, limit, to_length);
+  patch(e, keep_limit, 1, here(e));
+
+  /* Raw slots preserve tagged pointer and floating-point values as well as
+   * packed integers. A partial final slot contains the remaining bytes. */
+  uint32_t index = fresh(e);
+  move(e, index, const32(e, 0.0));
+  uint32_t loop = here(e);
+  uint32_t more = TEMP(e, BINARY, BIN_LT, index, limit);
+  uint32_t copied = EMIT(e, BRANCH, more, 0);
+  EMIT(e, SET, to, index, TEMP(e, GET, from, index));
+  move(e, index, TEMP(e, BINARY, BIN_ADD, index, const32(e, 1.0)));
+  EMIT(e, JUMP, loop);
+  patch(e, copied, 1, here(e));
+  h_call_helper(h, HELPER_FREE, &pointer, 1);
+  patch(e, skip_copy, 1, here(e));
+  EMIT(e, RETURN, replacement);
 }
 
 /* __c_byte_at(p): one memory byte as a number. */
@@ -2497,7 +2605,7 @@ static void emit_byte_get(Helper *h) {
   uint32_t slot = TEMP(e, BINARY, BIN_LSHR, offset, const32(e, 2.0));
   uint32_t lane = TEMP(e, BINARY, BIN_BAND, offset, const32(e, 3.0));
   uint32_t shift = TEMP(e, BINARY, BIN_MUL, lane, const32(e, 8.0));
-  uint32_t raw = TEMP(e, GET, base, slot);
+  uint32_t raw = array_get(e, base, slot);
   uint32_t moved = TEMP(e, BINARY, BIN_LSHR, raw, shift);
   EMIT(e, RETURN, TEMP(e, BINARY, BIN_BAND, moved, const32(e, 255.0)));
 }
@@ -2512,7 +2620,7 @@ static void emit_byte_set(Helper *h) {
   uint32_t slot = TEMP(e, BINARY, BIN_LSHR, offset, const32(e, 2.0));
   uint32_t lane = TEMP(e, BINARY, BIN_BAND, offset, const32(e, 3.0));
   uint32_t shift = TEMP(e, BINARY, BIN_MUL, lane, const32(e, 8.0));
-  uint32_t raw = TEMP(e, GET, base, slot);
+  uint32_t raw = array_get(e, base, slot);
   uint32_t shifted =
       norm_u32(e, TEMP(e, BINARY, BIN_SHL,
                        TEMP(e, BINARY, BIN_BAND, v, const32(e, 255.0)), shift));
@@ -2520,7 +2628,7 @@ static void emit_byte_set(Helper *h) {
   uint32_t cleared =
       TEMP(e, BINARY, BIN_BAND, raw, TEMP(e, UNARY, UNARY_COMPLEMENT, mask));
   uint32_t updated = norm_u32(e, TEMP(e, BINARY, BIN_BOR, cleared, shifted));
-  EMIT(e, SET, base, slot, updated);
+  array_set(e, base, slot, updated);
   EMIT(e, RETURN, undefined_value(e));
 }
 
@@ -2558,16 +2666,9 @@ static void emit_memmove(Helper *h) {
   uint32_t dst_offset = h_get_field(h, dst, "o");
   uint32_t src_base = h_get_field(h, src, "b");
   uint32_t src_offset = h_get_field(h, src, "o");
-  uint32_t same = TEMP(e, BINARY, BIN_EQ, dst_base, src_base);
-  uint32_t lower = TEMP(e, BINARY, BIN_LE, dst_offset, src_offset);
-  uint32_t forward = fresh(e);
-  move(e, forward, const32(e, 1.0));
-  uint32_t branch_same = EMIT(e, BRANCH, same, 0);
-  move(e, forward, lower);
-  patch(e, branch_same, 1, here(e));
-  /* BRANCH jumps when its condition is falsy: walk backward only when the
-   * forward flag is clear. */
-  uint32_t backward = TEMP(e, BINARY, BIN_EQ, forward, const32(e, 0.0));
+  uint32_t same = branch_select(e, TEMP(e, BINARY, BIN_EQ, dst_base, src_base));
+  uint32_t higher = branch_select(e, TEMP(e, BINARY, BIN_GT, dst_offset, src_offset));
+  uint32_t backward = TEMP(e, BINARY, BIN_BAND, same, higher);
   uint32_t branch_forward = EMIT(e, BRANCH, backward, 0);
   /* Backward loop for overlapping moves toward higher addresses. */
   uint32_t back = fresh(e);
@@ -2579,8 +2680,8 @@ static void emit_memmove(Helper *h) {
   move(e, back, TEMP(e, BINARY, BIN_SUB, back, const32(e, 1.0)));
   EMIT(e, JUMP, back_top);
   patch(e, back_at, 1, here(e));
-  patch(e, branch_forward, 1, here(e));
   uint32_t done = jump(e);
+  patch(e, branch_forward, 1, here(e));
   /* Forward loop. */
   uint32_t i = fresh(e);
   move(e, i, const32(e, 0.0));
@@ -2790,6 +2891,8 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
   static const unsigned char object_number[] = {ZX_OBJECT, ZX_NUMBER};
   static const unsigned char two_objects[] = {ZX_OBJECT, ZX_OBJECT};
   static const unsigned char number_one[] = {ZX_NUMBER};
+  static const unsigned char two_numbers[] = {ZX_NUMBER, ZX_NUMBER};
+  static const unsigned char any_one[] = {255};
   static const unsigned char object_object_number[] = {ZX_OBJECT, ZX_OBJECT, ZX_NUMBER};
   static const unsigned char object_number_number[] = {ZX_OBJECT, ZX_NUMBER, ZX_NUMBER};
   switch (helper) {
@@ -2836,6 +2939,31 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
   case HELPER_ASSERT_FAIL:
     helper_begin(&h, m, index, helper, 3, object_object_number);
     emit_assert_fail(&h);
+    break;
+  case HELPER_MALLOC:
+    helper_begin(&h, m, index, helper, 1, number_one);
+    emit_malloc(&h);
+    break;
+  case HELPER_CALLOC:
+    helper_begin(&h, m, index, helper, 2, two_numbers);
+    emit_calloc(&h);
+    break;
+  case HELPER_REALLOC:
+    helper_begin(&h, m, index, helper, 2, object_number);
+    emit_realloc(&h);
+    break;
+  case HELPER_FREE:
+    helper_begin(&h, m, index, helper, 1, one_object);
+    emit_free(&h);
+    break;
+  case HELPER_HEAP_BLOCK:
+    helper_begin(&h, m, index, helper, 0, NULL);
+    output(&h.e)->captures = 1;
+    emit_heap_block(&h);
+    break;
+  case HELPER_HEAP_FAILURE:
+    helper_begin(&h, m, index, helper, 1, any_one);
+    EMIT(&h.e, RETURN, null_pointer(&h.e));
     break;
   default:
     break;
@@ -2899,12 +3027,14 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
   }
   size_t position = 0;
   for (CExpr *item = init->args; item; item = item->next) {
+    CExpr *value = item;
     if (item->kind == CX_DESIGNATED && item->a == (CExpr *)1) {
       if (type->kind != C_ARRAY) {
         c99_error(e->m->c, item->line, item->file,
                   "array designator requires an array");
       }
       position = (size_t)item->b;
+      value = item->c;
       if (position >= type->count && type->count) {
         c99_error(e->m->c, item->line, item->file,
                   "array designator index %zu exceeds the array", position);
@@ -2938,7 +3068,7 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
       uint32_t offset = TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base),
                              const32(e, (double)(position * stride)));
       uint32_t at = make_object(e, pointer_block(e, base), offset);
-      init_aggregate(e, at, type->base, item);
+      init_aggregate(e, at, type->base, value);
     } else {
       CMember *member = type->record->members;
       for (size_t skip = position; member && skip; skip--) {
@@ -3164,6 +3294,9 @@ void c99_lower(C99 *c) {
   /* Helper and function closures must be published before the static block
    * allocator runs, because __c_block_new lives in a helper slot. */
   for (int helper = 0; helper < HELPER_COUNT; helper++) {
+    if (helper == HELPER_HEAP_BLOCK) {
+      continue;
+    }
     uint32_t closure = TEMP(&e, CLOSURE, function_base + (uint32_t)helper);
     EMIT(&e, GLOBAL_SET, (uint32_t)m->index, SLOT_HELPERS + (uint32_t)helper, closure);
   }

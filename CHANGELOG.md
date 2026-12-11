@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run the math module's numeric implementation directly from portable ZX.
+  Add portable C allocation, C-locale character functions and overlapping
+  memory moves; fix enum tags, array designators and pointer subtraction.
+
 - Compile C module implementations into one portable ZX image with distinct
   function tables, cross-unit function linking and stored function pointers.
   Lower exact 64-bit arithmetic and fix nested includes, source-ordered macros,

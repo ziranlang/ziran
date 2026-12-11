@@ -137,73 +137,24 @@ int zx_ui_range(int index, double value, int direction) {
   return 1;
 }
 
-static int form_owner(int index) {
-  for (int at = index; at >= 0; at = zx_ui.bundle->node[at].parent) {
-    if (select_tag(&zx_ui.bundle->node[at], "form")) {
-      return at;
-    }
-  }
-  return -1;
-}
-
 int zx_ui_form_button(int index) {
-  Node *node = &zx_ui.bundle->node[index];
-  const char *type = zx_ui_node_string(node, SEM_TYPE);
-  return form_owner(index) >= 0 &&
-         ((select_tag(node, "button") && strcmp(type, "button") &&
-           strcmp(type, "reset")) ||
-          (select_tag(node, "input") && !strcmp(type, "submit")));
+  return ui_form_submit_button(zx_ui.bundle, index) &&
+         ui_form_owner(zx_ui.bundle, index) >= 0;
 }
 
-int zx_ui_form_submit(int index) {
-  int form = form_owner(index);
-  if (form < 0 || !ui_dialog_allows(zx_ui.bundle, index)) {
-    return 0;
-  }
+static void submit_form(int form) {
   Node *node = &zx_ui.bundle->node[form];
   if (node->submit_event != 0xffff) {
     zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->submit_event], NULL, 0);
   }
-  return 1;
 }
 
-static int implicit_form_submit(int index) {
-  Node *node = &zx_ui.bundle->node[index];
-  const char *type = zx_ui_node_string(node, SEM_TYPE);
-  if (!select_tag(node, "input") ||
-      (*type && strcmp(type, "text") && strcmp(type, "search") && strcmp(type, "url") &&
-       strcmp(type, "tel") && strcmp(type, "email") && strcmp(type, "password") &&
-       strcmp(type, "number")) ||
-      zx_ui_node_flag(node, SEM_DISABLED)) {
+int zx_ui_form_submit(int index) {
+  int form = ui_form_owner(zx_ui.bundle, index);
+  if (form < 0 || !ui_dialog_allows(zx_ui.bundle, index)) {
     return 0;
   }
-  int form = form_owner(index), fields = 0;
-  if (form < 0) {
-    return 0;
-  }
-  for (int i = form + 1; i < zx_ui.bundle->nnode; i++) {
-    if (form_owner(i) != form) {
-      continue;
-    }
-    Node *field = &zx_ui.bundle->node[i];
-    if (zx_ui_form_button(i)) {
-      if (!zx_ui_node_flag(field, SEM_DISABLED) &&
-          !zx_ui_node_flag(field, SEM_ARIA_DISABLED)) {
-        zx_ui_dispatch_click(i, field->x + field->w / 2, field->y + field->h / 2, 0);
-      }
-      return 1;
-    }
-    const char *kind = zx_ui_node_string(field, SEM_TYPE);
-    if (select_tag(field, "input") &&
-        (!*kind || !strcmp(kind, "text") || !strcmp(kind, "search") ||
-         !strcmp(kind, "url") || !strcmp(kind, "tel") || !strcmp(kind, "email") ||
-         !strcmp(kind, "password") || !strcmp(kind, "number"))) {
-      fields++;
-    }
-  }
-  if (fields == 1) {
-    zx_ui_form_submit(index);
-  }
+  submit_form(form);
   return 1;
 }
 
@@ -300,9 +251,20 @@ int zx_ui_back(void) {
 
 int zx_ui_form_enter(void) {
   int current = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-  if (current < 0 || !ui_dialog_allows(zx_ui.bundle, current) ||
-      !implicit_form_submit(current)) {
+  if (current < 0 || !ui_dialog_allows(zx_ui.bundle, current)) {
     return 0;
+  }
+  int target = ui_form_implicit_target(zx_ui.bundle, current);
+  if (target == UI_FORM_ENTER_IGNORED) {
+    return 0;
+  }
+  if (target >= 0 && ui_dialog_allows(zx_ui.bundle, target)) {
+    const Node *node = &zx_ui.bundle->node[target];
+    if (ui_node_tag(node, "form")) {
+      submit_form(target);
+    } else if (!ui_node_flag(node, SEM_ARIA_DISABLED)) {
+      zx_ui_dispatch_click(target, node->x + node->w / 2, node->y + node->h / 2, 0);
+    }
   }
   zx_ui.reveal_focus = 1;
   zx_ui_update();
@@ -356,8 +318,8 @@ void zx_ui_key(unsigned long key, const char *text) {
   if (!zx_ui.focused_input && !zx_ui.dropdown.open && current >= 0 &&
       (key == 0xff0d || key == ' ')) {
     Node *node = &zx_ui.bundle->node[current];
-    if (select_tag(node, "button") || choice_kind(node) || node->svg ||
-        (key == 0xff0d && select_tag(node, "a"))) {
+    if (select_tag(node, "button") || zx_ui_form_button(current) || choice_kind(node) ||
+        node->svg || (key == 0xff0d && select_tag(node, "a"))) {
       zx_ui_activate(current);
       return;
     }

@@ -1873,8 +1873,16 @@ export function mount(runtime, container = document.body): MountedView {
         if (value.tag === "select") {
           continue;
         }
-        if (value.tag === "option") {
-          element.setAttribute("value", String(v));
+        if (
+          value.tag === "option" ||
+          value.tag === "progress" ||
+          value.tag === "meter"
+        ) {
+          if (typeof v === "boolean" && value.tag !== "option") {
+            element.toggleAttribute("value", v);
+          } else {
+            element.setAttribute("value", String(v));
+          }
           attributes.add("value");
           continue;
         }

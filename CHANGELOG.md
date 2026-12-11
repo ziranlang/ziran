@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Render native HTML progress and meter controls with normalized values and expose
+  their values to assistive technology. Honor disabled fieldsets and explicit
+  form ownership in native controls.
 - Compile the functions selected by `ZIRAN_NATIVE_PROFILE` to native code and
   retain the remaining bytecode in native executables and Android packages.
 - Pack Android DEX and native libraries with maximum Deflate compression.

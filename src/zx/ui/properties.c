@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
+#include "../../ui/gauge.h"
 #include "../../ui/scene3d.h"
 #include "../scene3d_values.h"
 #include <math.h>
@@ -201,7 +202,8 @@ void zx_ui_sem(Node *node, int key, ZxValue value) {
   if (value.type == ZX_NUMBER &&
       (key == SEM_VALUE || key == SEM_VALUENOW || key == SEM_VALUEMIN ||
        key == SEM_VALUEMAX || key == SEM_MIN || key == SEM_MAX || key == SEM_STEP ||
-       key == SEM_TABINDEX)) {
+       key == SEM_TABINDEX || key == SEM_LOW || key == SEM_HIGH || key == SEM_OPTIMUM ||
+       key == SEM_FORM)) {
     value = zx_text(zx_ui.runtime, value);
   }
   if (node->nsem >= BUNDLE_MAX_SEM) {
@@ -262,7 +264,12 @@ void zx_ui_semantics(Node *node, ZxValue props) {
                                 "checked",
                                 "required"};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-    zx_ui_sem(node, (int)i, zx_ui_evaluate(zx_ui_get(props, names[i])));
+    ZxValue value = zx_ui_evaluate(zx_ui_get(props, names[i]));
+    if (i == SEM_VALUE && (value.type == ZX_NULL || value.type == ZX_BOOLEAN) &&
+        ui_gauge_kind(node)) {
+      value = zx_truth(value) ? zx_utf8(zx_ui.runtime, "") : zx_void();
+    }
+    zx_ui_sem(node, (int)i, value);
   }
 
   static const struct {
@@ -289,10 +296,36 @@ void zx_ui_semantics(Node *node, ZxValue props) {
                {"autofocus", SEM_AUTOFOCUS},
                {"tabIndex", SEM_TABINDEX},
                {"tabindex", SEM_TABINDEX},
-               {"aria-haspopup", SEM_HASPOPUP}};
+               {"aria-haspopup", SEM_HASPOPUP},
+               {"form", SEM_FORM},
+               {"command", SEM_COMMAND},
+               {"commandfor", SEM_COMMANDFOR},
+               {"commandFor", SEM_COMMANDFOR},
+               {"low", SEM_LOW},
+               {"high", SEM_HIGH},
+               {"optimum", SEM_OPTIMUM}};
 
   for (size_t i = 0; i < sizeof extra / sizeof *extra; i++) {
-    zx_ui_sem(node, extra[i].key, zx_ui_evaluate(zx_ui_get(props, extra[i].name)));
+    ZxValue value = zx_ui_evaluate(zx_ui_get(props, extra[i].name));
+    if (extra[i].key == SEM_FORM &&
+        (value.type == ZX_NULL || value.type == ZX_BOOLEAN)) {
+      if (!zx_truth(value)) {
+        continue;
+      }
+      value = zx_utf8(zx_ui.runtime, "");
+    }
+    zx_ui_sem(node, extra[i].key, value);
+  }
+
+  if (ui_form_control(node) && !ui_node_flag(node, SEM_DISABLED) &&
+      ui_form_disabled_by_fieldset(zx_ui.bundle, node->arg)) {
+    for (int i = 0; i < node->nsem; i++) {
+      if (node->sem[i].key == SEM_DISABLED) {
+        node->sem[i].int_value = 1;
+        return;
+      }
+    }
+    zx_ui_sem(node, SEM_DISABLED, zx_boolean(1));
   }
 }
 

@@ -8,6 +8,7 @@
 #include "elements.h"
 #include "ui/select.h"
 #include "ui/range.h"
+#include "ui/gauge.h"
 #include "ui/labels.h"
 
 static const char *const tag_names[] = {
@@ -113,6 +114,9 @@ static const char *default_role(const Node *n) {
     }
     if (type && !strcasecmp(type, "range")) {
       return "slider";
+    }
+    if (type && (!strcasecmp(type, "submit") || !strcasecmp(type, "image"))) {
+      return "button";
     }
     return "textbox";
   }
@@ -282,7 +286,22 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     out->range_max = src->range->max;
     out->range_value = src->range->value;
   }
-  if (!strcmp(out->role, "progressbar") || !strcmp(out->role, "meter")) {
+  GaugeKind kind = ui_gauge_kind(src);
+  if (kind) {
+    GaugeModel gauge = ui_gauge_model(src, kind);
+    out->flags |= A11Y_READONLY;
+    out->value = sem_str(src, SEM_VALUETEXT);
+    if (gauge.position >= 0) {
+      out->flags |= A11Y_RANGE;
+      out->range_min = gauge.min;
+      out->range_max = gauge.max;
+      out->range_value = gauge.value;
+      if (!out->value) {
+        snprintf(valuepool[out->id], sizeof valuepool[0], "%.17g", gauge.value);
+        out->value = valuepool[out->id];
+      }
+    }
+  } else if (!strcmp(out->role, "progressbar") || !strcmp(out->role, "meter")) {
     double min, max, now;
     if (sem_number(src, SEM_VALUEMIN, &min) && sem_number(src, SEM_VALUEMAX, &max) &&
         sem_number(src, SEM_VALUENOW, &now) && min < max && now >= min && now <= max) {

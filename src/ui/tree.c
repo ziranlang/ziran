@@ -9,27 +9,27 @@ static const char *const tags[] = {
 };
 
 int ui_node_tag(const Node *n, const char *name) {
-  return bundle_tag_valid(n->tag) && !strcmp(tags[n->tag - 1], name);
+  return n->tag > 0 && (size_t)n->tag <= sizeof tags / sizeof *tags &&
+         !strcmp(tags[n->tag - 1], name);
+}
+
+const SemAttr *ui_node_attribute(const Node *n, int key) {
+  for (int i = 0; i < n->nsem; i++) {
+    if (n->sem[i].key == key) {
+      return &n->sem[i];
+    }
+  }
+  return NULL;
 }
 
 int ui_node_flag(const Node *n, int key) {
-  for (int i = 0; i < n->nsem; i++) {
-    if (n->sem[i].key == key) {
-      return n->sem[i].type == SEM_BOOL || n->sem[i].type == SEM_INT
-                 ? n->sem[i].int_value != 0
-                 : 1;
-    }
-  }
-  return 0;
+  const SemAttr *a = ui_node_attribute(n, key);
+  return a && (a->type == SEM_STRING || a->int_value != 0);
 }
 
 const char *ui_node_id(const Node *n) {
-  for (int i = 0; i < n->nsem; i++) {
-    if (n->sem[i].key == SEM_ID && n->sem[i].type == SEM_STRING) {
-      return n->sem[i].str;
-    }
-  }
-  return "";
+  const SemAttr *id = ui_node_attribute(n, SEM_ID);
+  return id && id->type == SEM_STRING ? id->str : "";
 }
 
 int ui_node_find(const Bundle *b, const char *value) {
@@ -80,6 +80,121 @@ int ui_node_visible(const Bundle *b, int root, int index) {
 
 int ui_node_rendered(const Bundle *b, int root, int index) {
   return visible(b, root, index, 0);
+}
+
+int ui_form_control(const Node *n) {
+  return ui_node_tag(n, "button") || ui_node_tag(n, "input") ||
+         ui_node_tag(n, "select") || ui_node_tag(n, "textarea");
+}
+
+int ui_form_disabled_by_fieldset(const Bundle *b, int index) {
+  int child = index;
+  for (int at = b->node[child].parent; at >= 0; at = b->node[child].parent) {
+    const Node *fieldset = &b->node[at];
+    if (ui_node_tag(fieldset, "fieldset") && ui_node_flag(fieldset, SEM_DISABLED)) {
+      int legend = -1;
+      for (int i = 0; i < fieldset->nkids; i++) {
+        int candidate = fieldset->kids[i];
+        if (ui_node_tag(&b->node[candidate], "legend")) {
+          legend = candidate;
+          break;
+        }
+      }
+      if (legend != child) {
+        return 1;
+      }
+    }
+    child = at;
+  }
+  return 0;
+}
+
+int ui_form_owner(const Bundle *b, int index) {
+  const Node *control = &b->node[index];
+  if (!ui_form_control(control) && !ui_node_tag(control, "fieldset") &&
+      !ui_node_tag(control, "object") && !ui_node_tag(control, "output")) {
+    return -1;
+  }
+  const SemAttr *explicit_form = ui_node_attribute(control, SEM_FORM);
+  if (explicit_form) {
+    int target =
+        explicit_form->type == SEM_STRING ? ui_node_find(b, explicit_form->str) : -1;
+    return target >= 0 && ui_node_tag(&b->node[target], "form") ? target : -1;
+  }
+  for (int at = control->parent; at >= 0; at = b->node[at].parent) {
+    if (ui_node_tag(&b->node[at], "form")) {
+      return at;
+    }
+  }
+  return -1;
+}
+
+static int keyword(const char *text, const char *expected) {
+  for (; *expected; text++, expected++) {
+    char c = *text;
+    if ((c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c) != *expected) {
+      return 0;
+    }
+  }
+  return !*text;
+}
+
+static const char *control_type(const Node *n) {
+  const SemAttr *a = ui_node_attribute(n, SEM_TYPE);
+  return a && a->type == SEM_STRING ? a->str : "";
+}
+
+int ui_form_submit_button(const Bundle *b, int index) {
+  const Node *n = &b->node[index];
+  const char *type = control_type(n);
+  if (ui_node_tag(n, "input")) {
+    return keyword(type, "submit") || keyword(type, "image");
+  }
+  return ui_node_tag(n, "button") &&
+         (keyword(type, "submit") ||
+          (!keyword(type, "button") && !keyword(type, "reset") &&
+           !ui_node_flag(n, SEM_COMMAND) && !ui_node_flag(n, SEM_COMMANDFOR) &&
+           (n->parent < 0 || !ui_node_tag(&b->node[n->parent], "select"))));
+}
+
+static int blocks_implicit_submit(const Node *n) {
+  if (!ui_node_tag(n, "input")) {
+    return 0;
+  }
+  /* Unrecognized and omitted types both use the text state. */
+  static const char *const nonblocking[] = {"hidden", "checkbox", "radio",  "range",
+                                            "color",  "file",     "submit", "image",
+                                            "reset",  "button"};
+  const char *type = control_type(n);
+  for (size_t i = 0; i < sizeof nonblocking / sizeof *nonblocking; i++) {
+    if (keyword(type, nonblocking[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Return the default submitter or the form itself when it can self-submit. */
+int ui_form_implicit_target(const Bundle *b, int index) {
+  const Node *field = &b->node[index];
+  if (!blocks_implicit_submit(field) || ui_node_flag(field, SEM_DISABLED)) {
+    return UI_FORM_ENTER_IGNORED;
+  }
+  int form = ui_form_owner(b, index), fields = 0;
+  if (form < 0) {
+    return UI_FORM_ENTER_IGNORED;
+  }
+  for (int i = 0; i < b->nnode; i++) {
+    if (ui_form_owner(b, i) != form) {
+      continue;
+    }
+    const Node *candidate = &b->node[i];
+    if (ui_form_submit_button(b, i)) {
+      return ui_node_flag(candidate, SEM_DISABLED) ? UI_FORM_ENTER_BLOCKED : i;
+    }
+    fields += blocks_implicit_submit(candidate);
+  }
+  return fields <= 1 ? form : UI_FORM_ENTER_BLOCKED;
 }
 
 /* Hit descendants before the surface itself. pointer-events is inherited, but

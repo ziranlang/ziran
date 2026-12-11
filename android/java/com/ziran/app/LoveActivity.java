@@ -26,6 +26,7 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
     }
 
     private static native void nativeText(byte[] utf8);
+    private static native void nativeIncomingUrl(byte[] utf8);
 
     private static native void nativeVisibleArea(
         int left, int top, int right, int bottom);
@@ -59,6 +60,7 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        deliverIncomingUrl(getIntent());
         input = new TextInput(this);
         addContentView(input, new ViewGroup.LayoutParams(1, 1));
         final View root = getWindow().getDecorView();
@@ -76,6 +78,20 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
             nativeInsets(bars.getSystemWindowInsetTop(), bars.getStableInsetBottom());
             return view.onApplyWindowInsets(bars);
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        deliverIncomingUrl(intent);
+    }
+
+    private void deliverIncomingUrl(Intent intent) {
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
+            String url = intent.getDataString();
+            if (url != null) nativeIncomingUrl(url.getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     /** Called by love.keyboard.setTextInput from the game thread. */

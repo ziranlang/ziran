@@ -1713,7 +1713,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
       {"boolean", 1}, {"is_number", 1}, {"is_string", 1}, {"is_array", 1},
       {"char", 1},    {"char_code", 2}, {"throw", 1},     {"print", 1},
       {"call0", 1},   {"call1", 2},     {"call2", 3},     {"call3", 4},
-      {"typeof", 1}};
+      {"typeof", 1},  {"to_string", 1}, {"keys", 1},      {"service", 1},
+      {"method0", 2}, {"method1", 3},   {"method2", 4},   {"method3", 5}};
 
   size_t expected = (size_t)-1;
   for (size_t i = 0; i < sizeof operations / sizeof *operations; i++) {
@@ -1769,6 +1770,30 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     uint32_t kind = call_closure(e, TEMP(e, BUILTIN, 19), &args);
     uint32_t expected = TEMP(e, STRING, name_index(e, op + 3));
     result = branch_select(e, TEMP(e, BINARY, BIN_EQ, kind, expected));
+  } else if (!strcmp(op, "to_string") || !strcmp(op, "keys")) {
+    result = call_closure(e, TEMP(e, BUILTIN, !strcmp(op, "keys") ? 21 : 2), &args);
+  } else if (!strcmp(op, "service") || !strncmp(op, "method", 6)) {
+    int service = !strcmp(op, "service");
+    CExpr *name_argument = argument_at(expr->args, service ? 0 : 1);
+    if (name_argument->kind != CX_STRING) {
+      c99_error(e->m->c, expr->line, expr->file,
+                "ZX service and method names require a string literal");
+    }
+    uint32_t index = string_index(e, name_argument->text, name_argument->length);
+    if (service) {
+      result = TEMP(e, SERVICE, index);
+    } else {
+      CWords operands = {0};
+      result = fresh(e);
+      words_push(&operands, result);
+      words_push(&operands, a);
+      words_push(&operands, index);
+      for (size_t i = 2; i < args.count; i++) {
+        words_push(&operands, args.data[i]);
+      }
+      emit_words(e, ZX_OP_METHOD, operands.data, operands.count);
+      words_free(&operands);
+    }
   } else if (!strcmp(op, "typeof")) {
     result = call_closure(e, TEMP(e, BUILTIN, 19), &args);
   } else if (!strcmp(op, "is_array")) {

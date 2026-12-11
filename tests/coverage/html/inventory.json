@@ -6,14 +6,14 @@
       "name": "WHATWG HTML Living Standard conforming index",
       "version": "Living Standard",
       "url": "https://html.spec.whatwg.org/multipage/indices.html",
-      "sha256": "3242ded17d2e5a4795aa98b5f891456d654476d2ea715d61b5bb87dc4ecaef82",
+      "sha256": "451fa497062b76cb537b1ca79b7014a60ab0415f14586820b55e2bdab721b8fa",
       "license": "CC-BY-4.0"
     },
     {
       "name": "WHATWG HTML Living Standard contents",
       "version": "Living Standard",
       "url": "https://html.spec.whatwg.org/multipage/",
-      "sha256": "844848081117f98b49b06c550023fbcb237ab8fcea57d9898f4c1514f187be58",
+      "sha256": "7ca330723f58ccffb08c4c815f593c0b6018c329d77b3eb3d2877bc520fb7db0",
       "license": "CC-BY-4.0"
     }
   ],

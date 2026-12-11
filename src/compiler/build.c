@@ -62,6 +62,7 @@ void driver_ui_sources(Driver *d) {
                                    "src/ui/choice.c",
                                    "src/ui/range.c",
                                    "src/ui/range_values.c",
+                                   "src/ui/gauge.c",
                                    "src/ui/labels.c",
                                    "src/ui/scroll.c",
                                    "src/ui/bounds.c",

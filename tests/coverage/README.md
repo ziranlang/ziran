@@ -78,13 +78,12 @@ refreshes. A section index or an AST-node list is not an exhaustive list of ever
 normative assertion. **Full standards conformance is not established**, even if
 all currently registered cases pass.
 
-HTML currently tests the native input editor's UTF-16 maxlength handling,
-selection replacement and native range value sanitization (bounds, defaults,
-steps, ties, decimal endpoints and finite extremes). These range cases test the
-numeric implementation; they do not count pointer, keyboard or Android
-accessibility behavior as standards coverage. Document parsing, DOM APIs, constraint validation,
-submission, multimedia and most other HTML behaviors still need cases and
-implementation. These editor tests do not claim end-to-end DOM coverage.
+HTML tests the native editor's UTF-16 maxlength and selection replacement, the
+numeric models used to display ranges, progress bars and meters, and the native
+form rules for explicit ownership, implicit submitters and disabled fieldsets.
+The form cases exercise the same tree algorithms used by the native UI adapter.
+Document parsing, DOM APIs, constraint validation, submission encoding,
+navigation and multimedia remain outside this evidence.
 
 CSS tests Ziran's actual native declaration and selector engine in `src/ui/css`.
 Assertions check computed style fields, not browser CSS, including interaction

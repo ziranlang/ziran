@@ -202,7 +202,9 @@ function css(): Result[] {
 function html(): Result[] {
   const probe = nativeProbe("html", "input.c", [
     "src/ui/text_input.c",
-    "src/ui/range_values.c"
+    "src/ui/range_values.c",
+    "src/ui/gauge.c",
+    "src/ui/tree.c"
   ]);
   return htmlCases.map(({ id, feature }) => {
     const result = command(probe, [id]);

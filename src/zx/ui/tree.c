@@ -6,6 +6,7 @@
 #include <math.h>
 #include <limits.h>
 #include <string.h>
+#include <strings.h>
 
 typedef struct {
   CssNode css;
@@ -357,6 +358,13 @@ static void build_children(ZxValue element, Node *parent, int depth,
     build(children, parent, depth + 1, css);
     return;
   }
+  for (const CssNode *ancestor = css->parent; ancestor; ancestor = ancestor->parent) {
+    if (!strcmp(ancestor->tag, "fieldset")) {
+      /* A preceding legend can change disabledness inside a memoized subtree. */
+      build(children, parent, depth + 1, css);
+      return;
+    }
+  }
   if (restore_region(token, parent)) {
     return;
   }
@@ -533,11 +541,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                   zx_ui_evaluate(zx_ui_get(props, "value")).type != ZX_VOID);
     free(initial_text);
   }
-  if (!strcmp(tag_name, "button") || !strcmp(tag_name, "input") ||
-      !strcmp(tag_name, "textarea") || !strcmp(tag_name, "select")) {
-    control_state |= zx_truth(zx_ui_evaluate(zx_ui_get(props, "disabled")))
-                         ? CSS_DISABLED
-                         : CSS_ENABLED;
+  if (ui_form_control(node) || !strcmp(tag_name, "fieldset")) {
+    control_state |= ui_node_flag(node, SEM_DISABLED) ? CSS_DISABLED : CSS_ENABLED;
+  }
+  if (!strcmp(tag_name, "progress") && !ui_node_attribute(node, SEM_VALUE)) {
+    control_state |= CSS_INDETERMINATE;
   }
   int choice = choice_kind(node);
   if (choice) {
@@ -634,9 +642,14 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_error("select listboxes are not implemented");
   }
   ZxValue input_value = zx_ui_evaluate(zx_ui_get(props, "value"));
-  if (!strcmp(zx_ui_tags[node->tag - 1], "input") && !range_kind(node) &&
-      input_value.type != ZX_VOID) {
-    build(input_value, node, depth + 1, css_node);
+  if (!strcmp(tag_name, "input") && !range_kind(node)) {
+    if (input_value.type == ZX_VOID &&
+        !strcasecmp(select_string(node, SEM_TYPE), "submit")) {
+      input_value = zx_utf8(zx_ui.runtime, "Submit");
+    }
+    if (input_value.type != ZX_VOID) {
+      build(input_value, node, depth + 1, css_node);
+    }
   }
   if (parent->nkids >= BUNDLE_MAX_KIDS) {
     zx_error("too many child elements");

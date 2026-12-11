@@ -1,10 +1,148 @@
 #include "../../../src/ui/text_input.h"
 #include "../../../src/ui/range.h"
+#include "../../../src/ui/gauge.h"
+#include "../../../src/ui/tree.h"
+#include "../../../src/elements.h"
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+enum {
+  TAG_NONE,
+
+#define X(name, kind, margin, padding, size) TAG_##name,
+  ELEMENTS(X)
+#undef X
+};
+
+static void attr(Node *node, int key, const char *value) {
+  node->sem[node->nsem++] = (SemAttr){.key = key, .type = SEM_STRING, .str = value};
+}
+
+static int gauge_case(const char *id) {
+  Node node = {0};
+  if (!strcmp(id, "progress-indeterminate")) {
+    return ui_gauge_model(&node, GAUGE_PROGRESS).position == -1;
+  }
+  if (!strcmp(id, "progress-limits")) {
+    attr(&node, SEM_MAX, "-5");
+    attr(&node, SEM_VALUE, "3");
+    GaugeModel gauge = ui_gauge_model(&node, GAUGE_PROGRESS);
+    return gauge.max == 1 && gauge.value == 1 && gauge.position == 1;
+  }
+  if (!strcmp(id, "progress-invalid-value")) {
+    attr(&node, SEM_VALUE, "");
+    GaugeModel gauge = ui_gauge_model(&node, GAUGE_PROGRESS);
+    return gauge.position == 0 && gauge.value == 0;
+  }
+  if (!strcmp(id, "progress-floating-prefix")) {
+    attr(&node, SEM_MAX, "10e+ incomplete exponent");
+    attr(&node, SEM_VALUE, " \t+2.5 remaining");
+    GaugeModel gauge = ui_gauge_model(&node, GAUGE_PROGRESS);
+    return gauge.max == 10 && gauge.position == .25;
+  }
+  if (!strcmp(id, "meter-reversed")) {
+    attr(&node, SEM_MIN, "2");
+    attr(&node, SEM_MAX, "1");
+    GaugeModel gauge = ui_gauge_model(&node, GAUGE_METER);
+    return gauge.min == 2 && gauge.max == 2 && gauge.value == 2 && gauge.low == 2 &&
+           gauge.high == 2 && gauge.optimum == 2 && gauge.position == 0;
+  }
+  if (!strcmp(id, "meter-boundaries")) {
+    attr(&node, SEM_MIN, "-5");
+    attr(&node, SEM_MAX, "5");
+    attr(&node, SEM_LOW, "3");
+    attr(&node, SEM_HIGH, "-3");
+    attr(&node, SEM_OPTIMUM, "99");
+    GaugeModel gauge = ui_gauge_model(&node, GAUGE_METER);
+    return gauge.low == 3 && gauge.high == 3 && gauge.optimum == 5 &&
+           gauge.position == .5 && gauge.region == GAUGE_POOR;
+  }
+  if (!strcmp(id, "meter-regions")) {
+    attr(&node, SEM_LOW, ".25");
+    attr(&node, SEM_HIGH, ".75");
+    attr(&node, SEM_OPTIMUM, ".9");
+    attr(&node, SEM_VALUE, ".75");
+    int pass = ui_gauge_model(&node, GAUGE_METER).region == GAUGE_OPTIMUM;
+    node.sem[3].str = ".25";
+    pass &= ui_gauge_model(&node, GAUGE_METER).region == GAUGE_SUBOPTIMAL;
+    node.sem[3].str = ".125";
+    pass &= ui_gauge_model(&node, GAUGE_METER).region == GAUGE_POOR;
+    node.sem[2].str = ".25";
+    pass &= ui_gauge_model(&node, GAUGE_METER).region == GAUGE_SUBOPTIMAL;
+    node.sem[2].str = ".125";
+    pass &= ui_gauge_model(&node, GAUGE_METER).region == GAUGE_OPTIMUM;
+    return pass;
+  }
+  if (!strcmp(id, "meter-large")) {
+    attr(&node, SEM_MIN, "-1.7e308");
+    attr(&node, SEM_MAX, "1.7e308");
+    attr(&node, SEM_VALUE, "0x20");
+    GaugeModel gauge = ui_gauge_model(&node, GAUGE_METER);
+    return gauge.optimum == 0 && gauge.value == 0 && gauge.position == .5;
+  }
+  return 0;
+}
+
+static int form_case(const char *id) {
+  static Bundle bundle;
+  Node *nodes = bundle.node;
+  if (!strcmp(id, "fieldset-legend-exception")) {
+    nodes[0] = (Node){.tag = TAG_fieldset, .parent = -1, .nkids = 3, .kids = {1, 3, 5}};
+    nodes[1] = (Node){.tag = TAG_legend, .parent = 0, .nkids = 1, .kids = {2}};
+    nodes[2] = (Node){.tag = TAG_button, .parent = 1};
+    nodes[3] = (Node){.tag = TAG_legend, .parent = 0, .nkids = 1, .kids = {4}};
+    nodes[4] = (Node){.tag = TAG_input, .parent = 3};
+    nodes[5] = (Node){.tag = TAG_fieldset, .parent = 0, .nkids = 1, .kids = {6}};
+    nodes[6] = (Node){.tag = TAG_legend, .parent = 5, .nkids = 1, .kids = {7}};
+    nodes[7] = (Node){.tag = TAG_textarea, .parent = 6};
+    attr(&nodes[0], SEM_DISABLED, "");
+    attr(&nodes[5], SEM_DISABLED, "");
+    bundle.nnode = 8;
+    return !ui_form_disabled_by_fieldset(&bundle, 2) &&
+           ui_form_disabled_by_fieldset(&bundle, 4) &&
+           ui_form_disabled_by_fieldset(&bundle, 7);
+  }
+
+  nodes[0] = (Node){.tag = TAG_button, .parent = -1};
+  nodes[1] = (Node){.tag = TAG_form, .parent = -1};
+  nodes[2] = (Node){.tag = TAG_input, .parent = 1};
+  nodes[3] = (Node){.tag = TAG_button, .parent = 1};
+  bundle.nnode = 4;
+  attr(&nodes[0], SEM_FORM, "target");
+  attr(&nodes[1], SEM_ID, "target");
+  if (!strcmp(id, "form-external-submitter")) {
+    return ui_form_owner(&bundle, 0) == 1 && ui_form_owner(&bundle, 2) == 1 &&
+           ui_form_implicit_target(&bundle, 2) == 0;
+  }
+  if (!strcmp(id, "form-empty-and-duplicate-id")) {
+    attr(&nodes[2], SEM_FORM, "");
+    attr(&nodes[0], SEM_ID, "target");
+    return ui_form_owner(&bundle, 2) == -1 && ui_form_owner(&bundle, 0) == -1;
+  }
+  if (!strcmp(id, "form-disabled-first-submit")) {
+    attr(&nodes[0], SEM_DISABLED, "disabled");
+    return ui_form_implicit_target(&bundle, 2) == UI_FORM_ENTER_BLOCKED;
+  }
+  if (!strcmp(id, "form-blocking-input-types")) {
+    nodes[0].tag = TAG_input;
+    attr(&nodes[0], SEM_TYPE, "DATE");
+    attr(&nodes[2], SEM_TYPE, "unrecognized-type");
+    attr(&nodes[3], SEM_TYPE, "BuTtOn");
+    int blocked = ui_form_implicit_target(&bundle, 2) == UI_FORM_ENTER_BLOCKED;
+    nodes[0].sem[1].str = "RANGE";
+    return blocked && ui_form_implicit_target(&bundle, 2) == 1;
+  }
+  if (!strcmp(id, "form-button-auto-command")) {
+    attr(&nodes[0], SEM_COMMAND, "show-modal");
+    int auto_command = ui_form_implicit_target(&bundle, 2) == 3;
+    attr(&nodes[0], SEM_TYPE, "SUBMIT");
+    return auto_command && ui_form_implicit_target(&bundle, 2) == 0;
+  }
+  return 0;
+}
 
 /* Exercise Ziran's native editor, never the host browser's HTML implementation. */
 int main(int argc, char **argv) {
@@ -75,6 +213,10 @@ int main(int argc, char **argv) {
     pass = range_model("1e308", "1.7e308", "any", "", "").value == 1.35e308;
   } else if (!strcmp(argv[1], "range-tiny")) {
     pass = range_model("0", "1e-199", "any", "", "1e-200").value == 1e-200;
+  } else if (!strncmp(argv[1], "progress-", 9) || !strncmp(argv[1], "meter-", 6)) {
+    pass = gauge_case(argv[1]);
+  } else if (!strncmp(argv[1], "form-", 5) || !strncmp(argv[1], "fieldset-", 9)) {
+    pass = form_case(argv[1]);
   } else {
     return 2;
   }

@@ -88,5 +88,80 @@ export const cases = [
     id: "range-tiny",
     feature: "sections/input.html#range-state-(type=range)",
     description: "Tiny finite continuous ranges retain their value"
+  },
+  {
+    id: "progress-indeterminate",
+    feature: "elements/progress",
+    description: "Missing value produces indeterminate progress"
+  },
+  {
+    id: "progress-limits",
+    feature: "attributes/progress/max",
+    description: "An invalid maximum defaults to one and clamps the current value"
+  },
+  {
+    id: "progress-invalid-value",
+    feature: "attributes/progress/value",
+    description: "A present but unparsable value produces determinate progress at zero"
+  },
+  {
+    id: "progress-floating-prefix",
+    feature: "sections/form-elements.html#the-progress-element",
+    description:
+      "Numeric content attributes use the HTML floating-point parsing algorithm"
+  },
+  {
+    id: "meter-reversed",
+    feature: "attributes/meter/max",
+    description: "A maximum below the minimum collapses the gauge to its minimum"
+  },
+  {
+    id: "meter-boundaries",
+    feature: "attributes/meter/high",
+    description: "High is clamped against low and optimum against maximum"
+  },
+  {
+    id: "meter-regions",
+    feature: "attributes/meter/optimum",
+    description: "Optimum, suboptimal and poor regions track the optimum point"
+  },
+  {
+    id: "meter-large",
+    feature: "elements/meter",
+    description: "Finite extreme bounds produce a finite midpoint and position"
+  },
+  {
+    id: "fieldset-legend-exception",
+    feature: "attributes/fieldset/disabled",
+    description:
+      "Only the first legend exempts descendants and every ancestor fieldset applies"
+  },
+  {
+    id: "form-external-submitter",
+    feature: "attributes/button/form",
+    description: "A button preceding its owner form can be its default submitter"
+  },
+  {
+    id: "form-empty-and-duplicate-id",
+    feature:
+      "sections/form-control-infrastructure.html#association-of-controls-and-forms",
+    description: "An empty or shadowed explicit association has no ancestor fallback"
+  },
+  {
+    id: "form-disabled-first-submit",
+    feature: "sections/form-control-infrastructure.html#implicit-submission",
+    description: "A disabled default submitter suppresses implicit submission"
+  },
+  {
+    id: "form-blocking-input-types",
+    feature: "sections/form-control-infrastructure.html#implicit-submission",
+    description:
+      "Date and invalid-type text inputs block implicit submission while ranges do not"
+  },
+  {
+    id: "form-button-auto-command",
+    feature: "attributes/button/type",
+    description:
+      "An Auto command button is not a submitter unless its type explicitly requests it"
   }
 ] as const;

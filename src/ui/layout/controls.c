@@ -1,10 +1,12 @@
 #include "internal.h"
 #include "../choice.h"
+#include "../gauge.h"
 #include "../range.h"
 #include "../rich_text.h"
 #include "../select.h"
 #include <math.h>
 #include <string.h>
+#include <strings.h>
 #include <stdlib.h>
 
 static const char *placeholder_text(const Node *n) {
@@ -72,8 +74,68 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   free(rich.items);
 }
 
+static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind) {
+  const Style *style = &b->style[n->style_id];
+  n->x = box->x;
+  n->y = box->y;
+  n->w = layout_limit_width(style, (style->flags & STYLE_WIDTH) ? box->width : 140,
+                            box->available);
+  n->h = layout_limit_height(style, box->height ? box->height : 14);
+  if (n->w <= 0 || n->h <= 0) {
+    return n->y + box->margin_bottom;
+  }
+
+  int radius = style->flags & STYLE_RADIUS ? box->radius : n->h / 2;
+  unsigned long track = style->flags & STYLE_BG ? style->bg : 0x596472;
+  unsigned long fill = style->flags & STYLE_ACCENT ? style->accent : 0x40aa88;
+  int rect = layout_add_rect(b, n->x, n->y, n->w, n->h, track, radius, box->border,
+                             box->border_color);
+  b->scene.rect[rect].shadows = style->shadows;
+
+  GaugeModel gauge = ui_gauge_model(n, kind);
+  int inset = box->border, width = n->w - 2 * inset, height = n->h - 2 * inset;
+  if (width > 0 && height > 0) {
+    int x = n->x + inset, y = n->y + inset;
+    int fill_radius = radius > inset ? radius - inset : 0;
+    if (gauge.position < 0) {
+      /* A pattern indicates work with no known completion fraction. */
+      for (int i = 0; i < 3; i++) {
+        int left = (int)((long long)width * (2 * i + 1) / 7);
+        int right = (int)((long long)width * (2 * i + 2) / 7);
+        if (right > left) {
+          layout_add_rect(b, x + left, y, right - left, height, fill, fill_radius, 0,
+                          0);
+        }
+      }
+    } else {
+      int span = (int)lround(gauge.position * width);
+      if (gauge.region == GAUGE_SUBOPTIMAL) {
+        fill = 0xe0a64c;
+      } else if (gauge.region == GAUGE_POOR) {
+        fill = 0xe17b74;
+      }
+      if (span > 0) {
+        layout_add_rect(b, x, y, span, height, fill, fill_radius, 0, 0);
+      }
+    }
+  }
+  if (n->event != 0xffff || n->context_event != 0xffff) {
+    layout_add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->event, n->arg, 1, 0, 0, 0,
+                      0, 0, 0, 0);
+  }
+  layout_register_gestures(b, n);
+  return n->y + n->h + box->margin_bottom;
+}
+
 int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
+  GaugeKind gauge = ui_gauge_kind(n);
+  if (gauge) {
+    return layout_gauge(b, n, box, gauge);
+  }
+  if (select_tag(n, "input") && !strcasecmp(select_string(n, SEM_TYPE), "submit")) {
+    return layout_button(b, idx, box);
+  }
   Style *st = &b->style[n->style_id];
   int bx = box->x, by = box->y, bw = box->width, avail = box->available;
   int fixed_h = box->height, mb = box->margin_bottom;

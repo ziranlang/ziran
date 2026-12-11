@@ -33,7 +33,8 @@ Node *zx_ui_input_node(void) {
 void zx_ui_input_focus(int index) {
   if (index >= 0 && index < zx_ui.bundle->nnode &&
       (choice_kind(&zx_ui.bundle->node[index]) ||
-       range_kind(&zx_ui.bundle->node[index]))) {
+       range_kind(&zx_ui.bundle->node[index]) ||
+       ui_form_submit_button(zx_ui.bundle, index))) {
     index = -1;
   }
   if (index >= 0 && index < zx_ui.bundle->nnode &&

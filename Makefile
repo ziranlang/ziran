@@ -72,9 +72,16 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
 
-$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile
+$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(COMPILER_FLAGS) -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm
+	chmod u+x $@
+
+# Make timestamps do not record permission changes. Repair a current compiler
+# before launchers hand it to native-env, preserving the owner umask.
+.PHONY: ziran-compiler-mode
+ziran-compiler-mode:
+	@if test -f $(BUILD_DIR)/ziran-compile; then chmod u+x $(BUILD_DIR)/ziran-compile; fi
 
 # Package images use this compiler. Report its preprocessing inputs with the
 # same sources and flags so the publisher can check untracked dependencies.

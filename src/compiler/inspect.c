@@ -31,9 +31,10 @@ void driver_inspect(Driver *d) {
     }
     fputs("]}", stdout);
   }
-  printf("\n  ],\n  \"functions\": %u,\n  \"entry\": %d,\n  \"view\": %d,\n  "
+  printf("\n  ],\n  \"functions\": %u,\n  \"entry\": %d,\n  \"view\": %d,\n  \"root\": "
+         "%u,\n  "
          "\"services\": [",
-         p->function_count, p->entry, p->view);
+         p->function_count, p->entry, p->view, p->root);
   int separator = 0;
   for (uint32_t i = 0; i < p->function_count; i++) {
     for (uint32_t j = 0; j < p->functions[i].length; j++) {

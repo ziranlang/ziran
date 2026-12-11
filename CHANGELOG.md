@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Share CSS number and identifier tokenization across numeric values and
+  declarations. Decode escaped property names, function names and dimension
+  units, and exercise native CSS token boundaries and malformed-input recovery.
 - Evaluate typed CSS numeric functions in a reusable parser and support
   piecewise `linear()` animation easing, including discontinuities and
   extrapolation. Exercise native numeric, animation and transition behavior

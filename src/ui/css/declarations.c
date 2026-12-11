@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "syntax.h"
 #include <strings.h>
 
 /* Split declaration tokens once, independently of their eventual property
@@ -77,7 +78,8 @@ int css_declaration(const char **cursor, CssDeclaration *out) {
     }
     *colon = 0;
     char *name = trim(text), *value = trim(colon + 1);
-    if (!*name || strlen(name) >= sizeof out->name) {
+    const char *name_end = name;
+    if (!css_ident_read(&name_end, out->name, sizeof out->name) || *name_end) {
       continue;
     }
     /* Only top-level !important is an annotation. A quoted or nested bang
@@ -121,7 +123,6 @@ int css_declaration(const char **cursor, CssDeclaration *out) {
     if (!*value || strlen(value) >= sizeof out->value) {
       continue;
     }
-    strcpy(out->name, name);
     strcpy(out->value, value);
     return 1;
   }

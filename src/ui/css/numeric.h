@@ -1,6 +1,8 @@
 #ifndef ZIRAN_CSS_NUMERIC_H
 #define ZIRAN_CSS_NUMERIC_H
 
+#include "syntax.h"
+
 /* Resolved dimensions used by CSS values and mathematical functions. */
 typedef enum {
   CSS_NUM_NUMBER,
@@ -24,8 +26,5 @@ typedef struct {
 
 /* Rejects malformed syntax, incompatible dimensions and non-finite results. */
 int css_numeric_read(const char *, const CssNumericContext *, CssNumeric *);
-
-/* Reads one signed CSS number token, without accepting C hexadecimal floats. */
-int css_number_read(const char **, double *);
 
 #endif

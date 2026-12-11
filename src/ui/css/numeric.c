@@ -1,5 +1,4 @@
 #include "numeric.h"
-#include "../../numeric_text.h"
 #include <ctype.h>
 #include <math.h>
 #include <stddef.h>
@@ -33,55 +32,11 @@ static int spaces(NumericParser *p) {
 }
 
 static int identifier(NumericParser *p, char *out, size_t capacity) {
-  const char *start = p->text;
-  while (isalnum((unsigned char)*p->text) || *p->text == '-') {
-    p->text++;
-  }
-  size_t length = (size_t)(p->text - start);
-  if (!length || length >= capacity) {
-    return 0;
-  }
-  memcpy(out, start, length);
-  out[length] = 0;
-  return 1;
+  return css_ident_read(&p->text, out, capacity);
 }
 
 static int number(NumericParser *p, double *out) {
-  const char *end = p->text;
-  int digits = 0;
-  while (isdigit((unsigned char)*end)) {
-    end++;
-    digits++;
-  }
-  if (*end == '.' && isdigit((unsigned char)end[1])) {
-    end++;
-    while (isdigit((unsigned char)*end)) {
-      end++;
-      digits++;
-    }
-  }
-  if (!digits) {
-    return 0;
-  }
-  if (*end == 'e' || *end == 'E') {
-    const char *exponent = end + 1;
-    if (*exponent == '+' || *exponent == '-') {
-      exponent++;
-    }
-    if (isdigit((unsigned char)*exponent)) {
-      do {
-        exponent++;
-      } while (isdigit((unsigned char)*exponent));
-      end = exponent;
-    }
-  }
-  char *observed;
-  *out = ascii_strtod(p->text, &observed);
-  if (observed != end || !isfinite(*out)) {
-    return 0;
-  }
-  p->text = end;
-  return 1;
+  return css_number_read(&p->text, out);
 }
 
 static int dimension(NumericParser *p, CssNumeric *out) {
@@ -94,7 +49,7 @@ static int dimension(NumericParser *p, CssNumeric *out) {
     p->text++;
     return 1;
   }
-  if (!isalpha((unsigned char)*p->text)) {
+  if (!isalpha((unsigned char)*p->text) && *p->text != '\\') {
     return 1;
   }
   char unit[16];
@@ -153,21 +108,6 @@ static int dimension(NumericParser *p, CssNumeric *out) {
   out->unit = CSS_NUM_PX;
   out->value *= scale;
   return isfinite(out->value);
-}
-
-int css_number_read(const char **text, double *out) {
-  NumericParser parser = {.text = *text};
-  int sign = 1;
-  if (*parser.text == '+' || *parser.text == '-') {
-    sign = *parser.text++ == '-' ? -1 : 1;
-  }
-  double result;
-  if (!number(&parser, &result)) {
-    return 0;
-  }
-  *out = sign * result;
-  *text = parser.text;
-  return 1;
 }
 
 static int same_units(const CssNumeric *values, size_t count) {
@@ -367,7 +307,7 @@ static int primary(NumericParser *p, CssNumeric *out) {
     if (ok) {
       p->text++;
     }
-  } else if (isalpha((unsigned char)*p->text)) {
+  } else if (isalpha((unsigned char)*p->text) || *p->text == '\\') {
     char name[32];
     ok = identifier(p, name, sizeof name);
     if (ok && *p->text == '(') {

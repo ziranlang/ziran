@@ -25,6 +25,7 @@ import { c } from "./c/run.ts";
 import { cases as numericCases } from "./css/numeric.ts";
 import { cases as motionCases } from "./css/motion.ts";
 import { cases as syntaxCases } from "./css/syntax.ts";
+import { cases as logicalCases } from "./css/logical.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -175,6 +176,7 @@ function css(): Result[] {
     "src/ui/css/computed.c",
     "src/ui/css/selectors.c",
     "src/ui/css/values.c",
+    "src/ui/css/logical.c",
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
@@ -185,7 +187,7 @@ function css(): Result[] {
     "src/ui/css/motion_spec.c",
     "src/ui/css/motion_values.c"
   ]);
-  const results: Result[] = cssCases.map(
+  const results: Result[] = [...cssCases, ...logicalCases].map(
     ([id, feature, text, expected, mode, inlineStyle]) => {
       const result = command(probe, [
         mode ?? "inline",
@@ -770,7 +772,7 @@ try {
     );
     let recognition: object | undefined;
     if (name === "css") {
-      const body = ["values.c", "typography.c"]
+      const body = ["values.c", "typography.c", "logical.c"]
         .map((name) => fs.readFileSync(path.join(root, "src/ui/css", name), "utf8"))
         .join("\n");
       const names = new Set(
@@ -778,6 +780,9 @@ try {
           (match) => match[1]
         )
       );
+      for (const match of body.matchAll(/\{\s*"([a-z-]+)"\s*,\s*LOGICAL_/g)) {
+        names.add(match[1]);
+      }
       const motion = fs.readFileSync(
         path.join(root, "src/ui/css/motion_spec.c"),
         "utf8"

@@ -127,6 +127,16 @@ URLs and error recovery. Declaration names and typed numeric functions use
 the same identifier and number readers. Token cases measure this lexical
 layer; they do not certify the corresponding higher-level property grammar.
 
+Logical-property fixtures run through the production cascade and cover sizes,
+margin/padding, border widths/colors, and overflow axes. All five writing modes
+are exercised with both text directions; cascade ordering, important values,
+variables, inheritance across differing axes, and invalid pair rollback have
+separate assertions. Writing mode and direction currently control computed
+logical mappings; vertical glyph shaping and bidirectional text layout remain
+untested. Percentage min/max-height constraints remain unsupported, including
+inheritance that would require them. Grammar fixtures exercise the named
+alternative in the native engine, without claiming every member of a union.
+
 TypeScript cases first compile and run with the pinned reference checker and
 Node. Their expected output is checked before testing Ziran. Each supported
 fixture then runs through the C ZX interpreter, generated native executable

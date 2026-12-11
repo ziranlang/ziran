@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Map logical sizes, spacing and border edges using the final cascaded writing
+  mode and text direction. Preserve declaration order against physical properties,
+  inherit logical axes, and reject negative padding atomically.
+
 - Share CSS number and identifier tokenization across numeric values and
   declarations. Decode escaped property names, function names and dimension
   units, and exercise native CSS token boundaries and malformed-input recovery.

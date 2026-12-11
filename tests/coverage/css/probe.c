@@ -56,7 +56,13 @@ int main(int argc, char **argv) {
     }
     css_compute(&node, &style);
   }
-  printf("{\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
+  printf("{\"writing_mode\":%u,\"text_direction\":%u,"
+         "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",
+         style.writing_mode, style.text_direction, style.edge_width[0],
+         style.edge_width[1], style.edge_width[2], style.edge_width[3],
+         style.edge_color[0], style.edge_color[1], style.edge_color[2],
+         style.edge_color[3]);
+  printf("\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
          "\"height_mode\":%u,\"overflow_x\":%u,\"overflow_y\":%u,\"margin\":[%d,%d,%d,%"
          "d],\"padding\":[%d,%d,%d,%d],"
          "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"

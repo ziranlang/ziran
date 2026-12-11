@@ -111,7 +111,7 @@ int zx_ui_form_button(int index);
 int zx_ui_form_submit(int index);
 void zx_ui_range_publish(Node *node, double value, int input, int change);
 int zx_ui_wheel(int pixels, int hit);
-void zx_ui_scroll_focus(int pixels);
+void zx_ui_scroll_page(int direction);
 void zx_ui_popover_outside(int x, int y);
 
 #endif

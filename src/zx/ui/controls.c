@@ -371,7 +371,7 @@ void zx_ui_key(unsigned long key, const char *text) {
   }
   if (!result) {
     if (key == 0xff55 || key == 0xff56) {
-      zx_ui_scroll_focus((key == 0xff55 ? -1 : 1) * zx_ui.bundle->scene.h * 4 / 5);
+      zx_ui_scroll_page(key == 0xff55 ? -1 : 1);
       return;
     }
     zx_ui_input_key(key, text);

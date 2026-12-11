@@ -24,6 +24,28 @@ static void string(const char *text) {
   bytes(text, strlen(text));
 }
 
+static void handlers(const HtmlNode *node) {
+  int opened = 0;
+  for (const HtmlAttribute *attribute = node->attributes; attribute;
+       attribute = attribute->next) {
+    HtmlHandler handler = html_event_handler(node, attribute);
+    if (handler.target == HTML_NO_HANDLER) {
+      continue;
+    }
+    fputs(opened ? "," : ",\"eventHandlers\":{", stdout);
+    opened = 1;
+    string(attribute->name);
+    fputs(":{\"type\":", stdout);
+    string(handler.event_type);
+    fputs(",\"target\":", stdout);
+    string(handler.target == HTML_WINDOW_HANDLER ? "window" : "element");
+    putchar('}');
+  }
+  if (opened) {
+    putchar('}');
+  }
+}
+
 static void begin_node(const HtmlNode *node) {
   static const char *const types[] = {"document",         "doctype",
                                       "element",          "text",
@@ -59,6 +81,7 @@ static void begin_node(const HtmlNode *node) {
       }
     }
     putchar('}');
+    handlers(node);
   }
   fputs(",\"children\":[", stdout);
 }

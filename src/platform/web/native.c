@@ -353,16 +353,34 @@ static ZxValue receive(int handle) {
   return get(handle);
 }
 
+static ZxValue call_host(int kind, unsigned id, const ZxValue *args, size_t count) {
+  if (scopes) {
+    return receive(host_value(kind, id, args, count));
+  }
+  /* The C executor can call the browser directly, including after resuming
+     a fiber. Keep its temporary handles live through any reentry into Wasm. */
+  size_t checkpoint = transient.roots.count;
+  scopes++;
+  int handle = host_value(kind, id, args, count);
+  ZxValue result = get(handle < 0 ? -handle : handle);
+  transient.roots.count = checkpoint;
+  scopes--;
+  if (handle < 0) {
+    zx_throw(&runtime, result);
+  }
+  return result;
+}
+
 static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   (void)r;
   ZxValue args[] = {name, request};
-  return receive(host_value(1, 0, args, 2));
+  return call_host(1, 0, args, 2);
 }
 
 static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   (void)r;
   ZxValue args[] = {name, request};
-  return receive(host_value(2, 0, args, 2));
+  return call_host(2, 0, args, 2);
 }
 
 typedef struct {
@@ -461,17 +479,17 @@ EMSCRIPTEN_KEEPALIVE void zx_web_service_dispose(int index) {
 /* UI queries use the same host callbacks as frontend UI builtins. */
 static ZxValue viewport(ZxRuntime *r) {
   (void)r;
-  return receive(host_value(3, 0, NULL, 0));
+  return call_host(3, 0, NULL, 0);
 }
 
 static ZxValue bounds(ZxRuntime *r, const char *id) {
   ZxValue arg = zx_utf8(r, id);
-  return receive(host_value(4, 0, &arg, 1));
+  return call_host(4, 0, &arg, 1);
 }
 
 static void focus(ZxRuntime *r, const char *id, int caret, int has_caret) {
   ZxValue args[] = {zx_utf8(r, id), zx_number(caret)};
-  receive(host_value(5, 0, args, has_caret ? 2 : 1));
+  call_host(5, 0, args, has_caret ? 2 : 1);
 }
 
 static void release_callback(void *data) {
@@ -485,7 +503,7 @@ static ZxValue call_callback(ZxRuntime *r, ZxValue self, const ZxValue *args,
                              size_t count) {
   (void)r;
   unsigned id = (unsigned)(uintptr_t)self.heap->items[0].heap->data;
-  return receive(host_value(0, id, args, count));
+  return call_host(0, id, args, count);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_callback(unsigned id) {

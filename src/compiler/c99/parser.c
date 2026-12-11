@@ -133,6 +133,7 @@ static int is_type_kind(C99 *c) {
   case C_KW_SIGNED:
   case C_KW_UNSIGNED:
   case C_KW_BOOL:
+  case C_KW_VALUE:
   case C_KW_STRUCT:
   case C_KW_UNION:
   case C_KW_ENUM:
@@ -412,6 +413,9 @@ static CType *enum_specifier(C99 *c) {
     tag = c->tokens[c->at++].text;
   }
   if (accept(c, '{')) {
+    CEnum *enumeration = node_memory(c, sizeof *enumeration);
+    *enumeration = (CEnum){.tag = tag};
+    type->enumeration = enumeration;
     if (tag) {
       for (CEnumTag *existing = c->scope->enums; existing; existing = existing->next) {
         if (!strcmp(existing->name, tag)) {
@@ -434,6 +438,10 @@ static CType *enum_specifier(C99 *c) {
       }
       CVar *constant = declare(c, name, c99_int_type(C_INT), 4);
       constant->enum_value = value;
+      CEnumerator *member = node_memory(c, sizeof *member);
+      *member = (CEnumerator){name, value, enumeration->members};
+      enumeration->members = member;
+      enumeration->count++;
       value++;
       if (!accept(c, ',')) {
         expect(c, '}', "'}' or ','");
@@ -455,9 +463,37 @@ static CType *enum_specifier(C99 *c) {
   return type;
 }
 
+static unsigned qualifier_token(int token) {
+  switch (token) {
+  case C_KW_CONST:
+    return 1;
+  case C_KW_VOLATILE:
+    return 2;
+  case C_KW_RESTRICT:
+    return 4;
+  default:
+    return 0;
+  }
+}
+
+static CType *qualified_type(C99 *c, CType *type, unsigned qualifiers) {
+  if (!type || !qualifiers) {
+    return type;
+  }
+  CType *qualified = node_memory(c, sizeof *qualified);
+  *qualified = *type;
+  if (type->kind == C_ARRAY) {
+    qualified->base = qualified_type(c, type->base, qualifiers);
+  } else {
+    qualified->qualifiers |= qualifiers;
+  }
+  return qualified;
+}
+
 /* Parses declaration-specifiers into a base type; NULL when absent. */
 static CType *parse_type_name(C99 *c) {
   int storage = 0, longs = 0;
+  unsigned qualifiers = 0;
   int saw_void = 0, saw_char = 0, saw_short = 0, saw_int = 0, saw_float = 0;
   int saw_double = 0, saw_signed = 0, saw_unsigned = 0, saw_bool = 0;
   CType *from_typedef = NULL;
@@ -465,14 +501,20 @@ static CType *parse_type_name(C99 *c) {
   CType *enum_type = NULL;
   for (;;) {
     int k = kind(c);
+    if (k == C_KW_VALUE) {
+      from_typedef = c99_new_type(c, C_VALUE);
+      c->at++;
+      continue;
+    }
     if (k == C_KW_TYPEDEF || k == C_KW_EXTERN || k == C_KW_STATIC || k == C_KW_AUTO ||
         k == C_KW_REGISTER) {
       storage = k;
       c->at++;
       continue;
     }
-    if (k == C_KW_CONST || k == C_KW_VOLATILE || k == C_KW_RESTRICT ||
-        k == C_KW_INLINE) {
+    unsigned qualifier = qualifier_token(k);
+    if (qualifier || k == C_KW_INLINE) {
+      qualifiers |= qualifier;
       c->at++;
       continue;
     }
@@ -539,9 +581,6 @@ static CType *parse_type_name(C99 *c) {
     }
     if (k == C_KW_ENUM) {
       c->at++;
-      if (kind(c) == C_TOK_NAME) {
-        c->at++;
-      }
       enum_type = enum_specifier(c);
       continue;
     }
@@ -569,50 +608,33 @@ static CType *parse_type_name(C99 *c) {
     c99_error(c, c->line, c->file,
               "long double is not supported in the portable target");
   }
-  if (from_typedef) {
-    return from_typedef;
+  CType *type = from_typedef ? from_typedef : record_type ? record_type : enum_type;
+  if (!type) {
+    int primitive;
+    if (saw_void) {
+      primitive = C_VOID;
+    } else if (saw_bool) {
+      primitive = C_BOOL;
+    } else if (saw_char) {
+      primitive = saw_unsigned ? C_UCHAR : saw_signed ? C_SCHAR : C_CHAR;
+    } else if (saw_short) {
+      primitive = saw_unsigned ? C_USHORT : C_SHORT;
+    } else if (longs >= 2) {
+      primitive = saw_unsigned ? C_ULLONG : C_LLONG;
+    } else if (longs == 1) {
+      primitive = saw_unsigned ? C_ULONG : C_LONG;
+    } else if (saw_float) {
+      primitive = C_FLOAT;
+    } else if (saw_double) {
+      primitive = C_DOUBLE;
+    } else if (saw_int || saw_signed || saw_unsigned) {
+      primitive = saw_unsigned ? C_UINT : C_INT;
+    } else {
+      return NULL;
+    }
+    type = c99_int_type(primitive);
   }
-  if (record_type) {
-    return record_type;
-  }
-  if (enum_type) {
-    return enum_type;
-  }
-  if (saw_void) {
-    return c99_int_type(C_VOID);
-  }
-  if (saw_bool) {
-    return c99_int_type(C_BOOL);
-  }
-  if (saw_char) {
-    return saw_unsigned ? c99_int_type(C_UCHAR)
-                        : (saw_signed ? c99_int_type(C_SCHAR) : c99_int_type(C_CHAR));
-  }
-  if (saw_short) {
-    return saw_unsigned ? c99_int_type(C_USHORT) : c99_int_type(C_SHORT);
-  }
-  if (longs >= 2) {
-    return saw_unsigned ? c99_int_type(C_ULLONG) : c99_int_type(C_LLONG);
-  }
-  if (longs == 1) {
-    return saw_unsigned ? c99_int_type(C_ULONG) : c99_int_type(C_LONG);
-  }
-  if (saw_float) {
-    return c99_int_type(C_FLOAT);
-  }
-  if (saw_double) {
-    return c99_int_type(C_DOUBLE);
-  }
-  if (saw_int) {
-    return saw_unsigned ? c99_int_type(C_UINT) : c99_int_type(C_INT);
-  }
-  if (saw_unsigned) {
-    return c99_int_type(C_UINT);
-  }
-  if (saw_signed) {
-    return c99_int_type(C_INT);
-  }
-  return NULL;
+  return qualified_type(c, type, qualifiers);
 }
 
 static int storage_of(int keyword) {
@@ -687,7 +709,17 @@ static void parameter_list(C99 *c, CType *fn) {
  * identifier outward). */
 static CType *type_suffix(C99 *c, CType *base) {
   if (accept(c, '[')) {
-    size_t count = kind(c) == ']' ? 0 : (size_t)const_int(c, constant_expression(c));
+    size_t count = 0;
+    if (kind(c) != ']') {
+      long long bound = const_int(c, constant_expression(c));
+      if (bound <= 0) {
+        c99_error(c, c->line, c->file, "array size must be positive");
+      }
+      if ((unsigned long long)bound > SIZE_MAX) {
+        c99_error(c, c->line, c->file, "array size exceeds the portable address range");
+      }
+      count = (size_t)bound;
+    }
     expect(c, ']', "']'");
     CType *inner = type_suffix(c, base);
     return array_of(c, inner, count);
@@ -704,8 +736,9 @@ static void declarator(C99 *c, CType *base, const char **name, CType **out) {
   CType *type = base;
   while (accept(c, '*')) {
     type = pointer_to(c, type);
-    while (kind(c) == C_KW_CONST || kind(c) == C_KW_VOLATILE ||
-           kind(c) == C_KW_RESTRICT) {
+    unsigned qualifier;
+    while ((qualifier = qualifier_token(kind(c)))) {
+      type->qualifiers |= qualifier;
       c->at++;
     }
   }
@@ -1429,7 +1462,9 @@ static CExpr *assignment_expression(C99 *c) {
   }
   if (!compound) {
     CType *source = decay(c, right);
-    if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
+    if (target->kind == C_VALUE && source->kind == C_VALUE) {
+      /* Opaque ZX values preserve their runtime representation. */
+    } else if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
       right = cast_expr(c, right, target);
     } else if (target->kind == C_POINTER && source->kind == C_POINTER) {
       /* pointer assignment */
@@ -1508,7 +1543,15 @@ static CExpr *initializer(C99 *c) {
           } else {
             c->at++;
             designated->a = (CExpr *)(size_t)1; /* array designator marker */
-            designated->b = (CExpr *)(size_t)const_int(c, constant_expression(c));
+            long long index = const_int(c, constant_expression(c));
+            if (index < 0) {
+              c99_error(c, c->line, c->file, "array designator cannot be negative");
+            }
+            if ((unsigned long long)index >= SIZE_MAX) {
+              c99_error(c, c->line, c->file,
+                        "array designator exceeds the address range");
+            }
+            designated->b = (CExpr *)(size_t)index;
             expect(c, ']', "']'");
           }
           expect(c, '=', "'='");
@@ -1534,14 +1577,19 @@ static CExpr *initializer(C99 *c) {
   return assignment_expression(c);
 }
 
-/* Counts the top-level items of a brace initializer list; 0 otherwise. */
+/* A designator can move the next position in either direction. */
 static size_t initializer_count(CExpr *init) {
-  if (!init || init->kind != CX_INITIALIZER) {
+  if (init->kind != CX_INITIALIZER) {
     return 0;
   }
-  size_t count = 0;
+  size_t count = 0, position = 0;
   for (CExpr *item = init->args; item; item = item->next) {
-    count++;
+    if (item->kind == CX_DESIGNATED && item->a) {
+      position = (size_t)item->b;
+    }
+    if (++position > count) {
+      count = position;
+    }
   }
   return count;
 }
@@ -1762,11 +1810,8 @@ static void declaration(C99 *c, CStmt *block) {
       if (type->kind == C_ARRAY && type->count == 0) {
         /* Incomplete array declarator: the element count comes from the
          * brace list, or from a char-array string literal plus terminator. */
-        if (var->init->kind == CX_INITIALIZER) {
-          type->count = initializer_count(var->init);
-        } else if (var->init->kind == CX_STRING && c99_width(type->base) == 1) {
-          type->count = var->init->length + 1;
-        }
+        CExpr *string = c99_string_initializer(type, var->init);
+        type->count = string ? string->length + 1 : initializer_count(var->init);
         if (!type->count) {
           c99_error(c, line, file,
                     "array size cannot be determined from the initializer");
@@ -1777,7 +1822,9 @@ static void declaration(C99 *c, CStmt *block) {
       }
       if (var->init->kind != CX_INITIALIZER && type->kind != C_ARRAY &&
           type->kind != C_RECORD) {
-        if (c99_is_arithmetic(type) && c99_is_arithmetic(var->init->type)) {
+        if (type->kind == C_VALUE && var->init->type->kind == C_VALUE) {
+          /* Opaque ZX value initializer. */
+        } else if (c99_is_arithmetic(type) && c99_is_arithmetic(var->init->type)) {
           var->init = cast_expr(c, var->init, type);
         } else if (type->kind == C_BOOL && c99_is_scalar(var->init->type)) {
           var->init = cast_expr(c, var->init, type);
@@ -1822,10 +1869,106 @@ static void declaration(C99 *c, CStmt *block) {
 
 /* Translation unit */
 
+/* The declarator retains a parameter scope only for a function body. */
+static void function_definition(C99 *c, CScope *file_scope, CVar *var, CType *type,
+                                size_t line, const char *file) {
+  if (var->defined) {
+    c99_error(c, line, file, "redefinition of %s", var->name);
+  }
+  var->defined = 1;
+  CFn *fn = node_memory(c, sizeof *fn);
+  *fn = (CFn){.name = var->name,
+              .type = type,
+              .line = line,
+              .file = file,
+              .slot = -1,
+              .defined = 1,
+              .is_static = var->storage == 1,
+              .next = c->functions};
+  c->functions = fn;
+  var->function = fn;
+  fn->body = compound_statement(c);
+  if (c->scope != file_scope) {
+    CVar *reversed = NULL;
+    for (CVar *v = c->scope->vars; v;) {
+      CVar *next = v->next;
+      if (v->storage == 0) {
+        v->next = reversed;
+        reversed = v;
+      }
+      v = next;
+    }
+    fn->params = reversed;
+    pop_scope(c);
+  }
+}
+
+static void object_declaration(C99 *c, CVar *var, CType *type, int storage, size_t line,
+                               const char *file) {
+  if (type->kind == C_VOID) {
+    c99_error(c, line, file, "object '%s' has type void", var->name);
+  }
+  if (accept(c, '=')) {
+    if (var->defined) {
+      c99_error(c, line, file, "redefinition of %s", var->name);
+    }
+    var->defined = 1;
+    var->init = initializer(c);
+    if (type->kind == C_ARRAY && !type->count) {
+      CExpr *string = c99_string_initializer(type, var->init);
+      if (var->type->count) {
+        type->count = var->type->count;
+      } else {
+        type->count = string ? string->length + 1 : initializer_count(var->init);
+      }
+      if (!type->count) {
+        c99_error(c, line, file,
+                  "array size cannot be determined from the initializer");
+      }
+    }
+  } else if (storage != 2) {
+    var->tentative = 1;
+  }
+  if (var->type->kind == C_ARRAY) {
+    if (var->type->count && type->count && var->type->count != type->count) {
+      c99_error(c, line, file, "incompatible declarations of '%s'", var->name);
+    }
+    if (!var->type->count) {
+      var->type->count = type->count;
+    }
+  }
+}
+
+static CVar *file_declare(C99 *c, CScope *scope, const char *name, CType *type,
+                          int storage, size_t line, const char *file) {
+  for (CVar *var = scope->vars; var; var = var->next) {
+    if (strcmp(var->name, name)) {
+      continue;
+    }
+    if (var->storage >= 3 ||
+        (type->kind == C_FUNCTION ? var->type->kind != C_FUNCTION ||
+                                        var->type->base->kind != type->base->kind
+                                  : !c99_compatible_type(var->type, type, 1))) {
+      c99_error(c, line, file, "incompatible declarations of '%s'", name);
+    }
+    if ((storage == 1 && var->storage != 1) ||
+        (storage == 0 && var->storage == 1 && type->kind != C_FUNCTION)) {
+      c99_error(c, line, file, "conflicting linkage for '%s'", name);
+    }
+    return var;
+  }
+  CVar *var = declare_in(c, scope, name, type, storage == 1 ? 1 : 2);
+  var->is_global = 1;
+  var->unit = c;
+  var->line = line;
+  var->file = file;
+  return var;
+}
+
 static void external_declaration(C99 *c) {
-  size_t line = c->line;
-  const char *file = c->file;
-  CScope *file_scope = c->scope;
+  size_t line = peek(c)->line;
+  const char *file = peek(c)->file;
+  CScope *scope = c->scope;
   CType *base = parse_type_name(c);
   if (!base) {
     c99_error(c, line, file, "type name expected at file scope");
@@ -1833,85 +1976,35 @@ static void external_declaration(C99 *c) {
   int storage = c->storage_hint;
   c->storage_hint = 0;
   if (accept(c, ';')) {
-    return; /* bare struct/union/enum definition */
+    return;
   }
-  const char *name = NULL;
-  CType *type = NULL;
-  declarator(c, base, &name, &type);
-  if (!name) {
-    c99_error(c, line, file, "declaration name expected");
-  }
-  if (type->kind == C_FUNCTION) {
-    /* Function declaration or definition. */
-    CVar *existing = lookup(c, name);
-    if (existing && existing->storage == 3) {
-      c99_error(c, line, file, "function redeclared as typedef");
+  do {
+    const char *name = NULL;
+    CType *type = NULL;
+    declarator(c, base, &name, &type);
+    if (!name) {
+      c99_error(c, line, file, "declaration name expected");
     }
-    CVar *var = existing;
-    if (!var) {
-      var = declare_in(c, file_scope, name, type, storage == 1 ? 1 : 2);
-      var->is_global = 1;
-    } else if (type->base->kind != existing->type->base->kind) {
-      c99_error(c, line, file, "conflicting return type for %s", name);
+    if (storage == 3) {
+      declare_in(c, scope, name, type, storage);
+      continue;
     }
-    if (kind(c) == '{') {
-      if (var->defined) {
-        c99_error(c, line, file, "redefinition of %s", name);
-      }
-      var->defined = 1;
-      var->storage = storage == 1 ? 1 : 2;
-      CFn *fn = node_memory(c, sizeof *fn);
-      *fn = (CFn){.name = name,
-                  .type = type,
-                  .line = line,
-                  .file = file,
-                  .slot = -1,
-                  .defined = 1,
-                  .is_static = storage == 1,
-                  .next = c->functions};
-      c->functions = fn;
-      var->function = fn;
-      fn->body = compound_statement(c);
-      /* The parameter scope is still current and the body is fully parsed:
-       * rebuild its variables into declaration order for the lowering. */
-      if (c->scope != file_scope) {
-        /* Rebuild the kept parameter scope into declaration order. */
-        CVar *reversed = NULL;
-        for (CVar *v = c->scope->vars; v;) {
-          CVar *next = v->next;
-          if (v->storage == 0) {
-            v->next = reversed;
-            reversed = v;
-          }
-          v = next;
-        }
-        fn->params = reversed;
-        pop_scope(c); /* close the parameter scope kept for the body */
+    if (type->kind == C_ARRAY && !type->count && type == base) {
+      /* Completing a declaration through an incomplete array typedef does
+       * not change the typedef or other objects declared with it. */
+      type = node_memory(c, sizeof *type);
+      *type = *base;
+    }
+    CVar *var = file_declare(c, scope, name, type, storage, line, file);
+    if (type->kind == C_FUNCTION) {
+      if (kind(c) == '{') {
+        function_definition(c, scope, var, type, line, file);
+        return;
       }
     } else {
-      expect(c, ';', "';' or function body");
+      object_declaration(c, var, type, storage, line, file);
     }
-    return;
-  }
-  if (storage == 3) {
-    CVar *var = declare(c, name, type, 3);
-    (void)var;
-    expect(c, ';', "';'");
-    return;
-  }
-  CVar *existing = lookup(c, name);
-  CVar *var = existing;
-  if (!var) {
-    var = declare(c, name, type, storage == 1 ? 1 : 2);
-    var->is_global = 1;
-  }
-  if (accept(c, '=')) {
-    if (var->defined) {
-      c99_error(c, line, file, "redefinition of %s", name);
-    }
-    var->defined = 1;
-    var->init = initializer(c);
-  }
+  } while (accept(c, ','));
   expect(c, ';', "';'");
 }
 
@@ -1938,6 +2031,17 @@ void c99_parse(C99 *c) {
   c->file_scope = c->scope;
   while (kind(c) != C_TOK_END) {
     external_declaration(c);
+  }
+  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+    if (var->tentative && !var->defined) {
+      var->defined = 1;
+      if (var->type->kind == C_ARRAY && !var->type->count) {
+        if (var->storage == 1) {
+          c99_error(c, var->line, var->file, "incomplete static array '%s'", var->name);
+        }
+        var->type->count = 1;
+      }
+    }
   }
   pop_scope(c);
 }

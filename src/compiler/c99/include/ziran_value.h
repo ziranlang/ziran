@@ -1,0 +1,102 @@
+/* Direct access to portable ZX values. These operations lower to shared ZX
+ * instructions; they do not load a native or WebAssembly provider. */
+#ifndef ZIRAN_PORTABLE_VALUE_H
+#define ZIRAN_PORTABLE_VALUE_H
+
+typedef __zx_value zx_value;
+
+zx_value __zxv_number(double number);
+double __zxv_as_number(zx_value value);
+zx_value __zxv_boolean(int value);
+zx_value __zxv_undefined(void);
+zx_value __zxv_null(void);
+zx_value __zxv_array(void);
+zx_value __zxv_object(void);
+zx_value __zxv_get(zx_value object, zx_value key);
+void __zxv_set(zx_value object, zx_value key, zx_value value);
+double __zxv_length(zx_value value);
+zx_value __zxv_concat(zx_value left, zx_value right);
+int __zxv_equal(zx_value left, zx_value right);
+int __zxv_is_number(zx_value value);
+int __zxv_is_string(zx_value value);
+int __zxv_is_array(zx_value value);
+zx_value __zxv_typeof(zx_value value);
+zx_value __zxv_char(unsigned int unit);
+zx_value __zxv_empty_string(void);
+double __zxv_char_code(zx_value string, double index);
+void __zxv_throw(zx_value value);
+void __zxv_print(zx_value value);
+zx_value __zxv_call0(zx_value function);
+zx_value __zxv_call1(zx_value function, zx_value a);
+zx_value __zxv_call2(zx_value function, zx_value a, zx_value b);
+zx_value __zxv_call3(zx_value function, zx_value a, zx_value b, zx_value c);
+
+#define zxv_number __zxv_number
+#define zxv_as_number __zxv_as_number
+#define zxv_boolean __zxv_boolean
+#define zxv_undefined __zxv_undefined
+#define zxv_null __zxv_null
+#define zxv_array __zxv_array
+#define zxv_object __zxv_object
+#define zxv_get __zxv_get
+#define zxv_set __zxv_set
+#define zxv_length __zxv_length
+#define zxv_concat __zxv_concat
+#define zxv_equal __zxv_equal
+#define zxv_is_number __zxv_is_number
+#define zxv_is_string __zxv_is_string
+#define zxv_is_array __zxv_is_array
+#define zxv_typeof __zxv_typeof
+#define zxv_char __zxv_char
+#define zxv_char_code __zxv_char_code
+#define zxv_throw __zxv_throw
+#define zxv_print __zxv_print
+#define zxv_call0 __zxv_call0
+#define zxv_call1 __zxv_call1
+#define zxv_call2 __zxv_call2
+#define zxv_call3 __zxv_call3
+
+/* Decode a NUL-terminated UTF-8 C string, replacing malformed sequences with
+ * U+FFFD. ZX strings store UTF-16 units on every runner. */
+static zx_value zxv_string(const char *text) {
+  zx_value result = __zxv_empty_string();
+  const unsigned char *at = (const unsigned char *)text;
+  while (*at) {
+    unsigned int first = *at++;
+    unsigned int code = first;
+    unsigned int remaining = 0;
+    unsigned int minimum = 0;
+    if (first >= 0xc2 && first <= 0xdf) {
+      code = first & 31;
+      remaining = 1;
+      minimum = 0x80;
+    } else if (first >= 0xe0 && first <= 0xef) {
+      code = first & 15;
+      remaining = 2;
+      minimum = 0x800;
+    } else if (first >= 0xf0 && first <= 0xf4) {
+      code = first & 7;
+      remaining = 3;
+      minimum = 0x10000;
+    } else if (first >= 0x80) {
+      code = 0xfffd;
+    }
+    while (remaining && *at >= 0x80 && *at <= 0xbf) {
+      code = code * 64 + (*at++ & 63);
+      remaining--;
+    }
+    if (remaining || code < minimum || code > 0x10ffff ||
+        (code >= 0xd800 && code <= 0xdfff)) {
+      code = 0xfffd;
+    }
+    if (code > 0xffff) {
+      code -= 0x10000;
+      result = zxv_concat(result, zxv_char(0xd800 + code / 1024));
+      code = 0xdc00 + code % 1024;
+    }
+    result = zxv_concat(result, zxv_char(code));
+  }
+  return result;
+}
+
+#endif

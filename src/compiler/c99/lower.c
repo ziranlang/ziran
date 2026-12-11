@@ -4,9 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Lowering for the portable C99 target. Values are canonical tagged doubles:
- * signed integers in [-2^31, 2^31-1], unsigned integers in [0, 2^32-1],
- * doubles unchanged and floats rounded to binary32 on every store. Memory is
+/* Lowering for the portable C99 target. Narrow integers, doubles and floats
+ * use canonical tagged numbers. Wide integers are pairs of unsigned 32-bit
+ * words. Floats round to binary32 on every store. Memory is
  * ZX arrays of four-byte slots (little-endian integer bit patterns, rounded
  * float values, pointer pairs or function closures). Pointer values are
  * OBJECT {b, o} with a block reference and a byte offset. The same image runs
@@ -112,7 +112,8 @@ typedef struct CLoopCtx CLoopCtx;
 struct CLoopCtx {
   CLoopCtx *parent;
   CWords breaks, continues;
-  long long *case_values;
+  uint64_t *case_values;
+  CType *switch_type;
   uint32_t *case_positions, *case_jumps;
   size_t case_count, case_capacity;
   int has_default;
@@ -243,6 +244,7 @@ static uint32_t name_index(Emit *e, const char *text) {
 
 /* Forward declarations for lowering helpers referenced before definition. */
 static uint32_t truth_of(Emit *e, uint32_t v, CType *type);
+static uint32_t branch_select(Emit *e, uint32_t condition);
 static uint32_t null_pointer(Emit *e);
 static uint32_t function_value(Emit *e, CVar *var);
 static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init);
@@ -298,12 +300,9 @@ static uint32_t norm_i32(Emit *e, uint32_t v) {
   return TEMP(e, BINARY, BIN_BAND, v, const32(e, 4294967295.0));
 }
 
-/* unsigned 32-bit canonical form: low word plus the sign bit scaled. */
+/* Logical right shift by zero exposes the unsigned 32-bit word. */
 static uint32_t norm_u32(Emit *e, uint32_t v) {
-  uint32_t low = TEMP(e, BINARY, BIN_BAND, v, const32(e, 4294967295.0));
-  uint32_t top = TEMP(e, BINARY, BIN_LSHR, low, const32(e, 31.0));
-  uint32_t scaled = TEMP(e, BINARY, BIN_MUL, top, const32(e, 4294967296.0));
-  return TEMP(e, BINARY, BIN_ADD, low, scaled);
+  return TEMP(e, BINARY, BIN_LSHR, v, const32(e, 0.0));
 }
 
 static uint32_t to_u32(Emit *e, uint32_t v) {
@@ -332,12 +331,6 @@ static uint32_t mul_u32(Emit *e, uint32_t a, uint32_t b) {
   return TEMP(e, BINARY, BIN_ADD, tl, shifted);
 }
 
-static int int_kind(CType *t) {
-  return t->kind == C_BOOL || t->kind == C_CHAR || t->kind == C_SCHAR ||
-         t->kind == C_UCHAR || t->kind == C_SHORT || t->kind == C_USHORT ||
-         t->kind == C_INT || t->kind == C_UINT || t->kind == C_ENUM;
-}
-
 /* Zero-extends or sign-extends a canonical value to a narrower width. */
 static uint32_t narrow(Emit *e, uint32_t v, CType *to) {
   size_t width = c99_width(to);
@@ -358,6 +351,214 @@ static uint32_t float_round(Emit *e, uint32_t v) {
   uint32_t helper = TEMP(e, GLOBAL_GET, (uint32_t)e->m->module->index,
                          SLOT_HELPERS + HELPER_FLOAT_ROUND);
   return TEMP(e, CALL, helper, v);
+}
+
+/* Wide values carry two unsigned words. Integer operations use only exact
+ * word-sized arithmetic and write an immutable pair back to the ZX register. */
+typedef struct {
+  uint32_t lo, hi;
+} Wide;
+
+static uint32_t wide_value(Emit *e, Wide words) {
+  uint32_t lo = name_index(e, "lo");
+  uint32_t hi = name_index(e, "hi");
+  return temporary(e, ZX_OP_OBJECT, (uint32_t[]){lo, words.lo, hi, words.hi}, 4);
+}
+
+static uint32_t wide_low(Emit *e, uint32_t value) {
+  uint32_t key = TEMP(e, STRING, name_index(e, "lo"));
+  return TEMP(e, GET, value, key);
+}
+
+static Wide wide_words(Emit *e, uint32_t value) {
+  uint32_t lo = wide_low(e, value);
+  uint32_t key = TEMP(e, STRING, name_index(e, "hi"));
+  return (Wide){lo, TEMP(e, GET, value, key)};
+}
+
+static uint32_t integer_literal(Emit *e, uint64_t bits, CType *type) {
+  uint32_t lo = (uint32_t)bits;
+  if (c99_is_wide_integer(type)) {
+    return wide_value(e, (Wide){const32(e, lo), const32(e, (uint32_t)(bits >> 32))});
+  }
+  return const32(e, type->is_unsigned ? (double)lo : (double)(int32_t)lo);
+}
+
+static Wide wide_add(Emit *e, Wide a, Wide b) {
+  uint32_t sum = TEMP(e, BINARY, BIN_ADD, a.lo, b.lo);
+  uint32_t lo = norm_u32(e, sum);
+  uint32_t carry = branch_select(e, TEMP(e, BINARY, BIN_LT, lo, a.lo));
+  uint32_t hi = TEMP(e, BINARY, BIN_ADD, a.hi, b.hi);
+  return (Wide){lo, norm_u32(e, TEMP(e, BINARY, BIN_ADD, hi, carry))};
+}
+
+static Wide wide_subtract(Emit *e, Wide a, Wide b) {
+  uint32_t lo = norm_u32(e, TEMP(e, BINARY, BIN_SUB, a.lo, b.lo));
+  uint32_t borrow = branch_select(e, TEMP(e, BINARY, BIN_LT, a.lo, b.lo));
+  uint32_t hi = TEMP(e, BINARY, BIN_SUB, a.hi, b.hi);
+  return (Wide){lo, norm_u32(e, TEMP(e, BINARY, BIN_SUB, hi, borrow))};
+}
+
+static Wide wide_negate(Emit *e, Wide words) {
+  uint32_t zero = const32(e, 0.0);
+  return wide_subtract(e, (Wide){zero, zero}, words);
+}
+
+static void wide_move(Emit *e, Wide dst, Wide src) {
+  move(e, dst.lo, src.lo);
+  move(e, dst.hi, src.hi);
+}
+
+static Wide wide_negate_if(Emit *e, Wide words, uint32_t negative) {
+  Wide result = {fresh(e), fresh(e)};
+  wide_move(e, result, words);
+  uint32_t skip = EMIT(e, BRANCH, negative, 0);
+  wide_move(e, result, wide_negate(e, words));
+  patch(e, skip, 1, here(e));
+  return result;
+}
+
+static Wide wide_bitwise(Emit *e, unsigned op, Wide a, Wide b) {
+  return (Wide){norm_u32(e, TEMP(e, BINARY, op, a.lo, b.lo)),
+                norm_u32(e, TEMP(e, BINARY, op, a.hi, b.hi))};
+}
+
+static Wide wide_multiply(Emit *e, Wide a, Wide b) {
+  uint32_t bits = const32(e, 16.0);
+  uint32_t mask = const32(e, 65535.0);
+  uint32_t a0 = TEMP(e, BINARY, BIN_BAND, a.lo, mask);
+  uint32_t b0 = TEMP(e, BINARY, BIN_BAND, b.lo, mask);
+  uint32_t a1 = TEMP(e, BINARY, BIN_LSHR, a.lo, bits);
+  uint32_t b1 = TEMP(e, BINARY, BIN_LSHR, b.lo, bits);
+  uint32_t bottom = TEMP(e, BINARY, BIN_MUL, a0, b0);
+  uint32_t middle = TEMP(e, BINARY, BIN_ADD, TEMP(e, BINARY, BIN_MUL, a0, b1),
+                         TEMP(e, BINARY, BIN_MUL, a1, b0));
+  middle = TEMP(e, BINARY, BIN_ADD, middle, TEMP(e, BINARY, BIN_LSHR, bottom, bits));
+  uint32_t lo =
+      norm_u32(e, TEMP(e, BINARY, BIN_BOR, TEMP(e, BINARY, BIN_BAND, bottom, mask),
+                       TEMP(e, BINARY, BIN_SHL, middle, bits)));
+  /* The sum of the middle partial products can exceed a word. A power-of-two
+   * division exposes its carry without truncating the sum before the shift. */
+  uint32_t carry = norm_i32(e, TEMP(e, BINARY, BIN_DIV, middle, const32(e, 65536.0)));
+  uint32_t hi = TEMP(e, BINARY, BIN_ADD, TEMP(e, BINARY, BIN_MUL, a1, b1), carry);
+  hi = TEMP(e, BINARY, BIN_ADD, hi, mul_u32(e, a.hi, b.lo));
+  hi = TEMP(e, BINARY, BIN_ADD, hi, mul_u32(e, a.lo, b.hi));
+  return (Wide){lo, norm_u32(e, hi)};
+}
+
+static uint32_t wide_compare(Emit *e, Wide a, Wide b, unsigned op, int is_signed) {
+  uint32_t result = fresh(e);
+  uint32_t equal = TEMP(e, BINARY, BIN_EQ, a.hi, b.hi);
+  uint32_t high_differs = EMIT(e, BRANCH, equal, 0);
+  move(e, result, TEMP(e, BINARY, op, a.lo, b.lo));
+  uint32_t done = jump(e);
+  patch(e, high_differs, 1, here(e));
+  uint32_t ah = is_signed ? norm_i32(e, a.hi) : a.hi;
+  uint32_t bh = is_signed ? norm_i32(e, b.hi) : b.hi;
+  move(e, result, TEMP(e, BINARY, op, ah, bh));
+  patch(e, done, 0, here(e));
+  return result;
+}
+
+static Wide wide_shift(Emit *e, Wide a, uint32_t count, int left, int is_signed) {
+  Wide result = {fresh(e), fresh(e)};
+  wide_move(e, result, a);
+  uint32_t zero = const32(e, 0.0);
+  uint32_t word = const32(e, 32.0);
+  unsigned right = is_signed ? BIN_ASHR : BIN_LSHR;
+  uint32_t nonzero = TEMP(e, BINARY, BIN_NE, count, zero);
+  uint32_t no_shift = EMIT(e, BRANCH, nonzero, 0);
+  uint32_t small = TEMP(e, BINARY, BIN_LT, count, word);
+  uint32_t large_shift = EMIT(e, BRANCH, small, 0);
+  uint32_t other = TEMP(e, BINARY, BIN_SUB, word, count);
+  if (left) {
+    uint32_t cross = TEMP(e, BINARY, BIN_LSHR, a.lo, other);
+    uint32_t hi =
+        TEMP(e, BINARY, BIN_BOR, TEMP(e, BINARY, BIN_SHL, a.hi, count), cross);
+    wide_move(
+        e, result,
+        (Wide){norm_u32(e, TEMP(e, BINARY, BIN_SHL, a.lo, count)), norm_u32(e, hi)});
+  } else {
+    uint32_t cross = TEMP(e, BINARY, BIN_SHL, a.hi, other);
+    uint32_t lo =
+        TEMP(e, BINARY, BIN_BOR, TEMP(e, BINARY, BIN_LSHR, a.lo, count), cross);
+    wide_move(
+        e, result,
+        (Wide){norm_u32(e, lo), norm_u32(e, TEMP(e, BINARY, right, a.hi, count))});
+  }
+  uint32_t done = jump(e);
+  patch(e, large_shift, 1, here(e));
+  uint32_t remaining = TEMP(e, BINARY, BIN_SUB, count, word);
+  if (left) {
+    wide_move(e, result,
+              (Wide){zero, norm_u32(e, TEMP(e, BINARY, BIN_SHL, a.lo, remaining))});
+  } else {
+    uint32_t hi = is_signed
+                      ? norm_u32(e, TEMP(e, BINARY, BIN_ASHR, a.hi, const32(e, 31.0)))
+                      : zero;
+    wide_move(e, result,
+              (Wide){norm_u32(e, TEMP(e, BINARY, right, a.hi, remaining)), hi});
+  }
+  patch(e, done, 0, here(e));
+  patch(e, no_shift, 1, here(e));
+  return result;
+}
+
+static Wide wide_from_number(Emit *e, uint32_t v, CType *from) {
+  uint32_t zero = const32(e, 0.0);
+  if (c99_is_integer(from)) {
+    uint32_t hi = from->is_unsigned
+                      ? zero
+                      : norm_u32(e, TEMP(e, BINARY, BIN_ASHR, v, const32(e, 31.0)));
+    return (Wide){norm_u32(e, v), hi};
+  }
+  /* Split the magnitude at the word boundary and truncate the low word.
+   * Negating the resulting integer rounds a negative input toward zero too. */
+  uint32_t negative = TEMP(e, BINARY, BIN_LT, v, zero);
+  uint32_t positive = fresh(e);
+  move(e, positive, v);
+  uint32_t skip = EMIT(e, BRANCH, negative, 0);
+  move(e, positive, TEMP(e, UNARY, UNARY_NEG, v));
+  patch(e, skip, 1, here(e));
+  uint32_t base = const32(e, 4294967296.0);
+  uint32_t low = TEMP(e, BINARY, BIN_MOD, positive, base);
+  uint32_t high =
+      TEMP(e, BINARY, BIN_DIV, TEMP(e, BINARY, BIN_SUB, positive, low), base);
+  return wide_negate_if(e, (Wide){norm_u32(e, low), norm_u32(e, high)}, negative);
+}
+
+static uint32_t wide_to_double(Emit *e, Wide words, int is_unsigned) {
+  uint32_t high = is_unsigned ? words.hi : norm_i32(e, words.hi);
+  uint32_t scaled = TEMP(e, BINARY, BIN_MUL, high, const32(e, 4294967296.0));
+  return TEMP(e, BINARY, BIN_ADD, scaled, words.lo);
+}
+
+static uint32_t wide_to_float(Emit *e, Wide words, int is_unsigned) {
+  uint32_t negative = 0;
+  if (!is_unsigned) {
+    negative = TEMP(e, BINARY, BIN_LSHR, words.hi, const32(e, 31.0));
+    words = wide_negate_if(e, words, negative);
+  }
+  /* Preserve a sticky bit when more than 53 bits are needed. Rounding the
+   * exact intermediate to binary32 then avoids double rounding at ties. */
+  uint32_t low = fresh(e);
+  move(e, low, words.lo);
+  uint32_t large = TEMP(e, BINARY, BIN_GE, words.hi, const32(e, 2097152.0));
+  uint32_t small = EMIT(e, BRANCH, large, 0);
+  uint32_t tail = TEMP(e, BINARY, BIN_BAND, words.lo, const32(e, 2047.0));
+  uint32_t has_tail = TEMP(e, BINARY, BIN_NE, tail, const32(e, 0.0));
+  uint32_t exact = EMIT(e, BRANCH, has_tail, 0);
+  uint32_t cleared = TEMP(e, BINARY, BIN_BAND, words.lo, const32(e, 4294965248.0));
+  move(e, low, norm_u32(e, TEMP(e, BINARY, BIN_BOR, cleared, const32(e, 2048.0))));
+  patch(e, exact, 1, here(e));
+  patch(e, small, 1, here(e));
+  uint32_t result = float_round(e, wide_to_double(e, (Wide){low, words.hi}, 1));
+  if (!is_unsigned) {
+    uint32_t skip = EMIT(e, BRANCH, negative, 0);
+    move(e, result, TEMP(e, UNARY, UNARY_NEG, result));
+    patch(e, skip, 1, here(e));
+  }
+  return result;
 }
 
 static uint32_t make_object(Emit *e, uint32_t block, uint32_t offset) {
@@ -405,11 +606,16 @@ static void array_set(Emit *e, uint32_t block, uint32_t slot, uint32_t value) {
 /* Reads one integer slot and applies the declared type's width and sign. */
 static uint32_t load_integer(Emit *e, uint32_t block, uint32_t offset, CType *type) {
   size_t width = c99_width(type);
-  if (width >= 4) {
-    uint32_t raw = array_get(e, block, slot_of(e, offset));
+  uint32_t slot = slot_of(e, offset);
+  uint32_t raw = array_get(e, block, slot);
+  if (width == 8) {
+    uint32_t next = TEMP(e, BINARY, BIN_ADD, slot, const32(e, 1.0));
+    uint32_t high = array_get(e, block, next);
+    return wide_value(e, (Wide){norm_u32(e, raw), norm_u32(e, high)});
+  }
+  if (width == 4) {
     return type->is_unsigned ? norm_u32(e, raw) : norm_i32(e, raw);
   }
-  uint32_t raw = array_get(e, block, slot_of(e, offset));
   uint32_t lane = lane_of(e, offset);
   uint32_t shift = TEMP(e, BINARY, BIN_MUL, lane, const32(e, 8.0));
   uint32_t moved = TEMP(e, BINARY, BIN_LSHR, norm_u32(e, raw), shift);
@@ -421,15 +627,22 @@ static uint32_t load_integer(Emit *e, uint32_t block, uint32_t offset, CType *ty
 static void store_integer(Emit *e, uint32_t block, uint32_t offset, uint32_t v,
                           CType *type) {
   size_t width = c99_width(type);
-  if (width >= 4) {
-    array_set(e, block, slot_of(e, offset), norm_u32(e, v));
+  uint32_t slot = slot_of(e, offset);
+  if (width == 8) {
+    Wide words = wide_words(e, v);
+    array_set(e, block, slot, words.lo);
+    uint32_t next = TEMP(e, BINARY, BIN_ADD, slot, const32(e, 1.0));
+    array_set(e, block, next, words.hi);
     return;
   }
-  uint32_t slot = slot_of(e, offset);
+  if (width == 4) {
+    array_set(e, block, slot, norm_u32(e, v));
+    return;
+  }
   uint32_t lane = lane_of(e, offset);
   uint32_t shift = TEMP(e, BINARY, BIN_MUL, lane, const32(e, 8.0));
   double bits = width == 1 ? 255.0 : 65535.0;
-  uint32_t value_bits = narrow(e, v, type);
+  uint32_t value_bits = TEMP(e, BINARY, BIN_BAND, v, const32(e, bits));
   uint32_t shifted = norm_u32(e, TEMP(e, BINARY, BIN_SHL, value_bits, shift));
   uint32_t mask = norm_u32(e, TEMP(e, BINARY, BIN_SHL, const32(e, bits), shift));
   uint32_t raw = array_get(e, block, slot);
@@ -666,7 +879,11 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
     uint32_t index = expression(e, expr->b);
     uint32_t block = pointer_block(e, base);
     uint32_t offset = pointer_offset(e, base);
-    uint32_t stride = number(e, (double)c99_sizeof(e->m->c, expr->type));
+    CType *index_type = expr->b->type;
+    if (c99_is_wide_integer(index_type)) {
+      index = wide_to_double(e, wide_words(e, index), index_type->is_unsigned);
+    }
+    uint32_t stride = number(e, (double)c99_sizeof(e->m->c, expr->a->type->base));
     uint32_t scaled = TEMP(e, BINARY, BIN_MUL, index, stride);
     uint32_t moved = TEMP(e, BINARY, BIN_ADD, offset, scaled);
     return make_object(e, block, moved);
@@ -699,6 +916,11 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
             "expression has no address in the portable target");
 }
 
+static int function_pointer(CType *type) {
+  return type->kind == C_FUNCTION ||
+         (type->kind == C_POINTER && type->base->kind == C_FUNCTION);
+}
+
 static uint32_t load_value(Emit *e, uint32_t addr, CType *type) {
   switch (type->kind) {
   case C_RECORD:
@@ -714,6 +936,9 @@ static uint32_t load_value(Emit *e, uint32_t addr, CType *type) {
     uint32_t offset = pointer_offset(e, addr);
     uint32_t slot = slot_of(e, offset);
     uint32_t stored_block = array_get(e, block, slot);
+    if (function_pointer(type)) {
+      return stored_block;
+    }
     uint32_t stored_offset =
         array_get(e, block, TEMP(e, BINARY, BIN_ADD, slot, const32(e, 1.0)));
     return make_object(e, stored_block, stored_offset);
@@ -748,6 +973,12 @@ static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
     uint32_t block = pointer_block(e, addr);
     uint32_t offset = pointer_offset(e, addr);
     uint32_t slot = slot_of(e, offset);
+    if (function_pointer(type)) {
+      array_set(e, block, slot, v);
+      array_set(e, block, TEMP(e, BINARY, BIN_ADD, slot, const32(e, 1.0)),
+                const32(e, 0.0));
+      return;
+    }
     array_set(e, block, slot, pointer_block(e, v));
     array_set(e, block, TEMP(e, BINARY, BIN_ADD, slot, const32(e, 1.0)),
               pointer_offset(e, v));
@@ -776,52 +1007,44 @@ static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
 
 /* Assignment conversion with exact portable semantics. */
 static uint32_t convert(Emit *e, uint32_t v, CType *from, CType *to) {
-  if (from->kind == C_FLOAT && to->kind == C_DOUBLE) {
-    return v;
+  if (to->kind == C_BOOL) {
+    return truth_of(e, v, from);
   }
-  if (from->kind == C_DOUBLE && to->kind == C_FLOAT) {
-    return float_round(e, v);
-  }
-  if (from->kind == C_FLOAT || from->kind == C_DOUBLE) {
-    if (to->kind == C_FLOAT) {
-      return float_round(e, v);
-    }
-    if (to->kind == C_DOUBLE) {
+  if (c99_is_wide_integer(to)) {
+    if (c99_is_wide_integer(from)) {
       return v;
     }
-    return narrow(e, v, to); /* truncation rides on the bitwise normalizers */
+    if (c99_is_arithmetic(from)) {
+      return wide_value(e, wide_from_number(e, v, from));
+    }
   }
   if (to->kind == C_FLOAT || to->kind == C_DOUBLE) {
-    if (from->kind == C_UINT) {
-      /* Already exact: the canonical unsigned form is the value. */
-      return v;
+    if (c99_is_wide_integer(from)) {
+      Wide words = wide_words(e, v);
+      return to->kind == C_FLOAT ? wide_to_float(e, words, from->is_unsigned)
+                                 : wide_to_double(e, words, from->is_unsigned);
     }
-    if (int_kind(from)) {
-      return v;
+    if (c99_is_arithmetic(from)) {
+      return to->kind == C_FLOAT ? float_round(e, v) : v;
     }
-    c99_error(
-        e->m->c, 0, e->m->module->path,
-        "pointer-integer conversions are not lowered yet (documented limitation)");
   }
-  if (int_kind(from) && int_kind(to)) {
-    return narrow(e, v, to);
+  if (c99_is_arithmetic(from) && c99_is_integer(to)) {
+    uint32_t low = c99_is_wide_integer(from) ? wide_low(e, v) : v;
+    return narrow(e, low, to);
   }
   if ((from->kind == C_POINTER || from->kind == C_FUNCTION || from->kind == C_ARRAY) &&
       (to->kind == C_POINTER || to->kind == C_FUNCTION)) {
     return v;
   }
-  if (to->kind == C_BOOL) {
-    return truth_of(e, v, from);
-  }
-  if (to->kind == C_POINTER && int_kind(from)) {
-    /* Only the literal zero reaches lowering: materialize the null pointer. */
-    uint32_t nonzero = TEMP(e, BINARY, BIN_NE, v, const32(e, 0.0));
+  if (to->kind == C_POINTER && c99_is_integer(from)) {
+    /* Only a null pointer constant can reach this conversion. */
+    uint32_t nonzero = truth_of(e, v, from);
     uint32_t at = EMIT(e, BRANCH, nonzero, 0);
     uint32_t message =
         TEMP(e, STRING, name_index(e, "nonzero integer to pointer conversion"));
     EMIT(e, THROW, message);
     patch(e, at, 1, here(e));
-    return null_pointer(e);
+    return function_pointer(to) ? const32(e, 0.0) : null_pointer(e);
   }
   c99_error(e->m->c, 0, e->m->module->path,
             "conversion from kind %d to kind %d is not supported yet", from->kind,
@@ -860,8 +1083,15 @@ static uint32_t pointer_truth(Emit *e, uint32_t p) {
 }
 
 static uint32_t truth_of(Emit *e, uint32_t v, CType *type) {
+  if (function_pointer(type)) {
+    return branch_select(e, v);
+  }
   if (type->kind == C_POINTER || type->kind == C_FUNCTION) {
     return pointer_truth(e, v);
+  }
+  if (c99_is_wide_integer(type)) {
+    Wide words = wide_words(e, v);
+    v = TEMP(e, BINARY, BIN_BOR, words.lo, words.hi);
   }
   return number_truth(e, v);
 }
@@ -921,6 +1151,10 @@ static uint32_t pointer_offset_adjust(Emit *e, uint32_t p, uint32_t index,
 
 /* Static storage address for a file-scope variable or static local. */
 static uint32_t static_address(Emit *e, CVar *var) {
+  if (var->slot < 0) {
+    c99_error(e->m->c, 0, e->m->module->path,
+              "data symbol '%s' has no storage in this ZX module", var->name);
+  }
   return make_object(e, static_block(e), const32(e, (double)var->slot));
 }
 
@@ -964,15 +1198,128 @@ static void store_var(Emit *e, CVar *var, uint32_t v) {
       "block-scope extern declarations are not supported yet (documented limitation)");
 }
 
-static uint32_t function_value(Emit *e, CVar *var) {
-  if (!var->function) {
-    c99_error(e->m->c, 0, e->m->module->path,
-              "undefined reference to '%s': portable modules define their own "
-              "functions and externals are not linked yet (documented limitation)",
-              var->name);
+typedef struct TypePair TypePair;
+
+struct TypePair {
+  CType *left, *right;
+  const TypePair *parent;
+};
+
+/* Declarations in separate translation units have separate type objects.
+ * Compare their C layouts, remembering recursive record pairs. */
+static int compatible_type(CType *a, CType *b, const TypePair *seen) {
+  if (a == b) {
+    return 1;
   }
-  return TEMP(e, GLOBAL_GET, (uint32_t)e->m->module->index,
-              (uint32_t)var->function->slot);
+  if (!a || !b || a->kind != b->kind || a->is_unsigned != b->is_unsigned) {
+    return 0;
+  }
+  for (const TypePair *pair = seen; pair; pair = pair->parent) {
+    if (pair->left == a && pair->right == b) {
+      return 1;
+    }
+  }
+  TypePair pair = {a, b, seen};
+  switch (a->kind) {
+  case C_POINTER:
+    return compatible_type(a->base, b->base, &pair);
+  case C_ARRAY:
+    return (!a->count || !b->count || a->count == b->count) &&
+           compatible_type(a->base, b->base, &pair);
+  case C_FUNCTION:
+    if (a->param_count != b->param_count || a->variadic != b->variadic ||
+        !compatible_type(a->base, b->base, &pair)) {
+      return 0;
+    }
+    for (size_t i = 0; i < a->param_count; i++) {
+      if (!compatible_type(a->params[i], b->params[i], &pair)) {
+        return 0;
+      }
+    }
+    return 1;
+  case C_RECORD: {
+    CRecord *ar = a->record, *br = b->record;
+    if (ar == br) {
+      return 1;
+    }
+    if (ar->is_union != br->is_union || (ar->tag && !br->tag) ||
+        (!ar->tag && br->tag) || (ar->tag && strcmp(ar->tag, br->tag))) {
+      return 0;
+    }
+    if (!ar->complete || !br->complete) {
+      return 1;
+    }
+    if (ar->size != br->size || ar->align != br->align) {
+      return 0;
+    }
+    CMember *am = ar->members, *bm = br->members;
+    for (; am && bm; am = am->next, bm = bm->next) {
+      if (am->offset != bm->offset || (am->name && !bm->name) ||
+          (!am->name && bm->name) || (am->name && strcmp(am->name, bm->name)) ||
+          !compatible_type(am->type, bm->type, &pair)) {
+        return 0;
+      }
+    }
+    return !am && !bm;
+  }
+  default:
+    return 1;
+  }
+}
+
+static CFn *linked_function(C99 *c, const char *name, CType *type,
+                            SourceModule **owner) {
+  CFn *found = NULL;
+  for (SourceModule *module = c->frontend->modules; module; module = module->next) {
+    C99 *unit = module->c99;
+    if (!unit) {
+      continue;
+    }
+    for (CFn *fn = unit->functions; fn; fn = fn->next) {
+      if (!fn->defined || fn->is_static || strcmp(fn->name, name)) {
+        continue;
+      }
+      if (found) {
+        c99_error(c, fn->line, fn->file,
+                  "multiple definitions of '%s' (also defined in %s)", name,
+                  found->file);
+      }
+      if (!compatible_type(type, fn->type, NULL)) {
+        c99_error(c, fn->line, fn->file, "incompatible declaration of '%s' in %s", name,
+                  c->module->path);
+      }
+      found = fn;
+      if (owner) {
+        *owner = module;
+      }
+    }
+  }
+  return found;
+}
+
+/* Preserve function-pointer identity even when another unit's static data
+ * first references this function before its initializer runs. */
+static uint32_t function_closure(Emit *e, SourceModule *module, CFn *fn) {
+  uint32_t value = TEMP(e, GLOBAL_GET, (uint32_t)module->index, (uint32_t)fn->slot);
+  uint32_t missing = TEMP(e, UNARY, UNARY_NOT, value);
+  uint32_t present = EMIT(e, BRANCH, missing, 0);
+  move(e, value, TEMP(e, CLOSURE, (uint32_t)fn->index));
+  EMIT(e, GLOBAL_SET, (uint32_t)module->index, (uint32_t)fn->slot, value);
+  patch(e, present, 1, here(e));
+  return value;
+}
+
+static uint32_t function_value(Emit *e, CVar *var) {
+  CFn *fn = var->function;
+  SourceModule *owner = e->m->module;
+  if (!fn && var->storage != 1) {
+    fn = linked_function(e->m->c, var->name, var->type, &owner);
+  }
+  if (!fn) {
+    c99_error(e->m->c, 0, e->m->module->path,
+              "undefined reference to '%s' in portable ZX image", var->name);
+  }
+  return function_closure(e, owner, fn);
 }
 
 /* ---------- operators ---------- */
@@ -985,46 +1332,150 @@ static void division_guard(Emit *e, uint32_t b) {
   patch(e, at, 1, here(e));
 }
 
+static Wide wide_divide(Emit *e, Wide dividend, Wide divisor, int is_signed,
+                        int remainder) {
+  uint32_t a_negative = 0, b_negative = 0;
+  uint32_t one = const32(e, 1.0);
+  uint32_t sign_bit = const32(e, 31.0);
+  uint32_t zero = const32(e, 0.0);
+  division_guard(e, TEMP(e, BINARY, BIN_BOR, divisor.lo, divisor.hi));
+  if (is_signed) {
+    a_negative = TEMP(e, BINARY, BIN_LSHR, dividend.hi, sign_bit);
+    b_negative = TEMP(e, BINARY, BIN_LSHR, divisor.hi, sign_bit);
+    dividend = wide_negate_if(e, dividend, a_negative);
+    divisor = wide_negate_if(e, divisor, b_negative);
+  }
+
+  /* Binary long division. Each turn moves the next dividend bit into the
+   * remainder and appends one quotient bit in the vacated position. */
+  Wide quotient = {fresh(e), fresh(e)};
+  Wide residue = {fresh(e), fresh(e)};
+  wide_move(e, quotient, dividend);
+  wide_move(e, residue, (Wide){zero, zero});
+  uint32_t left = fresh(e);
+  move(e, left, const32(e, 64.0));
+  uint32_t loop = here(e);
+  uint32_t input = TEMP(e, BINARY, BIN_LSHR, quotient.hi, sign_bit);
+  uint32_t overflow = TEMP(e, BINARY, BIN_LSHR, residue.hi, sign_bit);
+  Wide next_q = wide_shift(e, quotient, one, 1, 0);
+  Wide next_r = wide_shift(e, residue, one, 1, 0);
+  wide_move(e, quotient, next_q);
+  move(e, residue.hi, next_r.hi);
+  move(e, residue.lo, norm_u32(e, TEMP(e, BINARY, BIN_BOR, next_r.lo, input)));
+  uint32_t enough = branch_select(e, wide_compare(e, residue, divisor, BIN_GE, 0));
+  uint32_t subtract = TEMP(e, BINARY, BIN_BOR, overflow, enough);
+  uint32_t skip = EMIT(e, BRANCH, subtract, 0);
+  wide_move(e, residue, wide_subtract(e, residue, divisor));
+  move(e, quotient.lo, TEMP(e, BINARY, BIN_ADD, quotient.lo, one));
+  patch(e, skip, 1, here(e));
+  move(e, left, TEMP(e, BINARY, BIN_SUB, left, one));
+  uint32_t done = EMIT(e, BRANCH, left, 0);
+  EMIT(e, JUMP, loop);
+  patch(e, done, 1, here(e));
+
+  Wide result = remainder ? residue : quotient;
+  if (is_signed) {
+    uint32_t negative =
+        remainder ? a_negative : TEMP(e, BINARY, BIN_BXOR, a_negative, b_negative);
+    return wide_negate_if(e, result, negative);
+  }
+  return result;
+}
+
+static uint32_t wide_binary(Emit *e, int op, uint32_t a, uint32_t b, CType *type) {
+  Wide left = wide_words(e, a);
+  int is_signed = !type->is_unsigned;
+  if (op == C_TOK_SHIFT_LEFT || op == C_TOK_SHIFT_RIGHT) {
+    return wide_value(e, wide_shift(e, left, b, op == C_TOK_SHIFT_LEFT, is_signed));
+  }
+  Wide right = wide_words(e, b);
+  switch (op) {
+  case '+':
+    return wide_value(e, wide_add(e, left, right));
+  case '-':
+    return wide_value(e, wide_subtract(e, left, right));
+  case '*':
+    return wide_value(e, wide_multiply(e, left, right));
+  case '/':
+  case '%':
+    return wide_value(e, wide_divide(e, left, right, is_signed, op == '%'));
+  case '&':
+  case '|':
+  case '^':
+    return wide_value(e, wide_bitwise(e,
+                                      op == '&'   ? BIN_BAND
+                                      : op == '|' ? BIN_BOR
+                                                  : BIN_BXOR,
+                                      left, right));
+  case C_TOK_EQUAL:
+  case C_TOK_NOT_EQUAL:
+  case '<':
+  case '>':
+  case C_TOK_LESS_EQUAL:
+  case C_TOK_GREATER_EQUAL: {
+    unsigned comparison = op == C_TOK_EQUAL        ? BIN_EQ
+                          : op == C_TOK_NOT_EQUAL  ? BIN_NE
+                          : op == '<'              ? BIN_LT
+                          : op == '>'              ? BIN_GT
+                          : op == C_TOK_LESS_EQUAL ? BIN_LE
+                                                   : BIN_GE;
+    return branch_select(e, wide_compare(e, left, right, comparison, is_signed));
+  }
+  default:
+    c99_error(e->m->c, 0, e->m->module->path, "invalid wide integer operator %d", op);
+  }
+}
+
 /* One binary operation on evaluated operands with the parse-time result
  * type. Integer results renormalize to the canonical form of the result. */
 static uint32_t binary_value(Emit *e, int op, uint32_t a, uint32_t b, CType *left,
-                             CType *result) {
+                             CType *right, CType *result) {
+  if ((op == '+' || op == '-') && result->kind == C_POINTER) {
+    size_t stride = c99_sizeof(e->m->c, result->base);
+    if (left->kind == C_POINTER) {
+      if (c99_is_wide_integer(right)) {
+        b = wide_to_double(e, wide_words(e, b), right->is_unsigned);
+      }
+      return pointer_offset_adjust(e, a, b, stride, op == '-');
+    }
+    if (c99_is_wide_integer(left)) {
+      a = wide_to_double(e, wide_words(e, a), left->is_unsigned);
+    }
+    return pointer_offset_adjust(e, b, a, stride, 0);
+  }
+  if ((op == C_TOK_SHIFT_LEFT || op == C_TOK_SHIFT_RIGHT) &&
+      c99_is_wide_integer(right)) {
+    b = wide_low(e, b);
+  }
+  if (c99_is_wide_integer(left)) {
+    return wide_binary(e, op, a, b, left);
+  }
   int floating = left->kind == C_FLOAT || left->kind == C_DOUBLE;
   switch (op) {
   case '+':
   case '-': {
-    if (!floating && (left->kind == C_POINTER || result->kind == C_POINTER)) {
-      /* Pointer +- integer: stride comes from the pointee type. */
-      CType *pointee = left->kind == C_POINTER ? left->base : result->base;
-      size_t stride = c99_sizeof(e->m->c, pointee);
-      if (left->kind == C_POINTER) {
-        return pointer_offset_adjust(e, a, b, stride, op == '-');
-      }
-      return pointer_offset_adjust(e, b, a, stride, 0);
-    }
     uint32_t value = TEMP(e, BINARY, op == '+' ? BIN_ADD : BIN_SUB, a, b);
     if (floating) {
-      return value;
+      return result->kind == C_FLOAT ? float_round(e, value) : value;
     }
     return result->is_unsigned ? norm_u32(e, value) : norm_i32(e, value);
   }
   case '*': {
     if (floating) {
-      return TEMP(e, BINARY, BIN_MUL, a, b);
+      uint32_t value = TEMP(e, BINARY, BIN_MUL, a, b);
+      return result->kind == C_FLOAT ? float_round(e, value) : value;
     }
     uint32_t value = mul_u32(e, a, b);
     return result->is_unsigned ? norm_u32(e, value) : norm_i32(e, value);
   }
   case '/':
   case '%': {
+    unsigned raw = op == '/' ? BIN_DIV : BIN_MOD;
     if (floating) {
-      if (op == '/') {
-        return TEMP(e, BINARY, BIN_DIV, a, b);
-      }
-      return TEMP(e, BINARY, BIN_MOD, a, b);
+      uint32_t value = TEMP(e, BINARY, raw, a, b);
+      return result->kind == C_FLOAT ? float_round(e, value) : value;
     }
     division_guard(e, b);
-    unsigned raw = op == '/' ? BIN_DIV : BIN_MOD;
     uint32_t value = TEMP(e, BINARY, raw, a, b);
     /* Double division truncates toward zero through the canonical mask, so
      * the wrapped result matches C integer division exactly. */
@@ -1049,7 +1500,7 @@ static uint32_t binary_value(Emit *e, int op, uint32_t a, uint32_t b, CType *lef
   }
   case C_TOK_EQUAL:
   case C_TOK_NOT_EQUAL:
-    if (left->kind == C_POINTER) {
+    if (left->kind == C_POINTER && !function_pointer(left)) {
       return pointer_equal(e, a, b, op == C_TOK_NOT_EQUAL);
     }
     return branch_select(e, TEMP(e, BINARY, op == C_TOK_EQUAL ? BIN_EQ : BIN_NE, a, b));
@@ -1083,10 +1534,14 @@ static uint32_t increment_value(Emit *e, uint32_t v, CType *type, int up) {
     return pointer_offset_adjust(e, v, const32(e, 1.0), stride, !up);
   }
   if (type->kind == C_FLOAT || type->kind == C_DOUBLE) {
-    return TEMP(e, BINARY, up ? BIN_ADD : BIN_SUB, v, const32(e, 1.0));
+    uint32_t value = TEMP(e, BINARY, up ? BIN_ADD : BIN_SUB, v, const32(e, 1.0));
+    return type->kind == C_FLOAT ? float_round(e, value) : value;
+  }
+  if (c99_is_wide_integer(type)) {
+    return wide_binary(e, up ? '+' : '-', v, integer_literal(e, 1, type), type);
   }
   uint32_t value = TEMP(e, BINARY, up ? BIN_ADD : BIN_SUB, v, const32(e, 1.0));
-  return type->is_unsigned ? norm_u32(e, value) : norm_i32(e, value);
+  return type->kind == C_BOOL ? number_truth(e, value) : narrow(e, value, type);
 }
 
 /* ---------- expressions ---------- */
@@ -1139,13 +1594,22 @@ static int math_builtin(const char *name) {
   static const struct {
     const char *name;
     int id;
-  } table[] = {{"sin", ZX_BUILTIN_SIN},     {"cos", ZX_BUILTIN_COS},
-               {"tan", ZX_BUILTIN_TAN},     {"asin", ZX_BUILTIN_ASIN},
-               {"acos", ZX_BUILTIN_ACOS},   {"atan", ZX_BUILTIN_ATAN},
-               {"atan2", ZX_BUILTIN_ATAN2}, {"pow", ZX_BUILTIN_POW},
-               {"exp", ZX_BUILTIN_EXP},     {"log", ZX_BUILTIN_LOG},
-               {"log2", ZX_BUILTIN_LOG2},   {"log10", ZX_BUILTIN_LOG10},
-               {"round", ZX_BUILTIN_ROUND}, {"cbrt", ZX_BUILTIN_CBRT},
+  } table[] = {{"floor", 5},
+               {"ceil", 6},
+               {"sin", ZX_BUILTIN_SIN},
+               {"cos", ZX_BUILTIN_COS},
+               {"tan", ZX_BUILTIN_TAN},
+               {"asin", ZX_BUILTIN_ASIN},
+               {"acos", ZX_BUILTIN_ACOS},
+               {"atan", ZX_BUILTIN_ATAN},
+               {"atan2", ZX_BUILTIN_ATAN2},
+               {"pow", ZX_BUILTIN_POW},
+               {"exp", ZX_BUILTIN_EXP},
+               {"log", ZX_BUILTIN_LOG},
+               {"log2", ZX_BUILTIN_LOG2},
+               {"log10", ZX_BUILTIN_LOG10},
+               {"round", ZX_BUILTIN_ROUND},
+               {"cbrt", ZX_BUILTIN_CBRT},
                {"hypot", ZX_BUILTIN_HYPOT}};
 
   for (size_t i = 0; i < sizeof table / sizeof *table; i++) {
@@ -1204,16 +1668,8 @@ static size_t argument_count(CExpr *args) {
 
 static uint32_t expression(Emit *e, CExpr *expr) {
   switch (expr->kind) {
-  case CX_INT: {
-    if (c99_width(expr->type) > 4) {
-      c99_error(e->m->c, expr->line, expr->file,
-                "64-bit integer constants are not lowered yet (documented limitation)");
-    }
-    if (expr->type->is_unsigned) {
-      return const32(e, (double)(uint32_t)expr->integer);
-    }
-    return const32(e, (double)(int32_t)(uint32_t)expr->integer);
-  }
+  case CX_INT:
+    return integer_literal(e, expr->integer, expr->type);
   case CX_FLOAT:
     return number(e, expr->number);
   case CX_STRING: {
@@ -1228,14 +1684,16 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     return load_var(e, var);
   }
   case CX_INDEX:
-    return load_value(e, address_of(e, expr), expr->type);
+    return load_value(e, address_of(e, expr), expr->a->type->base);
   case CX_MEMBER: {
     CExpr *base_expr = expr->a;
     int lvalue = base_expr->kind == CX_NAME || base_expr->kind == CX_INDEX ||
                  base_expr->kind == CX_MEMBER ||
                  (base_expr->kind == CX_UNARY && base_expr->op == '*');
     uint32_t base;
-    if (lvalue) {
+    if (expr->op) {
+      base = expression(e, base_expr);
+    } else if (lvalue) {
       base = address_of(e, base_expr);
     } else {
       /* Reading a member of a returned struct copies the rvalue first. */
@@ -1246,21 +1704,27 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     uint32_t offset = TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base),
                            const32(e, (double)member->offset));
     uint32_t at = make_object(e, pointer_block(e, base), offset);
-    return load_value(e, at, expr->type);
+    return load_value(e, at, member->type);
   }
   case CX_UNARY:
     switch (expr->op) {
     case '&':
       return address_of(e, expr->a);
     case '*':
-      return load_value(e, expression(e, expr->a), expr->type);
+      if (function_pointer(expr->a->type)) {
+        return expression(e, expr->a);
+      }
+      return load_value(e, expression(e, expr->a), expr->a->type->base);
     case '!': {
-      uint32_t v = expression(e, expr->a);
+      uint32_t v = truth_of(e, expression(e, expr->a), expr->a->type);
       uint32_t eq = TEMP(e, BINARY, BIN_EQ, v, const32(e, 0.0));
       return branch_select(e, eq);
     }
     case '-': {
       uint32_t v = expression(e, expr->a);
+      if (c99_is_wide_integer(expr->type)) {
+        return wide_value(e, wide_negate(e, wide_words(e, v)));
+      }
       uint32_t value = TEMP(e, UNARY, UNARY_NEG, v);
       if (expr->type->kind == C_FLOAT || expr->type->kind == C_DOUBLE) {
         return value;
@@ -1269,6 +1733,11 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     }
     case '~': {
       uint32_t v = expression(e, expr->a);
+      if (c99_is_wide_integer(expr->type)) {
+        Wide words = wide_words(e, v);
+        uint32_t mask = const32(e, 4294967295.0);
+        return wide_value(e, wide_bitwise(e, BIN_BXOR, words, (Wide){mask, mask}));
+      }
       uint32_t value = TEMP(e, UNARY, UNARY_COMPLEMENT, v);
       return expr->type->is_unsigned ? norm_u32(e, value) : value;
     }
@@ -1299,7 +1768,8 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     CVar *var = expr->a->kind == CX_NAME ? (CVar *)expr->a->cast : NULL;
     uint32_t old;
     if (var) {
-      old = load_var(e, var);
+      old = fresh(e);
+      move(e, old, load_var(e, var));
       store_var(e, var, increment_value(e, old, expr->type, up));
     } else {
       uint32_t at = address_of(e, expr->a);
@@ -1313,7 +1783,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       c99_error(e->m->c, expr->line, expr->file, "internal: logical operator");
     }
     return binary_value(e, expr->op, expression(e, expr->a), expression(e, expr->b),
-                        expr->a->type, expr->type);
+                        expr->a->type, expr->b->type, expr->type);
   case CX_LOGICAL: {
     uint32_t left = truth_of(e, expression(e, expr->a), expr->a->type);
     uint32_t result = fresh(e);
@@ -1359,18 +1829,23 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       }
       return v;
     }
-    uint32_t old;
-    if (var) {
-      old = load_var(e, var);
-    } else {
-      old = load_value(e, address_of(e, target), target->type);
+    uint32_t addr = var ? 0 : address_of(e, target);
+    uint32_t old = var ? load_var(e, var) : load_value(e, addr, target->type);
+    CType *right = expr->b->type;
+    CType *operation_type = target->type;
+    if (c99_is_arithmetic(operation_type)) {
+      operation_type = expr->op == C_TOK_SHIFT_LEFT || expr->op == C_TOK_SHIFT_RIGHT
+                           ? c99_promote(e->m->c, operation_type)
+                           : right;
+      old = convert(e, old, target->type, operation_type);
     }
     uint32_t updated = binary_value(e, expr->op, old, expression(e, expr->b),
-                                    target->type, target->type);
+                                    operation_type, right, operation_type);
+    updated = convert(e, updated, operation_type, target->type);
     if (var) {
       store_var(e, var, updated);
     } else {
-      store_value(e, address_of(e, target), updated, target->type);
+      store_value(e, addr, updated, target->type);
     }
     return updated;
   }
@@ -1400,7 +1875,9 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     if (callee->kind == CX_NAME) {
       CVar *var = (CVar *)callee->cast;
       const char *name = var->name;
-      if (!var->function && var->type->kind == C_FUNCTION) {
+      if (!var->function && var->type->kind == C_FUNCTION &&
+          (var->storage == 1 ||
+           !linked_function(e->m->c, var->name, var->type, NULL))) {
         int special = builtin_special(name);
         int math = special == SPECIAL_NONE ? math_builtin(name) : -1;
         if (special == SPECIAL_NONE && math >= 0) {
@@ -1408,11 +1885,8 @@ static uint32_t expression(Emit *e, CExpr *expr) {
         }
         switch (special) {
         case SPECIAL_NONE:
-          c99_error(
-              e->m->c, expr->line, expr->file,
-              "undefined reference to '%s': portable modules define their own "
-              "functions and externals are not linked yet (documented limitation)",
-              name);
+          c99_error(e->m->c, expr->line, expr->file,
+                    "undefined reference to '%s' in portable ZX image", name);
         case SPECIAL_SQRT: {
           /* Documented deviation: sqrt(x) lowers to pow(x, 0.5). */
           uint32_t a = expression(e, argument_at(expr->args, 0));
@@ -1542,6 +2016,10 @@ static void declare_variable(Emit *e, CVar *var) {
   }
 }
 
+static uint64_t switch_case_bits(CLoopCtx *ctx, uint64_t value) {
+  return c99_is_wide_integer(ctx->switch_type) ? value : (uint32_t)value;
+}
+
 /* Collects case labels for the innermost switch, stopping at nested
  * switches. Duplicate values fail the same way C requires. */
 static void collect_cases(Emit *e, CStmt *stmt, CLoopCtx *ctx) {
@@ -1550,10 +2028,11 @@ static void collect_cases(Emit *e, CStmt *stmt, CLoopCtx *ctx) {
   }
   switch (stmt->kind) {
   case CS_CASE: {
+    uint64_t bits = switch_case_bits(ctx, stmt->case_value);
     for (size_t i = 0; i < ctx->case_count; i++) {
-      if (ctx->case_values[i] == stmt->case_value) {
-        c99_error(e->m->c, stmt->line, stmt->file, "duplicate case value %lld",
-                  stmt->case_value);
+      if (ctx->case_values[i] == bits) {
+        c99_error(e->m->c, stmt->line, stmt->file, "duplicate case value 0x%llx",
+                  (unsigned long long)stmt->case_value);
       }
     }
     if (ctx->case_count == ctx->case_capacity) {
@@ -1565,7 +2044,7 @@ static void collect_cases(Emit *e, CStmt *stmt, CLoopCtx *ctx) {
       ctx->case_jumps =
           resize_array(ctx->case_jumps, ctx->case_capacity, sizeof *ctx->case_jumps);
     }
-    ctx->case_values[ctx->case_count++] = stmt->case_value;
+    ctx->case_values[ctx->case_count++] = bits;
     collect_cases(e, stmt->body, ctx);
     return;
   }
@@ -1729,13 +2208,17 @@ static void statement(Emit *e, CStmt *stmt) {
     CLoopCtx ctx = {0};
     ctx.parent = e->loops;
     ctx.is_switch = 1;
+    ctx.switch_type = stmt->expr->type;
     collect_cases(e, stmt->body, &ctx);
     e->loops = &ctx;
     CLoopCtx *previous_switch = e->switch_ctx;
     e->switch_ctx = &ctx;
     for (size_t i = 0; i < ctx.case_count; i++) {
+      uint32_t label = integer_literal(e, ctx.case_values[i], ctx.switch_type);
       uint32_t eq =
-          TEMP(e, BINARY, BIN_EQ, value, const32(e, (double)ctx.case_values[i]));
+          c99_is_wide_integer(ctx.switch_type)
+              ? wide_compare(e, wide_words(e, value), wide_words(e, label), BIN_EQ, 0)
+              : TEMP(e, BINARY, BIN_EQ, value, label);
       uint32_t at = EMIT(e, BRANCH, eq, 0);
       ctx.case_jumps[i] = jump(e);
       patch(e, at, 1, here(e));
@@ -1764,8 +2247,9 @@ static void statement(Emit *e, CStmt *stmt) {
     if (!ctx) {
       c99_error(e->m->c, stmt->line, stmt->file, "case label not within a switch");
     }
+    uint64_t bits = switch_case_bits(ctx, stmt->case_value);
     for (size_t i = 0; i < ctx->case_count; i++) {
-      if (ctx->case_values[i] == stmt->case_value) {
+      if (ctx->case_values[i] == bits) {
         ctx->case_positions[i] = here(e);
         return;
       }
@@ -1802,7 +2286,9 @@ static void statement(Emit *e, CStmt *stmt) {
   case CS_RETURN: {
     CType *result = e->fn->type->base;
     if (!stmt->expr) {
-      if (result->kind == C_POINTER || result->kind == C_ARRAY) {
+      if (c99_is_integer(result)) {
+        EMIT(e, RETURN, integer_literal(e, 0, result));
+      } else if (result->kind == C_POINTER || result->kind == C_ARRAY) {
         EMIT(e, RETURN, null_pointer(e));
       } else if (result->kind == C_FLOAT || result->kind == C_DOUBLE) {
         EMIT(e, RETURN, const32(e, 0.0));
@@ -1850,10 +2336,10 @@ static void statement(Emit *e, CStmt *stmt) {
 
 /* ---------- function emission ---------- */
 
-/* Parameter cells carry the portable ABI: canonical numbers for arithmetic
- * and objects for pointers and aggregates. */
+/* The portable ABI passes wide integer pairs, pointers and aggregates as
+ * objects. Narrow arithmetic uses canonical numbers. */
 static unsigned char parameter_byte(CType *type) {
-  if (c99_is_arithmetic(type) || type->kind == C_ENUM) {
+  if (c99_is_arithmetic(type) && !c99_is_wide_integer(type)) {
     return ZX_NUMBER;
   }
   if (type->kind == C_POINTER && type->base->kind == C_FUNCTION) {
@@ -1886,15 +2372,19 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
     out->parameters[position] = parameter_byte(v->type);
     int aggregate = v->type->kind == C_RECORD || v->type->kind == C_ARRAY;
     v->reg = fresh(&e);
-    if (aggregate) {
-      /* Struct parameters are copies: the callee owns fresh storage. */
+    uint32_t incoming = TEMP(&e, LOCAL_GET, position);
+    if (aggregate || v->address_taken) {
+      /* Addressable parameters own fresh storage initialized by value. */
       size_t slots = (c99_sizeof(m->c, v->type) + 3) / 4;
       uint32_t block = new_block(&e, slots);
       move(&e, v->reg, make_object(&e, block, const32(&e, 0.0)));
-      uint32_t incoming = TEMP(&e, LOCAL_GET, position);
-      block_copy(&e, v->reg, incoming, c99_sizeof(m->c, v->type));
+      if (aggregate) {
+        block_copy(&e, v->reg, incoming, c99_sizeof(m->c, v->type));
+      } else {
+        store_value(&e, v->reg, incoming, v->type);
+      }
     } else {
-      move(&e, v->reg, TEMP(&e, LOCAL_GET, position));
+      move(&e, v->reg, incoming);
     }
   }
   e.reserved = e.registers;
@@ -1903,6 +2393,8 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
   uint32_t fallback;
   if (result->kind == C_POINTER) {
     fallback = null_pointer(&e);
+  } else if (c99_is_integer(result)) {
+    fallback = integer_literal(&e, 0, result);
   } else if (result->kind == C_VOID) {
     fallback = undefined_value(&e);
   } else {
@@ -2470,6 +2962,15 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
  * Arithmetic widens to number, pointer-to-function narrows to a ZX function,
  * aggregates stay objects and void functions return undefined. */
 Type *c99_host_type(Frontend *f, CType *t) {
+  if (c99_is_wide_integer(t)) {
+    Type *host = frontend_primitive(f, ZX_OBJECT);
+    Symbol *lo = source_alloc(&f->arena, sizeof *lo);
+    Symbol *hi = source_alloc(&f->arena, sizeof *hi);
+    *lo = (Symbol){.name = "lo", .type = frontend_primitive(f, ZX_NUMBER), .next = hi};
+    *hi = (Symbol){.name = "hi", .type = frontend_primitive(f, ZX_NUMBER)};
+    host->properties = lo;
+    return host;
+  }
   if (c99_is_arithmetic(t) || t->kind == C_ENUM) {
     return frontend_primitive(f, ZX_NUMBER);
   }
@@ -2505,8 +3006,29 @@ Type *c99_host_type(Frontend *f, CType *t) {
   return frontend_primitive(f, ZX_OBJECT);
 }
 
-/* Writes a .d.ts for the C module: every non-static defined function and
- * every exported static variable becomes a declaration. */
+static void declaration_type(C99 *c, FILE *out, CType *type) {
+  if (c99_is_wide_integer(type)) {
+    fputs("{ lo: number; hi: number }", out);
+  } else if (c99_is_arithmetic(type) || type->kind == C_ENUM) {
+    fputs("number", out);
+  } else if (function_pointer(type)) {
+    CType *fn = type->kind == C_FUNCTION ? type : type->base;
+    fputc('(', out);
+    for (size_t i = 0; i < fn->param_count; i++) {
+      if (i) {
+        fputs(", ", out);
+      }
+      fprintf(out, "arg%zu: ", i);
+      declaration_type(c, out, fn->params[i]);
+    }
+    fputs(") => ", out);
+    declaration_type(c, out, fn->base);
+  } else {
+    fputs(type->kind == C_VOID ? "void" : "unknown", out);
+  }
+}
+
+/* Every non-static defined C function has a typed import declaration. */
 void c99_declarations(C99 *c, FILE *out) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (!fn->defined || fn->is_static) {
@@ -2518,27 +3040,12 @@ void c99_declarations(C99 *c, FILE *out) {
       if (i) {
         fprintf(out, ", ");
       }
-      Type *host = c99_host_type(c->frontend, param->type);
-      switch (host->kind) {
-      case ZX_NUMBER:
-        fprintf(out, "%s: number", param->name ? param->name : "arg");
-        break;
-      case ZX_BOOLEAN:
-        fprintf(out, "%s: boolean", param->name ? param->name : "arg");
-        break;
-      case ZX_FUNCTION:
-        fprintf(out, "%s: function", param->name ? param->name : "arg");
-        break;
-      default:
-        fprintf(out, "%s: unknown", param->name ? param->name : "arg");
-        break;
-      }
+      fprintf(out, "%s: ", param->name ? param->name : "arg");
+      declaration_type(c, out, param->type);
     }
-    Type *result = c99_host_type(c->frontend, fn->type->base);
-    const char *result_name = result->kind == ZX_NUMBER    ? "number"
-                              : result->kind == ZX_BOOLEAN ? "boolean"
-                                                           : "void";
-    fprintf(out, "): %s;\n", result_name);
+    fputs("): ", out);
+    declaration_type(c, out, fn->type->base);
+    fputs(";\n", out);
   }
 }
 
@@ -2567,6 +3074,24 @@ static void emit_static_strings(Emit *e) {
   }
 }
 
+/* Reserve image-wide indices before any unit emits references to another. */
+void c99_prepare(C99 *c) {
+  ZxProgram *p = &c->frontend->runtime->program;
+  c->function_base = p->function_count;
+  c->function_count = HELPER_COUNT;
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (fn->defined) {
+      fn->slot = SLOT_HELPERS + (int)c->function_count;
+      fn->index = (int)(c->function_base + c->function_count++);
+      if (!fn->is_static) {
+        linked_function(c, fn->name, fn->type, NULL);
+      }
+    }
+  }
+  p->function_count += c->function_count + 1;
+  p->functions = resize_array(p->functions, p->function_count, sizeof *p->functions);
+}
+
 void c99_lower(C99 *c) {
   Frontend *f = c->frontend;
   SourceModule *m = c->module;
@@ -2588,20 +3113,12 @@ void c99_lower(C99 *c) {
       prescan_stmt(mod, fn->body);
     }
   }
-  /* Function indices: helpers then user functions. */
-  size_t function_count = HELPER_COUNT;
-  for (CFn *fn = c->functions; fn; fn = fn->next) {
-    if (fn->defined) {
-      fn->index = (int)function_count++;
-      fn->slot = SLOT_HELPERS + fn->index;
-    }
-  }
+  uint32_t function_base = c->function_base;
+  uint32_t function_count = c->function_count;
   /* Slots: static block + helpers + one per defined function. */
   mod->slots = SLOT_HELPERS + HELPER_COUNT + (uint32_t)(function_count - HELPER_COUNT);
-  /* Grow the function table once, then emit helpers. */
-  p->function_count += function_count + 1;
-  p->functions = resize_array(p->functions, p->function_count, sizeof *p->functions);
-  uint32_t index = 0;
+  /* The linker reserved the complete function table before lowering. */
+  uint32_t index = function_base;
   for (int helper = 0; helper < HELPER_COUNT; helper++, index++) {
     emit_helper(mod, helper, index);
   }
@@ -2610,7 +3127,7 @@ void c99_lower(C99 *c) {
       emit_function(mod, fn, (uint32_t)fn->index);
     }
   }
-  uint32_t init_index = (uint32_t)function_count;
+  uint32_t init_index = function_base + (uint32_t)function_count;
   /* Module initializer: allocate the static block, fill string bytes, run
    * static initializers, then publish helper and function closures. */
   InitFn init;
@@ -2647,13 +3164,12 @@ void c99_lower(C99 *c) {
   /* Helper and function closures must be published before the static block
    * allocator runs, because __c_block_new lives in a helper slot. */
   for (int helper = 0; helper < HELPER_COUNT; helper++) {
-    uint32_t closure = TEMP(&e, CLOSURE, (uint32_t)helper);
+    uint32_t closure = TEMP(&e, CLOSURE, function_base + (uint32_t)helper);
     EMIT(&e, GLOBAL_SET, (uint32_t)m->index, SLOT_HELPERS + (uint32_t)helper, closure);
   }
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->defined) {
-      uint32_t closure = TEMP(&e, CLOSURE, (uint32_t)fn->index);
-      EMIT(&e, GLOBAL_SET, (uint32_t)m->index, (uint32_t)fn->slot, closure);
+      function_closure(&e, m, fn);
     }
   }
   /* new_block takes the slot COUNT, not a register holding it. */
@@ -2683,7 +3199,7 @@ void c99_lower(C99 *c) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->defined && !fn->is_static) {
       zm->exports[zm->export_count++] =
-          (ZxExport){frontend_name(f, fn->name), SLOT_HELPERS + (uint32_t)fn->index,
+          (ZxExport){frontend_name(f, fn->name), (uint32_t)fn->slot,
                      frontend_name(f, "any"), ZX_FUNCTION};
     }
   }

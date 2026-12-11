@@ -156,141 +156,137 @@ static int is_type_kind(C99 *c) {
 
 /* Constant expression evaluation over typed trees. */
 
-static long long const_eval(C99 *c, CExpr *e, int *is_unsigned);
+static uint64_t const_integer_bits(uint64_t value, CType *type) {
+  switch (type->kind) {
+  case C_BOOL:
+    return value != 0;
+  case C_CHAR:
+  case C_SCHAR:
+    return (uint64_t)(int8_t)value;
+  case C_UCHAR:
+    return (uint8_t)value;
+  case C_SHORT:
+    return (uint64_t)(int16_t)value;
+  case C_USHORT:
+    return (uint16_t)value;
+  case C_INT:
+  case C_ENUM:
+    return (uint64_t)(int32_t)value;
+  case C_UINT:
+    return (uint32_t)value;
+  default:
+    return value;
+  }
+}
 
-static long long const_unary(C99 *c, CExpr *e, int *is_unsigned) {
-  int inner_unsigned = 0;
-  long long v = const_eval(c, e->a, &inner_unsigned);
+static uint64_t const_eval(C99 *c, CExpr *e);
+
+static uint64_t const_binary(C99 *c, CExpr *e) {
+  uint64_t a = const_eval(c, e->a);
+  uint64_t b = const_eval(c, e->b);
+  int is_unsigned = e->a->type->is_unsigned;
+  int64_t sa = (int64_t)a, sb = (int64_t)b;
   switch (e->op) {
   case '+':
-    *is_unsigned = inner_unsigned;
-    return v;
+    return a + b;
   case '-':
-    if (inner_unsigned) {
-      *is_unsigned = 1;
-      return (long long)(0ULL - (unsigned long long)v);
+    return a - b;
+  case '*':
+    return a * b;
+  case '/':
+  case '%':
+    if (!b) {
+      c99_error(c, e->line, e->file, "division by zero in constant expression");
     }
-    return -v;
-  case '~':
-    if (inner_unsigned) {
-      *is_unsigned = 1;
-      return (long long)~(unsigned long long)v;
+    if (!is_unsigned && sa == INT64_MIN && sb == -1) {
+      c99_error(c, e->line, e->file, "integer overflow in constant expression");
     }
-    return ~v;
-  case '!':
-    return !v;
+    if (is_unsigned) {
+      return e->op == '/' ? a / b : a % b;
+    }
+    return (uint64_t)(e->op == '/' ? sa / sb : sa % sb);
+  case C_TOK_SHIFT_LEFT:
+  case C_TOK_SHIFT_RIGHT:
+    if (b >= c99_width(e->a->type) * 8) {
+      c99_error(c, e->line, e->file, "shift count out of range in constant expression");
+    }
+    if (e->op == C_TOK_SHIFT_LEFT) {
+      return a << b;
+    }
+    return is_unsigned ? a >> b : (uint64_t)(sa >> b);
+  case '&':
+    return a & b;
+  case '^':
+    return a ^ b;
+  case '|':
+    return a | b;
+  case '<':
+    return is_unsigned ? a < b : sa < sb;
+  case '>':
+    return is_unsigned ? a > b : sa > sb;
+  case C_TOK_LESS_EQUAL:
+    return is_unsigned ? a <= b : sa <= sb;
+  case C_TOK_GREATER_EQUAL:
+    return is_unsigned ? a >= b : sa >= sb;
+  case C_TOK_EQUAL:
+    return a == b;
+  case C_TOK_NOT_EQUAL:
+    return a != b;
   default:
     c99_error(c, e->line, e->file, "not a constant expression");
   }
 }
 
-static long long const_eval(C99 *c, CExpr *e, int *is_unsigned) {
+static uint64_t const_eval(C99 *c, CExpr *e) {
+  if (!c99_is_integer(e->type)) {
+    c99_error(c, e->line, e->file, "constant expression requires an integer");
+  }
   switch (e->kind) {
   case CX_INT:
-    *is_unsigned = e->is_unsigned_const;
-    return (long long)e->integer;
+    return const_integer_bits(e->integer, e->type);
   case CX_CAST:
-    return const_eval(c, e->a, is_unsigned);
-  case CX_UNARY:
-    return const_unary(c, e, is_unsigned);
-  case CX_BINARY:
-  case CX_LOGICAL: {
-    int left_unsigned = 0, right_unsigned = 0;
-    long long a = const_eval(c, e->a, &left_unsigned);
-    long long b = const_eval(c, e->b, &right_unsigned);
-    int unsigned_result = left_unsigned || right_unsigned;
-    if (e->kind == CX_LOGICAL) {
-      *is_unsigned = 0;
-      return e->op == C_TOK_LOGICAL_AND ? (a && b) : (a || b);
+    if (e->a->kind == CX_FLOAT && e->type->kind == C_BOOL) {
+      return e->a->number != 0;
     }
+    if (e->a->kind == CX_FLOAT && e->a->number >= -0x1p63 && e->a->number < 0x1p64) {
+      double value = e->a->number;
+      uint64_t bits = value < 0 ? (uint64_t)(int64_t)value : (uint64_t)value;
+      return const_integer_bits(bits, e->type);
+    }
+    return const_integer_bits(const_eval(c, e->a), e->type);
+  case CX_UNARY: {
+    uint64_t value = const_eval(c, e->a);
     switch (e->op) {
     case '+':
-      *is_unsigned = unsigned_result;
-      return unsigned_result
-                 ? (long long)((unsigned long long)a + (unsigned long long)b)
-                 : a + b;
+      return value;
     case '-':
-      *is_unsigned = unsigned_result;
-      return unsigned_result
-                 ? (long long)((unsigned long long)a - (unsigned long long)b)
-                 : a - b;
-    case '*':
-      *is_unsigned = unsigned_result;
-      return unsigned_result
-                 ? (long long)((unsigned long long)a * (unsigned long long)b)
-                 : a * b;
-    case '/':
-    case '%':
-      if (!b) {
-        c99_error(c, e->line, e->file, "division by zero in constant expression");
-      }
-      *is_unsigned = unsigned_result;
-      return e->op == '/'
-                 ? (unsigned_result
-                        ? (long long)((unsigned long long)a / (unsigned long long)b)
-                        : a / b)
-                 : (unsigned_result
-                        ? (long long)((unsigned long long)a % (unsigned long long)b)
-                        : a % b);
-    case C_TOK_SHIFT_LEFT:
-      *is_unsigned = unsigned_result;
-      return unsigned_result ? (long long)((unsigned long long)a << b) : a << b;
-    case C_TOK_SHIFT_RIGHT:
-      *is_unsigned = unsigned_result;
-      return unsigned_result ? (long long)((unsigned long long)a >> b) : a >> b;
-    case '&':
-      *is_unsigned = unsigned_result;
-      return unsigned_result
-                 ? (long long)((unsigned long long)a & (unsigned long long)b)
-                 : a & b;
-    case '^':
-      *is_unsigned = unsigned_result;
-      return unsigned_result
-                 ? (long long)((unsigned long long)a ^ (unsigned long long)b)
-                 : a ^ b;
-    case '|':
-      *is_unsigned = unsigned_result;
-      return unsigned_result
-                 ? (long long)((unsigned long long)a | (unsigned long long)b)
-                 : a | b;
-    case '<':
-      *is_unsigned = 0;
-      return unsigned_result ? (unsigned long long)a < (unsigned long long)b : a < b;
-    case '>':
-      *is_unsigned = 0;
-      return unsigned_result ? (unsigned long long)a > (unsigned long long)b : a > b;
-    case C_TOK_LESS_EQUAL:
-      *is_unsigned = 0;
-      return unsigned_result ? (unsigned long long)a <= (unsigned long long)b : a <= b;
-    case C_TOK_GREATER_EQUAL:
-      *is_unsigned = 0;
-      return unsigned_result ? (unsigned long long)a >= (unsigned long long)b : a >= b;
-    case C_TOK_EQUAL:
-      *is_unsigned = 0;
-      return a == b;
-    case C_TOK_NOT_EQUAL:
-      *is_unsigned = 0;
-      return a != b;
+      return const_integer_bits(0 - value, e->type);
+    case '~':
+      return const_integer_bits(~value, e->type);
+    case '!':
+      return !value;
     default:
       c99_error(c, e->line, e->file, "not a constant expression");
     }
   }
-  case CX_CONDITIONAL: {
-    int unused = 0;
-    long long cond = const_eval(c, e->a, &unused);
-    return cond ? const_eval(c, e->b, is_unsigned) : const_eval(c, e->c, is_unsigned);
-  }
+  case CX_BINARY:
+    return const_integer_bits(const_binary(c, e), e->type);
+  case CX_LOGICAL:
+    if (e->op == C_TOK_LOGICAL_AND) {
+      return const_eval(c, e->a) && const_eval(c, e->b);
+    }
+    return const_eval(c, e->a) || const_eval(c, e->b);
+  case CX_CONDITIONAL:
+    return const_eval(c, const_eval(c, e->a) ? e->b : e->c);
   case CX_SIZEOF_TYPE:
-    *is_unsigned = 1;
-    return (long long)c99_sizeof(c, e->cast);
+    return c99_sizeof(c, e->cast);
   default:
     c99_error(c, e->line, e->file, "not a constant expression");
   }
 }
 
 static long long const_int(C99 *c, CExpr *e) {
-  int unused = 0;
-  return const_eval(c, e, &unused);
+  return (long long)const_eval(c, e);
 }
 
 static CType *pointer_to(C99 *c, CType *base) {
@@ -640,11 +636,6 @@ static void parameter_list(C99 *c, CType *fn) {
     if (param_type->kind == C_FUNCTION) {
       param_type = pointer_to(c, param_type);
     }
-    if (c99_width(param_type) > 8 ||
-        (c99_is_integer(param_type) && c99_width(param_type) == 8)) {
-      c99_error(c, c->line, c->file,
-                "64-bit parameters are not lowered yet (documented limitation)");
-    }
     if (param_name) {
       declare(c, param_name, param_type, 0);
     }
@@ -757,30 +748,14 @@ static CExpr *primary_expression(C99 *c) {
     CTok *t = &c->tokens[c->at++];
     CExpr *e = new_expr(c, CX_INT);
     e->integer = t->integer;
-    e->is_unsigned_const = t->is_unsigned_suffix;
-    if (k == C_TOK_CHAR) {
-      e->type = c99_int_type(C_INT);
-    } else if (t->is_unsigned_suffix) {
-      e->type =
-          e->integer <= 4294967295ULL ? c99_int_type(C_UINT) : c99_int_type(C_ULONG);
-    } else if (t->integer <= 2147483647ULL) {
-      e->type = c99_int_type(C_INT);
-    } else if (t->integer <= 4294967295ULL) {
-      e->type = c99_int_type(C_UINT);
-    } else {
-      e->type = c99_int_type(C_LONG);
-    }
-    if (e->type->kind == C_LONG) {
-      c99_error(c, e->line, e->file,
-                "64-bit integer constants are not lowered yet (documented limitation)");
-    }
+    e->type = c99_int_type(k == C_TOK_CHAR ? C_INT : t->literal_kind);
     return e;
   }
   if (k == C_TOK_FLOAT) {
     CTok *t = &c->tokens[c->at++];
     CExpr *e = new_expr(c, CX_FLOAT);
     e->number = t->number;
-    e->type = c99_int_type(C_DOUBLE);
+    e->type = c99_int_type(t->literal_kind);
     return e;
   }
   if (k == C_TOK_STRING) {
@@ -854,10 +829,6 @@ static CExpr *postfix_expression(C99 *c) {
       if (left->kind != C_POINTER || !c99_is_integer(right)) {
         c99_error(c, e->line, e->file, "subscript requires pointer and integer");
       }
-      if (c99_width(right) > 4) {
-        c99_error(c, index->line, index->file,
-                  "64-bit subscripts are not lowered yet (documented limitation)");
-      }
       CExpr *subscript = new_expr(c, CX_INDEX);
       subscript->a = e;
       subscript->b = index;
@@ -873,10 +844,6 @@ static CExpr *postfix_expression(C99 *c) {
       CExpr *call = new_expr(c, CX_CALL);
       call->a = e;
       call->type = fn->base;
-      if (call->type->kind == C_LONG || call->type->kind == C_ULLONG) {
-        c99_error(c, call->line, call->file,
-                  "64-bit returns are not lowered yet (documented limitation)");
-      }
       CExpr **tail = &call->args;
       size_t position = 0;
       if (!accept(c, ')')) {
@@ -1008,10 +975,6 @@ static CExpr *unary_expression(C99 *c) {
     if (!c99_is_arithmetic(operand->type) && operand->type->kind != C_POINTER) {
       c99_error(c, operand->line, operand->file, "++/-- requires a scalar");
     }
-    if (c99_width(c99_promote(c, operand->type)) > 4) {
-      c99_error(c, operand->line, operand->file,
-                "64-bit ++/-- is not lowered yet (documented limitation)");
-    }
     CExpr *e = new_expr(c, CX_UNARY);
     e->op = k;
     e->a = operand;
@@ -1066,13 +1029,10 @@ static CExpr *unary_expression(C99 *c) {
     e->op = k;
     e->a = operand;
     if (k == '!') {
+      decay(c, operand);
       e->type = c99_int_type(C_INT);
     } else {
       e->type = c99_promote(c, operand->type);
-      if (c99_width(e->type) > 4) {
-        c99_error(c, operand->line, operand->file,
-                  "64-bit unary arithmetic is not lowered yet (documented limitation)");
-      }
       e->a = cast_expr(c, operand, e->type);
     }
     return e;
@@ -1080,8 +1040,14 @@ static CExpr *unary_expression(C99 *c) {
   if (k == C_KW_SIZEOF) {
     c->at++;
     CExpr *e = new_expr(c, CX_INT);
-    e->type = c99_int_type(C_ULONG);
-    if (kind(c) == '(' && starts_type(c)) {
+    e->type = c99_int_type(C_UINT); /* portable size_t */
+    int type_operand = 0;
+    if (kind(c) == '(') {
+      c->at++;
+      type_operand = starts_type(c);
+      c->at--;
+    }
+    if (type_operand) {
       c->at++;
       CType *base = parse_type_name(c);
       if (!base) {
@@ -1162,13 +1128,6 @@ static CExpr *cast_expression(C99 *c) {
       e->type = target;
       CType *source = operand->type;
       if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
-        if ((target->kind == C_LONG || target->kind == C_ULONG ||
-             target->kind == C_LLONG || target->kind == C_ULLONG ||
-             source->kind == C_LONG || source->kind == C_ULONG ||
-             source->kind == C_LLONG || source->kind == C_ULLONG)) {
-          c99_error(c, e->line, e->file,
-                    "64-bit conversions are not lowered yet (documented limitation)");
-        }
         e->a = operand;
         return e;
       }
@@ -1279,20 +1238,12 @@ static CExpr *binary_expression(C99 *c, int min_precedence) {
         c99_error(c, left->line, left->file, "shift requires integers");
       }
       CType *promoted = c99_promote(c, lt);
-      if (c99_width(promoted) > 4) {
-        c99_error(c, left->line, left->file,
-                  "64-bit shifts are not lowered yet (documented limitation)");
-      }
       left = cast_expr(c, left, promoted);
       right = cast_expr(c, right, c99_promote(c, rt));
       result = promoted;
     } else if (compare) {
       if (c99_is_arithmetic(lt) && c99_is_arithmetic(rt)) {
         CType *usual = c99_usual(c, lt, rt);
-        if (c99_width(usual) > 4) {
-          c99_error(c, left->line, left->file,
-                    "64-bit comparisons are not lowered yet (documented limitation)");
-        }
         left = cast_expr(c, left, usual);
         right = cast_expr(c, right, usual);
       } else if (lt->kind == C_POINTER && rt->kind == C_POINTER) {
@@ -1319,27 +1270,13 @@ static CExpr *binary_expression(C99 *c, int min_precedence) {
       int additive = k == '+' || k == '-';
       if (c99_is_arithmetic(lt) && c99_is_arithmetic(rt)) {
         CType *usual = c99_usual(c, lt, rt);
-        if (c99_width(usual) > 4) {
-          c99_error(c, left->line, left->file,
-                    "64-bit arithmetic is not lowered yet (documented limitation)");
-        }
         left = cast_expr(c, left, usual);
         right = cast_expr(c, right, usual);
         result = usual;
       } else if (additive && lt->kind == C_POINTER && c99_is_integer(rt)) {
-        if (c99_width(c99_promote(c, rt)) > 4) {
-          c99_error(
-              c, left->line, left->file,
-              "64-bit index arithmetic is not lowered yet (documented limitation)");
-        }
         right = cast_expr(c, right, c99_promote(c, rt));
         result = lt;
       } else if (additive && rt->kind == C_POINTER && c99_is_integer(lt)) {
-        if (c99_width(c99_promote(c, lt)) > 4) {
-          c99_error(
-              c, left->line, left->file,
-              "64-bit index arithmetic is not lowered yet (documented limitation)");
-        }
         left = cast_expr(c, left, c99_promote(c, lt));
         result = rt;
       } else if (k == '-' && lt->kind == C_POINTER && rt->kind == C_POINTER) {
@@ -1465,10 +1402,6 @@ static CExpr *assignment_expression(C99 *c) {
   if (!compound) {
     CType *source = decay(c, right);
     if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
-      if (c99_width(target) > 4) {
-        c99_error(c, left->line, left->file,
-                  "64-bit assignment is not lowered yet (documented limitation)");
-      }
       right = cast_expr(c, right, target);
     } else if (target->kind == C_POINTER && source->kind == C_POINTER) {
       /* pointer assignment */
@@ -1490,19 +1423,10 @@ static CExpr *assignment_expression(C99 *c) {
       if (!c99_is_integer(lt) || !c99_is_integer(rt)) {
         c99_error(c, left->line, left->file, "shift requires integers");
       }
-      if (c99_width(c99_promote(c, lt)) > 4) {
-        c99_error(c, left->line, left->file,
-                  "64-bit shifts are not lowered yet (documented limitation)");
-      }
       right = cast_expr(c, right, c99_promote(c, rt));
     } else if (c99_is_arithmetic(lt) && c99_is_arithmetic(rt)) {
       CType *usual = c99_usual(c, lt, rt);
-      if (c99_width(usual) > 4) {
-        c99_error(c, left->line, left->file,
-                  "64-bit arithmetic is not lowered yet (documented limitation)");
-      }
       right = cast_expr(c, right, usual);
-      right = cast_expr(c, right, target);
     } else if ((op == '+' || op == '-') && lt->kind == C_POINTER &&
                c99_is_integer(rt)) {
       right = cast_expr(c, right, c99_promote(c, rt));
@@ -1688,11 +1612,10 @@ static CStmt *statement(C99 *c) {
     expect(c, '(', "'('");
     CStmt *s = new_stmt(c, CS_SWITCH);
     s->expr = expression(c);
-    if (!c99_is_integer(c99_promote(c, s->expr->type)) ||
-        c99_width(c99_promote(c, s->expr->type)) > 4) {
-      c99_error(c, s->expr->line, s->file,
-                "switch requires an integer no wider than 32 bits");
+    if (!c99_is_integer(s->expr->type)) {
+      c99_error(c, s->expr->line, s->file, "switch requires an integer");
     }
+    s->expr = cast_expr(c, s->expr, c99_promote(c, s->expr->type));
     expect(c, ')', "')'");
     s->body = statement(c);
     return s;
@@ -1701,7 +1624,7 @@ static CStmt *statement(C99 *c) {
     c->at++;
     CStmt *s = new_stmt(c, CS_CASE);
     CExpr *value = constant_expression(c);
-    s->case_value = const_int(c, value);
+    s->case_value = const_eval(c, value);
     expect(c, ':', "':'");
     return s;
   }
@@ -1804,11 +1727,6 @@ static void declaration(C99 *c, CStmt *block) {
     if (!name) {
       c99_error(c, line, file, "declaration name expected");
     }
-    if (c99_is_integer(type) && c99_width(type) == 8 && storage != 3) {
-      c99_error(c, line, file,
-                "64-bit objects are not lowered yet (documented limitation); use "
-                "int32_t/uint32_t");
-    }
     CVar *var = declare(c, name, type, storage);
     var->is_global = c->scope->parent == NULL;
     if (accept(c, '=')) {
@@ -1836,11 +1754,13 @@ static void declaration(C99 *c, CStmt *block) {
         } else if (type->kind == C_BOOL && c99_is_scalar(var->init->type)) {
           var->init = cast_expr(c, var->init, type);
         } else if (type->kind == C_POINTER && (var->init->type->kind == C_POINTER ||
-                                               var->init->type->kind == C_ARRAY)) {
+                                               var->init->type->kind == C_ARRAY ||
+                                               (type->base->kind == C_FUNCTION &&
+                                                var->init->type->kind == C_FUNCTION))) {
           /* pointer initializer */
         } else if (type->kind == C_POINTER && var->init->kind == CX_INT &&
                    var->init->integer == 0) {
-          var->init->type = type;
+          var->init = cast_expr(c, var->init, type);
         } else if (type->kind == C_RECORD || type->kind == C_ARRAY) {
           /* aggregate copy */
         } else {
@@ -1923,12 +1843,6 @@ static void external_declaration(C99 *c) {
                   .next = c->functions};
       c->functions = fn;
       var->function = fn;
-      /* Check the return conversion for 64-bit now. */
-      if (type->base->kind == C_LONG || type->base->kind == C_ULLONG ||
-          type->base->kind == C_ULONG || type->base->kind == C_LLONG) {
-        c99_error(c, line, file,
-                  "64-bit returns are not lowered yet (documented limitation)");
-      }
       fn->body = compound_statement(c);
       /* The parameter scope is still current and the body is fully parsed:
        * rebuild its variables into declaration order for the lowering. */
@@ -1950,11 +1864,6 @@ static void external_declaration(C99 *c) {
       expect(c, ';', "';' or function body");
     }
     return;
-  }
-  if (c99_is_integer(type) && c99_width(type) == 8 && storage != 3) {
-    c99_error(c, line, file,
-              "64-bit objects are not lowered yet (documented limitation); use "
-              "int32_t/uint32_t");
   }
   if (storage == 3) {
     CVar *var = declare(c, name, type, 3);

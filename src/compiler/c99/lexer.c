@@ -1,5 +1,6 @@
 #include "c99.h"
 #include <ctype.h>
+#include <errno.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,6 +44,68 @@ static void token(C99 *c, int kind, const char *text, size_t length, size_t colu
   t->line = c->line;
   t->column = column;
   t->file = c->file;
+}
+
+/* Decode the same spelling in the lexer and after preprocessor token pasting. */
+int c99_number_token(CTok *t) {
+  const char *spelling = t->text;
+  char *end;
+  errno = 0;
+  unsigned long long value = strtoull(spelling, &end, 0);
+  if (end != spelling && errno != ERANGE) {
+    const char *suffix = end;
+    int is_unsigned = *suffix == 'u' || *suffix == 'U';
+    suffix += is_unsigned;
+    int longs = 0;
+    if (*suffix == 'l' || *suffix == 'L') {
+      longs = 1;
+      char letter = *suffix++;
+      if (*suffix == letter) {
+        longs++;
+        suffix++;
+      }
+    }
+    if (!is_unsigned && (*suffix == 'u' || *suffix == 'U')) {
+      is_unsigned = 1;
+      suffix++;
+    }
+    if (!*suffix) {
+      if (!longs && !is_unsigned && value <= INT32_MAX) {
+        t->literal_kind = C_INT;
+      } else if (!longs && (is_unsigned || spelling[0] == '0') && value <= UINT32_MAX) {
+        t->literal_kind = C_UINT;
+      } else if (!is_unsigned && value <= INT64_MAX) {
+        t->literal_kind = longs == 2 ? C_LLONG : C_LONG;
+      } else if (is_unsigned || spelling[0] == '0') {
+        t->literal_kind = longs == 2 ? C_ULLONG : C_ULONG;
+      } else {
+        return 0;
+      }
+      t->kind = C_TOK_INT;
+      t->integer = value;
+      return 1;
+    }
+  }
+
+  int hex = spelling[0] == '0' && (spelling[1] == 'x' || spelling[1] == 'X');
+  if (!strchr(spelling, '.') && !strpbrk(spelling, hex ? "pP" : "eE")) {
+    return 0;
+  }
+  double floating = strtod(spelling, &end);
+  if (end == spelling) {
+    return 0;
+  }
+  int single = *end == 'f' || *end == 'F';
+  if (single || *end == 'l' || *end == 'L') {
+    end++;
+  }
+  if (*end) {
+    return 0;
+  }
+  t->kind = C_TOK_FLOAT;
+  t->literal_kind = single ? C_FLOAT : C_DOUBLE;
+  t->number = single ? (double)strtof(spelling, NULL) : floating;
+  return 1;
 }
 
 static char *copy_range(C99 *c, const char *at, size_t length) {
@@ -151,16 +214,6 @@ static void read_bytes(C99 *c, const char *at, size_t length, int quote, char **
   *out_length = used;
 }
 
-static int hex_value(int ch) {
-  if (ch >= '0' && ch <= '9') {
-    return ch - '0';
-  }
-  if ((ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')) {
-    return (ch | 32) - 'a' + 10;
-  }
-  return -1;
-}
-
 void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
   const char *saved_file = c->file;
   size_t saved_line = c->line;
@@ -245,24 +298,6 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
             i++;
           }
         }
-        if (!is_float) {
-          unsigned long long value = 0;
-          for (size_t k = start + 2; k < i; k++) {
-            int digit = hex_value(text[k]);
-            if (digit < 0) {
-              continue; /* the '.' only appears with the float suffix */
-            }
-            value = value * 16 + (unsigned long long)digit;
-          }
-          while (i < length && (text[i] == 'u' || text[i] == 'U' || text[i] == 'l' ||
-                                text[i] == 'L')) {
-            i++;
-          }
-          token(c, C_TOK_INT, copy_range(c, text + start, i - start), i - start, start);
-          c->tokens[c->count - 1].integer = value;
-          c->tokens[c->count - 1].is_unsigned_suffix = 0;
-          continue;
-        }
       } else {
         while (i < length && (isdigit((unsigned char)text[i]) || text[i] == '.')) {
           if (text[i] == '.') {
@@ -284,38 +319,17 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
           }
         }
       }
-      int unsigned_suffix = 0;
-      while (i < length &&
-             (text[i] == 'u' || text[i] == 'U' || text[i] == 'l' || text[i] == 'L')) {
-        if (text[i] == 'u' || text[i] == 'U') {
-          unsigned_suffix = 1;
-        }
+      if (is_float && i < length && (text[i] == 'f' || text[i] == 'F')) {
         i++;
       }
-      if (is_float) {
-        char *spelling = copy_range(c, text + start, i - start);
-        token(c, C_TOK_FLOAT, spelling, i - start, start);
-        c->tokens[c->count - 1].number = strtod(spelling, NULL);
-      } else {
-        char *spelling = copy_range(c, text + start, i - start);
-        token(c, C_TOK_INT, spelling, i - start, start);
-        const char *number = spelling;
-        unsigned long long value = 0;
-        if (number[0] == '0' && (number[1] == 'x' || number[1] == 'X')) {
-          for (const char *p = number + 2; *p && hex_value(*p) >= 0; p++) {
-            value = value * 16 + (unsigned long long)hex_value(*p);
-          }
-        } else if (number[0] == '0') {
-          for (const char *p = number + 1; *p >= '0' && *p <= '7'; p++) {
-            value = value * 8 + (unsigned long long)(*p - '0');
-          }
-        } else {
-          for (const char *p = number; *p >= '0' && *p <= '9'; p++) {
-            value = value * 10 + (unsigned long long)(*p - '0');
-          }
-        }
-        c->tokens[c->count - 1].integer = value;
-        c->tokens[c->count - 1].is_unsigned_suffix = unsigned_suffix;
+      while (i < length &&
+             (text[i] == 'u' || text[i] == 'U' || text[i] == 'l' || text[i] == 'L')) {
+        i++;
+      }
+      token(c, C_TOK_INT, copy_range(c, text + start, i - start), i - start, start);
+      if (!c99_number_token(&c->tokens[c->count - 1])) {
+        c99_error(c, c->line, c->file, "invalid numeric constant '%s'",
+                  c->tokens[c->count - 1].text);
       }
       continue;
     }

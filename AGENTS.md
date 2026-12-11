@@ -11,10 +11,15 @@
   `docs/vision.md` when changing architecture or module boundaries.
 - C99 is the core language. Every module under `modules/` is written in C:
   its logic, its UI components (built with `zx_ui_element`,
-  `src/zx/ui/builder.h`) and its host providers. TS/TSX, Lua (see
-  `docs/lua.md`) and C are frontends. A module's TS entry is only a thin typed
-  interface over its C natives (`native("name")`), and Lua uses the same entry.
-  One `native.json` builds for Linux, Android and browser WebAssembly. CSS
+  `src/zx/ui/builder.h`) and its host providers. Every module implementation
+  must compile into portable ZX for native and browser runners. Keep platform
+  operations behind explicit host interfaces; a ZX interface around a
+  target-specific implementation does not meet this requirement. TS/TSX,
+  Lua (see `docs/lua.md`) and C are frontends. A module's TS entry is only a
+  thin typed interface importing its C implementation, and Lua uses the same
+  entry. Existing `native("name")` bindings remain during migration and for
+  host operations; maintain one `native.json` for their Linux, Android and
+  browser providers. CSS
   stays as CSS resources. Never add module logic in TS. Port a TS module you
   touch to C (`plans/2026-12-09-lua-love-shovey.md`, Phase 6b). There are no
   `.zi` files. Generic logic belongs in its own module, and other modules use

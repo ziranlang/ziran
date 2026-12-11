@@ -516,7 +516,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     c->frontend = f;
     c->module = m;
     c99_frontend(c);
-    c99_lex(c, path, m->source.text, m->source.length);
+    c99_lex(c, m->path, m->source.text, m->source.length);
     c99_preprocess(c);
     c99_parse(c);
     m->c99 = c;
@@ -752,6 +752,11 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   }
   /* C modules lower first: TS and Lua importers read the published export
    * slots through symbol aliases while their own modules lower. */
+  for (SourceModule *m = f.modules; m; m = m->next) {
+    if (m->c99) {
+      c99_prepare(m->c99);
+    }
+  }
   for (SourceModule *m = f.modules; m; m = m->next) {
     if (m->c99) {
       c99_lower(m->c99);

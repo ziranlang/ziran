@@ -142,52 +142,7 @@ static int relex_single(C99 *c, const char *spelling, size_t line, const char *f
   }
   if ((first >= '0' && first <= '9') ||
       (first == '.' && length > 1 && spelling[1] >= '0' && spelling[1] <= '9')) {
-    int digits = 1;
-    for (size_t i = 0; i < length; i++) {
-      char ch = spelling[i];
-      if (!((ch >= '0' && ch <= '9') || ch == '.' || (ch >= 'a' && ch <= 'f') ||
-            (ch >= 'A' && ch <= 'F') || ch == 'x' || ch == 'X' || ch == 'u' ||
-            ch == 'U' || ch == 'l' || ch == 'L' || ch == 'p' || ch == 'P' ||
-            ch == 'e' || ch == 'E' || ch == '+' || ch == '-')) {
-        digits = 0;
-        break;
-      }
-    }
-    if (digits) {
-      out->kind = strchr(spelling, '.') || strchr(spelling, 'p') ||
-                          strchr(spelling, 'P') || strchr(spelling, 'e') ||
-                          strchr(spelling, 'E')
-                      ? C_TOK_FLOAT
-                      : C_TOK_INT;
-      if (out->kind == C_TOK_INT) {
-        const char *number = spelling;
-        unsigned long long value = 0;
-        if (number[0] == '0' && (number[1] == 'x' || number[1] == 'X')) {
-          for (const char *p = number + 2; *p; p++) {
-            int v = *p >= '0' && *p <= '9'                 ? *p - '0'
-                    : (*p | 32) >= 'a' && (*p | 32) <= 'f' ? (*p | 32) - 'a' + 10
-                                                           : -1;
-            if (v < 0) {
-              break;
-            }
-            value = value * 16 + (unsigned long long)v;
-          }
-        } else if (number[0] == '0' && length > 1) {
-          for (const char *p = number + 1; *p >= '0' && *p <= '7'; p++) {
-            value = value * 8 + (unsigned long long)(*p - '0');
-          }
-        } else {
-          for (const char *p = number; *p >= '0' && *p <= '9'; p++) {
-            value = value * 10 + (unsigned long long)(*p - '0');
-          }
-        }
-        out->integer = value;
-      } else {
-        out->number = strtod(spelling, NULL);
-      }
-      return 1;
-    }
-    return 0;
+    return c99_number_token(out);
   }
   if (length == 1) {
     out->kind = (unsigned char)first;
@@ -342,7 +297,9 @@ static long long eval_unary(CEval *e, int *is_unsigned) {
   }
   if (t->kind == C_TOK_INT || t->kind == C_TOK_CHAR) {
     e->at++;
-    *is_unsigned = t->is_unsigned_suffix;
+    /* In #if, all integer types have the width of intmax_t or uintmax_t. */
+    *is_unsigned = t->kind == C_TOK_INT &&
+                   (t->integer > INT64_MAX || (t->text && strpbrk(t->text, "uU")));
     return (long long)t->integer;
   }
   if (t->kind == C_TOK_NAME) {
@@ -539,6 +496,7 @@ static long long condition_value(C99 *c, CPreproc *p, size_t start, size_t end) 
       }
       memset(&t, 0, sizeof t);
       t.kind = C_TOK_INT;
+      t.literal_kind = C_INT;
       t.integer = macro_find(p, tokens[i].text) ? 1 : 0;
       t.line = tokens[i].line;
       t.file = tokens[i].file;
@@ -568,6 +526,29 @@ static long long condition_value(C99 *c, CPreproc *p, size_t start, size_t end) 
 }
 
 /* Expands one function-like macro invocation with substituted arguments. */
+typedef struct {
+  CTok *tokens;
+  size_t count;
+  int ready;
+} CArgument;
+
+static CTok *macro_argument(C99 *c, CPreproc *p, CTok *raw, size_t raw_count,
+                            CArgument *expanded, int raw_only, size_t *count) {
+  if (raw_only) {
+    *count = raw_count;
+    return raw;
+  }
+  if (!expanded->ready) {
+    CPreproc sub = {.macros = p->macros, .depth = p->depth + 1};
+    expand_stream(c, &sub, raw, raw_count);
+    expanded->tokens = sub.out;
+    expanded->count = sub.out_count;
+    expanded->ready = 1;
+  }
+  *count = expanded->count;
+  return expanded->tokens;
+}
+
 static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok **args,
                          size_t *arg_counts, size_t argc, size_t *consumed,
                          CTok *tokens, size_t count, size_t at) {
@@ -582,6 +563,10 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
   size_t result_count = 0;
   size_t capacity = m->body_count + 64;
   CHide *hideset = hide_with(name_token.hideset, m->name);
+  CArgument *expanded = calloc(argc ? argc : 1, sizeof *expanded);
+  if (!expanded) {
+    zx_error("out of memory");
+  }
   for (size_t i = 0; i < m->body_count; i++) {
     CTok t = m->body[i];
     if (t.kind == '#' && i + 1 < m->body_count) {
@@ -648,9 +633,14 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
         }
       }
       if (slot >= 0) {
-        for (size_t k = 0; k < arg_counts[slot]; k++) {
-          CTok copy = args[slot][k];
-          copy.hideset = hideset;
+        int pasted = (i && m->body[i - 1].kind == C_TOK_HASH_HASH) ||
+                     (i + 1 < m->body_count && m->body[i + 1].kind == C_TOK_HASH_HASH);
+        size_t count;
+        CTok *argument = macro_argument(c, p, args[slot], arg_counts[slot],
+                                        &expanded[slot], pasted, &count);
+        for (size_t k = 0; k < count; k++) {
+          CTok copy = argument[k];
+          copy.hideset = hide_union(copy.hideset, hideset);
           if (result_count == capacity) {
             capacity *= 2;
             result = realloc(result, capacity * sizeof *result);
@@ -681,9 +671,15 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
             }
             result[result_count++] = comma;
           }
-          for (size_t a = 0; a < arg_counts[k]; a++) {
-            CTok copy = args[k][a];
-            copy.hideset = hideset;
+          int pasted =
+              (i && m->body[i - 1].kind == C_TOK_HASH_HASH) ||
+              (i + 1 < m->body_count && m->body[i + 1].kind == C_TOK_HASH_HASH);
+          size_t count;
+          CTok *argument = macro_argument(c, p, args[k], arg_counts[k], &expanded[k],
+                                          pasted, &count);
+          for (size_t a = 0; a < count; a++) {
+            CTok copy = argument[a];
+            copy.hideset = hide_union(copy.hideset, hideset);
             if (result_count == capacity) {
               capacity *= 2;
               result = realloc(result, capacity * sizeof *result);
@@ -741,8 +737,10 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
   p->depth--;
   free(result);
   for (size_t k = 0; k < argc; k++) {
+    free(expanded[k].tokens);
     free(args[k]);
   }
+  free(expanded);
   free(args);
   free(arg_counts);
 }
@@ -882,7 +880,7 @@ static char *directory_of(C99 *c, const char *path) {
 
 /* Reads and lexes an included file, appending its tokens to the scan source. */
 static char *include_source(C99 *c, const char *spelling, size_t line, const char *from,
-                            int angle) {
+                            int angle, const char **resolved) {
   char *path = NULL;
   const char *root = getenv("ZIRAN_ROOT");
   if (!angle) {
@@ -895,6 +893,7 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
     path[a + b + 1] = 0;
     char *text = read_file(c, path);
     if (text) {
+      *resolved = path;
       return text;
     }
     path = NULL;
@@ -916,7 +915,7 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
   if (!path) {
     const char *subdir = "src/compiler/c99/include/";
     size_t d = strlen(spelling);
-    path = source_alloc(&c->frontend->arena, 2 + d + 1);
+    path = source_alloc(&c->frontend->arena, strlen(subdir) + d + 1);
     strcpy(path, subdir);
     memcpy(path + strlen(subdir), spelling, d);
     path[strlen(subdir) + d] = 0;
@@ -925,6 +924,7 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
   if (!text) {
     c99_error(c, line, from, "cannot find included file %s", spelling);
   }
+  *resolved = path;
   return text;
 }
 
@@ -945,9 +945,14 @@ void c99_preprocess(C99 *c) {
      * match too, because included tokens splice in with their own lines. */
     if (t.kind == '#' &&
         (i == 0 || tokens[i - 1].file != t.file || tokens[i - 1].line != t.line)) {
+      /* Expand with the definitions active at this point, before a directive
+       * changes them. Delaying until EOF loses #undef and redefinition scope. */
+      expand_stream(c, &p, body, body_count);
+      body_count = 0;
       /* Directive: find the end of the logical line. */
       size_t end = i + 1;
-      while (end < c->count && tokens[end].line == t.line) {
+      while (end < c->count && tokens[end].file == t.file &&
+             tokens[end].line == t.line) {
         end++;
       }
       /* State 2 means the branch was taken: keep processing its body. */
@@ -1121,10 +1126,11 @@ void c99_preprocess(C99 *c) {
         }
         /* Lex the included file and splice its tokens in place of the
          * directive so the scan continues through them. */
-        char *text = include_source(c, spelling, t.line, t.file, angle);
+        const char *resolved = NULL;
+        char *text = include_source(c, spelling, t.line, t.file, angle, &resolved);
         C99 nested = {0};
         nested.frontend = c->frontend;
-        c99_lex(&nested, spelling, text, strlen(text));
+        c99_lex(&nested, resolved, text, strlen(text));
         size_t insert = end;
         size_t needed = c->count + nested.count;
         if (needed > c->capacity_tokens) {
@@ -1138,6 +1144,7 @@ void c99_preprocess(C99 *c) {
         memmove(c->tokens + insert + nested.count, c->tokens + insert,
                 (c->count - insert) * sizeof *c->tokens);
         memcpy(c->tokens + insert, nested.tokens, nested.count * sizeof *c->tokens);
+        free(nested.tokens);
         c->count += nested.count;
         i = end;
         continue;
@@ -1164,7 +1171,7 @@ void c99_preprocess(C99 *c) {
     i++;
   }
   free(skip);
-  /* Pass 2: macro-expand the collected body. */
+  /* Flush the last source span using its active macro definitions. */
   expand_stream(c, &p, body, body_count);
   free(body);
   free(c->tokens);

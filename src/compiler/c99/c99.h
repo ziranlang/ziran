@@ -151,7 +151,7 @@ typedef struct {
   const char *text;
   size_t length;
   unsigned long long integer;
-  int is_unsigned_suffix;
+  int literal_kind;
   double number;
   size_t line;
   size_t column; /* byte offset in the source line: NO_MARK separates */
@@ -189,7 +189,6 @@ struct CExpr {
   int op;
   unsigned long long integer;
   double number;
-  int is_unsigned_const;
   const char *text;
   size_t length;
   CType *cast;
@@ -226,7 +225,7 @@ struct CStmt {
   CStmt *body, *else_body;
   CStmt *list; /* block statements, declaration variables, for clauses */
   CStmt *next;
-  long long case_value;
+  uint64_t case_value;
   const char *text;
   size_t line;
   const char *file;
@@ -277,6 +276,7 @@ struct C99 {
   CScope *scope;
   CFn *functions;
   CVar *globals;
+  uint32_t function_base, function_count;
   int storage_hint; /* parse_type_name records the storage class here */
   int typedef_names;
   const char **typedef_table;
@@ -294,6 +294,8 @@ void c99_preprocess(C99 *c);
 CType *c99_new_type(C99 *c, int kind);
 CType *c99_int_type(int kind);
 int c99_is_integer(CType *t);
+int c99_is_wide_integer(CType *t);
+int c99_number_token(CTok *t);
 int c99_is_arithmetic(CType *t);
 int c99_is_scalar(CType *t);
 size_t c99_width(CType *t);
@@ -303,6 +305,7 @@ void c99_complete_record(C99 *c, CRecord *record);
 CType *c99_promote(C99 *c, CType *t);
 CType *c99_usual(C99 *c, CType *a, CType *b);
 void c99_parse(C99 *c);
+void c99_prepare(C99 *c);
 void c99_lower(C99 *c);
 Type *c99_host_type(Frontend *f, CType *t);
 void c99_declarations(C99 *c, FILE *out);

@@ -68,7 +68,8 @@ static int uses_element(const ZxProgram *p, const char *tag) {
 /* C99 module initializers retain the terminating zero of static string data.
    A portable element factory with tag, props and children can receive its tag
    at runtime, so retain the SVG renderer even when the tag is computed. */
-static int uses_c_svg_elements(const ZxProgram *p) {
+static unsigned c_element_features(const ZxProgram *p) {
+  unsigned flags = 0;
   for (uint32_t i = 0; i < p->module_count; i++) {
     uint32_t init = p->modules[i].init;
     if (init >= p->function_count ||
@@ -76,24 +77,32 @@ static int uses_c_svg_elements(const ZxProgram *p) {
       continue;
     }
     const ZxFunction *f = &p->functions[init];
-    int svg = 0, tag = 0, props = 0, children = 0;
+    int svg = 0, image = 0, three = 0, tag = 0, props = 0, children = 0;
     for (uint32_t j = 0; j < f->length; j++) {
       const ZxInstruction *op = &f->code[j];
       if (op->op == ZX_OP_STRING) {
         svg |= string_matches(p, op->args[1], "svg", sizeof "svg");
+        image |= string_matches(p, op->args[1], "img", sizeof "img");
+        three |= string_matches(p, op->args[1], "threeCanvas", sizeof "threeCanvas");
         tag |= string_matches(p, op->args[1], "tag", sizeof "tag");
         props |= string_matches(p, op->args[1], "props", sizeof "props");
         children |= string_matches(p, op->args[1], "children", sizeof "children");
-        if (tag && (svg || (props && children))) {
-          return 1;
-        }
       }
     }
+    if (tag && (svg || (props && children))) {
+      flags |= COMPILER_UI_SVG;
+    }
+    if (tag && image) {
+      flags |= COMPILER_UI_IMAGES;
+    }
+    if (tag && three) {
+      flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
+    }
   }
-  return 0;
+  return flags;
 }
 
-static int uses_native(const ZxProgram *p, const char *name) {
+int compiler_uses_native(const ZxProgram *p, const char *name) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *function = &p->functions[i];
     for (uint32_t j = 0; j < function->length; j++) {
@@ -107,15 +116,15 @@ static int uses_native(const ZxProgram *p, const char *name) {
 }
 
 static unsigned ui_features(const ZxProgram *p, unsigned depth) {
-  unsigned flags = 0;
-  if (uses_element(p, "img") || uses_native(p, "cui.view")) {
+  unsigned flags = c_element_features(p);
+  if (uses_element(p, "img") || compiler_uses_native(p, "cui.view")) {
     flags |= COMPILER_UI_IMAGES;
   }
   /* Native providers can also construct SVG outside the linked guest image. */
-  if (uses_element(p, "svg") || uses_native(p, NULL) || uses_c_svg_elements(p)) {
+  if (uses_element(p, "svg") || compiler_uses_native(p, NULL)) {
     flags |= COMPILER_UI_SVG;
   }
-  if (uses_element(p, "threeCanvas") || uses_native(p, "three.Canvas")) {
+  if (uses_element(p, "threeCanvas") || compiler_uses_native(p, "three.Canvas")) {
     flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
   }
   for (uint32_t i = 0; i < p->resource_count; i++) {

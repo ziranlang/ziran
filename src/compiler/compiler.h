@@ -22,5 +22,6 @@ enum {
   COMPILER_UI_3D = 8
 };
 
+int compiler_uses_native(const ZxProgram *, const char *);
 unsigned compiler_ui_features(const ZxProgram *);
 #endif

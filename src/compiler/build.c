@@ -246,7 +246,10 @@ void driver_native(Driver *d, const char *target, const char *output) {
       packages(d, codecs);
     }
     if (features & COMPILER_UI_AVIF) {
-      driver_argument(d, driver_path(d, d->root, "modules/avif/decode.c"));
+      /* The explicit decoder provider already links its own copy. */
+      if (!compiler_uses_native(p, "avif.decode")) {
+        driver_argument(d, driver_path(d, d->root, "modules/avif/decode.c"));
+      }
       driver_argument(d, driver_path(d, d->root, "modules/avif/x11.c"));
       static const char *const avif[] = {"libavif", NULL};
       packages(d, avif);

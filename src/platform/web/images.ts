@@ -1,5 +1,44 @@
 import type { ZxProgram } from "../../zx/format.ts";
 
+/** The resource and live-image providers use the same little-endian RGBA layout. */
+export function rgbaPixels(bytes: Uint8Array) {
+  if (bytes.length < 8) {
+    throw Error("invalid RGBA image");
+  }
+  const header = new DataView(bytes.buffer, bytes.byteOffset, 8);
+  const width = header.getUint32(0, true),
+    height = header.getUint32(4, true);
+  if (
+    !width ||
+    !height ||
+    width > 16384 ||
+    height > 16384 ||
+    width * height > 16777216 ||
+    bytes.length !== 8 + width * height * 4
+  ) {
+    throw Error("invalid RGBA image dimensions");
+  }
+  return { width, height, pixels: bytes.subarray(8) };
+}
+
+export function rgbaCanvas(bytes: Uint8Array) {
+  const { width, height, pixels } = rgbaPixels(bytes);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw Error("canvas rendering is unavailable");
+  }
+  const rgba = new Uint8ClampedArray(
+    pixels.buffer as ArrayBuffer,
+    pixels.byteOffset,
+    pixels.length
+  );
+  context.putImageData(new ImageData(rgba, width, height), 0, 0);
+  return canvas;
+}
+
 /** Each atlas has one decoded image. Canvas crops use the same coordinates as
  * XRender and Android, without creating a separate resource for each icon. */
 export function imagePainter(
@@ -8,7 +47,7 @@ export function imagePainter(
   lookup?: (id: number) => ImageBitmap | undefined,
   rgba?: (id: number) => HTMLCanvasElement | undefined
 ) {
-  const images = new Map<number, HTMLImageElement>();
+  const images = new Map<number, HTMLImageElement | HTMLCanvasElement>();
   const painted = new WeakMap<HTMLCanvasElement, string>();
   type ImageSource = HTMLImageElement | ImageBitmap | HTMLCanvasElement;
   const masks = new WeakMap<ImageSource, Map<string, string>>();
@@ -70,31 +109,37 @@ export function imagePainter(
     }
     return url;
   }
-  function imported(index: number): HTMLImageElement {
+  function imported(index: number): HTMLImageElement | HTMLCanvasElement {
+    const cached = images.get(index);
+    if (cached) {
+      return cached;
+    }
     const resource = Number.isInteger(index) && program.resources?.[index];
+    if (resource && resource.mime === "image/x-ziran-rgba") {
+      const canvas = rgbaCanvas(resource.bytes);
+      images.set(index, canvas);
+      return canvas;
+    }
     if (
       !resource ||
       !["image/png", "image/webp", "image/avif"].includes(resource.mime)
     ) {
-      throw Error("img src must be an imported PNG or WebP resource");
+      throw Error("img src must be a PNG, WebP, AVIF or RGBA resource");
     }
-    let image = images.get(index);
-    if (!image) {
-      image = new Image();
-      images.set(index, image);
-      const url = URL.createObjectURL(
-        new Blob([Uint8Array.from(resource.bytes)], { type: resource.mime })
-      );
-      image.onload = () => {
-        URL.revokeObjectURL(url);
-        ready();
-      };
-      image.onerror = () => {
-        URL.revokeObjectURL(url);
-        throw Error("cannot decode image resource");
-      };
-      image.src = url;
-    }
+    const image = new Image();
+    images.set(index, image);
+    const url = URL.createObjectURL(
+      new Blob([Uint8Array.from(resource.bytes)], { type: resource.mime })
+    );
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      ready();
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      throw Error("cannot decode image resource");
+    };
+    image.src = url;
     return image;
   }
 

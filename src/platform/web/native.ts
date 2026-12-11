@@ -49,6 +49,7 @@ export async function prepareNatives(
   let nextCallback = 0;
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
   const serviceIndexes = new Map<string, number>();
+  const graphicsImages = new Map<number, ImageBitmap>();
   const texts: (string | undefined)[] = [undefined];
   const freeTexts: number[] = [];
   const maxTexts = 1 << 20;
@@ -237,6 +238,15 @@ export async function prepareNatives(
     },
     zxTextCount() {
       return liveTexts;
+    },
+    zxSetGraphicsImage(id: number, bitmap?: ImageBitmap) {
+      graphicsImages.get(id)?.close();
+      if (bitmap && !closed) {
+        graphicsImages.set(id, bitmap);
+      } else {
+        bitmap?.close();
+        graphicsImages.delete(id);
+      }
     },
     zxHostValue(kind: number, id: number, argv: number, count: number) {
       const current = transfer!;
@@ -1032,6 +1042,9 @@ export async function prepareNatives(
               : texts[value]!;
       }
       return reply;
+    },
+    graphicsImage(id: number): ImageBitmap | undefined {
+      return graphicsImages.get(id);
     },
     disposeService(name: string): void {
       const index = serviceIndex(name);

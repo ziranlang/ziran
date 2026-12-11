@@ -2970,20 +2970,36 @@ static void emit_memmove(Helper *h) {
   EMIT(e, RETURN, dst);
 }
 
-/* __c_memset(dst, v, n): stores one byte value n times. */
+/* __c_memset(dst, v, n): replace complete slots without reading tagged values. */
 static void emit_memset(Helper *h) {
   Emit *e = &h->e;
   uint32_t dst = h_local(h, 0), v = h_local(h, 1), n = h_local(h, 2);
   uint32_t byte = TEMP(e, BINARY, BIN_BAND, v, const32(e, 255.0));
+  uint32_t word = TEMP(e, BINARY, BIN_MUL, byte, const32(e, 16843009.0));
+  uint32_t four = const32(e, 4.0);
+  uint32_t base = h_get_field(h, dst, "b");
+  uint32_t start = h_get_field(h, dst, "o");
   uint32_t i = fresh(e);
   move(e, i, const32(e, 0.0));
   uint32_t top = here(e);
   uint32_t again = TEMP(e, BINARY, BIN_LT, i, n);
   uint32_t at = EMIT(e, BRANCH, again, 0);
+  uint32_t offset = TEMP(e, BINARY, BIN_ADD, start, i);
+  uint32_t fits = TEMP(e, BINARY, BIN_LE, TEMP(e, BINARY, BIN_ADD, i, four), n);
+  uint32_t aligned =
+      TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_MOD, offset, four), const32(e, 0.0));
+  uint32_t whole =
+      TEMP(e, BINARY, BIN_BAND, branch_select(e, fits), branch_select(e, aligned));
+  uint32_t partial = EMIT(e, BRANCH, whole, 0);
+  array_set(e, base, slot_of(e, offset), word);
+  move(e, i, TEMP(e, BINARY, BIN_ADD, i, four));
+  uint32_t done = jump(e);
+  patch(e, partial, 1, here(e));
   uint32_t dp = h_offset(h, dst, i);
   uint32_t set_args[2] = {dp, byte};
   h_call_helper(h, HELPER_BYTE_SET, set_args, 2);
   move(e, i, TEMP(e, BINARY, BIN_ADD, i, const32(e, 1.0)));
+  patch(e, done, 0, here(e));
   EMIT(e, JUMP, top);
   patch(e, at, 1, here(e));
   EMIT(e, RETURN, dst);

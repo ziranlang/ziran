@@ -1,5 +1,6 @@
 #include "supports.h"
 #include "syntax.h"
+#include "font.h"
 #include <ctype.h>
 #include <stddef.h>
 #include <string.h>
@@ -191,37 +192,6 @@ int css_supports_value_valid(const char *text, int *variable) {
 }
 
 int css_supports_font_family(const char *text) {
-  Parser p = {.cursor = text};
-  int parts = 0, quoted = 0;
-  for (;;) {
-    next(&p);
-    int kind = p.token.kind;
-    if (!kind) {
-      return parts != 0;
-    }
-    if (p.token.truncated) {
-      return 0;
-    }
-    if (kind == ',') {
-      if (!parts) {
-        return 0;
-      }
-      parts = quoted = 0;
-    } else if (kind == CSS_TOKEN_STRING) {
-      if (parts) {
-        return 0;
-      }
-      quoted = 1;
-      parts++;
-    } else if (kind == CSS_TOKEN_IDENT && !quoted) {
-      if (word(&p.token, "initial") || word(&p.token, "inherit") ||
-          word(&p.token, "unset") || word(&p.token, "revert") ||
-          word(&p.token, "revert-layer") || word(&p.token, "default")) {
-        return 0;
-      }
-      parts++;
-    } else {
-      return 0;
-    }
-  }
+  char names[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
+  return css_font_families(text, names) > 0;
 }

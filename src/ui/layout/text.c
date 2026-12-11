@@ -146,13 +146,22 @@ static size_t fitting_end(TextLayout *layout, TextLine line, int width) {
 }
 
 static void paint_run(Bundle *b, int x, int y, int height, const char *text,
-                      size_t length, TextFont font, unsigned long color) {
+                      size_t length, TextFont font, unsigned long color,
+                      const Style *style) {
   int inset =
       (height - platform_text_height(font.font, font.size, font.weight, font.italic)) /
       2;
   layout_append_line(b, x, y + inset, font.size, font.font, font.weight, font.italic,
                      color, text, (int)length);
   b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
+  /* Text decoration draws with the text color unless a color is declared. */
+  if (style && style->decoration_set && style->decoration) {
+    b->scene.text[b->scene.ntext - 1].decoration = style->decoration;
+    b->scene.text[b->scene.ntext - 1].decoration_color =
+        (style->decoration_color_set || style->decoration_color)
+            ? style->decoration_color
+            : color;
+  }
 }
 
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
@@ -216,7 +225,7 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
     int marker_x = x + text_width;
     if (!runs.count) {
       paint_run(b, x, y, height, text + line.start, line.end - line.start, font,
-                box->color);
+                box->color, style);
     } else if (line.start < line.end) {
       size_t first = text_layout_run(&layout, line.start);
       size_t last = text_layout_run(&layout, line.end - 1);
@@ -224,7 +233,8 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
       for (size_t j = first; j <= last; j++) {
         const TextRun *run = &runs.items[j];
         size_t end = run->end < line.end ? run->end : line.end;
-        paint_run(b, x, y, height, text + start, end - start, run->font, run->color);
+        paint_run(b, x, y, height, text + start, end - start, run->font, run->color,
+                  NULL);
         if (j < last) {
           x += text_layout_width(&layout, start, end);
         }
@@ -232,7 +242,7 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
       }
     }
     if (ellipsis) {
-      paint_run(b, marker_x, y, height, "…", strlen("…"), font, box->color);
+      paint_run(b, marker_x, y, height, "…", strlen("…"), font, box->color, style);
     }
     y += height;
   }

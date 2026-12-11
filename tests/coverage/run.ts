@@ -37,6 +37,9 @@ import {
   cases as gradientCases,
   styleCases as gradientStyleCases
 } from "./css/gradient.ts";
+import { cases as decorationCases } from "./css/decoration.ts";
+import { cases as computedGrammarCases } from "./css/computed_grammar.ts";
+import { cases as fontCases } from "./css/font.ts";
 import { cases as backgroundCases } from "./css/background.ts";
 import { cases as cornerCases } from "./css/corner.ts";
 import { cases as borderCases } from "./css/border.ts";
@@ -200,6 +203,10 @@ function css(): Result[] {
     "src/ui/css/border.c",
     "src/ui/css/corner.c",
     "src/ui/css/background.c",
+    "src/ui/css/font.c",
+    "src/ui/css/outline.c",
+    "src/ui/css/shadow_values.c",
+    "src/ui/css/text_decoration.c",
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
@@ -220,6 +227,9 @@ function css(): Result[] {
     ...gridStyleCases,
     ...treeSelectorCases,
     ...borderCases,
+    ...fontCases,
+    ...decorationCases,
+    ...computedGrammarCases,
     ...backgroundCases,
     ...cornerCases
   ].map(([id, feature, text, expected, mode, inlineStyle]) => {

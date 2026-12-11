@@ -1,5 +1,8 @@
 #include "../../../src/app.h"
 #include "../../../src/ui/css/border.h"
+#include "../../../src/ui/css/font.h"
+#include "../../../src/ui/css/outline.h"
+#include "../../../src/ui/css/motion.h"
 #include "../../../src/ui/css/css.h"
 #include "../../../src/ui/css/gradient.h"
 #include "../../../src/ui/css/grid.h"
@@ -7,13 +10,17 @@
 #include <string.h>
 #include <stdlib.h>
 
-/* Font stacks belong to the active UI host. No case below claims to exercise
- * that host; fail explicitly if a future case reaches this callback. */
+/* This host uses the same bounded stack registry as the live ZX UI. */
+static int font_count = 1, font_lengths[BUNDLE_MAX_FONTSTACKS];
+static char font_stacks[BUNDLE_MAX_FONTSTACKS][BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
+
 void css_font_family(Style *style, const char *value) {
-  (void)style;
-  (void)value;
-  fputs("This style probe does not provide a font host\n", stderr);
-  exit(2);
+  int index = css_font_stack_register(value, &font_count, font_lengths, font_stacks);
+  if (!index) {
+    exit(2);
+  }
+  style->font = index;
+  style->flags |= STYLE_FONT;
 }
 
 int main(int argc, char **argv) {
@@ -144,7 +151,28 @@ int main(int argc, char **argv) {
       css_gradient_prepare(style.background_gradient, 100, 100, &image_paint)) {
     image_color = css_gradient_sample(&image_paint, 50, 50);
   }
-  printf("{\"grid_columns\":%u,\"grid_rows\":%u,\"auto_columns\":%u,\"auto_rows\":%u,"
+  printf("{\"font_families\":[");
+  for (int i = 0; i < font_lengths[style.font]; i++) {
+    if (i) {
+      putchar(',');
+    }
+    putchar('"');
+    for (const unsigned char *p = (const unsigned char *)font_stacks[style.font][i]; *p;
+         p++) {
+      if (*p == '"' || *p == '\\') {
+        putchar('\\');
+      }
+      if (*p < 32) {
+        printf("\\u%04x", *p);
+      } else {
+        putchar(*p);
+      }
+    }
+    putchar('"');
+  }
+  printf("],");
+  static const char *const display_names[] = {"", "block", "flex", "none", "grid"};
+  printf("\"grid_columns\":%u,\"grid_rows\":%u,\"auto_columns\":%u,\"auto_rows\":%u,"
          "\"grid_flow\":%u,"
          "\"grid_column_lines\":[%d,%d],\"grid_row_lines\":[%d,%d],"
          "\"grid_justify_items\":%u,\"grid_justify_self\":%u,\"grid_align_self\":%u,"
@@ -205,6 +233,37 @@ int main(int argc, char **argv) {
     printf("%s%u", i ? "," : "", pixel);
   }
   printf("],");
+  AppRect ring = {0};
+  int has_outline = css_outline_prepare(&style, 100, 80, style.color, &ring);
+  printf("\"outline_style\":%u,\"outline_rect\":[%d,%d,%d,%d],\"outline_pixels\":[",
+         style.outline_css.style, ring.x, ring.y, ring.w, ring.h);
+  for (int i = 0; i < 4; i++) {
+    uint32_t pixel = 0;
+    if (has_outline) {
+      int x = i == 3 ? 0 : ring.w / 2;
+      int y = i == 0   ? 0
+              : i == 1 ? style.outline / 2
+              : i == 2 ? style.outline + 1
+                       : ring.h / 2;
+      if (!css_border_raster(&ring, x, y, 1, 1, &pixel, 1, 0)) {
+        return 3;
+      }
+    }
+    printf("%s%u", i ? "," : "", pixel);
+  }
+  printf("],\"shadow_layers\":[");
+  for (int i = 0; i < style.shadows.count; i++) {
+    const BoxShadow *v = &style.shadows.layers[i];
+    printf("%s[%d,%d,%d,%d,%u]", i ? "," : "", v->x, v->y, v->blur, v->spread,
+           v->color);
+  }
+  printf("],\"keyframes\":[");
+  const CssAnimationFrames *frames = style.animation_frames;
+  for (size_t i = 0; frames && i < frames->count; i++) {
+    const CssKeyframe *f = &frames->frames[i];
+    printf("%s[%g,%g,%d]", i ? "," : "", f->position, f->style.opacity, f->style.width);
+  }
+  printf("],\"decoration_color_set\":%u,", style.decoration_color_set);
   printf("\"writing_mode\":%u,\"text_direction\":%u,"
          "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",
          style.writing_mode, style.text_direction, style.edge_width[0],

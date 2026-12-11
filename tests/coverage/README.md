@@ -108,9 +108,9 @@ inline declarations, shorthand/longhand interactions, custom-variable inheritanc
 and quoted/commented declaration boundaries. These cases do not cover other
 cascade origins or layers. A stylesheet fixture may supply a sixth tuple entry
 for the target element's inline style.
-Font-host behavior is untested: reaching it in this isolated probe fails
-explicitly. The separate property-recognition percentage counts implementation
-branches only; partially supported properties count as recognized.
+The font probe shares the production family parser and bounded stack registry.
+Platform face availability and shaping remain untested. The separate property-recognition
+percentage counts implementation branches only; partially supported properties count as recognized.
 
 Separate native probes exercise the production typed numeric evaluator and
 motion declarations. Numeric assertions include unit conversion, nested math,
@@ -294,3 +294,9 @@ of `:nth-child()`, namespaces, and relational `:has()` remain unsupported. The
 registered selector cases do not certify the complete Selectors grammar.
 
 The modular background painter exercises one gradient image layer: physical and logical position/repeat controls, auto/length/percentage sizing, round/space tiling, and border/padding/content origin and clipping. The shorthand resets its longhands atomically. Attachment is limited to scroll; fixed/local, URL images, multiple layers, blend modes and text clipping are rejected and are not claimed. Gradient cover/contain fill the positioning area because gradients have no intrinsic dimensions.
+
+Font-family fixtures use the same bounded parser and stack registry as the live ZX host, including quoted commas, decoded strings, multiword names, reserved-word rejection, deduplication and inheritance. Font shorthand exercises size, line-height, style and weight resets; keyword sizes and relative sizes feed the final em pre-pass. Native font selection remains delegated to the platform; these cases do not claim shaping or installed-face coverage. Small caps, width variants and system-font shorthand are rejected.
+
+Outline declarations reuse border parsing and shared raster painting, preserving width/style/color independence, offsets, inheritance and atomic rejection. Solid, double, dotted, dashed and relief edges are available within the existing border limits; automatic UA outlines remain separate. Shadow component lists feed the existing three-layer outer-shadow painter; offset determines layer count and other lists repeat. Inset shadows are rejected, and outset-only position validation is not counted as an exercised feature. Text decoration longhands retain underline/strike painting, including explicit black versus currentcolor; overline, decoration styles and translucent decoration colors remain unsupported.
+
+Computed keyframe fixtures inspect production frame offsets and merged opacity/width values. Grammar cases exercise keyframe-qualified lists, conditional rule lists, declaration-containing style blocks, var arguments, gradients as images, conic angle/percentage stops and unitless zero. They establish those subsets only: they do not claim complete CSS Syntax, nested conditional declarations, page rules or arbitrary at-rule lists. The pinned 1,786-feature denominator is unchanged.

@@ -614,11 +614,25 @@ public final class ZxActivity extends ResultActivity {
     }
     public void drawClippedLabel(Canvas canvas, String text, int x, int y, int size,
         int color, int weight, int italic, int clipX, int clipY, int clipW, int clipH,
-        float spacing) {
+        float spacing, int decoration, int decorationColor) {
         int saved = canvas.save();
         if (clipW > 0)
             canvas.clipRect(clipX, clipY, clipX + clipW, clipY + clipH);
         drawLabel(canvas, text, x, y, size, color, weight, italic, spacing);
+        if (decoration != 0) {
+            Paint.FontMetrics metrics = paint.getFontMetrics();
+            float baseline = y - metrics.ascent;
+            float width = paint.measureText(text);
+            paint.setColor(0xff000000 | decorationColor);
+            if ((decoration & 1) != 0) {
+                float top = baseline + metrics.descent / 2 + 1;
+                canvas.drawRect(x, top, x + width, top + 1, paint);
+            }
+            if ((decoration & 2) != 0) {
+                float top = baseline + metrics.ascent / 3;
+                canvas.drawRect(x, top, x + width, top + 1, paint);
+            }
+        }
         canvas.restoreToCount(saved);
     }
 

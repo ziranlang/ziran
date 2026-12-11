@@ -121,6 +121,8 @@ typedef struct AppText {
   float letter_spacing;
   unsigned long color;
   int clip_x, clip_y, clip_w, clip_h, password;
+  unsigned char decoration;
+  unsigned long decoration_color;
 } AppText;
 
 typedef struct AppButton {

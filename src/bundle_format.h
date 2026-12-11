@@ -2,6 +2,7 @@
 #define BUNDLE_FORMAT_H
 #include "ui/css/border_types.h"
 #include "ui/css/background_types.h"
+#include "ui/css/decoration_types.h"
 
 /* Opaque RGB has a zero high byte. Animated backgrounds use alpha plus one. */
 #define STYLE_TRANSPARENT 0x1000000UL
@@ -240,7 +241,15 @@ typedef struct {
   unsigned char position;
   CssBorder border_css;
   CssBackground background_css;
+  unsigned char decoration;
+  unsigned long decoration_color;
+  unsigned char decoration_set;
+  unsigned char decoration_color_set;
+  CssOutline outline_css;
+  CssShadowValues shadow_css;
 } Style;
+
+enum { DECORATION_UNDERLINE = 1, DECORATION_LINE_THROUGH = 2 };
 
 enum { POSITION_STATIC = 0, POSITION_RELATIVE, POSITION_ABSOLUTE, POSITION_FIXED };
 

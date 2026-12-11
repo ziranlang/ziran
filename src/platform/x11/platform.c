@@ -1224,6 +1224,25 @@ static void paint_region(const App *a, const AppClip *damage) {
                                     a->text[i].italic);
       draw_label(f, line->color, line->x, line->y + f->ascent, value,
                  line->letter_spacing);
+      if (line->decoration && value) {
+        /* Underline sits just under the baseline; the strike crosses the
+         * upper part of the x-height. The text painter keeps the clip. */
+        unsigned long ink = line->decoration_color;
+        XRenderColor rgb = render_color(ink);
+        cairo_set_source_rgba(x11.text_painter, rgb.red / 65535.0, rgb.green / 65535.0,
+                              rgb.blue / 65535.0, rgb.alpha / 65535.0);
+        int text_width = x11_text_width(f, value, strlen(value), line->letter_spacing);
+        if (line->decoration & DECORATION_UNDERLINE) {
+          cairo_rectangle(x11.text_painter, line->x,
+                          line->y + f->ascent + f->descent / 2 + 1, text_width, 1);
+          cairo_fill(x11.text_painter);
+        }
+        if (line->decoration & DECORATION_LINE_THROUGH) {
+          cairo_rectangle(x11.text_painter, line->x,
+                          line->y + f->ascent - f->ascent / 3, text_width, 1);
+          cairo_fill(x11.text_painter);
+        }
+      }
       if (line->clip_w > 0) {
         XftDrawSetClipRectangles(x11.draw, 0, 0, &command_clip, 1);
         text_clip_set(&command_clip);

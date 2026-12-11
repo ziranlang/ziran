@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Run Mesh URL validation, normalization, HTTP and WebSocket path joins, and
+  Entity origin checks in ZX without loading native Mesh code.
+
 - Compile the file picker client and its request protocol to ZX. Use the same
   Files package in Audio and ZIP, and clean up Windows workspace files while
   a reader still has them open.

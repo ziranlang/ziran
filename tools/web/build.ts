@@ -261,6 +261,7 @@ function recordPreview(
   ]) {
     inputs.add(path.join(root, "tools/web", file));
   }
+  inputs.add(process.execPath);
   inputs.add(path.join(root, "package-lock.json"));
   inputs.add(path.join(root, "node_modules/esbuild/package.json"));
   const rows = [];
@@ -286,16 +287,16 @@ try {
   if (!staging || !output || !directories || !natives) {
     throw Error("usage: build.ts STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD");
   }
+  const services: Record<string, string | null> = JSON.parse(directories);
   const hasC = await buildWeb(
     decode(fs.readFileSync(path.join(staging, "app.zx"))),
     staging,
-    JSON.parse(directories),
+    services,
     JSON.parse(natives),
     inputs
   );
   const outputs = publishWeb(staging, output);
   if (record && inputs && !hasC) {
-    const services: Record<string, string | null> = JSON.parse(directories);
     for (const directory of Object.values(services)) {
       if (directory) {
         inputs.add(directory);

@@ -39,18 +39,20 @@ static const char *preview_record(Driver *d, const char *output, const char *ser
     }
   }
   ZxSha256 hash = zx_sha256_begin();
-  const char *inputs[] = {"preview-v1",
+  /* The editor adjusts PATH when it starts. An explicitly configured absolute
+     Emscripten executable does not depend on that search path. */
+  const char *emcc = getenv("EMCC");
+  const char *inputs[] = {"preview-v2",
                           d->root,
                           output,
                           services,
                           natives,
                           p->view >= 0 ? "view" : "command",
-                          getenv("PATH"),
-                          getenv("EMCC"),
+                          emcc && emcc[0] == '/' ? "" : getenv("PATH"),
+                          emcc,
                           getenv("EMCC_CFLAGS"),
                           getenv("EM_CONFIG"),
-                          getenv("HOME"),
-                          getenv("XDG_CACHE_HOME")};
+                          getenv("HOME")};
   for (size_t i = 0; i < sizeof inputs / sizeof *inputs; i++) {
     const char *value = inputs[i] ? inputs[i] : "";
     zx_sha256_update(&hash, value, strlen(value) + 1);

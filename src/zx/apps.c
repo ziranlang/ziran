@@ -592,6 +592,11 @@ int zx_apps_prepare_ui(ZxRuntime *r, const char *id, const char *expected_revisi
       !verified_running_ui(live.revision, object_field(r, metadata, "ui_sha256"))) {
     return 0;
   }
+  ZxValue ui_service = object_field(r, metadata, "ui_service");
+  if (ui_service.type == ZX_BOOLEAN && !zx_truth(ui_service)) {
+    /* A UI-only installation has no service identity or request listener. */
+    return 1;
+  }
   struct sockaddr_un address;
   socklen_t width = live_address(live.revision, &address);
   live.listener =

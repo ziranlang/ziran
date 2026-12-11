@@ -718,12 +718,13 @@ static Scope *core(Frontend *f) {
   return scope;
 }
 
-void compiler_source(ZxRuntime *runtime, const char *input, FILE *declarations) {
+void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
+                     FILE *declarations) {
   char *resolved = realpath(input, NULL);
   if (!resolved) {
     zx_error("source does not exist: %s", input);
   }
-  Frontend f = {.runtime = runtime};
+  Frontend f = {.runtime = runtime, .compiler_root = compiler_root};
   char *slash = strrchr(resolved, '/');
   f.entry_dir = source_text(&f.arena, resolved, slash - resolved);
   Scope *builtins = core(&f);

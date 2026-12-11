@@ -1020,7 +1020,7 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
    "X", "open": ..., "run": ...} is opened before the chunk runs; the entry
    module calls its run function after its chunk. */
 static void global_modules(Emit *e, LuaModule *lua, int after) {
-  const char *root = getenv("ZIRAN_ROOT");
+  const char *root = e->frontend->compiler_root;
   if (!root || !*root) {
     return;
   }

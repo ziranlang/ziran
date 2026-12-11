@@ -320,7 +320,7 @@ int main(int argc, char **argv) {
         zx_error("cannot allocate public type declarations");
       }
     }
-    compiler_source(&runtime, input, declarations);
+    compiler_source(&runtime, input, d.root, declarations);
     if (declarations && fclose(declarations)) {
       zx_error("cannot finish public type declarations");
     }

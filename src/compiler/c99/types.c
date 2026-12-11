@@ -217,6 +217,12 @@ static int same_name(const char *a, const char *b) {
   return a == b || (a && b && !strcmp(a, b));
 }
 
+static int anonymous_record(CRecord *record) {
+  /* Parser-generated names distinguish records within a unit, but are not
+   * C tags that must match when comparing declarations across units. */
+  return record->tag && !strncmp(record->tag, "<anonymous.", 11);
+}
+
 static int compatible_enums(CEnum *a, CEnum *b, int same_unit) {
   if (a == b) {
     return 1;
@@ -285,7 +291,9 @@ static int compatible_type(CType *a, CType *b, const TypePair *seen, int same_un
     if (same_unit) {
       return 0;
     }
-    if (ar->is_union != br->is_union || !same_name(ar->tag, br->tag)) {
+    if (ar->is_union != br->is_union ||
+        (!same_name(ar->tag, br->tag) &&
+         !(anonymous_record(ar) && anonymous_record(br)))) {
       return 0;
     }
     if (!ar->complete || !br->complete) {

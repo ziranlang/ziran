@@ -1466,6 +1466,9 @@ static CExpr *assignment_expression(C99 *c) {
     CType *source = decay(c, right);
     if (target->kind == C_VALUE && source->kind == C_VALUE) {
       /* Opaque ZX values preserve their runtime representation. */
+    } else if (target->kind == C_RECORD && source->kind == C_RECORD &&
+               target->record == source->record) {
+      /* Compatible aggregate assignment copies the record's stored value. */
     } else if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
       right = cast_expr(c, right, target);
     } else if (target->kind == C_POINTER && source->kind == C_POINTER) {

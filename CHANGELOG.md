@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Catch browser runtime errors as message strings, matching native ZX while
+  preserving explicitly thrown values.
+
 - Link shared modules once across compiled entries and reject conflicting copies.
 
 - Copy C byte-string initializers through a shared ZX loop and reuse aggregate

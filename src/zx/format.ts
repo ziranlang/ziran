@@ -38,6 +38,8 @@ export interface ZxFunction {
   code: number[][];
 }
 
+export const ASYNC_RESULT = 253;
+
 export interface ZxProgram {
   resources?: { mime: string; bytes: Uint8Array }[];
   strings: string[];

@@ -342,19 +342,6 @@ int main(int argc, char **argv) {
       driver_native(&d, output);
       puts(output);
     } else if (!strcmp(target, "web")) {
-      /* The web runtime has no async scheduler yet; admit only programs that
-         never await so non-async apps build exactly as they always have. */
-      for (uint32_t i = 0; i < runtime.program.function_count; i++) {
-        ZxFunction *fn = &runtime.program.functions[i];
-        if (fn->result == ZX_RESULT_ASYNC) {
-          zx_error("async functions are not supported for the web target yet");
-        }
-        for (uint32_t j = 0; j < fn->length; j++) {
-          if (fn->code[j].op == ZX_OP_AWAIT) {
-            zx_error("await expressions are not supported for the web target yet");
-          }
-        }
-      }
       const char *scratch = driver_build_scratch(&d);
       driver_write_image(&runtime.program, driver_path(&d, scratch, "app.zx"));
       driver_argument(&d, "node");

@@ -130,11 +130,16 @@ currently supplies vertical pixel deltas (`deltaMode=0`), with horizontal and
 Z deltas zero. Controlled modals limit wheel handlers to their active subtree.
 Wheel dispatch belongs to the optional UI host and adds no ZX instruction.
 
-Unsupported features fail explicitly: `var`, classes, async/await, generators,
-exceptions, loose equality/coercive arithmetic, arbitrary standard-library
-methods, spreads, sparse arrays, user-defined generic functions, optional
-chaining and value module re-exports. The API is deliberately
-smaller than a JavaScript engine; declarations do not add implementations.
+Ziran supports async functions, `await`, optional chaining, array, object and
+call spreads, and `try`/`catch`/`finally` with `throw`. Async calls schedule a
+task and return a promise. Awaiting a pending promise suspends the task until
+it settles. The browser can run an async `main`, and event updates render as
+async tasks progress. The browser TypeScript executor supports these
+tasks. The browser C executor used for Lua bindings still rejects async code.
+
+Unsupported features include `var`, classes, generators, coercive arithmetic,
+arbitrary standard-library methods, sparse arrays, user-defined generic
+functions and value module re-exports. Declarations do not add implementations.
 
 Native text editing supports Unicode typing, caret movement, selection, word
 deletion, undo/redo, clipboard transfers and length limits. Desktop textareas

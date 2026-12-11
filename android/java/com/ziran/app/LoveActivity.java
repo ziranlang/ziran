@@ -90,7 +90,8 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
     private void deliverIncomingUrl(Intent intent) {
         if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
             String url = intent.getDataString();
-            if (url != null) nativeIncomingUrl(url.getBytes(StandardCharsets.UTF_8));
+            if (url != null)
+                nativeIncomingUrl(url.getBytes(StandardCharsets.UTF_8));
         }
     }
 
@@ -106,7 +107,7 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
                 keyboard.showSoftInput(input, 0);
             } else {
                 keyboard.hideSoftInputFromWindow(input.getWindowToken(), 0);
-                input.clearFocus();
+                input.setFocusable(false);
             }
         });
     }
@@ -155,7 +156,9 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
     private static final class TextInput extends View {
         TextInput(Context context) {
             super(context);
-            setFocusable(true);
+            // A dormant editor must not take the first D-pad key or open the IME on
+            // launch.
+            setFocusable(false);
         }
 
         @Override

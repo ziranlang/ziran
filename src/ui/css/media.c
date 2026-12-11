@@ -1,73 +1,411 @@
 #include "internal.h"
 #include <strings.h>
 
-/* Width/height media features use CSS pixels, not physical display pixels. */
-int css_media_matches(const char *text, int width, int height) {
-  int any = 0;
-  while (*text) {
-    int match = 1, clauses = 0;
-    while (*text && *text != ',') {
-      while (isspace((unsigned char)*text)) {
-        text++;
-      }
-      if (!*text || *text == ',') {
-        break;
-      }
-      if (!strncmp(text, "and", 3) && isspace((unsigned char)text[3])) {
-        text += 3;
-        continue;
-      }
-      if (*text != '(') {
-        return -1;
-      }
-      const char *end = strchr(++text, ')');
-      if (!end) {
-        return -1;
-      }
-      char feature[96];
-      size_t n = (size_t)(end - text);
-      if (n >= sizeof feature) {
-        return -1;
-      }
-      memcpy(feature, text, n);
-      feature[n] = 0;
-      char *colon = strchr(feature, ':');
-      if (!colon) {
-        return -1;
-      }
-      *colon = 0;
-      char *name = trim(feature), *unit;
-      float value = ascii_strtof(trim(colon + 1), &unit);
-      if (unit == trim(colon + 1) || value < 0) {
-        return -1;
-      }
-      if (!strncmp(unit, "px", 2)) {
-        unit += 2;
-      }
-      while (isspace((unsigned char)*unit)) {
-        unit++;
-      }
-      if (*unit) {
-        return -1;
-      }
-      if (!strcmp(name, "min-width")) {
-        match &= width >= value;
-      } else if (!strcmp(name, "max-width")) {
-        match &= width <= value;
-      } else if (!strcmp(name, "min-height")) {
-        match &= height >= value;
-      } else if (!strcmp(name, "max-height")) {
-        match &= height <= value;
-      } else {
-        return -1;
-      }
-      clauses++;
-      text = end + 1;
-    }
-    any |= match && clauses;
-    if (*text == ',') {
-      text++;
+#include <math.h>
+
+/* Unknown features stay unknown under negation. Media lengths use initial
+ * font metrics, never the style of an element in the document. */
+enum { MEDIA_FALSE, MEDIA_TRUE, MEDIA_UNKNOWN };
+
+typedef struct {
+  const char *text;
+  double width, height;
+  int depth;
+} MediaParser;
+
+static void space(MediaParser *p) {
+  while (isspace((unsigned char)*p->text)) {
+    p->text++;
+  }
+}
+
+static int word(MediaParser *p, const char *wanted) {
+  space(p);
+  size_t n = strlen(wanted);
+  if (strncasecmp(p->text, wanted, n) ||
+      (p->text[n] && !isspace((unsigned char)p->text[n]))) {
+    return 0;
+  }
+  p->text += n;
+  return 1;
+}
+
+static int name(MediaParser *p, char *out, size_t capacity) {
+  space(p);
+  const char *start = p->text;
+  if (!(isalpha((unsigned char)*start) || *start == '-')) {
+    return 0;
+  }
+  while (isalnum((unsigned char)*p->text) || *p->text == '-' || *p->text == '_') {
+    p->text++;
+  }
+  size_t n = (size_t)(p->text - start);
+  if (n >= capacity) {
+    return 0;
+  }
+  for (size_t i = 0; i < n; i++) {
+    out[i] = (char)tolower((unsigned char)start[i]);
+  }
+  out[n] = 0;
+  return 1;
+}
+
+static int negate(int value) {
+  return value == MEDIA_UNKNOWN ? value : !value;
+}
+
+static int join(int left, int right, int conjunction) {
+  if (conjunction && (!left || !right)) {
+    return MEDIA_FALSE;
+  }
+  if (!conjunction && (left == MEDIA_TRUE || right == MEDIA_TRUE)) {
+    return MEDIA_TRUE;
+  }
+  return left == MEDIA_UNKNOWN || right == MEDIA_UNKNOWN ? MEDIA_UNKNOWN : left;
+}
+
+static int number(MediaParser *p, double *out) {
+  space(p);
+  /* strtod also accepts hexadecimal and infinity; CSS numbers do not. */
+  const char *end_token = p->text;
+  if (*end_token == '+' || *end_token == '-') {
+    end_token++;
+  }
+  int digits = 0;
+  while (isdigit((unsigned char)*end_token)) {
+    end_token++;
+    digits++;
+  }
+  if (*end_token == '.' && isdigit((unsigned char)end_token[1])) {
+    end_token++;
+    while (isdigit((unsigned char)*end_token)) {
+      end_token++;
+      digits++;
     }
   }
-  return any;
+  if (!digits) {
+    return 0;
+  }
+  if (*end_token == 'e' || *end_token == 'E') {
+    const char *exponent = end_token + 1;
+    if (*exponent == '+' || *exponent == '-') {
+      exponent++;
+    }
+    if (isdigit((unsigned char)*exponent)) {
+      do {
+        exponent++;
+      } while (isdigit((unsigned char)*exponent));
+      end_token = exponent;
+    }
+  }
+  char *end;
+  *out = ascii_strtod(p->text, &end);
+  if (end != end_token || !isfinite(*out)) {
+    return 0;
+  }
+  p->text = end;
+  return 1;
+}
+
+static int value(MediaParser *p, const char *feature, double *out) {
+  if (!number(p, out)) {
+    return 0;
+  }
+  if (!strcmp(feature, "aspect-ratio")) {
+    if (*out < 0) {
+      return 0;
+    }
+    space(p);
+    if (*p->text == '/') {
+      p->text++;
+      double denominator;
+      if (!number(p, &denominator) || denominator < 0) {
+        return 0;
+      }
+      *out = denominator ? *out / denominator : INFINITY;
+    }
+    return 1;
+  }
+
+  static const struct {
+    const char *unit;
+    double scale;
+  } units[] = {{"px", 1},         {"em", 16},        {"rem", 16},
+               {"in", 96},        {"cm", 96 / 2.54}, {"mm", 96 / 25.4},
+               {"q", 96 / 101.6}, {"pt", 96 / 72.0}, {"pc", 16}};
+
+  for (size_t i = 0; i < sizeof units / sizeof *units; i++) {
+    size_t length = strlen(units[i].unit);
+    if (!strncasecmp(p->text, units[i].unit, length) &&
+        !isalnum((unsigned char)p->text[length]) && p->text[length] != '-' &&
+        p->text[length] != '_') {
+      p->text += length;
+      *out *= units[i].scale;
+      return isfinite(*out);
+    }
+  }
+  return !*out;
+}
+
+/* Equality=1, less/less-or-equal=2/3, greater/greater-or-equal=4/5. */
+static int comparison(MediaParser *p) {
+  space(p);
+  char op = *p->text;
+  if (!op || !strchr("<>=", op)) {
+    return 0;
+  }
+  p->text++;
+  int inclusive = op != '=' && *p->text == '=';
+  p->text += inclusive;
+  return op == '=' ? 1 : op == '<' ? 2 + inclusive : 4 + inclusive;
+}
+
+static int compare(double left, int op, double right) {
+  switch (op) {
+  case 1:
+    return left == right;
+  case 2:
+    return left < right;
+  case 3:
+    return left <= right;
+  case 4:
+    return left > right;
+  case 5:
+    return left >= right;
+  default:
+    return 0;
+  }
+}
+
+static int actual(const MediaParser *p, const char *feature, double *out) {
+  if (!strcmp(feature, "width")) {
+    *out = p->width;
+  } else if (!strcmp(feature, "height")) {
+    *out = p->height;
+  } else if (!strcmp(feature, "aspect-ratio")) {
+    *out = p->height ? p->width / p->height : INFINITY;
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
+static int feature(MediaParser *p) {
+  MediaParser start = *p;
+  char key[64];
+  double measured, endpoint;
+  if (name(p, key, sizeof key)) {
+    space(p);
+    int op = 1;
+    const char *base = key;
+    if (!strncmp(key, "min-", 4) || !strncmp(key, "max-", 4)) {
+      base += 4;
+      op = key[1] == 'i' ? 5 : 3;
+    }
+    if (!strcmp(base, "orientation")) {
+      char direction[32];
+      if (op != 1 || *p->text != ':') {
+        return MEDIA_UNKNOWN;
+      }
+      p->text++;
+      if (!name(p, direction, sizeof direction)) {
+        return MEDIA_UNKNOWN;
+      }
+      space(p);
+      if (!*p->text && !strcmp(direction, "portrait")) {
+        return p->height >= p->width;
+      }
+      if (!*p->text && !strcmp(direction, "landscape")) {
+        return p->width > p->height;
+      }
+      return MEDIA_UNKNOWN;
+    }
+    if (!actual(p, base, &measured)) {
+      return MEDIA_UNKNOWN;
+    }
+    if (!*p->text) {
+      return op == 1 ? measured != 0 : MEDIA_UNKNOWN;
+    }
+    if (*p->text == ':') {
+      p->text++;
+    } else if (op != 1 || !(op = comparison(p))) {
+      return MEDIA_UNKNOWN;
+    }
+    if (!value(p, base, &endpoint)) {
+      return MEDIA_UNKNOWN;
+    }
+    space(p);
+    return !*p->text ? compare(measured, op, endpoint) : MEDIA_UNKNOWN;
+  }
+  /* Locate a reversed/chained range's feature before reading its values. */
+  while (*p->text && !strchr("<>=", *p->text)) {
+    p->text++;
+  }
+  const char *operator_start = p->text;
+  int first = comparison(p);
+  if (!first || !name(p, key, sizeof key) || !actual(p, key, &measured) ||
+      !value(&start, key, &endpoint)) {
+    return MEDIA_UNKNOWN;
+  }
+  space(&start);
+  if (start.text != operator_start) {
+    return MEDIA_UNKNOWN;
+  }
+  int match = compare(endpoint, first, measured);
+  space(p);
+  if (!*p->text) {
+    return match;
+  }
+  int second = comparison(p);
+  if (!second || first == 1 || second == 1 || (first <= 3) != (second <= 3) ||
+      !value(p, key, &endpoint)) {
+    return MEDIA_UNKNOWN;
+  }
+  space(p);
+  return !*p->text ? match && compare(measured, second, endpoint) : MEDIA_UNKNOWN;
+}
+
+static int condition(MediaParser *p, int allow_or);
+
+static int group(MediaParser *p) {
+  space(p);
+  if (*p->text != '(' || p->depth >= 32) {
+    return -1;
+  }
+  const char *start = ++p->text, *end = start;
+  int depth = 1;
+  char quote = 0;
+  for (; *end; end++) {
+    if (*end == '\\' && end[1]) {
+      end++;
+    } else if (quote) {
+      if (*end == quote) {
+        quote = 0;
+      }
+    } else if (*end == '"' || *end == '\'') {
+      quote = *end;
+    } else if (*end == '(') {
+      depth++;
+    } else if (*end == ')' && !--depth) {
+      break;
+    }
+  }
+  size_t length = (size_t)(end - start);
+  char text[512];
+  if (!*end || length >= sizeof text) {
+    return -1;
+  }
+  memcpy(text, start, length);
+  text[length] = 0;
+  MediaParser inner = {
+      .text = text, .width = p->width, .height = p->height, .depth = p->depth + 1};
+  space(&inner);
+  MediaParser look = inner;
+  int result;
+  if (*inner.text == '(' || word(&look, "not")) {
+    result = condition(&inner, 1);
+    space(&inner);
+    if (*inner.text) {
+      result = -1;
+    }
+  } else {
+    result = feature(&inner);
+  }
+  p->text = end + 1;
+  return result;
+}
+
+static int condition(MediaParser *p, int allow_or) {
+  int invert = word(p, "not");
+  int result = group(p);
+  if (result < 0 || invert) {
+    return result < 0 ? -1 : negate(result);
+  }
+  int operation = 0;
+  for (;;) {
+    int next = word(p, "and") ? 1 : word(p, "or") ? 2 : 0;
+    if (!next) {
+      return result;
+    }
+    if ((!allow_or && next == 2) || (operation && operation != next)) {
+      return -1;
+    }
+    operation = next;
+    int right = group(p);
+    if (right < 0) {
+      return -1;
+    }
+    result = join(result, right, operation == 1);
+  }
+}
+
+static int query(MediaParser p) {
+  MediaParser start = p;
+  int only = word(&p, "only");
+  int invert = !only && word(&p, "not");
+  char type[64];
+  int result;
+  if (name(&p, type, sizeof type)) {
+    if (!strcmp(type, "and") || !strcmp(type, "or") || !strcmp(type, "not") ||
+        !strcmp(type, "only")) {
+      return -1;
+    }
+    result = !strcmp(type, "screen") || !strcmp(type, "all");
+    space(&p);
+    if (*p.text) {
+      if (!word(&p, "and")) {
+        return -1;
+      }
+      int right = condition(&p, 0);
+      if (right < 0) {
+        return -1;
+      }
+      result = join(result, right, 1);
+    }
+    if (invert) {
+      result = negate(result);
+    }
+  } else {
+    if (only) {
+      return -1;
+    }
+    p = start;
+    result = condition(&p, 1);
+  }
+  space(&p);
+  return !*p.text ? result : -1;
+}
+
+int css_media_matches(const char *text, int width, int height) {
+  int any = 0, depth = 0;
+  const char *start = text;
+  char quote = 0;
+  for (const char *p = text;; p++) {
+    if (!*p || (!depth && !quote && *p == ',')) {
+      char part[512];
+      size_t length = (size_t)(p - start);
+      if (length < sizeof part) {
+        memcpy(part, start, length);
+        part[length] = 0;
+        MediaParser parser = {.text = part, .width = width, .height = height};
+        any |= query(parser) == MEDIA_TRUE;
+      }
+      if (!*p) {
+        return any;
+      }
+      start = p + 1;
+    } else if (*p == '\\' && p[1]) {
+      p++;
+    } else if (quote) {
+      if (*p == quote) {
+        quote = 0;
+      }
+    } else if (*p == '"' || *p == '\'') {
+      quote = *p;
+    } else if (*p == '(') {
+      depth++;
+    } else if (*p == ')') {
+      depth--;
+    }
+  }
 }

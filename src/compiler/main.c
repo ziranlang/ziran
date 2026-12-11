@@ -201,7 +201,9 @@ int main(int argc, char **argv) {
     Driver cleanup = {0};
     int guard = package_guard(project, 1);
     driver_remove_build(driver_path(&cleanup, project, "build"));
-    driver_remove_build(package_project_cache(&cleanup.arena, project));
+    const char *cache = package_project_cache(&cleanup.arena, project);
+    driver_remove_build(driver_path(&cleanup, cache, "build"));
+    driver_remove_build(driver_path(&cleanup, cache, "web-artifacts"));
     close(guard);
     source_free(&cleanup.arena);
     free(project);

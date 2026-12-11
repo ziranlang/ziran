@@ -702,6 +702,52 @@ static char *write_json(Project *p, const char *path, ZxValue value) {
   return output;
 }
 
+/* Only executable images are installed in the app. Platform build inputs and
+   type metadata stay in the managed, lock-addressed project cache. */
+static int prune_empty(const char *path, const struct stat *status, int type,
+                       struct FTW *info) {
+  (void)status;
+  (void)info;
+  if (type == FTW_DP && rmdir(path) && errno != ENOTEMPTY && errno != EEXIST) {
+    return -1;
+  }
+  return 0;
+}
+
+static void cache_package_inputs(Project *p, const char *stamp) {
+  const char *cache = package_snapshot_directory(&p->arena, p->root, stamp);
+  for (size_t i = 0; i < p->records.heap->length; i++) {
+    ZxValue record = p->records.heap->items[i];
+    if (package_local_record(&p->runtime, record)) {
+      continue;
+    }
+    const char *name = text(p, p->records.heap->keys[i], "package name");
+    const char *source = package_path(&p->arena, stage_path(p, "next"), name);
+    const char *destination = package_path(&p->arena, cache, name);
+    make_directories(&p->arena, destination);
+    replace(package_path(&p->arena, source, "manifest.json"),
+            package_path(&p->arena, destination, "manifest.json"));
+    ZxValue files = get(p, record, "files");
+    for (size_t j = 0; j < files.heap->length; j++) {
+      const char *file = text(p, files.heap->keys[j], "filename");
+      const char *extension = strrchr(file, '.');
+      if (extension && !strcmp(extension, ".zx")) {
+        continue;
+      }
+      const char *target = package_path(&p->arena, destination, file);
+      const char *slash = strrchr(target, '/');
+      make_directories(&p->arena,
+                       source_text(&p->arena, target, (size_t)(slash - target)));
+      replace(package_path(&p->arena, source, file), target);
+    }
+  }
+  if (nftw(stage_path(p, "next"), prune_empty, 16, FTW_DEPTH | FTW_PHYS)) {
+    zx_error("cannot clean empty package folders: %s", strerror(errno));
+  }
+  /* A host-only dependency set still needs an install destination. */
+  make_directory(stage_path(p, "next"));
+}
+
 static void install_tree(Project *p, const char *stamp, const char *lock, int update,
                          const char *new_links) {
   const char *next = package_path(&p->arena, p->transfer, "next");
@@ -822,6 +868,9 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       }
     }
   }
+  char stamp[65];
+  package_install_stamp(&p->arena, lock_bytes, length, stamp);
+  cache_package_inputs(p, stamp);
   prepare_transaction(p);
   if (p->transfer != p->stage) {
     copy_transaction_file(p, "next");
@@ -851,8 +900,6 @@ static void sync_project(Project *p, int update, ZxValue new_links,
                name);
     }
   }
-  char stamp[65];
-  package_install_stamp(&p->arena, lock_bytes, length, stamp);
   install_tree(p, stamp, lock, update, new_local ? write_links(p, links) : NULL);
   for (size_t i = 0; i < p->records.heap->length; i++) {
     if (package_local_record(&p->runtime, p->records.heap->items[i])) {

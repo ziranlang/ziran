@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Install only compiled ZX images in app modules folders; keep declarations and
+  platform build inputs in the managed project cache. Preserve those inputs
+  through clean, cache unchanged browser hosts, and bundle browser adapters into
+  the app script instead of publishing one JavaScript file per runtime module.
+
 - Sign and import protected single-module Mesh release-v2 packets from current
   ZX02 builds using the app's release ledger and publisher pin.
 

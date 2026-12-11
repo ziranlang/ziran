@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { hostCache } from "./host-cache.ts";
 
 export interface NativeBuild {
   initializers: string[];
@@ -24,14 +25,14 @@ export const nativeArtifacts = [
   deriveWorker
 ];
 
-function emscriptenCompiler(): string {
+function emscriptenCompiler(): { command: string; version: string } {
   const candidates = process.env.EMCC
     ? [process.env.EMCC]
     : ["emcc", path.join(os.homedir(), "emsdk/upstream/emscripten/emcc")];
   for (const compiler of candidates) {
     try {
-      execFileSync(compiler, ["--version"], { stdio: "ignore" });
-      return compiler;
+      const version = execFileSync(compiler, ["--version"], { encoding: "utf8" });
+      return { command: compiler, version };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         throw error;
@@ -46,7 +47,7 @@ function emscriptenCompiler(): string {
 export function buildNatives(root: string, output: string, natives: NativeBuild) {
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
-    const compiler = emscriptenCompiler();
+    const { command: compiler, version } = emscriptenCompiler();
     const libraries = [...new Set(natives.ports)];
     const usesDeriveWorker = libraries.includes("crypto_worker");
     const luaFibers = natives.features?.includes("lua-fibers");
@@ -144,74 +145,106 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
       "execute",
       "apps"
     ].map((name) => path.join(root, `src/zx/${name}.c`));
-    execFileSync(
-      compiler,
+    const arguments_ = [
+      "-std=gnu11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "--no-entry",
+      ...(luaFibers
+        ? [
+            "-sASYNCIFY=1",
+            "-sSUPPORT_LONGJMP=emscripten",
+            // Give the main interpreter stack as much space as a Lua coroutine.
+            "-sSTACK_SIZE=2097152",
+            // Browser image decoding can suspend inside a guest called by Lua.
+            "-sASYNCIFY_STACK_SIZE=65536"
+          ]
+        : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
+      "-DZX_NO_ASYNC",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-lidbfs.js",
+      ...(natives.features?.includes("webgl2")
+        ? ["-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2"]
+        : []),
+      "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32",
+      "-sINCOMING_MODULE_JS_API=wasmBinary",
+      "-I",
+      path.join(root, "src"),
+      ...natives.includes.flatMap((directory) => ["-iquote", directory]),
+      ...core,
+      path.join(root, "src/platform/web/native.c"),
+      register,
+      ...new Set(natives.sources),
+      ...[...new Set(natives.libraries ?? [])].flatMap((file) => [
+        "--js-library",
+        file
+      ]),
+      ...ports,
+      ...(cairo
+        ? [
+            "-isystem",
+            path.join(cairo, "include", "cairo"),
+            path.join(cairo, "lib", "libcairo.a"),
+            path.join(cairo, "lib", "libpixman-1.a")
+          ]
+        : []),
+      ...(assets === undefined
+        ? []
+        : ["--preload-file", `${assets.replaceAll("@", "@@")}@/app`]),
+      ...[...files].flatMap(([target, source]) => [
+        assets === undefined ? "--embed-file" : "--preload-file",
+        `${source.replaceAll("@", "@@")}@${target.replaceAll("@", "@@")}`
+      ]),
+      ...(openssl
+        ? ["-isystem", path.join(openssl, "include"), path.join(openssl, "libcrypto.a")]
+        : []),
+      "-o",
+      path.join(output, "native-module.mjs")
+    ];
+    const cache = hostCache(
+      root,
+      output,
+      {
+        compiler,
+        version,
+        arguments: arguments_.map((arg) =>
+          arg.replaceAll(scratch, "<scratch>").replaceAll(output, "<output>")
+        ),
+        registration: fs.readFileSync(register, "utf8"),
+        flags: process.env.EMCC_CFLAGS,
+        natives
+      },
       [
-        "-std=gnu11",
-        "-O2",
-        "-Wall",
-        "-Wextra",
-        "--no-entry",
-        ...(luaFibers
-          ? [
-              "-sASYNCIFY=1",
-              "-sSUPPORT_LONGJMP=emscripten",
-              // Give the main interpreter stack as much space as a Lua coroutine.
-              "-sSTACK_SIZE=2097152",
-              // Browser image decoding can suspend inside a guest called by Lua.
-              "-sASYNCIFY_STACK_SIZE=65536"
-            ]
-          : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
-        "-DZX_NO_ASYNC",
-        "-sMODULARIZE=1",
-        "-sEXPORT_ES6=1",
-        usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",
-        "-sALLOW_MEMORY_GROWTH=1",
-        "-lidbfs.js",
-        ...(natives.features?.includes("webgl2")
-          ? ["-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2"]
-          : []),
-        "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32",
-        "-sINCOMING_MODULE_JS_API=wasmBinary",
-        "-I",
-        path.join(root, "src"),
-        ...natives.includes.flatMap((directory) => ["-iquote", directory]),
         ...core,
         path.join(root, "src/platform/web/native.c"),
-        register,
-        ...new Set(natives.sources),
-        ...[...new Set(natives.libraries ?? [])].flatMap((file) => [
-          "--js-library",
-          file
-        ]),
-        ...ports,
+        fileURLToPath(import.meta.url),
+        fileURLToPath(new URL("./host-cache.ts", import.meta.url)),
+        ...natives.sources,
+        ...(natives.libraries ?? []),
+        ...(usesDeriveWorker
+          ? [fileURLToPath(new URL(`./${deriveWorker}`, import.meta.url))]
+          : []),
+        ...[...files.values()],
         ...(cairo
           ? [
-              "-isystem",
-              path.join(cairo, "include", "cairo"),
-              path.join(cairo, "lib", "libcairo.a"),
-              path.join(cairo, "lib", "libpixman-1.a")
+              path.join(cairo, "lib/libcairo.a"),
+              path.join(cairo, "lib/libpixman-1.a"),
+              path.join(cairo, "licenses.txt")
             ]
           : []),
-        ...(assets === undefined
-          ? []
-          : ["--preload-file", `${assets.replaceAll("@", "@@")}@/app`]),
-        ...[...files].flatMap(([target, source]) => [
-          assets === undefined ? "--embed-file" : "--preload-file",
-          `${source.replaceAll("@", "@@")}@${target.replaceAll("@", "@@")}`
-        ]),
-        ...(openssl
-          ? [
-              "-isystem",
-              path.join(openssl, "include"),
-              path.join(openssl, "libcrypto.a")
-            ]
-          : []),
-        "-o",
-        path.join(output, "native-module.mjs")
+        ...(openssl ? [path.join(openssl, "libcrypto.a")] : [])
       ],
-      { stdio: "inherit" }
+      natives.includes,
+      assets
     );
+    if (cache.restore()) {
+      return;
+    }
+    execFileSync(compiler, arguments_, { stdio: "inherit" });
     const cairoLicenses = path.join(output, "native-cairo-licenses.txt");
     if (cairo) {
       fs.copyFileSync(path.join(cairo, "licenses.txt"), cairoLicenses);
@@ -227,6 +260,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
     } else {
       fs.rmSync(workerOutput, { force: true });
     }
+    cache.save(nativeArtifacts.filter((name) => name !== "native.js"));
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }

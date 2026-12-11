@@ -440,17 +440,34 @@ const char *package_provider_name(Arena *arena, const char *name,
 
 /* Installed packages live at modules/OWNER/NAME, so packages from different
    owners never share a folder. */
-char *package_directory(Arena *arena, const char *lock, const char *name) {
+char *package_image_directory(Arena *arena, const char *lock, const char *name) {
   package_slug(name);
   return package_path(
       arena, package_path(arena, package_lock_root(arena, lock), "modules"), name);
+}
+
+char *package_snapshot_directory(Arena *arena, const char *root, const char *stamp) {
+  return package_path(
+      arena, package_path(arena, package_project_cache(arena, root), "packages"),
+      stamp);
+}
+
+char *package_directory(Arena *arena, const char *lock, const char *name) {
+  package_slug(name);
+  size_t length;
+  const char *bytes = package_read(arena, lock, &length);
+  char stamp[65];
+  package_install_stamp(arena, bytes, length, stamp);
+  return package_path(
+      arena, package_snapshot_directory(arena, package_lock_root(arena, lock), stamp),
+      name);
 }
 
 /* The installed-tree stamp: the lock digest under the current modules/ layout,
    so a tree installed with another layout reads as out of date. */
 void package_install_stamp(Arena *arena, const char *lock, size_t length,
                            char digest[65]) {
-  static const char layout[] = "modules/OWNER/NAME\n";
+  static const char layout[] = "modules/OWNER/NAME/*.zx;cached-hosts-v1\n";
   size_t prefix = sizeof layout - 1;
   char *bytes = source_alloc(arena, prefix + length);
   memcpy(bytes, layout, prefix);
@@ -537,7 +554,7 @@ char *package_link_path(ZxRuntime *r, Arena *arena, ZxValue links, const char *n
 }
 
 static void verify_files(ZxRuntime *r, Arena *arena, ZxValue files,
-                         const char *directory) {
+                         const char *directory, const char *images) {
   if (files.type != ZX_OBJECT) {
     zx_error("invalid package file list: %s", directory);
   }
@@ -546,7 +563,9 @@ static void verify_files(ZxRuntime *r, Arena *arena, ZxValue files,
     if (!package_subpath(name)) {
       zx_error("invalid package path: %s", name);
     }
-    const char *path = package_path(arena, directory, name);
+    const char *extension = strrchr(name, '.');
+    const char *path = package_path(
+        arena, extension && !strcmp(extension, ".zx") ? images : directory, name);
     char *resolved = realpath(path, NULL);
     if (!resolved || strcmp(resolved, path)) {
       zx_error("missing or invalid package file: %s; run ziran install", path);
@@ -627,7 +646,8 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
     const char *manifest_digest = package_string(
         r, arena, package_field(r, record, "manifest_sha256"), "manifest_sha256");
     package_verify(package_path(arena, directory, "manifest.json"), manifest_digest);
-    verify_files(r, arena, package_field(r, record, "files"), directory);
+    verify_files(r, arena, package_field(r, record, "files"), directory,
+                 package_image_directory(arena, lock, name));
   }
 }
 
@@ -669,8 +689,8 @@ char *package_type_interface(Frontend *f, const char *image) {
   }
   ZxRuntime *r = f->runtime;
   const char *lock = package_path(arena, root, PACKAGE_LOCK);
-  ZxValue record = package_field(r, package_lock(r, arena, lock),
-                                 source_text(arena, name, (size_t)(file - name)));
+  const char *package = source_text(arena, name, (size_t)(file - name));
+  ZxValue record = package_field(r, package_lock(r, arena, lock), package);
   if (record.type != ZX_OBJECT || package_local_record(r, record)) {
     return NULL;
   }
@@ -679,6 +699,7 @@ char *package_type_interface(Frontend *f, const char *image) {
   if (expected.type == ZX_VOID) {
     return NULL;
   }
+  path = package_path(arena, package_directory(arena, lock, package), relative);
   package_verify(path, package_string(r, arena, expected, "interface SHA-256"));
   return path;
 }
@@ -713,7 +734,11 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
              ZX_STRING)) {
       zx_error("package resource is not published: %s", import);
     }
-    char *path = package_path(arena, directory, entry);
+    char *path = package_path(arena,
+                              !link && suffix && !strcmp(suffix, ".zx")
+                                  ? package_image_directory(arena, lock, name)
+                                  : directory,
+                              entry);
     if (!link) {
       package_verify(
           path, package_string(
@@ -740,7 +765,8 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   if (!package_subpath(file)) {
     zx_error("invalid package entry path: %s", file);
   }
-  char *path = package_path(arena, directory, file);
+  char *path = package_path(
+      arena, link ? directory : package_image_directory(arena, lock, name), file);
   if (!link) {
     ZxValue files = package_field(r, record, "files");
     package_verify(

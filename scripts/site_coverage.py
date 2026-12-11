@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh a Cockpit suite's chart, evidence and matrix from a local report."""
+"""Refresh a Coverage suite's chart, evidence and matrix from a local report."""
 
 import argparse
 import hashlib
@@ -12,7 +12,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = ROOT / "site/cockpit.html"
+PAGE = ROOT / "site/coverage.html"
 SUITES = {
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, media conditions, tokenization, typed numeric values and animation timing. Layout, rendering, vertical text shaping and complete value grammars remain outside these cases."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Cases compare the system C99 compiler with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),

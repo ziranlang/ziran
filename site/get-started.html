@@ -1,19 +1,97 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb">
-  <meta name="description" content="Build the Ziran compiler and runtime from source, then check, run and bundle your first program on Linux, the browser and Android.">
-  <title>Get started with Ziran</title><link rel="canonical" href="https://ziran-lang.org/get-started"><link rel="icon" href="assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="styles.css"><meta property="og:type" content="website"><meta property="og:title" content="Get started with Ziran"><meta property="og:description" content="Clone, build, check and run your first Ziran program."><meta name="twitter:card" content="summary"><script defer src="site.js"></script>
-</head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="get-started.html" aria-current="page">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Quick start</p><h1>From clone to <em>running program.</em></h1><p>Ziran builds from source with a C compiler and Make. Every command below is the real workflow used by the repository's own checks.</p></div>
-  <div class="article-grid"><article class="article-body">
-    <section id="prerequisites"><h2>Prerequisites</h2><p>A Linux development machine with <code>cc</code> (or clang), <code>make</code> and <code>pkg-config</code>. The native UI runtime links X11, Xft, PangoCairo, Fontconfig and SQLite, so install their development packages first. Node.js 22.18 or newer with npm is needed for the pinned editor/reference checks and the optional browser packaging. Android builds additionally need the Android SDK and NDK.</p></section>
-    <section id="build"><h2>1. Clone and build the tools</h2><pre><code>git clone https://git.waozi.xyz/ziran/ziran.git
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3eb" />
+    <meta
+      name="description"
+      content="Build the Ziran compiler and runtime from source, then check, run and bundle your first program on Linux, the browser and Android."
+    />
+    <title>Get started with Ziran</title>
+    <link rel="canonical" href="https://ziran-lang.org/get-started" />
+    <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Get started with Ziran" />
+    <meta
+      property="og:description"
+      content="Clone, build, check and run your first Ziran program."
+    />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        ><button
+          class="menu-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="get-started.html" aria-current="page">Get started</a
+          ><a href="examples.html">Examples</a><a href="modules/">Modules</a
+          ><a href="ui.html">UI</a><a href="docs.html">Docs</a
+          ><a href="coverage.html">Coverage</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
+          ><button
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch color theme"
+          ></button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Quick start</p>
+        <h1>From clone to <em>running program.</em></h1>
+        <p>
+          Ziran builds from source with a C compiler and Make. Every command below is
+          the real workflow used by the repository's own checks.
+        </p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <section id="prerequisites">
+            <h2>Prerequisites</h2>
+            <p>
+              A Linux development machine with <code>cc</code> (or clang),
+              <code>make</code> and <code>pkg-config</code>. The native UI runtime links
+              X11, Xft, PangoCairo, Fontconfig and SQLite, so install their development
+              packages first. Node.js 22.18 or newer with npm is needed for the pinned
+              editor/reference checks and the optional browser packaging. Android builds
+              additionally need the Android SDK and NDK.
+            </p>
+          </section>
+          <section id="build">
+            <h2>1. Clone and build the tools</h2>
+            <pre><code>git clone https://git.waozi.xyz/ziran/ziran.git
 cd ziran
-make</code></pre><p><code>make</code> builds <code>build/ziran-compile</code> and <code>build/ziran-run</code>. The <code>./ziran</code> wrapper drives them, so all later commands run from the repository root.</p></section>
-    <section id="first-program"><h2>2. Check and run a program</h2><pre><code>./ziran check examples/counter.tsx
+make</code></pre>
+            <p>
+              <code>make</code> builds <code>build/ziran-compile</code> and
+              <code>build/ziran-run</code>. The <code>./ziran</code> wrapper drives
+              them, so all later commands run from the repository root.
+            </p>
+          </section>
+          <section id="first-program">
+            <h2>2. Check and run a program</h2>
+            <pre><code>./ziran check examples/counter.tsx
 counter.tsx: types and supported constructs verified
 
 ./ziran run examples/sum.ts
@@ -22,31 +100,98 @@ done
 
 ./ziran run examples/lua-total/main.lua
 sum: 10
-count: 2</code></pre><p><code>ziran check</code> type-checks the supported frontend subset before any build. Sources written as <code>.ts</code>, <code>.tsx</code> and <code>.lua</code> build to portable <code>.zx</code> images, and C module sources compile into every build; the <a href="docs/lua.html">Lua reference</a> covers the <code>.lua</code> details. <code>ziran run</code> compiles in memory and executes; words after the source are passed to the program as arguments.</p></section>
-    <section id="outputs"><h2>3. Build for every target</h2><pre><code># Portable ZX image
+count: 2</code></pre>
+            <p>
+              <code>ziran check</code> type-checks the supported frontend subset before
+              any build. Sources written as <code>.ts</code>, <code>.tsx</code> and
+              <code>.lua</code> build to portable <code>.zx</code> images, and C module
+              sources compile into every build; the
+              <a href="docs/lua.html">Lua reference</a> covers the
+              <code>.lua</code> details. <code>ziran run</code> compiles in memory and
+              executes; words after the source are passed to the program as arguments.
+            </p>
+          </section>
+          <section id="outputs">
+            <h2>3. Build for every target</h2>
+            <pre><code># Portable ZX image
 ./ziran build examples/counter.tsx -o build/counter.zx
 ./ziran run build/counter.zx
 
 # Native executable
 ./ziran build examples/counter.tsx --target native -o build/counter
 
-# Browser bundle - serve it over HTTP and open it in a browser
+# Browser bundle: build/counter-web.html and accompanying assets
 ./ziran build examples/counter.tsx --target web -o build/counter-web
+python3 -m http.server --bind 127.0.0.1 --directory build 8000
+# Open http://127.0.0.1:8000/counter-web.html, then stop the server.
 
 # Android development APK (needs SDK/NDK)
-./android/build.sh build examples/counter.tsx</code></pre><p>The same source produces every output. A ZX image is the portable linking and execution boundary: run it directly, rebuild it for a target, or reuse it as a library. <code>./ziran inspect build/counter.zx</code> prints the image's modules, exports and resources.</p></section>
-    <section id="packages"><h2>4. Use published packages</h2><pre><code>cd examples/two-counters
+./android/build.sh build examples/counter.tsx</code></pre>
+            <p>
+              The same source produces every output. A ZX image is the portable linking
+              and execution boundary: run it directly, rebuild it for a target, or reuse
+              it as a library. <code>./ziran inspect build/counter.zx</code> prints the
+              image's modules, exports and resources.
+            </p>
+          </section>
+          <section id="packages">
+            <h2>4. Use published packages</h2>
+            <pre><code>cd examples/two-counters
 ../../ziran install
-../../ziran build main.tsx --target native -o ../../build/counters</code></pre><p>Projects declare dependencies in <code>ziran.toml</code>; <code>ziran install</code> restores the pinned modules recorded in <code>ziran.lock</code>, and <code>ziran update</code> refreshes that lock. The <code>two-counters</code> example uses the published <code>ziran/counter</code> package next to a local copy of the same component.</p></section>
-    <section id="cli"><h2>Command reference</h2><pre><code>ziran update | install
+../../ziran build main.tsx --target native -o ../../build/counters</code></pre>
+            <p>
+              Projects declare dependencies in <code>ziran.toml</code>;
+              <code>ziran install</code> restores the pinned modules recorded in
+              <code>ziran.lock</code>, and <code>ziran update</code> refreshes that
+              lock. The <code>two-counters</code> example uses the published
+              <code>ziran/counter</code> package next to a local copy of the same
+              component.
+            </p>
+          </section>
+          <section id="cli">
+            <h2>Command reference</h2>
+            <pre><code>ziran update | install
 ziran link PACKAGE DIRECTORY | unlink PACKAGE
 ziran clean [DIRECTORY]
 ziran check SOURCE
 ziran run SOURCE|IMAGE.zx [ARGUMENT...]
 ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]
   [--sdk-from SOURCE]
-ziran inspect IMAGE.zx</code></pre><p>See the <a href="docs/typescript.html">TypeScript reference</a>, the <a href="docs/lua.html">Lua frontend</a>, the <a href="docs/bundle.html">ZX format</a> and <a href="docs/packaging.html">packaging</a> for details.</p></section>
-  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="index.html#support">Support</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+ziran inspect IMAGE.zx</code></pre>
+            <p>
+              See the <a href="docs/typescript.html">TypeScript reference</a>, the
+              <a href="docs/lua.html">Lua frontend</a>, the
+              <a href="docs/bundle.html">ZX format</a> and
+              <a href="docs/packaging.html">packaging</a> for details.
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

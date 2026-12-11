@@ -1,50 +1,151 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f3eb">
-  <meta name="description" content="Ziran is a portable application SDK with a C99 core: checked .ts/.tsx and .lua frontends compile to portable ZX images, and C module sources compile into every native, Android, browser and portable ZX build.">
-  <title>Ziran — Build useful software</title>
-  <link rel="canonical" href="https://ziran-lang.org/">
-  <link rel="icon" href="assets/logo-capybara.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://ziran-lang.org/">
-  <meta property="og:title" content="Ziran — Build useful software">
-  <meta property="og:description" content="One C99 core. Checked .ts/.tsx and .lua frontends compile to portable ZX; C module sources compile into every build. Native, Android, browser and portable ZX output.">
-  <meta name="twitter:card" content="summary">
-  <script defer src="site.js"></script>
-</head>
-<body class="home">
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header"><div class="site-header-inner">
-    <a class="brand" href="index.html" aria-label="Ziran home"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a>
-    <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
-    <nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav>
-  </div></header>
-  <main id="main">
-    <section class="hero hero-new">
-      <div class="hero-copy">
-        <div class="hero-kicker"><p class="eyebrow">Open-source application SDK</p><a class="release-badge" href="https://git.waozi.xyz/ziran/ziran"><span aria-hidden="true"></span>Work in the open</a></div>
-        <h1>Build useful software with Ziran.</h1>
-        <p class="hero-lead">A clean C99 core compiles checked .ts/.tsx and .lua frontends into portable ZX images, native executables, browser apps and Android builds. C module sources compile into every build, so every frontend uses the same logic.</p>
-        <div class="actions"><a class="btn btn-primary" href="get-started.html">Get started <span aria-hidden="true">→</span></a><a class="btn" href="examples.html">Browse examples <span aria-hidden="true">↗</span></a></div>
-        <ul class="hero-points"><li>C99 core and runtime</li><li>.ts / .tsx / .lua → .zx</li><li><a href="modules/">Shared C modules</a></li></ul>
-        <p class="hero-note">Everything builds from source. Follow the <a href="get-started.html">quick start</a> or read the <a href="docs/vision.html">long-term vision</a>.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3eb" />
+    <meta
+      name="description"
+      content="Ziran is a portable application SDK with a C99 core: checked .ts/.tsx and .lua frontends compile to portable ZX images, and C module sources compile into every native, Android, browser and portable ZX build."
+    />
+    <title>Ziran — Build useful software</title>
+    <link rel="canonical" href="https://ziran-lang.org/" />
+    <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ziran-lang.org/" />
+    <meta property="og:title" content="Ziran — Build useful software" />
+    <meta
+      property="og:description"
+      content="One C99 core. Checked .ts/.tsx and .lua frontends compile to portable ZX; C module sources compile into every build. Native, Android, browser and portable ZX output."
+    />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="site.js"></script>
+  </head>
+  <body class="home">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="index.html" aria-label="Ziran home"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <button
+          class="menu-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
+          ><button
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch color theme"
+          ></button>
+        </nav>
       </div>
-      <div class="hero-visual">
-        <div class="visual-caption"><span>Real sources, real results</span><span>Every example below passes <code>ziran check</code> and runs with the checkout's <code>./ziran</code>.</span></div>
-        <div class="hero-code" aria-label="Ziran examples and their results">
-          <div class="code-title"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Ziran / source</span><span class="code-tag">.ts</span></div>
-          <div class="example-tabs" role="tablist" aria-label="Source examples">
-            <button type="button" role="tab" id="tab-sum" aria-controls="example-sum" aria-selected="true" tabindex="0">Signals</button>
-            <button type="button" role="tab" id="tab-counter" aria-controls="example-counter" aria-selected="false" tabindex="-1">UI</button>
-            <button type="button" role="tab" id="tab-greet" aria-controls="example-greet" aria-selected="false" tabindex="-1">Modules</button>
+    </header>
+    <main id="main">
+      <section class="hero hero-new">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <p class="eyebrow">Open-source application SDK</p>
+            <a class="release-badge" href="https://git.waozi.xyz/ziran/ziran"
+              ><span aria-hidden="true"></span>Work in the open</a
+            >
           </div>
-          <div class="example-panel" id="example-sum" role="tabpanel" aria-labelledby="tab-sum" tabindex="0">
-            <div class="example-file">sum.ts <span>Reactive signals in a headless program.</span></div>
-            <pre><code>import { signal, print } from "ziran";
+          <h1>Build useful software with Ziran.</h1>
+          <p class="hero-lead">
+            A clean C99 core compiles checked .ts/.tsx and .lua frontends into portable
+            ZX images, native executables, browser apps and Android builds. C module
+            sources compile into every build, so every frontend uses the same logic.
+          </p>
+          <div class="actions">
+            <a class="btn btn-primary" href="get-started.html"
+              >Get started <span aria-hidden="true">→</span></a
+            ><a class="btn" href="examples.html"
+              >Browse examples <span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <ul class="hero-points">
+            <li>C99 core and runtime</li>
+            <li>.ts / .tsx / .lua → .zx</li>
+            <li><a href="modules/">Shared C modules</a></li>
+          </ul>
+          <p class="hero-note">
+            Everything builds from source. Follow the
+            <a href="get-started.html">quick start</a> or read the
+            <a href="docs/vision.html">long-term vision</a>.
+          </p>
+        </div>
+        <div class="hero-visual">
+          <div class="visual-caption">
+            <span>Real sources, real results</span
+            ><span
+              >Every example below passes <code>ziran check</code> and runs with the
+              checkout's <code>./ziran</code>.</span
+            >
+          </div>
+          <div class="hero-code" aria-label="Ziran examples and their results">
+            <div class="code-title">
+              <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span
+              ><span>Ziran / source</span><span class="code-tag">.ts</span>
+            </div>
+            <div class="example-tabs" role="tablist" aria-label="Source examples">
+              <button
+                type="button"
+                role="tab"
+                id="tab-sum"
+                aria-controls="example-sum"
+                aria-selected="true"
+                tabindex="0"
+              >
+                Signals
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-counter"
+                aria-controls="example-counter"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                UI
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-greet"
+                aria-controls="example-greet"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Modules
+              </button>
+            </div>
+            <div
+              class="example-panel"
+              id="example-sum"
+              role="tabpanel"
+              aria-labelledby="tab-sum"
+              tabindex="0"
+            >
+              <div class="example-file">
+                sum.ts <span>Reactive signals in a headless program.</span>
+              </div>
+              <pre><code>import { signal, print } from "ziran";
 
 export function main() {
     const a = signal(2);
@@ -53,11 +154,29 @@ export function main() {
     print("a + b = ", a.value);
     print("done");
 }</code></pre>
-            <div class="code-output"><span class="output-label">ziran run examples/sum.ts</span><code><span aria-hidden="true">› </span>a + b =  5<br><span aria-hidden="true">› </span>done</code></div>
-          </div>
-          <div class="example-panel" id="example-counter" role="tabpanel" aria-labelledby="tab-counter" tabindex="0" hidden data-source-extension="tsx">
-            <div class="example-file">counter.tsx <span>Native UI from typed TSX.</span></div>
-            <pre><code>import { signal } from "ziran";
+              <div class="code-output">
+                <span class="output-label">ziran run examples/sum.ts</span
+                ><code
+                  ><span aria-hidden="true">› </span>a + b = 5<br /><span
+                    aria-hidden="true"
+                    >› </span
+                  >done</code
+                >
+              </div>
+            </div>
+            <div
+              class="example-panel"
+              id="example-counter"
+              role="tabpanel"
+              aria-labelledby="tab-counter"
+              tabindex="0"
+              hidden
+              data-source-extension="tsx"
+            >
+              <div class="example-file">
+                counter.tsx <span>Native UI from typed TSX.</span>
+              </div>
+              <pre><code>import { signal } from "ziran";
 
 export function Counter(props: { start?: number }) {
     const n = signal(props.start ?? 0);
@@ -68,11 +187,27 @@ export function Counter(props: { start?: number }) {
         &lt;/div&gt;
     );
 }</code></pre>
-            <div class="code-output"><span class="output-label">ziran build examples/counter.tsx -o build/counter.zx</span><code><span aria-hidden="true">› </span>writes a portable ZX image</code></div>
-          </div>
-          <div class="example-panel" id="example-greet" role="tabpanel" aria-labelledby="tab-greet" tabindex="0" hidden>
-            <div class="example-file">greetings/main.ts + functions.ts <span>Plain modules, UTF-8 text out.</span></div>
-            <pre><code>import { twice, greet, describe } from "./functions";
+              <div class="code-output">
+                <span class="output-label"
+                  >ziran build examples/counter.tsx -o build/counter.zx</span
+                ><code
+                  ><span aria-hidden="true">› </span>writes a portable ZX image</code
+                >
+              </div>
+            </div>
+            <div
+              class="example-panel"
+              id="example-greet"
+              role="tabpanel"
+              aria-labelledby="tab-greet"
+              tabindex="0"
+              hidden
+            >
+              <div class="example-file">
+                greetings/main.ts + functions.ts
+                <span>Plain modules, UTF-8 text out.</span>
+              </div>
+              <pre><code>import { twice, greet, describe } from "./functions";
 
 export function main() {
     print(twice(2.5));
@@ -80,76 +215,333 @@ export function main() {
     print(describe("Ziran", 3));
     print(5 / 2);
 }</code></pre>
-            <div class="code-output"><span class="output-label">ziran run examples/greetings/main.ts</span><code><span aria-hidden="true">› </span>5<br><span aria-hidden="true">› </span>Hello, 世界!<br><span aria-hidden="true">› </span>Hello, Ziran! 6<br><span aria-hidden="true">› </span>2.5</code></div>
+              <div class="code-output">
+                <span class="output-label">ziran run examples/greetings/main.ts</span
+                ><code
+                  ><span aria-hidden="true">› </span>5<br /><span aria-hidden="true"
+                    >› </span
+                  >Hello, 世界!<br /><span aria-hidden="true">› </span>Hello, Ziran!
+                  6<br /><span aria-hidden="true">› </span>2.5</code
+                >
+              </div>
+            </div>
+            <div class="code-foot">
+              <span
+                ><span class="checked-dot" aria-hidden="true"></span>Checked by the C
+                compiler before every build</span
+              ><a href="examples.html" class="example-link"
+                >Source &amp; commands <span aria-hidden="true">↗</span></a
+              >
+            </div>
           </div>
-          <div class="code-foot"><span><span class="checked-dot" aria-hidden="true"></span>Checked by the C compiler before every build</span><a href="examples.html" class="example-link">Source &amp; commands <span aria-hidden="true">↗</span></a></div>
+          <ol class="source-flow" aria-label="From source to output">
+            <li>
+              <span class="flow-symbol" aria-hidden="true">{ }</span
+              ><strong>Write</strong><span>.ts, .tsx, .lua or C module sources</span>
+            </li>
+            <li>
+              <span class="flow-symbol" aria-hidden="true">✓</span><strong>Check</strong
+              ><span>Types and supported constructs</span>
+            </li>
+            <li>
+              <span class="flow-symbol" aria-hidden="true">↗</span><strong>Build</strong
+              ><span>ZX, native, web or Android</span>
+            </li>
+          </ol>
         </div>
-        <ol class="source-flow" aria-label="From source to output">
-          <li><span class="flow-symbol" aria-hidden="true">{ }</span><strong>Write</strong><span>.ts, .tsx, .lua or C module sources</span></li>
-          <li><span class="flow-symbol" aria-hidden="true">✓</span><strong>Check</strong><span>Types and supported constructs</span></li>
-          <li><span class="flow-symbol" aria-hidden="true">↗</span><strong>Build</strong><span>ZX, native, web or Android</span></li>
-        </ol>
-      </div>
-    </section>
+      </section>
 
-    <section class="target-strip" aria-label="Supported output choices">
-      <p>One source.<br><strong>Your choice of output.</strong></p>
-      <ul><li>Native</li><li>Android</li><li class="portable-target">Browser</li><li class="portable-target">.zx <span>portable</span></li></ul>
-      <a href="docs/packaging.html">Packaging &amp; targets <span aria-hidden="true">↗</span></a>
-    </section>
+      <section class="target-strip" aria-label="Supported output choices">
+        <p>One source.<br /><strong>Your choice of output.</strong></p>
+        <ul>
+          <li>Native</li>
+          <li>Android</li>
+          <li class="portable-target">Browser</li>
+          <li class="portable-target">.zx <span>portable</span></li>
+        </ul>
+        <a href="docs/packaging.html"
+          >Packaging &amp; targets <span aria-hidden="true">↗</span></a
+        >
+      </section>
 
-    <section class="feature-section" id="why">
-      <div class="section-heading"><p class="eyebrow">Why Ziran</p><h2>A small, inspectable toolchain.</h2><p>The compiler, runtime and UI are one C codebase you can read, check and rebuild from source.</p></div>
-      <div class="feature-grid">
-        <article><div class="feature-top"><span class="feature-number">01 / Write</span><span class="feature-icon" aria-hidden="true">{ }</span></div><h3>Write in your frontend</h3><p>Checked TypeScript/TSX and Lua compile to the same portable ZX instructions; C module sources compile into every target build.</p><div class="feature-preview" aria-hidden="true"><code>import { signal } from <b>"ziran"</b>;</code></div><a href="docs/typescript.html">TypeScript subset <span aria-hidden="true">↗</span></a></article>
-        <article><div class="feature-top"><span class="feature-number">02 / Share</span><span class="feature-icon" aria-hidden="true">⧉</span></div><h3>Share modules in C</h3><p>Every module under <code>modules/</code> is C99: crypto, files, charts, UI components. TS entries are thin typed interfaces over its natives.</p><div class="feature-preview law-preview" aria-hidden="true"><span class="law-symbol">C</span><div><code>native.json</code><span>One build, three platforms</span></div></div><a href="modules/">Browse modules <span aria-hidden="true">↗</span></a></article>
-        <article><div class="feature-top"><span class="feature-number">03 / Build</span><span class="feature-icon" aria-hidden="true">↗</span></div><h3>Choose an output</h3><p>The same source builds a portable ZX image, a native executable, a browser bundle or an Android APK.</p><div class="feature-preview build-preview" aria-hidden="true"><code>.ts</code><span>→</span><div><code>.zx</code><code>native · web · apk</code></div></div><a href="docs/bundle.html">ZX image format <span aria-hidden="true">↗</span></a></article>
-      </div>
-    </section>
+      <section class="feature-section" id="why">
+        <div class="section-heading">
+          <p class="eyebrow">Why Ziran</p>
+          <h2>A small, inspectable toolchain.</h2>
+          <p>
+            The compiler, runtime and UI are one C codebase you can read, check and
+            rebuild from source.
+          </p>
+        </div>
+        <div class="feature-grid">
+          <article>
+            <div class="feature-top">
+              <span class="feature-number">01 / Write</span
+              ><span class="feature-icon" aria-hidden="true">{ }</span>
+            </div>
+            <h3>Write in your frontend</h3>
+            <p>
+              Checked TypeScript/TSX and Lua compile to the same portable ZX
+              instructions; C module sources compile into every target build.
+            </p>
+            <div class="feature-preview" aria-hidden="true">
+              <code>import { signal } from <b>"ziran"</b>;</code>
+            </div>
+            <a href="docs/typescript.html"
+              >TypeScript subset <span aria-hidden="true">↗</span></a
+            >
+          </article>
+          <article>
+            <div class="feature-top">
+              <span class="feature-number">02 / Share</span
+              ><span class="feature-icon" aria-hidden="true">⧉</span>
+            </div>
+            <h3>Share modules in C</h3>
+            <p>
+              Every module under <code>modules/</code> is C99: crypto, files, charts, UI
+              components. TS entries are thin typed interfaces over its natives.
+            </p>
+            <div class="feature-preview law-preview" aria-hidden="true">
+              <span class="law-symbol">C</span>
+              <div><code>native.json</code><span>One build, three platforms</span></div>
+            </div>
+            <a href="modules/">Browse modules <span aria-hidden="true">↗</span></a>
+          </article>
+          <article>
+            <div class="feature-top">
+              <span class="feature-number">03 / Build</span
+              ><span class="feature-icon" aria-hidden="true">↗</span>
+            </div>
+            <h3>Choose an output</h3>
+            <p>
+              The same source builds a portable ZX image, a native executable, a browser
+              bundle or an Android APK.
+            </p>
+            <div class="feature-preview build-preview" aria-hidden="true">
+              <code>.ts</code><span>→</span>
+              <div><code>.zx</code><code>native · web · apk</code></div>
+            </div>
+            <a href="docs/bundle.html"
+              >ZX image format <span aria-hidden="true">↗</span></a
+            >
+          </article>
+        </div>
+      </section>
 
-    <section class="use-section">
-      <div class="section-heading"><p class="eyebrow">Applications</p><h2>Built with Ziran.</h2><p>Kryon applications are complete desktop apps written with the Ziran SDK — a file manager, a terminal, a spreadsheet.</p></div>
-      <div class="use-grid">
-        <article class="use-card"><span>App</span><strong>Terminal</strong><p>Terminal emulator with tabs, scrollback, selection, profiles and a drop-down mode. Its VT emulation is a shared Ziran C module.</p><a href="https://kryonlabs.com/apps/terminal">About Terminal <span aria-hidden="true">↗</span></a></article>
-        <article class="use-card"><span>App</span><strong>Explorer</strong><p>File manager in the GTK/Thunar style: places, views, tabs, navigation history and file operations over a namespace service.</p><a href="https://kryonlabs.com/apps/explorer">About Explorer <span aria-hidden="true">↗</span></a></article>
-        <article class="use-card"><span>App</span><strong>Workbook</strong><p>Spreadsheet documents with formulas, styles and charts, opening .ods, .gnumeric and .csv through the C gnumeric module.</p><a href="https://kryonlabs.com/apps/workbook">About Workbook <span aria-hidden="true">↗</span></a></article>
-      </div>
-    </section>
+      <section class="use-section">
+        <div class="section-heading">
+          <p class="eyebrow">Applications</p>
+          <h2>Built with Ziran.</h2>
+          <p>
+            Kryon applications are complete desktop apps written with the Ziran SDK — a
+            file manager, a terminal, a spreadsheet.
+          </p>
+        </div>
+        <div class="use-grid">
+          <article class="use-card">
+            <span>App</span><strong>Terminal</strong>
+            <p>
+              Terminal emulator with tabs, scrollback, selection, profiles and a
+              drop-down mode. Its VT emulation is a shared Ziran C module.
+            </p>
+            <a href="https://kryonlabs.com/apps/terminal"
+              >About Terminal <span aria-hidden="true">↗</span></a
+            >
+          </article>
+          <article class="use-card">
+            <span>App</span><strong>Explorer</strong>
+            <p>
+              File manager in the GTK/Thunar style: places, views, tabs, navigation
+              history and file operations over a namespace service.
+            </p>
+            <a href="https://kryonlabs.com/apps/explorer"
+              >About Explorer <span aria-hidden="true">↗</span></a
+            >
+          </article>
+          <article class="use-card">
+            <span>App</span><strong>Workbook</strong>
+            <p>
+              Spreadsheet documents with formulas, styles and charts, opening .ods,
+              .gnumeric and .csv through the C gnumeric module.
+            </p>
+            <a href="https://kryonlabs.com/apps/workbook"
+              >About Workbook <span aria-hidden="true">↗</span></a
+            >
+          </article>
+        </div>
+      </section>
 
-    <section class="journey-section">
-      <div><p class="eyebrow">Your path</p><h2>Build your first program.</h2><p>Clone the repository, build the tools with a C compiler and <code>make</code>, then check and run your first program.</p><pre class="install-command"><code>git clone https://git.waozi.xyz/ziran/ziran.git
+      <section class="journey-section">
+        <div>
+          <p class="eyebrow">Your path</p>
+          <h2>Build your first program.</h2>
+          <p>
+            Clone the repository, build the tools with a C compiler and
+            <code>make</code>, then check and run your first program.
+          </p>
+          <pre
+            class="install-command"
+          ><code>git clone https://git.waozi.xyz/ziran/ziran.git
 cd ziran
 make
-./ziran run examples/sum.ts</code></pre><a class="btn btn-primary" href="get-started.html">Follow the quick start →</a></div>
-      <ol><li><span class="step-number" aria-hidden="true">01</span><div><strong>Install</strong><span>Build the current toolchain from source.</span></div></li><li><span class="step-number" aria-hidden="true">02</span><div><strong>Write</strong><span>Save a .ts, .tsx or .lua source.</span></div></li><li><span class="step-number" aria-hidden="true">03</span><div><strong>Run</strong><span>Check, bundle, and see the result.</span></div></li></ol>
-    </section>
+./ziran run examples/sum.ts</code></pre>
+          <a class="btn btn-primary" href="get-started.html"
+            >Follow the quick start →</a
+          >
+        </div>
+        <ol>
+          <li>
+            <span class="step-number" aria-hidden="true">01</span>
+            <div>
+              <strong>Install</strong
+              ><span>Build the current toolchain from source.</span>
+            </div>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">02</span>
+            <div>
+              <strong>Write</strong><span>Save a .ts, .tsx or .lua source.</span>
+            </div>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">03</span>
+            <div>
+              <strong>Run</strong><span>Check, bundle, and see the result.</span>
+            </div>
+          </li>
+        </ol>
+      </section>
 
-    <section class="status-callout modules-callout" aria-labelledby="modules-title">
-      <div><p class="eyebrow">Libraries</p><h2 id="modules-title">Modules and <em>packages.</em></h2></div>
-      <div><p>60 shared modules in C99 — from crypto, files and HTTP to charts, SQLite and complete UI components — plus published packages restored with <code>ziran install</code>.</p><a class="btn" href="modules/">Browse all modules →</a></div>
-    </section>
-    <section class="status-callout" aria-labelledby="docs-title">
-      <div><p class="eyebrow">Documentation</p><h2 id="docs-title">Read what it does.<br><em>Then read how.</em></h2></div>
-      <div><p>Current references cover the checked TypeScript subset, the Lua frontend, the ZX image format, packaging and the long-term architecture. They are rendered from the repository's own docs.</p><a class="btn" href="docs.html">Open the documentation →</a></div>
-    </section>
-    <section class="support-section" id="support" aria-labelledby="support-title">
-      <div class="section-heading"><p class="eyebrow">Support Ziran</p><h2 id="support-title">Support development.</h2><p>Ziran is independent, open-source work. If it is useful to you, a contribution funds development, maintenance, and research.</p></div>
-      <div class="support-grid">
-        <article><span class="support-label">Monero</span><button class="support-address" type="button" data-coin="Monero" data-address="48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA" data-qr="assets/support-monero.png" aria-haspopup="dialog" aria-label="Show Monero QR code and address"><code>48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA</code></button></article>
-        <article><span class="support-label">Bitcoin</span><button class="support-address" type="button" data-coin="Bitcoin" data-address="bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5" data-qr="assets/support-bitcoin.png" aria-haspopup="dialog" aria-label="Show Bitcoin QR code and address"><code>bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5</code></button></article>
-        <article><span class="support-label">Lightning</span><button class="support-address" type="button" data-coin="Lightning" data-address="waozi@cake.cash" data-qr="assets/support-lightning.png" aria-haspopup="dialog" aria-label="Show Lightning QR code and address"><code>waozi@cake.cash</code></button></article>
+      <section class="status-callout modules-callout" aria-labelledby="modules-title">
+        <div>
+          <p class="eyebrow">Libraries</p>
+          <h2 id="modules-title">Modules and <em>packages.</em></h2>
+        </div>
+        <div>
+          <p>
+            60 shared modules in C99 — from crypto, files and HTTP to charts, SQLite and
+            complete UI components — plus published packages restored with
+            <code>ziran install</code>.
+          </p>
+          <a class="btn" href="modules/">Browse all modules →</a>
+        </div>
+      </section>
+      <section class="status-callout" aria-labelledby="docs-title">
+        <div>
+          <p class="eyebrow">Documentation</p>
+          <h2 id="docs-title">Read what it does.<br /><em>Then read how.</em></h2>
+        </div>
+        <div>
+          <p>
+            Current references cover the checked TypeScript subset, the Lua frontend,
+            the ZX image format, packaging and the long-term architecture. They are
+            rendered from the repository's own docs.
+          </p>
+          <a class="btn" href="docs.html">Open the documentation →</a>
+        </div>
+      </section>
+      <section class="support-section" id="support" aria-labelledby="support-title">
+        <div class="section-heading">
+          <p class="eyebrow">Support Ziran</p>
+          <h2 id="support-title">Support development.</h2>
+          <p>
+            Ziran is independent, open-source work. If it is useful to you, a
+            contribution funds development, maintenance, and research.
+          </p>
+        </div>
+        <div class="support-grid">
+          <article>
+            <span class="support-label">Monero</span
+            ><button
+              class="support-address"
+              type="button"
+              data-coin="Monero"
+              data-address="48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA"
+              data-qr="assets/support-monero.png"
+              aria-haspopup="dialog"
+              aria-label="Show Monero QR code and address"
+            >
+              <code
+                >48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA</code
+              >
+            </button>
+          </article>
+          <article>
+            <span class="support-label">Bitcoin</span
+            ><button
+              class="support-address"
+              type="button"
+              data-coin="Bitcoin"
+              data-address="bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5"
+              data-qr="assets/support-bitcoin.png"
+              aria-haspopup="dialog"
+              aria-label="Show Bitcoin QR code and address"
+            >
+              <code>bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5</code>
+            </button>
+          </article>
+          <article>
+            <span class="support-label">Lightning</span
+            ><button
+              class="support-address"
+              type="button"
+              data-coin="Lightning"
+              data-address="waozi@cake.cash"
+              data-qr="assets/support-lightning.png"
+              aria-haspopup="dialog"
+              aria-label="Show Lightning QR code and address"
+            >
+              <code>waozi@cake.cash</code>
+            </button>
+          </article>
+        </div>
+        <dialog
+          class="support-dialog"
+          tabindex="-1"
+          aria-labelledby="support-dialog-title"
+        >
+          <button class="support-close" type="button" aria-label="Close">×</button>
+          <p class="eyebrow">Support Ziran</p>
+          <h3 id="support-dialog-title">Monero</h3>
+          <img
+            class="support-qr"
+            src="assets/support-monero.png"
+            alt=""
+            width="220"
+            height="220"
+          />
+          <code class="support-full"></code>
+          <button class="btn btn-primary support-copy" type="button">
+            Copy address
+          </button>
+          <p class="support-status" role="status"></p>
+        </dialog>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
       </div>
-      <dialog class="support-dialog" tabindex="-1" aria-labelledby="support-dialog-title">
-        <button class="support-close" type="button" aria-label="Close">×</button>
-        <p class="eyebrow">Support Ziran</p>
-        <h3 id="support-dialog-title">Monero</h3>
-        <img class="support-qr" src="assets/support-monero.png" alt="" width="220" height="220">
-        <code class="support-full"></code>
-        <button class="btn btn-primary support-copy" type="button">Copy address</button>
-        <p class="support-status" role="status"></p>
-      </dialog>
-    </section>
-  </main>
-  <footer><div class="footer-top"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="index.html#support">Support</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer>
-</body>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

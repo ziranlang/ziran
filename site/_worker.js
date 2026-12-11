@@ -1,41 +1,52 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.hostname === 'ziran.kryonlabs.com') {
-      url.protocol = 'https:';
-      url.hostname = 'ziran-lang.org';
+    if (url.hostname === "ziran.kryonlabs.com") {
+      url.protocol = "https:";
+      url.hostname = "ziran-lang.org";
       return Response.redirect(url.toString(), 301);
     }
     // Legacy pages from the previous website.
     const redirects = {
-      '/std': '/modules/',
-      '/std.html': '/modules/',
-      '/api': '/docs',
-      '/api.html': '/docs',
-      '/language': '/docs',
-      '/language.html': '/docs',
-      '/targets': '/docs/packaging.html',
-      '/targets.html': '/docs/packaging.html',
-      '/status': '/docs',
-      '/status.html': '/docs',
+      "/std": "/modules/",
+      "/std.html": "/modules/",
+      "/api": "/docs",
+      "/api.html": "/docs",
+      "/language": "/docs",
+      "/language.html": "/docs",
+      "/targets": "/docs/packaging.html",
+      "/targets.html": "/docs/packaging.html",
+      "/status": "/docs",
+      "/status.html": "/docs",
+      "/cockpit": "/coverage",
+      "/cockpit.html": "/coverage",
+      "/cockpit/": "/coverage",
+      "/cockpit-modules": "/coverage-modules",
+      "/cockpit-modules.html": "/coverage-modules",
+      "/cockpit-modules/": "/coverage-modules"
     };
     const redirect = redirects[url.pathname];
     if (redirect) {
-      return Response.redirect(url.origin + redirect, 301);
+      url.pathname = redirect;
+      return Response.redirect(url.toString(), 301);
     }
-    if (url.pathname.startsWith('/guide/') || url.pathname.startsWith('/packages/') || url.pathname.startsWith('/std/')) {
-      return Response.redirect(url.origin + '/docs', 301);
+    if (
+      url.pathname.startsWith("/guide/") ||
+      url.pathname.startsWith("/packages/") ||
+      url.pathname.startsWith("/std/")
+    ) {
+      return Response.redirect(url.origin + "/docs", 301);
     }
 
     const response = await env.ASSETS.fetch(request);
     const headers = new Headers(response.headers);
-    headers.set('X-Content-Type-Options', 'nosniff');
-    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
-      headers,
+      headers
     });
-  },
+  }
 };

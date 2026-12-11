@@ -1,23 +1,217 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb">
-  <meta name="description" content="Ziran documentation: the checked TypeScript/TSX and Lua frontends, C module sources, the ZX image format, packaging, security audits, architecture and vision - rendered from the repository's own docs.">
-  <title>Ziran documentation</title><link rel="canonical" href="https://ziran-lang.org/docs"><link rel="icon" href="assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="styles.css"><meta property="og:type" content="website"><meta property="og:title" content="Ziran documentation"><meta name="twitter:card" content="summary"><script defer src="site.js"></script>
-</head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html" aria-current="page">Docs</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
-<main id="main" class="docs-home">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1>Learn and build with <em>Ziran.</em></h1><p>Start with a working program, then use the references as you build. The pages below are rendered from the repository's own docs on every site build.</p></div>
-  <section class="docs-feature"><div><p class="eyebrow">New to Ziran</p><h2>Your first program</h2><p>Build the toolchain from source, check a TSX file, run it, and bundle the same source for the web. The quick start includes every command and the expected output.</p><a class="btn btn-primary" href="get-started.html">Get started →</a></div><div class="docs-command"><span>FOUR STEPS</span><p><b>01</b> Clone and <code>make</code></p><p><b>02</b> <code>./ziran check</code> a source</p><p><b>03</b> Run it with <code>./ziran run</code></p><p><b>04</b> Bundle with <code>--target web</code></p></div></section>
-  <section class="docs-cards"><div class="section-heading"><p class="eyebrow">Explore</p><h2>Choose what you need.</h2></div><div class="docs-card-grid">
-    <a href="examples.html"><span>Learn by doing</span><strong>Examples</strong><p>Console programs, UI apps, translations, Material UI and 3D scenes - each with commands and verified output.</p><b>Browse examples →</b></a>
-    <a href="docs/typescript.html"><span>Frontend</span><strong>Checked TypeScript</strong><p>The supported TS/TSX subset, its type rules, and how the C compiler lowers it to ZX and native code.</p><b>Read the reference →</b></a>
-    <a href="docs/lua.html"><span>Frontend</span><strong>Lua</strong><p>Lua 5.1 with the LuaJIT extensions compiled to ZX - no interpreter runs; modules interop with TypeScript.</p><b>Read the reference →</b></a>
-    <a href="modules/"><span>Libraries</span><strong>Modules catalog</strong><p>The shared C99 modules and published packages, with live repository and build information in the Modules app.</p><b>Browse modules →</b></a>
-    <a href="ui.html"><span>Interface</span><strong>Ziran UI</strong><p>Components built in C with thin typed entries: dialogs, popovers, pickers, virtual lists, rich text and the Material theme.</p><b>Read the UI docs →</b></a>
-    <a href="docs/packaging.html"><span>Projects</span><strong>Packaging</strong><p><code>ziran.toml</code> projects, pinned locks, published packages, and zx, native, web and Android builds.</p><b>Read the guide →</b></a>
-  </div></section>
-  <section class="docs-guide" id="guide"><div class="section-heading"><p class="eyebrow">References</p><h2>The full set.</h2><p>Rendered from docs/ in the repository. Relative links inside them point at their sources.</p></div><div class="link-list"><!-- generated:docs --><a href="docs/architecture.html">Ziran architecture<span>How the compiler, runtime, UI and modules are layered in one C codebase.</span></a><a href="docs/bundle.html">ZX image format<span>The ZX image format: the portable linking and execution boundary.</span></a><a href="docs/lua.html">Lua sources<span>The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C compiler.</span></a><a href="docs/packaging.html">Packaging<span>Projects, ziran.toml manifests, locks, packages and per-target builds.</span></a><a href="docs/security-audits.html">Source security reviews<span>Security audits of the Ziran compiler, runtime and modules.</span></a><a href="docs/typescript.html">Checked TypeScript sources<span>The checked TypeScript/TSX subset and the native C generation pipeline.</span></a><a href="docs/vision.html">Ziran vision<span>The long-term vision: a portable operating system built on ZX images.</span></a><!-- /generated:docs --></div></section>
-</main>
-<footer><div class="footer-top"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="index.html#support">Support</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3eb" />
+    <meta
+      name="description"
+      content="Ziran documentation: the checked TypeScript/TSX and Lua frontends, C module sources, the ZX image format, packaging, security audits, architecture and vision - rendered from the repository's own docs."
+    />
+    <title>Ziran documentation</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs" />
+    <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ziran documentation" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        ><button
+          class="menu-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html" aria-current="page">Docs</a
+          ><a href="coverage.html">Coverage</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
+          ><button
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch color theme"
+          ></button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="docs-home">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1>Learn and build with <em>Ziran.</em></h1>
+        <p>
+          Start with a working program, then use the references as you build. The pages
+          below are rendered from the repository's own docs on every site build.
+        </p>
+      </div>
+      <section class="docs-feature">
+        <div>
+          <p class="eyebrow">New to Ziran</p>
+          <h2>Your first program</h2>
+          <p>
+            Build the toolchain from source, check a TSX file, run it, and bundle the
+            same source for the web. The quick start includes every command and the
+            expected output.
+          </p>
+          <a class="btn btn-primary" href="get-started.html">Get started →</a>
+        </div>
+        <div class="docs-command">
+          <span>FOUR STEPS</span>
+          <p><b>01</b> Clone and <code>make</code></p>
+          <p><b>02</b> <code>./ziran check</code> a source</p>
+          <p><b>03</b> Run it with <code>./ziran run</code></p>
+          <p><b>04</b> Bundle with <code>--target web</code></p>
+        </div>
+      </section>
+      <section class="docs-cards">
+        <div class="section-heading">
+          <p class="eyebrow">Explore</p>
+          <h2>Choose what you need.</h2>
+        </div>
+        <div class="docs-card-grid">
+          <a href="examples.html"
+            ><span>Learn by doing</span><strong>Examples</strong>
+            <p>
+              Console programs, UI apps, translations, Material UI and 3D scenes - each
+              with commands and verified output.
+            </p>
+            <b>Browse examples →</b></a
+          >
+          <a href="docs/typescript.html"
+            ><span>Frontend</span><strong>Checked TypeScript</strong>
+            <p>
+              The supported TS/TSX subset, its type rules, and how the C compiler lowers
+              it to ZX and native code.
+            </p>
+            <b>Read the reference →</b></a
+          >
+          <a href="docs/lua.html"
+            ><span>Frontend</span><strong>Lua</strong>
+            <p>
+              Lua 5.1 with the LuaJIT extensions compiled to ZX - no interpreter runs;
+              modules interop with TypeScript.
+            </p>
+            <b>Read the reference →</b></a
+          >
+          <a href="modules/"
+            ><span>Libraries</span><strong>Modules catalog</strong>
+            <p>
+              The shared C99 modules and published packages, with live repository and
+              build information in the Modules app.
+            </p>
+            <b>Browse modules →</b></a
+          >
+          <a href="ui.html"
+            ><span>Interface</span><strong>Ziran UI</strong>
+            <p>
+              Components built in C with thin typed entries: dialogs, popovers, pickers,
+              virtual lists, rich text and the Material theme.
+            </p>
+            <b>Read the UI docs →</b></a
+          >
+          <a href="docs/packaging.html"
+            ><span>Projects</span><strong>Packaging</strong>
+            <p>
+              <code>ziran.toml</code> projects, pinned locks, published packages, and
+              zx, native, web and Android builds.
+            </p>
+            <b>Read the guide →</b></a
+          >
+        </div>
+      </section>
+      <section class="docs-guide" id="guide">
+        <div class="section-heading">
+          <p class="eyebrow">References</p>
+          <h2>The full set.</h2>
+          <p>
+            Rendered from docs/ in the repository. Relative links inside them point at
+            their sources.
+          </p>
+        </div>
+        <div class="link-list">
+          <!-- generated:docs --><a href="docs/architecture.html"
+            >Ziran architecture<span
+              >How the compiler, runtime, UI and modules are layered in one C
+              codebase.</span
+            ></a
+          ><a href="docs/bundle.html"
+            >ZX image format<span
+              >The ZX image format: the portable linking and execution boundary.</span
+            ></a
+          ><a href="docs/c99.html"
+            >C99 sources<span
+              >The portable C99 frontend: source modules, supported constructs and
+              documented limits.</span
+            ></a
+          ><a href="docs/lua.html"
+            >Lua sources<span
+              >The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C
+              compiler.</span
+            ></a
+          ><a href="docs/packaging.html"
+            >Packaging<span
+              >Projects, ziran.toml manifests, locks, packages and per-target
+              builds.</span
+            ></a
+          ><a href="docs/security-audits.html"
+            >Source security reviews<span
+              >Security audits of the Ziran compiler, runtime and modules.</span
+            ></a
+          ><a href="docs/typescript.html"
+            >Checked TypeScript sources<span
+              >The checked TypeScript/TSX subset and the native C generation
+              pipeline.</span
+            ></a
+          ><a href="docs/vision.html"
+            >Ziran vision<span
+              >The long-term vision: a portable operating system built on ZX
+              images.</span
+            ></a
+          ><!-- /generated:docs -->
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

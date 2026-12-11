@@ -1,29 +1,183 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb">
-  <meta name="description" content="Ziran UI: components built in C99 with zx_ui_element, thin typed TS entries, CSS resources, and one native.json for Linux, Android and browser.">
-  <title>Ziran UI — components and themes</title><link rel="canonical" href="https://ziran-lang.org/ui"><link rel="icon" href="assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="styles.css"><meta property="og:type" content="website"><meta property="og:title" content="Ziran UI"><meta property="og:description" content="Controlled dialogs, popovers, tooltips, pickers, virtual lists, rich text and a Material theme - implemented in C, shared by every frontend."><meta name="twitter:card" content="summary"><script defer src="site.js"></script>
-</head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html" aria-current="page">UI</a><a href="docs.html">Docs</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Ziran UI</p><h1>Components in C, <em>typed entries everywhere.</em></h1><p>UI components and interaction policies live in shared modules, implemented in C99. Their TS/TSX entries are thin typed interfaces over the same natives that Lua programs call. Styles stay ordinary CSS resources.</p></div>
-  <div class="article-grid"><article class="article-body">
-    <section id="system"><h2>One component system</h2><p>Components build ordinary elements with <code>zx_ui_element</code> (see <code>src/zx/ui/builder.h</code>). The UI host supplies layout measurements, focus, top layers, input and frame scheduling; the compiler's <code>native.json</code> selects the implementation for Linux, Android and browser WebAssembly from one source. Component logic never lives in TS.</p></section>
-    <section id="components"><h2>Components in <code>modules/ui</code></h2><p>Controlled dialogs, anchored and positioned popovers, tooltips, a clock time picker, captured drag gestures, fixed-height virtual lists, visible-row calculations, numbered grids and a Markdown rich editor. Pure policies - <code>gridRows</code>, <code>rowWindow</code>, <code>scroll-motion</code>, <code>time-picker-state</code> and the animation clock - never query or initialize the UI host, so they are testable on their own.</p><pre><code>const clock = animationClock();
-&lt;div onFrame={clock.frame}&gt;{clock.elapsed()}&lt;/div&gt;;</code></pre><p><code>VirtualList</code> renders the visible rows plus two extra rows while preserving the complete document height. <code>rowHeight</code> accepts a fixed height or a binding that returns one height per row; <code>retain</code> keeps rows such as a focused control outside the window.</p><pre><code>&lt;VirtualList
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3eb" />
+    <meta
+      name="description"
+      content="Ziran UI: components built in C99 with zx_ui_element, thin typed TS entries, CSS resources, and one native.json for Linux, Android and browser."
+    />
+    <title>Ziran UI — components and themes</title>
+    <link rel="canonical" href="https://ziran-lang.org/ui" />
+    <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ziran UI" />
+    <meta
+      property="og:description"
+      content="Controlled dialogs, popovers, tooltips, pickers, virtual lists, rich text and a Material theme - implemented in C, shared by every frontend."
+    />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        ><button
+          class="menu-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html" aria-current="page">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
+          ><button
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch color theme"
+          ></button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Ziran UI</p>
+        <h1>Components in C, <em>typed entries everywhere.</em></h1>
+        <p>
+          UI components and interaction policies live in shared modules, implemented in
+          C99. Their TS/TSX entries are thin typed interfaces over the same natives that
+          Lua programs call. Styles stay ordinary CSS resources.
+        </p>
+      </div>
+      <div class="article-grid">
+        <nav class="page-toc" aria-label="On this page">
+          <strong>On this page</strong><a href="#system">Component system</a
+          ><a href="#components">Components</a><a href="#mui">Material theme</a
+          ><a href="#icons">Icons</a><a href="#source">Source and reuse</a>
+        </nav>
+        <article class="article-body">
+          <section id="system">
+            <h2>One component system</h2>
+            <p>
+              Components build ordinary elements with <code>zx_ui_element</code> (see
+              <code>src/zx/ui/builder.h</code>). The UI host supplies layout
+              measurements, focus, top layers, input and frame scheduling; the
+              compiler's <code>native.json</code> selects the implementation for Linux,
+              Android and browser WebAssembly from one source. Component logic never
+              lives in TS.
+            </p>
+          </section>
+          <section id="components">
+            <h2>Components in <code>modules/ui</code></h2>
+            <p>
+              Controlled dialogs, anchored and positioned popovers, tooltips, a clock
+              time picker, captured drag gestures, fixed-height virtual lists,
+              visible-row calculations, numbered grids and a Markdown rich editor. Pure
+              policies - <code>gridRows</code>, <code>rowWindow</code>,
+              <code>scroll-motion</code>, <code>time-picker-state</code> and the
+              animation clock - never query or initialize the UI host, so they are
+              testable on their own.
+            </p>
+            <pre><code>const clock = animationClock();
+&lt;div onFrame={clock.frame}&gt;{clock.elapsed()}&lt;/div&gt;;</code></pre>
+            <p>
+              <code>VirtualList</code> renders the visible rows plus two extra rows
+              while preserving the complete document height.
+              <code>rowHeight</code> accepts a fixed height or a binding that returns
+              one height per row; <code>retain</code> keeps rows such as a focused
+              control outside the window.
+            </p>
+            <pre><code>&lt;VirtualList
     id="entries"
     count={() =&gt; entries.value.length}
     rowHeight={54}
     rowKey={(index) =&gt; entries.value[index].id}
     render={(index) =&gt; &lt;Entry value={() =&gt; entries.value[index]} /&gt;}
-/&gt;</code></pre><p><code>RichEditor</code> edits a Markdown value as styled text with the host's shared text layout: bold, italic, inline code, strikeout, headings, bullets, checklists and quotes, with undo and a <code>singleLine</code> mode. Selection offsets stay UTF-16 code units on every host.</p><pre><code>const editor = richEditorState();
+/&gt;</code></pre>
+            <p>
+              <code>RichEditor</code> edits a Markdown value as styled text with the
+              host's shared text layout: bold, italic, inline code, strikeout, headings,
+              bullets, checklists and quotes, with undo and a
+              <code>singleLine</code> mode. Selection offsets stay UTF-16 code units on
+              every host.
+            </p>
+            <pre><code>const editor = richEditorState();
 &lt;RichEditor id="description" label="Description" state={() =&gt; editor}
-    value={() =&gt; text.value} onInput={(markdown) =&gt; { text.value = markdown; }} /&gt;</code></pre></section>
-    <section id="mui"><h2>Material theme</h2><p><code>mui</code> is an app-independent Material UI theme for browser, Linux and Android: configurable palettes and typography, spacing and density, selection controls, progress, accordions, keyboard tabs and menus, surfaces and elevation. All default element styles are scoped under <code>.mui</code> with low specificity, so app classes keep control.</p></section>
-    <section id="icons"><h2>Icons</h2><p><code>icons</code> carries the icon sheet with stable IDs; an <code>Icon</code> element renders any entry at a given size from the original lossless sheet.</p></section>
-    <section id="source"><h2>Source and reuse</h2><p>Components are modules like any other: declare them in your project's <code>ziran.toml</code>, restore with <code>ziran install</code>, and import the typed entry. Sources live at <a href="https://git.waozi.xyz/ziran/ui">git.waozi.xyz/ziran/ui</a>, <a href="https://git.waozi.xyz/ziran/mui">ziran/mui</a> and <a href="https://git.waozi.xyz/ziran/icons">ziran/icons</a>, pinned into the SDK under <code>modules/</code>.</p></section>
-  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="index.html#support">Support</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+    value={() =&gt; text.value} onInput={(markdown) =&gt; { text.value = markdown; }} /&gt;</code></pre>
+          </section>
+          <section id="mui">
+            <h2>Material theme</h2>
+            <p>
+              <code>mui</code> is an app-independent Material UI theme for browser,
+              Linux and Android: configurable palettes and typography, spacing and
+              density, selection controls, progress, accordions, keyboard tabs and
+              menus, surfaces and elevation. All default element styles are scoped under
+              <code>.mui</code> with low specificity, so app classes keep control.
+            </p>
+          </section>
+          <section id="icons">
+            <h2>Icons</h2>
+            <p>
+              <code>icons</code> carries the icon sheet with stable IDs; an
+              <code>Icon</code> element renders any entry at a given size from the
+              original lossless sheet.
+            </p>
+          </section>
+          <section id="source">
+            <h2>Source and reuse</h2>
+            <p>
+              Components are modules like any other: declare them in your project's
+              <code>ziran.toml</code>, restore with <code>ziran install</code>, and
+              import the typed entry. Sources live at
+              <a href="https://git.waozi.xyz/ziran/ui">git.waozi.xyz/ziran/ui</a>,
+              <a href="https://git.waozi.xyz/ziran/mui">ziran/mui</a> and
+              <a href="https://git.waozi.xyz/ziran/icons">ziran/icons</a>, pinned into
+              the SDK under <code>modules/</code>.
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

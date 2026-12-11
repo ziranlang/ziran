@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3eb" />
+    <meta
+      name="description"
+      content="The portable C99 frontend: source modules, supported constructs and documented limits."
+    />
+    <title>C99 sources — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/c99" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="C99 sources — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        ><button
+          class="menu-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
+          ><a href="../ui.html">UI</a><a href="../docs.html" aria-current="page">Docs</a
+          ><a href="../coverage.html">Coverage</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
+          ><button
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch color theme"
+          ></button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="c99-sources">C99 sources</h1>
+        <p>
+          The portable C99 frontend: source modules, supported constructs and documented
+          limits.
+        </p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Ziran compiles a portable C99 subset directly into ZX, next to TypeScript,
+            TSX and Lua. The compiler parses and lowers each <code>.c</code> file to ZX
+            instructions; no C interpreter or WebAssembly sandbox is involved in the
+            portable target. Hosts that build the same C source into a native provider
+            (Linux, Android) or a WebAssembly module (browser) keep doing so; the
+            portable ZX module and the target-specific provider can coexist in one
+            program.
+          </p>
+          <pre><code class="language-sh">./ziran build main.c --target zx -o build/main.zx
+./ziran check main.c
+</code></pre>
+          <h2 id="modules">Modules</h2>
+          <p>
+            Each <code>.c</code> file is one ZX module. Every non-static function
+            definition is an export with a <code>function</code> type; static functions
+            and <code>static</code> data stay module-private. TypeScript imports name
+            the module's exports directly:
+          </p>
+          <pre><code class="language-ts">import { add, scale } from &quot;./cmod.c&quot;;
+
+export function main(): void {
+  print(String(add(2, 3)));
+}
+</code></pre>
+          <p>
+            Lua requires the module with its extension,
+            <code>require("./cmod.c")</code>, and receives an object of its exports,
+            like TypeScript modules. C modules initialize before the requiring module,
+            and their static data lives in one per-module block. An entry
+            <code>.c</code> program's <code>main</code> becomes the program entry like a
+            TS <code>main</code>.
+          </p>
+          <h2 id="portable-semantics">Portable semantics</h2>
+          <ul>
+            <li>
+              Pointers are objects <code>{block, offset}</code>; <code>NULL</code> is
+              the object with zero number fields, and null-pointer checks are runtime
+              comparisons. Arrays are blocks of 32-bit slots; a pointer holds a block
+              reference plus a byte offset.
+            </li>
+            <li>
+              Integer arithmetic supports the exact-width <code>stdint.h</code> types
+              through 64 bits. <code>int</code> is 32-bit, and <code>long</code> and
+              <code>long long</code> are 64-bit. ZX represents 64-bit values as two
+              unsigned 32-bit words and stores them in adjacent little-endian slots.
+              Division truncates toward zero and division by zero throws.
+            </li>
+            <li>
+              Structs are value types: assignment, parameter passing and returns copy
+              the bytes; compound literals and brace initializers with designators work.
+            </li>
+            <li>
+              Function pointers are ZX closures; calling through them and passing them
+              as arguments match C semantics.
+            </li>
+            <li>
+              <code>assert</code> raises a runtime error with the expression text, file
+              and line; <code>zx_print("text")</code> prints a string literal in the
+              portable target.
+            </li>
+            <li>
+              Static objects initialize once at module load, before importers run.
+            </li>
+          </ul>
+          <h2 id="included-headers">Included headers</h2>
+          <p>
+            <code>stdint.h</code>, <code>stddef.h</code>, <code>stdbool.h</code>,
+            <code>limits.h</code>, <code>iso646.h</code>, <code>assert.h</code>,
+            <code>math.h</code> (subset below), <code>string.h</code> (subset below) and
+            <code>ziran.h</code> are provided by the compiler. <code>size_t</code> and
+            <code>ptrdiff_t</code> are 32-bit in the portable target.
+            <code>stdio.h</code>, <code>stdlib.h</code> and <code>stdarg.h</code> are
+            deliberately absent: file I/O, allocation and varargs need host services
+            that the portable target does not provide; use the host service ABI instead.
+          </p>
+          <p>
+            <code>string.h</code> provides <code>strlen</code>, <code>memcpy</code>,
+            <code>memmove</code>, <code>memset</code> and <code>strncmp</code>.
+            <code>math.h</code> provides <code>fabs</code>, <code>floor</code>,
+            <code>sqrt</code> (lowered as <code>pow(x, 0.5)</code>, a documented
+            deviation), <code>pow</code>, <code>fmod</code>, <code>sin</code>,
+            <code>cos</code> and <code>atan2</code>.
+          </p>
+          <h2 id="documented-limitations">Documented limitations</h2>
+          <ul>
+            <li>Varargs functions and calls (<code>...</code>) are rejected.</li>
+            <li>
+              Pointer-integer conversions other than the literal zero pointer are
+              rejected; pointer difference is rejected.
+            </li>
+            <li>
+              Brace elision in nested aggregate initializers is rejected; spell out the
+              inner braces.
+            </li>
+            <li>Block-scope <code>extern</code> declarations are rejected.</li>
+            <li>
+              <code>zx_print</code> accepts one string literal in the portable target.
+            </li>
+            <li>Static objects initialize at module load, not lazily at first use.</li>
+            <li>
+              <code>stdio.h</code>, <code>stdlib.h</code> and <code>stdarg.h</code> are
+              not provided (see above).
+            </li>
+            <li>
+              Extern (declared-but-undefined) functions do not link in the portable
+              target; the module defines everything it calls or reaches host services
+              through <code>ziran.h</code>.
+            </li>
+          </ul>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
+          ><a href="../ui.html">UI</a><a href="../docs.html">Docs</a
+          ><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

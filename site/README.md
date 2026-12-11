@@ -8,7 +8,7 @@ Pages project `ziran` from this directory.
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
-- `cockpit.html`: CSS, TypeScript, HTML, Lua and C coverage statistics and diagrams,
+- `coverage.html`: CSS, TypeScript, HTML, Lua and C coverage statistics and diagrams,
   followed by source evidence and searchable feature matrices. Each suite keeps
   its own measurement time; embedded reports are saved local results.
   Update a suite's chart, cases, source hashes and searchable matrix together:
@@ -16,19 +16,19 @@ Pages project `ziran` from this directory.
       python3 scripts/site_coverage.py capture css --output /tmp/ziran-css-inputs.json
       npm run coverage:css -- --output /tmp/ziran-css.json
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
-      npx prettier --write site/cockpit.html
+      npx prettier --write site/coverage.html
 
   Use `c` and `coverage:c` for the C99 frontend. The updater rejects reports
   whose captured inputs changed during measurement, preserves the other suites,
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed page; pushing compiler changes alone
   does not update this saved snapshot.
-- `cockpit-modules.html`: the separate module inventory, source hashes and
-  implementation filters. Both Cockpit pages share `assets/cockpit.css`; their
-  page scripts are `assets/cockpit.js` and `assets/cockpit-modules.js`.
+- `coverage-modules.html`: the separate module inventory, source hashes and
+  implementation filters. Both Coverage pages share `assets/coverage.css`; their
+  page scripts are `assets/coverage.js` and `assets/coverage-modules.js`.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
-  `python3 scripts/site_docs.py`. Relative links inside the docs point at
-  their Gitea sources.
+  `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
+  site; links to repository files retain their complete Gitea source paths.
 - `modules/`: hosts the Modules catalog app bundle from
   `apps/kryon/modules/build`, copied verbatim (flat `index.html`, scripts and
   `index.wasm`). It talks to the live Gitea APIs from the browser.
@@ -40,6 +40,18 @@ Pages project `ziran` from this directory.
 - `npm run format:check` covers changed JS/CSS.
 - Browser verification: serve `site/` locally and capture phone and wide
   layouts in light and dark themes with a private headless Chromium.
+
+Rebuild the documentation and check the complete site before pushing:
+
+    python3 scripts/site_docs.py
+    node_modules/.bin/prettier --write site/docs.html site/docs/*.html
+    python3 scripts/site_links.py
+
+For a temporary local preview, run `python3 -m http.server --bind 127.0.0.1
+--directory site 8000` and open `http://127.0.0.1:8000/coverage.html`.
+Stop the preview when verification is complete. Cloudflare's worker redirects
+the former `/cockpit` and `/cockpit-modules` routes to `/coverage` and
+`/coverage-modules`, preserving query strings and browser fragments.
 
 ## Deployment
 

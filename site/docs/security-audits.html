@@ -1,59 +1,164 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb">
-  <meta name="description" content="Security audits of the Ziran compiler, runtime and modules.">
-  <title>Source security reviews — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/security-audits"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><meta property="og:type" content="article"><meta property="og:title" content="Source security reviews — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js"></script>
-</head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../modules/">Modules</a><a href="../ui.html">UI</a><a href="../docs.html" aria-current="page">Docs</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1>Source security reviews</h1><p>Security audits of the Ziran compiler, runtime and modules.</p></div>
-  <div class="article-grid"><article class="article-body">
-<h1>Source security reviews</h1>
-<p>Security modules carry <code>audit/README.md</code> for the review and <code>audit/report.json</code>
-for the same dated findings in a machine-readable format. The author identifies
-what was inspected, which findings remain open, what changed on the reviewed
-paths, and what requires separate review. The reports describe internal,
-Codex-assisted source reviews.</p>
-<p>From the Ziran checkout, run <code>tools/audit-security</code> for current coverage,
-<code>tools/audit-security --json</code> for machine-readable status, or
-<code>tools/audit-security --require-reviewed crypto sync</code> to verify that specific
-reports still cover the checked-out source. The default inventory includes the
-core security modules and every module with an <code>audit/</code> directory. A report
-records the Git baseline and SHA-256 of each inspected source file. The coverage
-check reports changed files as stale and lists unreviewed source files
-explicitly. The inventory includes provider source, native and service
-descriptors, and package manifests. The report identifies any supporting tests
-and examples.</p>
-<p>Record a finding with its severity, status, affected files, observed source
-behavior and recommendation. A review remains incomplete when areas in scope
-are open. A reviewed module can have open findings. The per-module limitations
-record any dependencies, deployment assumptions and behavior beyond inspection.</p>
-<h2>Post-quantum scope</h2>
-<p>FIPS 203 specifies ML-KEM. FIPS 204 specifies ML-DSA. Review the errata linked by
-the respective publication pages alongside the specifications. NIST's October
-2026 final transition report identifies uses of traditional public-key
-cryptography that need migration.
-<a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a>,
-<a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>,
-<a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a>.</p>
-<p>For protocols that use a KEM, review how they establish ownership of static
-encapsulation keys, confirm the shared key where applicable, and handle shared
-and derived keys throughout their lifetime.
-<a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf#page=25">NIST SP 800-227, sections 4.2–4.4</a>.</p>
-<p>Mesh collection-key envelopes use ML-KEM-768 and ChaCha20-Poly1305. Mesh owner
-signing uses ML-DSA-44 and device signing uses Ed25519. Ed25519 is vulnerable to
-sufficiently capable quantum computers. The NSA CNSA 2.0 profile for National
-Security Systems calls for ML-KEM-1024, ML-DSA-87, AES-256 and SHA-384 or SHA-512.
-Record algorithm conformance, operating environment, key management and
-cryptographic-module validation independently.
-<a href="https://www.nsa.gov/Portals/75/documents/CNSA%20Suite%20documents%2009-2026/CSI_CNSA_2.0_FAQ_.pdf#page=3">NSA CNSA Suite 2.0 parameters</a>.</p>
-<p>The NSA's December 2, 2026 advisory calls for immediate transition work on
-National Security Systems. It asks operators to inventory public-key
-dependencies, prioritize long-lived hardware and firmware trust, and track
-migration. The earlier reviews record the remaining device-signature and transport
-dependencies against this guidance.
-<a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/NSA-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">NSA immediate actions advisory</a>.</p>  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../modules/">Modules</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../index.html#support">Support</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3eb" />
+    <meta
+      name="description"
+      content="Security audits of the Ziran compiler, runtime and modules."
+    />
+    <title>Source security reviews — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/security-audits" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Source security reviews — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        ><button
+          class="menu-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
+          ><a href="../ui.html">UI</a><a href="../docs.html" aria-current="page">Docs</a
+          ><a href="../coverage.html">Coverage</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
+          ><button
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch color theme"
+          ></button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="source-security-reviews">Source security reviews</h1>
+        <p>Security audits of the Ziran compiler, runtime and modules.</p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Security modules carry <code>audit/README.md</code> for the review and
+            <code>audit/report.json</code> for the same dated findings in a
+            machine-readable format. The author identifies what was inspected, which
+            findings remain open, what changed on the reviewed paths, and what requires
+            separate review. The reports describe internal, Codex-assisted source
+            reviews.
+          </p>
+          <p>
+            From the Ziran checkout, run <code>tools/audit-security</code> for current
+            coverage, <code>tools/audit-security --json</code> for machine-readable
+            status, or
+            <code>tools/audit-security --require-reviewed crypto sync</code> to verify
+            that specific reports still cover the checked-out source. The default
+            inventory includes the core security modules and every module with an
+            <code>audit/</code> directory. A report records the Git baseline and SHA-256
+            of each inspected source file. The coverage check reports changed files as
+            stale and lists unreviewed source files explicitly. The inventory includes
+            provider source, native and service descriptors, and package manifests. The
+            report identifies any supporting tests and examples.
+          </p>
+          <p>
+            Record a finding with its severity, status, affected files, observed source
+            behavior and recommendation. A review remains incomplete when areas in scope
+            are open. A reviewed module can have open findings. The per-module
+            limitations record any dependencies, deployment assumptions and behavior
+            beyond inspection.
+          </p>
+          <h2 id="post-quantum-scope">Post-quantum scope</h2>
+          <p>
+            FIPS 203 specifies ML-KEM. FIPS 204 specifies ML-DSA. Review the errata
+            linked by the respective publication pages alongside the specifications.
+            NIST's October 2026 final transition report identifies uses of traditional
+            public-key cryptography that need migration.
+            <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a>,
+            <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>,
+            <a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a>.
+          </p>
+          <p>
+            For protocols that use a KEM, review how they establish ownership of static
+            encapsulation keys, confirm the shared key where applicable, and handle
+            shared and derived keys throughout their lifetime.
+            <a
+              href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf#page=25"
+              >NIST SP 800-227, sections 4.2–4.4</a
+            >.
+          </p>
+          <p>
+            Mesh collection-key envelopes use ML-KEM-768 and ChaCha20-Poly1305. Mesh
+            owner signing uses ML-DSA-44 and device signing uses Ed25519. Ed25519 is
+            vulnerable to sufficiently capable quantum computers. The NSA CNSA 2.0
+            profile for National Security Systems calls for ML-KEM-1024, ML-DSA-87,
+            AES-256 and SHA-384 or SHA-512. Record algorithm conformance, operating
+            environment, key management and cryptographic-module validation
+            independently.
+            <a
+              href="https://www.nsa.gov/Portals/75/documents/CNSA%20Suite%20documents%2009-2026/CSI_CNSA_2.0_FAQ_.pdf#page=3"
+              >NSA CNSA Suite 2.0 parameters</a
+            >.
+          </p>
+          <p>
+            The NSA's December 2, 2026 advisory calls for immediate transition work on
+            National Security Systems. It asks operators to inventory public-key
+            dependencies, prioritize long-lived hardware and firmware trust, and track
+            migration. The earlier reviews record the remaining device-signature and
+            transport dependencies against this guidance.
+            <a
+              href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/NSA-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/"
+              >NSA immediate actions advisory</a
+            >.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
+          ><a href="../ui.html">UI</a><a href="../docs.html">Docs</a
+          ><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

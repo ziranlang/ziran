@@ -42,7 +42,11 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 17px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font:
+    17px/1.7 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
 }
 a {
   color: var(--accent);
@@ -166,7 +170,8 @@ main > section {
   gap: 0.7rem;
   color: var(--ink);
   text-decoration: none;
-  font: 600 1.8rem Newsreader,
+  font:
+    600 1.8rem Newsreader,
     Georgia,
     serif;
   font-size: 1.65rem;
@@ -179,7 +184,8 @@ main > section {
   background: var(--accent);
   color: var(--accent-ink);
   border-radius: 5px;
-  font: 700 1.3rem system-ui,
+  font:
+    700 1.3rem system-ui,
     Arial,
     sans-serif;
 }
@@ -372,7 +378,8 @@ main > section {
 }
 .intro-band strong {
   display: block;
-  font: 500 1.8rem Newsreader,
+  font:
+    500 1.8rem Newsreader,
     Georgia,
     serif;
   margin-bottom: 0.35rem;
@@ -422,7 +429,8 @@ main > section {
   width: 8rem;
 }
 .pipeline strong {
-  font: 500 2rem Newsreader,
+  font:
+    500 2rem Newsreader,
     Georgia,
     serif;
   color: var(--ink);
@@ -525,6 +533,9 @@ footer {
   padding-block: 2rem 4rem;
   grid-template-columns: 11rem minmax(0, 1fr);
   gap: 3rem;
+}
+.article-grid > .article-body:only-child {
+  grid-column: 1 / -1;
 }
 .page-toc {
   position: sticky;
@@ -821,7 +832,8 @@ footer {
   background: var(--code);
   border-top: 1px solid var(--line);
   padding: 0.8rem 1.25rem;
-  font: 0.83rem ui-monospace,
+  font:
+    0.83rem ui-monospace,
     SFMono-Regular,
     Consolas,
     monospace;
@@ -913,7 +925,8 @@ footer {
   border-radius: 6px;
   padding: 1.5rem;
   min-height: 245px;
-  transition: transform 0.15s ease,
+  transition:
+    transform 0.15s ease,
     box-shadow 0.15s ease;
 }
 .docs-card-grid > a {
@@ -922,7 +935,8 @@ footer {
   align-items: start;
   text-decoration: none;
   color: var(--ink);
-  transition: transform 0.15s ease,
+  transition:
+    transform 0.15s ease,
     box-shadow 0.15s ease;
 }
 .use-grid > a:hover {
@@ -944,14 +958,18 @@ footer {
   font-weight: 800;
 }
 .use-grid strong {
-  font: 500 1.75rem Newsreader,
+  font:
+    500 1.75rem Newsreader,
     Georgia,
     serif;
   margin: 0.7rem 0 0.45rem;
 }
 .docs-card-grid strong {
   margin: 0.7rem 0 0.45rem;
-  font: 500 1.5rem/1.3 Newsreader, Georgia, serif;
+  font:
+    500 1.5rem/1.3 Newsreader,
+    Georgia,
+    serif;
 }
 .use-grid p {
   color: var(--muted);
@@ -1075,7 +1093,8 @@ footer {
   background: var(--surface);
   border-radius: 4px;
   padding: 0.22rem 0.55rem;
-  font: 700 0.72rem system-ui,
+  font:
+    700 0.72rem system-ui,
     Arial,
     sans-serif;
   color: var(--ink);
@@ -1402,7 +1421,11 @@ footer {
   gap: 0.4rem;
   padding: 1rem 1.25rem 0;
   color: var(--editor-muted);
-  font: 0.68rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font:
+    0.68rem/1.4 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
 }
 .example-file > span {
   font-family: system-ui, Arial, sans-serif;
@@ -1441,7 +1464,10 @@ footer {
   border-color: var(--line);
 }
 .output-label {
-  font: 0.64rem system-ui, Arial, sans-serif;
+  font:
+    0.64rem system-ui,
+    Arial,
+    sans-serif;
   color: var(--editor-muted);
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -1484,7 +1510,11 @@ footer {
   border-radius: 9px;
   background: var(--surface);
   color: var(--accent);
-  font: 700 0.85rem ui-monospace, SFMono-Regular, Consolas, monospace;
+  font:
+    700 0.85rem ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
 }
 .home .target-strip {
   display: flex;
@@ -1528,7 +1558,10 @@ footer {
 }
 .portable-target span {
   color: var(--muted);
-  font: 0.65rem system-ui, Arial, sans-serif;
+  font:
+    0.65rem system-ui,
+    Arial,
+    sans-serif;
 }
 .target-strip > a {
   font-size: 0.75rem;
@@ -1626,7 +1659,8 @@ footer {
   gap: 1.2rem;
   margin-bottom: 1.3rem;
   border: 1px solid var(--line);
-  background: radial-gradient(ellipse at center, transparent 25%, var(--code) 80%),
+  background:
+    radial-gradient(ellipse at center, transparent 25%, var(--code) 80%),
     repeating-linear-gradient(0deg, var(--line) 0 1px, var(--code) 1px 22px);
   color: var(--accent);
   height: 145px;
@@ -1666,7 +1700,10 @@ footer {
   letter-spacing: 0;
 }
 .record-visual output {
-  font: 500 3.5rem Newsreader, Georgia, serif;
+  font:
+    500 3.5rem Newsreader,
+    Georgia,
+    serif;
 }
 .text-visual,
 .native-visual {
@@ -1756,7 +1793,11 @@ footer {
   place-items: center;
   width: 36px;
   height: 36px;
-  font: 0.75rem ui-monospace, SFMono-Regular, Consolas, monospace;
+  font:
+    0.75rem ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
   background: var(--code);
   color: var(--accent);
   border: 1px solid var(--line);
@@ -2050,7 +2091,7 @@ footer {
 .feature-icon {
   display: none !important;
 }
-:root[data-theme=dark] .home {
+:root[data-theme="dark"] .home {
   --editor: #202a24;
   --editor-ink: #edf0e9;
   --editor-muted: #b6c1b8;
@@ -2058,7 +2099,7 @@ footer {
 .playground-toolbar {
   border-color: var(--line);
 }
-:root[data-theme=dark] .home .c-type {
+:root[data-theme="dark"] .home .c-type {
   color: #a7d4cc;
 }
 .home .feature-grid p {

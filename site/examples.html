@@ -1,15 +1,80 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb">
-  <meta name="description" content="Complete Ziran examples: console programs, UI apps, packages, i18n, icons, Material UI themes and 3D scenes - each checked and run with the repository's own tooling.">
-  <title>Ziran examples</title><link rel="canonical" href="https://ziran-lang.org/examples"><link rel="icon" href="assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="styles.css"><meta property="og:type" content="website"><meta property="og:title" content="Ziran examples"><meta property="og:description" content="Complete programs you can check, run and build with the Ziran SDK."><meta name="twitter:card" content="summary"><script defer src="site.js"></script>
-</head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="get-started.html">Get started</a><a href="examples.html" aria-current="page">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Examples</p><h1>Complete programs, <em>checked as shown.</em></h1><p>Every example lives in the repository under <code>examples/</code>. The commands and outputs below were verified with the checkout's own <code>./ziran</code> on Linux.</p></div>
-  <div class="article-grid"><article class="article-body">
-    <section id="console"><h2>Console programs</h2><p>Headless programs run on the command line. <code>sum.ts</code> uses reactive signals; <code>greetings/</code> imports a local module.</p><pre><code># examples/sum.ts
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3eb" />
+    <meta
+      name="description"
+      content="Complete Ziran examples: console programs, UI apps, packages, i18n, icons, Material UI themes and 3D scenes - each checked and run with the repository's own tooling."
+    />
+    <title>Ziran examples</title>
+    <link rel="canonical" href="https://ziran-lang.org/examples" />
+    <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ziran examples" />
+    <meta
+      property="og:description"
+      content="Complete programs you can check, run and build with the Ziran SDK."
+    />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        ><button
+          class="menu-button"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="get-started.html">Get started</a
+          ><a href="examples.html" aria-current="page">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
+          ><button
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch color theme"
+          ></button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Examples</p>
+        <h1>Complete programs, <em>checked as shown.</em></h1>
+        <p>
+          Every example lives in the repository under <code>examples/</code>. The
+          commands and outputs below were verified with the checkout's own
+          <code>./ziran</code> on Linux.
+        </p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <section id="console">
+            <h2>Console programs</h2>
+            <p>
+              Headless programs run on the command line. <code>sum.ts</code> uses
+              reactive signals; <code>greetings/</code> imports a local module.
+            </p>
+            <pre><code># examples/sum.ts
 import { signal, print } from "ziran";
 
 export function main() {
@@ -17,9 +82,11 @@ export function main() {
     a.value += 3;
     print("a + b = ", a.value);
     print("done");
-}</code></pre><pre><code>./ziran run examples/sum.ts
+}</code></pre>
+            <pre><code>./ziran run examples/sum.ts
 a + b =  5
-done</code></pre><pre><code># examples/greetings/main.ts
+done</code></pre>
+            <pre><code># examples/greetings/main.ts
 import { twice, greet, describe } from "./functions";
 
 export function main() {
@@ -27,12 +94,22 @@ export function main() {
     print(greet("世界"));
     print(describe("Ziran", 3));
     print(5 / 2);
-}</code></pre><pre><code>./ziran run examples/greetings/main.ts
+}</code></pre>
+            <pre><code>./ziran run examples/greetings/main.ts
 5
 Hello, 世界!
 Hello, Ziran! 6
-2.5</code></pre></section>
-    <section id="lua"><h2>Lua sources</h2><p>The same compiler takes <code>.lua</code> straight to a portable <code>.zx</code> image: Lua 5.1 with the LuaJIT extensions, lowered to ZX instructions with no interpreter at run time. <code>lua-total/main.lua</code> is a plain Lua program.</p><pre><code># examples/lua-total/main.lua
+2.5</code></pre>
+          </section>
+          <section id="lua">
+            <h2>Lua sources</h2>
+            <p>
+              The same compiler takes <code>.lua</code> straight to a portable
+              <code>.zx</code> image: Lua 5.1 with the LuaJIT extensions, lowered to ZX
+              instructions with no interpreter at run time.
+              <code>lua-total/main.lua</code> is a plain Lua program.
+            </p>
+            <pre><code># examples/lua-total/main.lua
 local function total(t)
     local s = 0
     for _, v in ipairs(t) do
@@ -42,15 +119,24 @@ local function total(t)
 end
 
 print("sum: " .. total({2, 3, 5}))
-print("count: " .. #{"a", "b"})</code></pre><pre><code>./ziran run examples/lua-total/main.lua
+print("count: " .. #{"a", "b"})</code></pre>
+            <pre><code>./ziran run examples/lua-total/main.lua
 sum: 10
 count: 2
 
 ./ziran build examples/lua-total/main.lua --target zx -o build/lua-total.zx
 ./ziran run build/lua-total.zx
 sum: 10
-count: 2</code></pre></section>
-    <section id="ui"><h2>UI applications</h2><p>TSX entries build native UI. A default-exported <code>&lt;window&gt;</code> opens a native window with the scene inside; properties are typed and checked.</p><pre><code># examples/counter.tsx
+count: 2</code></pre>
+          </section>
+          <section id="ui">
+            <h2>UI applications</h2>
+            <p>
+              TSX entries build native UI. A default-exported
+              <code>&lt;window&gt;</code> opens a native window with the scene inside;
+              properties are typed and checked.
+            </p>
+            <pre><code># examples/counter.tsx
 import { signal } from "ziran";
 
 export function Counter(props: { start?: number }) {
@@ -67,33 +153,115 @@ export default (
     &lt;window title="counter" w={220} h={140} bg="#101010"&gt;
         &lt;Counter start={0} /&gt;
     &lt;/window&gt;
-);</code></pre><pre><code>./ziran build examples/counter.tsx -o build/counter.zx
-./ziran run build/counter.zx</code></pre><p><code>hello.tsx</code> is the smallest window; <code>elements.tsx</code> shows paragraphs, lists, tables and links; <code>css.tsx</code> styles the counter from a plain CSS file imported beside the TSX; <code>accessibility.tsx</code> wires <code>aria-live</code>, roles and labelled controls.</p></section>
-    <section id="i18n"><h2>Translations</h2><p><code>examples/i18n</code> uses the shared <code>i18n</code> module: a catalog of three languages with a live language switch.</p><pre><code>import { createI18n } from "ziran/i18n/i18n";
+);</code></pre>
+            <pre><code>./ziran build examples/counter.tsx -o build/counter.zx
+./ziran run build/counter.zx</code></pre>
+            <p>
+              <code>hello.tsx</code> is the smallest window;
+              <code>elements.tsx</code> shows paragraphs, lists, tables and links;
+              <code>css.tsx</code> styles the counter from a plain CSS file imported
+              beside the TSX; <code>accessibility.tsx</code> wires
+              <code>aria-live</code>, roles and labelled controls.
+            </p>
+          </section>
+          <section id="i18n">
+            <h2>Translations</h2>
+            <p>
+              <code>examples/i18n</code> uses the shared <code>i18n</code> module: a
+              catalog of three languages with a live language switch.
+            </p>
+            <pre><code>import { createI18n } from "ziran/i18n/i18n";
 
 const t = createI18n([
     "greeting|Hello\nnext|Change language\n",
     "greeting|Hallo\nnext|Sprache wechseln\n",
     "greeting|Hola\nnext|Cambiar idioma\n"
-]);</code></pre><pre><code>cd examples/i18n &amp;&amp; ../../ziran install
-../../ziran build main.tsx --target native -o ../../build/i18n</code></pre></section>
-    <section id="mui"><h2>Material UI</h2><p><code>examples/mui</code> showcases the <code>mui</code> module: a Material theme implemented in C with palettes, typography, selection controls, progress, accordions, tabs, menus and surfaces, styled by ordinary CSS resources.</p><pre><code>import { createTheme } from "ziran/mui/theme";
+]);</code></pre>
+            <pre><code>cd examples/i18n &amp;&amp; ../../ziran install
+../../ziran build main.tsx --target native -o ../../build/i18n</code></pre>
+          </section>
+          <section id="mui">
+            <h2>Material UI</h2>
+            <p>
+              <code>examples/mui</code> showcases the <code>mui</code> module: a
+              Material theme implemented in C with palettes, typography, selection
+              controls, progress, accordions, tabs, menus and surfaces, styled by
+              ordinary CSS resources.
+            </p>
+            <pre><code>import { createTheme } from "ziran/mui/theme";
 import { Switch } from "ziran/mui/switch";
 import { Tabs, TabPanel } from "ziran/mui/tabs";
-import "ziran/mui/foundation.css";</code></pre></section>
-    <section id="three"><h2>3D scenes</h2><p><code>examples/three</code> draws a react-three-fiber style scene with meshes, lights and pointer events on the native OpenGL ES renderer.</p><pre><code>import { Canvas, DoubleSide } from "ziran/three/fiber";
+import "ziran/mui/foundation.css";</code></pre>
+          </section>
+          <section id="three">
+            <h2>3D scenes</h2>
+            <p>
+              <code>examples/three</code> draws a react-three-fiber style scene with
+              meshes, lights and pointer events on the native OpenGL ES renderer.
+            </p>
+            <pre><code>import { Canvas, DoubleSide } from "ziran/three/fiber";
 
 &lt;Canvas camera={{ position: [0, 1.5, 6], fov: 50 }} onFrame={advance}&gt;
     &lt;ambientLight intensity={0.4} /&gt;
     &lt;directionalLight position={[3, 4, 5]} intensity={2.5} /&gt;
-&lt;/Canvas&gt;</code></pre></section>
-    <section id="packages"><h2>Published packages</h2><p><code>examples/two-counters</code> mounts the published <code>ziran/counter</code> package beside a local copy of the same component. The manifest pins the dependency; the lock records the revision.</p><pre><code>cd examples/two-counters
+&lt;/Canvas&gt;</code></pre>
+          </section>
+          <section id="packages">
+            <h2>Published packages</h2>
+            <p>
+              <code>examples/two-counters</code> mounts the published
+              <code>ziran/counter</code> package beside a local copy of the same
+              component. The manifest pins the dependency; the lock records the
+              revision.
+            </p>
+            <pre><code>cd examples/two-counters
 ../../ziran install
-../../ziran build main.tsx --target web -o ../../build/counters-web</code></pre><p>The <code>icons</code> example renders the whole icon sheet from <code>ziran/icons/catalog</code>; <code>examples/greetings/functions.ts</code> shows typed module exports with template strings.</p></section>
-    <section id="verify"><h2>Verify everything yourself</h2><pre><code>npm run check:examples   # tsc for every example project
+../../ziran build main.tsx --target web -o ../../build/counters-web</code></pre>
+            <p>
+              The <code>icons</code> example renders the whole icon sheet from
+              <code>ziran/icons/catalog</code>;
+              <code>examples/greetings/functions.ts</code> shows typed module exports
+              with template strings.
+            </p>
+          </section>
+          <section id="verify">
+            <h2>Verify everything yourself</h2>
+            <pre><code>npm run check:examples   # tsc for every example project
 ./ziran check examples/counter.tsx
-./ziran run examples/sum.ts</code></pre><p>The pinned TypeScript checker provides editor and reference checks; the production compiler is the C implementation that checks and builds the same sources.</p></section>
-  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="modules/">Modules</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="index.html#support">Support</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+./ziran run examples/sum.ts</code></pre>
+            <p>
+              The pinned TypeScript checker provides editor and reference checks; the
+              production compiler is the C implementation that checks and builds the
+              same sources.
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="modules/">Modules</a><a href="ui.html">UI</a
+          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

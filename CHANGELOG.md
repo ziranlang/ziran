@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Implement LÖVE Transform and BézierCurve objects through shared portable math
+  algorithms, plus global random-state restoration with atomic validation. Add
+  passing native and browser evidence for all 52 pinned math API entries.
+
 - Measure LÖVE API cases on both native Linux and the browser C/Wasm host.
   Implement smooth and rough line rendering and preserve line style in graphics
   state, with unsupported API entries still visible in the coverage inventory.

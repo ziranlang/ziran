@@ -111,6 +111,15 @@ quoted and malformed declarations, and preservation of following markup.
 The inspector emits `publicId` and `systemId` when supplied. Quirks mode and
 rendering differences between document modes are not measured.
 
+The markup probe also calls `html_reflected_property` on parsed elements.
+It reads strings, booleans, signed and non-negative integers, clamped spans,
+nullable and enumerated properties, inherited translation and default tab
+indices. These getters cover the initial tree only. They do not resolve URLs,
+run setters, load resources or calculate layout. In Chromium, 217 of the 224
+property comparisons matched. For the other seven, the cases use the standard's
+heading and color input properties and the
+[default eager loading state](https://html.spec.whatwg.org/multipage/urls-and-fetching.html#lazy-loading-attributes).
+
 `inspect-html` records an `eventHandlers` map for recognized inline declarations.
 The source stays in `attributes`. Cases check the parsed source and declared
 [event type and target](https://html.spec.whatwg.org/multipage/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects)

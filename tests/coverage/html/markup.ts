@@ -1,3 +1,4 @@
+import { attributes } from "./attributes.ts";
 import { elements } from "./elements.ts";
 import { templates } from "./templates.ts";
 import { scripts } from "./scripts.ts";
@@ -11,6 +12,7 @@ export type MarkupCase = {
   expected: string;
   formAncestor?: boolean;
   document?: boolean;
+  property?: string;
 };
 
 const parsing = "sections/parsing.html#parsing-html-fragments";
@@ -42,6 +44,7 @@ export const markup: MarkupCase[] = [
   ...scripts,
   ...syntax,
   ...elements,
+  ...attributes,
   fragment(
     "fragment-form-block-end",
     "div",

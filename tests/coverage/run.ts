@@ -538,6 +538,7 @@ function html(): Result[] {
   }
   const markupProbe = nativeProbe("html", "markup.c", [
     "src/ui/html/document.c",
+    "src/ui/html/reflection.c",
     "src/ui/html/storage.c",
     "src/ui/html/tokenizer.c",
     "src/ui/html/references.c"
@@ -549,11 +550,18 @@ function html(): Result[] {
     expected,
     context,
     formAncestor,
-    document
+    document,
+    property
   } of htmlMarkup) {
     const observed = command(
       markupProbe,
-      [document ? "document" : "fragment", context, ...(formAncestor ? ["form"] : [])],
+      property
+        ? ["reflect", context, property]
+        : [
+            document ? "document" : "fragment",
+            context,
+            ...(formAncestor ? ["form"] : [])
+          ],
       root,
       60000,
       input

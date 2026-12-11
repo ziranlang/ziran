@@ -31,6 +31,43 @@ static int valid_parents(const HtmlNode *parent) {
   return !parent->first_child || parent->first_child->parent == parent;
 }
 
+static const HtmlNode *next_node(const HtmlNode *node, const HtmlNode *root) {
+  if (node->first_child) {
+    return node->first_child;
+  }
+  while (node != root && !node->next_sibling) {
+    node = node->parent;
+  }
+  return node == root ? NULL : node->next_sibling;
+}
+
+static int reflect(const HtmlNode *root, const char *property) {
+  for (const HtmlNode *node = root->first_child; node; node = next_node(node, root)) {
+    if (node->type != HTML_ELEMENT) {
+      continue;
+    }
+    HtmlProperty value = html_reflected_property(node, property);
+    switch (value.type) {
+    case HTML_PROPERTY_STRING:
+      printf("string %s\n", value.text);
+      break;
+    case HTML_PROPERTY_INTEGER:
+      printf("number %ld\n", value.number);
+      break;
+    case HTML_PROPERTY_BOOLEAN:
+      puts(value.number ? "boolean true" : "boolean false");
+      break;
+    case HTML_PROPERTY_NULL:
+      puts("null");
+      break;
+    case HTML_PROPERTY_UNKNOWN:
+      puts("undefined");
+      break;
+    }
+  }
+  return !fflush(stdout) && !ferror(stdout);
+}
+
 int main(int argc, char **argv) {
   if (argc != 3 && argc != 4) {
     return 2;
@@ -58,9 +95,11 @@ int main(int argc, char **argv) {
     free(input);
     return 2;
   }
+  int reading = argc == 4 && !strcmp(argv[1], "reflect");
   HtmlNode form = {.type = HTML_ELEMENT, .name = "form"};
-  HtmlNode context = {
-      .type = HTML_ELEMENT, .name = argv[2], .parent = argc == 4 ? &form : NULL};
+  HtmlNode context = {.type = HTML_ELEMENT,
+                      .name = argv[2],
+                      .parent = argc == 4 && !reading ? &form : NULL};
   HtmlDocument *document = !strcmp(argv[1], "document")
                                ? html_document_parse(input, length)
                                : html_fragment_parse(&context, input, length);
@@ -74,6 +113,11 @@ int main(int argc, char **argv) {
           (!strcmp(argv[1], "document") ? HTML_DOCUMENT : HTML_DOCUMENT_FRAGMENT)) {
     html_document_free(document);
     return 1;
+  }
+  if (reading) {
+    int pass = reflect(root, argv[3]);
+    html_document_free(document);
+    return pass ? 0 : 1;
   }
   size_t size = 0;
   char *serialized = html_serialize_children(root, &size);

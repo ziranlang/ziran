@@ -176,6 +176,9 @@ int platform_window_bounds(int x, int y, int width, int height) {
   if (!x11.d || !x11.win) {
     return 0;
   }
+  if (embed_parent != None) {
+    return 1; /* The host owns the embedded window's bounds. */
+  }
   XMoveResizeWindow(x11.d, x11.win, x, y, (unsigned)width, (unsigned)height);
   XFlush(x11.d);
   return 1;
@@ -403,7 +406,6 @@ static int on_xerror(Display *d, XErrorEvent *e) {
   if (embed_quiet) {
     return 0;
   }
-
   XGetErrorText(d, e->error_code, msg, sizeof msg);
   fprintf(stderr, "x11: %s (request %d.%d)\n", msg, e->request_code, e->minor_code);
   return 0;
@@ -523,11 +525,12 @@ int platform_open(const App *a) {
     XReparentWindow(x11.d, x11.win, embed_parent, 0, 0);
     XMoveResizeWindow(x11.d, x11.win, 0, 0, width, height);
     Window window = x11.win;
-    XChangeProperty(x11.d, embed_parent, XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False),
-                    XA_WINDOW, 32, PropModeReplace, (unsigned char *)&window, 1);
+    XChangeProperty(x11.d, embed_parent,
+                    XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False), XA_WINDOW, 32,
+                    PropModeReplace, (unsigned char *)&window, 1);
     long pid = (long)getpid();
-    XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False), XA_CARDINAL,
-                    32, PropModeReplace, (unsigned char *)&pid, 1);
+    XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False),
+                    XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
   }
   XMapWindow(x11.d, x11.win);
   if (platform_apply(a) < 0) {
@@ -579,7 +582,9 @@ int platform_apply(const App *a) {
   }
   XStoreName(x11.d, x11.win, a->title);
   if (a->w != x11.w || a->h != x11.h) {
-    XResizeWindow(x11.d, x11.win, (unsigned)a->w, (unsigned)a->h);
+    if (embed_parent == None) {
+      XResizeWindow(x11.d, x11.win, (unsigned)a->w, (unsigned)a->h);
+    }
     x11.w = a->w;
     x11.h = a->h;
   }
@@ -1402,9 +1407,13 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         }
       } else if (e.type == ConfigureNotify) {
         if (embed_parent != None && e.xconfigure.window == embed_parent) {
-          /* An embedded runner fills its container. */
-          XMoveResizeWindow(x11.d, x11.win, 0, 0, (unsigned)e.xconfigure.width,
-                            (unsigned)e.xconfigure.height);
+          /* Queued events can describe an earlier size. Use the host's current
+           * bounds; rendering must never resize this child back to an old one. */
+          XWindowAttributes parent;
+          if (XGetWindowAttributes(x11.d, embed_parent, &parent)) {
+            XMoveResizeWindow(x11.d, x11.win, 0, 0, (unsigned)parent.width,
+                              (unsigned)parent.height);
+          }
           continue;
         }
         if (e.xconfigure.window != x11.win) {
@@ -1598,7 +1607,8 @@ void platform_close(void) {
     return;
   }
   if (embed_parent != None) {
-    XDeleteProperty(x11.d, embed_parent, XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False));
+    XDeleteProperty(x11.d, embed_parent,
+                    XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False));
     embed_parent = None;
   }
   x11_clipboard_close();

@@ -177,7 +177,8 @@ static int blocks_implicit_submit(const Node *n) {
 /* Return the default submitter or the form itself when it can self-submit. */
 int ui_form_implicit_target(const Bundle *b, int index) {
   const Node *field = &b->node[index];
-  if (!blocks_implicit_submit(field) || ui_node_flag(field, SEM_DISABLED)) {
+  if (!blocks_implicit_submit(field) || ui_node_flag(field, SEM_DISABLED) ||
+      ui_form_disabled_by_fieldset(b, index)) {
     return UI_FORM_ENTER_IGNORED;
   }
   int form = ui_form_owner(b, index), fields = 0;
@@ -190,7 +191,9 @@ int ui_form_implicit_target(const Bundle *b, int index) {
     }
     const Node *candidate = &b->node[i];
     if (ui_form_submit_button(b, i)) {
-      return ui_node_flag(candidate, SEM_DISABLED) ? UI_FORM_ENTER_BLOCKED : i;
+      return ui_node_flag(candidate, SEM_DISABLED) || ui_form_disabled_by_fieldset(b, i)
+                 ? UI_FORM_ENTER_BLOCKED
+                 : i;
     }
     fields += blocks_implicit_submit(candidate);
   }

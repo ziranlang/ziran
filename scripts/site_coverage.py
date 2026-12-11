@@ -48,11 +48,19 @@ def capture(name):
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/zx", "src/compiler", "src/platform/web", "tools/web",
                         "modules/love", "modules/math", "modules/audio"]
+    elif name == "lua":
+        # Pure Lua links the compiler and non-UI runtime, not native UI layout.
+        # Keep the HTML parser because it is part of the compiler executable,
+        # and the host module because the production ZX runner links it.
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        directories += ["src/compiler", "src/zx", "src/platform/posix",
+                        "src/platform/web", "src/ui/html", "tools/web",
+                        "modules/host"]
     else:
         directories += ["src"]
     for directory in directories:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file() and not any(part in {".git", "build", "node_modules"} for part in p.relative_to(ROOT).parts))
-    if name == "love":
+    if name in {"love", "lua"}:
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
     modified = set(git("diff", "HEAD", "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
@@ -62,7 +70,7 @@ def capture(name):
         item = {"path": p, "sha256": digest(ROOT / p),
                 "modified": p in modified or p not in tracked, "tracked": p in tracked}
         parts = Path(p).parts
-        if name == "love" and len(parts) > 2 and parts[0] == "modules":
+        if len(parts) > 2 and parts[0] == "modules":
             module = ROOT / parts[0] / parts[1]
             relative = str(Path(*parts[2:]))
             if module not in modules:

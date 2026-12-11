@@ -263,15 +263,37 @@ static ZxValue lua_status(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   return lua_text(r, status_names[check(args, n, "status")->status]);
 }
 
+ZxValue lua_debug_current_thread(ZxRuntime *r) {
+  return current && current->runtime == r ? (ZxValue){ZX_USERDATA, 0, current->self}
+                                          : zx_void();
+}
+
+int lua_debug_thread_frame(ZxRuntime *r, ZxValue thread, ZxFrame **frame) {
+  Coroutine *co = zx_userdata_data(thread, &thread_class);
+  if (!co || co->runtime != r) {
+    return 0;
+  }
+  if (co == current) {
+    *frame = r->frame;
+  } else if (co->status == NORMAL) {
+    *frame = NULL;
+    for (Coroutine *active = current; active; active = active->resumer) {
+      if (active->resumer == co) {
+        *frame = active->resumer_frame;
+        break;
+      }
+    }
+  } else {
+    *frame = co->status == SUSPENDED ? co->frame : NULL;
+  }
+  return 1;
+}
+
 static ZxValue lua_running(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
-  (void)r;
   (void)self;
   (void)args;
   (void)n;
-  if (!current) {
-    return zx_void();
-  }
-  return (ZxValue){ZX_USERDATA, 0, current->self};
+  return lua_debug_current_thread(r);
 }
 
 static ZxValue lua_isyieldable(ZxRuntime *r, ZxValue self, const ZxValue *args,

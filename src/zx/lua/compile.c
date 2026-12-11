@@ -276,7 +276,7 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
   p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
   memset(&p->modules[m.index], 0, sizeof *p->modules);
   p->modules[m.index].id = frontend_name(&f, display);
-  lua_lower(&f, &m);
+  lua_lower(&f, &m, 1);
   ZxModule *module = &p->modules[m.index];
   module->globals = calloc(module->slots ? module->slots : 1, sizeof *module->globals);
   if (!module->globals) {

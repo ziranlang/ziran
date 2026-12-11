@@ -152,7 +152,7 @@ struct LuaFunction {
   LuaUpvalue *upvalues;
   int nupvalues;
   const char *name;
-  size_t start;
+  size_t start, end;
 };
 
 struct LuaRequire {
@@ -169,6 +169,6 @@ typedef struct {
 } LuaModule;
 
 LuaModule *lua_parse(Frontend *, SourceModule *);
-void lua_lower(Frontend *, SourceModule *);
+void lua_lower(Frontend *, SourceModule *, int runtime_chunk);
 SourceModule *frontend_load_path(Frontend *, const char *path, int runtime);
 #endif

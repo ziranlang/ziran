@@ -12,7 +12,7 @@ import {
   buildNativeImage,
   buildCompiler
 } from "./compiler.ts";
-import { decode, encode, schema, type ZxProgram } from "../../src/zx/format.ts";
+import { decode, encode } from "../../src/zx/format.ts";
 import type { prepareNatives } from "../../src/platform/web/native.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 import { cases as cssCases } from "./css/cases.ts";
@@ -423,41 +423,18 @@ async function luaBackend(
   };
 }
 
-/* Since browser packages execute Lua images with the C runtime compiled to
-   Wasm, the browser backend runs the same native module a web package ships. */
-const loadNatives = ["lua.load", "lua.loadstring", "lua.dofile", "lua.loadfile"];
-const nativeOpcode = schema.find(([name]) => name === "NATIVE")![1];
-
-function referencesLuaLoad(program: ZxProgram): boolean {
-  for (const fn of program.functions) {
-    for (const op of fn.code) {
-      if (op[0] === nativeOpcode && loadNatives.includes(program.strings[op[2]])) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 type WebEnvironment = {
   createModule: Parameters<typeof prepareNatives>[0];
   prepareNatives: typeof prepareNatives;
 };
 
-/* Programs with the same natives share one compiled module; only programs
-   referencing the Lua loading functions additionally link the load sources. */
-async function webEnvironment(
-  directory: string,
-  withLoad: boolean
-): Promise<WebEnvironment> {
-  const stem = withLoad ? "load" : "plain";
-  const output = path.join(directory, "web-" + stem);
-  const source = path.join(directory, "web-bootstrap-" + stem + ".lua");
-  fs.writeFileSync(
-    source,
-    withLoad ? 'print(loadstring("return 1")())\n' : 'print("ok")\n'
-  );
-  const image = path.join(directory, "web-bootstrap-" + stem + ".zx");
+/* Lua cases share a production C/Wasm module. Each case starts a new instance
+   with its own image and filesystem. */
+async function webEnvironment(directory: string): Promise<WebEnvironment> {
+  const output = path.join(directory, "web-lua");
+  const source = path.join(directory, "web-bootstrap.lua");
+  fs.writeFileSync(source, 'print("ok")\n');
+  const image = path.join(directory, "web-bootstrap.zx");
   fs.writeFileSync(image, compileImage(source));
   requireCommand(
     path.join(root, "build/ziran-compile"),
@@ -468,7 +445,7 @@ async function webEnvironment(
   const module = await import(pathToFileURL(output + "-native-module.mjs").href);
   // The production bridge contains const enums. Use the web packager's pinned
   // bundler so Node's strip-only TS loader does not have to interpret them.
-  const bridge = path.join(directory, stem + "-bridge.mjs");
+  const bridge = path.join(directory, "web-bridge.mjs");
   buildSync({
     entryPoints: [path.join(root, "src/platform/web/native.ts")],
     bundle: true,
@@ -482,7 +459,11 @@ async function webEnvironment(
   };
 }
 
-async function webRun(environment: WebEnvironment, image: Buffer): Promise<Outcome> {
+async function webRun(
+  environment: WebEnvironment,
+  image: Buffer,
+  cwd: string
+): Promise<Outcome> {
   const chunks: string[] = [];
   let timer: NodeJS.Timeout | undefined;
   let natives: Awaited<ReturnType<typeof prepareNatives>> | undefined;
@@ -493,7 +474,27 @@ async function webRun(environment: WebEnvironment, image: Buffer): Promise<Outco
     natives = await environment.prepareNatives(
       environment.createModule,
       () => runtime,
-      image
+      image,
+      (command, capture, input) => {
+        const result = spawnSync("/bin/sh", ["-c", command], {
+          cwd,
+          env,
+          input,
+          timeout: 60000,
+          maxBuffer: 4 * 1024 * 1024
+        });
+        if (result.error) {
+          return { status: -1 };
+        }
+        const status = result.signal
+          ? os.constants.signals[result.signal]
+          : (result.status ?? 0) << 8;
+        if (capture) {
+          return { status, output: result.stdout };
+        }
+        chunks.push(result.stdout.toString("utf8"));
+        return { status };
+      }
     );
     runtime.native = natives.native;
     await Promise.race([
@@ -537,13 +538,8 @@ async function lua(reference: Inventory): Promise<Result[]> {
   const directory = path.join(scratch, "lua");
   fs.mkdirSync(directory);
   buildCompiler();
-  const environments = new Map<boolean, Promise<WebEnvironment>>();
-  const environmentFor = (withLoad: boolean) => {
-    if (!environments.has(withLoad)) {
-      environments.set(withLoad, webEnvironment(directory, withLoad));
-    }
-    return environments.get(withLoad)!;
-  };
+  // A missing tool or failed web build is a runner error, not a Lua failure.
+  const environment = await webEnvironment(directory);
   const results: Result[] = [];
   for (const { id, feature, source } of luaCases) {
     const filename = path.join(directory, id + ".lua");
@@ -567,16 +563,13 @@ async function lua(reference: Inventory): Promise<Result[]> {
     const image = path.join(directory, id + ".zx");
     fs.writeFileSync(image, bytes);
     const binary = path.join(directory, id);
-    const withLoad = referencesLuaLoad(decode(bytes));
-    // A missing tool or failed web build is a runner error, not a Lua failure.
-    const environment = await environmentFor(withLoad);
     const checks = {
       zx: () => command(path.join(root, "ziran"), ["run", image], directory),
       native: () => {
         buildNativeImage(image, binary);
         return command(binary, [], directory);
       },
-      portable: () => webRun(environment, bytes)
+      portable: () => webRun(environment, bytes, directory)
     };
     const details: string[] = [];
     for (const [backend, observe] of Object.entries(checks)) {

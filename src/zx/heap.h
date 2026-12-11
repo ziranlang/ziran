@@ -46,6 +46,10 @@ void zx_object_clear_index(ZxHeap *);
 ZxValue zx_heap_value(ZxRuntime *, int type, size_t length);
 ZxValue zx_native_call(ZxRuntime *, ZxValue function, const ZxValue *args,
                        size_t count);
+ZxValue zx_native_method_call(ZxRuntime *, ZxValue function, const ZxValue *args,
+                              size_t count);
+int zx_native_has_receiver(void);
+void zx_native_set_receiver(int);
 ZxValue zx_userdata_get(ZxRuntime *, ZxValue userdata, ZxValue key);
 void zx_natives_mark(ZxRuntime *, void (*mark)(ZxValue));
 void zx_natives_dispose(ZxRuntime *);

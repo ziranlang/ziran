@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "../zx/lua_ops.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
 #include "c99/c99.h"
@@ -341,8 +342,17 @@ static void binary_module(Frontend *f, SourceModule *m) {
           a[k] = strings[a[k]];
         }
       }
-      if ((op.op == ZX_OP_LUA_CALL || op.op == ZX_OP_LUA_TAILCALL) && (a[1] >> 2)) {
-        a[1] = (strings[(a[1] >> 2) - 1] + 1) << 2 | (a[1] & 3);
+      if (op.op == ZX_OP_LUA_CALL || op.op == ZX_OP_LUA_TAILCALL) {
+        uint32_t name = (a[1] & ~ZX_LUA_RECEIVER) >> 2;
+        if (name) {
+          a[1] = ((strings[name - 1] + 1) << 2) | (a[1] & (ZX_LUA_RECEIVER | 3));
+        }
+      }
+      if (op.op == ZX_OP_LUA_DEBUG_INFO || op.op == ZX_OP_LUA_DEBUG_SCOPE) {
+        uint32_t step = op.op == ZX_OP_LUA_DEBUG_INFO ? 1 : 2;
+        for (uint32_t k = 2; k < op.count; k += step) {
+          a[k] = strings[a[k]];
+        }
       }
       if (op.op == ZX_OP_LUA_STRING) {
         a[1] = strings[a[1]];
@@ -769,7 +779,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
         frontend_exports(&f, m);
         frontend_lower(&f, m);
       } else if (m->lua && m->index == (int)i) {
-        lua_lower(&f, m);
+        lua_lower(&f, m, 0);
       }
     }
   }

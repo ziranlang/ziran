@@ -164,6 +164,7 @@ int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxStackChunk *saved_stack = r->stack;
   size_t saved_used = saved_stack ? saved_stack->used : 0;
   ZxRoots *saved_roots = r->roots;
+  int saved_receiver = zx_native_has_receiver();
   current = r;
   protection = &frame;
   if (!setjmp(frame.jump)) {
@@ -179,6 +180,7 @@ int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     saved_stack->used = saved_used;
   }
   r->roots = saved_roots;
+  zx_native_set_receiver(saved_receiver);
   if (pending.has_value) {
     *result = pending.value;
     pending.value = zx_void();
@@ -225,6 +227,7 @@ int zx_protected_body_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
   ZxStackChunk *saved_stack = r->stack;
   size_t saved_used = saved_stack ? saved_stack->used : 0;
   ZxRoots *saved_roots = r->roots;
+  int saved_receiver = zx_native_has_receiver();
   current = r;
   protection = &frame;
   if (!setjmp(frame.jump)) {
@@ -240,6 +243,7 @@ int zx_protected_body_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
     saved_stack->used = saved_used;
   }
   r->roots = saved_roots;
+  zx_native_set_receiver(saved_receiver);
   if (pending.has_value) {
     *result = pending.value;
     pending.value = zx_void();

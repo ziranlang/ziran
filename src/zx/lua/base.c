@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* load.c provides the runtime loading functions; it links only into
-   programs whose chunks reference them, selected by native.json. */
+/* The host Lua provider links the runtime compiler for its file searcher
+   and chunk loading functions. Guest-only builds can omit it. */
 void lua_open_load(ZxRuntime *r, ZxValue globals) __attribute__((weak));
 
 static ZxValue lua_print(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -270,6 +270,10 @@ static ZxValue lua_unpack(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
    Lua position, as in Lua. */
 static ZxFrame *native_call_frame;
 
+ZxFrame *lua_caller_frame(ZxRuntime *r) {
+  return r->frame != native_call_frame ? r->frame : NULL;
+}
+
 static ZxValue lua_error(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue message = lua_argument(args, n, 0);
@@ -343,7 +347,11 @@ static ZxValue lua_xpcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   ZxValue result;
   ZxRoots roots = {r->roots, (ZxValue *)&args[1], 1};
   r->roots = &roots;
+  ZxFrame *previous = native_call_frame;
+  int native = args[0].type == ZX_FUNCTION && args[0].heap->builtin != ZX_HEAP_CLOSURE;
+  native_call_frame = native ? r->frame : NULL;
   int ok = zx_protected_call_handler(r, args[0], args + 2, n - 2, args[1], &result);
+  native_call_frame = previous;
   r->roots = roots.parent;
   return protected_result(r, ok, result);
 }
@@ -364,35 +372,6 @@ static ZxValue lua_collectgarbage(ZxRuntime *r, ZxValue self, const ZxValue *arg
   }
   free(option);
   return result;
-}
-
-static ZxValue lua_require(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
-  (void)self;
-  size_t length;
-  char *name = lua_check_bytes(r, args, n, 0, &length, "require");
-  ZxValue package = zx_lua_index(r, zx_lua_globals(r), lua_text(r, "package"));
-  ZxValue loaded = zx_lua_index(r, package, lua_text(r, "loaded"));
-  ZxValue key = zx_lua_string(r, name, length);
-  ZxValue module = zx_lua_index(r, loaded, key);
-  if (!lua_is_nil(module)) {
-    free(name);
-    return module;
-  }
-  ZxValue loader =
-      zx_lua_index(r, zx_lua_index(r, package, lua_text(r, "preload")), key);
-  if (loader.type != ZX_FUNCTION) {
-    zx_error("module '%s' not found: no package.preload entry and no file "
-             "compiled into the program",
-             name);
-  }
-  free(name);
-  module = zx_lua_first(zx_lua_call(r, ZX_LUA_KEEP, loader, &key, 1));
-  ZxValue existing = zx_lua_index(r, loaded, key);
-  if (lua_is_nil(module)) {
-    module = lua_is_nil(existing) ? zx_boolean(1) : existing;
-  }
-  zx_lua_set_index(r, loaded, key, module);
-  return module;
 }
 
 typedef struct {
@@ -508,31 +487,18 @@ static ZxValue lua_gcinfo(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
 }
 
 static const LuaFunctionEntry base_functions[] = {
-    {"assert", lua_assert},
-    {"collectgarbage", lua_collectgarbage},
-    {"error", lua_error},
-    {"gcinfo", lua_gcinfo},
-    {"getfenv", lua_getfenv},
-    {"getmetatable", lua_getmetatable},
-    {"ipairs", lua_ipairs},
-    {"newproxy", lua_newproxy},
-    {"next", lua_next},
-    {"pairs", lua_pairs},
-    {"pcall", lua_pcall},
-    {"print", lua_print},
-    {"rawequal", lua_rawequal},
-    {"rawget", lua_rawget},
-    {"rawset", lua_rawset},
-    {"require", lua_require},
-    {"select", lua_select},
-    {"setfenv", lua_setfenv},
-    {"setmetatable", lua_setmetatable},
-    {"tonumber", lua_tonumber},
-    {"tostring", lua_tostring},
-    {"type", lua_type},
-    {"unpack", lua_unpack},
-    {"xpcall", lua_xpcall},
-    {NULL, NULL}};
+    {"assert", lua_assert},     {"collectgarbage", lua_collectgarbage},
+    {"error", lua_error},       {"gcinfo", lua_gcinfo},
+    {"getfenv", lua_getfenv},   {"getmetatable", lua_getmetatable},
+    {"ipairs", lua_ipairs},     {"newproxy", lua_newproxy},
+    {"next", lua_next},         {"pairs", lua_pairs},
+    {"pcall", lua_pcall},       {"print", lua_print},
+    {"rawequal", lua_rawequal}, {"rawget", lua_rawget},
+    {"rawset", lua_rawset},     {"select", lua_select},
+    {"setfenv", lua_setfenv},   {"setmetatable", lua_setmetatable},
+    {"tonumber", lua_tonumber}, {"tostring", lua_tostring},
+    {"type", lua_type},         {"unpack", lua_unpack},
+    {"xpcall", lua_xpcall},     {NULL, NULL}};
 
 /* A guest gets no runtime chunk loading: dofile and loadfile read files. */
 void lua_open_base(ZxRuntime *r, ZxValue globals, int guest) {
@@ -541,10 +507,7 @@ void lua_open_base(ZxRuntime *r, ZxValue globals, int guest) {
     lua_open_load(r, globals);
   }
   zx_table_set(r, globals, lua_text(r, "_VERSION"), lua_text(r, "Lua 5.1"));
-  ZxValue package = zx_table(r, 0, 4);
-  zx_table_set(r, globals, lua_text(r, "package"), package);
-  zx_table_set(r, package, lua_text(r, "loaded"), zx_table(r, 0, 16));
-  zx_table_set(r, package, lua_text(r, "preload"), zx_table(r, 0, 4));
+  lua_open_package(r, globals, guest);
 }
 
 /* A guest runs without the host's files, environment or process: its os
@@ -573,17 +536,21 @@ static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int gue
     lua_open_os_guest(r, globals);
   } else {
     lua_open_os(r, globals);
+    lua_open_io(r, globals);
   }
   lua_open_bit(r, globals);
   lua_open_coroutine(r, globals);
-  lua_open_debug(r, globals);
-  ZxValue loaded = zx_lua_index(r, zx_table_get(globals, lua_text(r, "package")),
-                                lua_text(r, "loaded"));
-  static const char *const libraries[] = {"string", "table",     "math", "os",
-                                          "bit",    "coroutine", NULL};
+  lua_open_debug(r, globals, guest);
+  ZxValue loaded = zx_table_get_text(r, registry, "_LOADED");
+  static const char *const libraries[] = {"string",    "table", "math",    "os", "bit",
+                                          "coroutine", "debug", "package", NULL};
   for (int i = 0; libraries[i]; i++) {
     zx_table_set(r, loaded, lua_text(r, libraries[i]),
                  zx_table_get(globals, lua_text(r, libraries[i])));
+  }
+  if (!guest) {
+    zx_table_set(r, loaded, lua_text(r, "io"),
+                 zx_table_get(globals, lua_text(r, "io")));
   }
   zx_table_set(r, loaded, lua_text(r, "_G"), globals);
   r->roots = roots.parent;
@@ -595,7 +562,8 @@ static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   return open_globals(r, args, n, 0);
 }
 
-static ZxValue lua_open_guest(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+static ZxValue lua_open_guest(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t n) {
   (void)self;
   return open_globals(r, args, n, 1);
 }

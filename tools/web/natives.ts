@@ -120,7 +120,12 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "-Wextra",
         "--no-entry",
         ...(luaFibers
-          ? ["-sASYNCIFY=1", "-sSUPPORT_LONGJMP=emscripten"]
+          ? [
+              "-sASYNCIFY=1",
+              "-sSUPPORT_LONGJMP=emscripten",
+              // Give the main interpreter stack as much space as a Lua coroutine.
+              "-sSTACK_SIZE=2097152"
+            ]
           : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
         "-DZX_NO_ASYNC",
         "-sMODULARIZE=1",

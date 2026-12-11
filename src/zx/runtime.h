@@ -178,6 +178,8 @@ struct ZxFrame {
   ZxFrame *parent;
   ZxValue closure, *registers, *locals;
   uint32_t nregisters, nlocals, line;
+  const uint32_t *debug_scope;
+  size_t debug_count;
   ZxStackChunk *stack;
   size_t stack_used;
 };
@@ -238,6 +240,8 @@ struct ZxRuntime {
   ZxValue lua;
   ZxValue (*lua_userdata_finalizer)(ZxRuntime *, ZxValue);
   int lua_finalizing;
+  void (*lua_debug_event)(ZxRuntime *, unsigned event, uint32_t line);
+  int lua_debug_running;
   void *async;
 };
 
@@ -278,13 +282,16 @@ void zx_register_native_with_captures(ZxRuntime *, const char *name, ZxNative fu
 int zx_guest_native_allowed(ZxValue name);
 ZxValue zx_guest_native(ZxRuntime *r, ZxValue name);
 void zx_link_guest_natives(ZxRuntime *child, ZxRuntime *parent);
+
 /* A grant links each NAME into a guest as FUNCTION, which may be a guest
    variant of the host's own binding; the list ends with a NULL name. */
 typedef struct {
   const char *name;
   ZxNative function;
 } ZxGuestBinding;
-void zx_register_guest_grant(ZxRuntime *, const char *grant, const ZxGuestBinding *bindings);
+
+void zx_register_guest_grant(ZxRuntime *, const char *grant,
+                             const ZxGuestBinding *bindings);
 int zx_guest_grant_known(ZxRuntime *, const char *grant);
 /* Whether GRANTS can all be linked into one guest: none links a name the
    reviewed guest list already admits, and no name is linked twice. */
@@ -329,6 +336,37 @@ ZxValue *zx_stack_values(ZxRuntime *, size_t count);
 ZxFrame zx_frame(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxFrame zx_native_frame(ZxRuntime *, ZxValue, const ZxValue *, size_t, uint32_t);
 ZxValue zx_return(ZxRuntime *, ZxFrame *, ZxValue);
+
+enum { ZX_LUA_DEBUG_STEP, ZX_LUA_DEBUG_LINE, ZX_LUA_DEBUG_CALL, ZX_LUA_DEBUG_RETURN };
+
+/* A Lua scope records its line, instruction position and active local name/slot
+   pairs. Native code supplies the same data with registers mapped to frame slots. */
+static inline void zx_debug_scope(ZxRuntime *r, ZxFrame *frame, const uint32_t *scope,
+                                  size_t count) {
+  uint32_t line = scope[0];
+  unsigned event =
+      !line ? ZX_LUA_DEBUG_CALL
+      : line != frame->line || (frame->debug_scope && scope[1] <= frame->debug_scope[1])
+          ? ZX_LUA_DEBUG_LINE
+          : ZX_LUA_DEBUG_STEP;
+  frame->line = line;
+  frame->debug_scope = scope;
+  frame->debug_count = count;
+  if (r->lua_debug_event) {
+    r->lua_debug_event(r, event, line);
+  }
+}
+
+static inline ZxValue zx_debug_return(ZxRuntime *r, ZxFrame *frame, ZxValue value) {
+  if (r->lua_debug_event && frame->debug_scope) {
+    ZxRoots roots = {r->roots, &value, 1};
+    r->roots = &roots;
+    r->lua_debug_event(r, ZX_LUA_DEBUG_RETURN, 0);
+    r->roots = roots.parent;
+  }
+  return zx_return(r, frame, value);
+}
+
 ZxValue *zx_register(ZxFrame *, uint32_t);
 void zx_clear_registers(ZxFrame *, uint32_t first, uint32_t count);
 ZxValue *zx_local(ZxFrame *, uint32_t);
@@ -362,6 +400,7 @@ int zx_lua_truth(ZxValue);
 ZxValue zx_lua_globals(ZxRuntime *);
 ZxValue zx_lua_registry(ZxRuntime *);
 ZxValue zx_lua_metatable(ZxRuntime *, ZxValue);
+void zx_lua_set_metatable(ZxRuntime *, ZxValue, ZxValue);
 ZxValue zx_lua_metamethod(ZxRuntime *, ZxValue, const char *event);
 ZxValue zx_lua_index(ZxRuntime *, ZxValue object, ZxValue key);
 ZxValue zx_lua_index_named(ZxRuntime *, ZxValue object, ZxValue key, uint32_t name);

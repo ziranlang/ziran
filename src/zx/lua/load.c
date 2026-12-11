@@ -1,3 +1,4 @@
+#include "dump.h"
 #include "library.h"
 #include <errno.h>
 #include <stdio.h>
@@ -20,7 +21,9 @@ static ZxValue lua_compile_failure(ZxRuntime *r, const char *problem) {
 static ZxValue lua_compile_chunk(ZxRuntime *r, const char *text, size_t length,
                                  const char *name, ZxValue env) {
   const char *problem = NULL;
-  ZxValue closure = zx_lua_compile(r, text, length, name, &problem);
+  ZxValue closure = lua_binary_chunk(text, length)
+                        ? lua_load_binary(r, text, length, &problem)
+                        : zx_lua_compile(r, text, length, name, &problem);
   if (problem) {
     return lua_compile_failure(r, problem);
   }

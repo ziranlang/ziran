@@ -68,7 +68,10 @@ static CompilerImage encode(const ZxProgram *p, int native,
   word(&out, p->function_count);
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *f = &p->functions[i];
-    int native_metadata = native && (!compiled || compiled[i]);
+    /* Lua closures can be serialized at runtime by string.dump. Keep their
+       portable instructions even when the normal entry point is native C. */
+    int native_metadata =
+        native && f->result != ZX_RESULT_LUA && (!compiled || compiled[i]);
     word(&out, f->name);
     word(&out, f->module);
     word(&out, f->arity);

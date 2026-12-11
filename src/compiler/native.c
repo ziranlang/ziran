@@ -146,6 +146,8 @@ static int local_result(const ZxInstruction *op) {
   case ZX_OP_LOCAL_NEW:
   case ZX_OP_LUA_SET_INDEX:
   case ZX_OP_LINE:
+  case ZX_OP_LUA_DEBUG_INFO:
+  case ZX_OP_LUA_DEBUG_SCOPE:
   case ZX_OP_CLEAR:
     return -1;
   default:
@@ -173,6 +175,14 @@ static Registers register_slots(const ZxFunction *f) {
       }
       memset(uses + first, FRAME, count);
       continue;
+    }
+    if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
+      for (uint32_t j = 3; j < op->count; j += 2) {
+        uint32_t slot = op->args[j];
+        if (!(slot & 1)) {
+          uses[slot >> 1] = FRAME;
+        }
+      }
     }
     int local = local_result(op);
     if (local >= 0) {
@@ -439,7 +449,7 @@ static void function_name(FILE *out, const ZxProgram *p, uint32_t index) {
 static void source_comment(FILE *out, const ZxProgram *p, const ZxFunction *f) {
   uint32_t line = f->source_line;
   for (uint32_t i = 0; !line && i < f->length; i++) {
-    if (f->code[i].op == ZX_OP_LINE) {
+    if (f->code[i].op == ZX_OP_LINE || f->code[i].op == ZX_OP_LUA_DEBUG_SCOPE) {
       line = f->code[i].args[0];
     }
   }
@@ -532,6 +542,18 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
         fprintf(out, "  zx_clear_registers(&frame, %u, %u);\n",
                 registers.slots[op->args[0]], op->args[1]);
       }
+      break;
+    case ZX_OP_LUA_DEBUG_SCOPE:
+      fprintf(out, "  {\n    static const uint32_t scope[] = {%u, %u", op->args[0],
+              op->args[1]);
+      for (uint32_t j = 2; j < op->count; j += 2) {
+        uint32_t slot = op->args[j + 1];
+        if (!(slot & 1)) {
+          slot = registers.slots[slot >> 1] << 1;
+        }
+        fprintf(out, ", %u, %u", op->args[j], slot);
+      }
+      fprintf(out, "};\n    zx_debug_scope(r, &frame, scope, %u);\n  }\n", op->count);
       break;
     case ZX_OP_NUMBER:
       number_literal(out, p, f, &registers, op->args);

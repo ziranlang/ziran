@@ -34,11 +34,17 @@ type Host = Pick<
 type ResourceData = { mime: string; bytes: Uint8Array };
 type Callable = (...args: unknown[]) => unknown;
 type Container = Record<string, unknown> | unknown[];
+type HostProcess = (
+  command: string,
+  capture: boolean,
+  input?: Uint8Array
+) => { status: number; output?: Uint8Array };
 
 export async function prepareNatives(
   createModule: ModuleFactory,
   host: () => Host,
-  image?: Uint8Array
+  image?: Uint8Array,
+  process?: HostProcess
 ) {
   let started = false;
   let entryCompletion:
@@ -154,6 +160,7 @@ export async function prepareNatives(
     }
   );
   const wasm = await createModule({
+    zxHostProcess: process,
     zxRequestUnits(start: number, end: number, pointer: number) {
       const units = wasm.HEAPU16;
       const base = pointer / 2 - start;

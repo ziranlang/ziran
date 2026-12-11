@@ -217,7 +217,8 @@ struct ZxGuestGrant {
   const ZxGuestBinding *bindings;
 };
 
-void zx_register_guest_grant(ZxRuntime *r, const char *grant, const ZxGuestBinding *bindings) {
+void zx_register_guest_grant(ZxRuntime *r, const char *grant,
+                             const ZxGuestBinding *bindings) {
   if (!grant || !*grant || !bindings) {
     zx_error("a guest grant needs a name and its bindings");
   }
@@ -317,12 +318,37 @@ ZxValue zx_native_closure(ZxRuntime *r, ZxNative function, const ZxValue *captur
   return function_value(r, (size_t)(entry - r->natives), captures, count);
 }
 
-ZxValue zx_native_call(ZxRuntime *r, ZxValue function, const ZxValue *args,
-                       size_t count) {
+static _Thread_local int native_receiver;
+
+int zx_native_has_receiver(void) {
+  return native_receiver;
+}
+
+void zx_native_set_receiver(int receiver) {
+  native_receiver = receiver;
+}
+
+static ZxValue invoke_native(ZxRuntime *r, ZxValue function, const ZxValue *args,
+                             size_t count, int receiver) {
   if (function.heap->function >= r->native_count) {
     zx_error("invalid native function");
   }
-  return r->natives[function.heap->function].function(r, function, args, count);
+  int previous = native_receiver;
+  native_receiver = receiver;
+  ZxValue result =
+      r->natives[function.heap->function].function(r, function, args, count);
+  native_receiver = previous;
+  return result;
+}
+
+ZxValue zx_native_call(ZxRuntime *r, ZxValue function, const ZxValue *args,
+                       size_t count) {
+  return invoke_native(r, function, args, count, 0);
+}
+
+ZxValue zx_native_method_call(ZxRuntime *r, ZxValue function, const ZxValue *args,
+                              size_t count) {
+  return invoke_native(r, function, args, count, 1);
 }
 
 ZxValue zx_userdata(ZxRuntime *r, const ZxClass *class_info, void *data,

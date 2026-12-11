@@ -14,7 +14,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/cockpit.html"
 SUITES = {
-    "css": ("CSS", "CSS engine", "Computed declarations, selectors and media conditions in the native CSS engine. Layout, rendering and the complete value grammar remain outside these cases."),
+    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, media conditions, tokenization, typed numeric values and animation timing. Layout, rendering, vertical text shaping and complete value grammars remain outside these cases."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Cases compare the system C99 compiler with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "html": ("HTML", "HTML engine", "Cases exercise Ziran's native HTML parser, form rules and input models. Browser rendering and complete HTML conformance remain outside this evidence."),

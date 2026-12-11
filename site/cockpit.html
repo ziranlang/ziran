@@ -96,7 +96,7 @@
             aria-labelledby="css-diagram-title"
           >
             <title id="css-diagram-title">
-              CSS inventory: 176 features with passing cases, 0 with failures, 1610
+              CSS inventory: 291 features with passing cases, 0 with failures, 1495
               untested, out of 1786.
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
@@ -105,7 +105,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="27.24355 276.46015"
+              stroke-dasharray="45.04474 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -114,26 +114,26 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-27.24355"
+              stroke-dashoffset="-45.04474"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">9.85%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">16.29%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
           </svg>
-          <p class="feature-total"><strong>176</strong> / 1,786 features exercised</p>
+          <p class="feature-total"><strong>291</strong> / 1,786 features exercised</p>
           <ul class="chart-key" aria-label="CSS feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>176 passing</li>
+            <li><i class="swatch pass" aria-hidden="true"></i>291 passing</li>
             <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>1,610 untested</li>
+            <li><i class="swatch untested" aria-hidden="true"></i>1,495 untested</li>
           </ul>
           <div class="case-total">
-            <strong>396 / 396</strong> registered cases pass<span
+            <strong>562 / 562</strong> registered cases pass<span
               >0 failing cases · 100% case pass rate</span
             >
           </div>
           <p class="measurement">
             Measured
-            <time datetime="2026-12-11T13:39:28.526Z">2026-12-11 13:39:28.526 UTC</time>
+            <time datetime="2026-12-11T14:08:42.876Z">2026-12-11 14:08:42.876 UTC</time>
           </p>
           <a class="detail-link" href="#css"
             >Inspect CSS evidence <span aria-hidden="true">→</span></a
@@ -2974,16 +2974,17 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
       <section id="css" aria-labelledby="css-title">
         <div class="section-head">
           <h2 id="css-title">CSS engine · partial</h2>
-          <p>Local tests · 2026-12-11T13:39:28.526Z · 8.8.2</p>
+          <p>Local tests · 2026-12-11T14:08:42.876Z · 8.8.2</p>
         </div>
         <p>
-          <strong>176 / 1,786 inventory features exercised.</strong> 396 / 396 cases
+          <strong>291 / 1,786 inventory features exercised.</strong> 562 / 562 cases
           passed; 0 failed.
         </p>
         <p>
-          Computed declarations, selectors and media conditions in the native CSS
-          engine. Layout, rendering and the complete value grammar remain outside these
-          cases.
+          Native computed declarations, logical box mappings, selectors, media
+          conditions, tokenization, typed numeric values and animation timing. Layout,
+          rendering, vertical text shaping and complete value grammars remain outside
+          these cases.
         </p>
         <div class="table-wrap">
           <table aria-label="CSS inventory categories">
@@ -3021,9 +3022,9 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
               <tr>
                 <th scope="row">properties</th>
                 <td>762</td>
-                <td>69</td>
+                <td>109</td>
                 <td>0</td>
-                <td>693</td>
+                <td>653</td>
               </tr>
               <tr>
                 <th scope="row">selectors</th>
@@ -3035,16 +3036,16 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
               <tr>
                 <th scope="row">types</th>
                 <td>531</td>
-                <td>56</td>
+                <td>131</td>
                 <td>0</td>
-                <td>475</td>
+                <td>400</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <h3>Property recognition · 91 / 762</h3>
+        <h3>Property recognition · 131 / 762</h3>
         <p>
-          11.94% of property names have implementation branches. Partial value support
+          17.19% of property names have implementation branches. Partial value support
           counts as recognized; this does not measure rendering or complete value
           grammars.
         </p>
@@ -3056,20 +3057,31 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
               animation-delay, animation-direction, animation-duration,
               animation-fill-mode, animation-iteration-count, animation-name,
               animation-play-state, animation-timing-function, appearance, background,
-              background-color, border, border-color, border-radius, border-width,
-              bottom, box-shadow, box-sizing, color, column-gap, cursor, display, flex,
+              background-color, block-size, border, border-block, border-block-color,
+              border-block-end, border-block-end-color, border-block-end-width,
+              border-block-start, border-block-start-color, border-block-start-width,
+              border-block-width, border-color, border-inline, border-inline-color,
+              border-inline-end, border-inline-end-color, border-inline-end-width,
+              border-inline-start, border-inline-start-color, border-inline-start-width,
+              border-inline-width, border-radius, border-width, bottom, box-shadow,
+              box-sizing, color, column-gap, cursor, direction, display, flex,
               flex-basis, flex-direction, flex-flow, flex-grow, flex-shrink, flex-wrap,
               font-family, font-size, font-style, font-weight, gap, grid-column,
-              grid-row, grid-template-columns, grid-template-rows, height, inset,
-              justify-content, justify-items, justify-self, left, letter-spacing,
-              line-height, margin, margin-bottom, margin-left, margin-right, margin-top,
-              max-height, max-width, min-height, min-width, opacity, order, outline,
-              outline-offset, overflow, overflow-x, overflow-y, padding, padding-bottom,
-              padding-left, padding-right, padding-top, place-items, pointer-events,
-              position, right, row-gap, text-align, text-decoration, text-overflow,
-              text-transform, top, transition, transition-delay, transition-duration,
-              transition-property, transition-timing-function, visibility, white-space,
-              width, z-index</code
+              grid-row, grid-template-columns, grid-template-rows, height, inline-size,
+              inset, justify-content, justify-items, justify-self, left, letter-spacing,
+              line-height, margin, margin-block, margin-block-end, margin-block-start,
+              margin-bottom, margin-inline, margin-inline-end, margin-inline-start,
+              margin-left, margin-right, margin-top, max-block-size, max-height,
+              max-inline-size, max-width, min-block-size, min-height, min-inline-size,
+              min-width, opacity, order, outline, outline-offset, overflow,
+              overflow-block, overflow-inline, overflow-x, overflow-y, padding,
+              padding-block, padding-block-end, padding-block-start, padding-bottom,
+              padding-inline, padding-inline-end, padding-inline-start, padding-left,
+              padding-right, padding-top, place-items, pointer-events, position, right,
+              row-gap, text-align, text-decoration, text-overflow, text-transform, top,
+              transition, transition-delay, transition-duration, transition-property,
+              transition-timing-function, visibility, white-space, width, writing-mode,
+              z-index</code
             >
           </p>
         </details>
@@ -3086,7 +3098,7 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             <tbody>
               <tr>
                 <th scope="row">native</th>
-                <td>396</td>
+                <td>562</td>
                 <td>0</td>
               </tr>
             </tbody>
@@ -3168,7 +3180,7 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
           </ul>
         </details>
         <p class="muted">
-          Measured checkout base <code>5432288967a0502fefe4c8d5bbb86cf9013c27ac</code>.
+          Measured checkout base <code>637523c23472c1bda8330210b4cb7e045058c185</code>.
           Local source changes, where present, are identified by exact input hashes
           below. This is a saved local measurement, not a CI result.
         </p>
@@ -3177,16 +3189,16 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
           <ul class="evidence">
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/Makefile"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/Makefile"
                 >Makefile</a
               ><code class="digest"
                 >SHA-256
-                54a9cb718f9bc478a5c9e45e554ce0187742266be871835252b174893c3b4f7a</code
+                c2eb443c42b2118d4972e633c10cb4500e69ec0cb4118d9e92b7ba00c68b3474</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/package-lock.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/package-lock.json"
                 >package-lock.json</a
               ><code class="digest"
                 >SHA-256
@@ -3195,7 +3207,7 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/package.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/package.json"
                 >package.json</a
               ><code class="digest"
                 >SHA-256
@@ -3206,12 +3218,12 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
               <code>src/bundle_format.h</code> · local source changes<code
                 class="digest"
                 >SHA-256
-                f0705ee577b0ce7ad7fbf20b0c95c40a37a66da3f1421c11c3d137048f49e35e</code
+                5abbcc5f9bffda9a840faebc8cf395296f297c66ab843b6306bce45a0f70e237</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/numeric_text.h"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/numeric_text.h"
                 >src/numeric_text.h</a
               ><code class="digest"
                 >SHA-256
@@ -3233,11 +3245,11 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/declarations.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/declarations.c"
                 >src/ui/css/declarations.c</a
               ><code class="digest"
                 >SHA-256
-                09555ee39e83c43640cba3c195880723169c5aec23fd5e8fd9b3a5f567aa5bb1</code
+                7b967e1b682f9bee5e74703c5c08f349df67d10c4b9b79a41daf6d66e0b25bdd</code
               >
             </li>
             <li>
@@ -3249,7 +3261,25 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/media.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/logical.c"
+                >src/ui/css/logical.c</a
+              ><code class="digest"
+                >SHA-256
+                50189bf26206eaf3bcf0a8cd04f77809cef79de4e34ac2595fb0c400e017f2c0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/logical.h"
+                >src/ui/css/logical.h</a
+              ><code class="digest"
+                >SHA-256
+                de39938c3c81b73c26272ad132f5ce619429483b04c616e93c415570a2fa5a0f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/media.c"
                 >src/ui/css/media.c</a
               ><code class="digest"
                 >SHA-256
@@ -3258,16 +3288,16 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/motion.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/motion.c"
                 >src/ui/css/motion.c</a
               ><code class="digest"
                 >SHA-256
-                05c59901ce5149df21154c16d6e244b63198c84b539c75ab649e53ecc270706b</code
+                b43776e6e3d04503ebafb7057eb5144c210b3d4862d39a4feba2bfdfdd2f7f96</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/motion.h"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/motion.h"
                 >src/ui/css/motion.h</a
               ><code class="digest"
                 >SHA-256
@@ -3276,7 +3306,7 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/motion_spec.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/motion_spec.c"
                 >src/ui/css/motion_spec.c</a
               ><code class="digest"
                 >SHA-256
@@ -3285,7 +3315,7 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/motion_values.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/motion_values.c"
                 >src/ui/css/motion_values.c</a
               ><code class="digest"
                 >SHA-256
@@ -3294,20 +3324,20 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/numeric.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/numeric.c"
                 >src/ui/css/numeric.c</a
               ><code class="digest"
                 >SHA-256
-                a49e7b8a926c8efa226c1b1b1c44fc7f3a34d266fd5426ddcc8e5d3ee7496a5e</code
+                361a930872f4d0bdb1acb27fbd7ebc9141ed7a8926161917f938ebf003482fc5</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/numeric.h"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/numeric.h"
                 >src/ui/css/numeric.h</a
               ><code class="digest"
                 >SHA-256
-                073681140eadca7bd24d492be302c69526b30595d990e93774e669be414d7c04</code
+                9ba1f9a8678c4434924d79f9813b86e25c77d86d015c425b5368bc91e4ced179</code
               >
             </li>
             <li>
@@ -3319,7 +3349,7 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/src/ui/css/shadows.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/shadows.c"
                 >src/ui/css/shadows.c</a
               ><code class="digest"
                 >SHA-256
@@ -3330,7 +3360,25 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
               <code>src/ui/css/stylesheet.c</code> · local source changes<code
                 class="digest"
                 >SHA-256
-                df5674793042e9bcddcf793e5029e6eaed769bc0230aa9f001fb7b288bed8800</code
+                c135e75b6c79f4bee491e42a11ca2ced419cf0598d14cd6fd418c1c816f7e932</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/syntax.c"
+                >src/ui/css/syntax.c</a
+              ><code class="digest"
+                >SHA-256
+                c4ec1944bcb542417555d99b5511666f43e8e8e6feb1192c73c89107b79f6120</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/src/ui/css/syntax.h"
+                >src/ui/css/syntax.h</a
+              ><code class="digest"
+                >SHA-256
+                ad92f631699be5bb60771a16c74d5efcc5be88e0aa42e3a401c1290bf4e1fe43</code
               >
             </li>
             <li>
@@ -3344,21 +3392,21 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
               <code>src/ui/css/values.c</code> · local source changes<code
                 class="digest"
                 >SHA-256
-                0cec884f4240e2153ba33114695c6efa64b195a5563b0a9ec575012e62e06cbd</code
+                71fa8cd32f3a75f839c843dedd8d5ad58a1053037d45b943d41313a9e5dd5733</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/README.md"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/README.md"
                 >tests/coverage/README.md</a
               ><code class="digest"
                 >SHA-256
-                8648cfb1b44b38bd6b080440b6a35fbd3fc354903a7eac76d7ab79a5367cdc1e</code
+                c822a728fe5c88a7a5e9f01deb67c273a02a68162a502f90b676477d7f458256</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/compiler.ts"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/compiler.ts"
                 >tests/coverage/compiler.ts</a
               ><code class="digest"
                 >SHA-256
@@ -3374,7 +3422,16 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/css/inventory.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/grammar.ts"
+                >tests/coverage/css/grammar.ts</a
+              ><code class="digest"
+                >SHA-256
+                42d16dccfceb457be6fe86f549899b593d0e4a5a5add0cc2fd97b38926ff54de</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/inventory.json"
                 >tests/coverage/css/inventory.json</a
               ><code class="digest"
                 >SHA-256
@@ -3383,7 +3440,16 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/css/media.ts"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/logical.ts"
+                >tests/coverage/css/logical.ts</a
+              ><code class="digest"
+                >SHA-256
+                fafd7a9e3a38ae2724f9c50e3ff52ff73c0b707219f18f7419f97c419a6eee25</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/media.ts"
                 >tests/coverage/css/media.ts</a
               ><code class="digest"
                 >SHA-256
@@ -3392,7 +3458,7 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/css/motion.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/motion.c"
                 >tests/coverage/css/motion.c</a
               ><code class="digest"
                 >SHA-256
@@ -3401,16 +3467,16 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/css/motion.ts"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/motion.ts"
                 >tests/coverage/css/motion.ts</a
               ><code class="digest"
                 >SHA-256
-                46a0dd9234a6d80c178ecd44211b9c7a0e9eb12774430ab74e16cdb04a9e95c3</code
+                32b2e69dd4403785f539fbac397e737f14fb9acf4211ae7b2aaf409754ff4d6f</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/css/numeric.c"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/numeric.c"
                 >tests/coverage/css/numeric.c</a
               ><code class="digest"
                 >SHA-256
@@ -3419,23 +3485,41 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/css/numeric.ts"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/numeric.ts"
                 >tests/coverage/css/numeric.ts</a
               ><code class="digest"
                 >SHA-256
-                d4cd5c676456f79d4b2eb8b72bf6e54a586e935fca219f6892d55e56d534254a</code
+                16e9bc4d22c132885d3b0372bf4d48c2bebf91467d47625985fa3e908760e62f</code
               >
             </li>
             <li>
               <code>tests/coverage/css/probe.c</code> · local source changes<code
                 class="digest"
                 >SHA-256
-                3d3270ca83d97d51ab95d0a22ec61fe9ea4fc82f767ae165b77fc7be17442f39</code
+                331514d25bfcd5810e381abe546c51e2b5e9132cccbcd506d464a8eac6feaeb7</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/tests/coverage/inventory.schema.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/syntax.c"
+                >tests/coverage/css/syntax.c</a
+              ><code class="digest"
+                >SHA-256
+                9b4f7d97c253d3a81795ffdb5d690f821ce615b941b0d125c14064cbb2616d4b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/css/syntax.ts"
+                >tests/coverage/css/syntax.ts</a
+              ><code class="digest"
+                >SHA-256
+                4e1b3d5e9b7eb782a6150e7dc40ce7bcc19641123423c779c708130664c13d4e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/tests/coverage/inventory.schema.json"
                 >tests/coverage/inventory.schema.json</a
               ><code class="digest"
                 >SHA-256
@@ -3446,12 +3530,12 @@ Error: complex-arithmetic.c:2: cannot find included file complex.h</pre>
               <code>tests/coverage/run.ts</code> · local source changes<code
                 class="digest"
                 >SHA-256
-                d4a9d1676bddd82ba2d6a6574459dd286dcaa279e6263a6ad0f2a77e7c3b838a</code
+                a740a8d2a689a624defdad43143119742fc1d6875b36c2448f62e69dde490c06</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/5432288967a0502fefe4c8d5bbb86cf9013c27ac/ziran"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/637523c23472c1bda8330210b4cb7e045058c185/ziran"
                 >ziran</a
               ><code class="digest"
                 >SHA-256
@@ -5158,17 +5242,17 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
           ],
           "summary": {
             "features": 1786,
-            "tested_features": 176,
-            "untested_features": 1610,
-            "tested_feature_percent": 9.85,
-            "cases": 396,
-            "passed": 396,
+            "tested_features": 291,
+            "untested_features": 1495,
+            "tested_feature_percent": 16.29,
+            "cases": 562,
+            "passed": 562,
             "failed": 0,
             "case_pass_percent": 100,
             "inventory_complete": false,
             "backends": {
               "native": {
-                "passed": 396,
+                "passed": 562,
                 "failed": 0
               }
             }
@@ -5200,11 +5284,11 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
             },
             "properties": {
               "total": 762,
-              "tested": 69,
-              "passing": 69,
+              "tested": 109,
+              "passing": 109,
               "failing": 0,
-              "untested": 693,
-              "tested_percent": 9.06
+              "untested": 653,
+              "tested_percent": 14.3
             },
             "selectors": {
               "total": 161,
@@ -5216,18 +5300,18 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
             },
             "types": {
               "total": 531,
-              "tested": 56,
-              "passing": 56,
+              "tested": 131,
+              "passing": 131,
               "failing": 0,
-              "untested": 475,
-              "tested_percent": 10.55
+              "untested": 400,
+              "tested_percent": 24.67
             }
           },
           "recognition": {
             "metric": "property names with implementation branches; partial value support",
-            "recognized": 91,
+            "recognized": 131,
             "total": 762,
-            "percent": 11.94,
+            "percent": 17.19,
             "names": [
               "accent-color",
               "align-content",
@@ -5245,8 +5329,27 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "appearance",
               "background",
               "background-color",
+              "block-size",
               "border",
+              "border-block",
+              "border-block-color",
+              "border-block-end",
+              "border-block-end-color",
+              "border-block-end-width",
+              "border-block-start",
+              "border-block-start-color",
+              "border-block-start-width",
+              "border-block-width",
               "border-color",
+              "border-inline",
+              "border-inline-color",
+              "border-inline-end",
+              "border-inline-end-color",
+              "border-inline-end-width",
+              "border-inline-start",
+              "border-inline-start-color",
+              "border-inline-start-width",
+              "border-inline-width",
               "border-radius",
               "border-width",
               "bottom",
@@ -5255,6 +5358,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "color",
               "column-gap",
               "cursor",
+              "direction",
               "display",
               "flex",
               "flex-basis",
@@ -5273,6 +5377,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "grid-template-columns",
               "grid-template-rows",
               "height",
+              "inline-size",
               "inset",
               "justify-content",
               "justify-items",
@@ -5281,23 +5386,41 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "letter-spacing",
               "line-height",
               "margin",
+              "margin-block",
+              "margin-block-end",
+              "margin-block-start",
               "margin-bottom",
+              "margin-inline",
+              "margin-inline-end",
+              "margin-inline-start",
               "margin-left",
               "margin-right",
               "margin-top",
+              "max-block-size",
               "max-height",
+              "max-inline-size",
               "max-width",
+              "min-block-size",
               "min-height",
+              "min-inline-size",
               "min-width",
               "opacity",
               "order",
               "outline",
               "outline-offset",
               "overflow",
+              "overflow-block",
+              "overflow-inline",
               "overflow-x",
               "overflow-y",
               "padding",
+              "padding-block",
+              "padding-block-end",
+              "padding-block-start",
               "padding-bottom",
+              "padding-inline",
+              "padding-inline-end",
+              "padding-inline-start",
               "padding-left",
               "padding-right",
               "padding-top",
@@ -5319,6 +5442,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "visibility",
               "white-space",
               "width",
+              "writing-mode",
               "z-index"
             ]
           },
@@ -7468,6 +7592,982 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               }
             },
             {
+              "id": "escaped-property-width",
+              "feature": "properties/width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "escaped-property-function",
+              "feature": "functions/calc()",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "escaped-custom-property",
+              "feature": "functions/var()",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "reject-invalid-property-ident",
+              "feature": "properties/width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-alpha-value-for--color-",
+              "feature": "types/alpha-value for \u003ccolor>",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-color-base",
+              "feature": "types/color-base",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-legacy-rgb-syntax",
+              "feature": "types/legacy-rgb-syntax",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-legacy-rgba-syntax",
+              "feature": "types/legacy-rgba-syntax",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-modern-rgb-syntax",
+              "feature": "types/modern-rgb-syntax",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-modern-rgba-syntax",
+              "feature": "types/modern-rgba-syntax",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-legacy-hsl-syntax",
+              "feature": "types/legacy-hsl-syntax",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-legacy-hsla-syntax",
+              "feature": "types/legacy-hsla-syntax",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-modern-hsla-syntax",
+              "feature": "types/modern-hsla-syntax",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-hue",
+              "feature": "types/hue",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-border-style",
+              "feature": "types/border-style",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-line-style",
+              "feature": "types/line-style",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-outline-line-style",
+              "feature": "types/outline-line-style",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-border-width",
+              "feature": "types/border-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-line-width",
+              "feature": "types/line-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-margin-width",
+              "feature": "types/margin-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-padding-width",
+              "feature": "types/padding-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-box-size",
+              "feature": "types/box-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-self-position",
+              "feature": "types/self-position",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-content-position",
+              "feature": "types/content-position",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-content-distribution",
+              "feature": "types/content-distribution",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-display-inside",
+              "feature": "types/display-inside",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-display-outside",
+              "feature": "types/display-outside",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-display-box",
+              "feature": "types/display-box",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-font-weight-absolute",
+              "feature": "types/font-weight-absolute",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-shadow",
+              "feature": "types/shadow",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-spread-shadow",
+              "feature": "types/spread-shadow",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-declaration",
+              "feature": "types/declaration",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-declaration-list",
+              "feature": "types/declaration-list",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-declaration-value",
+              "feature": "types/declaration-value",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-dashed-ident",
+              "feature": "types/dashed-ident",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-type-selector",
+              "feature": "types/type-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-simple-selector",
+              "feature": "types/simple-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-subclass-selector",
+              "feature": "types/subclass-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-compound-selector",
+              "feature": "types/compound-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-compound-selector-list",
+              "feature": "types/compound-selector-list",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-complex-selector",
+              "feature": "types/complex-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-complex-real-selector",
+              "feature": "types/complex-real-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-complex-real-selector-list",
+              "feature": "types/complex-real-selector-list",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-complex-selector-list",
+              "feature": "types/complex-selector-list",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-complex-selector-unit",
+              "feature": "types/complex-selector-unit",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-combinator",
+              "feature": "types/combinator",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-selector-list",
+              "feature": "types/selector-list",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-pseudo-class-selector",
+              "feature": "types/pseudo-class-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-pseudo-element-selector",
+              "feature": "types/pseudo-element-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-pseudo-compound-selector",
+              "feature": "types/pseudo-compound-selector",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-attr-name",
+              "feature": "types/attr-name",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-attr-matcher",
+              "feature": "types/attr-matcher",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-attr-modifier",
+              "feature": "types/attr-modifier",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "grammar-a-n-plus-b",
+              "feature": "types/a-n-plus-b",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-writing-mode",
+              "feature": "properties/writing-mode",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-direction",
+              "feature": "properties/direction",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-inline-size",
+              "feature": "properties/inline-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-block-size",
+              "feature": "properties/block-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-min-inline-size",
+              "feature": "properties/min-inline-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-min-block-size",
+              "feature": "properties/min-block-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-max-inline-size",
+              "feature": "properties/max-inline-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-max-block-size",
+              "feature": "properties/max-block-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-overflow-inline",
+              "feature": "properties/overflow-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-overflow-block",
+              "feature": "properties/overflow-block",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-margin-inline",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-margin-inline-start",
+              "feature": "properties/margin-inline-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-margin-inline-end",
+              "feature": "properties/margin-inline-end",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-margin-block",
+              "feature": "properties/margin-block",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-margin-block-start",
+              "feature": "properties/margin-block-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-margin-block-end",
+              "feature": "properties/margin-block-end",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-padding-inline",
+              "feature": "properties/padding-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-padding-inline-start",
+              "feature": "properties/padding-inline-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-padding-inline-end",
+              "feature": "properties/padding-inline-end",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-padding-block",
+              "feature": "properties/padding-block",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-padding-block-start",
+              "feature": "properties/padding-block-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-padding-block-end",
+              "feature": "properties/padding-block-end",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline",
+              "feature": "properties/border-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-start",
+              "feature": "properties/border-inline-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-end",
+              "feature": "properties/border-inline-end",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block",
+              "feature": "properties/border-block",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-start",
+              "feature": "properties/border-block-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-end",
+              "feature": "properties/border-block-end",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-width",
+              "feature": "properties/border-inline-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-start-width",
+              "feature": "properties/border-inline-start-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-end-width",
+              "feature": "properties/border-inline-end-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-width",
+              "feature": "properties/border-block-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-start-width",
+              "feature": "properties/border-block-start-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-end-width",
+              "feature": "properties/border-block-end-width",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-color",
+              "feature": "properties/border-inline-color",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-start-color",
+              "feature": "properties/border-inline-start-color",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-inline-end-color",
+              "feature": "properties/border-inline-end-color",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-color",
+              "feature": "properties/border-block-color",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-start-color",
+              "feature": "properties/border-block-start-color",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-border-block-end-color",
+              "feature": "properties/border-block-end-color",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-horizontal-tb-ltr",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-horizontal-tb-rtl",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-vertical-rl-ltr",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-vertical-rl-rtl",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-vertical-lr-ltr",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-vertical-lr-rtl",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-sideways-rl-ltr",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-sideways-rl-rtl",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-sideways-lr-ltr",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-axes-sideways-lr-rtl",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-vertical-size",
+              "feature": "properties/inline-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-cascade-axes",
+              "feature": "properties/direction",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-important-axes",
+              "feature": "properties/writing-mode",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-inline-axes",
+              "feature": "properties/writing-mode",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-order-before",
+              "feature": "properties/margin-inline-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-order-after",
+              "feature": "properties/margin-inline-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-invalid-pair-atomic",
+              "feature": "properties/padding-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-too-many-values",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-css-wide-pair",
+              "feature": "properties/margin-inline",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-parent-axes",
+              "feature": "properties/margin-inline-start",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-parent-size",
+              "feature": "properties/inline-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-inherited-axes",
+              "feature": "properties/writing-mode",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-variable-axes",
+              "feature": "properties/direction",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-invalid-writing",
+              "feature": "properties/writing-mode",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-unset-writing",
+              "feature": "properties/writing-mode",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-inherit-absolute-cross-axis",
+              "feature": "properties/min-inline-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "logical-inherit-percentage-height-unsupported",
+              "feature": "properties/min-inline-size",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "numeric-escaped-function",
+              "feature": "functions/calc()",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
               "id": "numeric-sum",
               "feature": "types/calc-sum",
               "status": "pass",
@@ -8252,6 +9352,22 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               }
             },
             {
+              "id": "easing-reject-integral-decimal-step",
+              "feature": "types/easing-function",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "easing-reject-exponent-step",
+              "feature": "types/easing-function",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
               "id": "easing-reject-step-zero",
               "feature": "types/easing-function",
               "status": "pass",
@@ -8486,6 +9602,342 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
             {
               "id": "transition-negative-duration-rejected",
               "feature": "properties/transition-duration",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-ident",
+              "feature": "types/ident-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-escaped-ident",
+              "feature": "types/ident-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-escaped-non-bmp",
+              "feature": "types/ident-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-replacement-escape",
+              "feature": "types/ident-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-escaped-newline-invalid",
+              "feature": "types/delim-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-function",
+              "feature": "types/function-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-at",
+              "feature": "types/at-keyword-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-hash",
+              "feature": "types/hash-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-hash-unrestricted",
+              "feature": "types/hash-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-string",
+              "feature": "types/string-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-string-continuation",
+              "feature": "types/string-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-string-eof",
+              "feature": "types/string-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-bad-string",
+              "feature": "types/bad-string-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-url",
+              "feature": "types/url-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-url-quoted",
+              "feature": "types/function-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-bad-url",
+              "feature": "types/bad-url-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-bad-url-recovery",
+              "feature": "types/bad-url-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-delim",
+              "feature": "types/delim-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-number",
+              "feature": "types/number-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-integer",
+              "feature": "types/number-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-number-decimal-boundary",
+              "feature": "types/number-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-number-exponent-boundary",
+              "feature": "types/dimension-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-hex-is-dimension",
+              "feature": "types/dimension-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-number-overflow",
+              "feature": "types/number-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-percentage",
+              "feature": "types/percentage-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-dimension",
+              "feature": "types/dimension-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-whitespace",
+              "feature": "types/whitespace-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-comment-between-tokens",
+              "feature": "types/ident-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-unclosed-comment",
+              "feature": "types/eof-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-cdo",
+              "feature": "types/CDO-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-cdc",
+              "feature": "types/CDC-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-58",
+              "feature": "types/colon-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-59",
+              "feature": "types/semicolon-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-44",
+              "feature": "types/comma-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-40",
+              "feature": "types/(-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-41",
+              "feature": "types/)-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-91",
+              "feature": "types/[-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-93",
+              "feature": "types/]-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-123",
+              "feature": "types/{-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-punctuation-125",
+              "feature": "types/}-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-eof",
+              "feature": "types/eof-token",
+              "status": "pass",
+              "backends": {
+                "native": "pass"
+              }
+            },
+            {
+              "id": "syntax-long-token",
+              "feature": "types/ident-token",
               "status": "pass",
               "backends": {
                 "native": "pass"
@@ -10056,7 +11508,12 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "url": "https://drafts.csswg.org/css-values-4/#funcdef-calc",
               "syntax": "calc( \u003ccalc-sum> )",
               "status": "pass",
-              "cases": ["calc-width", "numeric-nested"]
+              "cases": [
+                "calc-width",
+                "escaped-property-function",
+                "numeric-escaped-function",
+                "numeric-nested"
+              ]
             },
             {
               "id": "functions/calc-interpolate()",
@@ -11472,7 +12929,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "url": "https://drafts.csswg.org/css-variables-2/#funcdef-var",
               "syntax": "var( \u003ccustom-property-name> , \u003cdeclaration-value>? )",
               "status": "pass",
-              "cases": ["inherited-token"]
+              "cases": ["inherited-token", "escaped-custom-property"]
             },
             {
               "id": "functions/view()",
@@ -11978,8 +13435,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "block-size",
               "url": "https://drafts.csswg.org/css-sizing-3/#propdef-block-size",
               "syntax": "auto | \u003cbox-size> | \u003canchor-size()>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-block-size"]
             },
             {
               "id": "properties/block-step",
@@ -12068,8 +13525,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block",
               "syntax": "\u003c'border-block-start'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block"]
             },
             {
               "id": "properties/border-block-clip",
@@ -12086,8 +13543,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-color",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-color",
               "syntax": "\u003c'border-top-color'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-color"]
             },
             {
               "id": "properties/border-block-end",
@@ -12095,8 +13552,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-end",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-end",
               "syntax": "\u003cline-width> || \u003cline-style> || \u003ccolor>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-end"]
             },
             {
               "id": "properties/border-block-end-clip",
@@ -12113,8 +13570,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-end-color",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-end-color",
               "syntax": "\u003ccolor> | \u003cimage-1D>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-end-color"]
             },
             {
               "id": "properties/border-block-end-radius",
@@ -12140,8 +13597,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-end-width",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-end-width",
               "syntax": "\u003cline-width>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-end-width"]
             },
             {
               "id": "properties/border-block-start",
@@ -12149,8 +13606,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-start",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-start",
               "syntax": "\u003cline-width> || \u003cline-style> || \u003ccolor>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-start"]
             },
             {
               "id": "properties/border-block-start-clip",
@@ -12167,8 +13624,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-start-color",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-start-color",
               "syntax": "\u003ccolor> | \u003cimage-1D>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-start-color"]
             },
             {
               "id": "properties/border-block-start-radius",
@@ -12194,8 +13651,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-start-width",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-start-width",
               "syntax": "\u003cline-width>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-start-width"]
             },
             {
               "id": "properties/border-block-style",
@@ -12212,8 +13669,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-block-width",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-block-width",
               "syntax": "\u003c'border-top-width'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-block-width"]
             },
             {
               "id": "properties/border-bottom",
@@ -12401,8 +13858,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline",
               "syntax": "\u003c'border-block-start'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline"]
             },
             {
               "id": "properties/border-inline-clip",
@@ -12419,8 +13876,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-color",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-color",
               "syntax": "\u003c'border-top-color'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-color"]
             },
             {
               "id": "properties/border-inline-end",
@@ -12428,8 +13885,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-end",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-end",
               "syntax": "\u003cline-width> || \u003cline-style> || \u003ccolor>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-end"]
             },
             {
               "id": "properties/border-inline-end-clip",
@@ -12446,8 +13903,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-end-color",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-end-color",
               "syntax": "\u003ccolor> | \u003cimage-1D>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-end-color"]
             },
             {
               "id": "properties/border-inline-end-radius",
@@ -12473,8 +13930,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-end-width",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-end-width",
               "syntax": "\u003cline-width>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-end-width"]
             },
             {
               "id": "properties/border-inline-start",
@@ -12482,8 +13939,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-start",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-start",
               "syntax": "\u003cline-width> || \u003cline-style> || \u003ccolor>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-start"]
             },
             {
               "id": "properties/border-inline-start-clip",
@@ -12500,8 +13957,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-start-color",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-start-color",
               "syntax": "\u003ccolor> | \u003cimage-1D>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-start-color"]
             },
             {
               "id": "properties/border-inline-start-radius",
@@ -12527,8 +13984,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-start-width",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-start-width",
               "syntax": "\u003cline-width>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-start-width"]
             },
             {
               "id": "properties/border-inline-style",
@@ -12545,8 +14002,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "border-inline-width",
               "url": "https://drafts.csswg.org/css-borders-4/#propdef-border-inline-width",
               "syntax": "\u003c'border-top-width'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-border-inline-width"]
             },
             {
               "id": "properties/border-left",
@@ -13765,8 +15222,12 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "direction",
               "url": "https://drafts.csswg.org/css-writing-modes-4/#propdef-direction",
               "syntax": "ltr | rtl",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "logical-direction",
+                "logical-cascade-axes",
+                "logical-variable-axes"
+              ]
             },
             {
               "id": "properties/display",
@@ -14705,8 +16166,12 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "inline-size",
               "url": "https://drafts.csswg.org/css-sizing-3/#propdef-inline-size",
               "syntax": "auto | \u003cbox-size> | \u003canchor-size()>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "logical-inline-size",
+                "logical-vertical-size",
+                "logical-parent-size"
+              ]
             },
             {
               "id": "properties/inline-sizing",
@@ -15092,8 +16557,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "margin-block",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-margin-block",
               "syntax": "\u003c'margin-top'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-margin-block"]
             },
             {
               "id": "properties/margin-block-end",
@@ -15101,8 +16566,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "margin-block-end",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-margin-block-end",
               "syntax": "\u003c'margin-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-margin-block-end"]
             },
             {
               "id": "properties/margin-block-start",
@@ -15110,8 +16575,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "margin-block-start",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-margin-block-start",
               "syntax": "\u003c'margin-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-margin-block-start"]
             },
             {
               "id": "properties/margin-bottom",
@@ -15137,8 +16602,22 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "margin-inline",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-margin-inline",
               "syntax": "\u003c'margin-top'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "logical-margin-inline",
+                "logical-axes-horizontal-tb-ltr",
+                "logical-axes-horizontal-tb-rtl",
+                "logical-axes-vertical-rl-ltr",
+                "logical-axes-vertical-rl-rtl",
+                "logical-axes-vertical-lr-ltr",
+                "logical-axes-vertical-lr-rtl",
+                "logical-axes-sideways-rl-ltr",
+                "logical-axes-sideways-rl-rtl",
+                "logical-axes-sideways-lr-ltr",
+                "logical-axes-sideways-lr-rtl",
+                "logical-too-many-values",
+                "logical-css-wide-pair"
+              ]
             },
             {
               "id": "properties/margin-inline-end",
@@ -15146,8 +16625,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "margin-inline-end",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-margin-inline-end",
               "syntax": "\u003c'margin-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-margin-inline-end"]
             },
             {
               "id": "properties/margin-inline-start",
@@ -15155,8 +16634,13 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "margin-inline-start",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-margin-inline-start",
               "syntax": "\u003c'margin-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "logical-margin-inline-start",
+                "logical-order-before",
+                "logical-order-after",
+                "logical-parent-axes"
+              ]
             },
             {
               "id": "properties/margin-left",
@@ -15425,8 +16909,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "max-block-size",
               "url": "https://drafts.csswg.org/css-sizing-3/#propdef-max-block-size",
               "syntax": "none | \u003cbox-size> | \u003canchor-size()>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-max-block-size"]
             },
             {
               "id": "properties/max-height",
@@ -15443,8 +16927,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "max-inline-size",
               "url": "https://drafts.csswg.org/css-sizing-3/#propdef-max-inline-size",
               "syntax": "none | \u003cbox-size> | \u003canchor-size()>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-max-inline-size"]
             },
             {
               "id": "properties/max-lines",
@@ -15479,8 +16963,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "min-block-size",
               "url": "https://drafts.csswg.org/css-sizing-3/#propdef-min-block-size",
               "syntax": "auto | \u003cbox-size> | \u003canchor-size()>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-min-block-size"]
             },
             {
               "id": "properties/min-height",
@@ -15497,8 +16981,12 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "min-inline-size",
               "url": "https://drafts.csswg.org/css-sizing-3/#propdef-min-inline-size",
               "syntax": "auto | \u003cbox-size> | \u003canchor-size()>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "logical-min-inline-size",
+                "logical-inherit-absolute-cross-axis",
+                "logical-inherit-percentage-height-unsupported"
+              ]
             },
             {
               "id": "properties/min-intrinsic-sizing",
@@ -15759,8 +17247,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "overflow-block",
               "url": "https://drafts.csswg.org/css-overflow-3/#propdef-overflow-block",
               "syntax": "visible | hidden | clip | scroll | auto",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-overflow-block"]
             },
             {
               "id": "properties/overflow-clip-margin",
@@ -15867,8 +17355,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "overflow-inline",
               "url": "https://drafts.csswg.org/css-overflow-3/#propdef-overflow-inline",
               "syntax": "visible | hidden | clip | scroll | auto",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-overflow-inline"]
             },
             {
               "id": "properties/overflow-wrap",
@@ -15975,8 +17463,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "padding-block",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-padding-block",
               "syntax": "\u003c'padding-top'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-padding-block"]
             },
             {
               "id": "properties/padding-block-end",
@@ -15984,8 +17472,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "padding-block-end",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-padding-block-end",
               "syntax": "\u003c'padding-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-padding-block-end"]
             },
             {
               "id": "properties/padding-block-start",
@@ -15993,8 +17481,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "padding-block-start",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-padding-block-start",
               "syntax": "\u003c'padding-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-padding-block-start"]
             },
             {
               "id": "properties/padding-bottom",
@@ -16011,8 +17499,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "padding-inline",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-padding-inline",
               "syntax": "\u003c'padding-top'>{1,2}",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-padding-inline", "logical-invalid-pair-atomic"]
             },
             {
               "id": "properties/padding-inline-end",
@@ -16020,8 +17508,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "padding-inline-end",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-padding-inline-end",
               "syntax": "\u003c'padding-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-padding-inline-end"]
             },
             {
               "id": "properties/padding-inline-start",
@@ -16029,8 +17517,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "padding-inline-start",
               "url": "https://drafts.csswg.org/css-logical-1/#propdef-padding-inline-start",
               "syntax": "\u003c'padding-top'>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["logical-padding-inline-start"]
             },
             {
               "id": "properties/padding-left",
@@ -18265,7 +19753,9 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
                 "important-sheet-split-token",
                 "important-sheet-comments-case",
                 "width-initial",
-                "width-unset"
+                "width-unset",
+                "escaped-property-width",
+                "reject-invalid-property-ident"
               ]
             },
             {
@@ -18364,8 +19854,15 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "writing-mode",
               "url": "https://drafts.csswg.org/css-writing-modes-4/#propdef-writing-mode",
               "syntax": "horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "logical-writing-mode",
+                "logical-important-axes",
+                "logical-inline-axes",
+                "logical-inherited-axes",
+                "logical-invalid-writing",
+                "logical-unset-writing"
+              ]
             },
             {
               "id": "properties/x",
@@ -19866,16 +21363,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "(-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#tokendef-open-paren",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-40"]
             },
             {
               "id": "types/)-token",
               "category": "types",
               "name": ")-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#tokendef-close-paren",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-41"]
             },
             {
               "id": "types/3d-position",
@@ -19890,32 +21387,32 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "CDC-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-cdc-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-cdc"]
             },
             {
               "id": "types/CDO-token",
               "category": "types",
               "name": "CDO-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-cdo-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-cdo"]
             },
             {
               "id": "types/[-token",
               "category": "types",
               "name": "[-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#tokendef-open-square",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-91"]
             },
             {
               "id": "types/]-token",
               "category": "types",
               "name": "]-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#tokendef-close-square",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-93"]
             },
             {
               "id": "types/a-n-plus-b",
@@ -19923,8 +21420,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "a-n-plus-b",
               "url": "https://drafts.csswg.org/css-syntax-3/#anb-production",
               "syntax": "odd | even | \u003cinteger> | \u003cn-dimension> | '+'? n | -n | \u003cndashdigit-dimension> | '+'? \u003cndashdigit-ident> | \u003cdashndashdigit-ident> | \u003cn-dimension> \u003csigned-integer> | '+'? n \u003csigned-integer> | -n \u003csigned-integer> | \u003cndash-dimension> \u003csignless-integer> | '+'? n- \u003csignless-integer> | -n- \u003csignless-integer> | \u003cn-dimension> ['+' | '-'] \u003csignless-integer> | '+'? n ['+' | '-'] \u003csignless-integer> | -n ['+' | '-'] \u003csignless-integer>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-a-n-plus-b"]
             },
             {
               "id": "types/absolute-size",
@@ -19949,8 +21446,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "alpha-value",
               "url": "https://drafts.csswg.org/css-color-4/#typedef-color-alpha-value",
               "syntax": "\u003cnumber> | \u003cpercentage>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-alpha-value-for--color-"]
             },
             {
               "id": "types/alt-text",
@@ -20107,8 +21604,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "at-keyword-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-at-keyword-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-at"]
             },
             {
               "id": "types/at-rule-list",
@@ -20142,8 +21639,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "attr-matcher",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-attr-matcher",
               "syntax": "[ '~' | '|' | '^' | '$' | '*' ]? '='",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-attr-matcher"]
             },
             {
               "id": "types/attr-modifier",
@@ -20151,8 +21648,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "attr-modifier",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-attr-modifier",
               "syntax": "i | s",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-attr-modifier"]
             },
             {
               "id": "types/attr-name",
@@ -20160,8 +21657,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "attr-name",
               "url": "https://drafts.csswg.org/css-values-5/#typedef-attr-name",
               "syntax": "[ \u003cident-token>? '|' ]? \u003cident-token>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-attr-name"]
             },
             {
               "id": "types/attr-type",
@@ -20294,16 +21791,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "bad-string-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-bad-string-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-bad-string"]
             },
             {
               "id": "types/bad-url-token",
               "category": "types",
               "name": "bad-url-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-bad-url-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-bad-url", "syntax-bad-url-recovery"]
             },
             {
               "id": "types/base-descriptor",
@@ -20443,16 +21940,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "border-style",
               "url": "https://drafts.csswg.org/css2/#value-def-border-style",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-border-style"]
             },
             {
               "id": "types/border-width",
               "category": "types",
               "name": "border-width",
               "url": "https://drafts.csswg.org/css2/#value-def-border-width",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-border-width"]
             },
             {
               "id": "types/bottom",
@@ -20476,8 +21973,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "box-size",
               "url": "https://drafts.csswg.org/css-sizing-4/#typedef-box-size",
               "syntax": "\u003clength-percentage [0,∞]> | stretch | contain | min-content | max-content | fit-content | stretch(\u003clength-percentage [0,∞]>) | fit-content(\u003clength-percentage [0,∞]>) | \u003ccalc-size()>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-box-size"]
             },
             {
               "id": "types/calc-keyword",
@@ -20597,8 +22094,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "colon-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-colon-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-58"]
             },
             {
               "id": "types/color",
@@ -20615,8 +22112,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "color-base",
               "url": "https://drafts.csswg.org/css-color-5/#typedef-color-base",
               "syntax": "\u003chex-color> | \u003ccolor-function> | \u003cnamed-color> | \u003ccolor-mix()> | transparent",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-color-base"]
             },
             {
               "id": "types/color-font-tech",
@@ -20714,16 +22211,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "combinator",
               "url": "https://drafts.csswg.org/selectors-5/#typedef-combinator",
               "syntax": "'>' | '+' | '~' | [ '|' '|' ] | [ / \u003cwq-name> / ]",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-combinator"]
             },
             {
               "id": "types/comma-token",
               "category": "types",
               "name": "comma-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-comma-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-44"]
             },
             {
               "id": "types/command-end-point for shape()",
@@ -20767,8 +22264,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "complex-real-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-complex-real-selector",
               "syntax": "\u003ccompound-selector> [ \u003ccombinator>? \u003ccompound-selector> ]*",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-complex-real-selector"]
             },
             {
               "id": "types/complex-real-selector-list",
@@ -20776,8 +22273,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "complex-real-selector-list",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-complex-real-selector-list",
               "syntax": "\u003ccomplex-real-selector>#",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-complex-real-selector-list"]
             },
             {
               "id": "types/complex-selector",
@@ -20785,8 +22282,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "complex-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-complex-selector",
               "syntax": "\u003ccomplex-selector-unit> [ \u003ccombinator>? \u003ccomplex-selector-unit> ]*",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-complex-selector"]
             },
             {
               "id": "types/complex-selector-list",
@@ -20794,8 +22291,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "complex-selector-list",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-complex-selector-list",
               "syntax": "\u003ccomplex-selector>#",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-complex-selector-list"]
             },
             {
               "id": "types/complex-selector-unit",
@@ -20803,8 +22300,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "complex-selector-unit",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-complex-selector-unit",
               "syntax": "[ \u003ccompound-selector>? \u003cpseudo-compound-selector>* ]!",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-complex-selector-unit"]
             },
             {
               "id": "types/composite-mode",
@@ -20830,8 +22327,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "compound-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-compound-selector",
               "syntax": "[ \u003ctype-selector>? \u003csubclass-selector>* ]!",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-compound-selector"]
             },
             {
               "id": "types/compound-selector-list",
@@ -20839,8 +22336,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "compound-selector-list",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-compound-selector-list",
               "syntax": "\u003ccompound-selector>#",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-compound-selector-list"]
             },
             {
               "id": "types/conic-gradient-syntax",
@@ -20893,8 +22390,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "content-distribution",
               "url": "https://drafts.csswg.org/css-align-3/#typedef-content-distribution",
               "syntax": "space-between | space-around | space-evenly | stretch",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-content-distribution"]
             },
             {
               "id": "types/content-level",
@@ -20920,8 +22417,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "content-position",
               "url": "https://drafts.csswg.org/css-align-3/#typedef-content-position",
               "syntax": "center | start | end | flow-start | flow-end | flex-start | flex-end",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-content-position"]
             },
             {
               "id": "types/content-replacement",
@@ -21152,8 +22649,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "dashed-ident",
               "url": "https://drafts.csswg.org/css-values-4/#typedef-dashed-ident",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-dashed-ident"]
             },
             {
               "id": "types/dashndashdigit-ident",
@@ -21177,16 +22674,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "declaration",
               "url": "https://drafts.csswg.org/css-conditional-5/#typedef-declaration",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-declaration"]
             },
             {
               "id": "types/declaration-list",
               "category": "types",
               "name": "declaration-list",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-declaration-list",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-declaration-list"]
             },
             {
               "id": "types/declaration-rule-list",
@@ -21201,8 +22698,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "declaration-value",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-declaration-value",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-declaration-value"]
             },
             {
               "id": "types/default-value",
@@ -21218,8 +22715,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "delim-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-delim-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-escaped-newline-invalid", "syntax-delim"]
             },
             {
               "id": "types/deprecated-color",
@@ -21243,8 +22740,12 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "dimension-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-dimension-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "syntax-number-exponent-boundary",
+                "syntax-hex-is-dimension",
+                "syntax-dimension"
+              ]
             },
             {
               "id": "types/discretionary-lig-values",
@@ -21261,8 +22762,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "display-box",
               "url": "https://drafts.csswg.org/css-display-4/#typedef-display-box",
               "syntax": "contents | none",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-display-box"]
             },
             {
               "id": "types/display-inside",
@@ -21270,8 +22771,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "display-inside",
               "url": "https://drafts.csswg.org/css-display-4/#typedef-display-inside",
               "syntax": "flow | flow-root | table | flex | grid | ruby",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-display-inside"]
             },
             {
               "id": "types/display-internal",
@@ -21306,8 +22807,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "display-outside",
               "url": "https://drafts.csswg.org/css-display-4/#typedef-display-outside",
               "syntax": "block | inline | run-in",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-display-outside"]
             },
             {
               "id": "types/easing-function",
@@ -21322,6 +22823,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
                 "easing-reject-bezier-x",
                 "easing-reject-one-jump-none",
                 "easing-reject-fraction-step",
+                "easing-reject-integral-decimal-step",
+                "easing-reject-exponent-step",
                 "easing-reject-step-zero",
                 "easing-reject-linear-empty",
                 "easing-reject-linear-no-output",
@@ -21362,8 +22865,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "eof-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-eof-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-unclosed-comment", "syntax-eof"]
             },
             {
               "id": "types/event-function",
@@ -21564,8 +23067,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "font-weight-absolute",
               "url": "https://drafts.csswg.org/css-fonts-4/#font-weight-absolute-values",
               "syntax": "[ normal | bold | \u003cnumber [1,1000]> ]",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-font-weight-absolute"]
             },
             {
               "id": "types/font-width-css3",
@@ -21624,8 +23127,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "function-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-function-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-function", "syntax-url-quoted"]
             },
             {
               "id": "types/gap-auto-repeat-rule",
@@ -21789,8 +23292,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "hash-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-hash-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-hash", "syntax-hash-unrestricted"]
             },
             {
               "id": "types/hex-color",
@@ -21833,8 +23336,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "hue",
               "url": "https://drafts.csswg.org/css-color-4/#typedef-hue",
               "syntax": "\u003cnumber> | \u003cangle>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-hue"]
             },
             {
               "id": "types/hue-interpolation-method",
@@ -21893,8 +23396,15 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "ident-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-ident-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "syntax-ident",
+                "syntax-escaped-ident",
+                "syntax-escaped-non-bmp",
+                "syntax-replacement-escape",
+                "syntax-comment-between-tokens",
+                "syntax-long-token"
+              ]
             },
             {
               "id": "types/identifier",
@@ -22170,8 +23680,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "legacy-hsl-syntax",
               "url": "https://drafts.csswg.org/css-color-4/#typedef-legacy-hsl-syntax",
               "syntax": "hsl( \u003chue>, \u003cpercentage>, \u003cpercentage>, \u003calpha-value>? )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-legacy-hsl-syntax"]
             },
             {
               "id": "types/legacy-hsla-syntax",
@@ -22179,8 +23689,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "legacy-hsla-syntax",
               "url": "https://drafts.csswg.org/css-color-4/#typedef-legacy-hsla-syntax",
               "syntax": "hsla( \u003chue>, \u003cpercentage>, \u003cpercentage>, \u003calpha-value>? )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-legacy-hsla-syntax"]
             },
             {
               "id": "types/legacy-pseudo-element-selector",
@@ -22197,8 +23707,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "legacy-rgb-syntax",
               "url": "https://drafts.csswg.org/css-color-4/#typedef-legacy-rgb-syntax",
               "syntax": "rgb( \u003cpercentage>#{3} , \u003calpha-value>? ) | rgb( \u003cnumber>#{3} , \u003calpha-value>? )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-legacy-rgb-syntax"]
             },
             {
               "id": "types/legacy-rgba-syntax",
@@ -22206,8 +23716,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "legacy-rgba-syntax",
               "url": "https://drafts.csswg.org/css-color-4/#typedef-legacy-rgba-syntax",
               "syntax": "rgba( \u003cpercentage>#{3} , \u003calpha-value>? ) | rgba( \u003cnumber>#{3} , \u003calpha-value>? )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-legacy-rgba-syntax"]
             },
             {
               "id": "types/length",
@@ -22315,8 +23825,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "line-style",
               "url": "https://drafts.csswg.org/css-borders-4/#typedef-line-style",
               "syntax": "none | hidden | dotted | dashed | solid | double | groove | ridge | inset | outset",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-line-style"]
             },
             {
               "id": "types/line-style-list",
@@ -22342,8 +23852,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "line-width",
               "url": "https://drafts.csswg.org/css-borders-4/#typedef-line-width",
               "syntax": "\u003clength [0,∞]> | hairline | thin | medium | thick",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-line-width"]
             },
             {
               "id": "types/line-width-list",
@@ -22431,8 +23941,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "margin-width",
               "url": "https://drafts.csswg.org/css2/#value-def-margin-width",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-margin-width"]
             },
             {
               "id": "types/marker-ref",
@@ -22698,8 +24208,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "modern-hsla-syntax",
               "url": "https://drafts.csswg.org/css-color-5/#typedef-modern-hsla-syntax",
               "syntax": "hsla([from \u003ccolor>]? [\u003chue> | none] [\u003cpercentage> | \u003cnumber> | none] [\u003cpercentage> | \u003cnumber> | none] [ / [\u003calpha-value> | none] ]? )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-modern-hsla-syntax"]
             },
             {
               "id": "types/modern-rgb-syntax",
@@ -22707,8 +24217,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "modern-rgb-syntax",
               "url": "https://drafts.csswg.org/css-color-5/#typedef-modern-rgb-syntax",
               "syntax": "rgb( [ from \u003ccolor> ]? [ \u003cnumber> | \u003cpercentage> | none]{3} [ / [\u003calpha-value> | none] ]? )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-modern-rgb-syntax"]
             },
             {
               "id": "types/modern-rgba-syntax",
@@ -22716,8 +24226,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "modern-rgba-syntax",
               "url": "https://drafts.csswg.org/css-color-5/#typedef-modern-rgba-syntax",
               "syntax": "rgba( [ from \u003ccolor> ]? [ \u003cnumber> | \u003cpercentage> | none]{3} [ / [\u003calpha-value> | none] ]? )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-modern-rgba-syntax"]
             },
             {
               "id": "types/move-command for shape()",
@@ -22930,8 +24440,13 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "number-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-number-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "syntax-number",
+                "syntax-integer",
+                "syntax-number-decimal-boundary",
+                "syntax-number-overflow"
+              ]
             },
             {
               "id": "types/numeric-figure-values",
@@ -22993,8 +24508,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "outline-line-style",
               "url": "https://drafts.csswg.org/css-ui-4/#typedef-outline-line-style",
               "syntax": "none | auto | dotted | dashed | solid | double | groove | ridge | inset | outset",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-outline-line-style"]
             },
             {
               "id": "types/overflow-position",
@@ -23010,8 +24525,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "padding-width",
               "url": "https://drafts.csswg.org/css2/#value-def-padding-width",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-padding-width"]
             },
             {
               "id": "types/page-selector",
@@ -23098,8 +24613,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "percentage-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-percentage-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-percentage"]
             },
             {
               "id": "types/pointer-axis",
@@ -23233,8 +24748,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "pseudo-class-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-pseudo-class-selector",
               "syntax": ": \u003cident-token> | : \u003cfunction-token> \u003cany-value> )",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-pseudo-class-selector"]
             },
             {
               "id": "types/pseudo-compound-selector",
@@ -23242,8 +24757,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "pseudo-compound-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-pseudo-compound-selector",
               "syntax": "\u003cpseudo-element-selector> \u003cpseudo-class-selector>*",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-pseudo-compound-selector"]
             },
             {
               "id": "types/pseudo-element-selector",
@@ -23251,8 +24766,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "pseudo-element-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-pseudo-element-selector",
               "syntax": ": \u003cpseudo-class-selector> | \u003clegacy-pseudo-element-selector>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-pseudo-element-selector"]
             },
             {
               "id": "types/pseudo-page",
@@ -23683,8 +25198,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "selector-list",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-selector-list",
               "syntax": "\u003ccomplex-selector-list>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-selector-list"]
             },
             {
               "id": "types/self-position",
@@ -23692,16 +25207,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "self-position",
               "url": "https://drafts.csswg.org/css-align-3/#typedef-self-position",
               "syntax": "center | start | end | self-start | self-end | flow-start | flow-end | flex-start | flex-end",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-self-position"]
             },
             {
               "id": "types/semicolon-token",
               "category": "types",
               "name": "semicolon-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-semicolon-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-59"]
             },
             {
               "id": "types/semitones for voice-pitch",
@@ -23717,8 +25232,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "shadow",
               "url": "https://drafts.csswg.org/css-backgrounds-3/#typedef-shadow",
               "syntax": "\u003ccolor>? && [ \u003clength>{2} [ \u003clength [0,∞]> \u003clength>? ]? ] && inset?",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-shadow"]
             },
             {
               "id": "types/shape",
@@ -23780,8 +25295,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "simple-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-simple-selector",
               "syntax": "\u003ctype-selector> | \u003csubclass-selector>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-simple-selector"]
             },
             {
               "id": "types/simple-selector-list",
@@ -23949,8 +25464,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "spread-shadow",
               "url": "https://drafts.csswg.org/css-borders-4/#typedef-spread-shadow",
               "syntax": "\u003c'box-shadow-color'>? && [ [ none | \u003clength>{2} ] [ \u003c'box-shadow-blur'> \u003c'box-shadow-spread'>? ]? ] && \u003c'box-shadow-position'>?",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-spread-shadow"]
             },
             {
               "id": "types/step-easing-function",
@@ -23983,8 +25498,12 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "string-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-string-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": [
+                "syntax-string",
+                "syntax-string-continuation",
+                "syntax-string-eof"
+              ]
             },
             {
               "id": "types/style-feature",
@@ -24071,8 +25590,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "subclass-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-subclass-selector",
               "syntax": "\u003cid-selector> | \u003cclass-selector> | \u003cattribute-selector> | \u003cpseudo-class-selector>",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-subclass-selector"]
             },
             {
               "id": "types/supports-at-rule-fn",
@@ -24470,8 +25989,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "name": "type-selector",
               "url": "https://drafts.csswg.org/selectors-4/#typedef-type-selector",
               "syntax": "\u003cwq-name> | \u003cns-prefix>? '*'",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["grammar-type-selector"]
             },
             {
               "id": "types/unicode-range-token",
@@ -24519,8 +26038,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "url-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-url-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-url"]
             },
             {
               "id": "types/var-args",
@@ -24580,8 +26099,8 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "whitespace-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#typedef-whitespace-token",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-whitespace"]
             },
             {
               "id": "types/whole-value",
@@ -24631,16 +26150,16 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               "category": "types",
               "name": "{-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#tokendef-open-curly",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-123"]
             },
             {
               "id": "types/}-token",
               "category": "types",
               "name": "}-token",
               "url": "https://drafts.csswg.org/css-syntax-3/#tokendef-close-curly",
-              "status": "untested",
-              "cases": []
+              "status": "pass",
+              "cases": ["syntax-punctuation-125"]
             }
           ]
         },
@@ -61014,11 +62533,11 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
         "measurements": {
           "css": {
             "suite": "css",
-            "commit": "5432288967a0502fefe4c8d5bbb86cf9013c27ac",
+            "commit": "637523c23472c1bda8330210b4cb7e045058c185",
             "inputs": [
               {
                 "path": "Makefile",
-                "sha256": "54a9cb718f9bc478a5c9e45e554ce0187742266be871835252b174893c3b4f7a",
+                "sha256": "c2eb443c42b2118d4972e633c10cb4500e69ec0cb4118d9e92b7ba00c68b3474",
                 "modified": false,
                 "tracked": true
               },
@@ -61036,7 +62555,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "src/bundle_format.h",
-                "sha256": "f0705ee577b0ce7ad7fbf20b0c95c40a37a66da3f1421c11c3d137048f49e35e",
+                "sha256": "5abbcc5f9bffda9a840faebc8cf395296f297c66ab843b6306bce45a0f70e237",
                 "modified": true,
                 "tracked": true
               },
@@ -61060,7 +62579,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "src/ui/css/declarations.c",
-                "sha256": "09555ee39e83c43640cba3c195880723169c5aec23fd5e8fd9b3a5f567aa5bb1",
+                "sha256": "7b967e1b682f9bee5e74703c5c08f349df67d10c4b9b79a41daf6d66e0b25bdd",
                 "modified": false,
                 "tracked": true
               },
@@ -61071,6 +62590,18 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
                 "tracked": true
               },
               {
+                "path": "src/ui/css/logical.c",
+                "sha256": "50189bf26206eaf3bcf0a8cd04f77809cef79de4e34ac2595fb0c400e017f2c0",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "src/ui/css/logical.h",
+                "sha256": "de39938c3c81b73c26272ad132f5ce619429483b04c616e93c415570a2fa5a0f",
+                "modified": false,
+                "tracked": true
+              },
+              {
                 "path": "src/ui/css/media.c",
                 "sha256": "cc0b950a72366a5e71c8b50e37a4d91986aa8c4869df0224151d49355cbd2f18",
                 "modified": false,
@@ -61078,7 +62609,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "src/ui/css/motion.c",
-                "sha256": "05c59901ce5149df21154c16d6e244b63198c84b539c75ab649e53ecc270706b",
+                "sha256": "b43776e6e3d04503ebafb7057eb5144c210b3d4862d39a4feba2bfdfdd2f7f96",
                 "modified": false,
                 "tracked": true
               },
@@ -61102,13 +62633,13 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "src/ui/css/numeric.c",
-                "sha256": "a49e7b8a926c8efa226c1b1b1c44fc7f3a34d266fd5426ddcc8e5d3ee7496a5e",
+                "sha256": "361a930872f4d0bdb1acb27fbd7ebc9141ed7a8926161917f938ebf003482fc5",
                 "modified": false,
                 "tracked": true
               },
               {
                 "path": "src/ui/css/numeric.h",
-                "sha256": "073681140eadca7bd24d492be302c69526b30595d990e93774e669be414d7c04",
+                "sha256": "9ba1f9a8678c4434924d79f9813b86e25c77d86d015c425b5368bc91e4ced179",
                 "modified": false,
                 "tracked": true
               },
@@ -61126,8 +62657,20 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "src/ui/css/stylesheet.c",
-                "sha256": "df5674793042e9bcddcf793e5029e6eaed769bc0230aa9f001fb7b288bed8800",
+                "sha256": "c135e75b6c79f4bee491e42a11ca2ced419cf0598d14cd6fd418c1c816f7e932",
                 "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "src/ui/css/syntax.c",
+                "sha256": "c4ec1944bcb542417555d99b5511666f43e8e8e6feb1192c73c89107b79f6120",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "src/ui/css/syntax.h",
+                "sha256": "ad92f631699be5bb60771a16c74d5efcc5be88e0aa42e3a401c1290bf4e1fe43",
+                "modified": false,
                 "tracked": true
               },
               {
@@ -61138,13 +62681,13 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "src/ui/css/values.c",
-                "sha256": "0cec884f4240e2153ba33114695c6efa64b195a5563b0a9ec575012e62e06cbd",
+                "sha256": "71fa8cd32f3a75f839c843dedd8d5ad58a1053037d45b943d41313a9e5dd5733",
                 "modified": true,
                 "tracked": true
               },
               {
                 "path": "tests/coverage/README.md",
-                "sha256": "8648cfb1b44b38bd6b080440b6a35fbd3fc354903a7eac76d7ab79a5367cdc1e",
+                "sha256": "c822a728fe5c88a7a5e9f01deb67c273a02a68162a502f90b676477d7f458256",
                 "modified": false,
                 "tracked": true
               },
@@ -61161,8 +62704,20 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
                 "tracked": true
               },
               {
+                "path": "tests/coverage/css/grammar.ts",
+                "sha256": "42d16dccfceb457be6fe86f549899b593d0e4a5a5add0cc2fd97b38926ff54de",
+                "modified": false,
+                "tracked": true
+              },
+              {
                 "path": "tests/coverage/css/inventory.json",
                 "sha256": "8d708a1f678432f87216d4f1e7ed08ad3ccda0a959f7c8677e47f050a198bf75",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/css/logical.ts",
+                "sha256": "fafd7a9e3a38ae2724f9c50e3ff52ff73c0b707219f18f7419f97c419a6eee25",
                 "modified": false,
                 "tracked": true
               },
@@ -61180,7 +62735,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "tests/coverage/css/motion.ts",
-                "sha256": "46a0dd9234a6d80c178ecd44211b9c7a0e9eb12774430ab74e16cdb04a9e95c3",
+                "sha256": "32b2e69dd4403785f539fbac397e737f14fb9acf4211ae7b2aaf409754ff4d6f",
                 "modified": false,
                 "tracked": true
               },
@@ -61192,14 +62747,26 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "tests/coverage/css/numeric.ts",
-                "sha256": "d4cd5c676456f79d4b2eb8b72bf6e54a586e935fca219f6892d55e56d534254a",
+                "sha256": "16e9bc4d22c132885d3b0372bf4d48c2bebf91467d47625985fa3e908760e62f",
                 "modified": false,
                 "tracked": true
               },
               {
                 "path": "tests/coverage/css/probe.c",
-                "sha256": "3d3270ca83d97d51ab95d0a22ec61fe9ea4fc82f767ae165b77fc7be17442f39",
+                "sha256": "331514d25bfcd5810e381abe546c51e2b5e9132cccbcd506d464a8eac6feaeb7",
                 "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/css/syntax.c",
+                "sha256": "9b4f7d97c253d3a81795ffdb5d690f821ce615b941b0d125c14064cbb2616d4b",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/css/syntax.ts",
+                "sha256": "4e1b3d5e9b7eb782a6150e7dc40ce7bcc19641123423c779c708130664c13d4e",
+                "modified": false,
                 "tracked": true
               },
               {
@@ -61210,7 +62777,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
               },
               {
                 "path": "tests/coverage/run.ts",
-                "sha256": "d4a9d1676bddd82ba2d6a6574459dd286dcaa279e6263a6ad0f2a77e7c3b838a",
+                "sha256": "a740a8d2a689a624defdad43143119742fc1d6875b36c2448f62e69dde490c06",
                 "modified": true,
                 "tracked": true
               },
@@ -61221,7 +62788,7 @@ NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/
                 "tracked": true
               }
             ],
-            "generated_at": "2026-12-11T13:39:28.526Z"
+            "generated_at": "2026-12-11T14:08:42.876Z"
           },
           "html": {
             "generated_at": "2026-12-11T01:40:19.601Z",

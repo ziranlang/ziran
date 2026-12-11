@@ -121,8 +121,16 @@ static uint64_t string_hash(const uint16_t *units, size_t length) {
    running program the same way the compiler driver does at build time. */
 uint32_t frontend_units(Frontend *f, const uint16_t *units, size_t length) {
   ZxProgram *p = &f->runtime->program;
-  if ((p->string_count + 1) * 2 > compile.capacity) {
-    size_t capacity = compile.capacity ? compile.capacity * 2 : 256;
+  if (p->string_count >= compile.capacity / 2) {
+    /* The first insertion also interns the running image, which can already
+       contain thousands of strings. Always leave room for an empty bucket. */
+    size_t capacity = compile.capacity ? compile.capacity : 256;
+    while (p->string_count >= capacity / 2) {
+      if (capacity > SIZE_MAX / 2) {
+        zx_error("string table size overflow");
+      }
+      capacity *= 2;
+    }
     uint32_t *table = calloc(capacity, sizeof *table);
     if (!table) {
       zx_error("out of memory");
@@ -238,6 +246,22 @@ static char *chunkid(Arena *arena, const char *name, const char *source,
   return source_text(arena, buffer, strlen(buffer));
 }
 
+/* Keep the arena and module in the caller. Objects modified after setjmp
+   would have indeterminate values here after a parser or lowering failure. */
+static int compile_chunk(Frontend *f, SourceModule *m) {
+  if (setjmp(compile.failure)) {
+    return 0;
+  }
+  ZxProgram *p = &f->runtime->program;
+  m->lua = lua_parse(f, m);
+  m->index = p->module_count++;
+  p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
+  memset(&p->modules[m->index], 0, sizeof *p->modules);
+  p->modules[m->index].id = frontend_name(f, m->source.path);
+  lua_lower(f, m, 1);
+  return 1;
+}
+
 /* Compiles SOURCE into the running program and returns the chunk closure.
    On a syntax error this returns void and sets PROBLEM to Lua's message. */
 ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char *name,
@@ -261,22 +285,29 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
   m.source.arena = &f.arena;
   f.modules = &m;
   f.entry_dir = source_text(&f.arena, "/ziran-runtime", strlen("/ziran-runtime"));
-  if (setjmp(compile.failure)) {
+  ZxProgram *p = &r->program;
+  uint32_t functions = p->function_count, modules = p->module_count,
+           strings = p->string_count;
+  if (!compile_chunk(&f, &m)) {
+    /* Lowering can also reject a chunk (e.g. a missing goto label). Do not
+       expose a half-built module with unallocated globals to the collector. */
+    while (p->function_count > functions) {
+      ZxFunction *fn = &p->functions[--p->function_count];
+      for (uint32_t i = 0; i < fn->length; i++) {
+        free(fn->code[i].args);
+      }
+      free(fn->code);
+      free(fn->parameters);
+    }
+    p->module_count = modules;
+    p->string_count = strings;
     *problem = compile.message ? compile.message : "syntax error";
-    compile.message = NULL;
     source_free(&f.arena);
     free(compile.table);
     compile.table = NULL;
     compile.capacity = 0;
     return zx_void();
   }
-  m.lua = lua_parse(&f, &m);
-  ZxProgram *p = &r->program;
-  m.index = p->module_count++;
-  p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
-  memset(&p->modules[m.index], 0, sizeof *p->modules);
-  p->modules[m.index].id = frontend_name(&f, display);
-  lua_lower(&f, &m, 1);
   ZxModule *module = &p->modules[m.index];
   module->globals = calloc(module->slots ? module->slots : 1, sizeof *module->globals);
   if (!module->globals) {

@@ -252,14 +252,6 @@ done
 rm -f "$SYMBOLS"
 (cd "$BUILD/symbols" && zip -q -r "$SYMBOLS" .)
 
-rm -rf "$BUILD/classes" "$BUILD/dex"
-mkdir -p "$BUILD/classes" "$BUILD/dex"
-find android/java -type f -name '*.java' >"$BUILD/java-sources"
-sed '/^$/d' "$BUILD/services.java" >>"$BUILD/java-sources"
-javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
-"$BT/d8" --release --min-api 21 --lib "$JAR" \
-    --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
-
 rm -rf "$BUILD/apk"
 for abi in $ABIS; do
     mkdir -p "$BUILD/apk/lib/$abi"
@@ -268,7 +260,6 @@ done
 if [ "$COMPRESSION" = maximum ]; then
     mkdir -p "$BUILD/apk/assets"
     mv "$BUILD/assets/app.zx" "$BUILD/apk/assets/app.zx"
-    cp "$BUILD/dex/classes.dex" "$BUILD/apk/classes.dex"
 fi
 
 "$BT/aapt2" compile --dir android/res -o "$BUILD/zx-resources.zip"
@@ -287,7 +278,25 @@ fi
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     ${ZIRAN_ANDROID_PACKAGE:+--rename-manifest-package "$ZIRAN_ANDROID_PACKAGE"}
 
+rm -rf "$BUILD/classes" "$BUILD/dex"
+mkdir -p "$BUILD/classes" "$BUILD/dex"
+set --
+if [ "$ACTIVITY" = com.ziran.app.ZxActivity ]; then
+    # A custom manifest can declare the LÖVE host independently of the native host.
+    "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$BUILD/ziran-unsigned.apk" \
+        >"$BUILD/manifest-tree"
+    if ! grep -Fq LoveActivity "$BUILD/manifest-tree"; then
+        set -- ! -path android/java/com/ziran/app/LoveActivity.java
+    fi
+fi
+find android/java -type f -name '*.java' "$@" >"$BUILD/java-sources"
+sed '/^$/d' "$BUILD/services.java" >>"$BUILD/java-sources"
+javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
+"$BT/d8" --release --min-api 21 --lib "$JAR" \
+    --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
+
 if [ "$COMPRESSION" = maximum ]; then
+    cp "$BUILD/dex/classes.dex" "$BUILD/apk/classes.dex"
     (cd "$BUILD/apk" && "$ZIP_MAX" a -tzip -mm=Deflate -mx=9 -mmt=1 -bso0 \
         ../ziran-unsigned.apk assets/app.zx classes.dex lib)
 else

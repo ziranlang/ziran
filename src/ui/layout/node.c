@@ -217,6 +217,18 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return by + n->h + mb;
   }
 
+  if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_GRID) {
+    layout_grid(b, n, st, bx, by, bw, cw, cy, color, size, font, weight, italic,
+                has_height ? fixed_h : -1);
+    n->h = layout_limit_height(st, n->h);
+    if (bgrect >= 0) {
+      b->scene.rect[bgrect].h = n->h;
+    }
+    content->to = layout_scene_mark(b);
+    layout_register_gestures(b, n);
+    return by + n->h + mb;
+  }
+
   if (kind == ELEM_ROW) {
     int kids[BUNDLE_MAX_KIDS];
     int nk = 0;

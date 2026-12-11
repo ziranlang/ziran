@@ -22,6 +22,7 @@ int layout_limit_width(const Style *style, int width, int available);
 int layout_resolve_width(const Style *style, int available, int margins);
 int layout_resolve_height(const Style *style);
 int layout_node_visible(Bundle *b, int index);
+int layout_out_of_flow(const Style *style);
 
 /* Scene construction and placement. */
 void layout_paint(Bundle *b, int kind, int index);
@@ -61,6 +62,9 @@ int layout_flex_row(Bundle *b, Node *n, Style *style, int x, int y, int width,
 int layout_flex_column(Bundle *b, Node *n, Style *style, int x, int y, int width,
                        int content_width, int content_y, unsigned long color, int size,
                        int font, int weight, int italic, int fixed_height);
+int layout_grid(Bundle *, Node *, Style *, int, int, int, int, int, unsigned long, int,
+                int, int, int, int);
+void flex_order_items(Bundle *b, int *kids, int count);
 int layout_input(Bundle *b, int index, const LayoutBox *box);
 int layout_button(Bundle *b, int index, const LayoutBox *box);
 int layout_image(Bundle *b, int index, const LayoutBox *box);

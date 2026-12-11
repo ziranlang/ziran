@@ -250,3 +250,16 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   n->h = height;
   return by + n->h;
 }
+
+void flex_order_items(Bundle *b, int *kids, int count) {
+  for (int i = 1; i < count; i++) {
+    int kid = kids[i];
+    short order = b->style[b->node[kid].style_id].order;
+    int j = i - 1;
+    while (j >= 0 && b->style[b->node[kids[j]].style_id].order > order) {
+      kids[j + 1] = kids[j];
+      j--;
+    }
+    kids[j + 1] = kid;
+  }
+}

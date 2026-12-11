@@ -144,7 +144,10 @@ enum {
   STYLE_DISPLAY_BLOCK = 1,
   STYLE_DISPLAY_FLEX = 2,
   STYLE_DISPLAY_NONE = 3,
+  STYLE_DISPLAY_GRID = 4,
 };
+
+struct CssGridTracks;
 
 enum {
   FLEX_ROW = 0,
@@ -225,7 +228,17 @@ typedef struct {
   /* Runtime CSS edges; legacy serialized uniform-border fields stay unchanged. */
   unsigned char edge_width[4], edge_width_set, edge_color_set;
   unsigned long edge_color[4];
+  /* Runtime grid tracks, positive line/span placement and item alignment. */
+  const struct CssGridTracks *grid_columns, *grid_rows;
+  const struct CssGridTracks *grid_auto_columns, *grid_auto_rows;
+  unsigned char grid_flow;
+  short grid_column[2], grid_row[2];
+  unsigned char justify_items, justify_self, align_self;
+  short row_gap, column_gap, order;
+  unsigned char position;
 } Style;
+
+enum { POSITION_STATIC = 0, POSITION_RELATIVE, POSITION_ABSOLUTE, POSITION_FIXED };
 
 enum { WHITE_SPACE_NORMAL, WHITE_SPACE_NOWRAP };
 

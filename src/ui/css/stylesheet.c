@@ -1,3 +1,4 @@
+#include "grid.h"
 #include "gradient.h"
 #include <ctype.h>
 #include <limits.h>
@@ -714,6 +715,7 @@ void css_reset(void) {
   computed_count = computed_capacity = 0;
   css_motion_reset();
   css_gradient_reset();
+  css_grid_reset();
   while (media_conditions) {
     MediaCondition *next = media_conditions->next;
     free(media_conditions);

@@ -1,0 +1,249 @@
+#include "internal.h"
+#include "../css/grid.h"
+#include <ctype.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* Intrinsic text contributions use the same font host as painted text. Child
+ * blocks contribute their widest line; row flex boxes contribute their sum. */
+static void intrinsic(Bundle *b, int index, int size, int font, int weight, int italic,
+                      unsigned depth, double *minimum, double *maximum) {
+  Node *node = &b->node[index];
+  Style *st = &b->style[node->style_id];
+  *minimum = *maximum = 0;
+  if (depth > 64 || !layout_node_visible(b, index) || layout_out_of_flow(st)) {
+    return;
+  }
+  if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PX) {
+    *minimum = *maximum = layout_limit_width(st, st->width, st->width);
+    return;
+  }
+  if (st->flags & STYLE_SIZE) {
+    size = st->size;
+  }
+  if (st->flags & STYLE_FONT) {
+    font = st->font;
+  }
+  if (st->flags & STYLE_WEIGHT) {
+    weight = st->weight;
+  }
+  if (st->flags & STYLE_ITALIC) {
+    italic = st->italic;
+  }
+  char *text = layout_copy_text(node);
+  if (text) {
+    *maximum =
+        platform_text_width(font, size, weight, italic, st->letter_spacing, text);
+    for (char *start = text; *start;) {
+      while (*start && isspace((unsigned char)*start)) {
+        start++;
+      }
+      char *end = start;
+      while (*end && !isspace((unsigned char)*end)) {
+        end++;
+      }
+      char saved = *end;
+      *end = 0;
+      double word =
+          platform_text_width(font, size, weight, italic, st->letter_spacing, start);
+      *minimum = fmax(*minimum, word);
+      *end = saved;
+      start = end;
+    }
+    free(text);
+  }
+  int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
+            (!(st->flags & STYLE_DIRECTION) || !st->direction);
+  for (int i = 0; i < node->nkids; i++) {
+    double lo, hi;
+    intrinsic(b, node->kids[i], size, font, weight, italic, depth + 1, &lo, &hi);
+    if (row) {
+      *minimum += lo;
+      *maximum += hi;
+    } else {
+      *minimum = fmax(*minimum, lo);
+      *maximum = fmax(*maximum, hi);
+    }
+  }
+  double edges = (st->flags & STYLE_PADDING) ? st->padding[1] + st->padding[3] : 0;
+  if (st->flags & STYLE_MARGIN) {
+    edges += st->margin[1] + st->margin[3];
+  }
+  *minimum = fmax(0, *minimum + edges);
+  *maximum = fmax(*minimum, *maximum + edges);
+}
+
+static CssGridTracks tracks(const CssGridTracks *explicit,
+                            const CssGridTracks *implicit, unsigned count) {
+  CssGridTracks result = {.count = count};
+  unsigned before = explicit ? explicit->count : 0;
+  for (unsigned i = 0; i < count; i++) {
+    if (i < before) {
+      result.tracks[i] = explicit->tracks[i];
+    } else if (implicit && implicit->count) {
+      result.tracks[i] = implicit->tracks[(i - before) % implicit->count];
+    } else {
+      result.tracks[i].min.unit = result.tracks[i].max.unit = CSS_GRID_AUTO;
+    }
+  }
+  return result;
+}
+
+static int pixel(double value) {
+  return (int)fmin(1000000000, fmax(0, floor(value + .5)));
+}
+
+static int extent(const double *offset, unsigned start, unsigned count, int gap) {
+  return pixel(offset[start + count] - offset[start] - gap);
+}
+
+static short dimension(int value) {
+  return value > 32767 ? 32767 : value;
+}
+
+static void contribution(double *lo, double *hi, unsigned start, unsigned count,
+                         double minimum, double maximum, int gap) {
+  minimum = fmax(0, minimum - gap * (count - 1)) / count;
+  maximum = fmax(minimum, (maximum - gap * (count - 1)) / count);
+  for (unsigned i = start; i < start + count; i++) {
+    lo[i] = fmax(lo[i], minimum);
+    hi[i] = fmax(hi[i], maximum);
+  }
+}
+
+static unsigned horizontal(const Style *container, const Style *item) {
+  return item->justify_self         ? item->justify_self
+         : container->justify_items ? container->justify_items
+                                    : 4;
+}
+
+static void item_width(Style *st, unsigned alignment, int cell,
+                       double intrinsic_width) {
+  if (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO) {
+    int margins = st->flags & STYLE_MARGIN ? st->margin[1] + st->margin[3] : 0;
+    st->width = dimension(alignment == 4
+                              ? (cell > margins ? cell - margins : 0)
+                              : pixel(fmin(fmax(0, cell - margins), intrinsic_width)));
+    st->width_mode = STYLE_PX;
+    st->flags |= STYLE_WIDTH;
+  }
+}
+
+int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
+                int content_width, int content_y, unsigned long color, int size,
+                int font, int weight, int italic, int fixed_height) {
+  int kids[BUNDLE_MAX_KIDS], count = 0;
+  CssGridItem items[BUNDLE_MAX_KIDS] = {0};
+  double preferred[BUNDLE_MAX_KIDS];
+  int column_gap = st->flags & STYLE_GAP ? st->column_gap : 0;
+  int row_gap = st->flags & STYLE_GAP ? st->row_gap : 0;
+  for (int i = 0; i < node->nkids; i++) {
+    int child = node->kids[i];
+    if (layout_node_visible(b, child) &&
+        !layout_out_of_flow(&b->style[b->node[child].style_id])) {
+      kids[count++] = child;
+    }
+  }
+  flex_order_items(b, kids, count);
+  for (int i = 0; i < count; i++) {
+    Style *child = &b->style[b->node[kids[i]].style_id];
+    memcpy(items[i].column, child->grid_column, sizeof items[i].column);
+    memcpy(items[i].row, child->grid_row, sizeof items[i].row);
+  }
+  unsigned columns =
+      st->grid_columns && st->grid_columns->count ? st->grid_columns->count : 1;
+  unsigned rows = st->grid_rows ? st->grid_rows->count : 0;
+  if (!css_grid_place(items, count, &columns, &rows, st->grid_flow)) {
+    bundle_fatal("grid placement exceeds the 64 by 64 track limit");
+  }
+  CssGridTracks column_tracks =
+      tracks(st->grid_columns, st->grid_auto_columns, columns);
+  CssGridTracks row_tracks = tracks(st->grid_rows, st->grid_auto_rows, rows);
+  double lo[CSS_GRID_TRACKS] = {0}, hi[CSS_GRID_TRACKS] = {0}, sizes[CSS_GRID_TRACKS];
+  for (int i = 0; i < count; i++) {
+    double minimum;
+    intrinsic(b, kids[i], size, font, weight, italic, 0, &minimum, &preferred[i]);
+    contribution(lo, hi, items[i].x, items[i].width, minimum, preferred[i], column_gap);
+  }
+  if (!css_grid_resolve(&column_tracks, content_width, column_gap, lo, hi, sizes,
+                        CSS_GRID_TRACKS)) {
+    bundle_fatal("invalid grid column sizes");
+  }
+  double xs[CSS_GRID_TRACKS + 1] = {0}, ys[CSS_GRID_TRACKS + 1] = {0};
+  for (unsigned i = 0; i < columns; i++) {
+    xs[i + 1] = xs[i] + sizes[i] + column_gap;
+  }
+  memset(lo, 0, sizeof lo);
+  memset(hi, 0, sizeof hi);
+  LayoutMark measurement = layout_scene_mark(b);
+  for (int i = 0; i < count; i++) {
+    Node *child = &b->node[kids[i]];
+    Style *cs = &b->style[child->style_id], saved = *cs;
+    int cell = extent(xs, items[i].x, items[i].width, column_gap);
+    item_width(cs, horizontal(st, cs), cell, preferred[i]);
+    layout_node(b, kids[i], x + st->padding[3] + pixel(xs[items[i].x]), content_y, cell,
+                color, size, font, weight, italic);
+    *cs = saved;
+    int margins = cs->flags & STYLE_MARGIN ? cs->margin[0] + cs->margin[2] : 0;
+    contribution(lo, hi, items[i].y, items[i].height, child->h + margins,
+                 child->h + margins, row_gap);
+  }
+  layout_scene_restore(b, measurement);
+  int available_height =
+      fixed_height >= 0 ? fixed_height - st->padding[0] - st->padding[2] : -1;
+  if (fixed_height >= 0 && available_height < 0) {
+    available_height = 0;
+  }
+  if (!css_grid_resolve(&row_tracks, available_height, row_gap, lo, hi, sizes,
+                        CSS_GRID_TRACKS)) {
+    bundle_fatal("invalid grid row sizes");
+  }
+  for (unsigned i = 0; i < rows; i++) {
+    ys[i + 1] = ys[i] + sizes[i] + row_gap;
+  }
+  for (int i = 0; i < count; i++) {
+    Node *child = &b->node[kids[i]];
+    Style *cs = &b->style[child->style_id], saved = *cs;
+    unsigned horizontal_alignment = horizontal(st, cs);
+    int vertical = cs->align_self            ? cs->align_self
+                   : st->flags & STYLE_ALIGN ? st->align
+                                             : ALIGN_STRETCH;
+    int cell_w = extent(xs, items[i].x, items[i].width, column_gap);
+    int cell_h = extent(ys, items[i].y, items[i].height, row_gap);
+    item_width(cs, horizontal_alignment, cell_w, preferred[i]);
+    int margins = cs->flags & STYLE_MARGIN ? cs->margin[0] + cs->margin[2] : 0;
+    if ((!(cs->flags & STYLE_HEIGHT) || cs->height_mode == STYLE_AUTO) &&
+        vertical == ALIGN_STRETCH) {
+      cs->flags |= STYLE_HEIGHT;
+      cs->height_mode = STYLE_PX;
+      cs->height = dimension(cell_h > margins ? cell_h - margins : 0);
+    } else if ((cs->flags & STYLE_HEIGHT) && cs->height_mode == STYLE_PERCENT) {
+      cs->height = dimension(pixel(cell_h * cs->height / 100.0));
+      cs->height_mode = STYLE_PX;
+    }
+    LayoutMark before = layout_scene_mark(b);
+    layout_node(b, kids[i], x + st->padding[3] + pixel(xs[items[i].x]),
+                content_y + pixel(ys[items[i].y]), cell_w, color, size, font, weight,
+                italic);
+    *cs = saved;
+    int dx = horizontal_alignment == 2   ? (cell_w - child->w) / 2
+             : horizontal_alignment == 3 ? cell_w - child->w
+                                         : 0;
+    int dy = vertical == ALIGN_CENTER ? (cell_h - child->h) / 2
+             : vertical == ALIGN_END  ? cell_h - child->h
+                                      : 0;
+    if (dx || dy) {
+      layout_scene_shift(b, before, layout_scene_mark(b), dx, dy);
+      layout_shift_nodes(b, kids[i], dx, dy);
+    }
+  }
+  node->x = x;
+  node->y = y;
+  node->w = width;
+  node->h =
+      layout_limit_height(st, fixed_height >= 0 ? fixed_height
+                                                : pixel(rows ? ys[rows] - row_gap : 0) +
+                                                      st->padding[0] + st->padding[2]);
+  return y + node->h;
+}

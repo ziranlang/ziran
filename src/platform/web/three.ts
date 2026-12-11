@@ -1,3 +1,4 @@
+import { rgbaPixels } from "./images.ts";
 import type { Runtime } from "./runtime.ts";
 
 type Scene = { element: HTMLElement; value: unknown };
@@ -150,6 +151,11 @@ export function threeHost(runtime: Runtime, refresh: () => void) {
       bitmap = image;
     } else {
       const resource = runtime.nativeResource?.(id);
+      if (resource?.mime === "image/x-ziran-rgba") {
+        const { width, height, pixels } = rgbaPixels(resource.bytes);
+        call("texture", surface.native, id, width, height, bytes(pixels));
+        return;
+      }
       if (
         !resource ||
         !["image/png", "image/webp", "image/avif"].includes(resource.mime)

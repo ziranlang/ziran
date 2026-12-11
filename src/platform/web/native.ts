@@ -1,3 +1,4 @@
+import { rgbaCanvas } from "./images.ts";
 import type { Runtime } from "./runtime.ts";
 
 // These tags are the ZX value tags in runtime.h.
@@ -1026,28 +1027,7 @@ export async function prepareNatives(
         if (length < 8 || start + length > data.length) {
           throw Error("invalid live RGBA image");
         }
-        const header = new DataView(data.buffer, start, 8);
-        const width = header.getUint32(0, true),
-          height = header.getUint32(4, true);
-        if (
-          !width ||
-          !height ||
-          width > 16384 ||
-          height > 16384 ||
-          width * height > 16777216 ||
-          length !== 8 + width * height * 4
-        ) {
-          throw Error("invalid live RGBA image dimensions");
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d");
-        if (!context) {
-          throw Error("canvas rendering is unavailable");
-        }
-        const pixels = new Uint8ClampedArray(data.buffer, start + 8, length - 8);
-        context.putImageData(new ImageData(pixels, width, height), 0, 0);
+        const canvas = rgbaCanvas(data.subarray(start, start + length));
         if (images.size === 8) {
           images.delete(images.keys().next().value!);
         }

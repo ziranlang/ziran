@@ -22,6 +22,7 @@ export const nativeArtifacts = [
   "native-module.wasm",
   "native-module.data",
   "native-cairo-licenses.txt",
+  "native-avif-licenses.txt",
   deriveWorker
 ];
 
@@ -56,6 +57,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
     emscriptenPorts.delete("openssl");
     emscriptenPorts.delete("crypto_worker");
     emscriptenPorts.delete("cairo");
+    emscriptenPorts.delete("libavif");
     if (usesCairo) {
       emscriptenPorts.add("libpng");
       emscriptenPorts.add("freetype");
@@ -66,17 +68,19 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
       }
       return `--use-port=${name}`;
     });
-    const cairo = usesCairo
-      ? execFileSync(
-          "sh",
-          [
-            fileURLToPath(new URL("./cairo.sh", import.meta.url)),
-            compiler,
-            luaFibers ? "emscripten" : "wasm"
-          ],
-          { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
-        ).trim()
-      : undefined;
+    function buildLibrary(name: string) {
+      return execFileSync(
+        "sh",
+        [
+          fileURLToPath(new URL(`./${name}.sh`, import.meta.url)),
+          compiler,
+          luaFibers ? "emscripten" : "wasm"
+        ],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
+      ).trim();
+    }
+    const cairo = usesCairo ? buildLibrary("cairo") : undefined;
+    const avif = libraries.includes("libavif") ? buildLibrary("avif") : undefined;
     const openssl = libraries.includes("openssl")
       ? execFileSync(
           "sh",
@@ -185,6 +189,14 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         file
       ]),
       ...ports,
+      ...(avif
+        ? [
+            "-isystem",
+            path.join(avif, "include"),
+            path.join(avif, "lib/libavif.a"),
+            path.join(avif, "lib/libdav1d.a")
+          ]
+        : []),
       ...(cairo
         ? [
             "-isystem",
@@ -230,6 +242,14 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
           ? [fileURLToPath(new URL(`./${deriveWorker}`, import.meta.url))]
           : []),
         ...[...files.values()],
+        ...(avif
+          ? [
+              path.join(avif, "include/avif/avif.h"),
+              path.join(avif, "lib/libavif.a"),
+              path.join(avif, "lib/libdav1d.a"),
+              path.join(avif, "licenses.txt")
+            ]
+          : []),
         ...(cairo
           ? [
               path.join(cairo, "lib/libcairo.a"),
@@ -246,11 +266,13 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
       return;
     }
     execFileSync(compiler, arguments_, { stdio: "inherit" });
-    const cairoLicenses = path.join(output, "native-cairo-licenses.txt");
-    if (cairo) {
-      fs.copyFileSync(path.join(cairo, "licenses.txt"), cairoLicenses);
-    } else {
-      fs.rmSync(cairoLicenses, { force: true });
+    for (const [name, library] of Object.entries({ cairo, avif })) {
+      const licenses = path.join(output, `native-${name}-licenses.txt`);
+      if (library) {
+        fs.copyFileSync(path.join(library, "licenses.txt"), licenses);
+      } else {
+        fs.rmSync(licenses, { force: true });
+      }
     }
     const workerOutput = path.join(output, deriveWorker);
     if (usesDeriveWorker) {

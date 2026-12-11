@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Compile the file picker client and its request protocol to ZX. Use the same
+  Files package in Audio and ZIP, and clean up Windows workspace files while
+  a reader still has them open.
+
+- Decode AVIF resources explicitly in the browser and use the returned RGBA
+  image in views and 3D textures on Linux and the web. Include the renderer
+  when a portable C component creates the Three canvas.
+
 - Preserve HTML doctype identifiers and handle escaped script text, head
   `noscript`, and initial `selectedcontent` in native documents. Exercise every
   indexed HTML element and check implicit submission across all input states.

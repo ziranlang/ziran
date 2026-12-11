@@ -11,11 +11,11 @@
     <title>Ziran architecture — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/architecture" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../styles.css?v=cfed09f64214" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="Ziran architecture — Ziran docs" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js"></script>
+    <script defer src="../site.js?v=819096e25c33"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -39,8 +39,8 @@
         </button>
         <nav class="header-nav" id="primary-nav" aria-label="Primary">
           <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
-          ><a href="../ui.html">UI</a><a href="../docs.html" aria-current="page">Docs</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html" aria-current="page">Docs</a
           ><a href="../coverage.html">Coverage</a
           ><a href="https://kryonlabs.com">Kryon ↗</a
           ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
@@ -241,8 +241,12 @@ optional UI host        system C compiler        optional DOM host
             alive. Service calls go through the configured browser host. Target builds
             select <code>modules/&lt;name&gt;/service.json</code> from bindings in the
             linked image, including separately compiled libraries. Type-only imports add
-            no runtime dependency. Generated headers and JavaScript stay in build
-            output. <code>modules/http</code> supplies polled UTF-8 transfers with
+            no runtime dependency. A service descriptor can declare
+            <code>dependencies</code> on native modules by name. Native and Android
+            builds include those modules and their headers even when the linked image
+            has no direct call to them. On desktop, the service shared library also
+            links to the declared providers. Generated headers and JavaScript stay in
+            build output. <code>modules/http</code> supplies polled UTF-8 transfers with
             cancellation, timeouts and byte limits through libcurl, Android's HTTP
             connection API or browser fetch.
           </p>
@@ -395,9 +399,8 @@ optional UI host        system C compiler        optional DOM host
         >
         <nav aria-label="Footer">
           <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
-          ><a href="../ui.html">UI</a><a href="../docs.html">Docs</a
-          ><a href="../coverage.html">Coverage</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
           ><a href="../index.html#support">Support</a
           ><a href="https://kryonlabs.com">Kryon ↗</a
           ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>

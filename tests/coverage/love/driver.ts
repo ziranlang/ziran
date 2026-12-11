@@ -1,0 +1,2 @@
+// Import the Lua module without entering the default game loop.
+import "./cases.lua";

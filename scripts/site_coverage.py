@@ -14,7 +14,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/coverage.html"
 SUITES = {
-    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, media conditions, tokenization, typed numeric values and animation timing. Layout, rendering, vertical text shaping and complete value grammars remain outside these cases."),
+    "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Native C implementations are exercised through compiled Lua on a private Xvfb display. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
+    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling and bounded grid track sizing/placement. Feature percentages reflect registered cases; complete rendering, text shaping and value-grammar conformance are not established."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Cases compare the system C99 compiler with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "html": ("HTML", "HTML engine", "Cases exercise Ziran's native HTML parser, form rules and input models. Browser rendering and complete HTML conformance remain outside this evidence."),
@@ -39,19 +40,41 @@ def capture(name):
     if name == "css":
         directories += ["src/ui/css"]
         paths.update(["src/bundle_format.h", "src/numeric_text.h"])
+    elif name == "love":
+        # This standalone runner links the non-UI ZX runtime and LÖVE's own
+        # graphics providers; CSS/layout and the C99 frontend are not its inputs.
+        paths.difference_update({"tests/coverage/run.ts", "tests/coverage/README.md"})
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        directories += ["src/zx", "modules/love", "modules/math", "modules/audio"]
     else:
         directories += ["src"]
     for directory in directories:
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file())
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file() and not any(part in {".git", "build", "node_modules"} for part in p.relative_to(ROOT).parts))
+    if name == "love":
+        paths = {p for p in paths if not p.startswith("src/zx/ui/")}
     modified = set(git("diff", "HEAD", "--name-only").splitlines())
     tracked = set(git("ls-files").splitlines())
-    return {
-        "suite": name,
-        "commit": git("rev-parse", "HEAD"),
-        "inputs": [{"path": p, "sha256": digest(ROOT / p),
-                    "modified": p in modified or p not in tracked,
-                    "tracked": p in tracked} for p in sorted(paths)],
-    }
+    inputs = []
+    for p in sorted(paths):
+        item = {"path": p, "sha256": digest(ROOT / p),
+                "modified": p in modified or p not in tracked, "tracked": p in tracked}
+        parts = Path(p).parts
+        if name == "love" and len(parts) > 2 and parts[0] == "modules":
+            module = ROOT / parts[0] / parts[1]
+            relative = str(Path(*parts[2:]))
+            def module_git(*args):
+                return subprocess.check_output(["git", "-C", str(module), *args]).decode().strip()
+            module_changes = set(module_git("diff", "HEAD", "--name-only").splitlines())
+            module_tracked = relative in module_git("ls-files", "--", relative).splitlines()
+            item.update(modified=relative in module_changes or not module_tracked, tracked=module_tracked)
+            if not item["modified"]:
+                origin = module_git("remote", "get-url", "origin").removesuffix(".git")
+                if not origin.startswith("https://git.waozi.xyz/"):
+                    raise ValueError(f"Unexpected module origin: {origin}")
+                item["source_url"] = f'{origin}/src/commit/{module_git("rev-parse", "HEAD")}/{relative}'
+        inputs.append(item)
+    return {"suite": name, "commit": git("rev-parse", "HEAD"), "inputs": inputs}
+
 
 
 def card(name, suite, measured):
@@ -127,7 +150,8 @@ def section(name, suite, measured):
     for item in measured.get("inputs", []):
         path = escape(item["path"])
         # Modified/untracked files have no immutable source link for these bytes.
-        link = f'<code>{path}</code>' if item["modified"] else f'<a href="https://git.waozi.xyz/ziran/ziran/src/commit/{measured["commit"]}/{path}">{path}</a>'
+        source_url = item.get("source_url") or f'https://git.waozi.xyz/ziran/ziran/src/commit/{measured["commit"]}/{item["path"]}'
+        link = f'<code>{path}</code>' if item["modified"] else f'<a href="{escape(source_url)}">{path}</a>'
         note = " · local source changes" if item["modified"] else ""
         evidence.append(f'<li>{link}{note}<code class="digest">SHA-256 {item["sha256"]}</code></li>')
     sources = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a><code class="digest">SHA-256 {x["sha256"]}</code></li>' for x in suite["sources"])

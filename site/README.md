@@ -8,7 +8,7 @@ Pages project `ziran` from this directory.
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
-- `coverage.html`: CSS, TypeScript, HTML, Lua and C coverage statistics and diagrams,
+- `coverage.html`: CSS, TypeScript, HTML, Lua, LÖVE and C coverage statistics and diagrams,
   followed by source evidence and searchable feature matrices. Each suite keeps
   its own measurement time; embedded reports are saved local results.
   Update a suite's chart, cases, source hashes and searchable matrix together:
@@ -18,7 +18,7 @@ Pages project `ziran` from this directory.
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
       npx prettier --write site/coverage.html
 
-  Use `c` and `coverage:c` for the C99 frontend. The updater rejects reports
+  Use `c` and `coverage:c` for the C99 frontend. Use `love` and `coverage:love` for the separate compiled Lua/C LÖVE API suite (requires native audio/graphics development packages and private Xvfb). The updater rejects reports
   whose captured inputs changed during measurement, preserves the other suites,
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed page; pushing compiler changes alone
@@ -29,12 +29,11 @@ Pages project `ziran` from this directory.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.
-- `modules/`: hosts the Modules catalog app bundle from
-  `apps/kryon/modules/build`, copied verbatim (flat `index.html`, scripts and
-  `index.wasm`). It talks to the live Gitea APIs from the browser.
+- The former `/modules/` catalog is removed (HTTP 410). The separate module inventory remains at `/coverage-modules`.
 
 ## Checks
 
+- `python3 scripts/site_assets.py` versions CSS/JS URLs by content hash; run it after changes to assets or generated HTML.
 - `python3 scripts/site_links.py` verifies that every local href/src names a
   file in `site/` and every fragment names an id on its target page.
 - `npm run format:check` covers changed JS/CSS.
@@ -44,7 +43,8 @@ Pages project `ziran` from this directory.
 Rebuild the documentation and check the complete site before pushing:
 
     python3 scripts/site_docs.py
-    node_modules/.bin/prettier --write site/docs.html site/docs/*.html
+    python3 scripts/site_assets.py
+    node_modules/.bin/prettier --write site/*.html site/docs/*.html
     python3 scripts/site_links.py
 
 For a temporary local preview, run `python3 -m http.server --bind 127.0.0.1

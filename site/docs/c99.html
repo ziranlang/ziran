@@ -11,11 +11,11 @@
     <title>C99 sources — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/c99" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../styles.css?v=cfed09f64214" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="C99 sources — Ziran docs" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js"></script>
+    <script defer src="../site.js?v=819096e25c33"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -39,8 +39,8 @@
         </button>
         <nav class="header-nav" id="primary-nav" aria-label="Primary">
           <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
-          ><a href="../ui.html">UI</a><a href="../docs.html" aria-current="page">Docs</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html" aria-current="page">Docs</a
           ><a href="../coverage.html">Coverage</a
           ><a href="https://kryonlabs.com">Kryon ↗</a
           ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
@@ -96,13 +96,22 @@ export function main(): void {
             <code>.c</code> program's <code>main</code> becomes the program entry like a
             TS <code>main</code>.
           </p>
+          <p>
+            C function declarations link to compatible non-static definitions in other C
+            units included in the same source graph. Import each unit from TS or Lua;
+            including a header alone does not add another source file. Duplicate
+            definitions, incompatible declarations and unresolved references fail
+            compilation. Static functions remain private. Function-pointer initializers
+            can reference a function whose unit initializes later without changing
+            pointer identity.
+          </p>
           <h2 id="portable-semantics">Portable semantics</h2>
           <ul>
             <li>
               Pointers are objects <code>{block, offset}</code>; <code>NULL</code> is
               the object with zero number fields, and null-pointer checks are runtime
-              comparisons. Arrays are blocks of 32-bit slots; a pointer holds a block
-              reference plus a byte offset.
+              comparisons. Memory blocks hold arrays of 32-bit slots. Heap blocks
+              release their slot arrays on <code>free</code>.
             </li>
             <li>
               Integer arithmetic supports the exact-width <code>stdint.h</code> types
@@ -117,7 +126,12 @@ export function main(): void {
             </li>
             <li>
               Function pointers are ZX closures; calling through them and passing them
-              as arguments match C semantics.
+              as arguments match C semantics. Their null value is zero; data pointers
+              use the block/offset representation above.
+            </li>
+            <li>
+              Subtracting pointers into the same memory block returns the difference in
+              elements. Subtraction across different blocks raises a runtime error.
             </li>
             <li>
               <code>assert</code> raises a runtime error with the expression text, file
@@ -132,17 +146,26 @@ export function main(): void {
           <p>
             <code>stdint.h</code>, <code>stddef.h</code>, <code>stdbool.h</code>,
             <code>limits.h</code>, <code>iso646.h</code>, <code>assert.h</code>,
-            <code>math.h</code> (subset below), <code>string.h</code> (subset below) and
+            <code>math.h</code> (subset below), <code>string.h</code> (subset below),
+            <code>stdlib.h</code> (subset below), <code>ctype.h</code>, and
             <code>ziran.h</code> are provided by the compiler. <code>size_t</code> and
-            <code>ptrdiff_t</code> are 32-bit in the portable target.
-            <code>stdio.h</code>, <code>stdlib.h</code> and <code>stdarg.h</code> are
-            deliberately absent: file I/O, allocation and varargs need host services
-            that the portable target does not provide; use the host service ABI instead.
+            <code>ptrdiff_t</code> are 32-bit in the portable target. File I/O uses the
+            host service ABI, and variadic calls are outside the portable C subset.
+          </p>
+          <p>
+            <code>stdlib.h</code> provides <code>malloc</code>, <code>calloc</code>,
+            <code>realloc</code>, and <code>free</code>. <code>calloc</code> rejects
+            requests whose byte count overflows <code>size_t</code>.
+            <code>realloc</code> preserves the contents up to the smaller of the old and
+            new sizes. <code>realloc(p, 0)</code> frees a non-null pointer and returns
+            <code>NULL</code>.
           </p>
           <p>
             <code>string.h</code> provides <code>strlen</code>, <code>memcpy</code>,
             <code>memmove</code>, <code>memset</code> and <code>strncmp</code>.
-            <code>math.h</code> provides <code>fabs</code>, <code>floor</code>,
+            <code>ctype.h</code> provides the C99 classification and case conversion
+            functions for the ASCII C locale. <code>math.h</code> provides
+            <code>fabs</code>, <code>floor</code>, <code>ceil</code>,
             <code>sqrt</code> (lowered as <code>pow(x, 0.5)</code>, a documented
             deviation), <code>pow</code>, <code>fmod</code>, <code>sin</code>,
             <code>cos</code> and <code>atan2</code>.
@@ -152,25 +175,26 @@ export function main(): void {
             <li>Varargs functions and calls (<code>...</code>) are rejected.</li>
             <li>
               Pointer-integer conversions other than the literal zero pointer are
-              rejected; pointer difference is rejected.
+              rejected.
             </li>
             <li>
               Brace elision in nested aggregate initializers is rejected; spell out the
               inner braces.
             </li>
             <li>Block-scope <code>extern</code> declarations are rejected.</li>
+            <li>External data objects are not yet linked across C units.</li>
             <li>
               <code>zx_print</code> accepts one string literal in the portable target.
             </li>
             <li>Static objects initialize at module load, not lazily at first use.</li>
             <li>
-              <code>stdio.h</code>, <code>stdlib.h</code> and <code>stdarg.h</code> are
-              not provided (see above).
+              <code>stdio.h</code>, <code>stdarg.h</code> and <code>complex.h</code> are
+              not provided.
             </li>
             <li>
-              Extern (declared-but-undefined) functions do not link in the portable
-              target; the module defines everything it calls or reaches host services
-              through <code>ziran.h</code>.
+              External functions must resolve to compatible definitions in the imported
+              C source graph; host services use the explicit
+              <code>ziran.h</code> interface.
             </li>
           </ul>
         </article>
@@ -189,9 +213,8 @@ export function main(): void {
         >
         <nav aria-label="Footer">
           <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../modules/">Modules</a
-          ><a href="../ui.html">UI</a><a href="../docs.html">Docs</a
-          ><a href="../coverage.html">Coverage</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
           ><a href="../index.html#support">Support</a
           ><a href="https://kryonlabs.com">Kryon ↗</a
           ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>

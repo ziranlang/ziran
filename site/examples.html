@@ -6,20 +6,20 @@
     <meta name="theme-color" content="#f7f3eb" />
     <meta
       name="description"
-      content="Complete Ziran examples: console programs, UI apps, packages, i18n, icons, Material UI themes and 3D scenes - each checked and run with the repository's own tooling."
+      content="Ziran examples with source links and commands for console programs, Lua, native UI, translations, Material UI and 3D scenes."
     />
     <title>Ziran examples</title>
     <link rel="canonical" href="https://ziran-lang.org/examples" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=cfed09f64214" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Ziran examples" />
     <meta
       property="og:description"
-      content="Complete programs you can check, run and build with the Ziran SDK."
+      content="Programs and source excerpts you can explore with the Ziran SDK."
     />
     <meta name="twitter:card" content="summary" />
-    <script defer src="site.js"></script>
+    <script defer src="site.js?v=819096e25c33"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -44,8 +44,8 @@
         <nav class="header-nav" id="primary-nav" aria-label="Primary">
           <a href="get-started.html">Get started</a
           ><a href="examples.html" aria-current="page">Examples</a
-          ><a href="modules/">Modules</a><a href="ui.html">UI</a
-          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
+          ><a href="ui.html">UI</a><a href="docs.html">Docs</a
+          ><a href="coverage.html">Coverage</a
           ><a href="https://kryonlabs.com">Kryon ↗</a
           ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
           ><button
@@ -59,14 +59,22 @@
     <main id="main" class="article-layout">
       <div class="article-head">
         <p class="eyebrow">Examples</p>
-        <h1>Complete programs, <em>checked as shown.</em></h1>
+        <h1>Programs to run, <em>sources to explore.</em></h1>
         <p>
-          Every example lives in the repository under <code>examples/</code>. The
-          commands and outputs below were verified with the checkout's own
-          <code>./ziran</code> on Linux.
+          Every example lives in the repository under <code>examples/</code>. Run
+          commands from the repository root with its own <code>./ziran</code>. Console
+          programs are shown in full; UI and module excerpts link to their complete
+          sources.
         </p>
       </div>
       <div class="article-grid">
+        <nav class="page-toc" aria-label="On this page">
+          <strong>On this page</strong><a href="#console">Console programs</a
+          ><a href="#lua">Lua sources</a><a href="#ui">UI applications</a
+          ><a href="#i18n">Translations</a><a href="#mui">Material UI</a
+          ><a href="#three">3D scenes</a><a href="#packages">Packages</a
+          ><a href="#verify">Verify</a>
+        </nav>
         <article class="article-body">
           <section id="console">
             <h2>Console programs</h2>
@@ -74,26 +82,57 @@
               Headless programs run on the command line. <code>sum.ts</code> uses
               reactive signals; <code>greetings/</code> imports a local module.
             </p>
-            <pre><code># examples/sum.ts
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/sum.ts"
+                ><code>examples/sum.ts</code></a
+              >
+            </p>
+            <pre><code>// headless script: bundled like any app; the runtime sees no &lt;window&gt;
+// and runs main() once, printing to stdout.
 import { signal, print } from "ziran";
 
 export function main() {
-    const a = signal(2);
-    a.value += 3;
-    print("a + b = ", a.value);
-    print("done");
+  const a = signal(2);
+  const b = 3;
+  a.value += b;
+  print("a + b = ", a.value);
+  print("done");
 }</code></pre>
             <pre><code>./ziran run examples/sum.ts
 a + b =  5
 done</code></pre>
-            <pre><code># examples/greetings/main.ts
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/greetings/main.ts"
+                ><code>examples/greetings/main.ts</code></a
+              >
+            </p>
+            <pre><code>import { print } from "ziran";
 import { twice, greet, describe } from "./functions";
 
 export function main() {
-    print(twice(2.5));
-    print(greet("世界"));
-    print(describe("Ziran", 3));
-    print(5 / 2);
+  print(twice(2.5));
+  print(greet("世界"));
+  print(describe("Ziran", 3));
+  print(5 / 2);
+}</code></pre>
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/greetings/functions.ts"
+                ><code>examples/greetings/functions.ts</code></a
+              >
+            </p>
+            <pre><code>export function twice(value: number): number {
+  return value * 2;
+}
+
+export function greet(name: string): string {
+  return `Hello, ${name}!`;
+}
+
+export function describe(name: string, value: number): string {
+  return `${greet(name)} ${twice(value)}`;
 }</code></pre>
             <pre><code>./ziran run examples/greetings/main.ts
 5
@@ -109,8 +148,13 @@ Hello, Ziran! 6
               instructions with no interpreter at run time.
               <code>lua-total/main.lua</code> is a plain Lua program.
             </p>
-            <pre><code># examples/lua-total/main.lua
-local function total(t)
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/lua-total/main.lua"
+                ><code>examples/lua-total/main.lua</code></a
+              >
+            </p>
+            <pre><code>local function total(t)
     local s = 0
     for _, v in ipairs(t) do
         s = s + v
@@ -136,7 +180,7 @@ count: 2</code></pre>
               <code>&lt;window&gt;</code> opens a native window with the scene inside;
               properties are typed and checked.
             </p>
-            <pre><code># examples/counter.tsx
+            <pre><code>// Counter component excerpt; see the complete source below.
 import { signal } from "ziran";
 
 export function Counter(props: { start?: number }) {
@@ -163,6 +207,12 @@ export default (
               beside the TSX; <code>accessibility.tsx</code> wires
               <code>aria-live</code>, roles and labelled controls.
             </p>
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/counter.tsx"
+                >Open the complete ui source ↗</a
+              >
+            </p>
           </section>
           <section id="i18n">
             <h2>Translations</h2>
@@ -179,6 +229,12 @@ const t = createI18n([
 ]);</code></pre>
             <pre><code>cd examples/i18n &amp;&amp; ../../ziran install
 ../../ziran build main.tsx --target native -o ../../build/i18n</code></pre>
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/i18n/main.tsx"
+                >Open the complete i18n source ↗</a
+              >
+            </p>
           </section>
           <section id="mui">
             <h2>Material UI</h2>
@@ -192,6 +248,12 @@ const t = createI18n([
 import { Switch } from "ziran/mui/switch";
 import { Tabs, TabPanel } from "ziran/mui/tabs";
 import "ziran/mui/foundation.css";</code></pre>
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/mui/main.tsx"
+                >Open the complete mui source ↗</a
+              >
+            </p>
           </section>
           <section id="three">
             <h2>3D scenes</h2>
@@ -205,6 +267,12 @@ import "ziran/mui/foundation.css";</code></pre>
     &lt;ambientLight intensity={0.4} /&gt;
     &lt;directionalLight position={[3, 4, 5]} intensity={2.5} /&gt;
 &lt;/Canvas&gt;</code></pre>
+            <p>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/three/main.tsx"
+                >Open the complete three source ↗</a
+              >
+            </p>
           </section>
           <section id="packages">
             <h2>Published packages</h2>
@@ -251,9 +319,8 @@ import "ziran/mui/foundation.css";</code></pre>
         >
         <nav aria-label="Footer">
           <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
-          ><a href="modules/">Modules</a><a href="ui.html">UI</a
-          ><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a
-          ><a href="index.html#support">Support</a
+          ><a href="ui.html">UI</a><a href="docs.html">Docs</a
+          ><a href="coverage.html">Coverage</a><a href="index.html#support">Support</a
           ><a href="https://kryonlabs.com">Kryon ↗</a
           ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
         </nav>

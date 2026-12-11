@@ -3,7 +3,6 @@
   <url><loc>https://ziran-lang.org/</loc></url>
   <url><loc>https://ziran-lang.org/get-started</loc></url>
   <url><loc>https://ziran-lang.org/examples</loc></url>
-  <url><loc>https://ziran-lang.org/modules/</loc></url>
   <url><loc>https://ziran-lang.org/ui</loc></url>
   <url><loc>https://ziran-lang.org/coverage</loc></url>
   <url><loc>https://ziran-lang.org/coverage-modules</loc></url>
@@ -11,6 +10,7 @@
   <url><loc>https://ziran-lang.org/docs/architecture</loc></url>
   <url><loc>https://ziran-lang.org/docs/bundle</loc></url>
   <url><loc>https://ziran-lang.org/docs/c99</loc></url>
+  <url><loc>https://ziran-lang.org/docs/embedding</loc></url>
   <url><loc>https://ziran-lang.org/docs/lua</loc></url>
   <url><loc>https://ziran-lang.org/docs/packaging</loc></url>
   <url><loc>https://ziran-lang.org/docs/security-audits</loc></url>

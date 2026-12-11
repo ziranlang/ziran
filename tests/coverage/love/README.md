@@ -21,7 +21,10 @@ The shared runner also includes this suite in `all` and `publish`, or selects it
 with `node tests/coverage/run.ts love`.
 
 Cases check pixel buffers, clipped and overlapping copies, callback results and
-errors, random generator state, graphics transforms and state, canvas targets,
+errors, global and independent random generator state, all Transform and
+BézierCurve methods (including matrix layouts, composition, inverse round trips,
+control-point wrapping, derivative values and subdivided polygons), graphics
+transforms and state, canvas targets,
 quad geometry, input queries, event queues and timer/window queries. Drawing
 pixels, every argument variant and other hosts are not established by these
 cases. Smooth and rough line styles affect stroke geometry; the API cases

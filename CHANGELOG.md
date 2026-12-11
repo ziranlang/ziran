@@ -7,6 +7,9 @@
   form ownership in native controls.
 - Recognize TSX `htmlFor` labels on native controls and add a runnable HTML
   controls preview with current, measured cockpit evidence.
+- Inspect native UTF-8 HTML document trees with `ziran inspect-html`. Current
+  coverage includes implied structure, character references, raw text, table
+  construction and processing instructions.
 - Compile the functions selected by `ZIRAN_NATIVE_PROFILE` to native code and
   retain the remaining bytecode in native executables and Android packages.
 - Pack Android DEX and native libraries with maximum Deflate compression.

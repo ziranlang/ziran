@@ -7,11 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static void load(ZxRuntime *r, const char *input) {
-  if (strcmp(input, "-")) {
-    zx_load_file(r, input);
-    return;
-  }
+static CompilerImage read_stdin(const char *format) {
   CompilerImage bytes = {0};
   unsigned char block[16384];
   size_t n;
@@ -33,8 +29,17 @@ static void load(ZxRuntime *r, const char *input) {
     bytes.length = length;
   }
   if (ferror(stdin)) {
-    zx_error("cannot read ZX input");
+    zx_error("cannot read %s input", format);
   }
+  return bytes;
+}
+
+static void load(ZxRuntime *r, const char *input) {
+  if (strcmp(input, "-")) {
+    zx_load_file(r, input);
+    return;
+  }
+  CompilerImage bytes = read_stdin("ZX");
   zx_load(r, bytes.data, bytes.length);
   free(bytes.data);
 }
@@ -52,7 +57,8 @@ static void usage(void) {
        "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]\n"
        "         [--sdk-from SOURCE]\n"
-       "       ziran inspect IMAGE.zx");
+       "       ziran inspect IMAGE.zx\n"
+       "       ziran inspect-html DOCUMENT.html|-");
 }
 
 static const char *root(Driver *d, const char *executable) {
@@ -162,6 +168,23 @@ int main(int argc, char **argv) {
   if (!strcmp(argv[1], "update") || !strcmp(argv[1], "install") ||
       !strcmp(argv[1], "link") || !strcmp(argv[1], "unlink")) {
     return package_command(argc, argv);
+  }
+  if (!strcmp(argv[1], "inspect-html")) {
+    if (argc != 3) {
+      zx_error("usage: ziran inspect-html DOCUMENT.html|-");
+    }
+    if (!strcmp(argv[2], "-")) {
+      CompilerImage bytes = read_stdin("HTML");
+      driver_inspect_html((const char *)bytes.data, bytes.length);
+      free(bytes.data);
+    } else {
+      Driver d = {0};
+      size_t length;
+      const char *bytes = driver_read(&d, argv[2], &length);
+      driver_inspect_html(bytes, length);
+      source_free(&d.arena);
+    }
+    return 0;
   }
   if (!strcmp(argv[1], "clean")) {
     if (argc > 3) {

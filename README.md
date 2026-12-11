@@ -54,6 +54,15 @@ A library builds the same way and includes a `.zx.d.ts` interface:
 Sources can import that compiled image directly. The C embedding API is in
 [src/zx/runtime.h](src/zx/runtime.h).
 
+Inspect the native document tree built from a UTF-8 HTML file or standard input.
+
+    ./ziran inspect-html site/cockpit.html
+
+The command emits JSON with element names, attributes, text, comments and
+processing instructions. It runs with scripting disabled. The
+[HTML coverage suite](tests/coverage/README.md) lists the parser behavior
+currently exercised and the areas that still need implementation.
+
 Command-line tools, batch jobs, services and libraries can run without a UI.
 Programs without a view use the headless runtime; their native builds omit the
 windowing and rendering code and do not need a display server. Host providers

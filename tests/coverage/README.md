@@ -82,8 +82,13 @@ HTML tests the native editor's UTF-16 maxlength and selection replacement, the
 numeric models used to display ranges, progress bars and meters, and the native
 form rules for explicit ownership, implicit submitters and disabled fieldsets.
 The form cases exercise the same tree algorithms used by the native UI adapter.
-Document parsing, DOM APIs, constraint validation, submission encoding,
-navigation and multimedia remain outside this evidence.
+The document cases run the native `ziran inspect-html -` entry and compare the
+resulting tree with expected document, element, attribute, text, comment and
+processing instruction nodes. They exercise UTF-8 input, character references,
+raw text and RCDATA, implied HTML, list and table structure, and text foster
+parenting. Fragment parsing, formatting element reconstruction, foreign content,
+DOM APIs, constraint validation, submission encoding, navigation and multimedia
+remain outside this evidence.
 
 CSS tests Ziran's actual native declaration and selector engine in `src/ui/css`.
 Assertions check computed style fields, not browser CSS, including interaction

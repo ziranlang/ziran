@@ -164,11 +164,15 @@ def refresh_html():
             continue
         add('sections', target, target)
     version = re.search(r'Last Updated ([^<\n]+)', raw.decode())
+    entities_url = 'https://html.spec.whatwg.org/entities.json'
+    entities = fetch(entities_url)
     snapshot('html', [
         {'name': 'WHATWG HTML Living Standard conforming index', 'version': version[1].strip() if version else 'Living Standard',
          'url': url, 'sha256': hashlib.sha256(raw).hexdigest(), 'license': 'CC-BY-4.0'},
         {'name': 'WHATWG HTML Living Standard contents', 'version': 'Living Standard',
-         'url': toc_url, 'sha256': hashlib.sha256(toc_raw).hexdigest(), 'license': 'CC-BY-4.0'}
+         'url': toc_url, 'sha256': hashlib.sha256(toc_raw).hexdigest(), 'license': 'CC-BY-4.0'},
+        {'name': 'WHATWG HTML named character references', 'version': 'Living Standard',
+         'url': entities_url, 'sha256': hashlib.sha256(entities).hexdigest(), 'license': 'CC-BY-4.0'}
     ], list(features.values()), excluded)
 
 

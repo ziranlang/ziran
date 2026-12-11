@@ -15,6 +15,13 @@
       "url": "https://html.spec.whatwg.org/multipage/",
       "sha256": "7ca330723f58ccffb08c4c815f593c0b6018c329d77b3eb3d2877bc520fb7db0",
       "license": "CC-BY-4.0"
+    },
+    {
+      "name": "WHATWG HTML named character references",
+      "version": "Living Standard",
+      "url": "https://html.spec.whatwg.org/entities.json",
+      "sha256": "d741d877ac77c4194c4ad526b5b4a19aef8dfe411ab840a466891cdbb9f362e6",
+      "license": "CC-BY-4.0"
     }
   ],
   "features": [

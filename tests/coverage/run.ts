@@ -17,6 +17,7 @@ import type { prepareNatives } from "../../src/platform/web/native.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 import { cases as cssCases } from "./css/cases.ts";
 import { cases as htmlCases } from "./html/cases.ts";
+import { documents as htmlDocuments } from "./html/documents.ts";
 import { cases as tsCases, errors as tsErrors } from "./typescript/cases.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
@@ -74,11 +75,17 @@ for (const key of [
   delete env[key];
 }
 
-function command(executable: string, argv: string[], cwd = root, timeout = 60000) {
+function command(
+  executable: string,
+  argv: string[],
+  cwd = root,
+  timeout = 60000,
+  input = ""
+) {
   const result = spawnSync(executable, argv, {
     cwd,
     env,
-    input: "",
+    input,
     encoding: "utf8",
     timeout,
     maxBuffer: 4 * 1024 * 1024
@@ -206,7 +213,7 @@ function html(): Result[] {
     "src/ui/gauge.c",
     "src/ui/tree.c"
   ]);
-  return htmlCases.map(({ id, feature }) => {
+  const results: Result[] = htmlCases.map(({ id, feature }) => {
     const result = command(probe, [id]);
     const pass = result.ok && result.stdout.trim() === "true";
     return {
@@ -217,6 +224,32 @@ function html(): Result[] {
       backends: { native: pass ? "pass" : "fail" }
     };
   });
+  buildCompiler();
+  const compiler = path.join(root, "build/ziran-compile");
+  for (const { id, feature, input, expected } of htmlDocuments) {
+    let pass = false;
+    let detail = "";
+    try {
+      const result = command(compiler, ["inspect-html", "-"], root, 60000, input);
+      detail = result.stderr.trim();
+      if (result.ok) {
+        pass = isDeepStrictEqual(JSON.parse(result.stdout), expected);
+        if (!pass) {
+          detail = `expected ${JSON.stringify(expected)}, observed ${result.stdout.trim()}`;
+        }
+      }
+    } catch (error) {
+      detail = String(error);
+    }
+    results.push({
+      id,
+      feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass ? { detail } : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    });
+  }
+  return results;
 }
 
 function typescript(reference: Inventory): Result[] {

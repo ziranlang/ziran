@@ -225,6 +225,13 @@ ZxEmbed *zx_embed_start(const ZxEmbedConfig *config, char *error,
   embed->parent = config->parent;
   embed->pipe_fd = -1;
   embed->mapped = 1;
+  /* A killed runner cannot remove its handshake from the surviving container.
+   * Start with no window so a restart waits for this child's publication. */
+  XErrorHandler previous = XSetErrorHandler(embed_xerror);
+  XDeleteProperty(embed->display, embed->parent,
+                  XInternAtom(embed->display, EMBED_WINDOW_PROPERTY, False));
+  XSync(embed->display, False);
+  XSetErrorHandler(previous);
   char **environment = embed_environment(embed, config);
   if (!environment) {
     fail(error, error_capacity, "out of memory");

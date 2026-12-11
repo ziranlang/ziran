@@ -111,6 +111,16 @@ quoted and malformed declarations, and preservation of following markup.
 The inspector emits `publicId` and `systemId` when supplied. Quirks mode and
 rendering differences between document modes are not measured.
 
+`inspect-html` records an `eventHandlers` map for recognized inline declarations.
+The source stays in `attributes`. Cases check the parsed source and declared
+[event type and target](https://html.spec.whatwg.org/multipage/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects)
+on both a `div` and the `body`, including handlers reflected to an active window.
+This describes declarations only. The native parser has no active window and
+neither compiles handler code nor dispatches JavaScript events. Chromium exposed
+84 of the 89 indexed declarations in a live document comparison. The cases for
+`onbeforematch`, `onpagereveal`, `onpageswap`, `onrejectionhandled` and
+`onunhandledrejection` follow the standard where this browser did not expose them.
+
 With scripting disabled, head `noscript` handles metadata separately from
 body content. The parser also resolves initial `selectedcontent` in connected
 documents, including disabled groups, list sizes, explicit selection and nested

@@ -5,6 +5,7 @@ type Tree = {
   systemId?: string;
   data?: string;
   attributes?: Record<string, string>;
+  eventHandlers?: Record<string, { type: string; target: "window" | "element" }>;
   children: Tree[];
   content?: Tree;
 };
@@ -41,6 +42,7 @@ function template(children: Tree[], attributes = {}): Tree {
 
 export const documents = [
   ...parserCases(),
+  ...handlerCases(),
   ...doctypes(),
   {
     id: "document-head-noscript-reprocess",
@@ -879,4 +881,78 @@ function doctypes() {
       expected
     };
   });
+}
+
+// Both elements carry the same declaration. Only a body may expose the
+// Window-only handlers, and some global handlers have a different target there.
+function handlerCases() {
+  const global = `onauxclick onbeforeinput onbeforematch onbeforetoggle onblur
+    oncancel oncanplay oncanplaythrough onchange onclick onclose oncommand
+    oncontextlost oncontextmenu oncontextrestored oncopy oncuechange oncut
+    ondblclick ondrag ondragend ondragenter ondragleave ondragover ondragstart
+    ondrop ondurationchange onemptied onended onerror onfocus onformdata
+    oninput oninvalid onkeydown onkeypress onkeyup onload onloadeddata
+    onloadedmetadata onloadstart onmousedown onmouseenter onmouseleave onmousemove
+    onmouseout onmouseover onmouseup onpaste onpause onplay onplaying onprogress
+    onratechange onreset onresize onscroll onscrollend onsecuritypolicyviolation
+    onseeked onseeking onselect onslotchange onstalled onsubmit onsuspend
+    ontimeupdate ontoggle onvolumechange onwaiting onwheel`.split(/\s+/);
+  const windowOnly = `onafterprint onbeforeprint onbeforeunload onhashchange
+    onlanguagechange onmessage onmessageerror onoffline ononline onpagehide
+    onpagereveal onpageshow onpageswap onpopstate onrejectionhandled onstorage
+    onunhandledrejection onunload`.split(/\s+/);
+  const mirrored = ["onblur", "onerror", "onfocus", "onload", "onresize", "onscroll"];
+  const cases = [...global, ...windowOnly].map((name) => {
+    const type = name.slice(2);
+    const onlyBody = windowOnly.includes(name);
+    const child = element("div", [], { [name]: "return 1 < 2" });
+    if (!onlyBody) {
+      child.eventHandlers = { [name]: { type, target: "element" } };
+    }
+    const expected = document([child]);
+    const body = expected.children[0].children[1];
+    body.attributes = { [name]: "return 'a&b'" };
+    body.eventHandlers = {
+      [name]: {
+        type,
+        target: onlyBody || mirrored.includes(name) ? "window" : "element"
+      }
+    };
+    return {
+      id: `handler-content-${name}`,
+      feature: `handlers/${onlyBody ? "body" : "HTML elements"}/${name}`,
+      input: `<body ${name.toUpperCase()}="return 'a&amp;b'" ${name}="ignored()"><div ${name}="return 1 &lt; 2"></div>`,
+      expected
+    };
+  });
+  const child = element("div", [], {
+    on: "",
+    onclicked: "x",
+    onvisibilitychange: "y",
+    "data-onclick": "z",
+    onclick: ""
+  });
+  child.eventHandlers = { onclick: { type: "click", target: "element" } };
+  cases.push({
+    id: "handler-empty-and-unrecognized",
+    feature: "sections/webappapis.html#event-handler-attributes",
+    input: "<div on onclicked=x onvisibilitychange=y data-onclick=z onclick>",
+    expected: document([child])
+  });
+  const animation = element("div", [], {
+    onwebkitanimationend: "done()",
+    onabort: "stop()"
+  });
+  animation.eventHandlers = {
+    onwebkitanimationend: { type: "webkitAnimationEnd", target: "element" },
+    onabort: { type: "abort", target: "element" }
+  };
+  cases.push({
+    id: "handler-case-sensitive-event-type",
+    feature:
+      "sections/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects",
+    input: '<div onWebkitAnimationEnd="done()" onabort="stop()">',
+    expected: document([animation])
+  });
+  return cases;
 }

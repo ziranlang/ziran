@@ -53,4 +53,20 @@ const HtmlNode *html_document_root(const HtmlDocument *document);
 void html_document_free(HtmlDocument *document);
 const char *html_element_attribute(const HtmlNode *node, const char *name);
 
+/* Classify an HTML handler declaration without compiling or enabling scripts.
+   WINDOW denotes a slot reflected by body/frameset when the document is active.
+   The event type is borrowed from the document or static storage. */
+typedef enum {
+  HTML_NO_HANDLER,
+  HTML_ELEMENT_HANDLER,
+  HTML_WINDOW_HANDLER
+} HtmlHandlerTarget;
+
+typedef struct {
+  HtmlHandlerTarget target;
+  const char *event_type;
+} HtmlHandler;
+
+HtmlHandler html_event_handler(const HtmlNode *node, const HtmlAttribute *attribute);
+
 #endif

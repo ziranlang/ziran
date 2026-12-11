@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "motion.h"
 #include "logical.h"
+#include "color.h"
 #include <strings.h>
 #include <math.h>
 
@@ -241,118 +242,10 @@ static void resolve_vars(const char *value, char *out, int cap, int depth) {
   out[o] = 0;
 }
 
-static u32 named_color(const char *s) {
-  static const struct {
-    const char *name;
-    u32 rgb;
-  } colors[] = {
-      {"black", 0x000000}, {"white", 0xFFFFFF},       {"red", 0xFF0000},
-      {"green", 0x008000}, {"blue", 0x0000FF},        {"gray", 0x808080},
-      {"grey", 0x808080},  {"transparent", 0x000000},
-  };
-
-  for (size_t i = 0; i < sizeof colors / sizeof colors[0]; i++) {
-    if (strcasecmp(s, colors[i].name) == 0) {
-      return colors[i].rgb;
-    }
-  }
-  return 0xFFFFFFFF;
-}
-
-static int parse_color_value(const char *s, u32 *out) {
-  char buf[128];
-  const char *q;
-  u32 named;
-
-  snprintf(buf, sizeof buf, "%s", s);
-  q = trim(buf);
-  if (*q == '#') {
-    size_t len = strlen(q + 1);
-    unsigned long c;
-    if (len != 3 && len != 6) {
-      return 0;
-    }
-    for (const char *x = q + 1; *x; x++) {
-      if (!isxdigit((unsigned char)*x)) {
-        return 0;
-      }
-    }
-    c = strtoul(q + 1, NULL, 16);
-    if (len == 3) {
-      unsigned long r = (c >> 8) & 0xF;
-      unsigned long g = (c >> 4) & 0xF;
-      unsigned long b = c & 0xF;
-      c = (r * 0x11) << 16 | (g * 0x11) << 8 | (b * 0x11);
-    }
-    *out = (u32)c;
-    return 1;
-  }
-  if (strncasecmp(q, "rgb(", 4) == 0) {
-    int vals[3];
-    const char *x = q + 4;
-    for (int i = 0; i < 3; i++) {
-      char *end;
-      long v;
-      while (*x == ' ' || *x == ',') {
-        x++;
-      }
-      v = strtol(x, &end, 10);
-      if (end == x) {
-        return 0;
-      }
-      if (*end == '%') {
-        if (v < 0 || v > 100) {
-          return 0;
-        }
-        v = (v * 255 + 50) / 100;
-        end++;
-      }
-      if (v < 0 || v > 255) {
-        return 0;
-      }
-      vals[i] = (int)v;
-      x = end;
-    }
-    while (*x == ' ') {
-      x++;
-    }
-    if (*x != ')') {
-      return 0;
-    }
-    *out = ((u32)vals[0] << 16) | ((u32)vals[1] << 8) | (u32)vals[2];
-    return 1;
-  }
-  named = named_color(q);
-  if (named != 0xFFFFFFFF) {
-    *out = named;
-    return 1;
-  }
-  return 0;
-}
-
-static int parse_rgba(const char *s, unsigned long *rgb, unsigned *alpha) {
-  double values[4];
-  for (int i = 0; i < 4; i++) {
-    char *end;
-    s += strspn(s, " ");
-    values[i] = ascii_strtod(s, &end);
-    if (end == s || values[i] < 0 || values[i] > (i < 3 ? 255 : 1) ||
-        (i < 3 && values[i] != floor(values[i]))) {
-      return 0;
-    }
-    s = end + strspn(end, " ");
-    if (*s != (i < 3 ? ',' : ')')) {
-      return 0;
-    }
-    s++;
-  }
-  if (*(s + strspn(s, " "))) {
-    return 0;
-  }
-  *rgb = ((unsigned long)values[0] << 16) | ((unsigned long)values[1] << 8) |
-         (unsigned long)values[2];
-  *alpha = (unsigned)lround(values[3] * 255);
-  return 1;
+static int parse_color_value(const char *text, const Style *style, const Style *parent,
+                             u32 *rgb) {
+  unsigned alpha;
+  return css_color(text, style, parent, rgb, &alpha) && alpha == 255;
 }
 
 static int parse_length(const char *s, int *mode, int *value, int allow_auto,
@@ -830,27 +723,23 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (strcasecmp(p, "background") == 0 ||
              strcasecmp(p, "background-color") == 0) {
     u32 c;
-    if (strcasecmp(v, "none") == 0 || strcasecmp(v, "transparent") == 0) {
+    unsigned alpha;
+    if (strcasecmp(v, "none") == 0) {
       style->bg = STYLE_TRANSPARENT;
       style->flags |= STYLE_BG;
-    } else if (strncasecmp(v, "rgba(", 5) == 0) {
-      unsigned long rgb;
-      unsigned alpha;
-      if (!parse_rgba(v + 5, &rgb, &alpha)) {
-        goto bad;
-      }
-      style->bg = style_background_color(rgb, alpha);
-      style->flags |= STYLE_BG;
     } else {
-      if (!parse_color_value(v, &c)) {
+      if (!css_color(v, style, parent, &c, &alpha)) {
         goto bad;
       }
-      style->bg = c;
+      style->bg = style_background_color(c, alpha);
       style->flags |= STYLE_BG;
     }
   } else if (strcasecmp(p, "color") == 0) {
     u32 c;
-    if (!parse_color_value(v, &c)) {
+    unsigned alpha;
+    /* Text colors render as opaque RGB; alpha-carrying values are not
+     * supported and their declaration is dropped. */
+    if (!css_color(v, NULL, parent, &c, &alpha) || alpha != 255) {
       goto bad;
     }
     style->color = c;
@@ -972,13 +861,13 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->flags |= STYLE_MAX_HEIGHT;
     }
   } else if (!strcasecmp(p, "box-shadow")) {
-    if (!css_shadows(v, &style->shadows)) {
+    if (!css_shadows(v, &style->shadows, style, parent)) {
       goto bad;
     }
     style->flags |= STYLE_SHADOW;
   } else if (!strcasecmp(p, "accent-color")) {
     u32 color;
-    if (!parse_color_value(v, &color)) {
+    if (!parse_color_value(v, style, parent, &color)) {
       goto bad;
     }
     style->accent = color;
@@ -1069,7 +958,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       if (parse_length(part, &mode, &n, 0, 0) && mode == STYLE_PX && n >= 0 &&
           n <= 255) {
         width = n;
-      } else if (parse_color_value(part, &color)) {
+      } else if (parse_color_value(part, style, parent, &color)) {
         has_color = 1;
       } else {
         goto bad;
@@ -1110,7 +999,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->edge_width_set = 0;
   } else if (strcasecmp(p, "border-color") == 0) {
     u32 c;
-    if (!parse_color_value(v, &c)) {
+    if (!parse_color_value(v, style, parent, &c)) {
       goto bad;
     }
     style->border_color = c;
@@ -1144,7 +1033,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
         }
         style->border = (unsigned char)w;
         style->flags |= STYLE_BORDER;
-      } else if (parse_color_value(tok[i], &c)) {
+      } else if (parse_color_value(tok[i], style, parent, &c)) {
         style->border_color = c;
         style->flags |= STYLE_BORDER_COLOR;
       } else {
@@ -1180,6 +1069,20 @@ void css_writing_declarations(const char *text, Style *style, const Style *paren
   }
 }
 
+void css_color_declarations(const char *text, Style *style, const Style *parent,
+                            int important) {
+  CssDeclaration declaration;
+  while (css_declaration(&text, &declaration)) {
+    if (declaration.important == important && !strcasecmp(declaration.name, "color")) {
+      Style before = *style;
+      if (!apply_prop(declaration.name, declaration.value, style, parent, "color",
+                      NULL)) {
+        *style = before;
+      }
+    }
+  }
+}
+
 void css_declarations(const char *decls, Style *style, const Style *parent,
                       const char *source, int important, const char *scope) {
   if (important && !strchr(decls, '!')) {
@@ -1191,7 +1094,9 @@ void css_declarations(const char *decls, Style *style, const Style *parent,
       continue;
     }
     Style before = *style;
-    if (!apply_prop(decl.name, decl.value, style, parent, source, scope)) {
+    Style candidate = *style;
+    Style *target = !strcasecmp(decl.name, "color") ? &candidate : style;
+    if (!apply_prop(decl.name, decl.value, target, parent, source, scope)) {
       *style = before;
     } else if (important) {
       style->animation_important |= css_motion_properties(decl.name);

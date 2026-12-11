@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share native color parsing across declarations and shadows. Convert HWB, Lab,
+  LCH, OKLab, OKLCH and predefined RGB/XYZ spaces to native sRGB; premultiply
+  alpha in sRGB color mixing and resolve currentColor after the color cascade.
+
 - Report a missing Emscripten compiler before native browser dependencies build,
   including the EMCC and VS Code configuration needed to select it.
 

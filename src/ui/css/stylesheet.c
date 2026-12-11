@@ -13,6 +13,7 @@
 #include "internal.h"
 #include "motion.h"
 #include "logical.h"
+#include "color.h"
 #include <math.h>
 
 typedef struct MediaCondition {
@@ -1118,7 +1119,8 @@ void css_compute(const CssNode *node, Style *style) {
                         : node->parent       ? node->parent->computed
                                              : NULL;
   if (parent) {
-    unsigned inherited = STYLE_LINE_HEIGHT | STYLE_LETTER_SPACING | STYLE_TEXT_ALIGN;
+    unsigned inherited =
+        STYLE_LINE_HEIGHT | STYLE_LETTER_SPACING | STYLE_TEXT_ALIGN | STYLE_COLOR;
     if (!node->pseudo_element && node->tag &&
         (!strcmp(node->tag, "input") || !strcmp(node->tag, "textarea") ||
          !strcmp(node->tag, "select"))) {
@@ -1130,15 +1132,18 @@ void css_compute(const CssNode *node, Style *style) {
     style->letter_spacing = parent->letter_spacing;
     style->text_align = (inherited & STYLE_TEXT_ALIGN) ? parent->text_align : 0;
     style->white_space = parent->white_space;
+    style->color = parent->color;
     style->writing_mode = parent->writing_mode;
     style->text_direction = parent->text_direction;
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
       css_writing_declarations(rules[matches[i].rule].decls, style, parent, important);
+      css_color_declarations(rules[matches[i].rule].decls, style, parent, important);
     }
     if (!node->pseudo_element && node->inline_style) {
       css_writing_declarations(node->inline_style, style, parent, important);
+      css_color_declarations(node->inline_style, style, parent, important);
     }
   }
   for (int important = 0; important <= 1; important++) {
@@ -1173,6 +1178,7 @@ void css_apply_inline(const char *text, Style *style) {
                 y = style->overflow_y;
   for (int important = 0; important <= 1; important++) {
     css_writing_declarations(text, style, NULL, important);
+    css_color_declarations(text, style, NULL, important);
   }
   for (int important = 0; important <= 1; important++) {
     css_declarations(text, style, NULL, "inline style", important, NULL);

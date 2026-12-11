@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "color.h"
 #include <math.h>
 
 static int length(const char *s, float *result, int *relative) {
@@ -21,40 +22,18 @@ static int length(const char *s, float *result, int *relative) {
   return 1;
 }
 
-static int shadow_color(const char *s, unsigned int *color) {
-  if (*s == '#') {
-    size_t n = strlen(++s);
-    if (n != 6 && n != 8) {
-      return 0;
-    }
-    for (size_t i = 0; i < n; i++) {
-      if (!isxdigit((unsigned char)s[i])) {
-        return 0;
-      }
-    }
-    unsigned int c = (unsigned int)strtoul(s, NULL, 16);
-    *color = n == 8 ? (c >> 8) | (c << 24) : c | 0xff000000u;
-    return 1;
-  }
-  int r, g, b, n = 0;
-  float a = 1;
-  NumericLocale locale = numeric_locale_enter();
-  int parsed = sscanf(s, "rgba(%d,%d,%d,%f)%n", &r, &g, &b, &a, &n) == 4 ||
-               sscanf(s, "rgb(%d,%d,%d)%n", &r, &g, &b, &n) == 3;
-  numeric_locale_leave(locale);
-  if (!parsed) {
+static int shadow_color(const char *value, unsigned *argb, const Style *style,
+                        const Style *parent) {
+  unsigned rgb, alpha;
+  if (!css_color(value, style, parent, &rgb, &alpha)) {
     return 0;
   }
-  if (s[n] || r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255 ||
-      !isfinite(a) || a < 0 || a > 1) {
-    return 0;
-  }
-  *color = ((unsigned)(a * 255 + .5f) << 24) | ((unsigned)r << 16) |
-           ((unsigned)g << 8) | (unsigned)b;
+  *argb = rgb | alpha << 24;
   return 1;
 }
 
-int css_shadows(const char *value, BoxShadows *out) {
+int css_shadows(const char *value, BoxShadows *out, const Style *style,
+                const Style *parent) {
   *out = (BoxShadows){0};
   if (!strcmp(value, "none")) {
     return 1;
@@ -99,7 +78,7 @@ int css_shadows(const char *value, BoxShadows *out) {
         }
         lengths[count++] = px;
       } else {
-        if (has_color || !shadow_color(token, &shadow.color)) {
+        if (has_color || !shadow_color(token, &shadow.color, style, parent)) {
           return 0;
         }
         has_color = 1;

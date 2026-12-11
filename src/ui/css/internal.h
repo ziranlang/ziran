@@ -88,7 +88,7 @@ int css_variables_mark(void);
 void css_variables_rewind(int);
 void css_cache_clear(void);
 int css_text_property(const char *, const char *, Style *);
-int css_shadows(const char *, BoxShadows *);
+int css_shadows(const char *, BoxShadows *, const Style *, const Style *);
 int css_media_matches(const char *, int, int);
 int css_viewport_extent(int vertical);
 int css_cache_get(const CssNode *, Style *);

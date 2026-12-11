@@ -137,6 +137,15 @@ untested. Percentage min/max-height constraints remain unsupported, including
 inheritance that would require them. Grammar fixtures exercise the named
 alternative in the native engine, without claiming every member of a union.
 
+The shared native color module handles named/hex colors, RGB/HSL, HWB,
+Lab/LCH, OKLab/OKLCH, predefined RGB/XYZ spaces, and sRGB/sRGB-linear mixing.
+It feeds declarations and shadows, resolving currentColor from the final text
+color cascade. Independent reference cases cover colorimetric conversions,
+alpha premultiplication and normalization, malformed syntax and recursion
+limits. Matrix conversion assertions allow one 8-bit channel step. Native
+output clips to 8-bit sRGB; this does not certify perceptual gamut mapping,
+relative colors, all interpolation spaces, or alpha text rendering.
+
 TypeScript cases first compile and run with the pinned reference checker and
 Node. Their expected output is checked before testing Ziran. Each supported
 fixture then runs through the C ZX interpreter, generated native executable

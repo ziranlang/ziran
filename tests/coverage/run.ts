@@ -26,6 +26,7 @@ import { cases as numericCases } from "./css/numeric.ts";
 import { cases as motionCases } from "./css/motion.ts";
 import { cases as syntaxCases } from "./css/syntax.ts";
 import { cases as logicalCases } from "./css/logical.ts";
+import { cases as colorCases, styleCases as colorStyleCases } from "./css/color.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -177,6 +178,7 @@ function css(): Result[] {
     "src/ui/css/selectors.c",
     "src/ui/css/values.c",
     "src/ui/css/logical.c",
+    "src/ui/css/color.c",
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
@@ -187,7 +189,7 @@ function css(): Result[] {
     "src/ui/css/motion_spec.c",
     "src/ui/css/motion_values.c"
   ]);
-  const results: Result[] = [...cssCases, ...logicalCases].map(
+  const results: Result[] = [...cssCases, ...logicalCases, ...colorStyleCases].map(
     ([id, feature, text, expected, mode, inlineStyle]) => {
       const result = command(probe, [
         mode ?? "inline",
@@ -265,6 +267,35 @@ function css(): Result[] {
       );
       if (!pass) {
         detail = `expected ${JSON.stringify(test.expected)}, observed ${result.stdout.trim()}`;
+      }
+    }
+    results.push({
+      id: test.id,
+      feature: test.feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass ? { detail } : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    });
+  }
+  const colorProbe = nativeProbe("css", "color.c", [
+    "src/ui/css/color.c",
+    "src/ui/css/numeric.c",
+    "src/ui/css/syntax.c"
+  ]);
+  for (const test of colorCases) {
+    const result = command(colorProbe, [test.text]);
+    let pass = false;
+    let detail = result.stderr.trim();
+    if (result.ok) {
+      const actual = JSON.parse(result.stdout);
+      pass =
+        test.rgb === undefined
+          ? actual.accepted === false
+          : actual.accepted === true &&
+            actual.alpha === test.alpha &&
+            test.rgb.every((value, index) => Math.abs(actual.rgb[index] - value) <= 1);
+      if (!pass) {
+        detail = `expected ${JSON.stringify(test)}, observed ${result.stdout.trim()}`;
       }
     }
     results.push({

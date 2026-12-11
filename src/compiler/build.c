@@ -98,6 +98,7 @@ void driver_ui_sources(Driver *d) {
                                    "src/ui/css/logical.c",
                                    "src/ui/css/color.c",
                                    "src/ui/css/supports.c",
+                                   "src/ui/css/gradient.c",
                                    "src/ui/css/declarations.c",
                                    "src/ui/css/typography.c",
                                    "src/ui/css/shadows.c",
@@ -188,13 +189,11 @@ void driver_native(Driver *d, const char *output) {
     driver_ui_sources(d);
   }
   if (p->view >= 0) {
-    static const char *const x11[] = {"src/platform/x11/text.c",
-                                      "src/platform/x11/text_field.c",
-                                      "src/platform/x11/platform.c",
-                                      "src/platform/x11/frame.c",
-                                      "src/platform/x11/shadows.c",
-                                      "src/platform/x11/clipboard.c",
-                                      NULL};
+    static const char *const x11[] = {
+        "src/platform/x11/text.c",      "src/platform/x11/text_field.c",
+        "src/platform/x11/platform.c",  "src/platform/x11/frame.c",
+        "src/platform/x11/shadows.c",   "src/platform/x11/gradient.c",
+        "src/platform/x11/clipboard.c", NULL};
     for (size_t i = 0; x11[i]; i++) {
       driver_argument(d, driver_path(d, d->root, x11[i]));
     }

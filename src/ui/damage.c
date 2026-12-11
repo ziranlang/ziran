@@ -69,6 +69,8 @@ static UiPaintState paint(const App *a, AppPaint p) {
     count = 4;
     result.edge = r->radius + 2 * pad + 1;
     result.content = hash(result.content, &r->appearance, sizeof r->appearance);
+    result.content =
+        hash(result.content, &r->background_gradient, sizeof r->background_gradient);
     shadow_bounds(&result, &r->shadows, r->x, r->y, r->w, r->h);
   } else if (p.kind == PaintButton) {
     const AppButton *b = &a->button[p.index];

@@ -1,4 +1,5 @@
 #include "../../../src/ui/css/css.h"
+#include "../../../src/ui/css/gradient.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -56,7 +57,15 @@ int main(int argc, char **argv) {
     }
     css_compute(&node, &style);
   }
-  printf("{\"writing_mode\":%u,\"text_direction\":%u,"
+  CssGradientPaint image_paint;
+  unsigned long image_color = 0;
+  if (style.background_gradient &&
+      css_gradient_prepare(style.background_gradient, 100, 100, &image_paint)) {
+    image_color = css_gradient_sample(&image_paint, 50, 50);
+  }
+  printf("{\"gradient\":%s,\"gradient_color\":%lu,",
+         style.background_gradient ? "true" : "false", image_color);
+  printf("\"writing_mode\":%u,\"text_direction\":%u,"
          "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",
          style.writing_mode, style.text_direction, style.edge_width[0],
          style.edge_width[1], style.edge_width[2], style.edge_width[3],

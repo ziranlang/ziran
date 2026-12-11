@@ -14,6 +14,7 @@
 #include "../../ui/text_input.h"
 #include "../../ui/masks.h"
 #include "../../ui/damage.h"
+#include "../../ui/css/gradient.h"
 #include "svg.h"
 
 /* Supplied only by the Three Android native provider. */
@@ -29,7 +30,7 @@ static jclass activity_class;
 static const App *scene;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
 static jmethodID register_image, draw_image, drop_image, draw_svg;
-static jmethodID backdrop;
+static jmethodID backdrop, gradient_tile;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
 static jmethodID paint_opacity;
@@ -324,6 +325,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
                                "(Landroid/graphics/Canvas;IIIIIIIIII)V");
   box = (*env)->GetMethodID(env, activity_class, "drawBox",
                             "(Landroid/graphics/Canvas;IIIIIIII)V");
+  gradient_tile = (*env)->GetMethodID(env, activity_class, "drawGradientTile",
+                                      "(Landroid/graphics/Canvas;[IIIIIIIIII)V");
   label = (*env)->GetMethodID(env, activity_class, "drawLabel",
                               "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIF)V");
   clipped_label =
@@ -344,7 +347,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
                                    "(Landroid/graphics/Canvas;IIIIZ)V");
   paint_opacity = (*env)->GetMethodID(env, activity_class, "paintOpacity",
                                       "(Landroid/graphics/Canvas;I)V");
-  if (!begin_frame || !paint_clip || !paint_opacity) {
+  if (!begin_frame || !paint_clip || !paint_opacity || !gradient_tile) {
     return;
   }
   memset(&damage, 0, sizeof damage);
@@ -744,6 +747,52 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
   return NULL;
 }
 
+static int draw_gradient(JNIEnv *env, jobject canvas, const AppRect *rect,
+                         AppClip clip) {
+  if (rect->w <= 0 || rect->h <= 0) {
+    return 1;
+  }
+  CssGradientPaint paint;
+  if (!css_gradient_prepare(rect->background_gradient, rect->w, rect->h, &paint)) {
+    return 0;
+  }
+  int left = rect->x > clip.x ? rect->x : clip.x;
+  int top = rect->y > clip.y ? rect->y : clip.y;
+  int right = rect->x + rect->w, bottom = rect->y + rect->h;
+  if (right > clip.x + clip.w) {
+    right = clip.x + clip.w;
+  }
+  if (bottom > clip.y + clip.h) {
+    bottom = clip.y + clip.h;
+  }
+  if (right <= left || bottom <= top) {
+    return 1;
+  }
+  jintArray data = (*env)->NewIntArray(env, 64 * 64);
+  if (!data) {
+    return 0;
+  }
+  uint32_t pixels[64 * 64];
+  for (int y = top; y < bottom; y += 64) {
+    for (int x = left; x < right; x += 64) {
+      unsigned w = right - x < 64 ? right - x : 64;
+      unsigned h = bottom - y < 64 ? bottom - y : 64;
+      css_gradient_raster(&paint, x - rect->x, y - rect->y, w, h, pixels, w, 0);
+      (*env)->SetIntArrayRegion(env, data, 0, w * h, (const jint *)pixels);
+      if (!(*env)->ExceptionCheck(env)) {
+        (*env)->CallVoidMethod(env, activity, gradient_tile, canvas, data, x, y, w, h,
+                               rect->x, rect->y, rect->w, rect->h, (jint)rect->radius);
+      }
+      if ((*env)->ExceptionCheck(env)) {
+        (*env)->DeleteLocalRef(env, data);
+        return 0;
+      }
+    }
+  }
+  (*env)->DeleteLocalRef(env, data);
+  return 1;
+}
+
 static void draw_shadows(JNIEnv *env, jobject canvas, const BoxShadows *shadows, int x,
                          int y, int w, int h, int radius) {
   for (int i = shadows->count - 1; i >= 0; i--) {
@@ -903,8 +952,38 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
       const AppRect *r = &scene->rect[i];
       draw_shadows(env, canvas, &r->shadows, r->x, r->y, r->w, r->h, r->radius);
       (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
-                             (jint)r->color, (jint)r->radius, (jint)r->border,
+                             (jint)r->color, (jint)r->radius,
+                             (jint)(r->background_gradient ? 0 : r->border),
                              (jint)r->border_color);
+      if (r->background_gradient) {
+        AppClip image_clip = paints;
+        if (command.clipped) {
+          int right = image_clip.x + image_clip.w, bottom = image_clip.y + image_clip.h;
+          if (image_clip.x < command.clip.x) {
+            image_clip.x = command.clip.x;
+          }
+          if (image_clip.y < command.clip.y) {
+            image_clip.y = command.clip.y;
+          }
+          if (right > command.clip.x + command.clip.w) {
+            right = command.clip.x + command.clip.w;
+          }
+          if (bottom > command.clip.y + command.clip.h) {
+            bottom = command.clip.y + command.clip.h;
+          }
+          image_clip.w = right - image_clip.x;
+          image_clip.h = bottom - image_clip.y;
+        }
+        if ((*env)->ExceptionCheck(env) || !draw_gradient(env, canvas, r, image_clip)) {
+          damage.valid = 0;
+          return;
+        }
+        if (r->border) {
+          (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
+                                 (jint)STYLE_TRANSPARENT, (jint)r->radius,
+                                 (jint)r->border, (jint)r->border_color);
+        }
+      }
     } else if (command.kind == PaintText) {
       const AppText *t = &scene->text[i];
       char *masked = t->password ? text_input_mask(t->text) : NULL;

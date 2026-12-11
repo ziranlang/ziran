@@ -121,6 +121,15 @@ parser and timing-model checks; they do not establish rendered animation or
 complete support for every value. The current linear easing parser accepts up
 to 64 control points.
 
+The gradient probe samples the production linear/radial/conic image module,
+including repeat periods, positions, hints, hard stops and premultiplied sRGB
+or linear-light interpolation. Computed-style fixtures cover a single gradient
+background image, shorthand reset, custom variables and final currentColor.
+X11 and Android paint that sampler in bounded tiles. These fixtures do not
+certify background layers, URL images, background sizing/origin/clip, all color
+spaces or every degenerate radial shape. The zero-period repeat fixture follows
+CSS Images 3's average-color rule; Chromium currently renders its final stop.
+
 The shared syntax probe checks token kinds and decoded values, including
 comments, hexadecimal escapes, UTF-8 identifiers, number boundaries, strings,
 URLs and error recovery. Declaration names and typed numeric functions use

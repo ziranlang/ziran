@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Link shared modules once across compiled entries and reject conflicting copies.
+
 - Copy C byte-string initializers through a shared ZX loop and reuse aggregate
   initialization registers, keeping large catalogs practical in native builds.
 

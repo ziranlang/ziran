@@ -36,7 +36,8 @@ static void size_word(CompilerImage *out, size_t n) {
   word(out, (uint32_t)n);
 }
 
-CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
+static CompilerImage encode(const ZxProgram *p, int native,
+                            const unsigned char *compiled) {
   CompilerImage out = {0};
   bytes(&out, ZX_IMAGE_MAGIC, 4);
   word(&out, ZX_IMAGE_VERSION);
@@ -67,6 +68,7 @@ CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
   word(&out, p->function_count);
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *f = &p->functions[i];
+    int native_metadata = native && (!compiled || compiled[i]);
     word(&out, f->name);
     word(&out, f->module);
     word(&out, f->arity);
@@ -106,4 +108,12 @@ CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
     bytes(&out, r->bytes, r->length);
   }
   return out;
+}
+
+CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
+  return encode(p, native_metadata, NULL);
+}
+
+CompilerImage compiler_native_image(const ZxProgram *p, const unsigned char *compiled) {
+  return encode(p, 1, compiled);
 }

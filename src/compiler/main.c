@@ -81,16 +81,14 @@ static const char *root(Driver *d, const char *executable) {
 /* Builds every [entries] source of a project folder into the project's flat
    build folder as NAME.zx (or the NAME stem for other targets), running
    this compiler once per entry. */
-static void build_entries(Driver *d, const char *folder, const char *target) {
+static void build_entries(Driver *d, const char *folder, const char *target,
+                          const char *executable) {
   char *project = realpath(folder, NULL);
-  char *compiler = realpath("/proc/self/exe", NULL);
-  if (!project || !compiler) {
+  if (!project) {
     zx_error("cannot read input: %s", folder);
   }
   const char *root = source_text(&d->arena, project, strlen(project));
-  const char *self = source_text(&d->arena, compiler, strlen(compiler));
   free(project);
-  free(compiler);
   ZxRuntime manifest_runtime = {0};
   ZxValue entries = package_build_entries(&manifest_runtime, &d->arena, root);
   const char *build = driver_path(d, root, "build");
@@ -103,7 +101,7 @@ static void build_entries(Driver *d, const char *folder, const char *target) {
     char *file = source_alloc(&d->arena, strlen(name) + strlen(extension) + 1);
     strcpy(file, name);
     strcat(file, extension);
-    driver_argument(d, self);
+    driver_argument(d, executable);
     driver_argument(d, "build");
     driver_argument(d, driver_path(d, root, source));
     driver_argument(d, "--target");
@@ -116,7 +114,10 @@ static void build_entries(Driver *d, const char *folder, const char *target) {
 }
 
 static void emit(Driver *d, const char *command, const char *output, int functions_only,
-                 int native_metadata) {
+                 int native_metadata, const char *metadata_output) {
+  const ZxProgram *program = &d->runtime->program;
+  int native = !strcmp(command, "emit-native");
+  unsigned char *compiled = native ? compiler_native_selection(program) : NULL;
   if (output) {
     driver_directory(output);
   }
@@ -125,10 +126,10 @@ static void emit(Driver *d, const char *command, const char *output, int functio
     zx_error("cannot open output %s", output);
   }
   setvbuf(out, NULL, _IOFBF, 1024 * 1024);
-  if (!strcmp(command, "emit-native")) {
-    compiler_emit_native(out, &d->runtime->program, functions_only);
+  if (native) {
+    compiler_emit_native(out, program, functions_only, compiled);
   } else {
-    CompilerImage image = compiler_image(&d->runtime->program, native_metadata);
+    CompilerImage image = compiler_image(program, native_metadata);
     if (fwrite(image.data, 1, image.length, out) != image.length) {
       zx_error("cannot write ZX output");
     }
@@ -137,6 +138,20 @@ static void emit(Driver *d, const char *command, const char *output, int functio
   if (ferror(out) || (output && fclose(out))) {
     zx_error("cannot finish compiler output");
   }
+  if (metadata_output) {
+    driver_directory(metadata_output);
+    FILE *metadata = fopen(metadata_output, "wb");
+    if (!metadata) {
+      zx_error("cannot open output %s", metadata_output);
+    }
+    CompilerImage image = compiler_native_image(program, compiled);
+    if (fwrite(image.data, 1, image.length, metadata) != image.length ||
+        fclose(metadata)) {
+      zx_error("cannot write %s", metadata_output);
+    }
+    free(image.data);
+  }
+  free(compiled);
 }
 
 int main(int argc, char **argv) {
@@ -170,7 +185,7 @@ int main(int argc, char **argv) {
     zx_error("missing source or ZX image");
   }
   const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
-  const char *sdk_from = NULL;
+  const char *sdk_from = NULL, *metadata_output = NULL;
   int functions_only = 0, native_metadata = 0;
   int program_first = argc;
   for (int i = 3; i < argc; i++) {
@@ -188,6 +203,8 @@ int main(int argc, char **argv) {
       functions_only = 1;
     } else if (!strcmp(argv[i], "--native-metadata")) {
       native_metadata = 1;
+    } else if (!strcmp(argv[i], "--metadata-out") && i + 1 < argc) {
+      metadata_output = argv[++i];
     } else {
       zx_error("unknown compiler option %s", argv[i]);
     }
@@ -197,6 +214,9 @@ int main(int argc, char **argv) {
   }
   if (native_metadata && strcmp(command, "encode")) {
     zx_error("--native-metadata requires encode");
+  }
+  if (metadata_output && !functions_only) {
+    zx_error("--metadata-out requires emit-native --functions-only");
   }
   if (strcmp(command, "check") && strcmp(command, "run") && strcmp(command, "build") &&
       strcmp(command, "inspect") && strcmp(command, "source") &&
@@ -221,7 +241,7 @@ int main(int argc, char **argv) {
       zx_error("a project folder builds each entry into its build folder; -o and "
                "--sdk-from take one source");
     }
-    build_entries(&d, input, target);
+    build_entries(&d, input, target, argv[0]);
     source_free(&d.arena);
     free(d.args);
     return 0;
@@ -293,7 +313,7 @@ int main(int argc, char **argv) {
     driver_inspect(&d);
   } else if (!strcmp(command, "source") || !strcmp(command, "encode") ||
              !strcmp(command, "emit-native")) {
-    emit(&d, command, output, functions_only, native_metadata);
+    emit(&d, command, output, functions_only, native_metadata, metadata_output);
   } else if (!strcmp(command, "services")) {
     if (strcmp(target, "android") || !output) {
       zx_error("services requires --target android -o BUILD_DIRECTORY");

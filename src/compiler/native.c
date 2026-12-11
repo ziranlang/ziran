@@ -589,8 +589,17 @@ static int uses_scalar_data(const ZxProgram *p) {
   return 0;
 }
 
-void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
+void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
+                          const unsigned char *compiled) {
   fputs("#include \"zx/heap.h\"\n#include <stdio.h>\n\n", out);
+  if (compiled) {
+    /* Counts from a partial build would report every bytecode function as
+       unobserved, so a profile can only come from a fully compiled build. */
+    fputs("#ifdef ZIRAN_NATIVE_COUNTS\n"
+          "#error \"native counts require a build without a native profile\"\n"
+          "#endif\n\n",
+          out);
+  }
   compiler_emit_native_counts(out, p);
   if (uses_scalar_data(p)) {
     fputs("#define ZIRAN_SCALAR_DATA 1\n", out);
@@ -598,8 +607,13 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   if (!functions_only && p->view >= 0) {
     fputs("#include <string.h>\n\n", out);
   }
+  if (!functions_only && p->view < 0) {
+    fputs("#include <unistd.h>\n\n", out);
+  }
   for (uint32_t i = 0; i < p->function_count; i++) {
-    function(out, p, i);
+    if (!compiled || compiled[i]) {
+      function(out, p, i);
+    }
   }
   fputs("void zx_native_bind(ZxRuntime *r) {\n", out);
   fputs("#ifdef ZIRAN_NATIVE_COUNTS\n"
@@ -608,7 +622,11 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
         out);
   for (uint32_t i = 0; i < p->function_count; i++) {
     fprintf(out, "  r->program.functions[%u].native = ", i);
-    function_name(out, p, i);
+    if (!compiled || compiled[i]) {
+      function_name(out, p, i);
+    } else {
+      fputs("zx_interpret", out);
+    }
     fputs(";\n", out);
   }
   fputs("}\n\n", out);
@@ -619,7 +637,7 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   if (functions_only) {
     return;
   }
-  CompilerImage image = compiler_image(p, 1);
+  CompilerImage image = compiler_native_image(p, compiled);
   image_literal(out, &image);
   free(image.data);
   if (p->view >= 0) {
@@ -697,6 +715,15 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   fputs("  zx_start(&r);\n", out);
   if (p->view >= 0) {
     fputs("  zx_ui_run(&r);\n", out);
+  } else {
+    /* Same scheduling as the ZX runner: async work started by the program,
+       including an async main, runs before the process exits. */
+    fputs("  while (zx_async_pending(&r)) {\n"
+          "    if (!zx_async_pump(&r)) {\n"
+          "      usleep(20000);\n"
+          "    }\n"
+          "  }\n",
+          out);
   }
   fputs("  zx_dispose(&r);\n  return 0;\n}\n", out);
   if (ferror(out)) {

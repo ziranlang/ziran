@@ -98,10 +98,10 @@ if [ "$(head -c 4 "$IMAGE")" != ZX02 ]; then
 fi
 USES_THREE=0
 make -s "$COMPILER_BUILD/ziran-compile"
-"$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.c"
-# Both activities bind the native functions before running the app. Keep its
-# resources and metadata in the APK asset. The service scan needs the full ZX.
-"$COMPILER_BUILD/ziran-compile" encode "$IMAGE" --native-metadata -o "$BUILD/assets/app.zx"
+# Emit the functions and their matching image together. The asset retains all
+# resources and any unselected bytecode. Service discovery scans the full ZX.
+"$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only \
+    -o "$BUILD/app.c" --metadata-out "$BUILD/assets/app.zx"
 CFLAGS="$CFLAGS -DZIRAN_NATIVE"
 LDFLAGS="-Wl,--no-undefined"
 "$COMPILER_BUILD/ziran-compile" services "$IMAGE" --sdk-from "$APP" --target android -o "$BUILD"
@@ -274,9 +274,9 @@ fi
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     ${ZIRAN_ANDROID_PACKAGE:+--rename-manifest-package "$ZIRAN_ANDROID_PACKAGE"}
 
-(cd $BUILD/dex && zip -q ../ziran-unsigned.apk classes.dex)
+(cd "$BUILD/dex" && zip -q -9 ../ziran-unsigned.apk classes.dex)
 
-(cd $BUILD/apk && zip -q -r ../ziran-unsigned.apk lib)
+(cd "$BUILD/apk" && zip -q -9 -r ../ziran-unsigned.apk lib)
 
 "$BT/zipalign" -f 4 $BUILD/ziran-unsigned.apk $BUILD/ziran-aligned.apk
 

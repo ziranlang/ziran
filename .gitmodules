@@ -340,3 +340,6 @@
 [submodule "modules/cui"]
 	path = modules/cui
 	url = https://git.waozi.xyz/ziran/cui.git
+[submodule "modules/gltf"]
+	path = modules/gltf
+	url = https://git.waozi.xyz/ziran/gltf.git

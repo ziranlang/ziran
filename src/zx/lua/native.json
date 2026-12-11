@@ -4,17 +4,22 @@
     "sources": [
       "library.c",
       "base.c",
+      "package.c",
       "string.c",
+      "dump.c",
+      "../../compiler/image.c",
       "pattern.c",
       "tablelib.c",
       "math.c",
       "os.c",
+      "io.c",
       "bit.c",
       "coroutine.c",
       "debug.c"
     ],
     "load": {
       "when": [
+        "lua.open",
         "lua.load",
         "lua.loadstring",
         "lua.dofile",
@@ -34,17 +39,22 @@
     "sources": [
       "library.c",
       "base.c",
+      "package.c",
       "string.c",
+      "dump.c",
+      "../../compiler/image.c",
       "pattern.c",
       "tablelib.c",
       "math.c",
       "os.c",
+      "io.c",
       "bit.c",
       "coroutine.c",
       "debug.c"
     ],
     "load": {
       "when": [
+        "lua.open",
         "lua.load",
         "lua.loadstring",
         "lua.dofile",
@@ -64,11 +74,15 @@
     "sources": [
       "library.c",
       "base.c",
+      "package.c",
       "string.c",
+      "dump.c",
+      "../../compiler/image.c",
       "pattern.c",
       "tablelib.c",
       "math.c",
       "os.c",
+      "io.c",
       "bit.c",
       "coroutine.c",
       "debug.c",
@@ -76,6 +90,7 @@
     ],
     "load": {
       "when": [
+        "lua.open",
         "lua.load",
         "lua.loadstring",
         "lua.dofile",

@@ -1,3 +1,4 @@
+#include "dump.h"
 #include "library.h"
 #include <ctype.h>
 #include <math.h>
@@ -322,11 +323,12 @@ static ZxValue lua_format(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
 }
 
 static const LuaFunctionEntry string_functions[] = {
-    {"byte", lua_byte},       {"char", lua_char},
-    {"format", lua_format},   {"len", lua_len},
-    {"lower", lua_lower},     {"rep", lua_rep},
-    {"reverse", lua_reverse}, {"sub", lua_sub},
-    {"upper", lua_upper},     {NULL, NULL}};
+    {"byte", lua_byte}, {"char", lua_char},
+    {"dump", lua_dump}, {"format", lua_format},
+    {"len", lua_len},   {"lower", lua_lower},
+    {"rep", lua_rep},   {"reverse", lua_reverse},
+    {"sub", lua_sub},   {"upper", lua_upper},
+    {NULL, NULL}};
 
 void lua_open_string(ZxRuntime *r, ZxValue globals) {
   ZxValue table = lua_library(r, globals, "string", string_functions);

@@ -173,6 +173,28 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       for (uint32_t k = 0; k < op->count; k++) {
         op->args[k] = word(&in);
       }
+      if (op->op == ZX_OP_LUA_DEBUG_INFO) {
+        if (j || f->result != ZX_RESULT_LUA || op->count - 2 >= f->captures) {
+          zx_error("invalid Lua function debug metadata");
+        }
+        for (uint32_t k = 2; k < op->count; k++) {
+          if (op->args[k] >= p->string_count) {
+            zx_error("invalid Lua upvalue name");
+          }
+        }
+      }
+      if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
+        if ((op->count & 1) || f->result != ZX_RESULT_LUA) {
+          zx_error("invalid Lua debug scope");
+        }
+        for (uint32_t k = 2; k < op->count; k += 2) {
+          uint32_t slot = op->args[k + 1];
+          if (op->args[k] >= p->string_count ||
+              (slot >> 1) >= ((slot & 1) ? f->locals : f->registers)) {
+            zx_error("invalid Lua debug local");
+          }
+        }
+      }
       if (op->op == ZX_OP_NATIVE) {
         uint32_t id = op->args[1];
         if (id >= p->string_count) {

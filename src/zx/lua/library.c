@@ -1,5 +1,6 @@
 #include "library.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -43,13 +44,21 @@ const char *lua_type_name(ZxValue value) {
 
 _Noreturn void lua_argument_error(size_t index, const char *function,
                                   const char *message) {
+  if (zx_native_has_receiver()) {
+    if (!index) {
+      zx_error("calling '%s' on bad self (%s)", function, message);
+    }
+    index--;
+  }
   zx_error("bad argument #%zu to '%s' (%s)", index + 1, function, message);
 }
 
 _Noreturn void lua_type_error(size_t index, const char *function, const char *expected,
                               ZxValue got) {
-  zx_error("bad argument #%zu to '%s' (%s expected, got %s)", index + 1, function,
-           expected, lua_is_nil(got) ? "no value" : lua_type_name(got));
+  char message[128];
+  snprintf(message, sizeof message, "%s expected, got %s", expected,
+           lua_is_nil(got) ? "no value" : lua_type_name(got));
+  lua_argument_error(index, function, message);
 }
 
 ZxValue *lua_env_cell(ZxValue fn) {

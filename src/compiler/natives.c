@@ -185,8 +185,12 @@ static char *module_source(Driver *d, const char *directory, const char *value) 
   char *frontend = driver_path(d, d->root, "src/compiler/lua");
   char *canonical = realpath(frontend, NULL);
   size_t edge = canonical ? strlen(canonical) : 0;
-  int builtin = !strcmp(directory, core) && canonical && resolved &&
-                !strncmp(resolved, canonical, edge) && resolved[edge] == '/';
+  char *encoder = realpath(driver_path(d, d->root, "src/compiler/image.c"), NULL);
+  int builtin =
+      !strcmp(directory, core) && resolved &&
+      ((canonical && !strncmp(resolved, canonical, edge) && resolved[edge] == '/') ||
+       (encoder && !strcmp(resolved, encoder)));
+  free(encoder);
   free(canonical);
   if (!resolved || (!within && !builtin) || stat(resolved, &status) ||
       !S_ISREG(status.st_mode)) {

@@ -28,7 +28,7 @@ ZX_INSTRUCTION(CALL, 17, -1, {
   ZX_VALUES(values, R, 2, 1);
   R(a[0]) = zx_call(r, R(a[1]), values, ZX_COUNT(values));
 })
-ZX_INSTRUCTION(RETURN, 18, 1, return zx_return(r, &frame, R(a[0]));)
+ZX_INSTRUCTION(RETURN, 18, 1, return zx_debug_return(r, &frame, R(a[0]));)
 ZX_INSTRUCTION(CLOSURE, 19, -1, {
   ZX_VALUES(values, R, 2, 1);
   R(a[0]) = zx_closure(r, a[1], values, ZX_COUNT(values));
@@ -94,6 +94,8 @@ ZX_INSTRUCTION(LUA_TAILCALL, 49, -1, {
   ZX_VALUES(values, R, 3, 1);
   R(a[0]) = zx_lua_tail(r, a[1], R(a[2]), values, ZX_COUNT(values));
 })
+ZX_INSTRUCTION(LUA_DEBUG_INFO, 51, -1, (void)0;)
+ZX_INSTRUCTION(LUA_DEBUG_SCOPE, 52, -1, zx_debug_scope(r, &frame, a, count);)
 ZX_INSTRUCTION(VALUE_SERVICE, 64, 2, R(a[0]) = zx_value_service(r, S(a[1]));)
 ZX_INSTRUCTION(THROW, 65, 1, zx_throw(r, R(a[0]));)
 ZX_INSTRUCTION(TRY, 66, 4, R(a[0]) = zx_try_call(r, R(a[1]), R(a[2]), R(a[3]));)

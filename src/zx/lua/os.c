@@ -1,10 +1,98 @@
 #include "library.h"
+#include "process.h"
 #include <errno.h>
+#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+
+/* A Wasm embedder must supply process execution explicitly. The browser
+   has no shell. Captured bytes stay in the module's own filesystem. */
+EM_JS(int, host_process,
+      (const char *command, const char *path, const char *input, size_t length), {
+        const run = Module.zxHostProcess;
+        if (!command) {
+          return run ? 1 : 0;
+        }
+        if (!run) {
+          return -1;
+        }
+        const result = run(UTF8ToString(command), Boolean(path),
+                           input ? HEAPU8.slice(input, input + length) : undefined);
+        if (result.status >= 0 && path && result.output) {
+          FS.writeFile(UTF8ToString(path), result.output);
+        }
+        return result.status;
+      });
+
+FILE *lua_process_open(const char *command, const char *mode, int *status) {
+  if (!host_process(NULL, NULL, NULL, 0)) {
+    errno = ENOSYS;
+    return NULL;
+  }
+  if (*mode == 'w') {
+    return tmpfile();
+  }
+  char path[] = "/tmp/lua_pipe_XXXXXX";
+  int fd = mkstemp(path);
+  if (fd < 0) {
+    return NULL;
+  }
+  close(fd);
+  *status = host_process(command, path, NULL, 0);
+  FILE *stream = *status < 0 ? NULL : fopen(path, "rb");
+  int error = *status < 0 ? EIO : errno;
+  unlink(path);
+  errno = error;
+  return stream;
+}
+
+int lua_process_close(FILE *stream, const char *command, const char *mode, int status) {
+  if (*mode == 'r') {
+    return fclose(stream) == 0 ? status : -1;
+  }
+  long length = ftell(stream);
+  if (length < 0 || fseek(stream, 0, SEEK_SET) != 0) {
+    int error = errno;
+    fclose(stream);
+    errno = error;
+    return -1;
+  }
+  char *input = malloc(length ? (size_t)length : 1);
+  if (!input) {
+    fclose(stream);
+    errno = ENOMEM;
+    return -1;
+  }
+  size_t count = fread(input, 1, (size_t)length, stream);
+  int closed = fclose(stream);
+  status = count == (size_t)length && closed == 0
+               ? host_process(command, NULL, input, count)
+               : -1;
+  free(input);
+  if (status < 0) {
+    errno = EIO;
+  }
+  return status;
+}
+#else
+FILE *lua_process_open(const char *command, const char *mode, int *status) {
+  *status = 0;
+  return popen(command, mode);
+}
+
+int lua_process_close(FILE *stream, const char *command, const char *mode, int status) {
+  (void)command;
+  (void)mode;
+  (void)status;
+  return pclose(stream);
+}
+#endif
 
 static ZxValue lua_clock(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)r;
@@ -104,6 +192,55 @@ static ZxValue lua_difftime(ZxRuntime *r, ZxValue self, const ZxValue *args, siz
                    lua_optional_number(args, n, 1, 0, "difftime"));
 }
 
+static ZxValue lua_execute(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  char *command = lua_is_nil(lua_argument(args, n, 0))
+                      ? NULL
+                      : lua_check_bytes(r, args, n, 0, NULL, "execute");
+  fflush(stdout);
+#ifdef __EMSCRIPTEN__
+  int status = host_process(command, NULL, NULL, 0);
+#else
+  int status = system(command);
+#endif
+  free(command);
+  return zx_number(status);
+}
+
+static ZxValue lua_setlocale(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                             size_t n) {
+  (void)self;
+
+  static const struct {
+    const char *name;
+    int category;
+  } categories[] = {{"all", LC_ALL},         {"collate", LC_COLLATE},
+                    {"ctype", LC_CTYPE},     {"monetary", LC_MONETARY},
+                    {"numeric", LC_NUMERIC}, {"time", LC_TIME}};
+
+  char *name = lua_optional_bytes(r, args, n, 1, "all", NULL, "setlocale");
+  int category = -1;
+  for (size_t i = 0; i < sizeof categories / sizeof categories[0]; i++) {
+    if (strcmp(name, categories[i].name) == 0) {
+      category = categories[i].category;
+      break;
+    }
+  }
+  if (category == -1) {
+    char message[128];
+    snprintf(message, sizeof message, "invalid option '%s'", name);
+    free(name);
+    lua_argument_error(1, "setlocale", message);
+  }
+  free(name);
+  char *locale = lua_is_nil(lua_argument(args, n, 0))
+                     ? NULL
+                     : lua_check_bytes(r, args, n, 0, NULL, "setlocale");
+  const char *result = setlocale(category, locale);
+  free(locale);
+  return result ? lua_text(r, result) : zx_void();
+}
+
 static ZxValue lua_getenv(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   char *name = lua_check_bytes(r, args, n, 0, NULL, "getenv");
@@ -165,19 +302,20 @@ static ZxValue lua_tmpname(ZxRuntime *r, ZxValue self, const ZxValue *args, size
 }
 
 static const LuaFunctionEntry os_functions[] = {
-    {"clock", lua_clock},       {"date", lua_date},
-    {"difftime", lua_difftime}, {"exit", lua_exit},
-    {"getenv", lua_getenv},     {"remove", lua_remove},
-    {"rename", lua_rename},     {"time", lua_time},
-    {"tmpname", lua_tmpname},   {NULL, NULL}};
+    {"clock", lua_clock},     {"date", lua_date},       {"difftime", lua_difftime},
+    {"execute", lua_execute}, {"exit", lua_exit},       {"getenv", lua_getenv},
+    {"remove", lua_remove},   {"rename", lua_rename},   {"setlocale", lua_setlocale},
+    {"time", lua_time},       {"tmpname", lua_tmpname}, {NULL, NULL}};
 
 void lua_open_os(ZxRuntime *r, ZxValue globals) {
   lua_library(r, globals, "os", os_functions);
 }
 
-static const LuaFunctionEntry os_guest_functions[] = {
-    {"clock", lua_clock}, {"date", lua_date}, {"difftime", lua_difftime},
-    {"time", lua_time},   {NULL, NULL}};
+static const LuaFunctionEntry os_guest_functions[] = {{"clock", lua_clock},
+                                                      {"date", lua_date},
+                                                      {"difftime", lua_difftime},
+                                                      {"time", lua_time},
+                                                      {NULL, NULL}};
 
 void lua_open_os_guest(ZxRuntime *r, ZxValue globals) {
   lua_library(r, globals, "os", os_guest_functions);

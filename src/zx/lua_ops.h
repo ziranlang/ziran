@@ -11,6 +11,10 @@ enum { ZX_LUA_EQ, ZX_LUA_NE, ZX_LUA_LT, ZX_LUA_LE, ZX_LUA_GT, ZX_LUA_GE };
 /* Call and constructor flags: keep every result, expand the last operand. */
 enum { ZX_LUA_KEEP = 1, ZX_LUA_EXPAND = 2 };
 
+/* Tail calls share the named-call operand with ordinary calls. Store the
+   receiver flag above the image string index and existing low flags. */
+#define ZX_LUA_RECEIVER 0x80000000u
+
 /* ZxHeap.builtin marks for Lua values stored in core heap types. */
 enum { ZX_HEAP_PACK = 1, ZX_HEAP_BYTES = 1, ZX_HEAP_TAIL = 2 };
 #endif

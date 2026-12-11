@@ -101,6 +101,8 @@ export const schema: [string, number, number][] = [
   ["LINE", 48, 1],
   ["CLEAR", 50, 2],
   ["LUA_TAILCALL", 49, -1],
+  ["LUA_DEBUG_INFO", 51, -1],
+  ["LUA_DEBUG_SCOPE", 52, -1],
   ["VALUE_SERVICE", 64, 2],
   ["THROW", 65, 1],
   ["TRY", 66, 4],

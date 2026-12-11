@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Implement Lua 5.1 file I/O, package loaders, and debugger operations across
+  ZX, native, and portable Wasm. Let Lua serialize and reload ZX functions
+  and preserve method names and argument positions in library errors.
 - Evaluate native CSS media types, boolean conditions, dimension ranges,
   orientation and aspect ratios. Preserve nested media conditions for rules
   and keyframes across viewport changes.

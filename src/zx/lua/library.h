@@ -23,6 +23,7 @@ _Noreturn void lua_argument_error(size_t index, const char *function,
 _Noreturn void lua_type_error(size_t index, const char *function, const char *expected,
                               ZxValue got);
 ZxValue *lua_env_cell(ZxValue fn);
+ZxFrame *lua_caller_frame(ZxRuntime *);
 char *lua_check_bytes(ZxRuntime *, const ZxValue *args, size_t count, size_t index,
                       size_t *length, const char *function);
 char *lua_optional_bytes(ZxRuntime *, const ZxValue *args, size_t count, size_t index,
@@ -41,12 +42,16 @@ ZxValue lua_values(ZxRuntime *, const ZxValue *values, size_t count);
 const char *lua_type_name(ZxValue);
 
 void lua_open_base(ZxRuntime *, ZxValue globals, int guest);
+void lua_open_package(ZxRuntime *, ZxValue globals, int guest);
 void lua_open_string(ZxRuntime *, ZxValue globals);
 void lua_open_table(ZxRuntime *, ZxValue globals);
 void lua_open_math(ZxRuntime *, ZxValue globals);
 void lua_open_os(ZxRuntime *, ZxValue globals);
+void lua_open_io(ZxRuntime *, ZxValue globals);
 void lua_open_os_guest(ZxRuntime *, ZxValue globals);
 void lua_open_bit(ZxRuntime *, ZxValue globals);
 void lua_open_coroutine(ZxRuntime *, ZxValue globals);
-void lua_open_debug(ZxRuntime *, ZxValue globals);
+void lua_open_debug(ZxRuntime *, ZxValue globals, int guest);
+ZxValue lua_debug_current_thread(ZxRuntime *);
+int lua_debug_thread_frame(ZxRuntime *, ZxValue thread, ZxFrame **);
 #endif

@@ -161,17 +161,52 @@ ZxValue zx_lua_globals(ZxRuntime *r) {
   return globals;
 }
 
-ZxValue zx_lua_metatable(ZxRuntime *r, ZxValue value) {
+static int lua_full_userdata(ZxValue value) {
+  return value.type == ZX_USERDATA &&
+         strcmp(value.heap->userdata_class->name, "thread");
+}
+
+static const char *lua_type_metatable(ZxValue value) {
   switch (value.type) {
-  case ZX_TABLE:
-    return zx_table_metatable(value);
+  case ZX_VOID:
+  case ZX_NULL:
+    return "nil_metatable";
+  case ZX_BOOLEAN:
+    return "boolean_metatable";
+  case ZX_NUMBER:
+    return "number_metatable";
   case ZX_STRING:
-    return r->lua.type == ZX_TABLE ? zx_table_get_text(r, r->lua, "string_metatable")
-                                   : zx_void();
+    return "string_metatable";
+  case ZX_FUNCTION:
+    return "function_metatable";
   case ZX_USERDATA:
-    return value.heap->items[0].type == ZX_TABLE ? value.heap->items[0] : zx_void();
+    return "thread_metatable";
   default:
-    return zx_void();
+    return NULL;
+  }
+}
+
+ZxValue zx_lua_metatable(ZxRuntime *r, ZxValue value) {
+  if (value.type == ZX_TABLE) {
+    return zx_table_metatable(value);
+  }
+  if (lua_full_userdata(value)) {
+    return value.heap->items[0].type == ZX_TABLE ? value.heap->items[0] : zx_void();
+  }
+  const char *key = lua_type_metatable(value);
+  return key && r->lua.type == ZX_TABLE ? zx_table_get_text(r, r->lua, key) : zx_void();
+}
+
+void zx_lua_set_metatable(ZxRuntime *r, ZxValue value, ZxValue metatable) {
+  if (value.type == ZX_TABLE) {
+    zx_table_set_metatable(value, metatable);
+  } else if (lua_full_userdata(value)) {
+    value.heap->items[0] = metatable;
+  } else {
+    const char *key = lua_type_metatable(value);
+    if (key) {
+      zx_table_set(r, zx_lua_registry(r), text_value(r, key), metatable);
+    }
   }
 }
 
@@ -335,7 +370,8 @@ static ZxValue table_record(ZxRuntime *r, ZxValue table) {
   return record;
 }
 
-static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count) {
+static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count,
+                    int receiver) {
   for (int depth = 0; fn.type != ZX_FUNCTION; depth++) {
     ZxValue handler = zx_lua_metamethod(r, fn, "__call");
     if (handler.type == ZX_VOID || depth > 100) {
@@ -346,7 +382,7 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count) {
     ZxValue *with_self = allocate((count + 1) * sizeof *with_self);
     with_self[0] = fn;
     memcpy(with_self + 1, args, count * sizeof *args);
-    ZxValue result = call(r, handler, with_self, count + 1);
+    ZxValue result = call(r, handler, with_self, count + 1, 0);
     free(with_self);
     return result;
   }
@@ -363,6 +399,9 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count) {
       }
     }
   }
+  if (receiver && fn.heap->builtin == ZX_HEAP_NATIVE) {
+    return zx_native_method_call(r, fn, args, count);
+  }
   return zx_call_values(r, fn, args, count);
 }
 
@@ -373,13 +412,13 @@ ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t n
 
 ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *args,
                     size_t count) {
-  if (flags >> 2) {
+  unsigned name = (flags & ~ZX_LUA_RECEIVER) >> 2;
+  if (name) {
     if (fn.type != ZX_FUNCTION && zx_lua_metamethod(r, fn, "__call").type == ZX_VOID) {
       char what[256];
-      describe(r, what, sizeof what, (flags >> 2) - 1, fn);
+      describe(r, what, sizeof what, name - 1, fn);
       zx_error("attempt to call %s", what);
     }
-    flags &= 3;
   }
   const ZxValue *extra = NULL;
   size_t fixed = count, extra_count = 0;
@@ -396,7 +435,7 @@ ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
   if (extra_count) {
     memcpy(all + fixed, extra, extra_count * sizeof *extra);
   }
-  ZxValue result = call(r, fn, all, fixed + extra_count);
+  ZxValue result = call(r, fn, all, fixed + extra_count, flags & ZX_LUA_RECEIVER);
   r->stack = chunk ? chunk : r->stack_base;
   r->stack->used = used;
   return flags & ZX_LUA_KEEP ? result : zx_lua_first(result);
@@ -409,7 +448,7 @@ ZxValue zx_lua_tail(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
     return zx_lua_call(r, flags | ZX_LUA_KEEP, fn, args, count);
   }
   /* Report an invalid named call while its caller still owns the source line. */
-  if (fn.type != ZX_FUNCTION && (flags >> 2) &&
+  if (fn.type != ZX_FUNCTION && ((flags & ~ZX_LUA_RECEIVER) >> 2) &&
       zx_lua_metamethod(r, fn, "__call").type == ZX_VOID) {
     return zx_lua_call(r, flags | ZX_LUA_KEEP, fn, args, count);
   }
@@ -438,14 +477,14 @@ ZxValue zx_lua_method(ZxRuntime *r, unsigned flags, ZxValue object, ZxValue name
     char *text = zx_to_utf8(r, name);
     zx_error("attempt to call method '%s' (a nil value)", text);
   }
-  ZxValue result = call(r, fn, with_self, total + 1);
+  ZxValue result = call(r, fn, with_self, total + 1, 1);
   free(with_self);
   return flags & ZX_LUA_KEEP ? result : zx_lua_first(result);
 }
 
 static ZxValue call_first(ZxRuntime *r, ZxValue fn, ZxValue a, ZxValue b) {
   ZxValue args[] = {a, b};
-  return zx_lua_first(call(r, fn, args, 2));
+  return zx_lua_first(call(r, fn, args, 2, 0));
 }
 
 /* Indexing */
@@ -542,7 +581,7 @@ void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) 
     }
     if (handler.type == ZX_FUNCTION) {
       ZxValue args[] = {object, key, value};
-      call(r, handler, args, 3);
+      call(r, handler, args, 3, 0);
       return;
     }
     object = handler;

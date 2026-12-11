@@ -42,6 +42,11 @@ struct Label {
   Label *next;
 };
 
+typedef struct {
+  int parent;
+  size_t debug_count;
+} Block;
+
 typedef struct Emit Emit;
 
 struct Emit {
@@ -49,10 +54,11 @@ struct Emit {
   SourceModule *module;
   LuaFunction *source;
   uint32_t index, registers, locals, environment, varargs;
-  int is_chunk;
+  int is_chunk, runtime_chunk;
   Loop *loop;
   Label *labels, *gotos;
-  int *parents;
+  Block *scopes;
+  Words debug_locals;
   int block, blocks, block_capacity;
   const size_t *lines;
   size_t line_count;
@@ -173,19 +179,23 @@ static _Noreturn void error_at(Emit *e, size_t start, const char *message,
 
 /* Blocks and labels */
 
-static int enter_block(Emit *e) {
+static void enter_block(Emit *e) {
   if (e->blocks == e->block_capacity) {
     e->block_capacity = e->block_capacity ? e->block_capacity * 2 : 16;
-    e->parents = resize(e->parents, (size_t)e->block_capacity, sizeof *e->parents);
+    e->scopes = resize(e->scopes, (size_t)e->block_capacity, sizeof *e->scopes);
   }
-  int previous = e->block;
-  e->parents[e->blocks] = previous;
+  e->scopes[e->blocks] = (Block){e->block, e->debug_locals.count};
   e->block = e->blocks++;
-  return previous;
+}
+
+static void leave_block(Emit *e) {
+  const Block *scope = &e->scopes[e->block];
+  e->debug_locals.count = scope->debug_count;
+  e->block = scope->parent;
 }
 
 static int block_visible(Emit *e, int label_block, int from) {
-  for (int block = from; block >= 0; block = e->parents[block]) {
+  for (int block = from; block >= 0; block = e->scopes[block].parent) {
     if (block == label_block) {
       return 1;
     }
@@ -211,6 +221,11 @@ static void resolve_gotos(Emit *e) {
 
 /* Variables */
 
+static void debug_local(Emit *e, LuaVar *var) {
+  push(&e->debug_locals, name_index(e, var->name));
+  push(&e->debug_locals, (var->slot << 1) | (unsigned)var->captured);
+}
+
 static void declare(Emit *e, LuaVar *var, uint32_t value) {
   if (var->captured) {
     var->slot = e->locals++;
@@ -219,6 +234,7 @@ static void declare(Emit *e, LuaVar *var, uint32_t value) {
     var->slot = fresh(e);
     move(e, var->slot, value);
   }
+  debug_local(e, var);
 }
 
 /* The environment table rides in the closure's last capture as a cell, so
@@ -602,6 +618,7 @@ static void local_statement(Emit *e, LuaNode *n) {
       declare(e, v, results[i]);
     } else {
       move(e, v->slot, results[i]);
+      debug_local(e, v);
     }
   }
   free(results);
@@ -632,6 +649,7 @@ static void local_function(Emit *e, LuaNode *n) {
     var->slot = fresh(e);
     move(e, var->slot, function_value(e, n->list->function));
   }
+  debug_local(e, var);
 }
 
 /* return f(...) reuses the caller's C stack: the callee becomes a tail-call
@@ -662,7 +680,8 @@ static void tail_call(Emit *e, LuaNode *n) {
   }
   result = fresh(e);
   push(&all, result);
-  push(&all, n->kind == LUA_METHOD ? flags : named_flags(e, n->a, flags));
+  push(&all, n->kind == LUA_METHOD ? named_flags(e, n, flags | ZX_LUA_RECEIVER)
+                                   : named_flags(e, n->a, flags));
   push(&all, callee);
   for (size_t i = 0; i < args.count; i++) {
     push(&all, args.data[i]);
@@ -674,7 +693,7 @@ static void tail_call(Emit *e, LuaNode *n) {
 }
 
 static void return_statement(Emit *e, LuaNode *n) {
-  if (e->is_chunk) {
+  if (e->is_chunk && !e->runtime_chunk) {
     if (n->list) {
       uint32_t value = is_multiple(n->list) && n->list->kind != LUA_VARARG
                            ? TEMP(e, LUA_SELECT, multiple(e, n->list), 0)
@@ -683,8 +702,6 @@ static void return_statement(Emit *e, LuaNode *n) {
         expression(e, rest);
       }
       EMIT(e, GLOBAL_SET, (uint32_t)e->module->index, MODULE_RESULT, value);
-      /* Runtime chunks are called directly as functions, so an explicit
-         return hands back the module result like a plain function does. */
       EMIT(e, RETURN, value);
       return;
     }
@@ -750,11 +767,11 @@ static void clear_registers(Emit *e, uint32_t mark) {
 }
 
 static void scoped_block(Emit *e, LuaNode *statements) {
-  int previous = enter_block(e);
+  enter_block(e);
   uint32_t mark = e->registers;
   lower_block(e, statements);
   clear_registers(e, mark);
-  e->block = previous;
+  leave_block(e);
 }
 
 static void if_statement(Emit *e, LuaNode *n) {
@@ -792,11 +809,11 @@ static void repeat_statement(Emit *e, LuaNode *n) {
   Loop loop;
   uint32_t start = here(e);
   enter_loop(e, &loop);
-  int previous = enter_block(e);
+  enter_block(e);
   lower_block(e, n->b->a);
   mark_line(e, n->a->start);
   uint32_t test = condition(e, n->a);
-  e->block = previous;
+  leave_block(e);
   EMIT(e, BRANCH, test, start);
   leave_loop(e, &loop, here(e));
 }
@@ -820,12 +837,12 @@ static void numeric_for(Emit *e, LuaNode *n) {
   patch(e, tested, 0, here(e));
   uint32_t exit = EMIT(e, BRANCH, proceed, 0);
   enter_loop(e, &loop);
-  int previous = enter_block(e);
+  enter_block(e);
   uint32_t mark = e->registers;
   declare(e, n->vars, counter);
   lower_block(e, n->d->a);
   clear_registers(e, mark);
-  e->block = previous;
+  leave_block(e);
   move(e, counter, TEMP(e, BINARY, BINARY_ADD, counter, step));
   EMIT(e, JUMP, top);
   patch(e, exit, 1, here(e));
@@ -847,7 +864,7 @@ static void generic_for(Emit *e, LuaNode *n) {
   uint32_t exit = EMIT(e, BRANCH, more, 0);
   move(e, control, first);
   enter_loop(e, &loop);
-  int previous = enter_block(e);
+  enter_block(e);
   uint32_t mark = e->registers;
   uint32_t index = 0;
   for (LuaVar *var = n->vars; var; var = var->next, index++) {
@@ -855,13 +872,13 @@ static void generic_for(Emit *e, LuaNode *n) {
   }
   lower_block(e, n->d->a);
   clear_registers(e, mark);
-  e->block = previous;
+  leave_block(e);
   EMIT(e, JUMP, top);
   patch(e, exit, 1, here(e));
   leave_loop(e, &loop, here(e));
 }
 
-static void mark_line(Emit *e, size_t offset) {
+static uint32_t source_line(Emit *e, size_t offset) {
   size_t low = 0, high = e->line_count;
   while (high - low > 1) {
     size_t middle = (low + high) / 2;
@@ -871,7 +888,22 @@ static void mark_line(Emit *e, size_t offset) {
       high = middle;
     }
   }
-  EMIT(e, LINE, (uint32_t)(low + 1));
+  return (uint32_t)(low + 1);
+}
+
+static void debug_scope(Emit *e, uint32_t line) {
+  uint32_t scope[e->debug_locals.count + 2];
+  scope[0] = line;
+  scope[1] = here(e);
+  if (e->debug_locals.count) {
+    memcpy(scope + 2, e->debug_locals.data,
+           e->debug_locals.count * sizeof *e->debug_locals.data);
+  }
+  emit_words(e, ZX_OP_LUA_DEBUG_SCOPE, scope, e->debug_locals.count + 2);
+}
+
+static void mark_line(Emit *e, size_t offset) {
+  debug_scope(e, source_line(e, offset));
 }
 
 static void statement(Emit *e, LuaNode *n) {
@@ -965,7 +997,7 @@ static void start_function(Emit *e, Frontend *f, SourceModule *m, LuaFunction *s
 }
 
 static void finish_function(Emit *e) {
-  if (e->is_chunk) {
+  if (e->is_chunk && !e->runtime_chunk) {
     EMIT(e, RETURN, nil(e));
   } else {
     EMIT(e, RETURN, TEMP(e, LUA_VALUES, 0));
@@ -976,7 +1008,19 @@ static void finish_function(Emit *e) {
   fn->locals = e->locals;
   /* One extra capture: the environment cell every function shares. */
   fn->captures = (uint32_t)e->source->nupvalues + 1;
-  free(e->parents);
+  free(e->scopes);
+  free(e->debug_locals.data);
+}
+
+static void function_debug_info(Emit *e) {
+  Words info = {0};
+  push(&info, e->is_chunk ? 0 : source_line(e, e->source->start));
+  push(&info, e->is_chunk ? 0 : source_line(e, e->source->end));
+  for (LuaUpvalue *upvalue = e->source->upvalues; upvalue; upvalue = upvalue->next) {
+    push(&info, name_index(e, upvalue->var->name));
+  }
+  emit_words(e, ZX_OP_LUA_DEBUG_INFO, info.data, info.count);
+  free(info.data);
 }
 
 static void prologue(Emit *e) {
@@ -987,6 +1031,7 @@ static void prologue(Emit *e) {
   if (e->source->vararg) {
     e->varargs = TEMP(e, VARARGS, (uint32_t)e->source->nparams);
   }
+  debug_scope(e, 0);
 }
 
 static uint32_t function_value(Emit *e, LuaFunction *function) {
@@ -994,6 +1039,7 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
   start_function(&child, e->frontend, e->module, function, 0);
   child.lines = e->lines;
   child.line_count = e->line_count;
+  function_debug_info(&child);
   prologue(&child);
   lower_block(&child, function->body);
   finish_function(&child);
@@ -1092,11 +1138,12 @@ static void load_references(Emit *e, LuaModule *lua) {
   }
 }
 
-void lua_lower(Frontend *f, SourceModule *m) {
+void lua_lower(Frontend *f, SourceModule *m, int runtime_chunk) {
   LuaModule *lua = m->lua;
   ZxProgram *p = &f->runtime->program;
   Emit e;
   start_function(&e, f, m, lua->chunk, 1);
+  e.runtime_chunk = runtime_chunk;
   size_t *lines = resize(NULL, 1, sizeof *lines), count = 1, capacity = 1;
   lines[0] = 0;
   for (size_t i = 0; i < m->source.length; i++) {
@@ -1110,6 +1157,7 @@ void lua_lower(Frontend *f, SourceModule *m) {
   }
   e.lines = lines;
   e.line_count = count;
+  function_debug_info(&e);
   ZxModule *module = &p->modules[m->index];
   module->init = e.index;
   module->slots = MODULE_SLOTS;

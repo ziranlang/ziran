@@ -24,7 +24,11 @@ and the value it returns is the module's default export.
 - A TypeScript module required from Lua is an object of its exports.
 - TypeScript imports a Lua module's returned value with
   `import thing from "./thing.lua"`; it has type `any`.
-- Other `require` calls use `package.loaded` and `package.preload` at run time.
+- Other `require` calls use `package.loaded` and `package.loaders` at run time.
+  The default loaders check `package.preload` and search `package.path` for
+  Lua files. `module` and `package.seeall` are available for Lua 5.1 modules.
+- Stock Lua 5.1 shared libraries need the `lua_State` ABI. Use Ziran native
+  providers for C extensions.
 
 A Lua program that uses a global provided by a module, such as `love`, gets
 that module automatically. The module's `native.json` declares it under
@@ -68,15 +72,16 @@ C receive the first result.
 - Errors report `module:line:`, name the variable involved ("attempt to
   index local 't' (a nil value)", "attempt to call global 'f'") and print a
   stack traceback.
-- Libraries: base, `string` (Lua patterns and `format`), `table`, `math`,
-  `os`, `coroutine`, `package`, `debug.traceback`, `debug.getinfo`, and
-  LuaJIT's `bit`. `xpcall` handlers run at the error, before unwinding.
+- Libraries include base, `string` (Lua patterns and `format`), `table`,
+  `math`, `io`, `os`, `coroutine`, `package`, `debug`, and LuaJIT's `bit`.
+  `xpcall` handlers run at the error, before unwinding.
+- `load`, `loadstring`, `loadfile`, and `dofile` compile Lua source at run
+  time. `string.dump` serializes functions without captured local variables
+  as ZX Lua chunks. The run-time loaders accept those chunks.
+- Native hosts provide files and subprocesses for `io` and `os`. Portable
+  Wasm uses its virtual filesystem, and subprocesses require a host process
+  callback. Guest programs have a restricted set of libraries.
 
 ## Not implemented yet
 
-`load`, `loadstring` and `dofile` (runtime code loading); `getfenv` and
-`setfenv`; the `io` library and the rest
-of `debug` (only `traceback` and `getinfo` exist);
-Nelua/Luau-style type annotations. Coroutines switch stacks with
-small assembly routines for x86_64, aarch64 and armv7; the browser is not
-supported yet.
+Nelua/Luau-style type annotations and the stock Lua 5.1 binary chunk format.

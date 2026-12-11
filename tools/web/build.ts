@@ -115,9 +115,12 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
         )
         .join("") +
       `const response=await fetch(new URL('./app.zx',import.meta.url));\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst program=decode(bytes);\n` +
-      // Providers may prepare imported resources before the runtime starts.
-      // Registered natives are available when a provider handles a request.
-      `const serviceHost={native(name){if(!runtime.native)throw Error('native module runtime is unavailable');return runtime.native(name);}};\n` +
+      // Providers prepare before the runtime exists. Resolve callable exports
+      // lazily when handling a request, in the VM that owns the program state.
+      `const portableExports=new Map();\n` +
+      `const serviceHost={native(name){if(!runtime.native)throw Error('native module runtime is unavailable');return runtime.native(name);},portable(name){\n` +
+      `if(typeof name!=='string'||!name)throw Error('portable export requires a name');\n` +
+      `let callable;return (...args)=>{if(!callable){callable=portableExports.get(name);if(!callable){const matches=[];program.modules.forEach((m,module)=>m.exports.forEach((e,index)=>{if(program.strings[e.name]===name)matches.push({module,index});}));if(matches.length!==1)throw Error((matches.length?'ambiguous':'unknown')+' portable export '+name);const match=matches[0];callable=${cExecutor ? "natives.export(match.module,match.index)" : "runtime.export(program.strings[program.modules[match.module].id],name)"};if(typeof callable!=='function')throw Error('portable export is not callable: '+name);portableExports.set(name,callable);}}return callable(...args);};}};\n` +
       `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
       (cExecutor ? `let syncServiceResources;\n` : "") +
       `const services=new Map(await Promise.all([${hosted

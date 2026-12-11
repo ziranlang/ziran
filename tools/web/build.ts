@@ -55,6 +55,10 @@ export async function buildWeb(
   const hasC = hosted.some((s) => s.c);
   const hasNatives = natives.initializers.length > 0;
   const hasLiveProvider = hasMountedService(program);
+  const command = hosted.some((service) => service.name === "process");
+  if (command && hasNatives) {
+    natives.features = [...(natives.features ?? []), "command-files"];
+  }
   for (const name of fs.readdirSync(output)) {
     if (
       (/^service-[a-z][a-z0-9-]{0,62}\.(js|wasm)$/.test(name) &&
@@ -126,9 +130,11 @@ export async function buildWeb(
     (hosted.length
       ? `for(const s of services.values()){const ready=s.start?.();if(ready instanceof Promise)await ready;}\n`
       : "") +
+    (command ? `await services.get('process').run(async()=>{\n` : "") +
     (cExecutor
       ? "await natives.start();\n"
       : "const startup=runtime.start();\nif(startup instanceof Promise)await startup;\n") +
+    (command ? `}${hasNatives ? ",natives.commandFiles()" : ""});\n` : "") +
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${program.view >= 0 ? ",mount" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`

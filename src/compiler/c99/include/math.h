@@ -37,4 +37,17 @@ double sqrt(double);
 double cbrt(double);
 double hypot(double, double);
 
+/* ZX always uses the default round-to-nearest mode. */
+static inline double rint(double value) {
+  if (value == 0.0) {
+    return value;
+  }
+  double lower = floor(value);
+  double fraction = value - lower;
+  double nearest = fraction > 0.5 || (fraction == 0.5 && fmod(lower, 2.0) != 0.0)
+                       ? lower + 1.0
+                       : lower;
+  return nearest == 0.0 && value < 0.0 ? -0.0 : nearest;
+}
+
 #endif

@@ -174,3 +174,11 @@ static const LuaFunctionEntry os_functions[] = {
 void lua_open_os(ZxRuntime *r, ZxValue globals) {
   lua_library(r, globals, "os", os_functions);
 }
+
+static const LuaFunctionEntry os_guest_functions[] = {
+    {"clock", lua_clock}, {"date", lua_date}, {"difftime", lua_difftime},
+    {"time", lua_time},   {NULL, NULL}};
+
+void lua_open_os_guest(ZxRuntime *r, ZxValue globals) {
+  lua_library(r, globals, "os", os_guest_functions);
+}

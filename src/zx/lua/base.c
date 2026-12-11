@@ -534,9 +534,10 @@ static const LuaFunctionEntry base_functions[] = {
     {"xpcall", lua_xpcall},
     {NULL, NULL}};
 
-void lua_open_base(ZxRuntime *r, ZxValue globals) {
+/* A guest gets no runtime chunk loading: dofile and loadfile read files. */
+void lua_open_base(ZxRuntime *r, ZxValue globals, int guest) {
   lua_set_functions(r, globals, base_functions);
-  if (lua_open_load) {
+  if (lua_open_load && !guest) {
     lua_open_load(r, globals);
   }
   zx_table_set(r, globals, lua_text(r, "_VERSION"), lua_text(r, "Lua 5.1"));
@@ -546,10 +547,9 @@ void lua_open_base(ZxRuntime *r, ZxValue globals) {
   zx_table_set(r, package, lua_text(r, "preload"), zx_table(r, 0, 4));
 }
 
-static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
-  (void)self;
-  (void)args;
-  (void)n;
+/* A guest runs without the host's files, environment or process: its os
+   table keeps only the clock and calendar functions. */
+static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int guest) {
   ZxValue registry = zx_lua_registry(r);
   ZxValue globals = zx_lua_globals(r);
   ZxValue opened = lua_text(r, "opened");
@@ -565,11 +565,15 @@ static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   zx_table_set(r, registry, opened, zx_boolean(1));
   ZxRoots roots = {r->roots, &globals, 1};
   r->roots = &roots;
-  lua_open_base(r, globals);
+  lua_open_base(r, globals, guest);
   lua_open_string(r, globals);
   lua_open_table(r, globals);
   lua_open_math(r, globals);
-  lua_open_os(r, globals);
+  if (guest) {
+    lua_open_os_guest(r, globals);
+  } else {
+    lua_open_os(r, globals);
+  }
   lua_open_bit(r, globals);
   lua_open_coroutine(r, globals);
   lua_open_debug(r, globals);
@@ -586,7 +590,20 @@ static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   return globals;
 }
 
+static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  return open_globals(r, args, n, 0);
+}
+
+static ZxValue lua_open_guest(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  return open_globals(r, args, n, 1);
+}
+
+static const ZxGuestBinding guest_lua[] = {{"lua.open", lua_open_guest}, {NULL, NULL}};
+
 void zx_lua_register(ZxRuntime *r, void *platform) {
   (void)platform;
   zx_register_native(r, "lua.open", lua_open);
+  zx_register_guest_grant(r, "lua", guest_lua);
 }

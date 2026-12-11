@@ -8,6 +8,12 @@ Pages project `ziran` from this directory.
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
+- `cockpit.html`: CSS, TypeScript, HTML and Lua coverage statistics and diagrams,
+  followed by source evidence and searchable feature matrices. Each suite keeps
+  its own measurement time; embedded reports are saved local results.
+- `cockpit-modules.html`: the separate module inventory, source hashes and
+  implementation filters. Both Cockpit pages share `assets/cockpit.css`; their
+  page scripts are `assets/cockpit.js` and `assets/cockpit-modules.js`.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Relative links inside the docs point at
   their Gitea sources.

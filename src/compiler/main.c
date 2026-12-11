@@ -239,6 +239,7 @@ int main(int argc, char **argv) {
     const char *cache = package_project_cache(&cleanup.arena, project);
     driver_remove_build(driver_path(&cleanup, cache, "build"));
     driver_remove_build(driver_path(&cleanup, cache, "web-artifacts"));
+    driver_remove_build(driver_path(&cleanup, cache, "compiler"));
     close(guard);
     source_free(&cleanup.arena);
     free(project);
@@ -433,20 +434,16 @@ int main(int argc, char **argv) {
       driver_native(&d, target, output);
       puts(output);
     } else if (!strcmp(target, "web")) {
-      const char *scratch = driver_build_scratch(&d);
-      driver_write_image(&runtime.program, driver_path(&d, scratch, "app.zx"));
-      driver_argument(&d, "node");
-      driver_argument(&d, driver_path(&d, d.root, "tools/web/build.ts"));
-      driver_argument(&d, scratch);
-      driver_argument(&d, output);
-      driver_argument(&d, driver_web_services(&d));
-      driver_argument(&d, driver_web_natives(&d));
-      int status = driver_run_status(&d);
-      driver_remove_build(scratch);
+      int status = driver_web(&d, output);
       if (status) {
         return status;
       }
-      puts(output);
+      const char *inspect = getenv("ZIRAN_PREVIEW_INSPECT");
+      if (inspect && !strcmp(inspect, "1")) {
+        driver_inspect(&d, NULL);
+      } else {
+        puts(output);
+      }
     } else {
       driver_write_image(&runtime.program, output);
       driver_declarations(&d, output, public_types, types_size);

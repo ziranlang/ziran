@@ -37,7 +37,9 @@ Habits embeds its controller and view while keeping app-specific steps and data.
 
 ## Build and run
 
-Use a C11 compiler and Make for ZX and native builds:
+ZX and native builds require a C11 compiler, Make, Python 3 and `ar`.
+The launcher recompiles changed compiler sources and their dependents into
+one cached library. `make clean` removes the library and the project build.
 
     make
     ./ziran check examples/greetings/main.ts

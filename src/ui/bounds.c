@@ -1,4 +1,5 @@
 #include "bounds.h"
+#include "scroll.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -121,6 +122,7 @@ static int commit(UiBounds *cache, const Bundle *bundle, int scroll, int offset)
         changed = 1;
       }
       item->box = box;
+      item->node_index = item->seen ? -1 : n;
       item->seen = 1;
     }
   }
@@ -163,6 +165,28 @@ int ui_bounds_scroll(UiBounds *cache, int scroll) {
   }
   cache->scroll = scroll;
   return 1;
+}
+
+int ui_bounds_scrollport_moves_read(const UiBounds *cache, const Bundle *bundle) {
+  for (size_t i = 0; i < cache->count; i++) {
+    const UiMeasurement *item = &cache->items[i];
+    if (!item->read || !item->found) {
+      continue;
+    }
+    /* Duplicate IDs can resolve to more than one position after layout. */
+    if (item->node_index < 0) {
+      return 1;
+    }
+    /* A port moves its descendants while its own measured box stays fixed. */
+    for (int parent = bundle->node[item->node_index].parent; parent >= 0;
+         parent = bundle->node[parent].parent) {
+      const ScrollBox *scroll = bundle->node[parent].scroll;
+      if (scroll && (scroll->layout_x != scroll->x || scroll->layout_y != scroll->y)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
 }
 
 void ui_bounds_dispose(UiBounds *cache) {

@@ -7,7 +7,7 @@ import { readCService } from "./c-service.ts";
 export interface NativeService {
   directory: string;
   sources: string[];
-  adapter: string;
+  adapter?: string;
   register: string;
 }
 
@@ -24,11 +24,12 @@ function contained(directory: string, relative: unknown, extension: string): str
 
 function readNativeService(
   value: Record<string, unknown>,
-  directory: string
+  directory: string,
+  values = false
 ): NativeService {
   const keys = Object.keys(value).sort().join(",");
   if (
-    keys !== "adapter,register,sources" ||
+    keys !== (values ? "register,sources" : "adapter,register,sources") ||
     !Array.isArray(value.sources) ||
     value.sources.length === 0 ||
     typeof value.register !== "string" ||
@@ -39,7 +40,7 @@ function readNativeService(
   return {
     directory,
     sources: value.sources.map((source) => contained(directory, source, ".c")),
-    adapter: contained(directory, value.adapter, ".js"),
+    adapter: values ? undefined : contained(directory, value.adapter, ".js"),
     register: value.register
   };
 }
@@ -59,7 +60,8 @@ export function hasMountedService(program: ZxProgram): boolean {
 // such as an Android-only entry.
 export function webServices(
   program: ZxProgram,
-  directories: Record<string, string | null>
+  directories: Record<string, string | null>,
+  cExecutor: boolean
 ) {
   const names = new Set([...serviceNames(program), ...Object.keys(directories)]);
   if (hasMountedService(program)) {
@@ -102,7 +104,7 @@ export function webServices(
     }
     if (Object.hasOwn(descriptor, "c")) {
       if (
-        ["prepare", "native", "android", "web", "ui"].some((key) =>
+        ["prepare", "native", "android", "web", "webExecutor", "ui"].some((key) =>
           Object.hasOwn(descriptor, key)
         )
       ) {
@@ -120,6 +122,18 @@ export function webServices(
       ];
     }
     const web = descriptor.web;
+    if (cExecutor && Object.hasOwn(descriptor, "webExecutor")) {
+      const provider = descriptor.webExecutor;
+      if (
+        provider === null ||
+        typeof provider !== "object" ||
+        Array.isArray(provider)
+      ) {
+        throw Error(`invalid C executor service descriptor: ${manifest}`);
+      }
+      const native = readNativeService(provider, fs.realpathSync(directory), true);
+      return [{ name, c: undefined, file: undefined, native, artifact: undefined }];
+    }
     if (web === null) {
       return [];
     }

@@ -359,6 +359,27 @@ export async function prepareNatives(
     }
   }
 
+  function resourceAt(index: number, current: Transfer): ResourceData {
+    let data = resourceData.get(index);
+    if (!data) {
+      let bytes: Uint8Array | undefined;
+      data = {
+        mime: String(current.read(wasm._zx_web_resource_mime(index))),
+        get bytes() {
+          if (!bytes) {
+            const length = wasm._zx_web_resource_length(index);
+            const start = wasm._zx_web_resource_bytes(index);
+            bytes = wasm.HEAPU8.slice(start, start + length);
+          }
+          return bytes;
+        }
+      };
+      resourceIndexes.set(data, index);
+      resourceData.set(index, data);
+    }
+    return data;
+  }
+
   function callRetained(
     id: number,
     args: unknown[],
@@ -579,17 +600,7 @@ export async function prepareNatives(
       }
       let local = indexes.get(index);
       if (local === undefined) {
-        let data = resourceData.get(index);
-        if (!data) {
-          const length = wasm._zx_web_resource_length(index);
-          const start = wasm._zx_web_resource_bytes(index);
-          data = {
-            mime: String(this.read(wasm._zx_web_resource_mime(index))),
-            bytes: wasm.HEAPU8.slice(start, start + length)
-          };
-          resourceIndexes.set(data, index);
-          resourceData.set(index, data);
-        }
+        const data = resourceAt(index, this);
         const resources = owner.program.resources || [];
         owner.program.resources = resources;
         local = resources.length;
@@ -1022,6 +1033,16 @@ export async function prepareNatives(
     },
     resource(index: number) {
       return resourceData.get(index);
+    },
+    syncResources(resources: ResourceData[]) {
+      const count = wasm._zx_web_resource_count();
+      if (resources.length < count) {
+        scope((current) => {
+          while (resources.length < count) {
+            resources.push(resourceAt(resources.length, current));
+          }
+        });
+      }
     },
     service(name: string, value: unknown): string | undefined {
       const index = serviceIndex(name);

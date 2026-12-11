@@ -1,14 +1,18 @@
 #ifndef ZIRAN_WEB_SERVICE_H
 #define ZIRAN_WEB_SERVICE_H
 
+#include "zx/runtime.h"
 #include <stddef.h>
 #include <stdint.h>
 
 typedef ptrdiff_t (*ZxWebService)(void *, ptrdiff_t, const uint16_t **);
 typedef void (*ZxWebServiceDispose)(void *);
+typedef ZxValue (*ZxWebValueService)(ZxRuntime *, void *, ZxValue);
 
 void zx_web_register_service(const char *name, ZxWebService call,
                              ZxWebServiceDispose dispose, void *state);
+void zx_web_register_value_service(const char *name, ZxWebValueService call,
+                                   void *state, ZxWebServiceDispose dispose);
 void zx_web_request_units(size_t start, size_t end, uint16_t *units);
 ptrdiff_t zx_web_request_string(size_t quote);
 int zx_web_text_slice(size_t start, size_t end);

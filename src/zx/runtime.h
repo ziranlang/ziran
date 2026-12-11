@@ -237,6 +237,8 @@ struct ZxRuntime {
      image came from, which its granted bindings may read beneath; NULL for
      other runtimes. Owned by the opener. */
   const int *guest_folder;
+  /* The runtime owning this guest, accessible only to native bindings. */
+  ZxRuntime *guest_parent;
   ZxValue lua;
   ZxValue (*lua_userdata_finalizer)(ZxRuntime *, ZxValue);
   int lua_finalizing;

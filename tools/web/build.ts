@@ -21,8 +21,9 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
   ) {
     throw Error("async functions are unavailable in the WebAssembly C executor");
   }
-  const selected = webServices(program, directories);
+  const selected = webServices(program, directories, cExecutor);
   const nativeServices = selected.filter((s) => s.native);
+  const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
   const natives: NativeBuild = {
     ...linked,
     initializers: [
@@ -33,7 +34,7 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
     includes: [...linked.includes, ...nativeServices.map((s) => s.native!.directory)],
     libraries: [
       ...(linked.libraries ?? []),
-      ...nativeServices.map((s) => s.native!.adapter)
+      ...nativeStringServices.map((s) => s.native!.adapter!)
     ]
   };
   const hosted = selected.filter((s) => !s.native);
@@ -113,23 +114,28 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
           s.c ? "" : `import {prepare as prepare${i}} from './${s.artifact}';\n`
         )
         .join("") +
-      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst program=decode(bytes);\n` +
+      `const response=await fetch(new URL('./app.zx',import.meta.url));\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst program=decode(bytes);\n` +
       // Providers may prepare imported resources before the runtime starts.
       // Registered natives are available when a provider handles a request.
       `const serviceHost={native(name){if(!runtime.native)throw Error('native module runtime is unavailable');return runtime.native(name);}};\n` +
+      `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
+      (cExecutor ? `let syncServiceResources;\n` : "") +
       `const services=new Map(await Promise.all([${hosted
         .map((s, i) => {
           const prepare = s.c
             ? `prepareCService(new URL('./${s.artifact}',import.meta.url))`
-            : `prepare${i}(serviceHost,program.resources ?? [])`;
+            : `prepare${i}(serviceHost,serviceResources)`;
           return `Promise.resolve(${prepare}).then(service=>[${JSON.stringify(s.name)},service])`;
         })
         .join(",")}]));\n` +
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
-      `const runtime=new Runtime(program,{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
+      `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor ? "syncServiceResources?.();" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
       (hasNatives
         ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
-          nativeServices
+          (cExecutor
+            ? `syncServiceResources=()=>natives.syncResources(serviceResources);\n`
+            : "") +
+          nativeStringServices
             .map(
               (s) =>
                 `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),${s.name === "graphics" ? "image:natives.graphicsImage," : ""}dispose(){natives.disposeService(${JSON.stringify(s.name)});}});\n`

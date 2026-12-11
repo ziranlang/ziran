@@ -1,6 +1,7 @@
 #include "grid_values.h"
 #include "border.h"
 #include "corner.h"
+#include "background.h"
 #include "gradient.h"
 #include "internal.h"
 #include "motion.h"
@@ -548,6 +549,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
                                                                   : 16,
                                      16, css_viewport_extent(0),
                                      css_viewport_extent(1)};
+  int background_result = css_background_declaration(
+      p, v, style, parent, &image_context, source && !strcmp(source, "supports"));
+  if (background_result) {
+    return background_result > 0;
+  }
   int image_result = css_gradient_declaration(p, v, style, parent, &image_context,
                                               source && !strcmp(source, "supports"));
   if (image_result) {

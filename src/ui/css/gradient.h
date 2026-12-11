@@ -29,6 +29,8 @@ typedef struct {
 } CssGradientPaint;
 
 /* Parses one gradient image. Output is unchanged on invalid input. */
+int css_position_read(const char *, const CssNumericContext *, CssNumeric[2],
+                      unsigned char[2]);
 int css_gradient_read(const char *, const Style *, const Style *,
                       const CssNumericContext *, CssGradient *);
 /* Interned computed background images are released with the stylesheet. */

@@ -164,6 +164,20 @@ static int position(Slice *tokens, int count, const CssNumericContext *context,
   return assigned[0] && assigned[1];
 }
 
+int css_position_read(const char *text, const CssNumericContext *ctx, CssNumeric out[2],
+                      unsigned char end[2]) {
+  Slice tokens[4];
+  int n = parts(text, 0, tokens, 4);
+  CssGradient g = {0};
+  g.center[0] = g.center[1] = (CssNumeric){50, CSS_NUM_PERCENT};
+  if (!position(tokens, n, ctx, &g)) {
+    return 0;
+  }
+  memcpy(out, g.center, sizeof g.center);
+  memcpy(end, g.from_end, sizeof g.from_end);
+  return 1;
+}
+
 static int prelude(Slice slice, const CssNumericContext *context, CssGradient *g) {
   char text[512];
   Slice tokens[16];

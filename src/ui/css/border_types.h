@@ -1,6 +1,7 @@
 #ifndef ZIRAN_CSS_BORDER_TYPES_H
 #define ZIRAN_CSS_BORDER_TYPES_H
 #include <stdint.h>
+#include "background_types.h"
 
 enum {
   CSS_BORDER_NONE,
@@ -26,5 +27,6 @@ typedef struct {
   float radius[8], width[4], shape[4];
   uint32_t color[4];
   unsigned char style[4], active;
+  CssBackgroundPaint background;
 } CssBorderPaint;
 #endif

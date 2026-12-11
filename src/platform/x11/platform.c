@@ -1249,7 +1249,8 @@ static void paint_region(const App *a, const AppClip *damage) {
                           .w = b->w,
                           .h = b->h,
                           .color = b->color,
-                          .css_box = b->css_box};
+                          .css_box = b->css_box,
+                          .background_gradient = b->background_gradient};
           if (!x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, &face,
                                  &paint_clip)) {
             die_x11("CSS button border painting failed");

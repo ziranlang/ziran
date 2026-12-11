@@ -1014,7 +1014,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
                         .w = b->w,
                         .h = b->h,
                         .color = b->color,
-                        .css_box = b->css_box};
+                        .css_box = b->css_box,
+                        .background_gradient = b->background_gradient};
         if (!draw_gradient(env, canvas, &face,
                            command.clipped ? app_clip_intersect(paints, command.clip)
                                            : paints)) {

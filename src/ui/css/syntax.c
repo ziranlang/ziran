@@ -340,8 +340,8 @@ int css_value_parts(const char *text, char out[][512], unsigned limit, int slash
   for (;;) {
     CssLexeme t;
     css_token_next(&p, &t);
-    int separator =
-        !depth && (t.kind == CSS_TOKEN_WHITESPACE || (slash && t.kind == '/'));
+    int is_slash = t.kind == CSS_TOKEN_DELIM && !strcmp(t.text, "/");
+    int separator = !depth && (t.kind == CSS_TOKEN_WHITESPACE || (slash && is_slash));
     if (!t.kind || separator) {
       if (start) {
         size_t size = (size_t)(end - start);
@@ -355,7 +355,7 @@ int css_value_parts(const char *text, char out[][512], unsigned limit, int slash
       if (!t.kind) {
         return depth ? 0 : count;
       }
-      if (t.kind == '/') {
+      if (is_slash) {
         if ((unsigned)count == limit) {
           return 0;
         }
@@ -363,7 +363,7 @@ int css_value_parts(const char *text, char out[][512], unsigned limit, int slash
       }
       continue;
     }
-    if (t.kind == CSS_TOKEN_BAD_STRING || t.kind == CSS_TOKEN_BAD_URL) {
+    if (t.truncated || t.kind == CSS_TOKEN_BAD_STRING || t.kind == CSS_TOKEN_BAD_URL) {
       return 0;
     }
     if (!start) {

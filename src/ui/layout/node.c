@@ -25,7 +25,8 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return y;
   }
   int custom_border = st->border_css.radius_set || st->border_css.style_set ||
-                      st->border_css.current_color || st->border_css.shape_set;
+                      st->border_css.current_color || st->border_css.shape_set ||
+                      st->background_css.set;
   int radius = (st->flags & STYLE_RADIUS) ? st->radius : 0;
   int border = !custom_border && (st->flags & STYLE_BORDER) &&
                        !(st->edge_width_set || st->edge_color_set)
@@ -343,16 +344,19 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
   if ((style->border_css.radius_set || style->border_css.style_set ||
-       style->border_css.current_color || style->border_css.shape_set) &&
+       style->border_css.current_color || style->border_css.shape_set ||
+       style->background_css.set) &&
       border_paint < b->scene.npaint) {
     AppPaint command = b->scene.paint[border_paint];
     if (command.kind == PaintRect) {
       AppRect *face = &b->scene.rect[command.index];
+      face->background_gradient = style->background_gradient;
       css_border_prepare(style, face->w, face->h,
                          (style->flags & STYLE_COLOR) ? style->color : color,
                          &face->css_box);
     } else if (command.kind == PaintButton) {
       AppButton *face = &b->scene.button[command.index];
+      face->background_gradient = style->background_gradient;
       css_border_prepare(style, face->w, face->h,
                          (style->flags & STYLE_COLOR) ? style->color : color,
                          &face->css_box);
@@ -379,7 +383,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     layout_clip_contents(b, idx, first_paint);
   }
   if (!(style->border_css.radius_set || style->border_css.style_set ||
-        style->border_css.current_color || style->border_css.shape_set) &&
+        style->border_css.current_color || style->border_css.shape_set ||
+        style->background_css.set) &&
       (style->edge_width_set || style->edge_color_set)) {
     for (int side = 0; side < 4; side++) {
       unsigned bit = 1u << side;

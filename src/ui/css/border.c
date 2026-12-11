@@ -1,6 +1,7 @@
 #include "border.h"
 #include "internal.h"
 #include "gradient.h"
+#include "background.h"
 #include "../../app.h"
 #include <math.h>
 #include <strings.h>
@@ -491,7 +492,8 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
                         CssBorderPaint *out) {
   memset(out, 0, sizeof *out);
   out->active = s->border_css.radius_set || s->border_css.style_set ||
-                s->border_css.current_color || s->border_css.shape_set;
+                s->border_css.current_color || s->border_css.shape_set ||
+                s->background_css.set || s->background_gradient;
   float factor = 1;
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 2; j++) {
@@ -515,6 +517,7 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
     out->shape[i] = (s->border_css.shape_set & (1u << i)) ? s->border_css.shape[i] : 1;
     out->color[i] = color == STYLE_TRANSPARENT ? 0 : 0xff000000u | (uint32_t)color;
   }
+  css_background_prepare(s, w, h, out->width, &out->background);
   float sums[] = {out->radius[0] + out->radius[2], out->radius[6] + out->radius[4],
                   out->radius[1] + out->radius[7], out->radius[3] + out->radius[5]};
   for (int i = 0; i < 4; i++) {
@@ -564,12 +567,19 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     return 0;
   }
   const CssBorderPaint *b = &r->css_box;
-  int gw = (int)fmaxf(1, r->w - b->width[1] - b->width[3]);
-  int gh = (int)fmaxf(1, r->h - b->width[0] - b->width[2]);
+  const CssBackgroundPaint *bgpaint = &b->background;
   CssGradientPaint gradient;
-  if (r->background_gradient &&
-      !css_gradient_prepare(r->background_gradient, gw, gh, &gradient)) {
+  int has_gradient =
+      r->background_gradient && bgpaint->size[0] > 0 && bgpaint->size[1] > 0;
+  if (has_gradient && !css_gradient_prepare(r->background_gradient, bgpaint->size[0],
+                                            bgpaint->size[1], &gradient)) {
     return 0;
+  }
+  float clipped[8];
+  for (int i = 0; i < 4; i++) {
+    clipped[2 * i] =
+        fmaxf(0, b->radius[2 * i] - bgpaint->clip[i == 0 || i == 3 ? 3 : 1]);
+    clipped[2 * i + 1] = fmaxf(0, b->radius[2 * i + 1] - bgpaint->clip[i < 2 ? 0 : 2]);
   }
   float inner[8];
   for (int i = 0; i < 4; i++) {
@@ -582,12 +592,9 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
                         ? 0
                         : (style_background_alpha(r->color) << 24) |
                               ((uint32_t)r->color & 0xffffffu);
-      if (r->background_gradient) {
-        uint32_t g;
-        int gx = ((int)(x + col) - (int)b->width[3]) % gw;
-        int gy = ((int)(y + row) - (int)b->width[0]) % gh;
-        css_gradient_raster(&gradient, gx < 0 ? gx + gw : gx, gy < 0 ? gy + gh : gy, 1,
-                            1, &g, 1, 0);
+      if (has_gradient) {
+        uint32_t g =
+            css_background_sample(bgpaint, &gradient, x + col + .5, y + row + .5);
         unsigned a = g >> 24, ba = bg >> 24, oa = a + ba * (255 - a) / 255;
         uint32_t mixed = oa << 24;
         for (int shift = 0; shift <= 16; shift += 8) {
@@ -606,7 +613,12 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
           if (!inside(px, py, r->w, r->h, b->radius, b->shape)) {
             continue;
           }
-          uint32_t color = bg;
+          uint32_t color =
+              inside(px - bgpaint->clip[3], py - bgpaint->clip[0],
+                     r->w - bgpaint->clip[1] - bgpaint->clip[3],
+                     r->h - bgpaint->clip[0] - bgpaint->clip[2], clipped, b->shape)
+                  ? bg
+                  : 0;
           if (!inside(px - b->width[3], py - b->width[0],
                       r->w - b->width[1] - b->width[3],
                       r->h - b->width[0] - b->width[2], inner, b->shape)) {

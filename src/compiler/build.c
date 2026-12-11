@@ -40,7 +40,7 @@ static void packages(Driver *d, const char *const *names) {
   driver_package_flags(d, copy);
 }
 
-void driver_ui_sources(Driver *d) {
+void driver_ui_core_sources(Driver *d, ZxValue sources) {
   static const char *const ui[] = {"src/zx/ui/host.c",
                                    "src/zx/ui/properties.c",
                                    "src/zx/scene3d_values.c",
@@ -110,12 +110,22 @@ void driver_ui_sources(Driver *d) {
                                    "src/ui/css/motion.c",
                                    "src/ui/css/motion_spec.c",
                                    "src/ui/css/motion_values.c",
-                                   "src/platform/posix/zx_data.c",
-                                   "src/platform/posix/data.c",
                                    NULL};
   for (size_t i = 0; ui[i]; i++) {
-    driver_argument(d, driver_path(d, d->root, ui[i]));
+    char *path = driver_path(d, d->root, ui[i]);
+    if (sources.type == ZX_ARRAY) {
+      zx_set(d->runtime, sources, zx_number(sources.heap->length),
+             zx_utf8(d->runtime, path));
+    } else {
+      driver_argument(d, path);
+    }
   }
+}
+
+void driver_ui_sources(Driver *d) {
+  driver_ui_core_sources(d, zx_void());
+  driver_argument(d, driver_path(d, d->root, "src/platform/posix/zx_data.c"));
+  driver_argument(d, driver_path(d, d->root, "src/platform/posix/data.c"));
 }
 
 void driver_ui_libraries(Driver *d) {

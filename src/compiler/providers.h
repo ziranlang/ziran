@@ -15,6 +15,7 @@ struct HostProviders {
 
 void driver_add_provider(HostProviders *, HostProvider);
 void driver_host_providers(Driver *, HostProviders *);
+void driver_ui_core_sources(Driver *, ZxValue sources);
 void driver_ui_sources(Driver *);
 void driver_ui_libraries(Driver *);
 void driver_package_flags(Driver *, char *);

@@ -4,8 +4,9 @@ This directory contains specific products with their own identity, behavior,
 assets and release lifecycle. Group related products by their owner or product
 family. Waozi products live in [`waozi/`](waozi/README.md), including Dew, Entity,
 Habits, Jungle, Lumi and Shovey. Kryon applications live in
-[`kryon/`](kryon/README.md), and Harmony's builds of them in
-[`harmony/`](harmony/README.md). Standalone applications include
+[`kryon/`](kryon/README.md). [Harmony](https://git.waozi.xyz/harmony/harmony)
+lives in the private `harmony/` submodule and pins its own applications.
+Standalone applications include
 [Taiji](taiji/README.md) and [Autotrade](autotrade/README.md).
 
 Generic building blocks belong in [`../modules/`](../modules/README.md), where

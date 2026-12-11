@@ -1,0 +1,74 @@
+Ziran domain proposals
+Checked: 11 December 2026, 14:52 UTC
+
+Purpose
+Keep the Ziran name while replacing the language-specific ziran-lang.org
+identity. Ziran is a software platform with a compiler, runtime, native UI,
+application SDK and a portable operating-system goal.
+
+Recommended shortlist
+
+1. ziran.systems
+   Best overall fit for the platform and operating-system direction.
+   Broad enough for the runtime, modules, applications and documentation.
+   Registry result: unregistered (HTTP 404).
+   https://rdap.identitydigital.services/rdap/domain/ziran.systems
+
+2. ziran.run
+   Short and memorable. Fits running portable applications and ZX images.
+   Slightly more focused on execution than the whole ecosystem.
+   Registry result: unregistered (HTTP 404).
+   https://rdap.identitydigital.services/rdap/domain/ziran.run
+
+3. ziran.software
+   Clear, broad description with no language-only implication.
+   Longer to type, but suitable for the whole project.
+   Registry result: unregistered (HTTP 404).
+   https://rdap.identitydigital.services/rdap/domain/ziran.software
+
+4. ziran.tools
+   Good fit for the SDK, developer tooling and reusable modules.
+   Less expressive of the eventual operating-system scope.
+   Registry result: unregistered (HTTP 404).
+   https://rdap.identitydigital.services/rdap/domain/ziran.tools
+
+Other unregistered options
+
+ziran.studio       Emphasizes building apps and creative tools.
+https://rdap.identitydigital.services/rdap/domain/ziran.studio
+
+getziran.org       Familiar open-source download and project address.
+https://rdap.publicinterestregistry.org/rdap/domain/getziran.org
+
+useziran.org       Short community/project address; action-oriented prefix.
+https://rdap.publicinterestregistry.org/rdap/domain/useziran.org
+
+ziranos.org        Fits the long-term OS goal; may imply an OS already ships.
+https://rdap.publicinterestregistry.org/rdap/domain/ziranos.org
+
+ziranplatform.org  Explicit platform identity, but relatively long.
+https://rdap.publicinterestregistry.org/rdap/domain/ziranplatform.org
+
+Each option above returned HTTP 404 from its authoritative registry's RDAP
+service during this check. Registry endpoints were selected from IANA's
+RDAP bootstrap directory: https://data.iana.org/rdap/dns.json
+
+Names excluded
+
+ziran.com, ziran.org, ziran.app, ziran.dev, ziran.world and ziran.space
+already have registration records. They are not available as ordinary new
+registrations. ziran.io was not verified because the IANA bootstrap used
+for this check supplied no .io RDAP service.
+
+Availability limits
+
+Unregistered means no registration record was returned at the time above.
+It does not establish registrar purchase availability, reservation status,
+premium pricing, renewal cost or trademark clearance. Registrar searches
+could not be verified in this session. Confirm availability and both initial
+and renewal prices at the chosen registrar immediately before purchase.
+No domains have been purchased, reserved or configured.
+
+Recommendation: choose ziran.systems for the whole ecosystem, or ziran.run
+if a shorter address matters most. Keep ziran-lang.org redirecting to the
+chosen domain after a separately authorized migration.

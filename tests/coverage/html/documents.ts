@@ -268,6 +268,24 @@ function parserCases() {
   const add = (id: string, section: string, input: string, expected: Tree) => {
     fixtures.push({ id, feature: `sections/parsing.html#${section}`, input, expected });
   };
+  add(
+    "nested-comment-recovery",
+    "comment-less-than-sign-bang-dash-dash-state",
+    "<p><!--a<!--b-->tail",
+    document([element("p", [comment("a<!--b"), text("tail")])])
+  );
+  add(
+    "instruction-skip-whitespace",
+    "after-processing-instruction-target-state",
+    "<p><?run  \r\n go?>",
+    document([element("p", [instruction("run", "go")])])
+  );
+  add(
+    "instruction-repeated-question",
+    "processing-instruction-questionable-state",
+    "<p><?step a??b??>tail",
+    document([element("p", [instruction("step", "a??b?"), text("tail")])])
+  );
   const paragraph = (data: string, attributes = {}) =>
     document([element("p", [text(data)], attributes)]);
   add(

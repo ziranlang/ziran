@@ -46,8 +46,14 @@ export async function prepareNatives(
   createModule: ModuleFactory,
   host: () => Host,
   image?: Uint8Array,
-  process?: HostProcess
+  process?: HostProcess,
+  environment?: Readonly<Record<string, string>>
 ) {
+  for (const [name, value] of Object.entries(environment ?? {})) {
+    if (!name || name.includes("=") || name.includes("\0") || value.includes("\0")) {
+      throw Error("invalid native environment variable");
+    }
+  }
   let started = false;
   let entryCompletion:
     { resolve: () => void; reject: (error: unknown) => void } | undefined;
@@ -349,6 +355,24 @@ export async function prepareNatives(
       return 1;
     }
   });
+
+  if (environment) {
+    const encoder = new TextEncoder();
+    for (const [name, value] of Object.entries(environment)) {
+      const key = encoder.encode(name + "\0");
+      const text = encoder.encode(value + "\0");
+      const buffer = wasm._zx_web_alloc(key.length + text.length);
+      try {
+        wasm.HEAPU8.set(key, buffer);
+        wasm.HEAPU8.set(text, buffer + key.length);
+        if (wasm._zx_web_set_environment(buffer, buffer + key.length) !== 0) {
+          throw Error(`cannot set native environment variable ${name}`);
+        }
+      } finally {
+        wasm._zx_web_free(buffer);
+      }
+    }
+  }
 
   function scope<T>(
     body: (current: Transfer) => T,

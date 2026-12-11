@@ -28,6 +28,7 @@ export type Case = {
   id: string;
   feature: string;
   reference?: string;
+  environment?: Record<string, string>;
   source: string;
 };
 
@@ -1240,6 +1241,61 @@ print(pcall(require, "definitely.missing.module") == false)`
     id: "package-path",
     feature: "library/package.path",
     source: lua`print(type(package.path))`
+  },
+  {
+    id: "package-lua-path-environment",
+    feature: "library/LUA_PATH",
+    environment: { LUA_PATH: "./coverage-env-?.lua" },
+    source: lua`
+print(package.path, package.path == os.getenv("LUA_PATH"))
+local file = assert(io.open("coverage-env-probe.lua", "w"))
+file:write("return {value = 42}")
+file:close()
+local name = "probe"
+print(require(name).value)
+assert(os.remove("coverage-env-probe.lua"))`
+  },
+  {
+    id: "package-lua-path-default-expansion",
+    feature: "library/LUA_PATH",
+    environment: { LUA_PATH: "before;;after" },
+    source: lua`
+print(package.path)
+assert(package.path:sub(1, 7) == "before;")
+assert(package.path:sub(-6) == ";after")
+assert(package.path:find("./?.lua", 1, true))
+assert(not package.path:find(";;", 1, true))`
+  },
+  {
+    id: "package-lua-path-empty",
+    feature: "library/LUA_PATH",
+    environment: { LUA_PATH: "" },
+    source: lua`print(package.path == "", os.getenv("LUA_PATH") == "")`
+  },
+  {
+    id: "package-lua-cpath-environment",
+    feature: "library/LUA_CPATH",
+    environment: { LUA_CPATH: "./coverage-env-?.so;./plugins/?.so" },
+    source: lua`
+print(package.cpath, package.cpath == os.getenv("LUA_CPATH"))
+print(package.loaders[3]("coverage.env.missing"))`
+  },
+  {
+    id: "package-lua-cpath-default-expansion",
+    feature: "library/LUA_CPATH",
+    environment: { LUA_CPATH: "before;;after" },
+    source: lua`
+print(package.cpath)
+assert(package.cpath:sub(1, 7) == "before;")
+assert(package.cpath:sub(-6) == ";after")
+assert(package.cpath:find("./?.so", 1, true))
+assert(not package.cpath:find(";;", 1, true))`
+  },
+  {
+    id: "package-lua-cpath-empty",
+    feature: "library/LUA_CPATH",
+    environment: { LUA_CPATH: "" },
+    source: lua`print(package.cpath == "", os.getenv("LUA_CPATH") == "")`
   },
   {
     id: "package-preload",

@@ -18,9 +18,11 @@ import { Runtime } from "../../src/platform/web/runtime.ts";
 import { cases as cssCases } from "./css/cases.ts";
 import { cases as htmlCases } from "./html/cases.ts";
 import { documents as htmlDocuments } from "./html/documents.ts";
+import { markup as htmlMarkup } from "./html/markup.ts";
 import { cases as tsCases, errors as tsErrors } from "./typescript/cases.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
+import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
 import { c } from "./c/run.ts";
 import { love } from "./love/run.ts";
 import {
@@ -107,11 +109,12 @@ function command(
   argv: string[],
   cwd = root,
   timeout = 60000,
-  input = ""
+  input = "",
+  environment = env
 ) {
   const result = spawnSync(executable, argv, {
     cwd,
-    env,
+    env: environment,
     input,
     encoding: "utf8",
     timeout,
@@ -533,6 +536,43 @@ function html(): Result[] {
       backends: { native: pass ? "pass" : "fail" }
     });
   }
+  const markupProbe = nativeProbe("html", "markup.c", [
+    "src/ui/html/document.c",
+    "src/ui/html/storage.c",
+    "src/ui/html/tokenizer.c",
+    "src/ui/html/references.c"
+  ]);
+  for (const {
+    id,
+    feature,
+    input,
+    expected,
+    context,
+    formAncestor,
+    document
+  } of htmlMarkup) {
+    const observed = command(
+      markupProbe,
+      [document ? "document" : "fragment", context, ...(formAncestor ? ["form"] : [])],
+      root,
+      60000,
+      input
+    );
+    const pass = observed.ok && observed.stdout === expected;
+    results.push({
+      id,
+      feature,
+      status: pass ? "pass" : "fail",
+      ...(!pass
+        ? {
+            detail:
+              observed.stderr ||
+              `expected ${JSON.stringify(expected)}, observed ${JSON.stringify(observed.stdout)}`
+          }
+        : {}),
+      backends: { native: pass ? "pass" : "fail" }
+    });
+  }
   return results;
 }
 
@@ -746,7 +786,8 @@ async function webEnvironment(directory: string): Promise<WebEnvironment> {
 async function webRun(
   environment: WebEnvironment,
   image: Buffer,
-  cwd: string
+  cwd: string,
+  variables?: Record<string, string>
 ): Promise<Outcome> {
   const chunks: string[] = [];
   let timer: NodeJS.Timeout | undefined;
@@ -762,7 +803,7 @@ async function webRun(
       (command, capture, input) => {
         const result = spawnSync("/bin/sh", ["-c", command], {
           cwd,
-          env,
+          env: { ...env, ...variables },
           input,
           timeout: 60000,
           maxBuffer: 4 * 1024 * 1024
@@ -778,7 +819,8 @@ async function webRun(
         }
         chunks.push(result.stdout.toString("utf8"));
         return { status };
-      }
+      },
+      variables
     );
     runtime.native = natives.native;
     await Promise.race([
@@ -825,10 +867,29 @@ async function lua(reference: Inventory): Promise<Result[]> {
   // A missing tool or failed web build is a runner error, not a Lua failure.
   const environment = await webEnvironment(directory);
   const results: Result[] = [];
-  for (const { id, feature, source } of luaCases) {
-    const filename = path.join(directory, id + ".lua");
+  const prepared: {
+    result: Result;
+    bytes: Buffer;
+    image: string;
+    directory: string;
+    expected: Outcome;
+    environment: NodeJS.ProcessEnv;
+    variables?: Record<string, string>;
+  }[] = [];
+  for (const { id, feature, source, environment: variables } of luaCases) {
+    const caseDirectory = path.join(directory, id);
+    fs.mkdirSync(caseDirectory);
+    const filename = path.join(caseDirectory, id + ".lua");
     fs.writeFileSync(filename, source.replace(/^\n/, "") + "\n");
-    const expected = command(oracle, [id + ".lua"], directory);
+    const caseEnvironment = { ...env, ...variables };
+    const expected = command(
+      oracle,
+      [id + ".lua"],
+      caseDirectory,
+      60000,
+      "",
+      caseEnvironment
+    );
     if (!expected.ok) {
       throw Error(`Invalid oracle case ${id}: ${expected.stderr}`);
     }
@@ -844,16 +905,45 @@ async function lua(reference: Inventory): Promise<Result[]> {
       results.push(result);
       continue;
     }
-    const image = path.join(directory, id + ".zx");
+    const image = path.join(caseDirectory, id + ".zx");
     fs.writeFileSync(image, bytes);
-    const binary = path.join(directory, id);
+    results.push(result);
+    prepared.push({
+      result,
+      bytes,
+      image,
+      directory: caseDirectory,
+      expected,
+      environment: caseEnvironment,
+      variables
+    });
+  }
+  const binary = luaNativeBatch(
+    prepared.map((test) => test.image),
+    directory
+  );
+  for (const [index, test] of prepared.entries()) {
+    const {
+      result,
+      bytes,
+      image,
+      expected,
+      environment: caseEnvironment,
+      variables
+    } = test;
     const checks = {
-      zx: () => command(path.join(root, "ziran"), ["run", image], directory),
-      native: () => {
-        buildNativeImage(image, binary);
-        return command(binary, [], directory);
-      },
-      portable: () => webRun(environment, bytes, directory)
+      zx: () =>
+        command(
+          path.join(root, "ziran"),
+          ["run", image],
+          test.directory,
+          60000,
+          "",
+          caseEnvironment
+        ),
+      native: () =>
+        command(binary, [String(index)], test.directory, 60000, "", caseEnvironment),
+      portable: () => webRun(environment, bytes, test.directory, variables)
     };
     const details: string[] = [];
     for (const [backend, observe] of Object.entries(checks)) {
@@ -867,7 +957,6 @@ async function lua(reference: Inventory): Promise<Result[]> {
     if (details.length) {
       result.detail = details.join("; ").replaceAll(directory + "/", "");
     }
-    results.push(result);
   }
   return results;
 }

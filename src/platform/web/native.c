@@ -143,6 +143,12 @@ EMSCRIPTEN_KEEPALIVE void zx_web_free(void *buffer) {
   free(buffer);
 }
 
+/* Each Wasm instance has its own libc environment. Configure it before loading
+   the program so Lua's package paths and os.getenv see the host's exact values. */
+EMSCRIPTEN_KEEPALIVE int zx_web_set_environment(const char *name, const char *value) {
+  return setenv(name, value, 1);
+}
+
 /* Resource indexes belong to a program. The browser bridge maps them into
    this runtime's table, which also owns resources created by C providers. */
 EMSCRIPTEN_KEEPALIVE uint32_t zx_web_resource_add(int mime, unsigned char *bytes,

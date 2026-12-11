@@ -95,9 +95,14 @@ The document cases run the native `ziran inspect-html -` entry and compare the
 resulting tree with expected document, element, attribute, text, comment and
 processing instruction nodes. They exercise UTF-8 input, character references,
 raw text and RCDATA, implied HTML, list and table structure, and text foster
-parenting. Fragment parsing, formatting element reconstruction, foreign content,
-DOM APIs, constraint validation, submission encoding, navigation and multimedia
-remain outside this evidence.
+parenting. A separate C probe exercises `html_fragment_parse` with table, row,
+cell, column, form, HTML, head, raw-text and RCDATA contexts, and checks parent
+links before serializing the result. Fragment input retains its initial BOM and
+does not recognize a context element's apparent closing tag as an end tag.
+Serialization cases cover escaping, void elements, raw text, comments, doctypes
+and processing instructions. Template contents, formatting element reconstruction,
+foreign content, DOM APIs, constraint validation, submission encoding, navigation
+and multimedia remain outside this evidence.
 
 CSS tests Ziran's actual native declaration and selector engine in `src/ui/css`.
 Assertions check computed style fields, not browser CSS, including interaction
@@ -207,7 +212,12 @@ compiled once. The image then runs in the C interpreter (`ziran run`), as a
 generated native executable, and in the browser C/Wasm runtime using the same
 web builder and native bridge as a browser package. The browser module runs in
 Node without a display. Cases that reference Lua loading functions link the
-frontend sources, just as web packages do. A case passes
+frontend sources, just as web packages do. Native cases use the production C
+emitter, embedded images and entry functions, with distinct symbol names in one
+batch executable. The runtime and Lua provider compile once per measurement;
+each case executes in a fresh process and has its own working directory.
+Environment cases configure the oracle, native process and Wasm libc explicitly,
+including empty values and Lua's `;;` default-path expansion. A case passes
 only when all three match the oracle. Library cases check the function's
 behavior. The wording of library error messages has a case of its own. Cases
 adapted from the official test suite name their source file and keep its MIT

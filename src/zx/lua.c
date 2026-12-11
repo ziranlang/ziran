@@ -408,6 +408,11 @@ ZxValue zx_lua_tail(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
   if (fn.type == ZX_FUNCTION && fn.heap->builtin != ZX_HEAP_CLOSURE) {
     return zx_lua_call(r, flags | ZX_LUA_KEEP, fn, args, count);
   }
+  /* Report an invalid named call while its caller still owns the source line. */
+  if (fn.type != ZX_FUNCTION && (flags >> 2) &&
+      zx_lua_metamethod(r, fn, "__call").type == ZX_VOID) {
+    return zx_lua_call(r, flags | ZX_LUA_KEEP, fn, args, count);
+  }
   size_t total;
   ZxValue *all = expand(args, count, flags & ZX_LUA_EXPAND, &total);
   ZxValue request = zx_heap_value(r, ZX_ARRAY, total + 1);

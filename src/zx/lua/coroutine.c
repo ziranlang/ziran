@@ -3,9 +3,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#ifndef __EMSCRIPTEN__
-#include <sys/mman.h>
-#endif
 
 /* Lua coroutines. Each coroutine runs on its own C stack and keeps its own
    ZX frames and value stack; resume and yield switch between them. The
@@ -24,8 +21,8 @@ struct Coroutine {
   ZxRuntime *runtime;
   ZxValue function, transfer;
   int status, failed, started;
-  void *sp, *caller_sp;
-  unsigned char *stack;
+  ZxContext context;
+  void *caller_sp;
   ZxFrame *frame, *resumer_frame;
   unsigned depth, resumer_depth;
   ZxStackChunk *value_stack, *value_base, *resumer_stack, *resumer_base;
@@ -99,15 +96,8 @@ static void finalize(void *data) {
   if (co->status == RUNNING || co->status == NORMAL) {
     return;
   }
-  if (co->stack) {
-#ifdef __EMSCRIPTEN__
-    free(co->stack);
-#else
-    munmap(co->stack, STACK_SIZE);
-#endif
-  }
-  zx_context_free(co->sp);
-  zx_context_free(co->caller_sp);
+  zx_context_dispose(&co->context, STACK_SIZE);
+  zx_context_dispose_caller(co->caller_sp);
   free_chunks(co->value_base);
   free(co);
 }
@@ -124,7 +114,7 @@ static void entry(void) {
   co->failed = !ok;
   co->transfer = ok && !zx_lua_is_pack(result) ? zx_lua_pack(r, &result, 1) : result;
   co->status = DEAD;
-  zx_context_switch(&co->sp, co->caller_sp);
+  zx_context_switch(&co->context.saved, co->caller_sp);
 }
 
 static Coroutine *check(const ZxValue *args, size_t n, const char *function) {
@@ -163,21 +153,7 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
   }
   co->transfer = zx_lua_pack(r, args, n);
   if (!co->started) {
-#ifdef __EMSCRIPTEN__
-    co->stack = malloc(STACK_SIZE);
-    if (!co->stack) {
-      zx_error("cannot allocate a coroutine stack");
-    }
-#else
-    co->stack = mmap(NULL, STACK_SIZE, PROT_READ | PROT_WRITE,
-                     MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-    if (co->stack == MAP_FAILED) {
-      co->stack = NULL;
-      zx_error("cannot allocate a coroutine stack");
-    }
-    mprotect(co->stack, GUARD, PROT_NONE);
-#endif
-    co->sp = zx_context_make(co->stack, STACK_SIZE, entry);
+    zx_context_create(&co->context, STACK_SIZE, GUARD, entry);
     co->started = 1;
   }
   co->resumer = current;
@@ -197,7 +173,7 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
   r->roots = co->roots;
   co->status = RUNNING;
   current = co;
-  zx_context_switch(&co->caller_sp, co->sp);
+  zx_context_switch(&co->caller_sp, co->context.saved);
   co->frame = r->frame;
   co->depth = r->depth;
   co->value_stack = r->stack;
@@ -254,7 +230,7 @@ static ZxValue lua_yield(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t
     zx_error("attempt to yield from outside a coroutine");
   }
   co->transfer = zx_lua_pack(r, args, n);
-  zx_context_switch(&co->sp, co->caller_sp);
+  zx_context_switch(&co->context.saved, co->caller_sp);
   return co->transfer;
 }
 

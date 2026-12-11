@@ -3,6 +3,13 @@
 #include <stddef.h>
 
 void zx_context_switch(void **save, void *load);
-void *zx_context_make(void *stack, size_t size, void (*entry)(void));
-void zx_context_free(void *context);
+
+typedef struct {
+  void *saved;
+  void *stack;
+} ZxContext;
+
+void zx_context_create(ZxContext *, size_t size, size_t guard, void (*entry)(void));
+void zx_context_dispose(ZxContext *, size_t size);
+void zx_context_dispose_caller(void *context);
 #endif

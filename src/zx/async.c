@@ -3,7 +3,6 @@
 #include "runtime.h"
 #include <stdlib.h>
 #include <string.h>
-#include <sys/mman.h>
 
 /* Promises, async tasks and awaited values.
 
@@ -49,8 +48,8 @@ struct Task {
   ZxRuntime *runtime;
   ZxValue promise, function, arguments, awaiting;
   int state, started;
-  void *sp, *caller_sp, *protection;
-  unsigned char *stack;
+  ZxContext context;
+  void *caller_sp, *protection;
   ZxFrame *frame, *caller_frame;
   unsigned depth, caller_depth;
   ZxStackChunk *value_stack, *value_base, *caller_stack, *caller_base;
@@ -327,19 +326,12 @@ static void task_entry(void) {
     zx_promise_reject(r, task->promise, result);
   }
   task->state = TASK_DONE;
-  zx_context_switch(&task->sp, task->caller_sp);
+  zx_context_switch(&task->context.saved, task->caller_sp);
 }
 
 static void resume_task(ZxRuntime *r, Task *task) {
   if (!task->started) {
-    task->stack = mmap(NULL, STACK_SIZE, PROT_READ | PROT_WRITE,
-                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-    if (task->stack == MAP_FAILED) {
-      task->stack = NULL;
-      zx_error("cannot allocate an async task stack");
-    }
-    mprotect(task->stack, GUARD, PROT_NONE);
-    task->sp = zx_context_make(task->stack, STACK_SIZE, task_entry);
+    zx_context_create(&task->context, STACK_SIZE, GUARD, task_entry);
     task->started = 1;
   }
   task->caller_frame = r->frame;
@@ -357,7 +349,7 @@ static void resume_task(ZxRuntime *r, Task *task) {
   /* The scheduler frame stays live while the task runs, and the switch
      saves its context straight into caller_sp so suspends jump back into
      it. */
-  zx_context_switch(&task->caller_sp, task->sp);
+  zx_context_switch(&task->caller_sp, task->context.saved);
   task->protection = zx_protection_swap(saved_protection);
   task->frame = r->frame;
   task->depth = r->depth;
@@ -379,9 +371,7 @@ static void resume_task(ZxRuntime *r, Task *task) {
     if (task->next) {
       task->next->previous = task->previous;
     }
-    if (task->stack) {
-      munmap(task->stack, STACK_SIZE);
-    }
+    zx_context_dispose(&task->context, STACK_SIZE);
     free(task);
   }
 }
@@ -415,7 +405,7 @@ ZxValue zx_await(ZxRuntime *r, ZxValue value) {
   task->value_base = r->stack_base;
   task->roots = r->roots;
   task->state = TASK_SUSPENDED;
-  zx_context_switch(&task->sp, task->caller_sp);
+  zx_context_switch(&task->context.saved, task->caller_sp);
   task->awaiting = zx_void();
   if (record->state == PROMISE_REJECTED) {
     zx_throw(r, promise_value(value));
@@ -485,9 +475,7 @@ void zx_async_dispose(ZxRuntime *r) {
   while (async->tasks) {
     Task *task = async->tasks;
     async->tasks = task->next;
-    if (task->stack) {
-      munmap(task->stack, STACK_SIZE);
-    }
+    zx_context_dispose(&task->context, STACK_SIZE);
     free(task);
   }
   free(async->retained);

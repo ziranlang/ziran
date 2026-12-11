@@ -68,9 +68,11 @@ these entries.
 Run `ziran install` after cloning or changing branches. CI should run the same
 command before compilation. Ziran downloads the exact locked revisions and
 checks each manifest, ZX image, declaration, host file and asset with SHA-256
-before replacing `modules/`. Only compiled `.zx` images install at
-`modules/OWNER/NAME`, such as `modules/ziran/kanban` next to
-`modules/kryon/kanban`, so packages from different owners never share a folder.
+before replacing `modules/`. A package with a single entry image installs as
+`modules/OWNER/NAME.zx`, such as `modules/ziran/audio.zx`. A package with
+multiple images keeps its own folder, for example `modules/ziran/love/love.zx`
+and `modules/ziran/love/ui.zx`. Imports keep their published names, including
+`ziran/audio` and `ziran/love/ui`.
 Declarations, manifests, assets and platform provider inputs live in the
 lock-addressed project cache. The compiler links the installed ZX images
 directly; it resolves types and host build inputs from that cache. A source

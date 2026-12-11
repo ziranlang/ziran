@@ -502,7 +502,7 @@ static void set_provider(Project *p, ZxValue record, ZxValue hosts, ZxValue file
 
 static ZxValue install_package(Project *p, const char *name, const char *commit,
                                const char *expected_digest) {
-  /* Each package installs at modules/OWNER/NAME. */
+  /* Stage the complete publication before separating images and host inputs. */
   const char *slug = package_slug(name);
   const char *owner =
       package_path(&p->arena, stage_path(p, "next"),
@@ -732,6 +732,12 @@ static void cache_package_inputs(Project *p, const char *stamp) {
       const char *file = text(p, files.heap->keys[j], "filename");
       const char *extension = strrchr(file, '.');
       if (extension && !strcmp(extension, ".zx")) {
+        const char *from = package_path(&p->arena, source, file);
+        const char *to =
+            package_image_path(&p->runtime, &p->arena, source, record, file);
+        if (strcmp(from, to)) {
+          replace(from, to);
+        }
         continue;
       }
       const char *target = package_path(&p->arena, destination, file);

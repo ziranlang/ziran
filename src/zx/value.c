@@ -356,8 +356,9 @@ static long local_offset(double seconds, const struct tm *local) {
   if (gmtime_s(&utc, &whole)) {
     zx_error("cannot convert UTC time");
   }
-  int days = local->tm_year == utc.tm_year ? local->tm_yday - utc.tm_yday
-                                         : local->tm_year > utc.tm_year ? 1 : -1;
+  int days = local->tm_year == utc.tm_year  ? local->tm_yday - utc.tm_yday
+             : local->tm_year > utc.tm_year ? 1
+                                            : -1;
   return days * 86400L + (local->tm_hour - utc.tm_hour) * 3600L +
          (local->tm_min - utc.tm_min) * 60L + local->tm_sec - utc.tm_sec;
 #else
@@ -942,13 +943,14 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     zx_local_time(args[0].number, &local);
     const char *names[] = {"year",   "month",  "day",   "hour",
                            "minute", "second", "offset"};
-    ZxValue keys[7], values[7] = {zx_number(local.tm_year + 1900),
-                                  zx_number(local.tm_mon + 1),
-                                  zx_number(local.tm_mday),
-                                  zx_number(local.tm_hour),
-                                  zx_number(local.tm_min),
-                                  zx_number(local.tm_sec),
-                                  zx_number(-(double)local_offset(args[0].number, &local) / 60)};
+    ZxValue keys[7],
+        values[7] = {zx_number(local.tm_year + 1900),
+                     zx_number(local.tm_mon + 1),
+                     zx_number(local.tm_mday),
+                     zx_number(local.tm_hour),
+                     zx_number(local.tm_min),
+                     zx_number(local.tm_sec),
+                     zx_number(-(double)local_offset(args[0].number, &local) / 60)};
     for (int i = 0; i < 7; i++) {
       keys[i] = zx_utf8(r, names[i]);
     }
@@ -1037,6 +1039,33 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     r->focus(r, id, n == 2 ? (int)args[1].number : 0, n == 2);
     free(id);
     return zx_void();
+  }
+  if (id == ZX_BUILTIN_UI_CAPABILITIES) {
+    if (n) {
+      zx_error("uiCapabilities takes no arguments");
+    }
+    ZxValue keys[] = {zx_utf8(r, "bounds"), zx_utf8(r, "viewport"),
+                      zx_utf8(r, "focus")};
+    ZxValue values[] = {zx_boolean(r->bounds != NULL), zx_boolean(r->viewport != NULL),
+                        zx_boolean(r->focus != NULL)};
+    return zx_object(r, keys, values, 3);
+  }
+  if (id == ZX_BUILTIN_HOST_LOCALE) {
+    if (n) {
+      zx_error("hostLocale takes no arguments");
+    }
+    const char *locale = r->locale;
+    if (!locale) {
+      static const char *const names[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
+      for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+        const char *value = getenv(names[i]);
+        if (value && *value) {
+          locale = value;
+          break;
+        }
+      }
+    }
+    return zx_utf8(r, locale ? locale : "");
   }
   zx_error("unknown host function %d", id);
 }
@@ -1382,11 +1411,10 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       for (size_t i = 0; i < len; i++) {
         ZxValue item = v.heap->items[i];
         ZxValue a[3] = {item, zx_number((double)i), v};
-        size_t arity = args[0].heap->builtin == ZX_HEAP_NATIVE ? 3
-                       : args[0].heap->builtin >= 0
-                           ? 1
-                           : r->program.functions[args[0].heap->function].arity;
-        if (arity > 3) {
+        size_t arity =
+            args[0].heap->builtin >= 0 ? zx_builtin_arity(args[0].heap->builtin) : 3;
+        if (arity > 3 || (args[0].heap->builtin == -1 &&
+                          r->program.functions[args[0].heap->function].arity > 3)) {
           zx_error("map callback has too many parameters");
         }
         ZxValue value = zx_call(r, args[0], a, arity);

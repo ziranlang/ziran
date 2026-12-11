@@ -2,7 +2,7 @@ import { ASYNC_RESULT, decode, OP, type ZxProgram } from "../../zx/format.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
-import { frameHost, type FrameBinding } from "./frames.ts";
+import { frameHost, invokeHandler, type FrameBinding } from "./frames.ts";
 import { threeHost } from "./three.ts";
 
 type Settlement = { ok: boolean; value: unknown };
@@ -136,7 +136,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 52 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 54 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -337,6 +337,20 @@ export class Runtime {
           }
           this.focus(args[0], args[1]);
           return undefined;
+        case 53:
+          if (args.length) {
+            throw Error("hostLocale takes no arguments");
+          }
+          return globalThis.navigator?.language || "";
+        case 52:
+          if (args.length) {
+            throw Error("uiCapabilities takes no arguments");
+          }
+          return {
+            bounds: typeof this.bounds === "function",
+            viewport: typeof this.viewport === "function",
+            focus: typeof this.focus === "function"
+          };
         case 32:
           if (!args.length) {
             return 0;
@@ -411,10 +425,12 @@ export class Runtime {
         }
       }
     };
-    fn.arity =
-      id === 3 || id === 18 || id === 26
-        ? 0
-        : id === 12 || id === 13 || id === 24
+    fn.builtin = id;
+    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53].includes(id)
+      ? 0
+      : id === 49
+        ? 4
+        : id === 4 || id === 12 || id === 13 || id === 24
           ? 3
           : id === 23 || id === 37 || id === 38 || id === 46
             ? 2
@@ -1112,7 +1128,11 @@ function method(value, name, args) {
     if (typeof args[0] !== "function") {
       throw Error("map needs a function");
     }
-    return value.map((item, i) => args[0](...[item, i, value].slice(0, args[0].arity)));
+    return value.map((item, i) =>
+      args[0](
+        ...[item, i, value].slice(0, args[0].builtin === undefined ? 3 : args[0].arity)
+      )
+    );
   }
   throw Error("unsupported method");
 }
@@ -1700,22 +1720,16 @@ export function mount(runtime, container = document.body): MountedView {
               ) {
                 return;
               }
-              const handled = registered.current(
-                ...(registered.current.arity === 0
-                  ? []
-                  : [
-                      {
-                        clientX: pointer.clientX,
-                        clientY: pointer.clientY,
-                        button: pointer.button,
-                        detail: pointer.detail,
-                        shiftKey: pointer.shiftKey,
-                        ctrlKey: pointer.ctrlKey,
-                        altKey: pointer.altKey,
-                        pointerType: (event as PointerEvent).pointerType
-                      }
-                    ])
-              );
+              const handled = invokeHandler(registered.current, {
+                clientX: pointer.clientX,
+                clientY: pointer.clientY,
+                button: pointer.button,
+                detail: pointer.detail,
+                shiftKey: pointer.shiftKey,
+                ctrlKey: pointer.ctrlKey,
+                altKey: pointer.altKey,
+                pointerType: (event as PointerEvent).pointerType
+              });
               if (name === "onPointerDown" && handled !== false) {
                 element.setPointerCapture((event as PointerEvent).pointerId);
                 if (middle) {
@@ -1742,23 +1756,17 @@ export function mount(runtime, container = document.body): MountedView {
                 return;
               }
               const wheel = event as WheelEvent;
-              const handled = registered.current(
-                ...(registered.current.arity === 0
-                  ? []
-                  : [
-                      {
-                        clientX: wheel.clientX,
-                        clientY: wheel.clientY,
-                        deltaX: wheel.deltaX,
-                        deltaY: wheel.deltaY,
-                        deltaZ: wheel.deltaZ,
-                        deltaMode: wheel.deltaMode,
-                        shiftKey: wheel.shiftKey,
-                        ctrlKey: wheel.ctrlKey,
-                        altKey: wheel.altKey
-                      }
-                    ])
-              );
+              const handled = invokeHandler(registered.current, {
+                clientX: wheel.clientX,
+                clientY: wheel.clientY,
+                deltaX: wheel.deltaX,
+                deltaY: wheel.deltaY,
+                deltaZ: wheel.deltaZ,
+                deltaMode: wheel.deltaMode,
+                shiftKey: wheel.shiftKey,
+                ctrlKey: wheel.ctrlKey,
+                altKey: wheel.altKey
+              });
               if (handled) {
                 event.preventDefault();
                 event.stopPropagation();
@@ -1779,18 +1787,12 @@ export function mount(runtime, container = document.body): MountedView {
                 }
               }
               const key = event as KeyboardEvent;
-              const handled = registered.current(
-                ...(registered.current.arity === 0
-                  ? []
-                  : [
-                      {
-                        key: key.key,
-                        shiftKey: key.shiftKey,
-                        ctrlKey: key.ctrlKey,
-                        altKey: key.altKey
-                      }
-                    ])
-              );
+              const handled = invokeHandler(registered.current, {
+                key: key.key,
+                shiftKey: key.shiftKey,
+                ctrlKey: key.ctrlKey,
+                altKey: key.altKey
+              });
               if (handled) {
                 event.preventDefault();
                 event.stopPropagation();

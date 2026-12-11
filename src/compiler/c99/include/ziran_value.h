@@ -17,6 +17,7 @@ void __zxv_set(zx_value object, zx_value key, zx_value value);
 double __zxv_length(zx_value value);
 zx_value __zxv_concat(zx_value left, zx_value right);
 int __zxv_equal(zx_value left, zx_value right);
+int __zxv_truth(zx_value value);
 int __zxv_less_equal(zx_value left, zx_value right);
 int __zxv_is_number(zx_value value);
 int __zxv_is_string(zx_value value);
@@ -28,6 +29,14 @@ zx_value __zxv_service(const char *name);
 zx_value __zxv_value_service(const char *name);
 zx_value __zxv_json_parse_safe(zx_value text);
 zx_value __zxv_json_stringify(zx_value value);
+double __zxv_now(void);
+zx_value __zxv_local_time(double seconds);
+zx_value __zxv_host_locale(void);
+zx_value __zxv_ui_capabilities(void);
+zx_value __zxv_viewport(void);
+zx_value __zxv_bounds(zx_value id);
+void __zxv_focus(zx_value id);
+void __zxv_focus_caret(zx_value id, double caret);
 zx_value __zxv_char(unsigned int unit);
 zx_value __zxv_empty_string(void);
 double __zxv_char_code(zx_value string, double index);
@@ -58,6 +67,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_length __zxv_length
 #define zxv_concat __zxv_concat
 #define zxv_equal __zxv_equal
+#define zxv_truth __zxv_truth
 #define zxv_less_equal __zxv_less_equal
 #define zxv_is_number __zxv_is_number
 #define zxv_is_string __zxv_is_string
@@ -69,6 +79,14 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_value_service __zxv_value_service
 #define zxv_json_parse_safe __zxv_json_parse_safe
 #define zxv_json_stringify __zxv_json_stringify
+#define zxv_now __zxv_now
+#define zxv_local_time __zxv_local_time
+#define zxv_host_locale __zxv_host_locale
+#define zxv_ui_capabilities __zxv_ui_capabilities
+#define zxv_viewport __zxv_viewport
+#define zxv_bounds __zxv_bounds
+#define zxv_focus __zxv_focus
+#define zxv_focus_caret __zxv_focus_caret
 #define zxv_char __zxv_char
 #define zxv_char_code __zxv_char_code
 #define zxv_throw __zxv_throw

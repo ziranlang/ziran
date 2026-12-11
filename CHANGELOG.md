@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Expose shared clock, locale and UI host capabilities to portable C. Preserve event
+  payloads and array-map arguments for portable callbacks.
+
 - Preserve rest parameters in packaged function signatures so portable C
   callbacks accept the same arguments across source and compiled imports.
 

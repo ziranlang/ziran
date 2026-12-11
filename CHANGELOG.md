@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Preserve HTML doctype identifiers and handle escaped script text, head
+  `noscript`, and initial `selectedcontent` in native documents. Exercise every
+  indexed HTML element and check implicit submission across all input states.
+
+- Expose the LÖVE frame loop and event handlers on native and browser hosts.
+  Read back RGBA8 canvases, update image regions, and restore drawing targets
+  after errors. Verify blending and texture sampling with rendered pixels.
+
 - Compile document storage, account scoping, glTF inspection and the HTTP and
   Paint clients into portable ZX. Browser C services can now bundle data files
   such as Paint’s story font alongside their rendering code.

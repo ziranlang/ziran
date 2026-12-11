@@ -364,11 +364,40 @@ void zx_ui_scroll_delta(int x, int y) {
   scroll_target(hit, x, y, zx_ui.pointer.x, zx_ui.pointer.y, handled);
 }
 
-void zx_ui_scroll_focus(int pixels) {
-  int hit = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-  int x = hit >= 0 ? zx_ui.bundle->node[hit].x : 0,
-      y = hit >= 0 ? zx_ui.bundle->node[hit].y : 0;
-  scroll_target(hit, 0, pixels, x, y, 1);
+static int page_scrollport(const Bundle *bundle, int index) {
+  for (int i = index; i >= 0; i = bundle->node[i].parent) {
+    const Node *node = &bundle->node[i];
+    const Style *style = &bundle->style[node->style_id];
+    if (node->scroll && node->scroll->max_y > 0 && style->overflow_y >= OVERFLOW_AUTO) {
+      return i;
+    }
+    if (node->dialog_open || node->popover_open) {
+      break;
+    }
+  }
+  return -1;
+}
+
+void zx_ui_scroll_page(int direction) {
+  Bundle *bundle = zx_ui.bundle;
+  int hit = ui_dialog_focused(&zx_ui.dialogs, bundle);
+  int port = page_scrollport(bundle, hit);
+  int x = hit >= 0 ? bundle->node[hit].x : bundle->scene.w / 2;
+  int y = hit >= 0 ? bundle->node[hit].y : bundle->scene.h / 2;
+  if (port < 0 && !zx_ui.dialogs.count && !zx_ui.popovers.count) {
+    x = zx_ui.pointer.valid ? zx_ui.pointer.x : bundle->scene.w / 2;
+    y = zx_ui.pointer.valid ? zx_ui.pointer.y : bundle->scene.h / 2;
+    hit = ui_pointer_hit(bundle, x, y);
+    port = page_scrollport(bundle, hit);
+    if (port < 0 && zx_ui.scroll_max == 0 && zx_ui.pointer.valid) {
+      x = bundle->scene.w / 2;
+      y = bundle->scene.h / 2;
+      hit = ui_pointer_hit(bundle, x, y);
+      port = page_scrollport(bundle, hit);
+    }
+  }
+  int height = port >= 0 ? bundle->node[port].h : bundle->scene.h;
+  scroll_target(hit, 0, direction * (height - height / 5), x, y, 0);
 }
 
 void zx_ui_scroll(int pixels) {

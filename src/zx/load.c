@@ -73,6 +73,11 @@ static uint32_t minimum_operands(uint32_t op) {
 }
 
 void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
+  zx_load_with_layout(r, bytes, size, NULL);
+}
+
+void zx_load_with_layout(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                         ZxImageLayout *layout) {
   if (r->heap || r->program.modules) {
     zx_error("runtime already has a program");
   }
@@ -100,10 +105,19 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
     p->strings[i] = zx_string(r, units, n);
     free(units);
   }
+  if (layout) {
+    layout->modules = in.at;
+  }
   uint32_t modules = count(&in);
   p->modules = alloc(modules, sizeof *p->modules);
   p->module_count = modules;
+  if (layout) {
+    layout->module_offsets = alloc(modules, sizeof(size_t));
+  }
   for (uint32_t m = 0; m < p->module_count; m++) {
+    if (layout) {
+      layout->module_offsets[m] = in.at;
+    }
     ZxModule *module = &p->modules[m];
     module->id = str(&in, p);
     module->init = word(&in);
@@ -123,10 +137,19 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       e->type = (unsigned char)type;
     }
   }
+  if (layout) {
+    layout->functions = in.at;
+  }
   uint32_t functions = count(&in);
   p->functions = alloc(functions, sizeof *p->functions);
   p->function_count = functions;
+  if (layout) {
+    layout->function_offsets = alloc(functions, sizeof(size_t));
+  }
   for (uint32_t i = 0; i < p->function_count; i++) {
+    if (layout) {
+      layout->function_offsets[i] = in.at;
+    }
     ZxFunction *f = &p->functions[i];
     f->name = str(&in, p);
     f->module = word(&in);
@@ -235,12 +258,22 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       zx_error("invalid module initializer");
     }
   }
+  if (layout) {
+    layout->entries = in.at;
+  }
   p->root = word(&in);
   p->entry = (int32_t)word(&in);
   p->view = (int32_t)word(&in);
+  if (layout) {
+    layout->resources = in.at;
+  }
   uint32_t resources = count(&in);
   p->resources = alloc(resources, sizeof *p->resources);
   p->resource_count = resources;
+  if (layout) {
+    layout->resource_payloads = alloc(resources, sizeof(size_t));
+    layout->end = size;
+  }
   for (uint32_t i = 0; i < p->resource_count; i++) {
     ZxResource *resource = &p->resources[i];
     uint32_t length = count(&in);
@@ -264,6 +297,9 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
     memcpy(resource->mime, in.data + in.at, length);
     in.at += length;
     resource->length = count(&in);
+    if (layout) {
+      layout->resource_payloads[i] = in.at;
+    }
     resource->bytes = alloc(resource->length, 1);
     memcpy(resource->bytes, in.data + in.at, resource->length);
     in.at += resource->length;

@@ -27,8 +27,16 @@ A platform renderer decodes image resources when the UI requests them.
 ```sh
 ./ziran build examples/greetings/main.ts -o build/greetings.zx
 ./ziran inspect build/greetings.zx
+./ziran inspect build/greetings.zx --details
 ./ziran run build/greetings.zx
 ```
+
+`inspect` accepts `-` to read a binary image from standard input. With
+`--details`, the JSON includes the format version, string count, section
+layout, module initializers, export slots and kinds, a `functionTable` and
+`resources`. Offsets start at byte zero. Section sizes include table counts.
+Each module record covers its header and exports, and each function record
+includes its instructions. Resource ranges cover just the payload bytes.
 
 Rebuild old scene executables from their TypeScript or TSX sources. Keep the
 application identity and durable data keys when replacing an existing app.

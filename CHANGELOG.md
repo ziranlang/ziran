@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Sign and import protected single-module Mesh release-v2 packets from current
+  ZX02 builds using the app's release ledger and publisher pin.
+
 - Validate the complete LÖVE 11.5 keyboard vocabulary and track held keys by
   physical scancode without exhausting a lifetime key table. Reconcile stale
   keyboard reference entries against the pinned official runtime, retaining

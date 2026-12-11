@@ -175,7 +175,8 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
       ...(natives.features?.includes("webgl2")
         ? ["-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2"]
         : []),
-      "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32",
+      "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32" +
+        (natives.features?.includes("command-files") ? ",FS,IDBFS" : ""),
       "-sINCOMING_MODULE_JS_API=wasmBinary",
       "-I",
       path.join(root, "src"),

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run the Kanban CLI in a browser and keep its working directory in IndexedDB
+  across page loads. ZX commands can receive arguments and environment values
+  and report output and status without requiring child processes.
+
 - Inspect event declarations on HTML elements and show which ones target the
   window. Read typed properties from parsed HTML, including table spans,
   inherited translation, form defaults and keyboard tab order.

@@ -18,6 +18,8 @@ type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> &
   HEAPU8: Uint8Array<ArrayBuffer>;
   HEAPU16: Uint16Array<ArrayBuffer>;
   HEAPU32: Uint32Array<ArrayBuffer>;
+  FS?: unknown;
+  IDBFS?: unknown;
 };
 type ModuleFactory = (options: Record<string, unknown>) => Promise<NativeModule>;
 type Host = Pick<
@@ -987,6 +989,12 @@ export async function prepareNatives(
   }
   scope((current) => current.result(wasm._zx_web_init()));
   return {
+    commandFiles() {
+      if (!wasm.FS || !wasm.IDBFS) {
+        throw Error("browser command filesystem unavailable");
+      }
+      return { FS: wasm.FS, IDBFS: wasm.IDBFS };
+    },
     start(): Promise<void> {
       if (closed) {
         throw Error("native module runtime is closed");

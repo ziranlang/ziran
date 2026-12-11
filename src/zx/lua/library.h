@@ -40,11 +40,12 @@ ZxValue lua_check_table(const ZxValue *args, size_t count, size_t index,
 ZxValue lua_values(ZxRuntime *, const ZxValue *values, size_t count);
 const char *lua_type_name(ZxValue);
 
-void lua_open_base(ZxRuntime *, ZxValue globals);
+void lua_open_base(ZxRuntime *, ZxValue globals, int guest);
 void lua_open_string(ZxRuntime *, ZxValue globals);
 void lua_open_table(ZxRuntime *, ZxValue globals);
 void lua_open_math(ZxRuntime *, ZxValue globals);
 void lua_open_os(ZxRuntime *, ZxValue globals);
+void lua_open_os_guest(ZxRuntime *, ZxValue globals);
 void lua_open_bit(ZxRuntime *, ZxValue globals);
 void lua_open_coroutine(ZxRuntime *, ZxValue globals);
 void lua_open_debug(ZxRuntime *, ZxValue globals);

@@ -211,6 +211,87 @@ void zx_link_guest_natives(ZxRuntime *child, ZxRuntime *parent) {
   }
 }
 
+struct ZxGuestGrant {
+  struct ZxGuestGrant *next;
+  const char *name;
+  const ZxGuestBinding *bindings;
+};
+
+void zx_register_guest_grant(ZxRuntime *r, const char *grant, const ZxGuestBinding *bindings) {
+  if (!grant || !*grant || !bindings) {
+    zx_error("a guest grant needs a name and its bindings");
+  }
+  for (struct ZxGuestGrant *g = r->guest_grants; g; g = g->next) {
+    if (!strcmp(g->name, grant)) {
+      zx_error("guest grant %s is registered twice", grant);
+    }
+  }
+  struct ZxGuestGrant *added = malloc(sizeof *added);
+  if (!added) {
+    zx_error("out of memory");
+  }
+  *added = (struct ZxGuestGrant){r->guest_grants, grant, bindings};
+  r->guest_grants = added;
+}
+
+int zx_guest_grant_known(ZxRuntime *r, const char *grant) {
+  for (struct ZxGuestGrant *g = r->guest_grants; g; g = g->next) {
+    if (!strcmp(g->name, grant)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static const ZxGuestBinding *grant_bindings(ZxRuntime *r, const char *grant) {
+  for (struct ZxGuestGrant *g = r->guest_grants; g; g = g->next) {
+    if (!strcmp(g->name, grant)) {
+      return g->bindings;
+    }
+  }
+  return NULL;
+}
+
+int zx_guest_grants_compatible(ZxRuntime *r, char *const *grants, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    const ZxGuestBinding *bindings = grant_bindings(r, grants[i]);
+    if (!bindings) {
+      return 0;
+    }
+    for (size_t position = 0; bindings[position].name; position++) {
+      if (zx_guest_native_allowed(zx_utf8(r, bindings[position].name))) {
+        return 0;
+      }
+      for (size_t j = 0; j <= i; j++) {
+        const ZxGuestBinding *other = grant_bindings(r, grants[j]);
+        for (size_t seen = 0; other[seen].name; seen++) {
+          if ((j < i || seen < position) &&
+              !strcmp(other[seen].name, bindings[position].name)) {
+            return 0;
+          }
+        }
+      }
+    }
+  }
+  return 1;
+}
+
+int zx_link_guest_grant(ZxRuntime *child, ZxRuntime *parent, const char *grant) {
+  const ZxGuestBinding *bindings = grant_bindings(parent, grant);
+  if (!bindings) {
+    return 0;
+  }
+  for (const ZxGuestBinding *b = bindings; b->name; b++) {
+    if (entry_for_name(child, b->name)) {
+      return 0;
+    }
+  }
+  for (const ZxGuestBinding *b = bindings; b->name; b++) {
+    add_entry(child, b->name, b->function);
+  }
+  return 1;
+}
+
 ZxValue zx_native(ZxRuntime *r, ZxValue name) {
   char *text = zx_to_utf8(r, name);
   ZxNativeEntry *entry = entry_for_name(r, text);
@@ -304,6 +385,11 @@ void zx_natives_dispose(ZxRuntime *r) {
   free(r->natives);
   r->natives = NULL;
   r->native_count = r->native_capacity = 0;
+  while (r->guest_grants) {
+    struct ZxGuestGrant *next = r->guest_grants->next;
+    free(r->guest_grants);
+    r->guest_grants = next;
+  }
 }
 
 const char *zx_type_name(ZxValue value) {

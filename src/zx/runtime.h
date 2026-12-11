@@ -229,6 +229,12 @@ struct ZxRuntime {
   int interpreted;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
+  /* Named binding sets this host can admit for one embedded guest. */
+  struct ZxGuestGrant *guest_grants;
+  /* For a guest opened from a file: an open descriptor of the folder that
+     image came from, which its granted bindings may read beneath; NULL for
+     other runtimes. Owned by the opener. */
+  const int *guest_folder;
   ZxValue lua;
   ZxValue (*lua_userdata_finalizer)(ZxRuntime *, ZxValue);
   int lua_finalizing;
@@ -272,6 +278,20 @@ void zx_register_native_with_captures(ZxRuntime *, const char *name, ZxNative fu
 int zx_guest_native_allowed(ZxValue name);
 ZxValue zx_guest_native(ZxRuntime *r, ZxValue name);
 void zx_link_guest_natives(ZxRuntime *child, ZxRuntime *parent);
+/* A grant links each NAME into a guest as FUNCTION, which may be a guest
+   variant of the host's own binding; the list ends with a NULL name. */
+typedef struct {
+  const char *name;
+  ZxNative function;
+} ZxGuestBinding;
+void zx_register_guest_grant(ZxRuntime *, const char *grant, const ZxGuestBinding *bindings);
+int zx_guest_grant_known(ZxRuntime *, const char *grant);
+/* Whether GRANTS can all be linked into one guest: none links a name the
+   reviewed guest list already admits, and no name is linked twice. */
+int zx_guest_grants_compatible(ZxRuntime *, char *const *grants, size_t count);
+/* Returns 0, without raising, when PARENT has no grant of that name or the
+   guest already links one of its names. */
+int zx_link_guest_grant(ZxRuntime *child, ZxRuntime *parent, const char *grant);
 ZxValue zx_native(ZxRuntime *, ZxValue name);
 ZxValue zx_native_closure(ZxRuntime *, ZxNative function, const ZxValue *captures,
                           size_t count);

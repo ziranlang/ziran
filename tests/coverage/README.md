@@ -130,6 +130,16 @@ certify background layers, URL images, background sizing/origin/clip, all color
 spaces or every degenerate radial shape. The zero-period repeat fixture follows
 CSS Images 3's average-color rule; Chromium currently renders its final stop.
 
+The border module resolves physical/logical elliptical radii, overlap scaling,
+line styles and opaque border colors in the production cascade. X11 and Android
+share the bounded tile painter, including rounded background clipping, double,
+dotted/dashed and shaded borders. Fixtures sample this painter as well as
+computed radii and styles. Logical inheritance follows CSS Logical 1 section 4;
+Chromium currently inherits physical counterparts when writing modes differ.
+Raster antialiasing and dash spacing can differ from browsers. Widths are limited
+to 255 pixels and radii to 32767 units; these cases do not certify border images,
+translucent border colors, native widget appearance, or the complete box model.
+
 The shared syntax probe checks token kinds and decoded values, including
 comments, hexadecimal escapes, UTF-8 identifiers, number boundaries, strings,
 URLs and error recovery. Declaration names and typed numeric functions use

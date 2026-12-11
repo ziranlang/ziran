@@ -1,0 +1,721 @@
+#include "border.h"
+#include "internal.h"
+#include "gradient.h"
+#include "../../app.h"
+#include <math.h>
+#include <strings.h>
+
+static const char *const styles[] = {"none",   "hidden", "dotted", "dashed", "solid",
+                                     "double", "groove", "ridge",  "inset",  "outset"};
+
+static unsigned char effective_style(const Style *s, int side) {
+  return (s->border_css.style_set & (1u << side)) ? s->border_css.style[side]
+         : ((s->flags & STYLE_BORDER) || (s->edge_width_set & (1u << side)))
+             ? CSS_BORDER_SOLID
+             : CSS_BORDER_NONE;
+}
+
+static unsigned long effective_color(const Style *s, int side, unsigned long current) {
+  return (s->border_css.current_color & (1u << side)) ? current
+         : (s->edge_color_set & (1u << side))         ? s->edge_color[side]
+         : (s->flags & STYLE_BORDER_COLOR)            ? s->border_color
+                                                      : current;
+}
+
+static int line_style(const char *text) {
+  for (unsigned i = 0; i < sizeof styles / sizeof *styles; i++) {
+    if (!strcasecmp(text, styles[i])) {
+      return (int)i;
+    }
+  }
+  return -1;
+}
+
+/* Split at top-level spaces; preserve functions and quoted color arguments. */
+static int parts(const char *text, char out[10][512], int slash) {
+  const char *p = text, *start = NULL, *end = NULL;
+  int count = 0, depth = 0;
+  for (;;) {
+    CssLexeme t;
+    css_token_next(&p, &t);
+    int separator =
+        !depth && (t.kind == CSS_TOKEN_WHITESPACE || (slash && t.kind == '/'));
+    if (!t.kind || separator) {
+      if (start) {
+        size_t size = (size_t)(end - start);
+        if (count == 10 || size >= 512) {
+          return 0;
+        }
+        memcpy(out[count], start, size);
+        out[count++][size] = 0;
+        start = NULL;
+      }
+      if (!t.kind) {
+        return depth ? 0 : count;
+      }
+      if (t.kind == '/') {
+        if (count == 10) {
+          return 0;
+        }
+        strcpy(out[count++], "/");
+      }
+      continue;
+    }
+    if (t.kind == CSS_TOKEN_BAD_STRING || t.kind == CSS_TOKEN_BAD_URL) {
+      return 0;
+    }
+    if (!start) {
+      start = t.start;
+    }
+    if (t.kind == CSS_TOKEN_FUNCTION || t.kind == '(') {
+      depth++;
+    }
+    if (t.kind == ')') {
+      if (!depth) {
+        return 0;
+      }
+      depth--;
+    }
+    if (t.kind == '[' || t.kind == '{' || t.kind == ']' || t.kind == '}') {
+      return 0;
+    }
+    end = t.start + t.length;
+  }
+}
+
+static int dimension(const char *text, const CssNumericContext *ctx, float *out,
+                     int percent) {
+  CssNumeric n;
+  if (!css_numeric_read(text, ctx, &n) || n.value < 0 || n.value > 32767 ||
+      !(n.unit == CSS_NUM_PX || (n.unit == CSS_NUM_NUMBER && n.value == 0) ||
+        (percent && n.unit == CSS_NUM_PERCENT))) {
+    return -1;
+  }
+  *out = (float)n.value;
+  return n.unit == CSS_NUM_PERCENT;
+}
+
+static int line_width(const char *text, const CssNumericContext *ctx,
+                      unsigned char *out) {
+  float width;
+  if (!strcasecmp(text, "thin")) {
+    width = 1;
+  } else if (!strcasecmp(text, "medium")) {
+    width = 3;
+  } else if (!strcasecmp(text, "thick")) {
+    width = 5;
+  } else if (dimension(text, ctx, &width, 0) < 0 || width > 255) {
+    return 0;
+  }
+  *out = (unsigned char)lroundf(width);
+  return 1;
+}
+
+static int order(int count, int side) {
+  if (count == 1) {
+    return 0;
+  }
+  if (count == 2) {
+    return side % 2;
+  }
+  if (count == 3) {
+    return side == 3 ? 1 : side;
+  }
+  return side;
+}
+
+/* Block/inline axes use the same mapping as logical box declarations. */
+static int edge(const Style *s, int axis, int end) {
+  int first = axis ? (!s->writing_mode                               ? 0
+                      : s->writing_mode == 1 || s->writing_mode == 3 ? 1
+                                                                     : 3)
+              : !s->writing_mode
+                  ? (s->text_direction ? 1 : 3)
+                  : ((s->text_direction != (s->writing_mode == 4)) ? 2 : 0);
+  return end ? (first + 2) % 4 : first;
+}
+
+static int corner(int a, int b) {
+  if ((a == 0 && b == 3) || (b == 0 && a == 3)) {
+    return 0;
+  }
+  if ((a == 0 && b == 1) || (b == 0 && a == 1)) {
+    return 1;
+  }
+  if ((a == 2 && b == 1) || (b == 2 && a == 1)) {
+    return 2;
+  }
+  return 3;
+}
+
+static unsigned radius_mask(const char *p, const Style *s) {
+  static const char *const names[] = {
+      "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
+      "border-bottom-left-radius"};
+  for (int i = 0; i < 4; i++) {
+    if (!strcasecmp(p, names[i])) {
+      return 1u << i;
+    }
+  }
+  static const char *const logical[] = {
+      "border-start-start-radius", "border-start-end-radius", "border-end-start-radius",
+      "border-end-end-radius"};
+  for (int i = 0; i < 4; i++) {
+    if (!strcasecmp(p, logical[i])) {
+      return 1u << corner(edge(s, 1, i / 2), edge(s, 0, i % 2));
+    }
+  }
+  static const char *const pairs[] = {
+      "border-top-radius",          "border-right-radius",
+      "border-bottom-radius",       "border-left-radius",
+      "border-block-start-radius",  "border-block-end-radius",
+      "border-inline-start-radius", "border-inline-end-radius"};
+  static const unsigned masks[] = {3, 6, 12, 9};
+  for (int i = 0; i < 8; i++) {
+    if (!strcasecmp(p, pairs[i])) {
+      return masks[i < 4 ? i : edge(s, i < 6, i % 2)];
+    }
+  }
+  return 0;
+}
+
+static int radius_sequence(const char *p, const Style *s, int seq[4]) {
+  if (!strcasecmp(p, "border-radius")) {
+    for (int i = 0; i < 4; i++) {
+      seq[i] = i;
+    }
+    return 4;
+  }
+  static const char *const pairs[] = {
+      "border-top-radius",          "border-right-radius",
+      "border-bottom-radius",       "border-left-radius",
+      "border-block-start-radius",  "border-block-end-radius",
+      "border-inline-start-radius", "border-inline-end-radius"};
+  static const int physical[4][2] = {{0, 1}, {1, 2}, {3, 2}, {0, 3}};
+  for (int i = 0; i < 8; i++) {
+    if (!strcasecmp(p, pairs[i])) {
+      if (i < 4) {
+        seq[0] = physical[i][0];
+        seq[1] = physical[i][1];
+      } else if (i < 6) {
+        for (int j = 0; j < 2; j++) {
+          seq[j] = corner(edge(s, 1, i % 2), edge(s, 0, j));
+        }
+      } else {
+        for (int j = 0; j < 2; j++) {
+          seq[j] = corner(edge(s, 1, j), edge(s, 0, i % 2));
+        }
+      }
+      return 2;
+    }
+  }
+  unsigned mask = radius_mask(p, s);
+  for (int i = 0; i < 4; i++) {
+    if (mask & (1u << i)) {
+      seq[0] = i;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static unsigned style_mask(const char *p, const Style *s, int *two) {
+  *two = 0;
+  static const char *const names[] = {"border-top-style", "border-right-style",
+                                      "border-bottom-style", "border-left-style"};
+  for (int i = 0; i < 4; i++) {
+    if (!strcasecmp(p, names[i])) {
+      return 1u << i;
+    }
+  }
+  static const char *const logical[] = {
+      "border-block-start-style", "border-block-end-style", "border-inline-start-style",
+      "border-inline-end-style"};
+  for (int i = 0; i < 4; i++) {
+    if (!strcasecmp(p, logical[i])) {
+      return 1u << edge(s, i < 2, i % 2);
+    }
+  }
+  if (!strcasecmp(p, "border-inline-style") || !strcasecmp(p, "border-block-style")) {
+    *two = !strcasecmp(p, "border-block-style") ? 2 : 1;
+    return (1u << edge(s, *two == 2, 0)) | (1u << edge(s, *two == 2, 1));
+  }
+  return !strcasecmp(p, "border-style") ? 15 : 0;
+}
+
+static int border_color_declaration(const char *p, const char *text, Style *out,
+                                    const Style *parent) {
+  int all = !strcasecmp(p, "border-color"), side = -1;
+  static const char *const names[] = {"border-top-color", "border-right-color",
+                                      "border-bottom-color", "border-left-color"};
+  for (int i = 0; i < 4; i++) {
+    if (!strcasecmp(p, names[i])) {
+      side = i;
+    }
+  }
+  if (!all && side < 0) {
+    return 0;
+  }
+  Style next = *out;
+  int inherit = !strcasecmp(text, "inherit");
+  int reset = !strcasecmp(text, "initial") || !strcasecmp(text, "unset") ||
+              !strcasecmp(text, "revert") || !strcasecmp(text, "revert-layer");
+  char tokens[10][512];
+  int count = parts(text, tokens, 0);
+  if (count < 1 || count > (all ? 4 : 1)) {
+    return -1;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (all || side == i) {
+      unsigned bit = 1u << i;
+      u32 color = 0;
+      unsigned alpha;
+      const char *v = tokens[all ? order(count, i) : 0];
+      int current = reset || !strcasecmp(v, "currentcolor");
+      if (inherit) {
+        color = parent
+                    ? effective_color(parent, i,
+                                      (parent->flags & STYLE_COLOR) ? parent->color : 0)
+                    : 0;
+      } else if (!current &&
+                 (!css_color(v, out, parent, &color, &alpha) || alpha != 255)) {
+        return -1;
+      }
+      next.edge_color[i] = color;
+      next.edge_color_set |= bit;
+      next.border_css.current_color =
+          (next.border_css.current_color & ~bit) | (current ? bit : 0);
+      if (all && i == 0) {
+        next.border_color = color;
+        next.flags |= STYLE_BORDER_COLOR;
+      }
+    }
+  }
+  *out = next;
+  return 1;
+}
+
+int css_border_declaration(const char *p, const char *text, Style *out,
+                           const Style *parent, const CssNumericContext *ctx) {
+  int color_result = border_color_declaration(p, text, out, parent);
+  if (color_result) {
+    return color_result;
+  }
+  int all = !strcasecmp(p, "border-radius"), two;
+  unsigned mask = all ? 15 : radius_mask(p, out);
+  unsigned sm = style_mask(p, out, &two);
+  int widths = !strcasecmp(p, "border-width");
+  int shorthand = !strcasecmp(p, "border");
+  int side = -1;
+  static const char *const side_names[] = {"border-top", "border-right",
+                                           "border-bottom", "border-left"};
+  for (int i = 0; i < 4; i++) {
+    if (!strcasecmp(p, side_names[i])) {
+      side = i;
+      shorthand = 1;
+    }
+  }
+  if (!mask && !sm && !widths && !shorthand) {
+    return 0;
+  }
+  Style next = *out;
+  int inherit = !strcasecmp(text, "inherit"),
+      reset = !strcasecmp(text, "initial") || !strcasecmp(text, "unset") ||
+              !strcasecmp(text, "revert") || !strcasecmp(text, "revert-layer");
+  Style zero = {0};
+  const Style *from = inherit && parent ? parent : &zero;
+  if (inherit || reset) {
+    if (mask) {
+      int dest[4], source[4];
+      int n = radius_sequence(p, out, dest);
+      radius_sequence(p, from, source);
+      for (int q = 0; q < n; q++) {
+        int i = dest[q], j = source[q];
+        for (int k = 0; k < 2; k++) {
+          unsigned d = 1u << (2 * i + k), f = 1u << (2 * j + k);
+          next.border_css.radius[2 * i + k] =
+              inherit ? ((from->border_css.radius_set & (1u << j))
+                             ? from->border_css.radius[2 * j + k]
+                             : from->radius)
+                      : 0;
+          next.border_css.percent = (next.border_css.percent & ~d) |
+                                    (inherit && (from->border_css.percent & f) ? d : 0);
+        }
+      }
+      next.border_css.radius_set |= mask;
+    } else if (sm) {
+      int source_two;
+      unsigned source = style_mask(p, from, &source_two);
+      for (int i = 0; i < 4; i++) {
+        if (sm & (1u << i)) {
+          int j = i;
+          if (two) {
+            j = edge(from, two == 2, i != edge(out, two == 2, 0));
+          } else if (sm != 15) {
+            j = 0;
+            while (j < 4 && !(source & (1u << j))) {
+              j++;
+            }
+          }
+          next.border_css.style[i] =
+              inherit && j < 4 ? effective_style(from, j) : CSS_BORDER_NONE;
+        }
+      }
+      next.border_css.style_set |= sm;
+    } else {
+      if (side < 0) {
+        next.border = inherit ? from->border : 0;
+        next.flags = (next.flags & ~(unsigned)STYLE_BORDER) |
+                     (inherit ? (from->flags & STYLE_BORDER) : 0);
+        if (shorthand) {
+          next.border_color = from->border_color;
+          next.flags = (next.flags & ~(unsigned)STYLE_BORDER_COLOR) |
+                       (from->flags & STYLE_BORDER_COLOR);
+        }
+      }
+      for (int i = 0; i < 4; i++) {
+        if (side < 0 || side == i) {
+          next.edge_width[i] =
+              inherit ? ((from->edge_width_set & (1u << i)) ? from->edge_width[i]
+                                                            : from->border)
+                      : 3;
+          next.edge_width_set |= 1u << i;
+          if (shorthand) {
+            next.edge_color[i] =
+                effective_color(from, i, (from->flags & STYLE_COLOR) ? from->color : 0);
+            next.edge_color_set |= 1u << i;
+            next.border_css.current_color &= ~(1u << i);
+            next.border_css.style[i] =
+                inherit ? effective_style(from, i) : CSS_BORDER_NONE;
+            next.border_css.style_set |= 1u << i;
+          }
+        }
+      }
+    }
+    *out = next;
+    return 1;
+  }
+  char tokens[10][512];
+  int count = parts(text, tokens, mask != 0);
+  if (!count) {
+    return -1;
+  }
+  if (mask) {
+    int split = count;
+    for (int i = 0; i < count; i++) {
+      if (!strcmp(tokens[i], "/")) {
+        if (split != count) {
+          return -1;
+        }
+        split = i;
+      }
+    }
+    int ny = split == count ? split : count - split - 1;
+    int seq[4], corners = radius_sequence(p, out, seq);
+    int slash = split != count;
+    if (split < 1 || split > (all ? 4 : 2) || ny < 1 || ny > (all ? 4 : 2) ||
+        (corners == 1 && slash && (split != 1 || ny != 1))) {
+      return -1;
+    }
+    float v[10];
+    int pc[10];
+    for (int i = 0; i < count; i++) {
+      if (i != split || !slash) {
+        pc[i] = dimension(tokens[i], ctx, &v[i], 1);
+        if (pc[i] < 0) {
+          return -1;
+        }
+      }
+    }
+    for (int q = 0; q < corners; q++) {
+      int i = seq[q];
+      int x = all ? order(split, i) : corners == 1 ? 0 : q < split ? q : 0;
+      int y = slash ? split + 1 +
+                          (all            ? order(ny, i)
+                           : corners == 1 ? 0
+                           : q < ny       ? q
+                                          : 0)
+              : corners == 1 ? split - 1
+                             : x;
+      next.border_css.radius[2 * i] = v[x];
+      next.border_css.radius[2 * i + 1] = v[y];
+      unsigned bits = 3u << (2 * i);
+      next.border_css.percent = (next.border_css.percent & ~bits) |
+                                ((unsigned)pc[x] << (2 * i)) |
+                                ((unsigned)pc[y] << (2 * i + 1));
+    }
+    next.border_css.radius_set |= mask;
+    if (all && count == 1 && !pc[0] && v[0] <= 255) {
+      next.radius = (unsigned char)lroundf(v[0]);
+      next.flags |= STYLE_RADIUS;
+    }
+  } else if (sm) {
+    if (count > (two ? 2 : sm == 15 ? 4 : 1)) {
+      return -1;
+    }
+    int values[4];
+    for (int i = 0; i < count; i++) {
+      values[i] = line_style(tokens[i]);
+      if (values[i] < 0) {
+        return -1;
+      }
+    }
+    for (int i = 0; i < 4; i++) {
+      if (sm & (1u << i)) {
+        next.border_css.style[i] =
+            (unsigned char)values[two ? (i == edge(out, two == 2, 0) ? 0 : count - 1)
+                                  : sm == 15 ? order(count, i)
+                                             : 0];
+      }
+    }
+    next.border_css.style_set |= sm;
+  } else if (widths) {
+    if (count > 4) {
+      return -1;
+    }
+    unsigned char values[4];
+    for (int i = 0; i < count; i++) {
+      if (!line_width(tokens[i], ctx, &values[i])) {
+        return -1;
+      }
+    }
+    for (int i = 0; i < 4; i++) {
+      next.edge_width[i] = values[order(count, i)];
+    }
+    next.edge_width_set = 15;
+    next.border = values[0];
+    next.flags |= STYLE_BORDER;
+  } else {
+    unsigned char width = 3;
+    int pattern = CSS_BORDER_NONE, got_width = 0, got_style = 0, got_color = 0;
+    u32 color = 0;
+    unsigned alpha;
+    for (int i = 0; i < count; i++) {
+      int style = line_style(tokens[i]);
+      unsigned char w;
+      if (style >= 0 && !got_style) {
+        pattern = style;
+        got_style = 1;
+      } else if (line_width(tokens[i], ctx, &w) && !got_width) {
+        width = w;
+        got_width = 1;
+      } else if (!strcasecmp(tokens[i], "currentcolor") && !got_color) {
+        got_color = 2;
+      } else if (!got_color && css_color(tokens[i], out, parent, &color, &alpha) &&
+                 alpha == 255) {
+        got_color = 1;
+      } else {
+        return -1;
+      }
+    }
+    for (int i = 0; i < 4; i++) {
+      if (side < 0 || side == i) {
+        next.edge_width[i] = width;
+        next.edge_width_set |= 1u << i;
+        next.border_css.style[i] = (unsigned char)pattern;
+        next.border_css.style_set |= 1u << i;
+        next.border_css.current_color = (next.border_css.current_color & ~(1u << i)) |
+                                        (got_color != 1 ? 1u << i : 0);
+        if (got_color) {
+          next.edge_color[i] = color;
+          next.edge_color_set |= 1u << i;
+        } else {
+          next.edge_color_set &= ~(1u << i);
+        }
+      }
+    }
+    if (side < 0) {
+      next.border = pattern <= CSS_BORDER_HIDDEN ? 0 : width;
+      next.flags |= STYLE_BORDER;
+      next.border_color = color;
+      if (got_color) {
+        next.flags |= STYLE_BORDER_COLOR;
+      } else {
+        next.flags &= ~(unsigned)STYLE_BORDER_COLOR;
+      }
+    }
+  }
+  *out = next;
+  return 1;
+}
+
+void css_border_prepare(const Style *s, int w, int h, unsigned long current,
+                        CssBorderPaint *out) {
+  memset(out, 0, sizeof *out);
+  out->active = s->border_css.radius_set || s->border_css.style_set ||
+                s->border_css.current_color;
+  float factor = 1;
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 2; j++) {
+      float r = (s->border_css.radius_set & (1u << i)) ? s->border_css.radius[2 * i + j]
+                                                       : s->radius;
+      if (s->border_css.percent & (1u << (2 * i + j))) {
+        r *= (j ? h : w) / 100.0f;
+      }
+      out->radius[2 * i + j] = r;
+    }
+    unsigned bit = 1u << i;
+    int legacy = (s->flags & STYLE_BORDER) || (s->edge_width_set & bit);
+    out->style[i] = (s->border_css.style_set & bit) ? s->border_css.style[i]
+                    : legacy                        ? CSS_BORDER_SOLID
+                                                    : CSS_BORDER_NONE;
+    out->width[i] = out->style[i] <= CSS_BORDER_HIDDEN ? 0
+                    : (s->edge_width_set & bit)        ? s->edge_width[i]
+                    : (s->flags & STYLE_BORDER)        ? s->border
+                                                       : 3;
+    unsigned long color = effective_color(s, i, current);
+    out->color[i] = color == STYLE_TRANSPARENT ? 0 : 0xff000000u | (uint32_t)color;
+  }
+  float sums[] = {out->radius[0] + out->radius[2], out->radius[6] + out->radius[4],
+                  out->radius[1] + out->radius[7], out->radius[3] + out->radius[5]};
+  for (int i = 0; i < 4; i++) {
+    if (sums[i] > 0) {
+      factor = fminf(factor, (i < 2 ? w : h) / sums[i]);
+    }
+  }
+  for (int i = 0; i < 8; i++) {
+    out->radius[i] *= factor;
+  }
+}
+
+static int inside(float x, float y, float w, float h, const float r[8]) {
+  if (x < 0 || y < 0 || x >= w || y >= h) {
+    return 0;
+  }
+  for (int c = 0; c < 4; c++) {
+    float rx = r[2 * c], ry = r[2 * c + 1];
+    float dx = (c == 0 || c == 3) ? rx - x : x - (w - rx);
+    float dy = c < 2 ? ry - y : y - (h - ry);
+    if (dx > 0 && dy > 0 && rx > 0 && ry > 0 &&
+        dx * dx / (rx * rx) + dy * dy / (ry * ry) > 1) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static uint32_t shade(uint32_t c, int light) {
+  unsigned result = c & 0xff000000u;
+  for (int shift = 0; shift <= 16; shift += 8) {
+    unsigned v = (c >> shift) & 255;
+    v = light ? v + (255 - v) / 3 : v * 2 / 3;
+    result |= v << shift;
+  }
+  return result;
+}
+
+int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
+                      uint32_t *pixels, unsigned stride, int premultiplied) {
+  if (!r || !pixels || stride < w || w > 4096 || h > 4096 || r->w <= 0 || r->h <= 0) {
+    return 0;
+  }
+  const CssBorderPaint *b = &r->css_box;
+  int gw = (int)fmaxf(1, r->w - b->width[1] - b->width[3]);
+  int gh = (int)fmaxf(1, r->h - b->width[0] - b->width[2]);
+  CssGradientPaint gradient;
+  if (r->background_gradient &&
+      !css_gradient_prepare(r->background_gradient, gw, gh, &gradient)) {
+    return 0;
+  }
+  float inner[8];
+  for (int i = 0; i < 4; i++) {
+    inner[2 * i] = fmaxf(0, b->radius[2 * i] - b->width[i == 0 || i == 3 ? 3 : 1]);
+    inner[2 * i + 1] = fmaxf(0, b->radius[2 * i + 1] - b->width[i < 2 ? 0 : 2]);
+  }
+  for (unsigned row = 0; row < h; row++) {
+    for (unsigned col = 0; col < w; col++) {
+      uint32_t bg = r->color == STYLE_TRANSPARENT
+                        ? 0
+                        : (style_background_alpha(r->color) << 24) |
+                              ((uint32_t)r->color & 0xffffffu);
+      if (r->background_gradient) {
+        uint32_t g;
+        int gx = ((int)(x + col) - (int)b->width[3]) % gw;
+        int gy = ((int)(y + row) - (int)b->width[0]) % gh;
+        css_gradient_raster(&gradient, gx < 0 ? gx + gw : gx, gy < 0 ? gy + gh : gy, 1,
+                            1, &g, 1, 0);
+        unsigned a = g >> 24, ba = bg >> 24, oa = a + ba * (255 - a) / 255;
+        uint32_t mixed = oa << 24;
+        for (int shift = 0; shift <= 16; shift += 8) {
+          mixed |= (oa ? (((g >> shift) & 255) * a +
+                          ((bg >> shift) & 255) * ba * (255 - a) / 255) /
+                             oa
+                       : 0)
+                   << shift;
+        }
+        bg = mixed;
+      }
+      unsigned sums[4] = {0};
+      for (int sy = 0; sy < 2; sy++) {
+        for (int sx = 0; sx < 2; sx++) {
+          float px = x + col + (sx + .5f) / 2, py = y + row + (sy + .5f) / 2;
+          if (!inside(px, py, r->w, r->h, b->radius)) {
+            continue;
+          }
+          uint32_t color = bg;
+          if (!inside(px - b->width[3], py - b->width[0],
+                      r->w - b->width[1] - b->width[3],
+                      r->h - b->width[0] - b->width[2], inner)) {
+            float distances[] = {py, r->w - px, r->h - py, px};
+            int side = -1;
+            float ratio = 1e30f;
+            for (int i = 0; i < 4; i++) {
+              if (b->width[i] > 0 && distances[i] / b->width[i] < ratio) {
+                side = i;
+                ratio = distances[i] / b->width[i];
+              }
+            }
+            if (side >= 0) {
+              float width = b->width[side], along = (side % 2 ? py : px),
+                    d = distances[side];
+              int style = b->style[side], on = 1;
+              if (style == CSS_BORDER_DASHED) {
+                on = fmodf(along, 6 * width) < 3 * width;
+              }
+              if (style == CSS_BORDER_DOTTED) {
+                float dx = fmodf(along, 2 * width) - width / 2;
+                float dy = d - width / 2;
+                on = dx * dx + dy * dy <= width * width / 4;
+              }
+              if (style == CSS_BORDER_DOUBLE && width >= 3) {
+                on = ratio <= 1.0f / 3 || ratio >= 2.0f / 3;
+              }
+              if (on) {
+                uint32_t edge_color = b->color[side];
+                if (style >= CSS_BORDER_GROOVE) {
+                  int light = side == 1 || side == 2;
+                  if (style == CSS_BORDER_OUTSET || style == CSS_BORDER_RIDGE) {
+                    light = !light;
+                  }
+                  if ((style == CSS_BORDER_GROOVE || style == CSS_BORDER_RIDGE) &&
+                      ratio > .5f) {
+                    light = !light;
+                  }
+                  edge_color = shade(edge_color, light);
+                }
+                if (edge_color >> 24) {
+                  color = edge_color;
+                }
+              }
+            }
+          }
+          unsigned alpha = color >> 24;
+          sums[3] += alpha;
+          for (int i = 0; i < 3; i++) {
+            sums[i] += ((color >> (8 * i)) & 255) * alpha;
+          }
+        }
+      }
+      unsigned alpha = (sums[3] + 2) / 4;
+      uint32_t value = alpha << 24;
+      for (int i = 0; i < 3; i++) {
+        value |= (premultiplied ? (sums[i] + 510) / 1020
+                  : sums[3]     ? (sums[i] + sums[3] / 2) / sums[3]
+                                : 0)
+                 << (8 * i);
+      }
+      pixels[row * stride + col] = value;
+    }
+  }
+  return 1;
+}

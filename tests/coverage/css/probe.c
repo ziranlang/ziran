@@ -1,3 +1,5 @@
+#include "../../../src/app.h"
+#include "../../../src/ui/css/border.h"
 #include "../../../src/ui/css/css.h"
 #include "../../../src/ui/css/gradient.h"
 #include "../../../src/ui/css/grid.h"
@@ -156,6 +158,31 @@ int main(int argc, char **argv) {
          style.row_gap, style.column_gap, style.order);
   printf("\"gradient\":%s,\"gradient_color\":%lu,",
          style.background_gradient ? "true" : "false", image_color);
+  AppRect box = {.w = 100,
+                 .h = 80,
+                 .color = (style.flags & STYLE_BG) ? style.bg : STYLE_TRANSPARENT,
+                 .background_gradient = style.background_gradient};
+  css_border_prepare(&style, box.w, box.h,
+                     (style.flags & STYLE_COLOR) ? style.color : 0, &box.css_box);
+  printf("\"border_radii\":[");
+  for (int i = 0; i < 8; i++) {
+    printf("%s%g", i ? "," : "", box.css_box.radius[i]);
+  }
+  printf("],\"border_styles\":[%u,%u,%u,%u],\"border_paint_widths\":[%g,%g,%g,%g],"
+         "\"border_pixels\":[",
+         box.css_box.style[0], box.css_box.style[1], box.css_box.style[2],
+         box.css_box.style[3], box.css_box.width[0], box.css_box.width[1],
+         box.css_box.width[2], box.css_box.width[3]);
+  static const int points[8][2] = {{0, 0},  {20, 0}, {5, 5},   {50, 1},
+                                   {50, 4}, {50, 7}, {99, 40}, {50, 40}};
+  for (int i = 0; i < 8; i++) {
+    uint32_t pixel = 0;
+    if (!css_border_raster(&box, points[i][0], points[i][1], 1, 1, &pixel, 1, 0)) {
+      return 3;
+    }
+    printf("%s%u", i ? "," : "", pixel);
+  }
+  printf("],");
   printf("\"writing_mode\":%u,\"text_direction\":%u,"
          "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",
          style.writing_mode, style.text_direction, style.edge_width[0],

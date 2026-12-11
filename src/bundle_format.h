@@ -1,5 +1,6 @@
 #ifndef BUNDLE_FORMAT_H
 #define BUNDLE_FORMAT_H
+#include "ui/css/border_types.h"
 
 /* Opaque RGB has a zero high byte. Animated backgrounds use alpha plus one. */
 #define STYLE_TRANSPARENT 0x1000000UL
@@ -236,6 +237,7 @@ typedef struct {
   unsigned char justify_items, justify_self, align_self;
   short row_gap, column_gap, order;
   unsigned char position;
+  CssBorder border_css;
 } Style;
 
 enum { POSITION_STATIC = 0, POSITION_RELATIVE, POSITION_ABSOLUTE, POSITION_FIXED };

@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../css/border.h"
 #include "../../accessibility.h"
 #include "../svg.h"
 #include "../scroll.h"
@@ -23,8 +24,11 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   if ((n->dialog_open || n->popover_open) && b->overlay_root != idx + 1) {
     return y;
   }
+  int custom_border = st->border_css.radius_set || st->border_css.style_set ||
+                      st->border_css.current_color;
   int radius = (st->flags & STYLE_RADIUS) ? st->radius : 0;
-  int border = (st->flags & STYLE_BORDER) && !(st->edge_width_set || st->edge_color_set)
+  int border = !custom_border && (st->flags & STYLE_BORDER) &&
+                       !(st->edge_width_set || st->edge_color_set)
                    ? st->border
                    : 0;
   unsigned long border_color = (st->flags & STYLE_BORDER_COLOR) ? st->border_color : 0;
@@ -154,7 +158,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
 
   if (((st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT) || st->shadows.count ||
-      st->background_gradient) {
+      st->background_gradient || custom_border) {
     bgrect = layout_add_rect(b, bx, by, bw, 0,
                              (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT,
                              radius, border, border_color);
@@ -196,6 +200,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       }
       if (bgrect >= 0) {
         b->scene.rect[bgrect].h = n->h;
+        css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
       }
       content->to = layout_scene_mark(b);
       layout_register_gestures(b, n);
@@ -211,6 +216,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     n->h = layout_limit_height(st, n->h);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;
+      css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
     }
     content->to = layout_scene_mark(b);
     layout_register_gestures(b, n);
@@ -223,6 +229,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     n->h = layout_limit_height(st, n->h);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;
+      css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
     }
     content->to = layout_scene_mark(b);
     layout_register_gestures(b, n);
@@ -260,6 +267,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     n->h = layout_limit_height(st, n->h);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;
+      css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
     }
     content->to = layout_scene_mark(b);
     layout_register_gestures(b, n);
@@ -281,6 +289,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
   if (bgrect >= 0) {
     b->scene.rect[bgrect].h = n->h;
+    css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
   }
   content->to = layout_scene_mark(b);
   layout_register_gestures(b, n);
@@ -330,8 +339,25 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     layout_add_button(b, 0, 0, 0, 0, 0, NULL, n->event, idx, 9, 0, 0, 0, 0, 0, 0, 0);
   }
   LayoutContents content = {layout_scene_mark(b), layout_scene_mark(b)};
+  int border_paint = b->scene.npaint;
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
+  if ((style->border_css.radius_set || style->border_css.style_set ||
+       style->border_css.current_color) &&
+      border_paint < b->scene.npaint) {
+    AppPaint command = b->scene.paint[border_paint];
+    if (command.kind == PaintRect) {
+      AppRect *face = &b->scene.rect[command.index];
+      css_border_prepare(style, face->w, face->h,
+                         (style->flags & STYLE_COLOR) ? style->color : color,
+                         &face->css_box);
+    } else if (command.kind == PaintButton) {
+      AppButton *face = &b->scene.button[command.index];
+      css_border_prepare(style, face->w, face->h,
+                         (style->flags & STYLE_COLOR) ? style->color : color,
+                         &face->css_box);
+    }
+  }
   containing_height = outer_height;
   if (percent) {
     style->height_mode = saved.height_mode;
@@ -352,7 +378,9 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     }
     layout_clip_contents(b, idx, first_paint);
   }
-  if (style->edge_width_set || style->edge_color_set) {
+  if (!(style->border_css.radius_set || style->border_css.style_set ||
+        style->border_css.current_color) &&
+      (style->edge_width_set || style->edge_color_set)) {
     for (int side = 0; side < 4; side++) {
       unsigned bit = 1u << side;
       int width = style->edge_width_set & bit     ? style->edge_width[side]

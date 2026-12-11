@@ -37,6 +37,7 @@ import {
   cases as gradientCases,
   styleCases as gradientStyleCases
 } from "./css/gradient.ts";
+import { cases as borderCases } from "./css/border.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -194,6 +195,7 @@ function css(): Result[] {
     "src/ui/css/grid.c",
     "src/ui/css/grid_values.c",
     "src/ui/css/tree_selectors.c",
+    "src/ui/css/border.c",
     "src/ui/css/numeric.c",
     "src/ui/css/syntax.c",
     "src/ui/css/declarations.c",
@@ -212,7 +214,8 @@ function css(): Result[] {
     ...boxCases,
     ...gradientStyleCases,
     ...gridStyleCases,
-    ...treeSelectorCases
+    ...treeSelectorCases,
+    ...borderCases
   ].map(([id, feature, text, expected, mode, inlineStyle]) => {
     const result = command(probe, [
       mode ?? "inline",

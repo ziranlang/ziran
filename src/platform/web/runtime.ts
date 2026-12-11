@@ -748,6 +748,12 @@ export class Runtime {
             method(read(a[2]), this.program.strings[a[3]], a.slice(4).map(read))
           );
           break;
+        case OP.ARGUMENT:
+          write(a[1], args[a[2]]);
+          break;
+        case OP.VARARGS:
+          write(a[1], args.slice(a[2]));
+          break;
         case OP.THROW:
           throw read(a[1]);
         case OP.AWAIT: {

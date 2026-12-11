@@ -17,6 +17,7 @@ void __zxv_set(zx_value object, zx_value key, zx_value value);
 double __zxv_length(zx_value value);
 zx_value __zxv_concat(zx_value left, zx_value right);
 int __zxv_equal(zx_value left, zx_value right);
+int __zxv_less_equal(zx_value left, zx_value right);
 int __zxv_is_number(zx_value value);
 int __zxv_is_string(zx_value value);
 int __zxv_is_array(zx_value value);
@@ -24,15 +25,21 @@ zx_value __zxv_typeof(zx_value value);
 zx_value __zxv_to_string(zx_value value);
 zx_value __zxv_keys(zx_value object);
 zx_value __zxv_service(const char *name);
+zx_value __zxv_value_service(const char *name);
+zx_value __zxv_json_parse_safe(zx_value text);
+zx_value __zxv_json_stringify(zx_value value);
 zx_value __zxv_char(unsigned int unit);
 zx_value __zxv_empty_string(void);
 double __zxv_char_code(zx_value string, double index);
 void __zxv_throw(zx_value value);
 void __zxv_print(zx_value value);
 zx_value __zxv_call0(zx_value function);
+zx_value __zxv_call(zx_value function, zx_value arguments);
 zx_value __zxv_call1(zx_value function, zx_value a);
 zx_value __zxv_call2(zx_value function, zx_value a, zx_value b);
 zx_value __zxv_call3(zx_value function, zx_value a, zx_value b, zx_value c);
+zx_value __zxv_bind(zx_value (*function)(zx_value context, zx_value arguments),
+                    zx_value context);
 zx_value __zxv_method0(zx_value receiver, const char *method);
 zx_value __zxv_method1(zx_value receiver, const char *method, zx_value a);
 zx_value __zxv_method2(zx_value receiver, const char *method, zx_value a, zx_value b);
@@ -51,6 +58,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_length __zxv_length
 #define zxv_concat __zxv_concat
 #define zxv_equal __zxv_equal
+#define zxv_less_equal __zxv_less_equal
 #define zxv_is_number __zxv_is_number
 #define zxv_is_string __zxv_is_string
 #define zxv_is_array __zxv_is_array
@@ -58,14 +66,19 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_to_string __zxv_to_string
 #define zxv_keys __zxv_keys
 #define zxv_service __zxv_service
+#define zxv_value_service __zxv_value_service
+#define zxv_json_parse_safe __zxv_json_parse_safe
+#define zxv_json_stringify __zxv_json_stringify
 #define zxv_char __zxv_char
 #define zxv_char_code __zxv_char_code
 #define zxv_throw __zxv_throw
 #define zxv_print __zxv_print
 #define zxv_call0 __zxv_call0
+#define zxv_call __zxv_call
 #define zxv_call1 __zxv_call1
 #define zxv_call2 __zxv_call2
 #define zxv_call3 __zxv_call3
+#define zxv_bind __zxv_bind
 #define zxv_method0 __zxv_method0
 #define zxv_method1 __zxv_method1
 #define zxv_method2 __zxv_method2

@@ -1384,6 +1384,8 @@ static CExpr *conditional_expression(C99 *c) {
   } else if (left->kind == C_RECORD && right->kind == C_RECORD &&
              left->record == right->record) {
     result = left;
+  } else if (left->kind == C_VALUE && right->kind == C_VALUE) {
+    result = left;
   } else if (left->kind == C_VOID && right->kind == C_VOID) {
     result = c99_int_type(C_VOID);
   } else {

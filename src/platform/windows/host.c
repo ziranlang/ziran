@@ -84,6 +84,15 @@ DWORD zx_windows_clipboard_write(HWND owner, const char *text) {
         revision = GetClipboardSequenceNumber();
       }
       CloseClipboard();
+      // Closing publishes synthesized formats and can advance the sequence.
+      // Reopen before observing it so another clipboard owner cannot be
+      // mistaken for the text that this write just installed.
+      if (revision && OpenClipboard(owner)) {
+        revision = GetClipboardOwner() == owner ? GetClipboardSequenceNumber() : 0;
+        CloseClipboard();
+      } else {
+        revision = 0;
+      }
     }
   }
   if (data) {

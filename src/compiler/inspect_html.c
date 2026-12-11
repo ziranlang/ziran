@@ -35,6 +35,14 @@ static void begin_node(const HtmlNode *node) {
     fputs(",\"name\":", stdout);
     string(node->name);
   }
+  if (node->public_id) {
+    fputs(",\"publicId\":", stdout);
+    string(node->public_id);
+  }
+  if (node->system_id) {
+    fputs(",\"systemId\":", stdout);
+    string(node->system_id);
+  }
   if (node->data) {
     fputs(",\"data\":", stdout);
     bytes(node->data, node->data_length);

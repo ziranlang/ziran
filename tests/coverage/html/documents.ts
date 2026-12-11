@@ -1,6 +1,8 @@
 type Tree = {
   type: string;
   name?: string;
+  publicId?: string;
+  systemId?: string;
   data?: string;
   attributes?: Record<string, string>;
   children: Tree[];
@@ -39,6 +41,50 @@ function template(children: Tree[], attributes = {}): Tree {
 
 export const documents = [
   ...parserCases(),
+  ...doctypes(),
+  {
+    id: "document-head-noscript-reprocess",
+    feature: "sections/parsing.html#parsing-main-inheadnoscript",
+    input: "<head><noscript> \n<!--x--><noscript></p><link href=x><p>Body",
+    expected: document(
+      [element("p", [text("Body")])],
+      [
+        element("noscript", [
+          text(" \n"),
+          comment("x"),
+          element("link", [], { href: "x" })
+        ])
+      ]
+    )
+  },
+  {
+    id: "document-body-noscript-markup",
+    feature: "sections/scripting.html#the-noscript-element",
+    input: "<body><noscript><b>A&amp;B</b></noscript>C",
+    expected: document([element("noscript", [element("b", [text("A&B")])]), text("C")])
+  },
+  {
+    id: "document-plaintext-literal-end",
+    feature: "sections/parsing.html#plaintext-state",
+    input: "<p>before<plaintext>one\0&amp;</plaintext><b>two",
+    expected: document([
+      element("p", [text("before")]),
+      element("plaintext", [text("one�&amp;</plaintext><b>two")])
+    ])
+  },
+  {
+    id: "document-selection-instruction-targets",
+    feature: "sections/parsing.html#processing-instruction-open-state",
+    input:
+      "<select><selectedcontent></selectedcontent><?option data?><option><?script data?>A</select>",
+    expected: document([
+      element("select", [
+        element("selectedcontent", [instruction("script", "data"), text("A")]),
+        instruction("option", "data"),
+        element("option", [instruction("script", "data"), text("A")])
+      ])
+    ])
+  },
   {
     id: "document-template-detached-content",
     feature: "elements/template",
@@ -686,4 +732,133 @@ function parserCases() {
     expected: document([element("img", [], { src: "a" }), text("tail")])
   });
   return fixtures;
+}
+
+function doctypes() {
+  const fixtures: [string, string, string, string, string?, string?][] = [
+    ["no-space", "doctype", "<!DOCTYPEhtml>", "html"],
+    ["missing-name", "before-doctype-name", "<!DOCTYPE \t >", ""],
+    ["fold-null", "doctype-name", "<!doctype Ht\0ML>", "ht�ml"],
+    [
+      "fold-keyword",
+      "after-doctype-name",
+      "<!doctype html pUbLiC 'Upper'>",
+      "html",
+      "Upper"
+    ],
+    [
+      "unspaced-public",
+      "after-doctype-public-keyword",
+      `<!doctype html PUBLIC"a">`,
+      "html",
+      "a"
+    ],
+    [
+      "empty-public",
+      "before-doctype-public-identifier",
+      "<!doctype html PUBLIC \n ''>",
+      "html",
+      ""
+    ],
+    [
+      "public-null",
+      "doctype-public-identifier-(double-quoted)",
+      `<!doctype html PUBLIC "a\0b&amp;">`,
+      "html",
+      "a�b&amp;"
+    ],
+    [
+      "public-abrupt",
+      "doctype-public-identifier-(single-quoted)",
+      "<!doctype html PUBLIC 'a>",
+      "html",
+      "a"
+    ],
+    [
+      "adjacent-ids",
+      "after-doctype-public-identifier",
+      `<!doctype html PUBLIC 'x'"y">`,
+      "html",
+      "x",
+      "y"
+    ],
+    [
+      "both-ids",
+      "between-doctype-public-and-system-identifiers",
+      `<!doctype html PUBLIC "a" \t 'b'>`,
+      "html",
+      "a",
+      "b"
+    ],
+    [
+      "unspaced-system",
+      "after-doctype-system-keyword",
+      "<!doctype html SYSTEM'abc'>",
+      "html",
+      undefined,
+      "abc"
+    ],
+    [
+      "empty-system",
+      "before-doctype-system-identifier",
+      `<!doctype html SyStEm  "">`,
+      "html",
+      undefined,
+      ""
+    ],
+    [
+      "system-abrupt",
+      "doctype-system-identifier-(double-quoted)",
+      `<!doctype html SYSTEM "x>`,
+      "html",
+      undefined,
+      "x"
+    ],
+    [
+      "system-null",
+      "doctype-system-identifier-(single-quoted)",
+      "<!doctype html SYSTEM 'a\0B'>",
+      "html",
+      undefined,
+      "a�B"
+    ],
+    [
+      "system-junk",
+      "after-doctype-system-identifier",
+      `<!doctype html SYSTEM 'x' junk ">`,
+      "html",
+      undefined,
+      "x"
+    ],
+    ["bogus-quote", "bogus-doctype", `<!doctype html UNEXPECTED ">`, "html"],
+    [
+      "public-unquoted",
+      "before-doctype-public-identifier",
+      `<!doctype html PUBLIC x 'ignored'>`,
+      "html"
+    ],
+    [
+      "system-unquoted",
+      "before-doctype-system-identifier",
+      `<!doctype html SYSTEM x 'ignored'>`,
+      "html"
+    ]
+  ];
+  return fixtures.map(([id, state, declaration, name, publicId, systemId]) => {
+    const node: Tree = { type: "doctype", name, children: [] };
+    if (publicId !== undefined) {
+      node.publicId = publicId;
+    }
+    if (systemId !== undefined) {
+      node.systemId = systemId;
+    }
+    const expected = document([element("p", [text("after")])]);
+    expected.children.unshift(node);
+    return {
+      id: `doctype-${id}`,
+      feature: `sections/parsing.html#${state}-state`,
+      input: declaration + "<p>after",
+      expected
+    };
+  });
 }

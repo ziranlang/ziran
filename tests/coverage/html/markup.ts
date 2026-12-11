@@ -1,3 +1,4 @@
+import { elements } from "./elements.ts";
 import { templates } from "./templates.ts";
 import { scripts } from "./scripts.ts";
 
@@ -38,6 +39,7 @@ function fragment(
 
 export const markup: MarkupCase[] = [
   ...scripts,
+  ...elements,
   fragment(
     "fragment-form-block-end",
     "div",

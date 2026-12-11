@@ -74,8 +74,12 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 
 $(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(COMPILER_FLAGS) -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm
-	chmod u+x $@
+	# Concurrent inspect-html calls must never see a half-linked compiler.
+	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
+	trap 'rm -f "$$output"' EXIT; \
+	$(CC) $(COMPILER_FLAGS) -o "$$output" $(COMPILER_SRCS) $(ZX_CORE) -lm; \
+	chmod u+x "$$output"; \
+	mv -f "$$output" "$@"
 
 # Make timestamps do not record permission changes. Repair a current compiler
 # before launchers hand it to native-env, preserving the owner umask.

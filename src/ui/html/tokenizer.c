@@ -210,6 +210,26 @@ static HtmlToken instruction(HtmlParser *parser) {
   return (HtmlToken){.type = HTML_TOKEN_EOF};
 }
 
+/* Unlike attribute values, DOCTYPE identifiers have no character references
+   and even a quoted identifier ends abruptly at a greater-than sign. */
+static const char *doctype_identifier(HtmlParser *parser) {
+  skip_spaces(parser);
+  int quote = peek(parser, 0);
+  if (quote != '\'' && quote != '"') {
+    return NULL;
+  }
+  parser->cursor++;
+  int byte;
+  while ((byte = peek(parser, 0)) >= 0 && byte != '>') {
+    parser->cursor++;
+    if (byte == quote) {
+      break;
+    }
+    append_character(parser, byte);
+  }
+  return finish_buffer(parser);
+}
+
 static HtmlToken doctype(HtmlParser *parser) {
   skip_spaces(parser);
   int byte;
@@ -217,20 +237,26 @@ static HtmlToken doctype(HtmlParser *parser) {
     parser->cursor++;
     append_character(parser, html_ascii_lower(byte));
   }
-  const char *name = finish_buffer(parser);
-  int quote = 0;
+  HtmlToken token = {.type = HTML_TOKEN_DOCTYPE, .name = finish_buffer(parser)};
+  skip_spaces(parser);
+  if (prefix(parser, 0, "public", 1)) {
+    parser->cursor += 6;
+    token.public_id = doctype_identifier(parser);
+    if (token.public_id) {
+      token.system_id = doctype_identifier(parser);
+    }
+  } else if (prefix(parser, 0, "system", 1)) {
+    parser->cursor += 6;
+    token.system_id = doctype_identifier(parser);
+  }
+  /* In the bogus DOCTYPE state even stray quotes are discarded. */
   while ((byte = peek(parser, 0)) >= 0) {
     parser->cursor++;
-    if (!quote && byte == '>') {
+    if (byte == '>') {
       break;
     }
-    if (quote && byte == quote) {
-      quote = 0;
-    } else if (!quote && (byte == '\'' || byte == '"')) {
-      quote = byte;
-    }
   }
-  return (HtmlToken){.type = HTML_TOKEN_DOCTYPE, .name = name};
+  return token;
 }
 
 static HtmlToken markup(HtmlParser *parser) {

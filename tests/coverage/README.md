@@ -100,7 +100,23 @@ cell, column, form, HTML, head, raw-text and RCDATA contexts, and checks parent
 links before serializing the result. Fragment input retains its initial BOM and
 does not recognize a context element's apparent closing tag as an end tag.
 Serialization cases cover escaping, void elements, raw text, comments, doctypes
-and processing instructions. Script parsing covers escaped and double-escaped
+and processing instructions. Every element in the conforming index has a native
+case. Element cases check tree construction or input behavior, not all element
+APIs. DOCTYPE cases distinguish missing and empty identifiers, null replacement,
+quoted and malformed declarations, and preservation of following markup.
+The inspector emits `publicId` and `systemId` when supplied. Quirks mode and
+rendering differences between document modes are not measured.
+
+With scripting disabled, head `noscript` handles metadata separately from
+body content. The parser also resolves initial `selectedcontent` in connected
+documents, including disabled groups, list sizes, explicit selection and nested
+markup. It does not implement later scripted mutations. For `multiple`, the
+[Living Standard](https://html.spec.whatwg.org/multipage/form-elements.html#the-selectedcontent-element)
+requires copies of every option. The installed Chromium's experimental behavior
+instead wraps selected children in divs. The other new element, selection and
+doctype examples matched Chromium's inert parsing.
+
+Script parsing covers escaped and double-escaped
 HTML comment-like text, appropriate end tags, case folding, delimiter recovery,
 null replacement and EOF in each escape phase. The expected trees come from
 inert Firefox document and detached-fragment parsing; these cases do not execute

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Inspect event declarations on HTML elements and show which ones target the
+  window. Read typed properties from parsed HTML, including table spans,
+  inherited translation, form defaults and keyboard tab order.
+
 - Run Mesh URL validation, normalization, HTTP and WebSocket path joins, and
   Entity origin checks in ZX without loading native Mesh code.
 

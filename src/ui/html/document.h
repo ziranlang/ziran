@@ -69,4 +69,23 @@ typedef struct {
 
 HtmlHandler html_event_handler(const HtmlNode *node, const HtmlAttribute *attribute);
 
+/* Read a reflected IDL property from the initial, immutable HTML tree. Property
+   names are case-sensitive. Unsupported properties are distinct from a known
+   nullable property. Strings are borrowed from the document or static storage. */
+typedef enum {
+  HTML_PROPERTY_UNKNOWN,
+  HTML_PROPERTY_NULL,
+  HTML_PROPERTY_STRING,
+  HTML_PROPERTY_BOOLEAN,
+  HTML_PROPERTY_INTEGER
+} HtmlPropertyType;
+
+typedef struct {
+  HtmlPropertyType type;
+  const char *text;
+  long number;
+} HtmlProperty;
+
+HtmlProperty html_reflected_property(const HtmlNode *node, const char *property);
+
 #endif

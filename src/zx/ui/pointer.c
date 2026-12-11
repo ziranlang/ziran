@@ -123,15 +123,16 @@ void zx_ui_click(int x, int y) {
       }
     } else if (b->kind == 7) {
       int index = label_target(zx_ui.bundle, b->arg);
-      if (index >= 0 && !zx_ui_node_flag(&zx_ui.bundle->node[index], SEM_DISABLED)) {
+      if (ui_dialog_focusable(zx_ui.bundle, index)) {
+        Node *target = &zx_ui.bundle->node[index];
         ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, index, 0);
-        if (choice_kind(&zx_ui.bundle->node[index]) ||
-            select_tag(&zx_ui.bundle->node[index], "button")) {
+        if (choice_kind(target) || select_tag(target, "button") ||
+            ui_form_submit_button(zx_ui.bundle, index)) {
           zx_ui_activate(index);
-        } else if (select_tag(&zx_ui.bundle->node[index], "select")) {
+        } else if (select_tag(target, "select")) {
           zx_ui_input_focus(-1);
           select_focus(&zx_ui.dropdown, zx_ui.bundle, index, 0);
-        } else {
+        } else if (select_tag(target, "input") || select_tag(target, "textarea")) {
           zx_ui_input_focus(index);
         }
       }

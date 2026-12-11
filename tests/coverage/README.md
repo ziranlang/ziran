@@ -91,6 +91,10 @@ HTML tests the native editor's UTF-16 maxlength and selection replacement, the
 numeric models used to display ranges, progress bars and meters, and the native
 form rules for explicit ownership, implicit submitters and disabled fieldsets.
 The form cases exercise the same tree algorithms used by the native UI adapter.
+Every input state is checked for its role in implicit submission, both as the
+initiating field and as a second control. These assertions do not cover each
+input type's editor or validation rules. Additional cases check associations
+that supersede an ancestor form, disabled submitters and meter thresholds.
 The document cases run the native `ziran inspect-html -` entry and compare the
 resulting tree with expected document, element, attribute, text, comment and
 processing instruction nodes. They exercise UTF-8 input, character references,

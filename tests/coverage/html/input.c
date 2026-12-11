@@ -43,6 +43,25 @@ static int gauge_case(const char *id) {
     GaugeModel gauge = ui_gauge_model(&node, GAUGE_PROGRESS);
     return gauge.max == 10 && gauge.position == .25;
   }
+  if (!strcmp(id, "meter-minimum")) {
+    attr(&node, SEM_MIN, "-4");
+    attr(&node, SEM_VALUE, "-9");
+    GaugeModel g = ui_gauge_model(&node, GAUGE_METER);
+    return g.min == -4 && g.max == 1 && g.value == -4 && g.position == 0;
+  }
+  if (!strcmp(id, "meter-low-limit")) {
+    attr(&node, SEM_MIN, "-2");
+    attr(&node, SEM_LOW, "-99");
+    GaugeModel g = ui_gauge_model(&node, GAUGE_METER);
+    return g.low == -2 && g.high == 1;
+  }
+  if (!strcmp(id, "meter-value-position")) {
+    attr(&node, SEM_MIN, "2");
+    attr(&node, SEM_MAX, "6");
+    attr(&node, SEM_VALUE, "5");
+    GaugeModel g = ui_gauge_model(&node, GAUGE_METER);
+    return g.value == 5 && g.position == 0.75;
+  }
   if (!strcmp(id, "meter-reversed")) {
     attr(&node, SEM_MIN, "2");
     attr(&node, SEM_MAX, "1");
@@ -113,6 +132,73 @@ static int form_case(const char *id) {
   bundle.nnode = 4;
   attr(&nodes[0], SEM_FORM, "target");
   attr(&nodes[1], SEM_ID, "target");
+  if (!strncmp(id, "form-owner-", 11)) {
+    static const struct {
+      const char *name;
+      int tag;
+    } controls[] = {{"input", TAG_input},       {"select", TAG_select},
+                    {"textarea", TAG_textarea}, {"fieldset", TAG_fieldset},
+                    {"object", TAG_object},     {"output", TAG_output}};
+
+    for (size_t i = 0; i < sizeof controls / sizeof *controls; i++) {
+      if (strcmp(id + 11, controls[i].name)) {
+        continue;
+      }
+      nodes[0].tag = controls[i].tag;
+      nodes[3] = (Node){.tag = TAG_form, .parent = -1};
+      nodes[0].parent = 3;
+      int associated = ui_form_owner(&bundle, 0) == 1;
+      nodes[0].sem[0].str = "missing";
+      int orphaned = ui_form_owner(&bundle, 0) == -1;
+      nodes[0].nsem = 0;
+      return associated && orphaned && ui_form_owner(&bundle, 0) == 3;
+    }
+    return 0;
+  }
+  /* Exercise each input state as a second control, then as the initiating
+     control. Submitters take priority over the count of blocking fields. */
+  if (!strncmp(id, "form-state-", 11)) {
+    const char *kind = id + 11;
+    const char *type = strchr(kind, '-');
+    if (!type) {
+      return 0;
+    }
+    nodes[0].tag = TAG_input;
+    nodes[3].tag = TAG_output;
+    attr(&nodes[0], SEM_TYPE, type + 1);
+    int target = ui_form_implicit_target(&bundle, 2);
+    int initiator = ui_form_implicit_target(&bundle, 0);
+    if (!strncmp(kind, "blocks-", 7)) {
+      return target == UI_FORM_ENTER_BLOCKED && initiator == UI_FORM_ENTER_BLOCKED;
+    }
+    if (!strncmp(kind, "submits-", 8)) {
+      return target == 0 && initiator == UI_FORM_ENTER_IGNORED;
+    }
+    return !strncmp(kind, "neutral-", 8) && target == 1 &&
+           initiator == UI_FORM_ENTER_IGNORED;
+  }
+  if (!strcmp(id, "form-disabled-fieldset-button") ||
+      !strcmp(id, "form-disabled-fieldset-input")) {
+    int child = !strcmp(id, "form-disabled-fieldset-button") ? 0 : 2;
+    nodes[4] = (Node){.tag = TAG_fieldset, .parent = 1, .nkids = 1, .kids = {child}};
+    nodes[child].parent = 4;
+    bundle.nnode = 5;
+    attr(&nodes[4], SEM_DISABLED, "");
+    int target = ui_form_implicit_target(&bundle, 2);
+    nodes[4].nsem = 0;
+    return target == (child ? UI_FORM_ENTER_IGNORED : UI_FORM_ENTER_BLOCKED) &&
+           ui_form_implicit_target(&bundle, 2) == 0;
+  }
+  if (!strcmp(id, "form-auto-commandfor") || !strcmp(id, "form-auto-command")) {
+    attr(&nodes[0], !strcmp(id, "form-auto-commandfor") ? SEM_COMMANDFOR : SEM_COMMAND,
+         "");
+    return !ui_form_submit_button(&bundle, 0) &&
+           ui_form_implicit_target(&bundle, 2) == 3;
+  }
+  if (!strcmp(id, "form-invalid-type")) {
+    attr(&nodes[2], SEM_TYPE, "button ");
+    return ui_form_implicit_target(&bundle, 2) == 0;
+  }
   if (!strcmp(id, "form-external-submitter")) {
     return ui_form_owner(&bundle, 0) == 1 && ui_form_owner(&bundle, 2) == 1 &&
            ui_form_implicit_target(&bundle, 2) == 0;

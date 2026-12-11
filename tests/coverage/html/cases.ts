@@ -1,4 +1,81 @@
+// These cases exercise input type semantics for implicit submission only.
+const inputStates = [
+  ["blocks", "text", "text-(type=text)-state-and-search-state-(type=search)"],
+  ["blocks", "search", "text-(type=text)-state-and-search-state-(type=search)"],
+  ["blocks", "tel", "telephone-state-(type=tel)"],
+  ["blocks", "url", "url-state-(type=url)"],
+  ["blocks", "email", "email-state-(type=email)"],
+  ["blocks", "password", "password-state-(type=password)"],
+  ["blocks", "date", "date-state-(type=date)"],
+  ["blocks", "month", "month-state-(type=month)"],
+  ["blocks", "week", "week-state-(type=week)"],
+  ["blocks", "time", "time-state-(type=time)"],
+  ["blocks", "datetime-local", "local-date-and-time-state-(type=datetime-local)"],
+  ["blocks", "number", "number-state-(type=number)"],
+  ["submits", "submit", "submit-button-state-(type=submit)"],
+  ["submits", "image", "image-button-state-(type=image)"],
+  ["neutral", "button", "button-state-(type=button)"],
+  ["neutral", "checkbox", "checkbox-state-(type=checkbox)"],
+  ["neutral", "color", "color-state-(type=color)"],
+  ["neutral", "radio", "radio-button-state-(type=radio)"],
+  ["neutral", "range", "range-state-(type=range)"],
+  ["neutral", "reset", "reset-button-state-(type=reset)"],
+  ["neutral", "hidden", "hidden-state-(type=hidden)"],
+  ["neutral", "file", "file-upload-state-(type=file)"]
+] as const;
+
 export const cases = [
+  ...inputStates.map(([role, type, section]) => ({
+    id: `form-state-${role}-${type}`,
+    feature: `sections/input.html#${section}`,
+    description: `Implicit submission with a second ${type} control and no button element`
+  })),
+  ...["input", "fieldset", "object", "output", "select", "textarea"].map((tag) => ({
+    id: `form-owner-${tag}`,
+    feature: `attributes/${tag}/form`,
+    description: `An explicit ${tag} owner takes priority over the ancestor form`
+  })),
+  {
+    id: "form-disabled-fieldset-button",
+    feature: "sections/form-elements.html#the-fieldset-element",
+    description: "An inherited disabled state on the first submitter blocks Enter"
+  },
+  {
+    id: "form-disabled-fieldset-input",
+    feature:
+      "sections/form-control-infrastructure.html#enabling-and-disabling-form-controls:-the-disabled-attribute",
+    description: "An input inside a disabled fieldset cannot initiate submission"
+  },
+  {
+    id: "form-auto-command",
+    feature: "attributes/button/command",
+    description: "An empty command attribute also prevents automatic submission"
+  },
+  {
+    id: "form-auto-commandfor",
+    feature: "attributes/button/commandfor",
+    description: "Command targets prevent automatic submission"
+  },
+  {
+    id: "form-invalid-type",
+    feature: "attributes/input/type",
+    description: "Whitespace after a type keyword selects the invalid-value default"
+  },
+  {
+    id: "meter-minimum",
+    feature: "attributes/meter/min",
+    description: "Meter values clamp to a negative minimum"
+  },
+  {
+    id: "meter-low-limit",
+    feature: "attributes/meter/low",
+    description: "A low threshold below the minimum clamps to the minimum"
+  },
+  {
+    id: "meter-value-position",
+    feature: "attributes/meter/value",
+    description: "Position is relative to the full meter interval"
+  },
   {
     id: "maxlength-utf16",
     feature: "attributes/input/maxlength",

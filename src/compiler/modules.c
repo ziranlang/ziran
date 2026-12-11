@@ -264,6 +264,57 @@ static void append_module(Frontend *f, SourceModule *m) {
   p->modules[m->index].id = frontend_name(f, relative_path(f, m->path));
 }
 
+/* Image module IDs are relative to their entry. Rebase them before linking
+ * separate published entries, including paths whose source is no longer present. */
+static uint32_t binary_module_id(Frontend *f, SourceModule *m, ZxValue id) {
+  char *name = zx_to_utf8(f->runtime, id);
+  size_t base = (size_t)(strrchr(m->path, '/') - m->path);
+  char *joined = source_alloc(&f->arena, base + strlen(name) + 2);
+  if (name[0] == '/') {
+    strcpy(joined, name);
+  } else {
+    memcpy(joined, m->path, base);
+    joined[base] = '/';
+    strcpy(joined + base + 1, name);
+  }
+  free(name);
+  char *path = source_alloc(&f->arena, strlen(joined) + 2), *save;
+  size_t length = 0;
+  path[length++] = '/';
+  for (char *part = strtok_r(joined, "/", &save); part;
+       part = strtok_r(NULL, "/", &save)) {
+    if (!strcmp(part, ".")) {
+      continue;
+    }
+    if (!strcmp(part, "..")) {
+      while (length > 1 && path[length - 1] != '/') {
+        length--;
+      }
+      if (length > 1) {
+        length--;
+      }
+      continue;
+    }
+    if (length > 1) {
+      path[length++] = '/';
+    }
+    size_t count = strlen(part);
+    memcpy(path + length, part, count);
+    length += count;
+  }
+  path[length] = 0;
+  return frontend_name(f, relative_path(f, path));
+}
+
+static int binary_resource_equal(const ZxResource *a, const ZxResource *b) {
+  return a->length == b->length && !strcmp(a->mime, b->mime) &&
+         !memcmp(a->bytes, b->bytes, a->length);
+}
+
+static void binary_conflict(SourceModule *m) {
+  source_error(&m->source, 0, "conflicting compiled copies of a shared module");
+}
+
 static void binary_module(Frontend *f, SourceModule *m) {
   ZxRuntime input = {0};
   zx_load_file(&input, m->path);
@@ -274,13 +325,65 @@ static void binary_module(Frontend *f, SourceModule *m) {
         frontend_units(f, q->strings[i].heap->text, q->strings[i].heap->length);
   }
   uint32_t mb = p->module_count, fb = p->function_count, rb = p->resource_count;
-  p->module_count += q->module_count;
-  p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
+  uint32_t *modules = source_alloc(&f->arena, q->module_count * sizeof *modules);
+  uint32_t *functions = source_alloc(&f->arena, q->function_count * sizeof *functions);
   for (uint32_t i = 0; i < q->module_count; i++) {
-    ZxModule value = q->modules[i];
-    value.id = strings[value.id];
-    value.init += fb;
+    uint32_t id = binary_module_id(f, m, q->strings[q->modules[i].id]);
+    uint32_t index = 0;
+    while (index < p->module_count && p->modules[index].id != id) {
+      index++;
+    }
+    modules[i] = index;
+    if (index == p->module_count) {
+      p->module_count++;
+      p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
+      p->modules[index] = (ZxModule){.id = id};
+    }
+  }
+  for (uint32_t i = 0; i < q->function_count; i++) {
+    uint32_t module = q->functions[i].module, index = 0;
+    if (modules[module] < mb) {
+      uint32_t ordinal = 0;
+      for (uint32_t j = 0; j < i; j++) {
+        ordinal += q->functions[j].module == module;
+      }
+      for (; index < fb; index++) {
+        if (p->functions[index].module == modules[module]) {
+          if (!ordinal) {
+            break;
+          }
+          ordinal--;
+        }
+      }
+      if (index == fb) {
+        binary_conflict(m);
+      }
+    } else {
+      index = p->function_count++;
+    }
+    functions[i] = index;
+  }
+  for (uint32_t i = 0; i < q->module_count; i++) {
+    ZxModule *old = &p->modules[modules[i]], value = q->modules[i];
+    value.id = old->id;
+    value.init = functions[value.init];
     value.globals = NULL;
+    if (modules[i] < mb && (old->slots != value.slots || old->init != value.init ||
+                            old->export_count != value.export_count)) {
+      binary_conflict(m);
+    }
+    if (modules[i] < mb) {
+      uint32_t before = 0, incoming = 0;
+      for (uint32_t j = 0; j < fb; j++) {
+        before += p->functions[j].module == modules[i];
+      }
+      for (uint32_t j = 0; j < q->function_count; j++) {
+        incoming += q->functions[j].module == i;
+      }
+      if (before != incoming) {
+        binary_conflict(m);
+      }
+    }
     value.exports =
         calloc(value.export_count ? value.export_count : 1, sizeof *value.exports);
     if (!value.exports) {
@@ -290,15 +393,24 @@ static void binary_module(Frontend *f, SourceModule *m) {
       value.exports[j] = q->modules[i].exports[j];
       value.exports[j].name = strings[value.exports[j].name];
       value.exports[j].signature = strings[value.exports[j].signature];
+      if (modules[i] < mb && (old->exports[j].name != value.exports[j].name ||
+                              old->exports[j].signature != value.exports[j].signature ||
+                              old->exports[j].slot != value.exports[j].slot ||
+                              old->exports[j].type != value.exports[j].type)) {
+        binary_conflict(m);
+      }
     }
-    p->modules[mb + i] = value;
+    if (modules[i] < mb) {
+      free(value.exports);
+    } else {
+      *old = value;
+    }
   }
-  p->function_count += q->function_count;
   p->functions = grow(p->functions, p->function_count, sizeof *p->functions);
   for (uint32_t i = 0; i < q->function_count; i++) {
     ZxFunction value = q->functions[i];
     value.name = strings[value.name];
-    value.module += mb;
+    value.module = modules[value.module];
     value.parameters = malloc(value.arity ? value.arity : 1);
     if (!value.parameters) {
       zx_error("out of memory");
@@ -358,17 +470,46 @@ static void binary_module(Frontend *f, SourceModule *m) {
         a[1] = strings[a[1]];
       }
       if (op.op == ZX_OP_CLOSURE) {
-        a[1] += fb;
+        a[1] = functions[a[1]];
       }
       if (op.op == ZX_OP_GLOBAL_GET) {
-        a[1] += mb;
+        a[1] = modules[a[1]];
       }
       if (op.op == ZX_OP_GLOBAL_SET) {
-        a[0] += mb;
+        a[0] = modules[a[0]];
       }
       value.code[j] = op;
     }
-    p->functions[fb + i] = value;
+    if (functions[i] < fb) {
+      ZxFunction *old = &p->functions[functions[i]];
+      if (old->name != value.name || old->module != value.module ||
+          old->arity != value.arity || old->result != value.result ||
+          old->captures != value.captures || old->locals != value.locals ||
+          old->registers != value.registers || old->length != value.length ||
+          memcmp(old->parameters, value.parameters, value.arity)) {
+        binary_conflict(m);
+      }
+      for (uint32_t j = 0; j < value.length; j++) {
+        ZxInstruction *a = &old->code[j], *b = &value.code[j];
+        if (a->op != b->op || a->count != b->count) {
+          binary_conflict(m);
+        }
+        if (a->op == ZX_OP_RESOURCE) {
+          if (a->args[0] != b->args[0] ||
+              !binary_resource_equal(&p->resources[a->args[1]],
+                                     &q->resources[b->args[1] - rb])) {
+            binary_conflict(m);
+          }
+        } else if (memcmp(a->args, b->args, a->count * sizeof *a->args)) {
+          binary_conflict(m);
+        }
+        free(b->args);
+      }
+      free(value.code);
+      free(value.parameters);
+    } else {
+      p->functions[functions[i]] = value;
+    }
   }
   if (q->resource_count) {
     p->resource_count += q->resource_count;
@@ -385,7 +526,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
     r.value = zx_void();
     p->resources[rb + i] = r;
   }
-  m->index = mb + q->root;
+  m->index = modules[q->root];
   ZxModule *root = &p->modules[m->index];
   for (uint32_t i = 0; i < root->export_count; i++) {
     ZxExport *e = &root->exports[i];

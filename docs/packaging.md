@@ -84,6 +84,10 @@ and `native` from `ziran`. The `ziran/ui` and `ziran/host` names identify
 published packages. Use an explicit entry such as `ziran/ui/popover` if a
 package has no default entry.
 
+Compiled entries share dependencies by their module paths within the installed
+package layout. A shared module initializes once, preserving its exported state,
+function and resource identities. Linking conflicting compiled copies fails.
+
 Import a published entry as `ziran/mui/checkbox`. A package name by itself
 selects its `index` entry, an entry named after the package slug, or its only
 entry. A published resource keeps its path and extension, for example

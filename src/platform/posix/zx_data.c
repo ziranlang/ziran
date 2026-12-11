@@ -6,6 +6,9 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include "../windows/host.h"
+#endif
 
 typedef struct Database {
   struct Database *next;
@@ -19,17 +22,28 @@ static DataStore *database(ZxRuntime *r, const char *name) {
       return d->store;
     }
   }
+#ifdef _WIN32
+  char *windows_base = zx_windows_appdata();
+  const char *base = windows_base, *home = NULL;
+#else
   const char *base = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
+#endif
   if ((!base || !*base) && (!home || !*home)) {
     zx_error("data directory is unavailable");
   }
   size_t n = strlen(base && *base ? base : home) + 32;
   char *root = malloc(n);
   if (!root) {
+#ifdef _WIN32
+    free(windows_base);
+#endif
     zx_error("out of memory");
   }
   snprintf(root, n, base && *base ? "%s/ziran" : "%s/.local/share/ziran",
            base && *base ? base : home);
+#ifdef _WIN32
+  free(windows_base);
+#endif
   Database *d = calloc(1, sizeof *d);
   if (!d) {
     zx_error("out of memory");

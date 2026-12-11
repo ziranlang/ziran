@@ -40,7 +40,7 @@ class PackageError(Exception):
 NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")
 SYMBOL_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-ANDROID_LIBRARY_RE = re.compile(r"[A-Za-z0-9_]+")
+SYSTEM_LIBRARY_RE = re.compile(r"[A-Za-z0-9_]+")
 COMMIT_RE = re.compile("^[0-9a-f]{40}$")
 SHA256_RE = re.compile("^[0-9a-f]{64}$")
 
@@ -163,9 +163,9 @@ def load_package(root):
     return package
 
 
-def validate_android_libraries(libraries, label, descriptor):
+def validate_system_libraries(libraries, label, descriptor):
     if not isinstance(libraries, list) or any(
-        not isinstance(name, str) or not ANDROID_LIBRARY_RE.fullmatch(name)
+        not isinstance(name, str) or not SYSTEM_LIBRARY_RE.fullmatch(name)
         for name in libraries
     ):
         raise PackageError("invalid %s.libraries in %s" % (label, descriptor))
@@ -217,7 +217,7 @@ def service_referenced_files(root, service_path):
         if key == "prepare":
             if not isinstance(value, str):
                 raise PackageError("%s prepare must be a function name" % service_path)
-        elif key in ("native", "android"):
+        elif key in ("native", "android", "windows"):
             if not isinstance(value, dict):
                 raise PackageError("%s %s must be an object" % (service_path, key))
             for sub, items in sorted(value.items()):
@@ -238,13 +238,32 @@ def service_referenced_files(root, service_path):
                         raise PackageError(
                             "%s android.permissions must be a list" % service_path
                         )
-                elif sub == "libraries" and key == "android":
-                    validate_android_libraries(items, key, service_path)
+                elif sub == "libraries" and key in ("android", "windows"):
+                    validate_system_libraries(items, key, service_path)
                 else:
                     raise PackageError(
                         "unknown %s key %r; list the file in hosts.include"
                         % (key, sub)
                     )
+        elif key == "dependencies":
+            if not isinstance(value, list) or any(
+                not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", name)
+                for name in value
+            ) or len(set(value)) != len(value):
+                raise PackageError("invalid service dependencies in %s" % service_path)
+        elif key == "webExecutor":
+            if (
+                not isinstance(value, dict)
+                or set(value) != {"sources", "register"}
+                or not isinstance(value["register"], str)
+                or not SYMBOL_RE.fullmatch(value["register"])
+                or not isinstance(value["sources"], list)
+            ):
+                raise PackageError("invalid browser executor descriptor: %s" % service_path)
+            for item in value["sources"]:
+                if not isinstance(item, str) or not item.endswith(".c"):
+                    raise PackageError("browser executor source must end in .c: %r" % item)
+                add(item, "webExecutor.sources")
         elif key == "web" and isinstance(value, dict):
             if (
                 set(value) != {"sources", "adapter", "register"}
@@ -294,7 +313,7 @@ def native_referenced_files(root, descriptor_path, module_name):
     register = descriptor.get("register") if isinstance(descriptor, dict) else None
     if not isinstance(register, str) or not SYMBOL_RE.fullmatch(register):
         raise PackageError("invalid native register function: %s" % descriptor_path)
-    if set(descriptor) - {"register", "services", "lua", "sources", "native", "android", "web", "dependencies"}:
+    if set(descriptor) - {"register", "services", "lua", "sources", "native", "android", "windows", "web", "dependencies"}:
         raise PackageError("unknown keys in native descriptor: %s" % descriptor_path)
     dependencies = descriptor.get("dependencies", [])
     if not isinstance(dependencies, list) or any(
@@ -306,12 +325,12 @@ def native_referenced_files(root, descriptor_path, module_name):
     files = [descriptor_path]
     if "sources" in descriptor:
         add_native_sources(root, descriptor_path, "shared", descriptor["sources"], files)
-    for target in ("native", "android", "web"):
+    for target in ("native", "android", "windows", "web"):
         if target not in descriptor:
             continue
         provider = descriptor[target]
         build_keys = {"sources", "packages"}
-        if target == "android":
+        if target in ("android", "windows"):
             build_keys.add("libraries")
         provider_keys = build_keys | {"load"}
         if target == "web":
@@ -336,7 +355,7 @@ def native_referenced_files(root, descriptor_path, module_name):
             packages = group.get("packages", [])
             if not isinstance(packages, list) or any(not isinstance(name, str) for name in packages):
                 raise PackageError("invalid %s.packages in %s" % (label, descriptor_path))
-            validate_android_libraries(group.get("libraries", []), label, descriptor_path)
+            validate_system_libraries(group.get("libraries", []), label, descriptor_path)
             add_native_sources(root, descriptor_path, label, sources, files)
     if len(files) == 1:
         raise PackageError("native descriptor has no platform sources: %s" % descriptor_path)

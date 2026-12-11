@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <winioctl.h>
+#include <winternl.h>
 
 WCHAR *zx_windows_wide(const char *text) {
   int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, NULL, 0);
@@ -40,6 +41,67 @@ char *zx_windows_utf8(const WCHAR *text) {
   return utf8;
 }
 
+char *zx_windows_appdata(void) {
+  const WCHAR *value = _wgetenv(L"APPDATA");
+  char *path = value && *value ? zx_windows_utf8(value) : NULL;
+  for (char *p = path; p && *p; p++) {
+    if (*p == '\\') {
+      *p = '/';
+    }
+  }
+  return path;
+}
+
+char *zx_windows_clipboard_read(HWND owner) {
+  if (!OpenClipboard(owner)) {
+    return NULL;
+  }
+  HANDLE data = GetClipboardData(CF_UNICODETEXT);
+  const WCHAR *text = data ? GlobalLock(data) : NULL;
+  char *result = text ? zx_windows_utf8(text) : NULL;
+  if (text) {
+    GlobalUnlock(data);
+  }
+  CloseClipboard();
+  return result;
+}
+
+DWORD zx_windows_clipboard_write(HWND owner, const char *text) {
+  WCHAR *wide = zx_windows_wide(text);
+  if (!wide) {
+    return 0;
+  }
+  size_t bytes = (wcslen(wide) + 1) * sizeof *wide;
+  HGLOBAL data = GlobalAlloc(GMEM_MOVEABLE, bytes);
+  WCHAR *target = data ? GlobalLock(data) : NULL;
+  DWORD revision = 0;
+  if (target) {
+    memcpy(target, wide, bytes);
+    GlobalUnlock(data);
+    if (owner && OpenClipboard(owner)) {
+      if (EmptyClipboard() && SetClipboardData(CF_UNICODETEXT, data)) {
+        data = NULL;
+        revision = GetClipboardSequenceNumber();
+      }
+      CloseClipboard();
+    }
+  }
+  if (data) {
+    GlobalFree(data);
+  }
+  free(wide);
+  return revision;
+}
+
+int zx_windows_clipboard_clear(DWORD revision) {
+  if (!revision || !OpenClipboard(NULL)) {
+    return 0;
+  }
+  int ok = GetClipboardSequenceNumber() == revision && EmptyClipboard();
+  CloseClipboard();
+  return ok;
+}
+
 static HANDLE open_path(const char *path, DWORD access, DWORD flags) {
   WCHAR *wide = zx_windows_wide(path);
   if (!wide) {
@@ -55,16 +117,11 @@ static HANDLE open_path(const char *path, DWORD access, DWORD flags) {
   return file;
 }
 
-char *zx_windows_canonical_path(const char *path) {
-  HANDLE file = open_path(path, 0, FILE_FLAG_BACKUP_SEMANTICS);
-  if (file == INVALID_HANDLE_VALUE) {
-    return NULL;
-  }
+char *zx_windows_handle_path(HANDLE file) {
   DWORD size = GetFinalPathNameByHandleW(file, NULL, 0, FILE_NAME_NORMALIZED);
   WCHAR *wide = size ? malloc((size_t)size * sizeof *wide) : NULL;
   DWORD length =
       wide ? GetFinalPathNameByHandleW(file, wide, size, FILE_NAME_NORMALIZED) : 0;
-  CloseHandle(file);
   char *result = NULL;
   if (length && length < size) {
     const WCHAR *name = wide;
@@ -85,6 +142,74 @@ char *zx_windows_canonical_path(const char *path) {
   return result;
 }
 
+char *zx_windows_canonical_path(const char *path) {
+  HANDLE file = open_path(path, 0, FILE_FLAG_BACKUP_SEMANTICS);
+  if (file == INVALID_HANDLE_VALUE) {
+    return NULL;
+  }
+  char *result = zx_windows_handle_path(file);
+  CloseHandle(file);
+  return result;
+}
+
+int zx_windows_executable(char *path, size_t size) {
+  WCHAR wide[32768];
+  DWORD length = GetModuleFileNameW(NULL, wide, sizeof wide / sizeof *wide);
+  if (!length || length >= sizeof wide / sizeof *wide || size > INT_MAX ||
+      !WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, -1, path, (int)size,
+                           NULL, NULL)) {
+    return 0;
+  }
+  for (char *c = path; *c; c++) {
+    if (*c == '\\') {
+      *c = '/';
+    }
+  }
+  return 1;
+}
+
+const void *zx_windows_map_file(const char *path, size_t *size) {
+  HANDLE file = open_path(path, GENERIC_READ, FILE_ATTRIBUTE_NORMAL);
+  if (file == INVALID_HANDLE_VALUE) {
+    return NULL;
+  }
+  LARGE_INTEGER length;
+  HANDLE mapping = GetFileSizeEx(file, &length) && length.QuadPart > 0 &&
+                           (uint64_t)length.QuadPart <= SIZE_MAX
+                       ? CreateFileMappingW(file, NULL, PAGE_READONLY, 0, 0, NULL)
+                       : NULL;
+  CloseHandle(file);
+  if (!mapping) {
+    return NULL;
+  }
+  const void *bytes = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+  CloseHandle(mapping);
+  if (bytes) {
+    *size = (size_t)length.QuadPart;
+  }
+  return bytes;
+}
+
+static int file_descriptor(HANDLE file) {
+  int fd = _open_osfhandle((intptr_t)file, _O_RDONLY | _O_BINARY | _O_NOINHERIT);
+  if (fd == -1) {
+    CloseHandle(file);
+  }
+  return fd;
+}
+
+static FILE *regular_stream(HANDLE file) {
+  int fd = file_descriptor(file);
+  if (fd == -1) {
+    return NULL;
+  }
+  FILE *result = _fdopen(fd, "rb");
+  if (!result) {
+    _close(fd);
+  }
+  return result;
+}
+
 FILE *zx_windows_open_regular(const char *path) {
   HANDLE file = open_path(path, GENERIC_READ, FILE_FLAG_OPEN_REPARSE_POINT);
   if (file == INVALID_HANDLE_VALUE) {
@@ -97,16 +222,200 @@ FILE *zx_windows_open_regular(const char *path) {
     CloseHandle(file);
     return NULL;
   }
-  int fd = _open_osfhandle((intptr_t)file, _O_RDONLY | _O_BINARY | _O_NOINHERIT);
-  if (fd == -1) {
-    CloseHandle(file);
+  return regular_stream(file);
+}
+
+static int component(const char *name) {
+  size_t length = strlen(name);
+  return length && !strpbrk(name, "\\/:") && name[length - 1] != ' ' &&
+         name[length - 1] != '.';
+}
+
+static int plain_disk(HANDLE file, int directory) {
+  BY_HANDLE_FILE_INFORMATION info;
+  return GetFileType(file) == FILE_TYPE_DISK &&
+         GetFileInformationByHandle(file, &info) &&
+         !(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+         ((info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) == directory;
+}
+
+HANDLE zx_windows_open_directory(const char *path) {
+  HANDLE directory = open_path(
+      path, FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | READ_CONTROL,
+      FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS);
+  if (directory != INVALID_HANDLE_VALUE && !plain_disk(directory, 1)) {
+    CloseHandle(directory);
+    SetLastError(ERROR_ACCESS_DENIED);
+    return INVALID_HANDLE_VALUE;
+  }
+  return directory;
+}
+
+HANDLE zx_windows_open_child(HANDLE directory, const char *name, int subfolder,
+                             DWORD access, DWORD creation) {
+  typedef NTSTATUS(NTAPI * CreateFileFn)(PHANDLE, ACCESS_MASK, POBJECT_ATTRIBUTES,
+                                         PIO_STATUS_BLOCK, PLARGE_INTEGER, ULONG, ULONG,
+                                         ULONG, ULONG, PVOID, ULONG);
+  HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+  CreateFileFn create =
+      (CreateFileFn)(void (*)(void))GetProcAddress(ntdll, "NtCreateFile");
+  if (!component(name) || !create) {
+    SetLastError(ERROR_INVALID_NAME);
+    return INVALID_HANDLE_VALUE;
+  }
+  WCHAR *wide = zx_windows_wide(name);
+  HANDLE file = INVALID_HANDLE_VALUE;
+  DWORD error = ERROR_INVALID_NAME;
+  if (wide) {
+    size_t bytes = wcslen(wide) * sizeof *wide;
+    if (bytes && bytes <= USHRT_MAX - sizeof *wide) {
+      UNICODE_STRING path = {(USHORT)bytes, (USHORT)(bytes + sizeof *wide), wide};
+      OBJECT_ATTRIBUTES attributes;
+      InitializeObjectAttributes(&attributes, &path, OBJ_CASE_INSENSITIVE, directory,
+                                 NULL);
+      IO_STATUS_BLOCK io;
+      ULONG flags = FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT |
+                    (subfolder ? FILE_DIRECTORY_FILE : FILE_NON_DIRECTORY_FILE);
+      ULONG disposition = creation == CREATE_NEW    ? FILE_CREATE
+                          : creation == OPEN_ALWAYS ? FILE_OPEN_IF
+                                                    : FILE_OPEN;
+      HANDLE found;
+      NTSTATUS status = create(&found, access | SYNCHRONIZE, &attributes, &io, NULL,
+                               FILE_ATTRIBUTE_NORMAL,
+                               FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                               disposition, flags, NULL, 0);
+      if (status >= 0) {
+        if (plain_disk(found, subfolder)) {
+          file = found;
+          error = ERROR_SUCCESS;
+        } else {
+          CloseHandle(found);
+          error = ERROR_ACCESS_DENIED;
+        }
+      } else {
+        typedef ULONG(WINAPI * ErrorFn)(NTSTATUS);
+        ErrorFn translate =
+            (ErrorFn)(void (*)(void))GetProcAddress(ntdll, "RtlNtStatusToDosError");
+        error = translate ? translate(status) : ERROR_ACCESS_DENIED;
+      }
+    }
+  }
+  free(wide);
+  SetLastError(error);
+  return file;
+}
+
+int zx_windows_remove_handle(HANDLE file) {
+  FILE_DISPOSITION_INFO disposition = {.DeleteFile = TRUE};
+  return SetFileInformationByHandle(file, FileDispositionInfo, &disposition,
+                                    sizeof disposition) != 0;
+}
+
+int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name) {
+  typedef NTSTATUS(NTAPI * SetInfoFn)(HANDLE, PIO_STATUS_BLOCK, PVOID, ULONG,
+                                      FILE_INFORMATION_CLASS);
+  HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+  SetInfoFn set_information =
+      (SetInfoFn)(void (*)(void))GetProcAddress(ntdll, "NtSetInformationFile");
+  if (!set_information) {
+    return 0;
+  }
+  WCHAR *wide = component(name) ? zx_windows_wide(name) : NULL;
+  if (!wide) {
+    return 0;
+  }
+  size_t length = wcslen(wide) * sizeof *wide;
+  size_t size = offsetof(FILE_RENAME_INFO, FileName) + length + sizeof *wide;
+  FILE_RENAME_INFO *rename = calloc(1, size);
+  int ok = 0;
+  if (rename) {
+    rename->ReplaceIfExists = TRUE;
+    rename->RootDirectory = directory;
+    rename->FileNameLength = (DWORD)length;
+    memcpy(rename->FileName, wide, length);
+    IO_STATUS_BLOCK io;
+    ok = set_information(file, &io, rename, (ULONG)size, FileRenameInformation) >= 0;
+  }
+  free(rename);
+  free(wide);
+  return ok;
+}
+
+int zx_windows_file_directory(FILE *file) {
+  HANDLE image = (HANDLE)_get_osfhandle(_fileno(file));
+  char *path = zx_windows_handle_path(image);
+  char *name = path ? strrchr(path, '/') : NULL;
+  if (!name) {
+    free(path);
+    return -1;
+  }
+  char drive[] = {path[0], ':', '/', 0};
+  const char *parent = path;
+  if (name == path + 2 && path[1] == ':') {
+    parent = drive;
+  } else {
+    *name = 0;
+  }
+  HANDLE directory = open_path(
+      parent, GENERIC_READ, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT);
+  if (directory != INVALID_HANDLE_VALUE) {
+    BY_HANDLE_FILE_INFORMATION root, current, opened;
+    HANDLE entry =
+        GetFileInformationByHandle(directory, &root) &&
+                !(root.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            ? zx_windows_open_child(directory, name + 1, 0, GENERIC_READ, OPEN_EXISTING)
+            : INVALID_HANDLE_VALUE;
+    int match = entry != INVALID_HANDLE_VALUE &&
+                GetFileInformationByHandle(entry, &current) &&
+                GetFileInformationByHandle(image, &opened) &&
+                current.dwVolumeSerialNumber == opened.dwVolumeSerialNumber &&
+                current.nFileIndexHigh == opened.nFileIndexHigh &&
+                current.nFileIndexLow == opened.nFileIndexLow;
+    if (entry != INVALID_HANDLE_VALUE) {
+      CloseHandle(entry);
+    }
+    if (!match) {
+      CloseHandle(directory);
+      directory = INVALID_HANDLE_VALUE;
+    }
+  }
+  free(path);
+  return directory == INVALID_HANDLE_VALUE ? -1 : file_descriptor(directory);
+}
+
+FILE *zx_windows_open_beneath(int directory, const char *path) {
+  HANDLE root = (HANDLE)_get_osfhandle(directory), at = root;
+  if (root == INVALID_HANDLE_VALUE || strpbrk(path, "\\:")) {
     return NULL;
   }
-  FILE *result = _fdopen(fd, "rb");
-  if (!result) {
-    _close(fd);
+  for (;;) {
+    const char *slash = strchr(path, '/');
+    size_t length = slash ? (size_t)(slash - path) : strlen(path);
+    char name[1024];
+    if (!length || length >= sizeof name || path[length - 1] == '.' ||
+        path[length - 1] == ' ') {
+      break;
+    }
+    memcpy(name, path, length);
+    name[length] = 0;
+    HANDLE next =
+        zx_windows_open_child(at, name, slash != NULL, GENERIC_READ, OPEN_EXISTING);
+    if (at != root) {
+      CloseHandle(at);
+    }
+    if (next == INVALID_HANDLE_VALUE) {
+      return NULL;
+    }
+    if (!slash) {
+      return regular_stream(next);
+    }
+    at = next;
+    path = slash + 1;
   }
-  return result;
+  if (at != root) {
+    CloseHandle(at);
+  }
+  return NULL;
 }
 
 int zx_windows_relative_link(const char *path, char *target, size_t size) {

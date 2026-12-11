@@ -36,6 +36,8 @@ char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *
 int driver_has_natives(Driver *);
 int driver_native_ui_host(Driver *, const char *target);
 void driver_native_services(Driver *, ZxValue names);
+void driver_android_libraries(Driver *, const char *target, ZxValue provider,
+                              const char *name, const char *manifest);
 typedef struct HostProviders HostProviders;
 void driver_natives(Driver *, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,

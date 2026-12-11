@@ -163,6 +163,14 @@ def load_package(root):
     return package
 
 
+def validate_android_libraries(libraries, label, descriptor):
+    if not isinstance(libraries, list) or any(
+        not isinstance(name, str) or not ANDROID_LIBRARY_RE.fullmatch(name)
+        for name in libraries
+    ):
+        raise PackageError("invalid %s.libraries in %s" % (label, descriptor))
+
+
 def service_referenced_files(root, service_path):
     """Return provider files named by a service.json descriptor.
 
@@ -230,6 +238,8 @@ def service_referenced_files(root, service_path):
                         raise PackageError(
                             "%s android.permissions must be a list" % service_path
                         )
+                elif sub == "libraries" and key == "android":
+                    validate_android_libraries(items, key, service_path)
                 else:
                     raise PackageError(
                         "unknown %s key %r; list the file in hosts.include"
@@ -326,12 +336,7 @@ def native_referenced_files(root, descriptor_path, module_name):
             packages = group.get("packages", [])
             if not isinstance(packages, list) or any(not isinstance(name, str) for name in packages):
                 raise PackageError("invalid %s.packages in %s" % (label, descriptor_path))
-            libraries = group.get("libraries", [])
-            if not isinstance(libraries, list) or any(
-                not isinstance(name, str) or not ANDROID_LIBRARY_RE.fullmatch(name)
-                for name in libraries
-            ):
-                raise PackageError("invalid %s.libraries in %s" % (label, descriptor_path))
+            validate_android_libraries(group.get("libraries", []), label, descriptor_path)
             add_native_sources(root, descriptor_path, label, sources, files)
     if len(files) == 1:
         raise PackageError("native descriptor has no platform sources: %s" % descriptor_path)

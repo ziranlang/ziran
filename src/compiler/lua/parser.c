@@ -58,6 +58,10 @@ static int accept(Parser *p, int kind) {
 }
 
 static _Noreturn void error_expected(Parser *p, int kind) {
+  if (check(p, LUA_TOKEN_NAME)) {
+    source_error(p->lex.source, p->lex.token.start, "%s expected near '%s'",
+                 lua_token_name(kind), p->lex.token.text);
+  }
   source_error(p->lex.source, p->lex.token.start, "%s expected near %s",
                lua_token_name(kind), lua_token_name(p->lex.token.kind));
 }
@@ -789,6 +793,9 @@ static LuaNode *expression_statement(Parser *p, size_t start) {
     return n;
   }
   if (e->kind != LUA_CALL && e->kind != LUA_METHOD && e->kind != LUA_REQUIRE) {
+    if (assignable(e)) {
+      error_expected(p, '=');
+    }
     source_error(p->lex.source, start, "syntax error near %s",
                  lua_token_name(p->lex.token.kind));
   }

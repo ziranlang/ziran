@@ -504,6 +504,21 @@ async function webRun(environment: WebEnvironment, image: Buffer): Promise<Outco
     ]);
     return { ok: true, stdout: chunks.join(""), stderr: "" };
   } catch (error) {
+    // Emscripten ends an explicit C exit by throwing its exit status.
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      error.name === "ExitStatus" &&
+      "status" in error &&
+      typeof error.status === "number"
+    ) {
+      return {
+        ok: error.status === 0,
+        stdout: chunks.join(""),
+        stderr: error.status === 0 ? "" : `process exited with status ${error.status}`
+      };
+    }
     return { ok: false, stdout: chunks.join(""), stderr: String(error) };
   } finally {
     clearTimeout(timer);

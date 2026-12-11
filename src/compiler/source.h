@@ -196,6 +196,7 @@ struct SourceAsset {
 struct Frontend {
   Arena arena;
   ZxRuntime *runtime;
+  const char *compiler_root;
   Scope *builtins;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
@@ -204,5 +205,6 @@ struct Frontend {
   size_t string_capacity;
 };
 
-void compiler_source(ZxRuntime *, const char *, FILE *declarations);
+void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
+                     FILE *declarations);
 #endif

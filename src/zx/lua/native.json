@@ -133,6 +133,7 @@
       ],
       "sources": [
         "load.c",
+        "reload.c",
         "compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",

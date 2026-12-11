@@ -211,6 +211,11 @@ void lua_open_load(ZxRuntime *r, ZxValue globals) {
                                                {"loadstring", lua_loadstring},
                                                {NULL, NULL}};
   lua_set_functions(r, globals, functions);
+#ifdef ZIRAN_WEB_PREVIEW
+  extern ZxValue zx_lua_reload(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+  ZxValue chunks = zx_table(r, 0, 4);
+  zx_register_native_with_captures(r, "lua.reload", zx_lua_reload, &chunks, 1);
+#endif
   zx_register_native(r, "lua.load", lua_load);
   zx_register_native(r, "lua.loadstring", lua_loadstring);
   zx_register_native(r, "lua.dofile", lua_dofile);

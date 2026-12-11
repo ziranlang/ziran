@@ -5,6 +5,10 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sqlite3.h>
+#ifdef _WIN32
+#include "../windows/host.h"
+#include <direct.h>
+#endif
 
 #include "data.h"
 
@@ -127,7 +131,18 @@ DataStore *data_open(const char *root, const char *id) {
       continue;
     }
     *p = 0;
-    if (mkdir(path, 0700) && errno != EEXIST) {
+#ifdef _WIN32
+    if (p == path + 2 && path[1] == ':') {
+      *p = '/';
+      continue;
+    }
+    WCHAR *wide = zx_windows_wide(path);
+    int result = wide ? _wmkdir(wide) : -1;
+    free(wide);
+#else
+    int result = mkdir(path, 0700);
+#endif
+    if (result && errno != EEXIST) {
       fprintf(stderr, "ziran: %s: %s\n", path, strerror(errno));
       free(path);
       return NULL;

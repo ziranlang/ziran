@@ -6,8 +6,22 @@
 
 WCHAR *zx_windows_wide(const char *text);
 char *zx_windows_utf8(const WCHAR *text);
+char *zx_windows_appdata(void);
+char *zx_windows_clipboard_read(HWND owner);
+DWORD zx_windows_clipboard_write(HWND owner, const char *text);
+int zx_windows_clipboard_clear(DWORD revision);
 char *zx_windows_canonical_path(const char *path);
+char *zx_windows_handle_path(HANDLE file);
+HANDLE zx_windows_open_directory(const char *path);
+HANDLE zx_windows_open_child(HANDLE directory, const char *name, int subfolder,
+                             DWORD access, DWORD creation);
+int zx_windows_remove_handle(HANDLE file);
+int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name);
+int zx_windows_executable(char *path, size_t size);
+const void *zx_windows_map_file(const char *path, size_t *size);
 FILE *zx_windows_open_regular(const char *path);
+int zx_windows_file_directory(FILE *file);
+FILE *zx_windows_open_beneath(int directory, const char *path);
 int zx_windows_relative_link(const char *path, char *target, size_t size);
 
 #endif

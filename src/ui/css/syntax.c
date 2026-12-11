@@ -332,3 +332,55 @@ void css_token_next(const char **cursor, CssLexeme *token) {
   token->length = (size_t)(p - token->start);
   *cursor = p;
 }
+
+/* Split at top-level spaces; preserve functions and quoted color arguments. */
+int css_value_parts(const char *text, char out[][512], unsigned limit, int slash) {
+  const char *p = text, *start = NULL, *end = NULL;
+  int count = 0, depth = 0;
+  for (;;) {
+    CssLexeme t;
+    css_token_next(&p, &t);
+    int separator =
+        !depth && (t.kind == CSS_TOKEN_WHITESPACE || (slash && t.kind == '/'));
+    if (!t.kind || separator) {
+      if (start) {
+        size_t size = (size_t)(end - start);
+        if ((unsigned)count == limit || size >= 512) {
+          return 0;
+        }
+        memcpy(out[count], start, size);
+        out[count++][size] = 0;
+        start = NULL;
+      }
+      if (!t.kind) {
+        return depth ? 0 : count;
+      }
+      if (t.kind == '/') {
+        if ((unsigned)count == limit) {
+          return 0;
+        }
+        strcpy(out[count++], "/");
+      }
+      continue;
+    }
+    if (t.kind == CSS_TOKEN_BAD_STRING || t.kind == CSS_TOKEN_BAD_URL) {
+      return 0;
+    }
+    if (!start) {
+      start = t.start;
+    }
+    if (t.kind == CSS_TOKEN_FUNCTION || t.kind == '(') {
+      depth++;
+    }
+    if (t.kind == ')') {
+      if (!depth) {
+        return 0;
+      }
+      depth--;
+    }
+    if (t.kind == '[' || t.kind == '{' || t.kind == ']' || t.kind == '}') {
+      return 0;
+    }
+    end = t.start + t.length;
+  }
+}

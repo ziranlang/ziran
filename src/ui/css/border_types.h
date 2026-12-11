@@ -17,12 +17,13 @@ enum {
 
 /* Radii are TL, TR, BR, BL pairs; percentages retain their separate axes. */
 typedef struct {
-  float radius[8];
+  float radius[8], shape[4];
+  unsigned char shape_set;
   unsigned char percent, radius_set, style[4], style_set, current_color;
 } CssBorder;
 
 typedef struct {
-  float radius[8], width[4];
+  float radius[8], width[4], shape[4];
   uint32_t color[4];
   unsigned char style[4], active;
 } CssBorderPaint;

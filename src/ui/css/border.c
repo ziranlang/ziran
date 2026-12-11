@@ -31,58 +31,6 @@ static int line_style(const char *text) {
   return -1;
 }
 
-/* Split at top-level spaces; preserve functions and quoted color arguments. */
-static int parts(const char *text, char out[10][512], int slash) {
-  const char *p = text, *start = NULL, *end = NULL;
-  int count = 0, depth = 0;
-  for (;;) {
-    CssLexeme t;
-    css_token_next(&p, &t);
-    int separator =
-        !depth && (t.kind == CSS_TOKEN_WHITESPACE || (slash && t.kind == '/'));
-    if (!t.kind || separator) {
-      if (start) {
-        size_t size = (size_t)(end - start);
-        if (count == 10 || size >= 512) {
-          return 0;
-        }
-        memcpy(out[count], start, size);
-        out[count++][size] = 0;
-        start = NULL;
-      }
-      if (!t.kind) {
-        return depth ? 0 : count;
-      }
-      if (t.kind == '/') {
-        if (count == 10) {
-          return 0;
-        }
-        strcpy(out[count++], "/");
-      }
-      continue;
-    }
-    if (t.kind == CSS_TOKEN_BAD_STRING || t.kind == CSS_TOKEN_BAD_URL) {
-      return 0;
-    }
-    if (!start) {
-      start = t.start;
-    }
-    if (t.kind == CSS_TOKEN_FUNCTION || t.kind == '(') {
-      depth++;
-    }
-    if (t.kind == ')') {
-      if (!depth) {
-        return 0;
-      }
-      depth--;
-    }
-    if (t.kind == '[' || t.kind == '{' || t.kind == ']' || t.kind == '}') {
-      return 0;
-    }
-    end = t.start + t.length;
-  }
-}
-
 static int dimension(const char *text, const CssNumericContext *ctx, float *out,
                      int percent) {
   CssNumeric n;
@@ -179,7 +127,7 @@ static unsigned radius_mask(const char *p, const Style *s) {
   return 0;
 }
 
-static int radius_sequence(const char *p, const Style *s, int seq[4]) {
+int css_border_corner_sequence(const char *p, const Style *s, int seq[4]) {
   if (!strcasecmp(p, "border-radius")) {
     for (int i = 0; i < 4; i++) {
       seq[i] = i;
@@ -261,7 +209,7 @@ static int border_color_declaration(const char *p, const char *text, Style *out,
   int reset = !strcasecmp(text, "initial") || !strcasecmp(text, "unset") ||
               !strcasecmp(text, "revert") || !strcasecmp(text, "revert-layer");
   char tokens[10][512];
-  int count = parts(text, tokens, 0);
+  int count = css_value_parts(text, tokens, 10, 0);
   if (count < 1 || count > (all ? 4 : 1)) {
     return -1;
   }
@@ -327,8 +275,8 @@ int css_border_declaration(const char *p, const char *text, Style *out,
   if (inherit || reset) {
     if (mask) {
       int dest[4], source[4];
-      int n = radius_sequence(p, out, dest);
-      radius_sequence(p, from, source);
+      int n = css_border_corner_sequence(p, out, dest);
+      css_border_corner_sequence(p, from, source);
       for (int q = 0; q < n; q++) {
         int i = dest[q], j = source[q];
         for (int k = 0; k < 2; k++) {
@@ -396,7 +344,7 @@ int css_border_declaration(const char *p, const char *text, Style *out,
     return 1;
   }
   char tokens[10][512];
-  int count = parts(text, tokens, mask != 0);
+  int count = css_value_parts(text, tokens, 10, mask != 0);
   if (!count) {
     return -1;
   }
@@ -411,7 +359,7 @@ int css_border_declaration(const char *p, const char *text, Style *out,
       }
     }
     int ny = split == count ? split : count - split - 1;
-    int seq[4], corners = radius_sequence(p, out, seq);
+    int seq[4], corners = css_border_corner_sequence(p, out, seq);
     int slash = split != count;
     if (split < 1 || split > (all ? 4 : 2) || ny < 1 || ny > (all ? 4 : 2) ||
         (corners == 1 && slash && (split != 1 || ny != 1))) {
@@ -543,7 +491,7 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
                         CssBorderPaint *out) {
   memset(out, 0, sizeof *out);
   out->active = s->border_css.radius_set || s->border_css.style_set ||
-                s->border_css.current_color;
+                s->border_css.current_color || s->border_css.shape_set;
   float factor = 1;
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 2; j++) {
@@ -564,6 +512,7 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
                     : (s->flags & STYLE_BORDER)        ? s->border
                                                        : 3;
     unsigned long color = effective_color(s, i, current);
+    out->shape[i] = (s->border_css.shape_set & (1u << i)) ? s->border_css.shape[i] : 1;
     out->color[i] = color == STYLE_TRANSPARENT ? 0 : 0xff000000u | (uint32_t)color;
   }
   float sums[] = {out->radius[0] + out->radius[2], out->radius[6] + out->radius[4],
@@ -578,7 +527,8 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
   }
 }
 
-static int inside(float x, float y, float w, float h, const float r[8]) {
+static int inside(float x, float y, float w, float h, const float r[8],
+                  const float shape[4]) {
   if (x < 0 || y < 0 || x >= w || y >= h) {
     return 0;
   }
@@ -586,9 +536,13 @@ static int inside(float x, float y, float w, float h, const float r[8]) {
     float rx = r[2 * c], ry = r[2 * c + 1];
     float dx = (c == 0 || c == 3) ? rx - x : x - (w - rx);
     float dy = c < 2 ? ry - y : y - (h - ry);
-    if (dx > 0 && dy > 0 && rx > 0 && ry > 0 &&
-        dx * dx / (rx * rx) + dy * dy / (ry * ry) > 1) {
-      return 0;
+    if (dx > 0 && dy > 0 && rx > 0 && ry > 0 && shape[c] < 24) {
+      float exponent = exp2f(shape[c]);
+      float u = dx / rx, v = dy / ry;
+      float sum = shape[c] == 1 ? u * u + v * v : powf(u, exponent) + powf(v, exponent);
+      if (sum > 1) {
+        return 0;
+      }
     }
   }
   return 1;
@@ -649,13 +603,13 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
       for (int sy = 0; sy < 2; sy++) {
         for (int sx = 0; sx < 2; sx++) {
           float px = x + col + (sx + .5f) / 2, py = y + row + (sy + .5f) / 2;
-          if (!inside(px, py, r->w, r->h, b->radius)) {
+          if (!inside(px, py, r->w, r->h, b->radius, b->shape)) {
             continue;
           }
           uint32_t color = bg;
           if (!inside(px - b->width[3], py - b->width[0],
                       r->w - b->width[1] - b->width[3],
-                      r->h - b->width[0] - b->width[2], inner)) {
+                      r->h - b->width[0] - b->width[2], inner, b->shape)) {
             float distances[] = {py, r->w - px, r->h - py, px};
             int side = -1;
             float ratio = 1e30f;

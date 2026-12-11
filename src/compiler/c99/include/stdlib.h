@@ -24,4 +24,12 @@ static inline void free(void *pointer) {
   __c_free(pointer);
 }
 
+static inline int abs(int value) {
+  return value < 0 ? -value : value;
+}
+
+static inline long labs(long value) {
+  return value < 0 ? -value : value;
+}
+
 #endif

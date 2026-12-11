@@ -12,4 +12,15 @@ size_t strlen(const char *);
 int strcmp(const char *, const char *);
 int strncmp(const char *, const char *, size_t);
 
+static inline char *strchr(const char *text, int value) {
+  char byte = (char)value;
+  while (*text != byte) {
+    if (*text == 0) {
+      return NULL;
+    }
+    text++;
+  }
+  return (char *)text;
+}
+
 #endif

@@ -3318,6 +3318,13 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
     c99_error(e->m->c, init->line, init->file,
               "aggregate initializers require a brace list (documented limitation)");
   }
+  if (init->args && !init->args->next && init->args->kind == CX_INT &&
+      init->args->integer == 0) {
+    uint32_t arguments[] = {base, const32(e, 0),
+                            const32(e, (double)c99_sizeof(e->m->c, type))};
+    helper_call(e, HELPER_MEMSET, arguments, 3);
+    return;
+  }
   size_t position = 0;
   uint32_t watermark = e->registers;
   for (CExpr *item = init->args; item; item = item->next) {

@@ -227,6 +227,9 @@ static void define_macro(C99 *c, CPreproc *p, size_t *at, size_t end) {
   }
   CMacro *existing = macro_find(p, m->name);
   if (existing) {
+    m->next = existing->next;
+    free(existing->body);
+    free(existing->params);
     *existing = *m;
     free(m);
   } else {
@@ -928,6 +931,8 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
   return text;
 }
 
+typedef enum { BRANCH_WAITING, BRANCH_ACTIVE, BRANCH_PAST } CBranch;
+
 void c99_preprocess(C99 *c) {
   CPreproc p = {0};
   CTok *body = malloc((c->count + 1) * sizeof *body);
@@ -935,7 +940,7 @@ void c99_preprocess(C99 *c) {
   if (!body) {
     zx_error("out of memory");
   }
-  int *skip = NULL;
+  CBranch *skip = NULL;
   size_t skip_count = 0, skip_capacity = 0;
   size_t i = 0;
   while (i < c->count) {
@@ -955,8 +960,7 @@ void c99_preprocess(C99 *c) {
              tokens[end].line == t.line) {
         end++;
       }
-      /* State 2 means the branch was taken: keep processing its body. */
-      int skipping = skip_count && skip[skip_count - 1] == 1;
+      int skipping = skip_count && skip[skip_count - 1] != BRANCH_ACTIVE;
       CTok *word = i + 1 < end ? &tokens[i + 1] : NULL;
       int word_kind = word ? word->kind : 0;
       const char *word_text = word ? word->text : NULL;
@@ -975,7 +979,9 @@ void c99_preprocess(C99 *c) {
       }
       if (conditional) {
         int value = 0;
-        if (!strcmp(word_text, "if")) {
+        if (skipping) {
+          value = 0;
+        } else if (!strcmp(word_text, "if")) {
           value = condition_value(c, &p, i + 2, end) != 0;
         } else if (!strcmp(word_text, "ifdef")) {
           value = i + 2 < end && tokens[i + 2].kind == C_TOK_NAME &&
@@ -991,10 +997,8 @@ void c99_preprocess(C99 *c) {
             zx_error("out of memory");
           }
         }
-        /* States: 1 = skipping, 2 = taken (else must skip). A taken outer
-         * group still evaluates the nested condition normally. */
-        int outer_skip = skip_count && skip[skip_count - 1] == 1;
-        skip[skip_count++] = outer_skip ? 1 : (value ? 2 : 1);
+        skip[skip_count++] =
+            skipping ? BRANCH_PAST : (value ? BRANCH_ACTIVE : BRANCH_WAITING);
         i = end;
         continue;
       }
@@ -1002,21 +1006,12 @@ void c99_preprocess(C99 *c) {
         if (!skip_count) {
           c99_error(c, t.line, t.file, "#%s without #if", word_text);
         }
-        int nested_skip = skip_count > 1 && skip[skip_count - 2] == 1;
-        int current = skip[skip_count - 1];
-        if (!strcmp(word_text, "else")) {
-          if (nested_skip || current == 2) {
-            skip[skip_count - 1] = 1;
-          } else {
-            skip[skip_count - 1] = current == 1 ? 0 : 2;
-          }
-        } else {
-          if (nested_skip || current == 2) {
-            skip[skip_count - 1] = 1;
-          } else {
-            int value = condition_value(c, &p, i + 2, end) != 0;
-            skip[skip_count - 1] = value ? 2 : 1;
-          }
+        CBranch *branch = &skip[skip_count - 1];
+        if (*branch != BRANCH_WAITING) {
+          *branch = BRANCH_PAST;
+        } else if (!strcmp(word_text, "else") ||
+                   condition_value(c, &p, i + 2, end) != 0) {
+          *branch = BRANCH_ACTIVE;
         }
         i = end;
         continue;
@@ -1156,7 +1151,7 @@ void c99_preprocess(C99 *c) {
       i = end;
       continue;
     }
-    if (skip_count && skip[skip_count - 1] == 1) {
+    if (skip_count && skip[skip_count - 1] != BRANCH_ACTIVE) {
       i++;
       continue;
     }

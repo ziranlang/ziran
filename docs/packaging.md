@@ -20,10 +20,18 @@ Rebuild previously generated scene images from their original source on the
 current compiler. Keep the package ID, Android application ID and app signing
 identity when upgrading an existing installation.
 
-Set `ZIRAN_ANDROID_COMPRESSION=maximum` to use `7z` for stronger ZIP Deflate
-compression of the app image, DEX and native libraries. This setting requires
-`7z` on the build host and takes additional packaging time. The default is
-`ZIRAN_ANDROID_COMPRESSION=standard`.
+Direct and F-Droid builds support `ZIRAN_ANDROID_COMPRESSION=maximum`, which
+uses `7z` for stronger compression of the app image, DEX and native libraries.
+The default is `ZIRAN_ANDROID_COMPRESSION=standard`.
+
+Set `ZIRAN_ANDROID_EDITION=gplay` to build with Google Play Billing using
+Gradle 8.13. Set `ZIRAN_ANDROID_GRADLE` to the Gradle executable if needed.
+For an unsigned Play bundle, use build mode with `ZIRAN_ANDROID_SIGNING=unsigned`
+and set `ZIRAN_ANDROID_BUNDLE` to the output `.aab` path.
+
+An optional `ZIRAN_ANDROID_RECEIPT` names a JSON file relative to the staged
+assets directory. The builder adds the linked `app.zx` file name, byte count
+and SHA-256 under `runtime` and preserves the other receipt fields.
 
 ## Project dependencies
 
@@ -224,3 +232,17 @@ It reads a single UTF-8 request from stdin to EOF and writes one UTF-8 reply to
 stdout, optionally followed by a final newline. `api` returns a JSON object with
 the installed `id` and integer `api`. Use stderr for diagnostics. Requests and
 replies are limited to 1 MiB and each invocation has a 15-second deadline.
+
+### Browser application files
+
+Set `ZIRAN_WEB_ASSETS` to an explicit staging directory when building a web
+application with native providers. Its contents are packaged at `/app`, the
+LÖVE source directory, and loaded before the program starts. Only files placed
+in that directory are included; build a public asset set there rather than
+pointing at a development checkout. Publish the generated `.data` file alongside
+the HTML, JavaScript, Wasm and ZX outputs. Native provider resources remain in
+`/ziran` and cannot be replaced by this application package.
+
+```sh
+ZIRAN_WEB_ASSETS=/absolute/path/to/staged-assets ./ziran build game/main.lua --target web -o build/game
+```

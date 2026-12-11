@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "motion.h"
+#include "logical.h"
 #include <strings.h>
 #include <math.h>
 
@@ -538,7 +539,57 @@ static void inherit_fields(Style *style, const Style *from, unsigned flags) {
 static int inherit_property(const char *p, Style *style, const Style *parent) {
   static const Style initial;
   const Style *from = parent ? parent : &initial;
-  if (!strcasecmp(p, "color")) {
+  if (!strcasecmp(p, "width") || !strcasecmp(p, "height")) {
+    if (!strcasecmp(p, "width")) {
+      style->width = from->width;
+      style->width_mode = from->width_mode;
+      inherit_fields(style, from, STYLE_WIDTH);
+    } else {
+      style->height = from->height;
+      style->height_mode = from->height_mode;
+      inherit_fields(style, from, STYLE_HEIGHT);
+    }
+  } else if (!strcasecmp(p, "min-width")) {
+    style->min_width = from->min_width;
+    style->min_width_mode = from->min_width_mode;
+    inherit_fields(style, from, STYLE_MIN_WIDTH);
+  } else if (!strcasecmp(p, "max-width")) {
+    style->max_width = from->max_width;
+    style->max_width_mode = from->max_width_mode;
+    inherit_fields(style, from, STYLE_MAX_WIDTH);
+  } else if (!strcasecmp(p, "min-height")) {
+    style->min_height = from->min_height;
+    inherit_fields(style, from, STYLE_MIN_HEIGHT);
+  } else if (!strcasecmp(p, "max-height")) {
+    style->max_height = from->max_height;
+    inherit_fields(style, from, STYLE_MAX_HEIGHT);
+  } else if (!strcasecmp(p, "margin") || !strcasecmp(p, "padding")) {
+    if (!strcasecmp(p, "margin")) {
+      memcpy(style->margin, from->margin, sizeof style->margin);
+      style->flags |= STYLE_MARGIN;
+    } else {
+      memcpy(style->padding, from->padding, sizeof style->padding);
+      style->flags |= STYLE_PADDING;
+    }
+  } else if (!strncasecmp(p, "margin-", 7) || !strncasecmp(p, "padding-", 8)) {
+    int padding = !strncasecmp(p, "padding-", 8);
+    const char *side = p + (padding ? 8 : 7);
+    int index = !strcasecmp(side, "top")      ? 0
+                : !strcasecmp(side, "right")  ? 1
+                : !strcasecmp(side, "bottom") ? 2
+                : !strcasecmp(side, "left")   ? 3
+                                              : -1;
+    if (index < 0) {
+      return 0;
+    }
+    if (padding) {
+      style->padding[index] = from->padding[index];
+      style->flags |= STYLE_PADDING;
+    } else {
+      style->margin[index] = from->margin[index];
+      style->flags |= STYLE_MARGIN;
+    }
+  } else if (!strcasecmp(p, "color")) {
     inherit_fields(style, from, STYLE_COLOR);
     style->color = from->color;
   } else if (!strcasecmp(p, "background") || !strcasecmp(p, "background-color")) {
@@ -593,6 +644,41 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   }
   resolve_vars(value, vbuf, sizeof vbuf, 0);
   v = trim(vbuf);
+
+  Style writing = *style;
+  int writing_result = css_writing_value(p, v, parent, &writing);
+  if (writing_result) {
+    /* The pre-pass resolves the final axes before mapping any declaration. */
+    return writing_result > 0;
+  }
+  CssLogicalExpansion logical;
+  int logical_result = css_logical_expand(p, v, style, &logical);
+  if (logical_result) {
+    if (logical_result < 0) {
+      return 0;
+    }
+    Style mapped_parent;
+    if (parent && !strcasecmp(v, "inherit")) {
+      /* The physical height constraints currently accept absolute lengths. */
+      if (!!parent->writing_mode != !!style->writing_mode &&
+          ((!strncasecmp(p, "min-", 4) && parent->min_width_mode == STYLE_PERCENT) ||
+           (!strncasecmp(p, "max-", 4) && parent->max_width_mode == STYLE_PERCENT))) {
+        return 0;
+      }
+      css_logical_parent(parent, style, &mapped_parent);
+      parent = &mapped_parent;
+    }
+    Style before = *style;
+    for (unsigned i = 0; i < logical.count; i++) {
+      if (!apply_prop(logical.properties[i], logical.values[i], style, parent, source,
+                      scope)) {
+        *style = before;
+        return 0;
+      }
+    }
+    return 1;
+  }
+
 
   if ((p[0] == 'a' || p[0] == 'A' || p[0] == 't' || p[0] == 'T') &&
       css_motion_declaration(p, v, scope, &style->motion)) {
@@ -701,6 +787,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       goto bad;
     }
     for (int i = 0; i < 4; i++) {
+      if (vals[i] < 0) {
+        goto bad;
+      }
       style->padding[i] = (short)vals[i];
     }
     style->flags |= STYLE_PADDING;
@@ -718,7 +807,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
              strcasecmp(p, "padding-left") == 0) {
     int mode, n;
     int idx = p[8] == 't' ? 0 : p[8] == 'r' ? 1 : p[8] == 'b' ? 2 : 3;
-    if (!parse_length(v, &mode, &n, 0, 0) || mode != STYLE_PX) {
+    if (!parse_length(v, &mode, &n, 0, 0) || mode != STYLE_PX || n < 0) {
       goto bad;
     }
     style->padding[idx] = (short)n;
@@ -1073,6 +1162,21 @@ static int apply_prop(const char *prop, const char *value, Style *style,
 bad:
   (void)source;
   return 0;
+}
+
+void css_writing_declarations(const char *text, Style *style, const Style *parent,
+                              int important) {
+  CssDeclaration declaration;
+  while (css_declaration(&text, &declaration)) {
+    if (declaration.important != important ||
+        (strcasecmp(declaration.name, "writing-mode") &&
+         strcasecmp(declaration.name, "direction"))) {
+      continue;
+    }
+    char value[512];
+    resolve_vars(declaration.value, value, sizeof value, 0);
+    css_writing_value(declaration.name, trim(value), parent, style);
+  }
 }
 
 void css_declarations(const char *decls, Style *style, const Style *parent,

@@ -1,7 +1,7 @@
 # Standards coverage
 
 These suites measure progress toward current HTML, CSS and TypeScript support,
-and toward the Lua version Ziran's Lua frontend compiles.
+and toward the Lua and C versions Ziran's frontends compile.
 Run them explicitly; `npm run check`, the default build and CI do not invoke them.
 
 ```sh
@@ -9,6 +9,7 @@ npm run coverage:html
 npm run coverage:css
 npm run coverage:typescript
 npm run coverage:lua
+npm run coverage:c
 npm run coverage -- --output ~/.local/share/ziran/coverage/current.json
 npm run coverage:publish
 ```
@@ -51,6 +52,14 @@ works, even when it reports unsupported features.
   chapter 5. The C API, the auxiliary library and the standalone interpreter's
   options are recorded under `excluded`. LuaJIT extensions such as `goto` and
   `bit` are outside this target.
+
+- C: **C99 TC3**, Ziran's documented portable C target, from the
+  [WG14 N1256 consolidated draft](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf).
+  The inventory contains every leaf section in clauses 5 (environment),
+  6 (language) and 7 (library), including unsupported libraries and future
+  directions. It is a section inventory, not every normative assertion or each
+  overload of a library function. Annexes are outside this section baseline.
+  Refreshing it also requires Poppler's `pdftotext`.
 
 Each `inventory.json` pins the version, primary source and SHA-256. HTML digests
 cover the fetched documents; CSS covers the registry archive, whose published
@@ -112,6 +121,16 @@ invalid program with the same diagnostic code. A host browser's HTML/CSS engine
 supplies no native-coverage credit.
 An invalid oracle fixture or unavailable tool is a runner error, not a pass.
 
+C cases compile and run first with the system C compiler (`CC`, default `cc`),
+using `-std=c99 -pedantic-errors -O0` and the system C library. Well-defined
+fixtures use assertions and output comparisons, then run through Ziran's C99
+frontend in the C ZX interpreter, generated native executable and portable
+JavaScript ZX interpreter. Each backend must propagate an assertion canary
+before cases can pass. Missing language/library support remains a failure;
+untested sections stay unknown. These results do not measure host C compilation
+or establish C99 conformance. The portable target's documented data model is
+32-bit; fixtures avoid host-dependent `long` and pointer sizes.
+
 Lua cases run first with the official Lua 5.1.5 interpreter. The runner
 downloads its pinned archive once, verifies the SHA-256 and builds it in
 `~/.cache/ziran/coverage`. The interpreter's standard output and exit status
@@ -135,7 +154,7 @@ suite.
 
 ## Published reports
 
-`npm run coverage:publish` runs all four suites and uploads the full matrix to
+`npm run coverage:publish` runs all five suites and uploads the full matrix to
 the Gitea generic package registry. Published reports are readable without a
 token. Publishing needs the package token from `ZIRAN_GITEA_TOKEN` or
 `~/.config/ziran/package-token`, and never prints it. It refuses to publish
@@ -156,7 +175,7 @@ same commit replaces its report. Every publish writes the next index generation
 
 - `format` (1), `standards_conformance` (`"not established"`), `generated_at`
   (ISO 8601) and `commit`.
-- `suites[]`, one each for `html`, `css`, `typescript` and `lua`:
+- `suites[]`, one each for `html`, `css`, `typescript`, `lua` and `c`:
   - `name`, `inventory_version`, `sources[]` and `excluded[]`.
   - `summary`: `features`, `tested_features`, `untested_features`,
     `tested_feature_percent`, `cases`, `passed`, `failed`, `case_pass_percent`

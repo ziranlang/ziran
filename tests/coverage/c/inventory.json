@@ -1,0 +1,2866 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "c",
+  "sources": [
+    {
+      "name": "WG14 C99 consolidated draft with Technical Corrigenda 1–3",
+      "version": "C99 TC3 / N1256",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf",
+      "sha256": "6b08dff0fab150aa86fc36cdef2bede7a73881f291ee096a16b7ab84cf7f91a1",
+      "license": "ISO/IEC draft; section identifiers and titles only"
+    }
+  ],
+  "features": [
+    {
+      "id": "section/5.1.1.1",
+      "category": "environment",
+      "name": "5.1.1.1 Program structure",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=21"
+    },
+    {
+      "id": "section/5.1.1.2",
+      "category": "environment",
+      "name": "5.1.1.2 Translation phases",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=21"
+    },
+    {
+      "id": "section/5.1.1.3",
+      "category": "environment",
+      "name": "5.1.1.3 Diagnostics",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=23"
+    },
+    {
+      "id": "section/5.1.2.1",
+      "category": "environment",
+      "name": "5.1.2.1 Freestanding environment",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=23"
+    },
+    {
+      "id": "section/5.1.2.2.1",
+      "category": "environment",
+      "name": "5.1.2.2.1 Program startup",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=24"
+    },
+    {
+      "id": "section/5.1.2.2.2",
+      "category": "environment",
+      "name": "5.1.2.2.2 Program execution",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=24"
+    },
+    {
+      "id": "section/5.1.2.2.3",
+      "category": "environment",
+      "name": "5.1.2.2.3 Program termination",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=25"
+    },
+    {
+      "id": "section/5.1.2.3",
+      "category": "environment",
+      "name": "5.1.2.3 Program execution",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=25"
+    },
+    {
+      "id": "section/5.2.1.1",
+      "category": "environment",
+      "name": "5.2.1.1 Trigraph sequences",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=30"
+    },
+    {
+      "id": "section/5.2.1.2",
+      "category": "environment",
+      "name": "5.2.1.2 Multibyte characters",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=30"
+    },
+    {
+      "id": "section/5.2.2",
+      "category": "environment",
+      "name": "5.2.2 Character display semantics",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=31"
+    },
+    {
+      "id": "section/5.2.3",
+      "category": "environment",
+      "name": "5.2.3 Signals and interrupts",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=32"
+    },
+    {
+      "id": "section/5.2.4.1",
+      "category": "environment",
+      "name": "5.2.4.1 Translation limits",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=32"
+    },
+    {
+      "id": "section/5.2.4.2.1",
+      "category": "environment",
+      "name": "5.2.4.2.1 Sizes of integer types <limits.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=33"
+    },
+    {
+      "id": "section/5.2.4.2.2",
+      "category": "environment",
+      "name": "5.2.4.2.2 Characteristics of floating types <float.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=35"
+    },
+    {
+      "id": "section/6.1",
+      "category": "language",
+      "name": "6.1 Notation",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=41"
+    },
+    {
+      "id": "section/6.2.1",
+      "category": "language",
+      "name": "6.2.1 Scopes of identifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=41"
+    },
+    {
+      "id": "section/6.2.2",
+      "category": "language",
+      "name": "6.2.2 Linkages of identifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=42"
+    },
+    {
+      "id": "section/6.2.3",
+      "category": "language",
+      "name": "6.2.3 Name spaces of identifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=43"
+    },
+    {
+      "id": "section/6.2.4",
+      "category": "language",
+      "name": "6.2.4 Storage durations of objects",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=44"
+    },
+    {
+      "id": "section/6.2.5",
+      "category": "language",
+      "name": "6.2.5 Types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=45"
+    },
+    {
+      "id": "section/6.2.6.1",
+      "category": "language",
+      "name": "6.2.6.1 General",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=49"
+    },
+    {
+      "id": "section/6.2.6.2",
+      "category": "language",
+      "name": "6.2.6.2 Integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=50"
+    },
+    {
+      "id": "section/6.2.7",
+      "category": "language",
+      "name": "6.2.7 Compatible type and composite type",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=52"
+    },
+    {
+      "id": "section/6.3.1.1",
+      "category": "language",
+      "name": "6.3.1.1 Boolean, characters, and integers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=54"
+    },
+    {
+      "id": "section/6.3.1.2",
+      "category": "language",
+      "name": "6.3.1.2 Boolean type",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=55"
+    },
+    {
+      "id": "section/6.3.1.3",
+      "category": "language",
+      "name": "6.3.1.3 Signed and unsigned integers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=55"
+    },
+    {
+      "id": "section/6.3.1.4",
+      "category": "language",
+      "name": "6.3.1.4 Real floating and integer",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=55"
+    },
+    {
+      "id": "section/6.3.1.5",
+      "category": "language",
+      "name": "6.3.1.5 Real floating types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=56"
+    },
+    {
+      "id": "section/6.3.1.6",
+      "category": "language",
+      "name": "6.3.1.6 Complex types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=56"
+    },
+    {
+      "id": "section/6.3.1.7",
+      "category": "language",
+      "name": "6.3.1.7 Real and complex",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=56"
+    },
+    {
+      "id": "section/6.3.1.8",
+      "category": "language",
+      "name": "6.3.1.8 Usual arithmetic conversions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=56"
+    },
+    {
+      "id": "section/6.3.2.1",
+      "category": "language",
+      "name": "6.3.2.1 Lvalues, arrays, and function designators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=58"
+    },
+    {
+      "id": "section/6.3.2.3",
+      "category": "language",
+      "name": "6.3.2.3 Pointers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=59"
+    },
+    {
+      "id": "section/6.4.1",
+      "category": "language",
+      "name": "6.4.1 Keywords",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=62"
+    },
+    {
+      "id": "section/6.4.2.1",
+      "category": "language",
+      "name": "6.4.2.1 General",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=63"
+    },
+    {
+      "id": "section/6.4.2.2",
+      "category": "language",
+      "name": "6.4.2.2 Predefined identifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=64"
+    },
+    {
+      "id": "section/6.4.3",
+      "category": "language",
+      "name": "6.4.3 Universal character names",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=65"
+    },
+    {
+      "id": "section/6.4.4.1",
+      "category": "language",
+      "name": "6.4.4.1 Integer constants",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=66"
+    },
+    {
+      "id": "section/6.4.4.2",
+      "category": "language",
+      "name": "6.4.4.2 Floating constants",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=69"
+    },
+    {
+      "id": "section/6.4.4.3",
+      "category": "language",
+      "name": "6.4.4.3 Enumeration constants",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=71"
+    },
+    {
+      "id": "section/6.4.4.4",
+      "category": "language",
+      "name": "6.4.4.4 Character constants",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=71"
+    },
+    {
+      "id": "section/6.4.5",
+      "category": "language",
+      "name": "6.4.5 String literals",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=74"
+    },
+    {
+      "id": "section/6.4.6",
+      "category": "language",
+      "name": "6.4.6 Punctuators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=75"
+    },
+    {
+      "id": "section/6.4.7",
+      "category": "language",
+      "name": "6.4.7 Header names",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=76"
+    },
+    {
+      "id": "section/6.4.8",
+      "category": "language",
+      "name": "6.4.8 Preprocessing numbers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=77"
+    },
+    {
+      "id": "section/6.4.9",
+      "category": "language",
+      "name": "6.4.9 Comments",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=78"
+    },
+    {
+      "id": "section/6.5.1",
+      "category": "language",
+      "name": "6.5.1 Primary expressions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=81"
+    },
+    {
+      "id": "section/6.5.2.1",
+      "category": "language",
+      "name": "6.5.2.1 Array subscripting",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=82"
+    },
+    {
+      "id": "section/6.5.2.2",
+      "category": "language",
+      "name": "6.5.2.2 Function calls",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=83"
+    },
+    {
+      "id": "section/6.5.2.3",
+      "category": "language",
+      "name": "6.5.2.3 Structure and union members",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=84"
+    },
+    {
+      "id": "section/6.5.2.4",
+      "category": "language",
+      "name": "6.5.2.4 Postfix increment and decrement operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=87"
+    },
+    {
+      "id": "section/6.5.2.5",
+      "category": "language",
+      "name": "6.5.2.5 Compound literals",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=87"
+    },
+    {
+      "id": "section/6.5.3.1",
+      "category": "language",
+      "name": "6.5.3.1 Prefix increment and decrement operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=90"
+    },
+    {
+      "id": "section/6.5.3.2",
+      "category": "language",
+      "name": "6.5.3.2 Address and indirection operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=90"
+    },
+    {
+      "id": "section/6.5.3.3",
+      "category": "language",
+      "name": "6.5.3.3 Unary arithmetic operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=91"
+    },
+    {
+      "id": "section/6.5.3.4",
+      "category": "language",
+      "name": "6.5.3.4 The sizeof operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=92"
+    },
+    {
+      "id": "section/6.5.4",
+      "category": "language",
+      "name": "6.5.4 Cast operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=93"
+    },
+    {
+      "id": "section/6.5.5",
+      "category": "language",
+      "name": "6.5.5 Multiplicative operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=94"
+    },
+    {
+      "id": "section/6.5.6",
+      "category": "language",
+      "name": "6.5.6 Additive operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=94"
+    },
+    {
+      "id": "section/6.5.7",
+      "category": "language",
+      "name": "6.5.7 Bitwise shift operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=96"
+    },
+    {
+      "id": "section/6.5.8",
+      "category": "language",
+      "name": "6.5.8 Relational operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=97"
+    },
+    {
+      "id": "section/6.5.9",
+      "category": "language",
+      "name": "6.5.9 Equality operators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=98"
+    },
+    {
+      "id": "section/6.5.10",
+      "category": "language",
+      "name": "6.5.10 Bitwise AND operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=99"
+    },
+    {
+      "id": "section/6.5.11",
+      "category": "language",
+      "name": "6.5.11 Bitwise exclusive OR operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=100"
+    },
+    {
+      "id": "section/6.5.12",
+      "category": "language",
+      "name": "6.5.12 Bitwise inclusive OR operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=100"
+    },
+    {
+      "id": "section/6.5.13",
+      "category": "language",
+      "name": "6.5.13 Logical AND operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=101"
+    },
+    {
+      "id": "section/6.5.14",
+      "category": "language",
+      "name": "6.5.14 Logical OR operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=101"
+    },
+    {
+      "id": "section/6.5.15",
+      "category": "language",
+      "name": "6.5.15 Conditional operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=102"
+    },
+    {
+      "id": "section/6.5.16.1",
+      "category": "language",
+      "name": "6.5.16.1 Simple assignment",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=104"
+    },
+    {
+      "id": "section/6.5.16.2",
+      "category": "language",
+      "name": "6.5.16.2 Compound assignment",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=105"
+    },
+    {
+      "id": "section/6.5.17",
+      "category": "language",
+      "name": "6.5.17 Comma operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=106"
+    },
+    {
+      "id": "section/6.6",
+      "category": "language",
+      "name": "6.6 Constant expressions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=107"
+    },
+    {
+      "id": "section/6.7.1",
+      "category": "language",
+      "name": "6.7.1 Storage-class specifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=110"
+    },
+    {
+      "id": "section/6.7.2.1",
+      "category": "language",
+      "name": "6.7.2.1 Structure and union specifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=113"
+    },
+    {
+      "id": "section/6.7.2.2",
+      "category": "language",
+      "name": "6.7.2.2 Enumeration specifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=117"
+    },
+    {
+      "id": "section/6.7.2.3",
+      "category": "language",
+      "name": "6.7.2.3 Tags",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=118"
+    },
+    {
+      "id": "section/6.7.3.1",
+      "category": "language",
+      "name": "6.7.3.1 Formal definition of restrict",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=122"
+    },
+    {
+      "id": "section/6.7.4",
+      "category": "language",
+      "name": "6.7.4 Function specifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=124"
+    },
+    {
+      "id": "section/6.7.5.1",
+      "category": "language",
+      "name": "6.7.5.1 Pointer declarators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=127"
+    },
+    {
+      "id": "section/6.7.5.2",
+      "category": "language",
+      "name": "6.7.5.2 Array declarators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=128"
+    },
+    {
+      "id": "section/6.7.5.3",
+      "category": "language",
+      "name": "6.7.5.3 Function declarators (including prototypes)",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=130"
+    },
+    {
+      "id": "section/6.7.6",
+      "category": "language",
+      "name": "6.7.6 Type names",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=134"
+    },
+    {
+      "id": "section/6.7.7",
+      "category": "language",
+      "name": "6.7.7 Type definitions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=135"
+    },
+    {
+      "id": "section/6.7.8",
+      "category": "language",
+      "name": "6.7.8 Initialization",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=137"
+    },
+    {
+      "id": "section/6.8.1",
+      "category": "language",
+      "name": "6.8.1 Labeled statements",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=143"
+    },
+    {
+      "id": "section/6.8.2",
+      "category": "language",
+      "name": "6.8.2 Compound statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=144"
+    },
+    {
+      "id": "section/6.8.3",
+      "category": "language",
+      "name": "6.8.3 Expression and null statements",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=144"
+    },
+    {
+      "id": "section/6.8.4.1",
+      "category": "language",
+      "name": "6.8.4.1 The if statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=145"
+    },
+    {
+      "id": "section/6.8.4.2",
+      "category": "language",
+      "name": "6.8.4.2 The switch statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=146"
+    },
+    {
+      "id": "section/6.8.5.1",
+      "category": "language",
+      "name": "6.8.5.1 The while statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=148"
+    },
+    {
+      "id": "section/6.8.5.2",
+      "category": "language",
+      "name": "6.8.5.2 The do statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=148"
+    },
+    {
+      "id": "section/6.8.5.3",
+      "category": "language",
+      "name": "6.8.5.3 The for statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=148"
+    },
+    {
+      "id": "section/6.8.6.1",
+      "category": "language",
+      "name": "6.8.6.1 The goto statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=149"
+    },
+    {
+      "id": "section/6.8.6.2",
+      "category": "language",
+      "name": "6.8.6.2 The continue statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=150"
+    },
+    {
+      "id": "section/6.8.6.3",
+      "category": "language",
+      "name": "6.8.6.3 The break statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=150"
+    },
+    {
+      "id": "section/6.8.6.4",
+      "category": "language",
+      "name": "6.8.6.4 The return statement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=151"
+    },
+    {
+      "id": "section/6.9.1",
+      "category": "language",
+      "name": "6.9.1 Function definitions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=153"
+    },
+    {
+      "id": "section/6.9.2",
+      "category": "language",
+      "name": "6.9.2 External object definitions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=155"
+    },
+    {
+      "id": "section/6.10.1",
+      "category": "language",
+      "name": "6.10.1 Conditional inclusion",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=159"
+    },
+    {
+      "id": "section/6.10.2",
+      "category": "language",
+      "name": "6.10.2 Source file inclusion",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=161"
+    },
+    {
+      "id": "section/6.10.3.1",
+      "category": "language",
+      "name": "6.10.3.1 Argument substitution",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=165"
+    },
+    {
+      "id": "section/6.10.3.2",
+      "category": "language",
+      "name": "6.10.3.2 The # operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=165"
+    },
+    {
+      "id": "section/6.10.3.3",
+      "category": "language",
+      "name": "6.10.3.3 The ## operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=166"
+    },
+    {
+      "id": "section/6.10.3.4",
+      "category": "language",
+      "name": "6.10.3.4 Rescanning and further replacement",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=167"
+    },
+    {
+      "id": "section/6.10.3.5",
+      "category": "language",
+      "name": "6.10.3.5 Scope of macro definitions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=167"
+    },
+    {
+      "id": "section/6.10.4",
+      "category": "language",
+      "name": "6.10.4 Line control",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=170"
+    },
+    {
+      "id": "section/6.10.5",
+      "category": "language",
+      "name": "6.10.5 Error directive",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=171"
+    },
+    {
+      "id": "section/6.10.6",
+      "category": "language",
+      "name": "6.10.6 Pragma directive",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=171"
+    },
+    {
+      "id": "section/6.10.7",
+      "category": "language",
+      "name": "6.10.7 Null directive",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=172"
+    },
+    {
+      "id": "section/6.10.8",
+      "category": "language",
+      "name": "6.10.8 Predefined macro names",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=172"
+    },
+    {
+      "id": "section/6.10.9",
+      "category": "language",
+      "name": "6.10.9 Pragma operator",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=173"
+    },
+    {
+      "id": "section/6.11.1",
+      "category": "language",
+      "name": "6.11.1 Floating types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.2",
+      "category": "language",
+      "name": "6.11.2 Linkages of identifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.3",
+      "category": "language",
+      "name": "6.11.3 External names",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.4",
+      "category": "language",
+      "name": "6.11.4 Character escape sequences",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.5",
+      "category": "language",
+      "name": "6.11.5 Storage-class specifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.6",
+      "category": "language",
+      "name": "6.11.6 Function declarators",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.7",
+      "category": "language",
+      "name": "6.11.7 Function definitions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.8",
+      "category": "language",
+      "name": "6.11.8 Pragma directives",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/6.11.9",
+      "category": "language",
+      "name": "6.11.9 Predefined macro names",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=175"
+    },
+    {
+      "id": "section/7.1.1",
+      "category": "library",
+      "name": "7.1.1 Definitions of terms",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=176"
+    },
+    {
+      "id": "section/7.1.2",
+      "category": "library",
+      "name": "7.1.2 Standard headers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=177"
+    },
+    {
+      "id": "section/7.1.3",
+      "category": "library",
+      "name": "7.1.3 Reserved identifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=178"
+    },
+    {
+      "id": "section/7.1.4",
+      "category": "library",
+      "name": "7.1.4 Use of library functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=178"
+    },
+    {
+      "id": "section/7.2.1.1",
+      "category": "library",
+      "name": "7.2.1.1 The assert macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=181"
+    },
+    {
+      "id": "section/7.3.1",
+      "category": "library",
+      "name": "7.3.1 Introduction",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=182"
+    },
+    {
+      "id": "section/7.3.2",
+      "category": "library",
+      "name": "7.3.2 Conventions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=183"
+    },
+    {
+      "id": "section/7.3.3",
+      "category": "library",
+      "name": "7.3.3 Branch cuts",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=183"
+    },
+    {
+      "id": "section/7.3.4",
+      "category": "library",
+      "name": "7.3.4 The CX_LIMITED_RANGE pragma",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=183"
+    },
+    {
+      "id": "section/7.3.5.1",
+      "category": "library",
+      "name": "7.3.5.1 The cacos functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=184"
+    },
+    {
+      "id": "section/7.3.5.2",
+      "category": "library",
+      "name": "7.3.5.2 The casin functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=184"
+    },
+    {
+      "id": "section/7.3.5.3",
+      "category": "library",
+      "name": "7.3.5.3 The catan functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=185"
+    },
+    {
+      "id": "section/7.3.5.4",
+      "category": "library",
+      "name": "7.3.5.4 The ccos functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=185"
+    },
+    {
+      "id": "section/7.3.5.5",
+      "category": "library",
+      "name": "7.3.5.5 The csin functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=185"
+    },
+    {
+      "id": "section/7.3.5.6",
+      "category": "library",
+      "name": "7.3.5.6 The ctan functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=186"
+    },
+    {
+      "id": "section/7.3.6.1",
+      "category": "library",
+      "name": "7.3.6.1 The cacosh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=186"
+    },
+    {
+      "id": "section/7.3.6.2",
+      "category": "library",
+      "name": "7.3.6.2 The casinh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=186"
+    },
+    {
+      "id": "section/7.3.6.3",
+      "category": "library",
+      "name": "7.3.6.3 The catanh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=187"
+    },
+    {
+      "id": "section/7.3.6.4",
+      "category": "library",
+      "name": "7.3.6.4 The ccosh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=187"
+    },
+    {
+      "id": "section/7.3.6.5",
+      "category": "library",
+      "name": "7.3.6.5 The csinh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=187"
+    },
+    {
+      "id": "section/7.3.6.6",
+      "category": "library",
+      "name": "7.3.6.6 The ctanh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=188"
+    },
+    {
+      "id": "section/7.3.7.1",
+      "category": "library",
+      "name": "7.3.7.1 The cexp functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=188"
+    },
+    {
+      "id": "section/7.3.7.2",
+      "category": "library",
+      "name": "7.3.7.2 The clog functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=188"
+    },
+    {
+      "id": "section/7.3.8.1",
+      "category": "library",
+      "name": "7.3.8.1 The cabs functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=189"
+    },
+    {
+      "id": "section/7.3.8.2",
+      "category": "library",
+      "name": "7.3.8.2 The cpow functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=189"
+    },
+    {
+      "id": "section/7.3.8.3",
+      "category": "library",
+      "name": "7.3.8.3 The csqrt functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=190"
+    },
+    {
+      "id": "section/7.3.9.1",
+      "category": "library",
+      "name": "7.3.9.1 The carg functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=190"
+    },
+    {
+      "id": "section/7.3.9.2",
+      "category": "library",
+      "name": "7.3.9.2 The cimag functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=190"
+    },
+    {
+      "id": "section/7.3.9.3",
+      "category": "library",
+      "name": "7.3.9.3 The conj functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=191"
+    },
+    {
+      "id": "section/7.3.9.4",
+      "category": "library",
+      "name": "7.3.9.4 The cproj functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=191"
+    },
+    {
+      "id": "section/7.3.9.5",
+      "category": "library",
+      "name": "7.3.9.5 The creal functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=192"
+    },
+    {
+      "id": "section/7.4.1.1",
+      "category": "library",
+      "name": "7.4.1.1 The isalnum function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=193"
+    },
+    {
+      "id": "section/7.4.1.2",
+      "category": "library",
+      "name": "7.4.1.2 The isalpha function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=193"
+    },
+    {
+      "id": "section/7.4.1.3",
+      "category": "library",
+      "name": "7.4.1.3 The isblank function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=194"
+    },
+    {
+      "id": "section/7.4.1.4",
+      "category": "library",
+      "name": "7.4.1.4 The iscntrl function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=194"
+    },
+    {
+      "id": "section/7.4.1.5",
+      "category": "library",
+      "name": "7.4.1.5 The isdigit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=194"
+    },
+    {
+      "id": "section/7.4.1.6",
+      "category": "library",
+      "name": "7.4.1.6 The isgraph function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=194"
+    },
+    {
+      "id": "section/7.4.1.7",
+      "category": "library",
+      "name": "7.4.1.7 The islower function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=195"
+    },
+    {
+      "id": "section/7.4.1.8",
+      "category": "library",
+      "name": "7.4.1.8 The isprint function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=195"
+    },
+    {
+      "id": "section/7.4.1.9",
+      "category": "library",
+      "name": "7.4.1.9 The ispunct function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=195"
+    },
+    {
+      "id": "section/7.4.1.10",
+      "category": "library",
+      "name": "7.4.1.10 The isspace function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=195"
+    },
+    {
+      "id": "section/7.4.1.11",
+      "category": "library",
+      "name": "7.4.1.11 The isupper function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=196"
+    },
+    {
+      "id": "section/7.4.1.12",
+      "category": "library",
+      "name": "7.4.1.12 The isxdigit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=196"
+    },
+    {
+      "id": "section/7.4.2.1",
+      "category": "library",
+      "name": "7.4.2.1 The tolower function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=196"
+    },
+    {
+      "id": "section/7.4.2.2",
+      "category": "library",
+      "name": "7.4.2.2 The toupper function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=197"
+    },
+    {
+      "id": "section/7.5",
+      "category": "library",
+      "name": "7.5 Errors <errno.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=198"
+    },
+    {
+      "id": "section/7.6.1",
+      "category": "library",
+      "name": "7.6.1 The FENV_ACCESS pragma",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=201"
+    },
+    {
+      "id": "section/7.6.2.1",
+      "category": "library",
+      "name": "7.6.2.1 The feclearexcept function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=202"
+    },
+    {
+      "id": "section/7.6.2.2",
+      "category": "library",
+      "name": "7.6.2.2 The fegetexceptflag function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=203"
+    },
+    {
+      "id": "section/7.6.2.3",
+      "category": "library",
+      "name": "7.6.2.3 The feraiseexcept function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=203"
+    },
+    {
+      "id": "section/7.6.2.4",
+      "category": "library",
+      "name": "7.6.2.4 The fesetexceptflag function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=204"
+    },
+    {
+      "id": "section/7.6.2.5",
+      "category": "library",
+      "name": "7.6.2.5 The fetestexcept function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=204"
+    },
+    {
+      "id": "section/7.6.3.1",
+      "category": "library",
+      "name": "7.6.3.1 The fegetround function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=205"
+    },
+    {
+      "id": "section/7.6.3.2",
+      "category": "library",
+      "name": "7.6.3.2 The fesetround function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=205"
+    },
+    {
+      "id": "section/7.6.4.1",
+      "category": "library",
+      "name": "7.6.4.1 The fegetenv function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=206"
+    },
+    {
+      "id": "section/7.6.4.2",
+      "category": "library",
+      "name": "7.6.4.2 The feholdexcept function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=206"
+    },
+    {
+      "id": "section/7.6.4.3",
+      "category": "library",
+      "name": "7.6.4.3 The fesetenv function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=207"
+    },
+    {
+      "id": "section/7.6.4.4",
+      "category": "library",
+      "name": "7.6.4.4 The feupdateenv function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=207"
+    },
+    {
+      "id": "section/7.7",
+      "category": "library",
+      "name": "7.7 Characteristics of floating types <float.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=209"
+    },
+    {
+      "id": "section/7.8.1",
+      "category": "library",
+      "name": "7.8.1 Macros for format specifiers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=210"
+    },
+    {
+      "id": "section/7.8.2.1",
+      "category": "library",
+      "name": "7.8.2.1 The imaxabs function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=211"
+    },
+    {
+      "id": "section/7.8.2.2",
+      "category": "library",
+      "name": "7.8.2.2 The imaxdiv function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=212"
+    },
+    {
+      "id": "section/7.8.2.3",
+      "category": "library",
+      "name": "7.8.2.3 The strtoimax and strtoumax functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=212"
+    },
+    {
+      "id": "section/7.8.2.4",
+      "category": "library",
+      "name": "7.8.2.4 The wcstoimax and wcstoumax functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=213"
+    },
+    {
+      "id": "section/7.9",
+      "category": "library",
+      "name": "7.9 Alternative spellings <iso646.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=214"
+    },
+    {
+      "id": "section/7.10",
+      "category": "library",
+      "name": "7.10 Sizes of integer types <limits.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=215"
+    },
+    {
+      "id": "section/7.11.1.1",
+      "category": "library",
+      "name": "7.11.1.1 The setlocale function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=217"
+    },
+    {
+      "id": "section/7.11.2.1",
+      "category": "library",
+      "name": "7.11.2.1 The localeconv function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=218"
+    },
+    {
+      "id": "section/7.12.1",
+      "category": "library",
+      "name": "7.12.1 Treatment of error conditions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=226"
+    },
+    {
+      "id": "section/7.12.2",
+      "category": "library",
+      "name": "7.12.2 The FP_CONTRACT pragma",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=227"
+    },
+    {
+      "id": "section/7.12.3.1",
+      "category": "library",
+      "name": "7.12.3.1 The fpclassify macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=228"
+    },
+    {
+      "id": "section/7.12.3.2",
+      "category": "library",
+      "name": "7.12.3.2 The isfinite macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=228"
+    },
+    {
+      "id": "section/7.12.3.3",
+      "category": "library",
+      "name": "7.12.3.3 The isinf macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=229"
+    },
+    {
+      "id": "section/7.12.3.4",
+      "category": "library",
+      "name": "7.12.3.4 The isnan macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=229"
+    },
+    {
+      "id": "section/7.12.3.5",
+      "category": "library",
+      "name": "7.12.3.5 The isnormal macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=229"
+    },
+    {
+      "id": "section/7.12.3.6",
+      "category": "library",
+      "name": "7.12.3.6 The signbit macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=230"
+    },
+    {
+      "id": "section/7.12.4.1",
+      "category": "library",
+      "name": "7.12.4.1 The acos functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=230"
+    },
+    {
+      "id": "section/7.12.4.2",
+      "category": "library",
+      "name": "7.12.4.2 The asin functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=231"
+    },
+    {
+      "id": "section/7.12.4.3",
+      "category": "library",
+      "name": "7.12.4.3 The atan functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=231"
+    },
+    {
+      "id": "section/7.12.4.4",
+      "category": "library",
+      "name": "7.12.4.4 The atan2 functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=231"
+    },
+    {
+      "id": "section/7.12.4.5",
+      "category": "library",
+      "name": "7.12.4.5 The cos functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=232"
+    },
+    {
+      "id": "section/7.12.4.6",
+      "category": "library",
+      "name": "7.12.4.6 The sin functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=232"
+    },
+    {
+      "id": "section/7.12.4.7",
+      "category": "library",
+      "name": "7.12.4.7 The tan functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=232"
+    },
+    {
+      "id": "section/7.12.5.1",
+      "category": "library",
+      "name": "7.12.5.1 The acosh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=233"
+    },
+    {
+      "id": "section/7.12.5.2",
+      "category": "library",
+      "name": "7.12.5.2 The asinh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=233"
+    },
+    {
+      "id": "section/7.12.5.3",
+      "category": "library",
+      "name": "7.12.5.3 The atanh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=233"
+    },
+    {
+      "id": "section/7.12.5.4",
+      "category": "library",
+      "name": "7.12.5.4 The cosh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=234"
+    },
+    {
+      "id": "section/7.12.5.5",
+      "category": "library",
+      "name": "7.12.5.5 The sinh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=234"
+    },
+    {
+      "id": "section/7.12.5.6",
+      "category": "library",
+      "name": "7.12.5.6 The tanh functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=234"
+    },
+    {
+      "id": "section/7.12.6.1",
+      "category": "library",
+      "name": "7.12.6.1 The exp functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=235"
+    },
+    {
+      "id": "section/7.12.6.2",
+      "category": "library",
+      "name": "7.12.6.2 The exp2 functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=235"
+    },
+    {
+      "id": "section/7.12.6.3",
+      "category": "library",
+      "name": "7.12.6.3 The expm1 functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=235"
+    },
+    {
+      "id": "section/7.12.6.4",
+      "category": "library",
+      "name": "7.12.6.4 The frexp functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=236"
+    },
+    {
+      "id": "section/7.12.6.5",
+      "category": "library",
+      "name": "7.12.6.5 The ilogb functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=236"
+    },
+    {
+      "id": "section/7.12.6.6",
+      "category": "library",
+      "name": "7.12.6.6 The ldexp functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=237"
+    },
+    {
+      "id": "section/7.12.6.7",
+      "category": "library",
+      "name": "7.12.6.7 The log functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=237"
+    },
+    {
+      "id": "section/7.12.6.8",
+      "category": "library",
+      "name": "7.12.6.8 The log10 functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=237"
+    },
+    {
+      "id": "section/7.12.6.9",
+      "category": "library",
+      "name": "7.12.6.9 The log1p functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=238"
+    },
+    {
+      "id": "section/7.12.6.10",
+      "category": "library",
+      "name": "7.12.6.10 The log2 functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=238"
+    },
+    {
+      "id": "section/7.12.6.11",
+      "category": "library",
+      "name": "7.12.6.11 The logb functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=239"
+    },
+    {
+      "id": "section/7.12.6.12",
+      "category": "library",
+      "name": "7.12.6.12 The modf functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=239"
+    },
+    {
+      "id": "section/7.12.6.13",
+      "category": "library",
+      "name": "7.12.6.13 The scalbn and scalbln functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=240"
+    },
+    {
+      "id": "section/7.12.7.1",
+      "category": "library",
+      "name": "7.12.7.1 The cbrt functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=240"
+    },
+    {
+      "id": "section/7.12.7.2",
+      "category": "library",
+      "name": "7.12.7.2 The fabs functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=240"
+    },
+    {
+      "id": "section/7.12.7.3",
+      "category": "library",
+      "name": "7.12.7.3 The hypot functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=241"
+    },
+    {
+      "id": "section/7.12.7.4",
+      "category": "library",
+      "name": "7.12.7.4 The pow functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=241"
+    },
+    {
+      "id": "section/7.12.7.5",
+      "category": "library",
+      "name": "7.12.7.5 The sqrt functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=241"
+    },
+    {
+      "id": "section/7.12.8.1",
+      "category": "library",
+      "name": "7.12.8.1 The erf functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=242"
+    },
+    {
+      "id": "section/7.12.8.2",
+      "category": "library",
+      "name": "7.12.8.2 The erfc functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=242"
+    },
+    {
+      "id": "section/7.12.8.3",
+      "category": "library",
+      "name": "7.12.8.3 The lgamma functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=243"
+    },
+    {
+      "id": "section/7.12.8.4",
+      "category": "library",
+      "name": "7.12.8.4 The tgamma functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=243"
+    },
+    {
+      "id": "section/7.12.9.1",
+      "category": "library",
+      "name": "7.12.9.1 The ceil functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=243"
+    },
+    {
+      "id": "section/7.12.9.2",
+      "category": "library",
+      "name": "7.12.9.2 The floor functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=244"
+    },
+    {
+      "id": "section/7.12.9.3",
+      "category": "library",
+      "name": "7.12.9.3 The nearbyint functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=244"
+    },
+    {
+      "id": "section/7.12.9.4",
+      "category": "library",
+      "name": "7.12.9.4 The rint functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=244"
+    },
+    {
+      "id": "section/7.12.9.5",
+      "category": "library",
+      "name": "7.12.9.5 The lrint and llrint functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=245"
+    },
+    {
+      "id": "section/7.12.9.6",
+      "category": "library",
+      "name": "7.12.9.6 The round functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=245"
+    },
+    {
+      "id": "section/7.12.9.7",
+      "category": "library",
+      "name": "7.12.9.7 The lround and llround functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=246"
+    },
+    {
+      "id": "section/7.12.9.8",
+      "category": "library",
+      "name": "7.12.9.8 The trunc functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=246"
+    },
+    {
+      "id": "section/7.12.10.1",
+      "category": "library",
+      "name": "7.12.10.1 The fmod functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=247"
+    },
+    {
+      "id": "section/7.12.10.2",
+      "category": "library",
+      "name": "7.12.10.2 The remainder functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=247"
+    },
+    {
+      "id": "section/7.12.10.3",
+      "category": "library",
+      "name": "7.12.10.3 The remquo functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=248"
+    },
+    {
+      "id": "section/7.12.11.1",
+      "category": "library",
+      "name": "7.12.11.1 The copysign functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=248"
+    },
+    {
+      "id": "section/7.12.11.2",
+      "category": "library",
+      "name": "7.12.11.2 The nan functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=249"
+    },
+    {
+      "id": "section/7.12.11.3",
+      "category": "library",
+      "name": "7.12.11.3 The nextafter functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=249"
+    },
+    {
+      "id": "section/7.12.11.4",
+      "category": "library",
+      "name": "7.12.11.4 The nexttoward functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=250"
+    },
+    {
+      "id": "section/7.12.12.1",
+      "category": "library",
+      "name": "7.12.12.1 The fdim functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=250"
+    },
+    {
+      "id": "section/7.12.12.2",
+      "category": "library",
+      "name": "7.12.12.2 The fmax functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=250"
+    },
+    {
+      "id": "section/7.12.12.3",
+      "category": "library",
+      "name": "7.12.12.3 The fmin functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=251"
+    },
+    {
+      "id": "section/7.12.13.1",
+      "category": "library",
+      "name": "7.12.13.1 The fma functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=251"
+    },
+    {
+      "id": "section/7.12.14.1",
+      "category": "library",
+      "name": "7.12.14.1 The isgreater macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=252"
+    },
+    {
+      "id": "section/7.12.14.2",
+      "category": "library",
+      "name": "7.12.14.2 The isgreaterequal macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=252"
+    },
+    {
+      "id": "section/7.12.14.3",
+      "category": "library",
+      "name": "7.12.14.3 The isless macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=253"
+    },
+    {
+      "id": "section/7.12.14.4",
+      "category": "library",
+      "name": "7.12.14.4 The islessequal macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=253"
+    },
+    {
+      "id": "section/7.12.14.5",
+      "category": "library",
+      "name": "7.12.14.5 The islessgreater macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=253"
+    },
+    {
+      "id": "section/7.12.14.6",
+      "category": "library",
+      "name": "7.12.14.6 The isunordered macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=254"
+    },
+    {
+      "id": "section/7.13.1.1",
+      "category": "library",
+      "name": "7.13.1.1 The setjmp macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=255"
+    },
+    {
+      "id": "section/7.13.2.1",
+      "category": "library",
+      "name": "7.13.2.1 The longjmp function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=256"
+    },
+    {
+      "id": "section/7.14.1.1",
+      "category": "library",
+      "name": "7.14.1.1 The signal function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=259"
+    },
+    {
+      "id": "section/7.14.2.1",
+      "category": "library",
+      "name": "7.14.2.1 The raise function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=260"
+    },
+    {
+      "id": "section/7.15.1.1",
+      "category": "library",
+      "name": "7.15.1.1 The va_arg macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=261"
+    },
+    {
+      "id": "section/7.15.1.2",
+      "category": "library",
+      "name": "7.15.1.2 The va_copy macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=262"
+    },
+    {
+      "id": "section/7.15.1.3",
+      "category": "library",
+      "name": "7.15.1.3 The va_end macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=262"
+    },
+    {
+      "id": "section/7.15.1.4",
+      "category": "library",
+      "name": "7.15.1.4 The va_start macro",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=263"
+    },
+    {
+      "id": "section/7.16",
+      "category": "library",
+      "name": "7.16 Boolean type and values <stdbool.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=265"
+    },
+    {
+      "id": "section/7.17",
+      "category": "library",
+      "name": "7.17 Common definitions <stddef.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=266"
+    },
+    {
+      "id": "section/7.18.1.1",
+      "category": "library",
+      "name": "7.18.1.1 Exact-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=268"
+    },
+    {
+      "id": "section/7.18.1.2",
+      "category": "library",
+      "name": "7.18.1.2 Minimum-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=268"
+    },
+    {
+      "id": "section/7.18.1.3",
+      "category": "library",
+      "name": "7.18.1.3 Fastest minimum-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=268"
+    },
+    {
+      "id": "section/7.18.1.4",
+      "category": "library",
+      "name": "7.18.1.4 Integer types capable of holding object pointers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=269"
+    },
+    {
+      "id": "section/7.18.1.5",
+      "category": "library",
+      "name": "7.18.1.5 Greatest-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=269"
+    },
+    {
+      "id": "section/7.18.2.1",
+      "category": "library",
+      "name": "7.18.2.1 Limits of exact-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=270"
+    },
+    {
+      "id": "section/7.18.2.2",
+      "category": "library",
+      "name": "7.18.2.2 Limits of minimum-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=270"
+    },
+    {
+      "id": "section/7.18.2.3",
+      "category": "library",
+      "name": "7.18.2.3 Limits of fastest minimum-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=270"
+    },
+    {
+      "id": "section/7.18.2.4",
+      "category": "library",
+      "name": "7.18.2.4 Limits of integer types capable of holding object pointers",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=270"
+    },
+    {
+      "id": "section/7.18.2.5",
+      "category": "library",
+      "name": "7.18.2.5 Limits of greatest-width integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=271"
+    },
+    {
+      "id": "section/7.18.3",
+      "category": "library",
+      "name": "7.18.3 Limits of other integer types",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=271"
+    },
+    {
+      "id": "section/7.18.4.1",
+      "category": "library",
+      "name": "7.18.4.1 Macros for minimum-width integer constants",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=273"
+    },
+    {
+      "id": "section/7.18.4.2",
+      "category": "library",
+      "name": "7.18.4.2 Macros for greatest-width integer constants",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=273"
+    },
+    {
+      "id": "section/7.19.1",
+      "category": "library",
+      "name": "7.19.1 Introduction",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=274"
+    },
+    {
+      "id": "section/7.19.2",
+      "category": "library",
+      "name": "7.19.2 Streams",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=276"
+    },
+    {
+      "id": "section/7.19.3",
+      "category": "library",
+      "name": "7.19.3 Files",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=278"
+    },
+    {
+      "id": "section/7.19.4.1",
+      "category": "library",
+      "name": "7.19.4.1 The remove function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=280"
+    },
+    {
+      "id": "section/7.19.4.2",
+      "category": "library",
+      "name": "7.19.4.2 The rename function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=280"
+    },
+    {
+      "id": "section/7.19.4.3",
+      "category": "library",
+      "name": "7.19.4.3 The tmpfile function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=281"
+    },
+    {
+      "id": "section/7.19.4.4",
+      "category": "library",
+      "name": "7.19.4.4 The tmpnam function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=281"
+    },
+    {
+      "id": "section/7.19.5.1",
+      "category": "library",
+      "name": "7.19.5.1 The fclose function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=282"
+    },
+    {
+      "id": "section/7.19.5.2",
+      "category": "library",
+      "name": "7.19.5.2 The fflush function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=282"
+    },
+    {
+      "id": "section/7.19.5.3",
+      "category": "library",
+      "name": "7.19.5.3 The fopen function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=283"
+    },
+    {
+      "id": "section/7.19.5.4",
+      "category": "library",
+      "name": "7.19.5.4 The freopen function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=284"
+    },
+    {
+      "id": "section/7.19.5.5",
+      "category": "library",
+      "name": "7.19.5.5 The setbuf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=285"
+    },
+    {
+      "id": "section/7.19.5.6",
+      "category": "library",
+      "name": "7.19.5.6 The setvbuf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=285"
+    },
+    {
+      "id": "section/7.19.6.1",
+      "category": "library",
+      "name": "7.19.6.1 The fprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=286"
+    },
+    {
+      "id": "section/7.19.6.2",
+      "category": "library",
+      "name": "7.19.6.2 The fscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=294"
+    },
+    {
+      "id": "section/7.19.6.3",
+      "category": "library",
+      "name": "7.19.6.3 The printf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=302"
+    },
+    {
+      "id": "section/7.19.6.4",
+      "category": "library",
+      "name": "7.19.6.4 The scanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=302"
+    },
+    {
+      "id": "section/7.19.6.5",
+      "category": "library",
+      "name": "7.19.6.5 The snprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=302"
+    },
+    {
+      "id": "section/7.19.6.6",
+      "category": "library",
+      "name": "7.19.6.6 The sprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=303"
+    },
+    {
+      "id": "section/7.19.6.7",
+      "category": "library",
+      "name": "7.19.6.7 The sscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=303"
+    },
+    {
+      "id": "section/7.19.6.8",
+      "category": "library",
+      "name": "7.19.6.8 The vfprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=304"
+    },
+    {
+      "id": "section/7.19.6.9",
+      "category": "library",
+      "name": "7.19.6.9 The vfscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=305"
+    },
+    {
+      "id": "section/7.19.6.10",
+      "category": "library",
+      "name": "7.19.6.10 The vprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=305"
+    },
+    {
+      "id": "section/7.19.6.11",
+      "category": "library",
+      "name": "7.19.6.11 The vscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=306"
+    },
+    {
+      "id": "section/7.19.6.12",
+      "category": "library",
+      "name": "7.19.6.12 The vsnprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=306"
+    },
+    {
+      "id": "section/7.19.6.13",
+      "category": "library",
+      "name": "7.19.6.13 The vsprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=307"
+    },
+    {
+      "id": "section/7.19.6.14",
+      "category": "library",
+      "name": "7.19.6.14 The vsscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=307"
+    },
+    {
+      "id": "section/7.19.7.1",
+      "category": "library",
+      "name": "7.19.7.1 The fgetc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=308"
+    },
+    {
+      "id": "section/7.19.7.2",
+      "category": "library",
+      "name": "7.19.7.2 The fgets function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=308"
+    },
+    {
+      "id": "section/7.19.7.3",
+      "category": "library",
+      "name": "7.19.7.3 The fputc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=309"
+    },
+    {
+      "id": "section/7.19.7.4",
+      "category": "library",
+      "name": "7.19.7.4 The fputs function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=309"
+    },
+    {
+      "id": "section/7.19.7.5",
+      "category": "library",
+      "name": "7.19.7.5 The getc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=309"
+    },
+    {
+      "id": "section/7.19.7.6",
+      "category": "library",
+      "name": "7.19.7.6 The getchar function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=310"
+    },
+    {
+      "id": "section/7.19.7.7",
+      "category": "library",
+      "name": "7.19.7.7 The gets function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=310"
+    },
+    {
+      "id": "section/7.19.7.8",
+      "category": "library",
+      "name": "7.19.7.8 The putc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=311"
+    },
+    {
+      "id": "section/7.19.7.9",
+      "category": "library",
+      "name": "7.19.7.9 The putchar function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=311"
+    },
+    {
+      "id": "section/7.19.7.10",
+      "category": "library",
+      "name": "7.19.7.10 The puts function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=311"
+    },
+    {
+      "id": "section/7.19.7.11",
+      "category": "library",
+      "name": "7.19.7.11 The ungetc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=312"
+    },
+    {
+      "id": "section/7.19.8.1",
+      "category": "library",
+      "name": "7.19.8.1 The fread function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=313"
+    },
+    {
+      "id": "section/7.19.8.2",
+      "category": "library",
+      "name": "7.19.8.2 The fwrite function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=313"
+    },
+    {
+      "id": "section/7.19.9.1",
+      "category": "library",
+      "name": "7.19.9.1 The fgetpos function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=314"
+    },
+    {
+      "id": "section/7.19.9.2",
+      "category": "library",
+      "name": "7.19.9.2 The fseek function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=314"
+    },
+    {
+      "id": "section/7.19.9.3",
+      "category": "library",
+      "name": "7.19.9.3 The fsetpos function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=315"
+    },
+    {
+      "id": "section/7.19.9.4",
+      "category": "library",
+      "name": "7.19.9.4 The ftell function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=315"
+    },
+    {
+      "id": "section/7.19.9.5",
+      "category": "library",
+      "name": "7.19.9.5 The rewind function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=316"
+    },
+    {
+      "id": "section/7.19.10.1",
+      "category": "library",
+      "name": "7.19.10.1 The clearerr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=316"
+    },
+    {
+      "id": "section/7.19.10.2",
+      "category": "library",
+      "name": "7.19.10.2 The feof function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=317"
+    },
+    {
+      "id": "section/7.19.10.3",
+      "category": "library",
+      "name": "7.19.10.3 The ferror function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=317"
+    },
+    {
+      "id": "section/7.19.10.4",
+      "category": "library",
+      "name": "7.19.10.4 The perror function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=317"
+    },
+    {
+      "id": "section/7.20.1.1",
+      "category": "library",
+      "name": "7.20.1.1 The atof function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=319"
+    },
+    {
+      "id": "section/7.20.1.2",
+      "category": "library",
+      "name": "7.20.1.2 The atoi, atol, and atoll functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=319"
+    },
+    {
+      "id": "section/7.20.1.3",
+      "category": "library",
+      "name": "7.20.1.3 The strtod, strtof, and strtold functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=320"
+    },
+    {
+      "id": "section/7.20.1.4",
+      "category": "library",
+      "name": "7.20.1.4 The strtol, strtoll, strtoul, and strtoull functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=322"
+    },
+    {
+      "id": "section/7.20.2.1",
+      "category": "library",
+      "name": "7.20.2.1 The rand function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=324"
+    },
+    {
+      "id": "section/7.20.2.2",
+      "category": "library",
+      "name": "7.20.2.2 The srand function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=324"
+    },
+    {
+      "id": "section/7.20.3.1",
+      "category": "library",
+      "name": "7.20.3.1 The calloc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=325"
+    },
+    {
+      "id": "section/7.20.3.2",
+      "category": "library",
+      "name": "7.20.3.2 The free function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=325"
+    },
+    {
+      "id": "section/7.20.3.3",
+      "category": "library",
+      "name": "7.20.3.3 The malloc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=326"
+    },
+    {
+      "id": "section/7.20.3.4",
+      "category": "library",
+      "name": "7.20.3.4 The realloc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=326"
+    },
+    {
+      "id": "section/7.20.4.1",
+      "category": "library",
+      "name": "7.20.4.1 The abort function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=327"
+    },
+    {
+      "id": "section/7.20.4.2",
+      "category": "library",
+      "name": "7.20.4.2 The atexit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=327"
+    },
+    {
+      "id": "section/7.20.4.3",
+      "category": "library",
+      "name": "7.20.4.3 The exit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=327"
+    },
+    {
+      "id": "section/7.20.4.4",
+      "category": "library",
+      "name": "7.20.4.4 The _Exit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=328"
+    },
+    {
+      "id": "section/7.20.4.5",
+      "category": "library",
+      "name": "7.20.4.5 The getenv function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=329"
+    },
+    {
+      "id": "section/7.20.4.6",
+      "category": "library",
+      "name": "7.20.4.6 The system function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=329"
+    },
+    {
+      "id": "section/7.20.5.1",
+      "category": "library",
+      "name": "7.20.5.1 The bsearch function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=330"
+    },
+    {
+      "id": "section/7.20.5.2",
+      "category": "library",
+      "name": "7.20.5.2 The qsort function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=331"
+    },
+    {
+      "id": "section/7.20.6.1",
+      "category": "library",
+      "name": "7.20.6.1 The abs, labs and llabs functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=332"
+    },
+    {
+      "id": "section/7.20.6.2",
+      "category": "library",
+      "name": "7.20.6.2 The div, ldiv, and lldiv functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=332"
+    },
+    {
+      "id": "section/7.20.7.1",
+      "category": "library",
+      "name": "7.20.7.1 The mblen function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=333"
+    },
+    {
+      "id": "section/7.20.7.2",
+      "category": "library",
+      "name": "7.20.7.2 The mbtowc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=334"
+    },
+    {
+      "id": "section/7.20.7.3",
+      "category": "library",
+      "name": "7.20.7.3 The wctomb function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=334"
+    },
+    {
+      "id": "section/7.20.8.1",
+      "category": "library",
+      "name": "7.20.8.1 The mbstowcs function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=335"
+    },
+    {
+      "id": "section/7.20.8.2",
+      "category": "library",
+      "name": "7.20.8.2 The wcstombs function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=336"
+    },
+    {
+      "id": "section/7.21.1",
+      "category": "library",
+      "name": "7.21.1 String function conventions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=337"
+    },
+    {
+      "id": "section/7.21.2.1",
+      "category": "library",
+      "name": "7.21.2.1 The memcpy function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=337"
+    },
+    {
+      "id": "section/7.21.2.2",
+      "category": "library",
+      "name": "7.21.2.2 The memmove function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=338"
+    },
+    {
+      "id": "section/7.21.2.3",
+      "category": "library",
+      "name": "7.21.2.3 The strcpy function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=338"
+    },
+    {
+      "id": "section/7.21.2.4",
+      "category": "library",
+      "name": "7.21.2.4 The strncpy function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=338"
+    },
+    {
+      "id": "section/7.21.3.1",
+      "category": "library",
+      "name": "7.21.3.1 The strcat function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=339"
+    },
+    {
+      "id": "section/7.21.3.2",
+      "category": "library",
+      "name": "7.21.3.2 The strncat function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=339"
+    },
+    {
+      "id": "section/7.21.4.1",
+      "category": "library",
+      "name": "7.21.4.1 The memcmp function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=340"
+    },
+    {
+      "id": "section/7.21.4.2",
+      "category": "library",
+      "name": "7.21.4.2 The strcmp function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=340"
+    },
+    {
+      "id": "section/7.21.4.3",
+      "category": "library",
+      "name": "7.21.4.3 The strcoll function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=341"
+    },
+    {
+      "id": "section/7.21.4.4",
+      "category": "library",
+      "name": "7.21.4.4 The strncmp function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=341"
+    },
+    {
+      "id": "section/7.21.4.5",
+      "category": "library",
+      "name": "7.21.4.5 The strxfrm function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=341"
+    },
+    {
+      "id": "section/7.21.5.1",
+      "category": "library",
+      "name": "7.21.5.1 The memchr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=342"
+    },
+    {
+      "id": "section/7.21.5.2",
+      "category": "library",
+      "name": "7.21.5.2 The strchr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=342"
+    },
+    {
+      "id": "section/7.21.5.3",
+      "category": "library",
+      "name": "7.21.5.3 The strcspn function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=343"
+    },
+    {
+      "id": "section/7.21.5.4",
+      "category": "library",
+      "name": "7.21.5.4 The strpbrk function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=343"
+    },
+    {
+      "id": "section/7.21.5.5",
+      "category": "library",
+      "name": "7.21.5.5 The strrchr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=343"
+    },
+    {
+      "id": "section/7.21.5.6",
+      "category": "library",
+      "name": "7.21.5.6 The strspn function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=344"
+    },
+    {
+      "id": "section/7.21.5.7",
+      "category": "library",
+      "name": "7.21.5.7 The strstr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=344"
+    },
+    {
+      "id": "section/7.21.5.8",
+      "category": "library",
+      "name": "7.21.5.8 The strtok function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=344"
+    },
+    {
+      "id": "section/7.21.6.1",
+      "category": "library",
+      "name": "7.21.6.1 The memset function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=345"
+    },
+    {
+      "id": "section/7.21.6.2",
+      "category": "library",
+      "name": "7.21.6.2 The strerror function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=346"
+    },
+    {
+      "id": "section/7.21.6.3",
+      "category": "library",
+      "name": "7.21.6.3 The strlen function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=346"
+    },
+    {
+      "id": "section/7.22",
+      "category": "library",
+      "name": "7.22 Type-generic math <tgmath.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=347"
+    },
+    {
+      "id": "section/7.23.1",
+      "category": "library",
+      "name": "7.23.1 Components of time",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=350"
+    },
+    {
+      "id": "section/7.23.2.1",
+      "category": "library",
+      "name": "7.23.2.1 The clock function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=351"
+    },
+    {
+      "id": "section/7.23.2.2",
+      "category": "library",
+      "name": "7.23.2.2 The difftime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=351"
+    },
+    {
+      "id": "section/7.23.2.3",
+      "category": "library",
+      "name": "7.23.2.3 The mktime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=352"
+    },
+    {
+      "id": "section/7.23.2.4",
+      "category": "library",
+      "name": "7.23.2.4 The time function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=353"
+    },
+    {
+      "id": "section/7.23.3.1",
+      "category": "library",
+      "name": "7.23.3.1 The asctime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=353"
+    },
+    {
+      "id": "section/7.23.3.2",
+      "category": "library",
+      "name": "7.23.3.2 The ctime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=354"
+    },
+    {
+      "id": "section/7.23.3.3",
+      "category": "library",
+      "name": "7.23.3.3 The gmtime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=355"
+    },
+    {
+      "id": "section/7.23.3.4",
+      "category": "library",
+      "name": "7.23.3.4 The localtime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=355"
+    },
+    {
+      "id": "section/7.23.3.5",
+      "category": "library",
+      "name": "7.23.3.5 The strftime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=355"
+    },
+    {
+      "id": "section/7.24.1",
+      "category": "library",
+      "name": "7.24.1 Introduction",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=360"
+    },
+    {
+      "id": "section/7.24.2.1",
+      "category": "library",
+      "name": "7.24.2.1 The fwprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=361"
+    },
+    {
+      "id": "section/7.24.2.2",
+      "category": "library",
+      "name": "7.24.2.2 The fwscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=368"
+    },
+    {
+      "id": "section/7.24.2.3",
+      "category": "library",
+      "name": "7.24.2.3 The swprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=374"
+    },
+    {
+      "id": "section/7.24.2.4",
+      "category": "library",
+      "name": "7.24.2.4 The swscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=374"
+    },
+    {
+      "id": "section/7.24.2.5",
+      "category": "library",
+      "name": "7.24.2.5 The vfwprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=375"
+    },
+    {
+      "id": "section/7.24.2.6",
+      "category": "library",
+      "name": "7.24.2.6 The vfwscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=376"
+    },
+    {
+      "id": "section/7.24.2.7",
+      "category": "library",
+      "name": "7.24.2.7 The vswprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=376"
+    },
+    {
+      "id": "section/7.24.2.8",
+      "category": "library",
+      "name": "7.24.2.8 The vswscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=377"
+    },
+    {
+      "id": "section/7.24.2.9",
+      "category": "library",
+      "name": "7.24.2.9 The vwprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=377"
+    },
+    {
+      "id": "section/7.24.2.10",
+      "category": "library",
+      "name": "7.24.2.10 The vwscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=378"
+    },
+    {
+      "id": "section/7.24.2.11",
+      "category": "library",
+      "name": "7.24.2.11 The wprintf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=378"
+    },
+    {
+      "id": "section/7.24.2.12",
+      "category": "library",
+      "name": "7.24.2.12 The wscanf function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=378"
+    },
+    {
+      "id": "section/7.24.3.1",
+      "category": "library",
+      "name": "7.24.3.1 The fgetwc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=379"
+    },
+    {
+      "id": "section/7.24.3.2",
+      "category": "library",
+      "name": "7.24.3.2 The fgetws function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=379"
+    },
+    {
+      "id": "section/7.24.3.3",
+      "category": "library",
+      "name": "7.24.3.3 The fputwc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=380"
+    },
+    {
+      "id": "section/7.24.3.4",
+      "category": "library",
+      "name": "7.24.3.4 The fputws function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=380"
+    },
+    {
+      "id": "section/7.24.3.5",
+      "category": "library",
+      "name": "7.24.3.5 The fwide function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=381"
+    },
+    {
+      "id": "section/7.24.3.6",
+      "category": "library",
+      "name": "7.24.3.6 The getwc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=381"
+    },
+    {
+      "id": "section/7.24.3.7",
+      "category": "library",
+      "name": "7.24.3.7 The getwchar function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=381"
+    },
+    {
+      "id": "section/7.24.3.8",
+      "category": "library",
+      "name": "7.24.3.8 The putwc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=382"
+    },
+    {
+      "id": "section/7.24.3.9",
+      "category": "library",
+      "name": "7.24.3.9 The putwchar function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=382"
+    },
+    {
+      "id": "section/7.24.3.10",
+      "category": "library",
+      "name": "7.24.3.10 The ungetwc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=382"
+    },
+    {
+      "id": "section/7.24.4.1.1",
+      "category": "library",
+      "name": "7.24.4.1.1 The wcstod, wcstof, and wcstold functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=384"
+    },
+    {
+      "id": "section/7.24.4.1.2",
+      "category": "library",
+      "name": "7.24.4.1.2 The wcstol, wcstoll, wcstoul, and wcstoull functions",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=387"
+    },
+    {
+      "id": "section/7.24.4.2.1",
+      "category": "library",
+      "name": "7.24.4.2.1 The wcscpy function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=388"
+    },
+    {
+      "id": "section/7.24.4.2.2",
+      "category": "library",
+      "name": "7.24.4.2.2 The wcsncpy function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=389"
+    },
+    {
+      "id": "section/7.24.4.2.3",
+      "category": "library",
+      "name": "7.24.4.2.3 The wmemcpy function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=389"
+    },
+    {
+      "id": "section/7.24.4.2.4",
+      "category": "library",
+      "name": "7.24.4.2.4 The wmemmove function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=390"
+    },
+    {
+      "id": "section/7.24.4.3.1",
+      "category": "library",
+      "name": "7.24.4.3.1 The wcscat function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=390"
+    },
+    {
+      "id": "section/7.24.4.3.2",
+      "category": "library",
+      "name": "7.24.4.3.2 The wcsncat function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=390"
+    },
+    {
+      "id": "section/7.24.4.4.1",
+      "category": "library",
+      "name": "7.24.4.4.1 The wcscmp function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=391"
+    },
+    {
+      "id": "section/7.24.4.4.2",
+      "category": "library",
+      "name": "7.24.4.4.2 The wcscoll function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=391"
+    },
+    {
+      "id": "section/7.24.4.4.3",
+      "category": "library",
+      "name": "7.24.4.4.3 The wcsncmp function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=392"
+    },
+    {
+      "id": "section/7.24.4.4.4",
+      "category": "library",
+      "name": "7.24.4.4.4 The wcsxfrm function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=392"
+    },
+    {
+      "id": "section/7.24.4.4.5",
+      "category": "library",
+      "name": "7.24.4.4.5 The wmemcmp function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=393"
+    },
+    {
+      "id": "section/7.24.4.5.1",
+      "category": "library",
+      "name": "7.24.4.5.1 The wcschr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=393"
+    },
+    {
+      "id": "section/7.24.4.5.2",
+      "category": "library",
+      "name": "7.24.4.5.2 The wcscspn function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=393"
+    },
+    {
+      "id": "section/7.24.4.5.3",
+      "category": "library",
+      "name": "7.24.4.5.3 The wcspbrk function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=394"
+    },
+    {
+      "id": "section/7.24.4.5.4",
+      "category": "library",
+      "name": "7.24.4.5.4 The wcsrchr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=394"
+    },
+    {
+      "id": "section/7.24.4.5.5",
+      "category": "library",
+      "name": "7.24.4.5.5 The wcsspn function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=394"
+    },
+    {
+      "id": "section/7.24.4.5.6",
+      "category": "library",
+      "name": "7.24.4.5.6 The wcsstr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=395"
+    },
+    {
+      "id": "section/7.24.4.5.7",
+      "category": "library",
+      "name": "7.24.4.5.7 The wcstok function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=395"
+    },
+    {
+      "id": "section/7.24.4.5.8",
+      "category": "library",
+      "name": "7.24.4.5.8 The wmemchr function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=396"
+    },
+    {
+      "id": "section/7.24.4.6.1",
+      "category": "library",
+      "name": "7.24.4.6.1 The wcslen function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=397"
+    },
+    {
+      "id": "section/7.24.4.6.2",
+      "category": "library",
+      "name": "7.24.4.6.2 The wmemset function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=397"
+    },
+    {
+      "id": "section/7.24.5.1",
+      "category": "library",
+      "name": "7.24.5.1 The wcsftime function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=397"
+    },
+    {
+      "id": "section/7.24.6.1.1",
+      "category": "library",
+      "name": "7.24.6.1.1 The btowc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=399"
+    },
+    {
+      "id": "section/7.24.6.1.2",
+      "category": "library",
+      "name": "7.24.6.1.2 The wctob function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=399"
+    },
+    {
+      "id": "section/7.24.6.2.1",
+      "category": "library",
+      "name": "7.24.6.2.1 The mbsinit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=399"
+    },
+    {
+      "id": "section/7.24.6.3.1",
+      "category": "library",
+      "name": "7.24.6.3.1 The mbrlen function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=400"
+    },
+    {
+      "id": "section/7.24.6.3.2",
+      "category": "library",
+      "name": "7.24.6.3.2 The mbrtowc function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=401"
+    },
+    {
+      "id": "section/7.24.6.3.3",
+      "category": "library",
+      "name": "7.24.6.3.3 The wcrtomb function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=402"
+    },
+    {
+      "id": "section/7.24.6.4.1",
+      "category": "library",
+      "name": "7.24.6.4.1 The mbsrtowcs function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=403"
+    },
+    {
+      "id": "section/7.24.6.4.2",
+      "category": "library",
+      "name": "7.24.6.4.2 The wcsrtombs function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=404"
+    },
+    {
+      "id": "section/7.25.1",
+      "category": "library",
+      "name": "7.25.1 Introduction",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=405"
+    },
+    {
+      "id": "section/7.25.2.1.1",
+      "category": "library",
+      "name": "7.25.2.1.1 The iswalnum function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=406"
+    },
+    {
+      "id": "section/7.25.2.1.2",
+      "category": "library",
+      "name": "7.25.2.1.2 The iswalpha function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=406"
+    },
+    {
+      "id": "section/7.25.2.1.3",
+      "category": "library",
+      "name": "7.25.2.1.3 The iswblank function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=407"
+    },
+    {
+      "id": "section/7.25.2.1.4",
+      "category": "library",
+      "name": "7.25.2.1.4 The iswcntrl function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=407"
+    },
+    {
+      "id": "section/7.25.2.1.5",
+      "category": "library",
+      "name": "7.25.2.1.5 The iswdigit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=407"
+    },
+    {
+      "id": "section/7.25.2.1.6",
+      "category": "library",
+      "name": "7.25.2.1.6 The iswgraph function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=407"
+    },
+    {
+      "id": "section/7.25.2.1.7",
+      "category": "library",
+      "name": "7.25.2.1.7 The iswlower function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=408"
+    },
+    {
+      "id": "section/7.25.2.1.8",
+      "category": "library",
+      "name": "7.25.2.1.8 The iswprint function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=408"
+    },
+    {
+      "id": "section/7.25.2.1.9",
+      "category": "library",
+      "name": "7.25.2.1.9 The iswpunct function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=408"
+    },
+    {
+      "id": "section/7.25.2.1.10",
+      "category": "library",
+      "name": "7.25.2.1.10 The iswspace function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=408"
+    },
+    {
+      "id": "section/7.25.2.1.11",
+      "category": "library",
+      "name": "7.25.2.1.11 The iswupper function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=409"
+    },
+    {
+      "id": "section/7.25.2.1.12",
+      "category": "library",
+      "name": "7.25.2.1.12 The iswxdigit function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=409"
+    },
+    {
+      "id": "section/7.25.2.2.1",
+      "category": "library",
+      "name": "7.25.2.2.1 The iswctype function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=409"
+    },
+    {
+      "id": "section/7.25.2.2.2",
+      "category": "library",
+      "name": "7.25.2.2.2 The wctype function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=410"
+    },
+    {
+      "id": "section/7.25.3.1.1",
+      "category": "library",
+      "name": "7.25.3.1.1 The towlower function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=411"
+    },
+    {
+      "id": "section/7.25.3.1.2",
+      "category": "library",
+      "name": "7.25.3.1.2 The towupper function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=411"
+    },
+    {
+      "id": "section/7.25.3.2.1",
+      "category": "library",
+      "name": "7.25.3.2.1 The towctrans function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=412"
+    },
+    {
+      "id": "section/7.25.3.2.2",
+      "category": "library",
+      "name": "7.25.3.2.2 The wctrans function",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=412"
+    },
+    {
+      "id": "section/7.26.1",
+      "category": "library",
+      "name": "7.26.1 Complex arithmetic <complex.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.2",
+      "category": "library",
+      "name": "7.26.2 Character handling <ctype.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.3",
+      "category": "library",
+      "name": "7.26.3 Errors <errno.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.4",
+      "category": "library",
+      "name": "7.26.4 Format conversion of integer types <inttypes.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.5",
+      "category": "library",
+      "name": "7.26.5 Localization <locale.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.6",
+      "category": "library",
+      "name": "7.26.6 Signal handling <signal.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.7",
+      "category": "library",
+      "name": "7.26.7 Boolean type and values <stdbool.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.8",
+      "category": "library",
+      "name": "7.26.8 Integer types <stdint.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=413"
+    },
+    {
+      "id": "section/7.26.9",
+      "category": "library",
+      "name": "7.26.9 Input/output <stdio.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=414"
+    },
+    {
+      "id": "section/7.26.10",
+      "category": "library",
+      "name": "7.26.10 General utilities <stdlib.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=414"
+    },
+    {
+      "id": "section/7.26.11",
+      "category": "library",
+      "name": "7.26.11 String handling <string.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=414"
+    },
+    {
+      "id": "section/7.26.12",
+      "category": "library",
+      "name": "7.26.12 Extended multibyte and wide character utilities <wchar.h>",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=414"
+    },
+    {
+      "id": "section/7.26.13",
+      "category": "library",
+      "name": "7.26.13 Wide character classification and mapping utilities",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf#page=414"
+    }
+  ],
+  "excluded": []
+}

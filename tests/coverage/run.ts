@@ -21,6 +21,7 @@ import { documents as htmlDocuments } from "./html/documents.ts";
 import { cases as tsCases, errors as tsErrors } from "./typescript/cases.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
+import { c } from "./c/run.ts";
 import { publish } from "./publish.ts";
 
 type Feature = { id: string; category: string; name: string; url: string };
@@ -47,9 +48,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
-const suiteNames = ["html", "css", "typescript", "lua"];
+const suiteNames = ["html", "css", "typescript", "lua", "c"];
 if (![...suiteNames, "all", "publish"].includes(selected)) {
-  throw Error("Use html, css, typescript, lua, all or publish");
+  throw Error("Use html, css, typescript, lua, c, all or publish");
 }
 let output: string | undefined;
 for (let i = 0; i < args.length; i++) {
@@ -629,7 +630,8 @@ try {
     html,
     css,
     typescript,
-    lua
+    lua,
+    c
   };
   for (const name of suiteNames.includes(selected) ? [selected] : suiteNames) {
     const reference = inventory(name);

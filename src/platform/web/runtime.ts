@@ -529,6 +529,14 @@ export class Runtime {
       const a = fn.code[pc],
         op = a[0];
       switch (op) {
+        case OP.LINE:
+          // Source-location metadata does not change the program's values.
+          break;
+        case OP.CLEAR:
+          for (let index = a[1]; index < a[1] + a[2]; index++) {
+            write(index, undefined);
+          }
+          break;
         case OP.UNDEFINED:
           write(a[1], undefined);
           break;

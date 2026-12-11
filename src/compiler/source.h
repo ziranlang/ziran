@@ -112,7 +112,8 @@ enum {
   F_CHECKED = 128,
   F_ASSERTS = 256,
   F_ASYNC = 512,
-  F_SPREAD = 1024
+  F_SPREAD = 1024,
+  F_REST = 2048
 };
 
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
@@ -167,6 +168,7 @@ struct Type {
   Symbol *properties;
   Type **parameters;
   size_t arity, required;
+  int rest;
   Scope *scope;
   int resolving;
   Type *predicate;

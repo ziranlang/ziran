@@ -111,8 +111,9 @@ static Type *function(Check *c, Node *n, Type *expected) {
   for (Node *p = n->items; p; p = p->next, i++) {
     Type *value = t->parameters[i];
     if (!p->annotation && !p->b && expected && expected->kind == ZX_FUNCTION &&
-        i < expected->arity) {
-      value = t->parameters[i] = expected->parameters[i];
+        (i < expected->arity || expected->rest)) {
+      value = t->parameters[i] =
+          expected->parameters[i < expected->arity ? i : expected->arity - 1];
     }
     if (value->kind == TYPE_UNKNOWN && !p->annotation) {
       source_error(p->source, p->start,
@@ -407,12 +408,14 @@ static Type *call(Check *c, Node *n) {
       spreads++;
     }
   }
-  if (!spreads && (count < fn->required || count > fn->arity)) {
+  if (!spreads && (count < fn->required || (!fn->rest && count > fn->arity))) {
     source_error(n->source, n->start, "TS2554: invalid argument count");
   }
   size_t i = 0;
   for (Node *a = n->items; a; a = a->next, i++) {
-    Type *expected = i < fn->arity ? fn->parameters[i] : NULL;
+    Type *expected = i < fn->arity ? fn->parameters[i]
+                     : fn->rest    ? fn->parameters[fn->arity - 1]
+                                   : NULL;
     if (a->flags & F_SPREAD) {
       Type *spread = check_expression(c, a->a, NULL);
       if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY) {

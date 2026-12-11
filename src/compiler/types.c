@@ -260,10 +260,19 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     size_t i = 0;
     for (Node *p = n->items; p; p = p->next) {
       Type *pt = frontend_type(f, scope, p->annotation);
-      if (p->flags & F_OPTIONAL) {
+      if (p->flags & F_REST) {
+        if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
+          source_error(p->source, p->start,
+                       "TS2370: rest parameter must be of an array type");
+        }
+        t->rest = 1;
+        if (pt->kind == ZX_ARRAY) {
+          pt = pt->element ? pt->element : frontend_primitive(f, TYPE_UNKNOWN);
+        }
+      } else if (p->flags & F_OPTIONAL) {
         pt = frontend_union(f, pt, frontend_undefined(f));
       }
-      if (!(p->flags & F_OPTIONAL)) {
+      if (!(p->flags & (F_OPTIONAL | F_REST))) {
         t->required = i + 1;
       }
       t->parameters[i++] = pt;

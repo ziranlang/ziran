@@ -137,6 +137,9 @@ export function buildWeb(program: ZxProgram, output, directories, linked: Native
             .join("") +
           `addEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
         : "") +
+      (hosted.length
+        ? `try{for(const s of services.values()){const ready=s.start?.();if(ready instanceof Promise)await ready;}}catch(error){for(const s of services.values())s.dispose();${hasNatives ? "natives.dispose();" : ""}throw error;}\n`
+        : "") +
       `${cExecutor ? "await natives.start();" : "const startup=runtime.start();\nif(startup instanceof Promise)await startup;"}\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
       (hasLiveProvider ? `await attachMountedApp(runtime,bytes,view);\n` : "")
   );

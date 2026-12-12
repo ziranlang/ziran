@@ -1,0 +1,108 @@
+/* Retain the proxy while replacing its active document and global properties. */
+static void create_window(ZxRuntime *, Node *, ZxValue);
+
+static int isolated_frame(Node *frame) {
+  const char *sandbox = attribute(frame, "sandbox");
+  return sandbox && !token_in(sandbox, "allow-same-origin");
+}
+
+static void frame_load(ZxRuntime *r, Node *frame, int notify) {
+  Node *owner = tree_root(frame);
+  if (owner->html.type != HTML_DOCUMENT || owner->window.type == ZX_VOID) {
+    return;
+  }
+  const char *srcdoc = attribute(frame, "srcdoc"), *src = attribute(frame, "src");
+  if (!srcdoc && src && *src && strcmp(src, "about:blank")) {
+    zx_error("unsupported frame resource");
+  }
+  Node *child =
+      srcdoc ? parse_html_document(r, zx_utf8(r, srcdoc)) : new_html_document(r);
+  ZxValue previous = frame->content;
+  child->address = zx_utf8(r, srcdoc ? "about:srcdoc" : "about:blank");
+  child->frame = frame->self;
+  child->inherited_base = document_base(r, owner);
+  child->isolated = isolated_frame(frame);
+  frame->content = child->self;
+  ZxValue proxy = zx_void();
+  if (previous.type == ZX_USERDATA) {
+    Node *old = unwrap(previous);
+    proxy = old->window;
+    old->window = zx_void();
+  }
+  create_window(r, child, proxy);
+  if (notify) {
+    fire_event(r, frame, "onload", 0, 0);
+  }
+}
+
+static ZxValue frame_window(ZxRuntime *r, Node *frame) {
+  if (tree_root(frame)->html.type != HTML_DOCUMENT) {
+    return zx_null();
+  }
+  if (frame->content.type == ZX_VOID) {
+    frame_load(r, frame, 0);
+  }
+  return frame->content.type == ZX_USERDATA ? unwrap(frame->content)->window
+                                            : zx_null();
+}
+
+static void frame_removed(ZxRuntime *r, Node *node) {
+  if (!element_in(node, "iframe") || node->content.type != ZX_USERDATA) {
+    return;
+  }
+  Node *child = unwrap(node->content);
+  child->closed = 1;
+  ZxValue window = child->window;
+  node->content = zx_void();
+  if (!child->isolated) {
+    notify_handler(r, window, "onpagehide", zx_object(r, NULL, NULL, 0));
+  }
+}
+
+static ZxValue named_frame(ZxRuntime *r, Node *doc, const char *name, double index) {
+  int count = 0;
+  for (Node *n = first(doc); n; n = following(doc, n)) {
+    if (!element_in(n, "iframe")) {
+      continue;
+    }
+    const char *target = attribute(n, "name");
+    if (index == count || (name && *name && target && !strcmp(name, target))) {
+      return frame_window(r, n);
+    }
+    count++;
+  }
+  return !name && index < 0 ? zx_number(count) : zx_void();
+}
+
+static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  Node *doc = unwrap(fn.heap->items[0]);
+  char op[64];
+  member_name(fn.heap->items[1], op);
+  if (!strcmp(op, "stop")) {
+    doc->stream = zx_void();
+    return zx_void();
+  }
+  if (!strcmp(op, "confirm")) {
+    if (doc->frame.type == ZX_USERDATA) {
+      const char *tokens = attribute(unwrap(doc->frame), "sandbox");
+      if (tokens && !token_in(tokens, "allow-modals")) {
+        return zx_boolean(0);
+      }
+    }
+    zx_error("no dialog host available");
+  }
+  if (count < 2 || zx_truth(args[0])) {
+    zx_error("opening a new browsing context is unsupported");
+  }
+  char *name = zx_to_utf8(r, args[1]);
+  ZxValue result = !strcasecmp(name, "_self")     ? doc->window
+                   : !strcasecmp(name, "_top")    ? field(r, doc->window, "top")
+                   : !strcasecmp(name, "_parent") ? field(r, doc->window, "parent")
+                                                  : named_frame(r, doc, name, -1);
+  free(name);
+  if (result.type == ZX_VOID) {
+    zx_error("unknown browsing context");
+  }
+  return result;
+}

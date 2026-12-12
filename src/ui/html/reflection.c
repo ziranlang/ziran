@@ -1,4 +1,7 @@
 #include "internal.h"
+#include <ctype.h>
+#include <stdlib.h>
+#include <strings.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -117,6 +120,49 @@ static int applies(const char *elements, const char *tag) {
 }
 
 #include "reflected_strings.h"
+
+/* Return an independently owned URL, sharing the parser's canonicalization
+ * with the live DOM. Reject malformed network addresses. */
+char *html_url_normalize(const char *text) {
+  if (!isalpha((unsigned char)*text)) {
+    return NULL;
+  }
+  const char *p = text + 1;
+  while (isalnum((unsigned char)*p) || *p == '+' || *p == '-' || *p == '.') {
+    ++p;
+  }
+  if (*p != ':') {
+    return NULL;
+  }
+  if (strncasecmp(text, "http:", 5) && strncasecmp(text, "https:", 6) &&
+      strncasecmp(text, "ws:", 3) && strncasecmp(text, "wss:", 4) &&
+      strncasecmp(text, "ftp:", 4)) {
+    char *copy = malloc(strlen(text) + 1);
+    if (copy) {
+      strcpy(copy, text);
+      for (char *q = copy; *q != ':'; q++) {
+        *q = html_ascii_lower(*q);
+      }
+    }
+    return copy;
+  }
+  HtmlDocument *storage = calloc(1, sizeof *storage);
+  if (!storage) {
+    return NULL;
+  }
+  HtmlParser parser = {.document = storage};
+  if (setjmp(parser.allocation_failure)) {
+    html_document_free(storage);
+    return NULL;
+  }
+  const char *address = network_url(&parser, text);
+  char *copy = address == text ? NULL : malloc(strlen(address) + 1);
+  if (copy) {
+    strcpy(copy, address);
+  }
+  html_document_free(storage);
+  return copy;
+}
 
 static HtmlProperty text(const char *value) {
   return (HtmlProperty){.type = value ? HTML_PROPERTY_STRING : HTML_PROPERTY_NULL,

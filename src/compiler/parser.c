@@ -729,6 +729,8 @@ static Node *variables(Parser *p, int terminator) {
   return n;
 }
 
+#include "parse_declarations.h"
+
 static Node *import(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_IMPORT);
@@ -747,12 +749,33 @@ static Node *import(Parser *p) {
     Node *name = make(p, N_BIND);
     name->text = "default";
     name->a = parse_pattern(p);
+    if (token_take(l, "=")) {
+      if (token_is(l, "require")) {
+        source_error(
+            l->source, n->start,
+            "TS1202: import assignment to require is invalid in ECMAScript modules");
+      }
+      Node *target = make(p, N_NAME);
+      target->text = parse_name(p);
+      while (token_take(l, ".")) {
+        Node *member = make(p, N_GET);
+        member->text = parse_name(p);
+        member->a = target;
+        target = member;
+      }
+      parse_semicolon(p);
+      return class_binding(name->a, target);
+    }
     parse_append(&n->items, &tail, name);
     if (token_is(l, ",")) {
       lex_next(l);
     } else {
       goto from;
     }
+  }
+  if (token_take(l, "*")) {
+    namespace_import(p, n, &tail, 0);
+    goto from;
   }
   token_expect(l, "{");
   while (!token_take(l, "}")) {
@@ -769,13 +792,7 @@ static Node *import(Parser *p) {
     }
   }
 from:
-  token_expect(l, "from");
-  if (l->token.kind != TOK_STRING) {
-    source_error(l->source, l->token.start, "expected module string");
-  }
-  n->text = l->token.text;
-  lex_next(l);
-  parse_semicolon(p);
+  import_path(p, n);
   return n;
 }
 
@@ -823,6 +840,13 @@ Node *parse_statement(Parser *p) {
       parse_semicolon(p);
       return n;
     }
+    if (token_take(l, "*")) {
+      Node *tail = NULL;
+      n->kind = N_IMPORT;
+      namespace_import(p, n, &tail, 1);
+      import_path(p, n);
+      return n;
+    }
     Lexer export_look = *l;
     lex_next(&export_look);
     int type_only = token_is(l, "type") && token_is(&export_look, "{");
@@ -843,10 +867,10 @@ Node *parse_statement(Parser *p) {
           token_expect(l, ",");
         }
       }
+      if (!type_only && token_is(l, "from")) {
+        return value_reexports(p, n);
+      }
       if (token_take(l, "from")) {
-        if (!type_only) {
-          source_error(l->source, n->start, "value re-exports are unsupported");
-        }
         if (l->token.kind != TOK_STRING) {
           source_error(l->source, l->token.start, "expected module string");
         }
@@ -886,6 +910,18 @@ Node *parse_statement(Parser *p) {
   }
   Lexer type_look = *l;
   lex_next(&type_look);
+  if (l->token.kind == TOK_NAME && token_is(&type_look, ":")) {
+    const char *label = parse_name(p);
+    token_expect(l, ":");
+    Node *target = parse_statement(p);
+    if (target->kind != N_FOR && target->kind != N_WHILE && target->kind != N_DO &&
+        target->kind != N_FOR_OF && target->kind != N_FOR_IN &&
+        target->kind != N_SWITCH) {
+      source_error(l->source, n->start, "expected a labeled loop or switch");
+    }
+    target->text = label;
+    return target;
+  }
   if (token_is(l, "type") && type_look.token.kind == TOK_NAME) {
     lex_next(l);
     n->kind = N_TYPE;
@@ -1047,11 +1083,24 @@ Node *parse_statement(Parser *p) {
   }
   if (token_is(l, "break") || token_is(l, "continue")) {
     n->kind = token_is(l, "break") ? N_BREAK : N_CONTINUE;
+    size_t end = l->token.end;
     lex_next(l);
+    if (l->token.kind == TOK_NAME &&
+        !memchr(l->source->text + end, '\n', l->token.start - end) &&
+        !memchr(l->source->text + end, '\r', l->token.start - end)) {
+      n->text = parse_name(p);
+    }
     parse_semicolon(p);
     return n;
   }
-  static const char *const unsupported[] = {"enum", "declare", "namespace", NULL};
+  if (token_take(l, "enum")) {
+    return parse_enum(p);
+  }
+  if (type_look.token.kind == TOK_NAME &&
+      (token_take(l, "namespace") || token_take(l, "module"))) {
+    return parse_namespace(p);
+  }
+  static const char *const unsupported[] = {"declare", NULL};
   for (size_t i = 0; unsupported[i]; i++) {
     if (token_is(l, unsupported[i])) {
       source_error(l->source, n->start, "unsupported statement '%s'", l->token.text);
@@ -1102,6 +1151,18 @@ Node *source_parse(Source *s) {
   Parser p = {.lex = {.source = s}};
   lex_next(&p.lex);
   Node *root = source_node(s, N_BLOCK, 0), *tail = NULL;
+  size_t length = strlen(s->path);
+  if (length >= 5 && !strcmp(s->path + length - 5, ".json")) {
+    /* load_module validates the entire input as JSON before parsing the
+     * literal, which lets type inference retain its actual object shape. */
+    Node *value = root->items = make(&p, N_EXPORT);
+    value->flags = F_DEFAULT | F_EXPORT;
+    value->a = parse_expression(&p, 2);
+    if (p.lex.token.kind != TOK_END) {
+      source_error(s, p.lex.token.start, "invalid JSON module");
+    }
+    return root;
+  }
   while (p.lex.token.kind != TOK_END) {
     parse_append(&root->items, &tail, parse_statement(&p));
   }

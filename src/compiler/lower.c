@@ -22,6 +22,7 @@ typedef struct Loop Loop;
 struct Loop {
   Loop *parent;
   Words breaks, continues;
+  const char *label;
   int tries, is_switch;
 };
 typedef struct Function Function;
@@ -305,9 +306,10 @@ static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param
 
 /* A switch handles break but passes continue through to its enclosing loop.
  * Propagate transfers out of a try thunk until we reach the target function. */
-static Loop *control_target(Function *f, int is_break) {
+static Loop *control_target(Function *f, int is_break, const char *label) {
   Loop *target = f->loop;
-  while (target && target->is_switch && !is_break) {
+  while (target && ((target->is_switch && !is_break) ||
+                    (label && (!target->label || strcmp(label, target->label))))) {
     target = target->parent;
   }
   return target;
@@ -315,7 +317,10 @@ static Loop *control_target(Function *f, int is_break) {
 
 static void transfer(Function *f, Loop *target, int is_break) {
   if (f->tries > target->tries) {
-    uint32_t marker = protocol(f, is_break ? 3 : 4, undefined(f));
+    /* A try thunk must distinguish the destination of a labeled break or
+     * continue from a transfer to the innermost enclosing loop. */
+    uint32_t marker =
+        protocol(f, is_break ? 3 : 4, string(f, target->label ? target->label : ""));
     EMIT(f, RETURN, marker);
   } else {
     push(is_break ? &target->breaks : &target->continues, EMIT(f, JUMP, 0));
@@ -331,13 +336,19 @@ static void try_dispatch(Function *f, uint32_t tag, uint32_t value) {
   EMIT(f, RETURN, f->tries > 0 ? protocol(f, 2, value) : value);
   output(f)->code[skip].args[1] = output(f)->length;
   for (int action = 3; action <= 4; action++) {
-    Loop *target = control_target(f, action == 3);
-    if (!target) {
-      continue;
-    }
     c = TEMP(f, BINARY, 6, tag, number(f, action));
     skip = EMIT(f, BRANCH, c, 0);
-    transfer(f, target, action == 3);
+    Loop *nearest = control_target(f, action == 3, NULL);
+    for (Loop *target = nearest; target; target = target->parent) {
+      if ((!target->label && target != nearest) || (target->is_switch && action != 3)) {
+        continue;
+      }
+      uint32_t match =
+          TEMP(f, BINARY, 6, value, string(f, target->label ? target->label : ""));
+      uint32_t next = EMIT(f, BRANCH, match, 0);
+      transfer(f, target, action == 3);
+      output(f)->code[next].args[1] = output(f)->length;
+    }
     output(f)->code[skip].args[1] = output(f)->length;
   }
 }
@@ -1473,7 +1484,8 @@ static void statement(Function *f, Node *n, int global) {
   }
   case N_SWITCH: {
     uint32_t subject = expression(f, n->a);
-    Loop scope = {.parent = f->loop, .tries = f->tries, .is_switch = 1};
+    Loop scope = {
+        .parent = f->loop, .label = n->text, .tries = f->tries, .is_switch = 1};
     f->loop = &scope;
     block_declarations(f, n->b, 0);
     /* Evaluate tests only until the first match, even if default appears
@@ -1510,7 +1522,7 @@ static void statement(Function *f, Node *n, int global) {
   }
   case N_FOR_OF:
   case N_FOR_IN: {
-    Loop loop = {.parent = f->loop, .tries = f->tries};
+    Loop loop = {.parent = f->loop, .label = n->text, .tries = f->tries};
     f->loop = &loop;
     Node *pattern = n->a->items->a;
     uint32_t collection = expression(f, n->b);
@@ -1563,7 +1575,7 @@ static void statement(Function *f, Node *n, int global) {
   case N_DO:
   case N_WHILE:
   case N_FOR: {
-    Loop loop = {.parent = f->loop, .tries = f->tries};
+    Loop loop = {.parent = f->loop, .label = n->text, .tries = f->tries};
     f->loop = &loop;
     if (n->kind == N_FOR && n->a) {
       if (n->a->kind == N_VARIABLES) {
@@ -1607,7 +1619,7 @@ static void statement(Function *f, Node *n, int global) {
   }
   case N_BREAK:
   case N_CONTINUE: {
-    Loop *target = control_target(f, n->kind == N_BREAK);
+    Loop *target = control_target(f, n->kind == N_BREAK, n->text);
     if (!target) {
       source_error(n->source, n->start, "no enclosing target for control statement");
     }

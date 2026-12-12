@@ -347,3 +347,7 @@
 	path = modules/react
 	url = https://git.waozi.xyz/kryon/react.git
 	branch = master
+[submodule "modules/wasm4"]
+	path = modules/wasm4
+	url = https://git.waozi.xyz/kryon/wasm4.git
+	branch = master

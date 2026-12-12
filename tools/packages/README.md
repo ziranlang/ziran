@@ -144,7 +144,8 @@ indexes before advancing this owner.
 The root package workflow also accepts a manual `package_group` on master.
 `files` stages namespace, desktop and clipboard together. `process` stages the
 command provider and its pinned Kanban CLI consumer. `explorer` combines both
-sets in a single index update. `terminal` stages Terminal. A selected group
+sets in a single index update. `terminal` stages Terminal. Choose `desktop`
+to publish all six packages for both apps in one index update. Each group
 checks out its module sources, shared headers and contract fixtures at the
 recorded root gitlinks. These groups use the same full-index dry run and
 publication checks described above. Only select a group whose exact peers

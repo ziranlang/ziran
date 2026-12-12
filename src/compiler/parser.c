@@ -6,6 +6,22 @@ static Node *make(Parser *p, int kind) {
   return source_node(p->lex.source, kind, p->lex.token.start);
 }
 
+/* A named expression introduces a private scope. Bind its declaration there
+ * so recursive references capture the inner name, even if the enclosing
+ * variable is later reassigned. */
+static Node *scoped_expression(Node *declaration, const char *name) {
+  Source *source = declaration->source;
+  size_t at = declaration->start;
+  Node *call = source_node(source, N_CALL, at);
+  call->a = source_node(source, N_FUNCTION, at);
+  call->a->a = source_node(source, N_BLOCK, at);
+  call->a->a->items = declaration;
+  declaration->next = source_node(source, N_RETURN, at);
+  declaration->next->a = source_node(source, N_NAME, at);
+  declaration->next->a->text = name;
+  return call;
+}
+
 static Node *function(Parser *p, int declaration, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
@@ -18,10 +34,6 @@ static Node *function(Parser *p, int declaration, int is_async) {
   }
   if (l->token.kind == TOK_NAME) {
     n->text = parse_name(p);
-    if (!declaration) {
-      source_error(l->source, n->start,
-                   "named function expressions are unsupported; use a declaration");
-    }
   }
   if (token_is(l, "<")) {
     source_error(l->source, n->start, "user-defined generic functions are unsupported");
@@ -34,7 +46,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (n->a->kind != N_BLOCK) {
     source_error(l->source, n->start, "expected function body");
   }
-  return n;
+  return !declaration && n->text ? scoped_expression(n, n->text) : n;
 }
 
 static int arrow_ahead(Lexer from) {
@@ -439,7 +451,7 @@ Node *parse_expression(Parser *p, int minimum) {
   }
   if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") || token_is(l, "~") ||
       token_is(l, "++") || token_is(l, "--") || token_is(l, "typeof") ||
-      token_is(l, "void")) {
+      token_is(l, "void") || token_is(l, "delete")) {
     left = make(p, N_UNARY);
     left->text = l->token.text;
     lex_next(l);

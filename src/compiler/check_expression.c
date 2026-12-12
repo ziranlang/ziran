@@ -709,7 +709,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     return frontend_infer(c->frontend, c->scope, n);
   }
-  if (n->flags & F_CONSTRUCT) {
+  if ((n->flags & F_CONSTRUCT) && id != ZX_BUILTIN_OBJECT) {
     Type *callee = check_expression(c, n->a, NULL);
     if (!callee->constructor && !(n->a->kind == N_GET && callee->kind == TYPE_ANY &&
                                   callee->name && !strcmp(callee->name, "WebIDL"))) {
@@ -738,6 +738,49 @@ static Type *call(Check *c, Node *n, Type *context) {
       break;
     case ZX_BUILTIN_SYMBOL_FOR:
     case ZX_BUILTIN_SYMBOL_KEY_FOR:
+    case ZX_BUILTIN_OBJECT:
+      max = 1;
+      break;
+    case ZX_BUILTIN_OBJECT_CREATE:
+      min = 1;
+      max = 2;
+      break;
+    case ZX_BUILTIN_OBJECT_DEFINE:
+    case ZX_BUILTIN_REFLECT_DEFINE:
+    case ZX_BUILTIN_REFLECT_APPLY:
+      min = max = 3;
+      break;
+    case ZX_BUILTIN_REFLECT_GET:
+      min = 2;
+      max = 3;
+      break;
+    case ZX_BUILTIN_REFLECT_SET:
+      min = 3;
+      max = 4;
+      break;
+    case ZX_BUILTIN_REFLECT_CONSTRUCT:
+    case ZX_BUILTIN_OBJECT_DESCRIPTOR:
+    case ZX_BUILTIN_OBJECT_DEFINE_MANY:
+    case ZX_BUILTIN_OBJECT_SET_PROTOTYPE:
+    case ZX_BUILTIN_REFLECT_DESCRIPTOR:
+    case ZX_BUILTIN_REFLECT_HAS:
+    case ZX_BUILTIN_REFLECT_SET_PROTOTYPE:
+    case ZX_BUILTIN_REFLECT_DELETE:
+      min = max = 2;
+      break;
+    case ZX_BUILTIN_OBJECT_DESCRIPTORS:
+    case ZX_BUILTIN_OBJECT_FREEZE:
+    case ZX_BUILTIN_OBJECT_SEAL:
+    case ZX_BUILTIN_OBJECT_PREVENT:
+    case ZX_BUILTIN_OBJECT_EXTENSIBLE:
+    case ZX_BUILTIN_OBJECT_FROZEN:
+    case ZX_BUILTIN_OBJECT_SEALED:
+    case ZX_BUILTIN_REFLECT_KEYS:
+    case ZX_BUILTIN_REFLECT_PROTOTYPE:
+    case ZX_BUILTIN_REFLECT_EXTENSIBLE:
+    case ZX_BUILTIN_REFLECT_PREVENT:
+      min = max = 1;
+      break;
     case ZX_BUILTIN_OBJECT_ASSIGN:
       min = 1;
       break;
@@ -828,6 +871,11 @@ static Type *call(Check *c, Node *n, Type *context) {
         expected = primitive(c, ZX_NUMBER);
       }
       Type *value = check_expression(c, a, expected);
+      if (id == ZX_BUILTIN_REFLECT_CONSTRUCT && value->kind != TYPE_ANY &&
+          (index ? value->kind != ZX_ARRAY : !value->constructor)) {
+        source_error(a->source, a->start,
+                     "TS2345: expected a constructor and argument list");
+      }
       require_type(a, value, expected);
     }
     n->type = NULL;
@@ -1457,7 +1505,19 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         source_error(n->source, n->start, "TS2542: cannot write to a readonly array");
       }
     }
-    if (!strcmp(n->text, "!")) {
+    if (!strcmp(n->text, "delete")) {
+      if (n->a->kind != N_GET && n->a->kind != N_INDEX) {
+        source_error(n->source, n->start,
+                     "TS2703: expected a property access after delete");
+      }
+      if (value->kind != TYPE_ANY && value->kind != TYPE_UNKNOWN &&
+          !check_assignable(frontend_undefined(c->frontend), value, 0)) {
+        source_error(n->source, n->start,
+                     "TS2790: delete requires an optional property");
+      }
+      check_field_write(n->a, n->a->a->type);
+      t = primitive(c, ZX_BOOLEAN);
+    } else if (!strcmp(n->text, "!")) {
       t = primitive(c, ZX_BOOLEAN);
     } else if (!strcmp(n->text, "void")) {
       t = frontend_undefined(c->frontend);

@@ -908,8 +908,7 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t document = TEMP(f, BUILTIN, ZX_BUILTIN_DOCUMENT);
       return TEMP(f, CALL, document);
     }
-    if (s && ((s->builtin == -2 && !strcmp(s->name, "Object")) ||
-              s->builtin == FRONTEND_WINDOW_MEMBER ||
+    if (s && (s->builtin == FRONTEND_WINDOW_MEMBER ||
               s->builtin == FRONTEND_WINDOW_CONSTRUCTOR)) {
       uint32_t document = TEMP(f, BUILTIN, ZX_BUILTIN_DOCUMENT);
       uint32_t active = TEMP(f, CALL, document);
@@ -1206,6 +1205,11 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t next = TEMP(f, BINARY, !strcmp(n->text, "++") ? 0 : 1, before, one);
       write_reference(f, ref, next);
       return n->kind == N_POSTFIX ? before : next;
+    }
+    if (!strcmp(n->text, "delete")) {
+      Reference ref = reference(f, n->a);
+      uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_DELETE);
+      return TEMP(f, CALL, fn, ref.object, ref.key);
     }
     uint32_t value = expression(f, n->a);
     if (!strcmp(n->text, "void")) {

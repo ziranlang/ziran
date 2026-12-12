@@ -63,7 +63,7 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   if (t->kind == ZX_OBJECT && t->element) {
     return t->element;
   }
-  return NULL;
+  return t->kind == ZX_OBJECT ? frontend_object_member(f, t, name) : NULL;
 }
 
 // Contextual object fields can belong to just one union member. Ordinary

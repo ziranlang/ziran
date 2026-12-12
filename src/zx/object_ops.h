@@ -29,7 +29,7 @@ static ZxValue object_list(ZxRuntime *r, ZxValue source, int id) {
   if (indexed) {
     length = source.type == ZX_STRING ? source.heap->length : sequence_length(source);
   } else if (source.type == ZX_OBJECT) {
-    live[1] = zx_object_keys(r, source);
+    live[1] = zx_object_names(r, source, names);
     length = live[1].heap->length;
   }
   for (size_t i = 0; i < length; i++) {
@@ -144,7 +144,9 @@ static ZxValue object_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t 
       }
       for (size_t j = 0; j < live[1].heap->length; j++) {
         ZxValue key = live[1].heap->items[j];
-        zx_set(r, source, key, zx_get(r, args[i], key));
+        if (zx_enumerable(r, args[i], key)) {
+          zx_set(r, source, key, zx_get(r, args[i], key));
+        }
       }
       r->roots = roots.parent;
     }

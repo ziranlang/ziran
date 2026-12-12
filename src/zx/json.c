@@ -540,6 +540,10 @@ static Property *properties(ZxValue value) {
 }
 
 ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
+  return zx_object_names(r, value, 0);
+}
+
+ZxValue zx_object_names(ZxRuntime *r, ZxValue value, int include_hidden) {
   if (value.type == ZX_ARRAY) {
     ZxValue result = zx_array(r, NULL, 0);
     for (size_t i = 0; i < value.heap->length; i++) {
@@ -555,7 +559,7 @@ ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
   ZxValue result = zx_array(r, NULL, 0);
   for (size_t i = 0; i < value.heap->length; i++) {
     ZxValue key = value.heap->keys[p ? p[i].index : i];
-    if (key.type == ZX_STRING) {
+    if (key.type == ZX_STRING && (include_hidden || zx_enumerable(r, value, key))) {
       zx_set(r, result, zx_number(result.heap->length), key);
     }
   }
@@ -565,7 +569,7 @@ ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
 
 typedef struct {
   ZxHeap *heap;
-  Property *order;
+  ZxValue keys;
   size_t next;
   int object, separated;
 } WriteFrame;
@@ -587,16 +591,17 @@ static int write_scalar(Writer *w, ZxValue value) {
   return 1;
 }
 
-static int write_next(Writer *w, WriteFrame *frame, ZxValue *value) {
-  while (frame->next < frame->heap->length) {
-    size_t next = frame->next++;
-    size_t index = frame->order ? frame->order[next].index : next;
-    ZxValue item = frame->heap->items[index];
+static int write_next(ZxRuntime *r, Writer *w, WriteFrame *frame, ZxValue *value) {
+  while (frame->next <
+         (frame->object ? frame->keys.heap->length : frame->heap->length)) {
+    size_t index = frame->next++;
+    ZxValue key = frame->object ? frame->keys.heap->items[index] : zx_void();
+    ZxValue item = frame->object ? zx_get(r, (ZxValue){ZX_OBJECT, 0, frame->heap}, key)
+                                 : frame->heap->items[index];
     if (zx_is_symbol(item)) {
       item = zx_void();
     }
-    if (frame->object && (frame->heap->keys[index].type != ZX_STRING ||
-                          item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
+    if (frame->object && (item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
       continue;
     }
     if (frame->separated) {
@@ -604,7 +609,7 @@ static int write_next(Writer *w, WriteFrame *frame, ZxValue *value) {
     }
     frame->separated = 1;
     if (frame->object) {
-      quoted(w, frame->heap->keys[index]);
+      quoted(w, key);
       put(w, ':');
     }
     *value = item;
@@ -613,7 +618,10 @@ static int write_next(Writer *w, WriteFrame *frame, ZxValue *value) {
   return 0;
 }
 
-static const char *write_value(Writer *w, ZxValue value) {
+static const char *write_value(ZxRuntime *r, Writer *w, ZxValue value) {
+  ZxValue live[2 * (JSON_DEPTH_LIMIT + 1)];
+  ZxRoots roots = {r->roots, live, 0};
+  r->roots = &roots;
   WriteFrame local[JSON_LOCAL_FRAMES], *frames = local;
   size_t depth = 0;
   const char *error = NULL;
@@ -637,19 +645,20 @@ static const char *write_value(Writer *w, ZxValue value) {
         memcpy(frames, local, sizeof local);
       }
       int object = value.type == ZX_OBJECT;
-      frames[depth++] =
-          (WriteFrame){value.heap, object ? properties(value) : NULL, 0, object, 0};
+      ZxValue keys = object ? zx_object_keys(r, value) : zx_void();
+      live[depth * 2] = value;
+      live[depth * 2 + 1] = keys;
+      frames[depth++] = (WriteFrame){value.heap, keys, 0, object, 0};
+      roots.count = 2 * depth;
       put(w, object ? '{' : '[');
     }
-    while (depth && !write_next(w, &frames[depth - 1], &value)) {
+    while (depth && !write_next(r, w, &frames[depth - 1], &value)) {
       WriteFrame *frame = &frames[--depth];
       put(w, frame->object ? '}' : ']');
-      free(frame->order);
+      roots.count = 2 * depth;
     }
   } while (depth);
-  for (size_t i = 0; i < depth; i++) {
-    free(frames[i].order);
-  }
+  r->roots = roots.parent;
   if (frames != local) {
     free(frames);
   }
@@ -661,7 +670,7 @@ ZxValue zx_json_stringify(ZxRuntime *r, ZxValue value) {
     return zx_void();
   }
   Writer w = {0};
-  const char *error = write_value(&w, value);
+  const char *error = write_value(r, &w, value);
   if (error) {
     free(w.text);
     zx_error("%s", error);

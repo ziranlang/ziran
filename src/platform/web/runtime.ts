@@ -1187,6 +1187,12 @@ function spreadArguments(read, a, first) {
 }
 
 function method(value, name, args) {
+  if (
+    Array.isArray(value) &&
+    ((name === "join" && args.length <= 1) || (name === "toString" && !args.length))
+  ) {
+    return value.join(args[0]);
+  }
   if (name === "toString" && !args.length) {
     return primitiveText(value);
   }

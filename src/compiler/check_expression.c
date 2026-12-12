@@ -324,6 +324,17 @@ static Type *call(Check *c, Node *n) {
         }
         value = primitive(c, ZX_ARRAY);
         value->element = fn->result;
+      } else if (kind == ZX_ARRAY && !strcmp(method, "join")) {
+        if (count > 1) {
+          source_error(n->source, n->start, "join accepts one optional separator");
+        }
+        if (count) {
+          Type *separator = primitive(c, TYPE_UNION);
+          separator->element = primitive(c, ZX_STRING);
+          separator->result = primitive(c, ZX_VOID);
+          require_type(n->items, check_expression(c, n->items, separator), separator);
+        }
+        value = primitive(c, ZX_STRING);
       } else if (kind == ZX_ARRAY && !strcmp(method, "push")) {
         for (Node *a = n->items; a; a = a->next) {
           Type *item = check_expression(c, a, frontend_element(f, receiver));

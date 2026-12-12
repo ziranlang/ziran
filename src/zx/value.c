@@ -1453,8 +1453,76 @@ static long integer(ZxValue v) {
 
 #include "string_methods.h"
 
+/* Each join converts each member once. Circular references contribute an
+ * empty field, while nested arrays use their own comma separator. */
+typedef struct JoinPath {
+  const ZxHeap *array;
+  const struct JoinPath *parent;
+} JoinPath;
+
+static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
+                          const JoinPath *parent) {
+  unsigned depth = 0;
+  for (const JoinPath *p = parent; p; p = p->parent) {
+    if (p->array == array.heap) {
+      return zx_utf8(r, "");
+    }
+    if (++depth > 256) {
+      zx_error("array nesting too deep to join");
+    }
+  }
+  JoinPath path = {array.heap, parent};
+  size_t count = array.heap->length;
+  if (!count) {
+    return zx_utf8(r, "");
+  }
+  if (separator.type == ZX_VOID) {
+    separator = zx_utf8(r, ",");
+  } else {
+    separator = zx_text(r, separator);
+  }
+  size_t width = separator.heap->length;
+  if (width && (count - 1) > SIZE_MAX / width) {
+    zx_error("joined array is too long");
+  }
+  size_t length = (count - 1) * width;
+  ZxValue fields = heap(r, ZX_ARRAY, count);
+  for (size_t i = 0; i < count; i++) {
+    ZxValue value = array.heap->items[i];
+    if (value.type == ZX_NULL || value.type == ZX_VOID) {
+      continue;
+    }
+    ZxValue text = value.type == ZX_ARRAY    ? array_join(r, value, zx_void(), &path)
+                   : value.type == ZX_OBJECT ? zx_utf8(r, "[object Object]")
+                                             : zx_text(r, value);
+    if (text.heap->length > SIZE_MAX - length) {
+      zx_error("joined array is too long");
+    }
+    fields.heap->items[i] = text;
+    length += text.heap->length;
+  }
+  ZxValue result = allocate_heap(r, ZX_STRING, length, true);
+  uint16_t *cursor = result.heap->text;
+  for (size_t i = 0; i < count; i++) {
+    if (i && width) {
+      memcpy(cursor, separator.heap->text, width * sizeof *cursor);
+      cursor += width;
+    }
+    ZxHeap *field = fields.heap->items[i].heap;
+    if (field) {
+      memcpy(cursor, field->text, field->length * sizeof *cursor);
+      cursor += field->length;
+    }
+  }
+  return result;
+}
+
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {
+  if (v.type == ZX_ARRAY &&
+      ((named(name, "join") && n <= 1) || (named(name, "toString") && !n))) {
+    return array_join(r, v, n ? args[0] : zx_void(), NULL);
+  }
   if (named(name, "toString") && !n) {
     return zx_text(r, v);
   }

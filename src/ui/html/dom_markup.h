@@ -142,6 +142,50 @@ static ZxValue collapsed_text(ZxRuntime *r, Node *node) {
   return result;
 }
 
+/* Detached documents and document.write share the HTML tree builder. XML
+ * has different case, namespace and error rules and must never use it. */
+static Node *parse_html_document(ZxRuntime *r, ZxValue markup) {
+  size_t length;
+  char *input = zx_to_utf8_bytes(r, markup, &length);
+  HtmlDocument *parsed = html_document_parse(input, length);
+  free(input);
+  return import_tree(r, parsed);
+}
+
+static ZxValue parse_from_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  (void)fn;
+  if (count != 2 || args[0].type != ZX_STRING || args[1].type != ZX_STRING) {
+    zx_error("parseFromString requires markup and a MIME type");
+  }
+  char mime[64];
+  member_name(args[1], mime);
+  if (strcmp(mime, "text/html")) {
+    zx_error("unsupported DOMParser MIME type %s", mime);
+  }
+  return parse_html_document(r, args[0])->self;
+}
+
+static ZxValue dom_parser(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)args;
+  if (count) {
+    zx_error("DOMParser takes no arguments");
+  }
+  ZxValue key = zx_utf8(r, "parseFromString"),
+          parse = zx_native_closure(r, parse_from_string, NULL, 0);
+  return zx_object(r, &key, &parse, 1);
+}
+
+static ZxValue parse_html_unsafe(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  (void)fn;
+  if (count != 1 || args[0].type != ZX_STRING) {
+    zx_error("parseHTMLUnsafe requires markup");
+  }
+  return parse_html_document(r, args[0])->self;
+}
+
 static Node *new_html_document(ZxRuntime *r) {
   static const char empty[] = "<!doctype html><html><head></head><body></body></html>";
   return import_tree(r, html_document_parse(empty, sizeof empty - 1));
@@ -163,11 +207,7 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
                                const ZxValue *args, size_t count) {
   if (!strcmp(method, "close")) {
     if (doc->stream.type == ZX_STRING) {
-      size_t length;
-      char *input = zx_to_utf8_bytes(r, doc->stream, &length);
-      HtmlDocument *parsed = html_document_parse(input, length);
-      free(input);
-      Node *source = import_tree(r, parsed);
+      Node *source = parse_html_document(r, doc->stream);
       while (first(doc)) {
         detach(first(doc));
       }

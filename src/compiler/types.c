@@ -863,6 +863,18 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_promise(f, NULL);
   case ZX_BUILTIN_PROMISE_WITH_RESOLVERS:
     return frontend_resolvers(f, frontend_primitive(f, TYPE_UNKNOWN));
+  case ZX_BUILTIN_DOM_PARSER: {
+    Type *parser = frontend_primitive(f, ZX_OBJECT);
+    Type *parse = frontend_primitive(f, ZX_FUNCTION);
+    parse->arity = parse->required = 2;
+    parse->parameters = source_alloc(&f->arena, 2 * sizeof *parse->parameters);
+    parse->parameters[0] = parse->parameters[1] = frontend_primitive(f, ZX_STRING);
+    parse->result = document_type(f);
+    property(f, parser, "parseFromString", parse, 0);
+    return parser;
+  }
+  case ZX_BUILTIN_PARSE_HTML_UNSAFE:
+    return document_type(f);
   case ZX_BUILTIN_QUERY_SELECTOR:
   case ZX_BUILTIN_ELEMENT_BY_ID: {
     static const char *names[] = {"id", "tagName", "localName", "className", NULL};
@@ -978,6 +990,7 @@ int frontend_builtin(Node *n) {
                    {"Promise", "resolve", ZX_BUILTIN_PROMISE_RESOLVE},
                    {"Promise", "reject", ZX_BUILTIN_PROMISE_REJECT},
                    {"Promise", "withResolvers", ZX_BUILTIN_PROMISE_WITH_RESOLVERS},
+                   {"Document", "parseHTMLUnsafe", ZX_BUILTIN_PARSE_HTML_UNSAFE},
                    {"document", "querySelector", ZX_BUILTIN_QUERY_SELECTOR},
                    {"document", "getElementById", ZX_BUILTIN_ELEMENT_BY_ID},
                    {"Array", "isArray", 20},

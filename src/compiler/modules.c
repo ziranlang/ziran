@@ -833,6 +833,8 @@ static Scope *core(Frontend *f) {
                {"Date", -2},
                {"Promise", -2},
                {"document", -2},
+               {"Document", -2},
+               {"DOMParser", ZX_BUILTIN_DOM_PARSER},
                {"Array", -2},
                {"Object", -2},
                {"NaN", -3},

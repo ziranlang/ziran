@@ -562,6 +562,12 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_call(c, n, id, context);
   }
+  if (id == ZX_BUILTIN_DOM_PARSER) {
+    if (!(n->flags & F_CONSTRUCT) || n->items || n->a->annotation) {
+      source_error(n->source, n->start, "DOMParser requires new and no arguments");
+    }
+    return frontend_infer(c->frontend, c->scope, n);
+  }
   if ((n->flags & F_CONSTRUCT) && !check_expression(c, n->a, NULL)->constructor) {
     source_error(n->source, n->start, "unsupported constructor %s", n->a->text);
   }
@@ -582,6 +588,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     case 20:
     case 21:
     case 28:
+    case ZX_BUILTIN_PARSE_HTML_UNSAFE:
     case ZX_BUILTIN_QUERY_SELECTOR:
     case ZX_BUILTIN_ELEMENT_BY_ID:
     case ZX_BUILTIN_COUNT:
@@ -634,9 +641,10 @@ static Type *call(Check *c, Node *n, Type *context) {
         expected = primitive(c, ZX_NUMBER);
       }
       if (id == 15 || id == 17 || id == 28 || id == ZX_BUILTIN_FOCUS ||
-          id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
-          id == ZX_BUILTIN_COUNT || id == ZX_BUILTIN_NATIVE_BINDING ||
-          (id == 12 && index < 2) || (id == 13 && index < 2)) {
+          id == ZX_BUILTIN_PARSE_HTML_UNSAFE || id == ZX_BUILTIN_QUERY_SELECTOR ||
+          id == ZX_BUILTIN_ELEMENT_BY_ID || id == ZX_BUILTIN_COUNT ||
+          id == ZX_BUILTIN_NATIVE_BINDING || (id == 12 && index < 2) ||
+          (id == 13 && index < 2)) {
         expected = primitive(c, ZX_STRING);
       }
       if (id == ZX_BUILTIN_PARSE_INT || id == ZX_BUILTIN_PARSE_FLOAT) {

@@ -778,6 +778,9 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 void html_dom_install(ZxRuntime *r) {
+  r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);
+  r->builtins[ZX_BUILTIN_PARSE_HTML_UNSAFE] =
+      zx_native_closure(r, parse_html_unsafe, NULL, 0);
   ZxValue initial = zx_void();
   ZxValue captured[] = {zx_array(r, &initial, 1), zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

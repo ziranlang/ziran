@@ -270,7 +270,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 87 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 89 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -560,6 +560,10 @@ export class Runtime {
           }
           throw Error("invalid typed array operation");
         }
+        case 87:
+          return new DOMParser();
+        case 88:
+          return (Document as any).parseHTMLUnsafe(args[0]);
         case 56:
           if (!this.documentLookup) {
             throw Error("document access requires a mounted DOM host");
@@ -641,7 +645,9 @@ export class Runtime {
       }
     };
     fn.builtin = id;
-    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86].includes(id)
+    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87].includes(
+      id
+    )
       ? 0
       : id === 49
         ? 4
@@ -1023,6 +1029,7 @@ export class Runtime {
             a[1],
             typeof member === "function" &&
               (obj instanceof DataView ||
+                (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
                 (typeof Node !== "undefined" && obj instanceof Node))
               ? member.bind(obj)
               : member

@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { buildCompiler } from "../compiler.ts";
+import { audioHost } from "./audio-host.ts";
 import { browser } from "./browser.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,7 @@ export async function love() {
   if (!cases.length || new Set(cases.map((test) => test.id)).size !== cases.length) {
     throw Error("Empty or duplicate LÖVE case registration");
   }
+  let stopAudio: (() => Promise<void>) | undefined;
   try {
     const executable = path.join(scratch, "love");
     const build = spawnSync(
@@ -52,9 +54,17 @@ export async function love() {
     if (build.error || build.status !== 0) {
       throw Error(`LÖVE native build failed: ${build.error ?? build.stderr}`);
     }
+    stopAudio = await audioHost(scratch, env);
     const result = spawnSync(
       "xvfb-run",
-      ["-a", "-s", "-screen 0 800x600x24 -nolisten tcp", executable],
+      [
+        "-a",
+        "-s",
+        "-screen 0 800x600x24 -nolisten tcp -extension RANDR",
+        "sh",
+        path.join(here, "window-host.sh"),
+        executable
+      ],
       {
         cwd: root,
         // Isolate all native save identities from the user's game data.
@@ -68,6 +78,11 @@ export async function love() {
       throw Error(`LÖVE native execution failed: ${result.error ?? result.stderr}`);
     }
     const web = path.join(scratch, "web");
+    const assets = path.join(scratch, "assets");
+    fs.cpSync(path.join(here, "assets"), path.join(assets, "assets"), {
+      recursive: true
+    });
+    env.ZIRAN_WEB_ASSETS = assets;
     const webBuild = spawnSync(
       path.join(root, "ziran"),
       ["build", path.join(here, "web-driver.ts"), "--target", "web", "-o", web],
@@ -135,6 +150,7 @@ export async function love() {
       };
     });
   } finally {
+    await stopAudio?.();
     fs.rmSync(scratch, {
       recursive: true,
       force: true,

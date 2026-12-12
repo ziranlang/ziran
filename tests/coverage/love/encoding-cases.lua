@@ -1,0 +1,65 @@
+local function test(id, feature, fn)
+    local ok, detail = pcall(fn)
+    detail = ok and "" or tostring(detail):gsub("[\r\n\t]", " ")
+    print("LOVE_CASE\t" .. id .. "\t" .. feature .. "\t" .. (ok and "pass" or "fail") .. "\t" .. detail)
+end
+
+
+local function near(a, b)
+    assert(math.abs(a-b) < 0.00001, tostring(a) .. " != " .. tostring(b))
+end
+local function points(expected, ...)
+    assert(#expected == select("#", ...))
+    for i, x in ipairs(expected) do near(x, select(i, ...)) end
+end
+local function image()
+    local raw = love.image.newImageData(11,7)
+    raw:mapPixel(function() return 1, .25, .5, 1 end)
+    return raw
+end
+test("api-imagedata-encode", "ImageData:encode", function()
+    local encoded = image():encode("png", "export.png")
+    assert(encoded:typeOf("FileData") and encoded:getFilename() == "export.png")
+    assert(love.filesystem.read("export.png") == encoded:getString())
+    assert(love.filesystem.remove("export.png"))
+end)
+test("api-imageformat-png", "ImageFormat/png", function()
+    local name = "roundtrip.png"
+    local data = image():encode("png",name)
+    assert(data:getSize() > 30)
+    local decoded = love.image.newImageData(name)
+    points({11,7}, decoded:getDimensions())
+    local r,g,b,a = decoded:getPixel(10,6)
+    assert(r > .96 and math.abs(g-.25)<.03 and math.abs(b-.5)<.03 and a == 1)
+    assert(love.filesystem.remove(name))
+end)
+test("api-imageformat-bmp", "ImageFormat/bmp", function()
+    local name = "roundtrip.bmp"
+    local data = image():encode("bmp",name)
+    assert(data:getSize() > 30)
+    local decoded = love.image.newImageData(name)
+    points({11,7}, decoded:getDimensions())
+    local r,g,b,a = decoded:getPixel(10,6)
+    assert(r > .96 and math.abs(g-.25)<.03 and math.abs(b-.5)<.03 and a == 1)
+    assert(love.filesystem.remove(name))
+end)
+test("api-imageformat-tga", "ImageFormat/tga", function()
+    local name = "roundtrip.tga"
+    local data = image():encode("tga",name)
+    assert(data:getSize() > 30)
+    local decoded = love.image.newImageData(name)
+    points({11,7}, decoded:getDimensions())
+    local r,g,b,a = decoded:getPixel(10,6)
+    assert(r > .96 and math.abs(g-.25)<.03 and math.abs(b-.5)<.03 and a == 1)
+    assert(love.filesystem.remove(name))
+end)
+test("api-imageformat-jpg", "ImageFormat/jpg", function()
+    local name = "roundtrip.jpg"
+    local data = image():encode("jpg",name)
+    assert(data:getSize() > 30)
+    local decoded = love.image.newImageData(name)
+    points({11,7}, decoded:getDimensions())
+    local r,g,b,a = decoded:getPixel(10,6)
+    assert(r > .96 and math.abs(g-.25)<.03 and math.abs(b-.5)<.03 and a == 1)
+    assert(love.filesystem.remove(name))
+end)

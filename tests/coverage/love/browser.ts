@@ -43,6 +43,7 @@ export async function browser(entry: string, scratch: string, env: NodeJS.Proces
     process.env.CHROMIUM ?? "chromium",
     [
       "--headless",
+      "--autoplay-policy=no-user-gesture-required",
       "--no-sandbox",
       "--disable-dev-shm-usage",
       "--use-gl=angle",
@@ -62,6 +63,12 @@ export async function browser(entry: string, scratch: string, env: NodeJS.Proces
   );
   const input = chromium.stdio[3] as Writable;
   const output = chromium.stdio[4] as Readable;
+  const orientations = new Map<string, [string, number]>([
+    ["landscape", ["landscapePrimary", 90]],
+    ["landscapeflipped", ["landscapeSecondary", 270]],
+    ["portrait", ["portraitPrimary", 0]],
+    ["portraitflipped", ["portraitSecondary", 180]]
+  ]);
   let nextId = 0;
   let pending = "";
   let diagnostics = "";
@@ -115,7 +122,37 @@ export async function browser(entry: string, scratch: string, env: NodeJS.Proces
         const line = message.params.args
           .map((arg: any) => arg.value ?? arg.description ?? "")
           .join(" ");
-        if (line === done) {
+        if (line === "LOVE_AUDIO_UNLOCK") {
+          const key = { key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16 };
+          void send("Input.dispatchKeyEvent", { type: "keyDown", ...key }, session)
+            .then(() =>
+              send("Input.dispatchKeyEvent", { type: "keyUp", ...key }, session)
+            )
+            .catch(abort);
+        } else if (line.startsWith("LOVE_ORIENTATION ")) {
+          const orientation = orientations.get(
+            line.slice("LOVE_ORIENTATION ".length).trim()
+          );
+          if (!orientation) {
+            abort(Error(`Invalid test display orientation ${line}`));
+            continue;
+          }
+          const [type, angle] = orientation;
+          const portrait = type.startsWith("portrait");
+          void send(
+            "Emulation.setDeviceMetricsOverride",
+            {
+              width: portrait ? 600 : 800,
+              height: portrait ? 800 : 600,
+              screenWidth: portrait ? 600 : 800,
+              screenHeight: portrait ? 800 : 600,
+              mobile: false,
+              deviceScaleFactor: 1,
+              screenOrientation: { type, angle }
+            },
+            session
+          ).catch(abort);
+        } else if (line === done) {
           finish();
         } else {
           stdout += line + "\n";
@@ -152,6 +189,34 @@ export async function browser(entry: string, scratch: string, env: NodeJS.Proces
       .sessionId;
     await send("Runtime.enable", {}, session);
     await send("Page.enable", {}, session);
+    await send("Browser.grantPermissions", {
+      origin: `http://127.0.0.1:${address.port}`,
+      permissions: ["clipboardReadWrite", "clipboardSanitizedWrite", "audioCapture"]
+    });
+    // Dispatch through the real canvas listeners during synchronous Wasm tests.
+    await send(
+      "Page.addScriptToEvaluateOnNewDocument",
+      {
+        source: `new MutationObserver(() => {
+          const dialog = document.querySelector("dialog[data-love-message-box][open]");
+          if (dialog) dialog.querySelectorAll("button")[1]?.click();
+        }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+        const output = console.log.bind(console);
+        console.log = (...args) => {
+          const marker = String(args[0]).trim();
+          if (marker === "LOVE_TOUCH_BEGIN" || marker === "LOVE_TOUCH_END") {
+            const canvas = document.querySelector("canvas");
+            const rect = canvas.getBoundingClientRect();
+            canvas.dispatchEvent(new PointerEvent(marker === "LOVE_TOUCH_BEGIN" ? "pointerdown" : "pointerup", {
+              bubbles: true, cancelable: true, pointerType: "touch", pointerId: 42,
+              pressure: 0.75, clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2
+            }));
+          }
+          output(...args);
+        };`
+      },
+      session
+    );
     await send(
       "Page.navigate",
       { url: `http://127.0.0.1:${address.port}/${path.basename(entry)}.html` },

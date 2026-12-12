@@ -8,8 +8,10 @@ are not counted again. Passing a case does not establish full API compatibility.
 
 Run `npm run coverage:love -- --output /tmp/ziran-love.json`. This requires the
 Linux native build dependencies in `modules/love/native.json`, its audio service
-packages, `xvfb-run`, Emscripten and Chromium (`CHROMIUM` overrides its executable).
-Native window operations use a private display; the browser uses a private
+packages, `xvfb-run`, `xfwm4`, `xmessage`, `xprop`, `xdotool`, `timeout`,
+PulseAudio with the null sink, remapped source and native protocol modules,
+Emscripten and Chromium (`CHROMIUM` overrides its executable).
+Native window operations use a private display. The browser uses a private
 headless profile and WebGL2 software rendering. The Lua
 fixture is imported by a TS entry so it can finish without the default game loop.
 Build/runtime failures abort measurement; assertion failures remain in the report.
@@ -54,8 +56,24 @@ mapping round trips without requiring a connected gamepad.
 
 Sound cases use in-memory interleaved PCM and a small WAV with a partial last
 block. They check channel numbering, binary samples, seeking and independent
-decoder cursors. Audio assertions cover static source metadata and controls.
-They do not require a physical audio device or establish audible playback.
+decoder cursors. Audio assertions cover playback, source controls, queueing, filters, effects
+and capture. A private PulseAudio server connects the two hosts to a null sink
+and its monitor. The browser receives a trusted keyboard event through CDP.
+The suite never needs a desktop microphone or speakers. These checks do not
+measure acoustic quality or establish numerical equivalence to OpenAL.
+
+The native X server has RandR disabled to exercise unavailable orientation
+metadata. Chromium emulates four display rotations. The window manager handles
+minimize, maximize and restore requests. A second private window takes focus
+while the runner observes the game's attention request. Power cases separately
+query the host and decode recorded Linux battery telemetry. Controller tests use
+programmable devices. Channel tests exercise cooperative scheduling, delivery
+receipts, blocking operations, atomic updates and error propagation.
+
+The image, font and video cases use small encoded images, bitmap fonts and an
+Ogg Theora clip. They check pixel changes after drawing and seeking. Data and
+archive cases include digest vectors, binary layouts, invalid inputs and ZIP
+mount ordering.
 
 Compressed image cases build 2D KTX 1.1 files in both byte orders and check
 all 36 [LÖVE compressed format names](https://github.com/love2d/love/blob/11.5/src/common/pixelformat.cpp).

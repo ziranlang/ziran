@@ -1,0 +1,388 @@
+/* Each worker has its own program, heap, host globals and event queue. The
+ * owning event loop schedules one turn at a time. Only serialized messages
+ * cross runtimes, never references into a different garbage collector. */
+#include "dom_worker_script.h"
+
+typedef struct {
+  ZxRuntime runtime;
+  ZxRuntime *owner;
+  ZxValue handle, url, name, source, clients, endpoints;
+  ZxValue scope, ports;
+  int module, shared, started, closed, terminated;
+  double timer;
+} WorkerRealm;
+
+static void worker_globals(ZxRuntime *, ZxValue);
+static void schedule_worker(WorkerRealm *, double);
+
+static void trace_worker(void *data, void (*mark)(ZxValue)) {
+  WorkerRealm *w = data;
+  mark(w->url);
+  mark(w->name);
+  mark(w->source);
+  mark(w->clients);
+  mark(w->endpoints);
+}
+
+static void free_worker(void *data) {
+  WorkerRealm *w = data;
+  zx_dispose(&w->runtime);
+  free(w);
+}
+
+static const ZxClass worker_class = {"WorkerGlobalScope", free_worker, trace_worker};
+
+static WorkerRealm *worker_realm(ZxRuntime *r, ZxValue source, ZxValue url,
+                                 ZxValue name, int module, int shared) {
+  WorkerRealm *w = calloc(1, sizeof *w);
+  if (!w) {
+    zx_error("out of memory");
+  }
+  w->owner = r;
+  w->source = source;
+  w->url = url;
+  w->name = name;
+  w->module = module;
+  w->shared = shared;
+  w->clients = zx_array(r, NULL, 0);
+  w->endpoints = zx_array(r, NULL, 0);
+  w->handle = zx_userdata(r, &worker_class, w, zx_void());
+  return w;
+}
+
+static ZxValue worker_copy(ZxRuntime *to, ZxValue value) {
+  ZxValue seen = zx_array(to, NULL, 0);
+  ZxValue copy = clone_item(to, value, seen, 0, 1);
+  /* The map used source object identities while walking cycles. */
+  seen.heap->length = 0;
+  return copy;
+}
+
+static ZxValue worker_error_object(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t count) {
+  (void)fn;
+  ZxValue error = zx_object(r, NULL, NULL, 0);
+  put(r, error, "name", zx_utf8(r, "Error"));
+  put(r, error, "message", count ? zx_text(r, args[0]) : zx_utf8(r, ""));
+  return error;
+}
+
+static ZxValue worker_close(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  WorkerRealm *w = r->host;
+  w->closed = 1;
+  return zx_void();
+}
+
+static void cancel_worker_timer(WorkerRealm *w) {
+  if (!w->timer) {
+    return;
+  }
+  ZxValue tasks = host_state(w->owner).heap->items[1];
+  for (size_t i = 0; i < tasks.heap->length; i++) {
+    if (tasks.heap->items[i].heap->items[TASK_ID].number == w->timer) {
+      remove_index(tasks, i);
+      break;
+    }
+  }
+  w->timer = 0;
+}
+
+static ZxValue worker_terminate(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)r;
+  (void)args;
+  (void)count;
+  WorkerRealm *w = zx_userdata_data(fn.heap->items[0], &worker_class);
+  w->closed = w->terminated = 1;
+  cancel_worker_timer(w);
+  return zx_void();
+}
+
+static ZxValue worker_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)args;
+  (void)count;
+  WorkerRealm *w = zx_userdata_data(fn.heap->items[0], &worker_class);
+  ZxValue target = fn.heap->items[1];
+  if (!w->terminated) {
+    zx_call(r, field(r, target, "dispatchEvent"), fn.heap->items + 2, 1);
+  }
+  return zx_void();
+}
+
+static void send_worker_event(WorkerRealm *w, ZxValue target, ZxValue event) {
+  ZxRuntime *r = w->owner;
+  ZxValue captures[] = {w->handle, target, event};
+  queue_task(r, zx_native_closure(r, worker_event, captures, 3), zx_array(r, NULL, 0),
+             0, 0, 0);
+}
+
+static void report_worker_error(WorkerRealm *w, ZxValue message) {
+  ZxRuntime *r = w->owner;
+  for (size_t i = 0; i < w->clients.heap->length; i++) {
+    ZxValue e = new_event(r, "ErrorEvent", zx_utf8(r, "error"), zx_void());
+    put(r, e, "cancelable", zx_boolean(1));
+    put(r, e, "filename", w->url);
+    put(r, e, "message", message);
+    send_worker_event(w, w->clients.heap->items[i], e);
+  }
+}
+
+static ZxValue worker_send(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  WorkerRealm *w = r->host;
+  if (!count) {
+    dom_exception(r, "TypeError", "message required");
+  }
+  if (w->closed) {
+    return zx_void();
+  }
+  /* Validate in the sending realm, where DataCloneError must be thrown. */
+  ZxValue data = clone_value(r, args[0]);
+  ZxRuntime *owner = w->owner;
+  ZxValue e = new_event(owner, "MessageEvent", zx_utf8(owner, "message"), zx_void());
+  put(owner, e, "data", worker_copy(owner, data));
+  send_worker_event(w, w->clients.heap->items[0], e);
+  return zx_void();
+}
+
+static ZxValue worker_post(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  WorkerRealm *w = zx_userdata_data(fn.heap->items[0], &worker_class);
+  if (!count) {
+    dom_exception(r, "TypeError", "message required");
+  }
+  if (w->closed) {
+    return zx_void();
+  }
+  ZxValue message = clone_value(r, args[0]);
+  if (!w->started) {
+    push(r, w->endpoints, message);
+  } else {
+    ZxRuntime *child = &w->runtime;
+    ZxValue e = new_event(child, "MessageEvent", zx_utf8(child, "message"), zx_void());
+    put(child, e, "data", worker_copy(child, message));
+    queue_task(child, field(child, w->scope, "dispatchEvent"), zx_array(child, &e, 1),
+               0, 0, 0);
+    schedule_worker(w, 0);
+  }
+  return zx_void();
+}
+
+/* SharedWorker connections are independent MessagePorts. Each side owns its
+ * local endpoint, delivery queue and start/close state. */
+static ZxValue relay_port(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  if (!count) {
+    return zx_void();
+  }
+  int inbound = fn.heap->length == 2;
+  WorkerRealm *w =
+      inbound ? zx_userdata_data(fn.heap->items[1], &worker_class) : r->host;
+  if (w->closed) {
+    return zx_void();
+  }
+  size_t i = (size_t)fn.heap->items[0].number;
+  ZxRuntime *to = inbound ? &w->runtime : w->owner;
+  ZxValue peer = (inbound ? w->ports : w->endpoints).heap->items[i];
+  ZxValue data = worker_copy(to, field(r, args[0], "data"));
+  zx_call(to, field(to, peer, "postMessage"), &data, 1);
+  if (inbound) {
+    schedule_worker(w, 0);
+  }
+  return zx_void();
+}
+
+static void connect_worker(WorkerRealm *w, size_t i, ZxValue local) {
+  ZxRuntime *r = &w->runtime;
+  ZxValue channel = message_channel(r, zx_void(), NULL, 0);
+  ZxValue port = field(r, channel, "port1"), peer = field(r, channel, "port2");
+  push(r, w->ports, peer);
+  ZxValue captures[] = {zx_number(i), w->handle};
+  put(r, peer, "onmessage", zx_native_closure(r, relay_port, captures, 1));
+  put(w->owner, local, "onmessage",
+      zx_native_closure(w->owner, relay_port, captures, 2));
+  if (w->shared) {
+    ZxValue event = new_event(r, "MessageEvent", zx_utf8(r, "connect"), zx_void());
+    put(r, event, "ports", zx_array(r, &port, 1));
+    put(r, event, "source", port);
+    queue_task(r, field(r, w->scope, "dispatchEvent"), zx_array(r, &event, 1), 0, 0, 0);
+  }
+}
+
+static int load_worker(WorkerRealm *w) {
+  ZxRuntime *r = &w->runtime;
+  if (!script_image(w->owner, w->source, w->module, r)) {
+    return 0;
+  }
+  w->source = zx_void();
+  r->interpreted = 1;
+  r->host = w;
+  html_dom_install(r);
+  /* Web globals use the host's defaultView ABI. Only the worker scope is
+   * observable in this realm, with no Window or HTML document. */
+  ZxValue env = zx_object(r, NULL, NULL, 0),
+          scope = event_target(r, zx_void(), NULL, 0);
+  host_state(r).heap->items[0] = env;
+  put(r, env, "defaultView", scope);
+  w->scope = scope;
+  w->ports = r->retained = zx_array(r, NULL, 0);
+  ZxValue url = worker_copy(r, w->url);
+  put(r, scope, "self", scope);
+  put(r, scope, "globalThis", scope);
+  put(r, scope, "name", worker_copy(r, w->name));
+  put(r, scope, "location", url_object(r, zx_array(r, &url, 1)));
+  put(r, scope, "origin", url_part(r, url, "origin"));
+  put(r, scope, "navigator", navigator_object(r));
+  put(r, scope, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
+  put(r, scope, "close", zx_native_closure(r, worker_close, NULL, 0));
+  if (!w->shared) {
+    put(r, scope, "postMessage", zx_native_closure(r, worker_send, NULL, 0));
+  }
+  put(r, scope, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
+  put(r, scope, "structuredClone", zx_native_closure(r, structured_clone, NULL, 0));
+  ZxValue module = zx_boolean(w->module);
+  put(r, scope, "importScripts", zx_native_closure(r, import_scripts, &module, 1));
+  if (w->module) {
+    ZxValue meta = zx_object(r, NULL, NULL, 0);
+    put(r, meta, "url", url);
+    put(r, scope, "import.meta", meta);
+  }
+  init_events(r, scope);
+  init_timers(r, scope);
+  worker_globals(r, scope);
+  blob_constructors(r, scope);
+  w->started = 1;
+  return 1;
+}
+
+static ZxValue run_worker(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  WorkerRealm *w = r->host;
+  if (!r->initialized) {
+    zx_start(r);
+    if (!w->shared) {
+      ZxValue pending = w->endpoints;
+      for (size_t i = 0; i < pending.heap->length; i++) {
+        ZxValue e = new_event(r, "MessageEvent", zx_utf8(r, "message"), zx_void());
+        put(r, e, "data", worker_copy(r, pending.heap->items[i]));
+        queue_task(r, field(r, w->scope, "dispatchEvent"), zx_array(r, &e, 1), 0, 0, 0);
+      }
+      pending.heap->length = 0;
+    }
+  }
+  if (w->shared) {
+    while (w->ports.heap->length < w->endpoints.heap->length) {
+      size_t i = w->ports.heap->length;
+      connect_worker(w, i, w->endpoints.heap->items[i]);
+    }
+  }
+  if (w->closed) {
+    return zx_number(-1);
+  }
+  if (zx_async_ready(r)) {
+    zx_async_step(r, 1);
+  }
+  if (zx_async_ready(r)) {
+    return zx_number(0);
+  }
+  return zx_number(html_dom_pump(r));
+}
+
+static ZxValue worker_turn(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)args;
+  (void)count;
+  WorkerRealm *w = zx_userdata_data(fn.heap->items[0], &worker_class);
+  w->timer = 0;
+  if (w->closed) {
+    return zx_void();
+  }
+  if (!w->started && !load_worker(w)) {
+    w->closed = 1;
+    report_worker_error(w, zx_utf8(r, "cannot load worker script"));
+    return zx_void();
+  }
+  ZxRuntime *child = &w->runtime;
+  ZxValue turn = zx_native_closure(child, run_worker, NULL, 0), result;
+  int ok = zx_protected_call(child, turn, NULL, 0, &result);
+  zx_raise_runtime(r);
+  if (!ok) {
+    w->closed = 1;
+    if (result.type == ZX_OBJECT) {
+      result = field(child, result, "message");
+    }
+    report_worker_error(w, result.type == ZX_STRING ? worker_copy(r, result)
+                                                    : zx_utf8(r, "worker exception"));
+  } else if (!w->closed && result.number >= 0) {
+    schedule_worker(w, result.number);
+  }
+  return zx_void();
+}
+
+static void schedule_worker(WorkerRealm *w, double delay) {
+  ZxRuntime *r = w->owner;
+  cancel_worker_timer(w);
+  ZxValue callback = zx_native_closure(r, worker_turn, &w->handle, 1);
+  w->timer = queue_task(r, callback, zx_array(r, NULL, 0), delay, 0, 0).number;
+}
+
+static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  if (!count) {
+    dom_exception(r, "TypeError", "worker script URL required");
+  }
+  ZxValue registry = fn.heap->items[0], url = zx_text(r, args[0]);
+  int shared = registry.type == ZX_ARRAY;
+  ZxValue options = count > 1 ? args[1] : zx_void();
+  ZxValue name = shared && options.type == ZX_STRING
+                     ? options
+                     : init_field(r, options, "name", zx_utf8(r, ""));
+  char *type = zx_to_utf8(r, init_field(r, options, "type", zx_utf8(r, "classic")));
+  int module = !strcmp(type, "module"), valid = module || !strcmp(type, "classic");
+  free(type);
+  if (!valid) {
+    dom_exception(r, "TypeError", "invalid worker type");
+  }
+  WorkerRealm *w = NULL;
+  for (size_t i = 0; shared && i < registry.heap->length; i++) {
+    WorkerRealm *item = zx_userdata_data(registry.heap->items[i], &worker_class);
+    if (!item->closed && item->module == module &&
+        zx_truth(zx_binary(r, 6, item->url, url)) &&
+        zx_truth(zx_binary(r, 6, item->name, name))) {
+      w = item;
+      break;
+    }
+  }
+  if (!w) {
+    w = worker_realm(r, script_source(r, url), url, name, module, shared);
+    if (shared) {
+      push(r, registry, w->handle);
+    }
+  }
+  ZxValue client = event_target(r, zx_void(), NULL, 0);
+  push(r, w->clients, client);
+  if (shared) {
+    ZxValue channel = message_channel(r, zx_void(), NULL, 0);
+    put(r, client, "port", field(r, channel, "port1"));
+    push(r, w->endpoints, field(r, channel, "port2"));
+  } else {
+    put(r, client, "postMessage", zx_native_closure(r, worker_post, &w->handle, 1));
+    put(r, client, "terminate", zx_native_closure(r, worker_terminate, &w->handle, 1));
+  }
+  schedule_worker(w, 0);
+  return client;
+}
+
+static void worker_globals(ZxRuntime *r, ZxValue fields) {
+  ZxValue registry = zx_array(r, NULL, 0), empty = zx_void();
+  put(r, fields, "Worker", zx_native_closure(r, worker_constructor, &empty, 1));
+  put(r, fields, "SharedWorker",
+      zx_native_closure(r, worker_constructor, &registry, 1));
+}

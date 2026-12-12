@@ -92,6 +92,10 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     Scope *child = frontend_scope(f, scope, n);
     n->scope = child;
     for (Node *p = n->items; p; p = p->next) {
+      if ((m->tree->flags & F_WEB_SCRIPT) && !p->annotation) {
+        p->annotation = source_node(p->source, N_TYPE_NAME, p->start);
+        p->annotation->text = "any";
+      }
       p->scope = child;
       pattern(f, m, child, p->a, p, 0);
       bind_node(f, m, child, p->b);
@@ -170,6 +174,49 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     return;
   case N_NAME:
     n->symbol = frontend_find(scope, n->text, 0);
+    if ((m->tree->flags & F_WEB_SCRIPT) && (!n->symbol || n->symbol->builtin != -1)) {
+      if (!strcmp(n->text, "[[HostGlobal]]")) {
+        n->symbol = frontend_find(m->scope, "globalThis", 0);
+        return;
+      }
+      /* Script handler assignments update the live realm. Normal lexical
+       * declarations (including shadowed Web APIs) retain their bindings. */
+      static const char *const names[] = {"document",
+                                          "close",
+                                          "onmessage",
+                                          "onmessageerror",
+                                          "onerror",
+                                          "onconnect",
+                                          "onpageshow",
+                                          "onpagehide",
+                                          "onload",
+                                          "onunload",
+                                          "opener",
+                                          "addEventListener",
+                                          "removeEventListener",
+                                          "dispatchEvent",
+                                          "importScripts",
+                                          "import.meta",
+                                          "name",
+                                          "Error",
+                                          "registerProcessor",
+                                          "AudioWorkletProcessor",
+                                          "sampleRate",
+                                          "currentTime",
+                                          "currentFrame"};
+      int property = n->symbol && n->symbol->builtin == FRONTEND_WINDOW_MEMBER;
+      for (size_t i = 0; !property && i < sizeof names / sizeof *names; i++) {
+        property = !strcmp(names[i], n->text);
+      }
+      if (property) {
+        n->kind = N_GET;
+        n->symbol = NULL;
+        n->a = source_node(n->source, N_NAME, n->start);
+        n->a->text = "[[GlobalObject]]";
+        n->a->scope = scope;
+        n->a->symbol = frontend_find(scope, n->a->text, 0);
+      }
+    }
     return;
   default:
     break;

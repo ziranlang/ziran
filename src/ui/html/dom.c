@@ -470,6 +470,7 @@ static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_form_data.h"
 #include "dom_transfer.h"
 #include "dom_navigator.h"
+#include "dom_workers.h"
 #include "dom_media.h"
 #include "dom_image.h"
 #include "dom_sanitize.h"

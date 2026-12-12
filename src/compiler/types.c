@@ -753,6 +753,8 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "CloseWatcher",
                                              "DataTransfer",
                                              "ImageData",
+                                             "Worker",
+                                             "SharedWorker",
                                              "Path2D",
                                              "Image",
                                              "OffscreenCanvas",

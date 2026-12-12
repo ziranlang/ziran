@@ -81,8 +81,22 @@ static Node *parse_class(Parser *p, int declaration) {
       }
       method->a = parse_statement(p);
       if (!strcmp(member->text, "constructor")) {
-        if (constructor || base || method->annotation) {
+        if (constructor || method->annotation) {
           source_error(l->source, member->start, "invalid or unsupported constructor");
+        }
+        if (base) {
+          /* The base's extend adapter constructs the receiver before calling
+           * this initializer. Only a leading, argument-free super() has that
+           * ordering and calling convention. */
+          Node *first = method->a->items;
+          Node *call = first && first->kind == N_EXPR ? first->a : NULL;
+          if (method->items || !call || call->kind != N_CALL || call->items ||
+              call->a->kind != N_NAME || strcmp(call->a->text, "super")) {
+            source_error(
+                l->source, member->start,
+                "expected a no-argument derived constructor beginning with super()");
+          }
+          method->a->items = first->next;
         }
         constructor = method->a;
         factory->items = method->items;

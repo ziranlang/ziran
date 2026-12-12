@@ -3,6 +3,8 @@
 
 static void bind_node(Frontend *, SourceModule *, Scope *, Node *);
 
+#include "bind_literal.h"
+
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
                     int global) {
   if (!p) {
@@ -163,6 +165,11 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       }
     }
     return;
+  case N_CALL:
+    if (bind_literal_call(f, m, scope, n)) {
+      return;
+    }
+    break;
   case N_JSX:
     bind_node(f, m, scope, n->b);
     for (Node *child = n->a; child; child = child->next) {

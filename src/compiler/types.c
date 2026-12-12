@@ -966,6 +966,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   switch (n->kind) {
   case N_TYPE_NAME: {
     const char *name = n->text;
+    if (!strcmp(name, "this")) {
+      for (Scope *current = scope; current; current = current->parent) {
+        Node *owner = current->owner;
+        if (owner && owner->kind == N_FUNCTION && (owner->flags & F_CLASS)) {
+          return n->type = frontend_type(f, current, owner->annotation);
+        }
+      }
+    }
     static const char *const primitives[] = {"void", "number", "boolean", "string",
                                              NULL};
     for (int i = 0; primitives[i]; i++) {
@@ -1155,6 +1163,17 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     return n->type = frontend_symbol_type(f, s);
   }
+  case N_TYPE_INHERITED_PARAMETER: {
+    Node call = {.kind = N_CALL, .a = n->a, .source = n->source, .start = n->start};
+    Type *base =
+        frontend_instantiate_call(f, scope, &call, frontend_infer(f, scope, n->a));
+    size_t index = (size_t)n->number;
+    if (!base->constructor || index >= base->arity) {
+      source_error(n->source, n->start, "invalid inherited constructor parameter");
+    }
+    t = base->parameters[index];
+    break;
+  }
   case N_TYPE_TEMPLATE:
     t = frontend_primitive(f, ZX_STRING);
     t->syntax = n;
@@ -1278,10 +1297,23 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   }
   case N_TYPE_OBJECT:
     t = n->a ? frontend_type(f, scope, n->a) : frontend_primitive(f, ZX_OBJECT);
+    n->type = t;
     if (n->flags & F_CLASS) {
       t->syntax = n;
+      if (n->c) {
+        Type *base = frontend_type(f, scope, n->c);
+        for (Symbol *p = base->properties; p; p = p->next) {
+          Type *member = p->type;
+          if (member->kind == ZX_FUNCTION && member->result == base) {
+            /* A polymorphic this result follows the derived receiver. */
+            member = frontend_primitive(f, ZX_FUNCTION);
+            *member = *p->type;
+            member->result = t;
+          }
+          property(f, t, p->name, member, p->optional);
+        }
+      }
     }
-    n->type = t;
     for (Node *prop = n->items; prop; prop = prop->next) {
       if (prop->flags & F_MAPPED) {
         map_type_keys(f, scope, t, prop, frontend_type(f, scope, prop->a));
@@ -1290,6 +1322,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Type *pt = prop->b && !prop->annotation
                      ? frontend_infer(f, scope, prop->b)
                      : frontend_type(f, scope, prop->annotation);
+      if (prop->c && prop->b && !prop->annotation) {
+        pt = pt->result;
+      }
       if (!strcmp(prop->text, "[]")) {
         t->element = pt;
       } else {
@@ -1431,6 +1466,13 @@ static Type *function_type(Frontend *f, Node *n) {
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   t->constructor = !!(n->flags & F_CLASS);
   n->type = t;
+  if (t->constructor && n->b) {
+    for (Node *field = n->b->items; field; field = field->next) {
+      Type *value = field->annotation ? frontend_type(f, n->scope, field->annotation)
+                                      : frontend_infer(f, n->scope, field->a);
+      property(f, t, field->text, value, 0);
+    }
+  }
   if (n->type_parameters) {
     t->syntax = n;
     declare_type_parameters(f, n->scope, n);
@@ -1496,7 +1538,9 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
     if (!n->annotation) {
       t = core_type(f, s->name, NULL);
     } else {
-      t = frontend_type(f, scope, n->annotation);
+      t = frontend_type(f, scope,
+                        n->type_parameters ? copy_type_syntax(f, n->annotation)
+                                           : n->annotation);
       if (n->kind == N_INTERFACE) {
         t->syntax = n;
       }

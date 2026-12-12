@@ -263,6 +263,15 @@ static Node *primary(Parser *p) {
     return parse_class(p, 0);
   }
   if (token_take(l, "new")) {
+    if (token_take(l, ".")) {
+      token_expect(l, "target");
+      if (!p->constructor) {
+        source_error(l->source, n->start, "TS17013: new.target requires a constructor");
+      }
+      p->constructor->flags |= F_NEW_TARGET;
+      n->text = "[[NewTarget]]";
+      return n;
+    }
     n->kind = N_CALL;
     n->flags |= F_CONSTRUCT;
     n->a = make(p, N_NAME);
@@ -898,6 +907,14 @@ Node *parse_statement(Parser *p) {
     n = parse_statement(p);
     n->flags |= F_EXPORT;
     return n;
+  }
+  if (token_take(l, "@")) {
+    Node *decorator = parse_expression(p, 2);
+    if (!token_is(l, "class")) {
+      source_error(l->source, n->start,
+                   "TS1146: expected a declaration after decorator");
+    }
+    return decorate_class(parse_class(p, 1), decorator);
   }
   if (token_is(l, "class")) {
     return parse_class(p, 1);

@@ -844,6 +844,12 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     return zx_get(r, *v.heap->function_properties, key);
   }
   if (v.type == ZX_FUNCTION && key.type == ZX_STRING) {
+    if (v.heap->builtin == ZX_HEAP_CLOSURE && v.heap->data) {
+      ZxValue properties = {ZX_OBJECT, 0, v.heap->data};
+      if (object_key(r, properties.heap, key, NULL) < properties.heap->length) {
+        return zx_get(r, properties, key);
+      }
+    }
     return function_member(r, v, key);
   }
   if (v.type == ZX_ARRAY && named(key, "constructor")) {
@@ -887,6 +893,13 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
+  if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_CLOSURE) {
+    if (!v.heap->data) {
+      v.heap->data = zx_object(r, NULL, NULL, 0).heap;
+    }
+    zx_set(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key, value);
+    return;
+  }
   if (v.type == ZX_FUNCTION && is_proxy(v)) {
     ZxValue args[] = {v, key, value};
     if (!zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_SET, args, 3))) {
@@ -2392,9 +2405,13 @@ static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
           mark(info->prototype);
           mark(info->boxed);
         }
-      } else if (heap->type == ZX_FUNCTION && heap->builtin == ZX_HEAP_CLOSURE &&
-                 heap->closure_prototype) {
-        mark((ZxValue){ZX_OBJECT, 0, heap->closure_prototype});
+      } else if (heap->type == ZX_FUNCTION && heap->builtin == ZX_HEAP_CLOSURE) {
+        if (heap->closure_prototype) {
+          mark((ZxValue){ZX_OBJECT, 0, heap->closure_prototype});
+        }
+        if (heap->data) {
+          mark((ZxValue){ZX_OBJECT, 0, heap->data});
+        }
       } else if (heap->type == ZX_ARRAY) {
         if (heap->array_prototype) {
           mark((ZxValue){ZX_OBJECT, 0, heap->array_prototype});

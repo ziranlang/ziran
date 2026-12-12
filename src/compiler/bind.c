@@ -40,6 +40,7 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
           Node *instance = source_node(n->source, N_TYPE, n->start);
           instance->text = b->a->text;
           instance->annotation = b->b->annotation;
+          instance->type_parameters = b->b->type_parameters;
           instance->flags = n->flags;
           frontend_declare(f, scope, instance->text, instance, 1);
         }

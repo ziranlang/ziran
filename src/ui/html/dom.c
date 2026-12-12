@@ -1,5 +1,5 @@
 #include "dom.h"
-#include "document.h"
+#include "internal.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
@@ -14,6 +14,9 @@ typedef struct Node Node;
 struct Node {
   HtmlNode html;
   ZxValue self, storage, content, value, custom_error, collections;
+  ZxValue dataset, handlers, checked, focus, stream, implementation;
+  HtmlDocument *attr_store;
+  int clicking, resetting, design_mode;
   Node *last, *previous;
   char *name, *data;
 };
@@ -41,6 +44,12 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->value);
   mark(node->custom_error);
   mark(node->collections);
+  mark(node->dataset);
+  mark(node->handlers);
+  mark(node->checked);
+  mark(node->focus);
+  mark(node->stream);
+  mark(node->implementation);
   mark(handle(parent(node)));
   mark(handle(first(node)));
   mark(handle(next(node)));
@@ -48,6 +57,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
 
 static void free_node(void *data) {
   Node *node = data;
+  html_document_free(node->attr_store);
   free(node->name);
   free(node->data);
   free(node);
@@ -84,6 +94,16 @@ static void detach(Node *node) {
   Node *owner = parent(node), *after = next(node);
   if (!owner) {
     return;
+  }
+  Node *root = owner;
+  while (parent(root)) {
+    root = parent(root);
+  }
+  for (Node *p = zx_userdata_data(root->focus, &node_class); p; p = parent(p)) {
+    if (p == node) {
+      root->focus = zx_void();
+      break;
+    }
   }
   if (node->previous) {
     node->previous->html.next_sibling = node->html.next_sibling;
@@ -393,13 +413,51 @@ static void member_name(ZxValue key, char name[64]) {
   name[key.heap->length] = 0;
 }
 
+#include "dom_attributes.h"
+#include "dom_markup.h"
+#include "dom_controls.h"
+#include "dom_events.h"
+
 static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   Node *node = unwrap(fn.heap->items[0]);
   char method[64];
   member_name(fn.heap->items[1], method);
   ZxValue result = zx_void();
-  if (!strcmp(method, "append")) {
+  if (!strcmp(method, "createDocumentFragment")) {
+    return allocate_node(r, HTML_DOCUMENT_FRAGMENT)->self;
+  }
+  if (!strcmp(method, "createRange")) {
+    return create_range(r, node);
+  }
+  if (node->html.type == HTML_DOCUMENT &&
+      token_in("open close write writeln", method)) {
+    return document_stream(r, node, method, args, count);
+  }
+  if (!strcmp(method, "focus") || !strcmp(method, "blur")) {
+    focus_node(r, node, !strcmp(method, "focus"));
+  } else if (!strcmp(method, "click")) {
+    activate(r, node);
+  } else if (!strcmp(method, "insertAdjacentHTML")) {
+    if (count != 2) {
+      zx_error("insertAdjacentHTML requires a position and markup");
+    }
+    char position[64];
+    member_name(args[0], position);
+    insert_markup(r, node, position, args[1]);
+  } else if (!strcmp(method, "setAttribute") || !strcmp(method, "removeAttribute")) {
+    int remove = !strcmp(method, "removeAttribute");
+    if (count != (size_t)(remove ? 1 : 2)) {
+      zx_error("invalid attribute arguments");
+    }
+    char *key = zx_to_utf8(r, args[0]);
+    if (!*key || strpbrk(key, " \t\n\r\f/=>\"'")) {
+      free(key);
+      zx_error("invalid attribute name");
+    }
+    write_attribute(r, node, key, remove ? zx_void() : args[1], remove);
+    free(key);
+  } else if (!strcmp(method, "append")) {
     for (size_t i = 0; i < count; i++) {
       append(node,
              args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]));
@@ -431,7 +489,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else {
     char *text = zx_to_utf8(r, args[0]);
     if (!strcmp(method, "getAttribute") || !strcmp(method, "hasAttribute")) {
-      const char *value = html_element_attribute(&node->html, text);
+      const char *value = attribute(node, text);
       result = !strcmp(method, "hasAttribute") ? zx_boolean(value != NULL)
                : value                         ? zx_utf8(r, value)
                                                : zx_null();
@@ -456,8 +514,6 @@ static ZxValue method(ZxRuntime *r, Node *node, ZxValue key) {
   return zx_native_closure(r, node_method, captures, 2);
 }
 
-#include "dom_controls.h"
-
 static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
   static const char *const methods[] = {
       "append",           "appendChild",  "remove",      "removeChild",
@@ -470,6 +526,40 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
   }
   HtmlNode *html = &node->html;
   if (html->type == HTML_DOCUMENT) {
+    if (token_in("createDocumentFragment createRange open close write writeln", name)) {
+      return method(r, node, key);
+    }
+    if (!strcmp(name, "implementation")) {
+      if (node->implementation.type == ZX_VOID) {
+        ZxValue factory = zx_native_closure(r, create_html_document, NULL, 0);
+        ZxValue property = zx_utf8(r, "createHTMLDocument");
+        node->implementation = zx_object(r, &property, &factory, 1);
+      }
+      return node->implementation;
+    }
+    if (!strcmp(name, "title")) {
+      return collapsed_text(r, title_element(node));
+    }
+    if (!strcmp(name, "designMode")) {
+      return zx_utf8(r, node->design_mode ? "on" : "off");
+    }
+    if (!strcmp(name, "activeElement")) {
+      if (node->focus.type == ZX_USERDATA) {
+        return node->focus;
+      }
+      ZxValue body = query(r, node, "body", 0, 0);
+      return body.type == ZX_NULL ? query(r, node, "html", 0, 0) : body;
+    }
+    if (!strcmp(name, "readyState")) {
+      return zx_utf8(r, node->stream.type == ZX_STRING ? "loading" : "complete");
+    }
+    if (!strcmp(name, "characterSet") || !strcmp(name, "charset") ||
+        !strcmp(name, "inputEncoding")) {
+      return zx_utf8(r, "UTF-8");
+    }
+    if (!strcmp(name, "contentType")) {
+      return zx_utf8(r, "text/html");
+    }
     if (!strcmp(name, "createElement") || !strcmp(name, "createTextNode") ||
         !strcmp(name, "getElementById")) {
       return method(r, node, key);
@@ -539,6 +629,31 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return value;
   }
   if (html->type == HTML_ELEMENT) {
+    if (token_in("insertAdjacentHTML setAttribute removeAttribute focus blur click",
+                 name)) {
+      return method(r, node, key);
+    }
+    if (!strcmp(name, "outerHTML")) {
+      HtmlNode single = node->html;
+      single.next_sibling = NULL;
+      HtmlNode fragment = {.type = HTML_DOCUMENT_FRAGMENT, .first_child = &single};
+      size_t length;
+      char *text = html_serialize_children(&fragment, &length);
+      if (!text) {
+        zx_error("cannot serialize HTML");
+      }
+      ZxValue value = zx_utf8_bytes(r, text, length);
+      free(text);
+      return value;
+    }
+    if (!strcmp(name, "dataset")) {
+      return dataset(r, node);
+    }
+    if (supports_handler(node, name)) {
+      ZxValue handler =
+          node->handlers.type == ZX_OBJECT ? zx_get(r, node->handlers, key) : zx_void();
+      return handler.type == ZX_FUNCTION ? handler : zx_null();
+    }
     if (!strcmp(name, "namespaceURI")) {
       return zx_utf8(r, html->ns == HTML_NS_SVG ? "http://www.w3.org/2000/svg"
                         : html->ns == HTML_NS_MATH
@@ -607,12 +722,36 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue result = zx_void();
   if (count == 2) {
     result = read_node(r, node, name, args[1]);
+  } else if (!strcmp(name, "title") && node->html.type == HTML_DOCUMENT) {
+    set_title(r, node, args[2]);
+  } else if (!strcmp(name, "designMode") && node->html.type == HTML_DOCUMENT) {
+    char *mode = zx_to_utf8(r, args[2]);
+    if (!strcasecmp(mode, "on") || !strcasecmp(mode, "off")) {
+      node->design_mode = !strcasecmp(mode, "on");
+    }
+    free(mode);
+  } else if (!strcmp(name, "outerHTML")) {
+    insert_markup(r, node, NULL, args[2]);
+  } else if (supports_handler(node, name)) {
+    if (node->handlers.type == ZX_VOID) {
+      node->handlers = zx_object(r, NULL, NULL, 0);
+    }
+    zx_set(r, node->handlers, args[1],
+           args[2].type == ZX_FUNCTION ? args[2] : zx_null());
+  } else if (!strcmp(name, "checked") && element_in(node, "input")) {
+    node->checked = zx_boolean(zx_truth(args[2]));
   } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent")) {
     replace_content(r, node, args[2], !strcmp(name, "innerHTML"));
   } else if (!strcmp(name, "value") && element_in(node, "input textarea")) {
     set_control_value(r, node, args[2]);
   } else {
-    zx_error("unsupported DOM assignment %s", name);
+    int boolean = 0;
+    const char *attr = html_reflection_attribute(&node->html, name, &boolean);
+    if (!attr) {
+      zx_error("unsupported DOM assignment %s", name);
+    }
+    write_attribute(r, node, attr, boolean ? zx_utf8(r, "") : args[2],
+                    boolean && !zx_truth(args[2]));
   }
   return result;
 }
@@ -623,9 +762,7 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   ZxValue state = fn.heap->items[0], document = state.heap->items[0];
   if (document.type == ZX_VOID) {
-    static const char empty[] =
-        "<!doctype html><html><head></head><body></body></html>";
-    document = import_tree(r, html_document_parse(empty, sizeof empty - 1))->self;
+    document = new_html_document(r)->self;
     state.heap->items[0] = document;
   }
   if (fn.heap->items[1].type == ZX_VOID) {

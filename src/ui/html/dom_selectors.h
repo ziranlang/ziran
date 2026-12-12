@@ -1,6 +1,14 @@
 /* Small, display-independent subset of Selectors used by the DOM host. */
 static const char *attribute(Node *node, const char *name) {
-  return html_element_attribute(&node->html, name);
+  if (node->html.ns == HTML_NS_HTML) {
+    return html_element_attribute(&node->html, name);
+  }
+  for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
+    if (!strcmp(name, a->name)) {
+      return a->value;
+    }
+  }
+  return NULL;
 }
 
 static int element_in(Node *node, const char *names) {
@@ -48,6 +56,9 @@ static int disabled(Node *node) {
 
 static int editable(Node *node) {
   for (; node; node = parent(node)) {
+    if (node->html.type == HTML_DOCUMENT && node->design_mode) {
+      return 1;
+    }
     const char *value = attribute(node, "contenteditable");
     if (value && (!*value || !strcasecmp(value, "true") ||
                   !strcasecmp(value, "plaintext-only"))) {
@@ -68,7 +79,32 @@ static int accepts_readonly(Node *node) {
                    input_type(node)));
 }
 
+static Node *tree_root(Node *node) {
+  while (parent(node)) {
+    node = parent(node);
+  }
+  return node;
+}
+
+static int is_checked(Node *node) {
+  return node->checked.type == ZX_BOOLEAN ? zx_truth(node->checked)
+                                          : attribute(node, "checked") != NULL;
+}
+
 static int pseudo_matches(Node *node, const char *selector) {
+  if (!strcmp(selector, ":focus") || !strcmp(selector, ":focus-within")) {
+    Node *active = zx_userdata_data(tree_root(node)->focus, &node_class);
+    if (!strcmp(selector, ":focus-within")) {
+      while (active && active != node) {
+        active = parent(active);
+      }
+    }
+    return active == node;
+  }
+  if (!strcmp(selector, ":checked")) {
+    return element_in(node, "input") && token_in("checkbox radio", input_type(node)) &&
+           is_checked(node);
+  }
   if (!strcmp(selector, ":enabled") || !strcmp(selector, ":disabled")) {
     return element_in(node, "button fieldset input optgroup option select textarea") &&
            disabled(node) == !strcmp(selector, ":disabled");

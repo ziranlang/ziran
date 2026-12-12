@@ -1,0 +1,197 @@
+/* Parse into an independent tree before touching live links. Nodes retain their
+ * source arena after insertion and existing siblings retain their identity. */
+static Node *parse_fragment(ZxRuntime *r, Node *context, ZxValue value) {
+  if (!context || context->html.type != HTML_ELEMENT || element_in(context, "html")) {
+    context = create_element(r, zx_utf8(r, "body"));
+  }
+  size_t length;
+  char *bytes = zx_to_utf8_bytes(r, value, &length);
+  HtmlDocument *parsed = html_fragment_parse(&context->html, bytes, length);
+  free(bytes);
+  return import_tree(r, parsed);
+}
+
+static void insert_fragment(Node *owner, Node *before, Node *fragment) {
+  if (!before) {
+    append(owner, fragment);
+    return;
+  }
+  while (first(fragment)) {
+    Node *child = first(fragment);
+    detach(child);
+    child->html.parent = &owner->html;
+    child->previous = before->previous;
+    if (child->previous) {
+      child->previous->html.next_sibling = &child->html;
+    } else {
+      owner->html.first_child = &child->html;
+    }
+    child->html.next_sibling = &before->html;
+    before->previous = child;
+  }
+}
+
+static void insert_markup(ZxRuntime *r, Node *node, const char *position,
+                          ZxValue markup) {
+  Node *owner = node, *before = NULL;
+  if (node->html.type != HTML_ELEMENT) {
+    zx_error("markup insertion requires an element");
+  }
+  if (!position || !strcasecmp(position, "beforebegin") ||
+      !strcasecmp(position, "afterend")) {
+    owner = parent(node);
+    if (!owner && !position) {
+      return;
+    }
+    if (!owner || owner->html.type == HTML_DOCUMENT) {
+      zx_error("cannot insert markup outside the document element");
+    }
+    before = !position || !strcasecmp(position, "beforebegin") ? node : next(node);
+  } else if (!strcasecmp(position, "afterbegin")) {
+    before = first(node);
+  } else if (strcasecmp(position, "beforeend")) {
+    zx_error("invalid adjacent markup position");
+  }
+  if (!position && markup.type == ZX_NULL) {
+    markup = zx_utf8(r, "");
+  }
+  insert_fragment(owner, before, parse_fragment(r, owner, markup));
+  if (!position) {
+    detach(node);
+  }
+}
+
+static ZxValue range_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  if (count != 1) {
+    zx_error("range method needs one argument");
+  }
+  ZxValue state = fn.heap->items[0];
+  if (zx_truth(fn.heap->items[1])) {
+    Node *context = unwrap(state.heap->items[0]);
+    if (context->html.type == HTML_TEXT || context->html.type == HTML_COMMENT) {
+      context = parent(context);
+    }
+    return parse_fragment(r, context, args[0])->self;
+  }
+  Node *target = unwrap(args[0]);
+  if (target->html.type == HTML_DOCTYPE) {
+    zx_error("a doctype has no selectable content");
+  }
+  state.heap->items[0] = target->self;
+  return zx_void();
+}
+
+static ZxValue create_range(ZxRuntime *r, Node *document) {
+  ZxValue state = zx_array(r, &document->self, 1);
+  ZxValue select[] = {state, zx_boolean(0)}, parse[] = {state, zx_boolean(1)};
+  ZxValue keys[] = {zx_utf8(r, "selectNodeContents"),
+                    zx_utf8(r, "createContextualFragment")};
+  ZxValue values[] = {zx_native_closure(r, range_action, select, 2),
+                      zx_native_closure(r, range_action, parse, 2)};
+  return zx_object(r, keys, values, 2);
+}
+
+static Node *title_element(Node *document) {
+  for (Node *n = first(document); n; n = following(document, n)) {
+    if (element_in(n, "title")) {
+      return n;
+    }
+  }
+  return NULL;
+}
+
+static void set_title(ZxRuntime *r, Node *document, ZxValue value) {
+  Node *title = title_element(document);
+  if (!title) {
+    ZxValue head = query(r, document, "head", 0, 0);
+    if (head.type == ZX_NULL) {
+      return;
+    }
+    title = create_element(r, zx_utf8(r, "title"));
+    append(unwrap(head), title);
+  }
+  replace_content(r, title, zx_text(r, value), 0);
+}
+
+static ZxValue collapsed_text(ZxRuntime *r, Node *node) {
+  if (!node) {
+    return zx_utf8(r, "");
+  }
+  ZxValue text = text_content(r, node);
+  size_t n = 0;
+  int gap = 0;
+  uint16_t *units = malloc((text.heap->length + 1) * sizeof *units);
+  if (!units) {
+    zx_error("out of memory");
+  }
+  for (size_t i = 0; i < text.heap->length; i++) {
+    uint16_t c = text.heap->text[i];
+    if (c < 128 && html_space((unsigned char)c)) {
+      gap = n != 0;
+    } else {
+      if (gap) {
+        units[n++] = ' ';
+        gap = 0;
+      }
+      units[n++] = c;
+    }
+  }
+  ZxValue result = zx_string(r, units, n);
+  free(units);
+  return result;
+}
+
+static Node *new_html_document(ZxRuntime *r) {
+  static const char empty[] = "<!doctype html><html><head></head><body></body></html>";
+  return import_tree(r, html_document_parse(empty, sizeof empty - 1));
+}
+
+static ZxValue create_html_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t count) {
+  (void)fn;
+  Node *doc = new_html_document(r);
+  if (count && args[0].type != ZX_VOID) {
+    set_title(r, doc, args[0]);
+  }
+  return doc->self;
+}
+
+/* The display-independent parser has scripting disabled. Retain the entire
+ * stream until close so character references and tokens can span calls. */
+static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
+                               const ZxValue *args, size_t count) {
+  if (!strcmp(method, "close")) {
+    if (doc->stream.type == ZX_STRING) {
+      size_t length;
+      char *input = zx_to_utf8_bytes(r, doc->stream, &length);
+      HtmlDocument *parsed = html_document_parse(input, length);
+      free(input);
+      Node *source = import_tree(r, parsed);
+      while (first(doc)) {
+        detach(first(doc));
+      }
+      while (first(source)) {
+        append(doc, first(source));
+      }
+      doc->stream = zx_void();
+    }
+    return zx_void();
+  }
+  if (!strcmp(method, "open") || doc->stream.type == ZX_VOID) {
+    while (first(doc)) {
+      detach(first(doc));
+    }
+    doc->stream = zx_utf8(r, "");
+    if (!strcmp(method, "open")) {
+      return doc->self;
+    }
+  }
+  for (size_t i = 0; i < count; i++) {
+    doc->stream = zx_binary(r, 0, doc->stream, args[i]);
+  }
+  if (!strcmp(method, "writeln")) {
+    doc->stream = zx_binary(r, 0, doc->stream, zx_utf8(r, "\n"));
+  }
+  return zx_void();
+}

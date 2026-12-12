@@ -1386,7 +1386,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return zx_object(r, keys, values, 3);
   }
   if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
-      id == ZX_BUILTIN_DOCUMENT) {
+      id == ZX_BUILTIN_DOCUMENT || id == ZX_BUILTIN_DOM_PARSER ||
+      id == ZX_BUILTIN_PARSE_HTML_UNSAFE) {
     zx_error("document access requires a DOM host");
   }
   if (id == ZX_BUILTIN_HOST_LOCALE) {

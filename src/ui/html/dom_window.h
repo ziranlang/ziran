@@ -123,6 +123,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "matchMedia", zx_native_closure(r, match_media, &doc->self, 1));
   canvas_globals(r, fields);
   worker_globals(r, fields);
+  audio_globals(r, fields);
   put(r, fields, "Option", zx_native_closure(r, option_constructor, NULL, 0));
   ZxValue css = zx_object(r, NULL, NULL, 0);
   put(r, css, "supports", zx_native_closure(r, supports_css, NULL, 0));

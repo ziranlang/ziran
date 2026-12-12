@@ -766,6 +766,8 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "ImageData",
                                              "Worker",
                                              "SharedWorker",
+                                             "OfflineAudioContext",
+                                             "AudioWorkletNode",
                                              "Path2D",
                                              "Image",
                                              "OffscreenCanvas",

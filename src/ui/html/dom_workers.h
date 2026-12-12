@@ -197,7 +197,7 @@ static ZxValue relay_port(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return zx_void();
 }
 
-static void connect_worker(WorkerRealm *w, size_t i, ZxValue local) {
+static ZxValue connect_worker(WorkerRealm *w, size_t i, ZxValue local) {
   ZxRuntime *r = &w->runtime;
   ZxValue channel = message_channel(r, zx_void(), NULL, 0);
   ZxValue port = field(r, channel, "port1"), peer = field(r, channel, "port2");
@@ -212,9 +212,10 @@ static void connect_worker(WorkerRealm *w, size_t i, ZxValue local) {
     put(r, event, "source", port);
     queue_task(r, field(r, w->scope, "dispatchEvent"), zx_array(r, &event, 1), 0, 0, 0);
   }
+  return port;
 }
 
-static int load_worker(WorkerRealm *w) {
+static int load_worker(WorkerRealm *w, int worklet) {
   ZxRuntime *r = &w->runtime;
   if (!script_image(w->owner, w->source, w->module, r)) {
     return 0;
@@ -234,28 +235,30 @@ static int load_worker(WorkerRealm *w) {
   ZxValue url = worker_copy(r, w->url);
   put(r, scope, "self", scope);
   put(r, scope, "globalThis", scope);
-  put(r, scope, "name", worker_copy(r, w->name));
-  put(r, scope, "location", url_object(r, zx_array(r, &url, 1)));
-  put(r, scope, "origin", url_part(r, url, "origin"));
-  put(r, scope, "navigator", navigator_object(r));
-  put(r, scope, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
-  put(r, scope, "close", zx_native_closure(r, worker_close, NULL, 0));
-  if (!w->shared) {
-    put(r, scope, "postMessage", zx_native_closure(r, worker_send, NULL, 0));
-  }
-  put(r, scope, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
-  put(r, scope, "structuredClone", zx_native_closure(r, structured_clone, NULL, 0));
-  ZxValue module = zx_boolean(w->module);
-  put(r, scope, "importScripts", zx_native_closure(r, import_scripts, &module, 1));
   if (w->module) {
     ZxValue meta = zx_object(r, NULL, NULL, 0);
     put(r, meta, "url", url);
     put(r, scope, "import.meta", meta);
   }
-  init_events(r, scope);
-  init_timers(r, scope);
-  worker_globals(r, scope);
-  blob_constructors(r, scope);
+  if (!worklet) {
+    put(r, scope, "name", worker_copy(r, w->name));
+    put(r, scope, "location", url_object(r, zx_array(r, &url, 1)));
+    put(r, scope, "origin", url_part(r, url, "origin"));
+    put(r, scope, "navigator", navigator_object(r));
+    put(r, scope, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
+    put(r, scope, "close", zx_native_closure(r, worker_close, NULL, 0));
+    if (!w->shared) {
+      put(r, scope, "postMessage", zx_native_closure(r, worker_send, NULL, 0));
+    }
+    put(r, scope, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
+    put(r, scope, "structuredClone", zx_native_closure(r, structured_clone, NULL, 0));
+    ZxValue module = zx_boolean(w->module);
+    put(r, scope, "importScripts", zx_native_closure(r, import_scripts, &module, 1));
+    init_events(r, scope);
+    init_timers(r, scope);
+    worker_globals(r, scope);
+    blob_constructors(r, scope);
+  }
   w->started = 1;
   return 1;
 }
@@ -304,7 +307,7 @@ static ZxValue worker_turn(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (w->closed) {
     return zx_void();
   }
-  if (!w->started && !load_worker(w)) {
+  if (!w->started && !load_worker(w, 0)) {
     w->closed = 1;
     report_worker_error(w, zx_utf8(r, "cannot load worker script"));
     return zx_void();

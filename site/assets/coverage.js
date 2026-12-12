@@ -84,5 +84,5 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
 
 // Keep existing shared links to the old inventory section useful after its move.
 if (location.hash === "#modules") {
-  location.replace(new URL("coverage-modules.html#modules", location.href));
+  location.replace(`/modules${location.search}#modules`);
 }

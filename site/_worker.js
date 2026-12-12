@@ -6,11 +6,9 @@ export default {
       url.hostname = "ziran-lang.org";
       return Response.redirect(url.toString(), 301);
     }
-    // The former hosted Modules catalog has been removed.
+    // Individual pages from the removed catalog stay retired.
     if (
-      url.pathname === "/modules" ||
-      url.pathname === "/modules.html" ||
-      url.pathname.startsWith("/modules/") ||
+      (url.pathname.startsWith("/modules/") && url.pathname !== "/modules/") ||
       url.pathname === "/std" ||
       url.pathname === "/std.html" ||
       url.pathname.startsWith("/std/")
@@ -23,7 +21,6 @@ export default {
         }
       });
     }
-    // Legacy pages from the previous website.
     const redirects = {
       "/api": "/docs",
       "/api.html": "/docs",
@@ -36,9 +33,14 @@ export default {
       "/cockpit": "/coverage",
       "/cockpit.html": "/coverage",
       "/cockpit/": "/coverage",
-      "/cockpit-modules": "/coverage-modules",
-      "/cockpit-modules.html": "/coverage-modules",
-      "/cockpit-modules/": "/coverage-modules"
+      "/modules.html": "/modules",
+      "/modules/": "/modules",
+      "/coverage-modules": "/modules",
+      "/coverage-modules.html": "/modules",
+      "/coverage-modules/": "/modules",
+      "/cockpit-modules": "/modules",
+      "/cockpit-modules.html": "/modules",
+      "/cockpit-modules/": "/modules"
     };
     const redirect = redirects[url.pathname];
     if (redirect) {

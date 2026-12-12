@@ -28,7 +28,7 @@ Pages project `ziran` from this directory.
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed page; pushing compiler changes alone
   does not update this saved snapshot.
-- `coverage-modules.html` lists modules by name with category and implementation
+- `modules.html` serves the inventory at `/modules` with category and implementation
   filters. Each row's `module-category` cell supplies its category to the filter.
   Both Coverage pages share `assets/coverage.css`; their
   page scripts are `assets/coverage.js` and `assets/coverage-modules.js`.
@@ -42,7 +42,6 @@ Pages project `ziran` from this directory.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.
-- The former `/modules/` catalog is removed (HTTP 410). The separate module inventory remains at `/coverage-modules`.
 
 ## Checks
 
@@ -62,9 +61,11 @@ Rebuild the documentation and check the complete site before pushing:
 
 For a temporary local preview, run `python3 -m http.server --bind 127.0.0.1
 --directory site 8000` and open `http://127.0.0.1:8000/coverage.html`.
-Stop the preview when verification is complete. Cloudflare's worker redirects
-the former `/cockpit` and `/cockpit-modules` routes to `/coverage` and
-`/coverage-modules`, preserving query strings and browser fragments.
+Use `/modules.html` for the inventory in this static preview. Stop the preview
+when verification is complete. Cloudflare's worker redirects `/cockpit` to
+`/coverage` and both `/coverage-modules` and `/cockpit-modules` to `/modules`,
+preserving query strings and browser fragments. Retired catalog entries under
+`/modules/` still return HTTP 410.
 
 ## Deployment
 

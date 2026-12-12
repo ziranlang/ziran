@@ -142,8 +142,9 @@ group. Check the locks of affected projects against the other owners' current
 indexes before advancing this owner.
 
 The root package workflow also accepts a manual `package_group` on master.
-`files` stages namespace, desktop and clipboard together. `terminal` stages
-Terminal. Both use the root gitlinks and the same full-index dry run and
+`files` stages namespace, desktop and clipboard together. `process` stages the command
+provider and its pinned Kanban CLI consumer. `terminal` stages
+Terminal. These groups use the root gitlinks and the same full-index dry run and
 publication checks described above. Only select a group whose exact peers
 are already present in the registry or included in that group. Pushes and
 manual runs with `cohort` keep the full SDK workflow.

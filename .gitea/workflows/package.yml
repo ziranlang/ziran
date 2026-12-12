@@ -37,7 +37,7 @@ on:
       package_group:
         description: Build a complete cohort or an independently versioned desktop group
         type: choice
-        options: [cohort, files, terminal]
+        options: [cohort, files, process, terminal]
         default: cohort
 
 # Finish the current publication and keep the newest pending cohort.
@@ -88,6 +88,7 @@ jobs:
           set -eu
           case "$PACKAGE_GROUP" in
             files) modules="namespace desktop clipboard" ;;
+            process) modules="process kanban" ;;
             terminal) modules="terminal" ;;
             *) exit 1 ;;
           esac

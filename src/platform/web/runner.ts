@@ -64,6 +64,9 @@ export async function openImage(
       services.get(name)?.callValue?.(request, runtime),
     image: (id) => services.get("graphics")?.image?.(id)
   });
+  if (!lua) {
+    await runtime.prepare();
+  }
   function lookup(module: number, index: number) {
     return lua ? wasm.export(module, index) : runtime.exportAt(module, index);
   }

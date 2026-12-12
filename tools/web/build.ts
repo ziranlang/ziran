@@ -108,6 +108,8 @@ export async function buildWeb(
       })
       .join(",")}]));\n` +
     `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor ? "syncServiceResources?.();" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
+    // Live editor previews replace the image in a webview that forbids blob scripts.
+    (cExecutor || preview ? "" : `await runtime.prepare();\n`) +
     (hasNatives
       ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (cExecutor

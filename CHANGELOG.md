@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile synchronous ZX arithmetic and drawing loops into browser JavaScript.
+  Use exact integer multiplication in C images and speed up the WASM-4 module’s
+  lines, shapes, sprites and bitmap text.
+
 - Let Escape dismiss the topmost native dialog, dropdown or popover before
   a focused control or the page can act on the same key.
 

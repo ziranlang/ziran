@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Share buffer growth across arrays, records, Lua tables and the browser
+  bridge. Keep record keys and values together and reuse storage on updates.
+
 - Trace deep ZX object graphs without recursive calls or a separate work
   buffer. Keep Lua weak-table tracking local to each collection.
 

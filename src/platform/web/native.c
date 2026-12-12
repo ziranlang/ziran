@@ -270,18 +270,13 @@ EMSCRIPTEN_KEEPALIVE void zx_web_clear(int id) {
 EMSCRIPTEN_KEEPALIVE void zx_web_write_object(int id, const int *entries,
                                               size_t count) {
   ZxHeap *heap = get(id).heap;
-  ZxValue *items = allocate(count * sizeof *items);
-  ZxValue *keys = allocate(count * sizeof *keys);
-  for (size_t i = 0; i < count; i++) {
-    keys[i] = get(entries[i * 2]);
-    items[i] = get(entries[i * 2 + 1]);
-  }
-  free(heap->items);
   zx_object_clear_index(heap);
-  free(heap->keys);
-  heap->items = items;
-  heap->keys = keys;
-  heap->length = heap->capacity = count;
+  zx_reserve_values(&runtime, heap, count);
+  for (size_t i = 0; i < count; i++) {
+    heap->keys[i] = get(entries[i * 2]);
+    heap->items[i] = get(entries[i * 2 + 1]);
+  }
+  heap->length = count;
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_object_unchanged(int id, const int *entries,
@@ -302,19 +297,10 @@ EMSCRIPTEN_KEEPALIVE int zx_web_object_unchanged(int id, const int *entries,
   return 1;
 }
 
-static void reserve_array(ZxHeap *heap, size_t count) {
-  if (count > heap->capacity) {
-    ZxValue *items = allocate(count * sizeof *items);
-    free(heap->items);
-    heap->items = items;
-    heap->capacity = count;
-  }
-  heap->length = count;
-}
-
 EMSCRIPTEN_KEEPALIVE void zx_web_write_array(int id, const int *entries, size_t count) {
   ZxHeap *heap = get(id).heap;
-  reserve_array(heap, count);
+  zx_reserve_values(&runtime, heap, count);
+  heap->length = count;
   for (size_t i = 0; i < count; i++) {
     heap->items[i] = get(entries[i]);
   }
@@ -323,7 +309,8 @@ EMSCRIPTEN_KEEPALIVE void zx_web_write_array(int id, const int *entries, size_t 
 EMSCRIPTEN_KEEPALIVE void zx_web_write_numbers(int id, const double *entries,
                                                size_t count) {
   ZxHeap *heap = get(id).heap;
-  reserve_array(heap, count);
+  zx_reserve_values(&runtime, heap, count);
+  heap->length = count;
   for (size_t i = 0; i < count; i++) {
     heap->items[i] = (ZxValue){ZX_NUMBER, entries[i], NULL};
   }

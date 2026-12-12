@@ -243,23 +243,6 @@ static void insert_node(ZxTable *t, ZxValue key, ZxValue value) {
   t->used++;
 }
 
-static void array_reserve(ZxHeap *heap, size_t length) {
-  if (length <= heap->capacity) {
-    return;
-  }
-  size_t capacity = heap->capacity ? heap->capacity * 2 : 4;
-  while (capacity < length) {
-    capacity *= 2;
-  }
-  ZxValue *items = realloc(heap->items, capacity * sizeof *items);
-  if (!items) {
-    zx_error("out of memory");
-  }
-  memset(items + heap->capacity, 0, (capacity - heap->capacity) * sizeof *items);
-  heap->items = items;
-  heap->capacity = capacity;
-}
-
 ZxValue zx_table_get(ZxValue table, ZxValue key) {
   size_t index;
   if (array_index(key, &index) && index <= table.heap->length) {
@@ -277,7 +260,6 @@ ZxValue zx_table_get_text(ZxRuntime *r, ZxValue table, const char *key) {
 }
 
 void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
-  (void)r;
   if (key.type == ZX_VOID || key.type == ZX_NULL) {
     zx_error("table index is nil");
   }
@@ -300,14 +282,14 @@ void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
       if (stale) {
         stale->value = zx_void();
       }
-      array_reserve(heap, index);
+      zx_reserve_values(r, heap, index);
       heap->items[heap->length++] = value;
       for (;;) {
         ZxTableNode *next = find_node(t, zx_number((double)heap->length + 1));
         if (!next || next->value.type == ZX_VOID) {
           break;
         }
-        array_reserve(heap, heap->length + 1);
+        zx_reserve_values(r, heap, heap->length + 1);
         heap->items[heap->length++] = next->value;
         next->value = zx_void();
       }

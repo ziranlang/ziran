@@ -40,15 +40,21 @@ static bool fixed_items(int type) {
   return type == ZX_FUNCTION || type == ZX_CELL || type == ZX_USERDATA;
 }
 
+/* A record stores its keys in a second span of the same allocation. */
+static size_t item_width(int type) {
+  return type == ZX_OBJECT ? 2 * sizeof(ZxValue) : sizeof(ZxValue);
+}
+
 static ZxValue heap(ZxRuntime *r, int type, size_t n) {
-  const bool string = type == ZX_STRING, fixed = fixed_items(type);
+  const bool string = type == ZX_STRING;
+  /* An empty array still supplies a valid zero-length span to native calls. */
+  const bool fixed = fixed_items(type) || (type == ZX_ARRAY && !n);
   size_t header = fixed ? sizeof(FixedHeap) : sizeof(ZxHeap);
-  if (string ? n >= (SIZE_MAX - header) / sizeof(uint16_t)
-             : n > (SIZE_MAX - header) / sizeof(ZxValue)) {
+  size_t width = string ? sizeof(uint16_t) : item_width(type);
+  if (n > (SIZE_MAX - header) / width - string) {
     zx_error("heap allocation size overflow");
   }
-  size_t slots = type == ZX_ARRAY && !n ? 1 : n;
-  size_t bytes = string ? (n + 1) * sizeof(uint16_t) : slots * sizeof(ZxValue);
+  size_t bytes = (n + string) * width;
   ZxHeap *h = allocate(header + (string || fixed ? bytes : 0));
   h->next = r->heap;
   r->heap = h;
@@ -62,6 +68,9 @@ static ZxValue heap(ZxRuntime *r, int type, size_t n) {
     h->items = ((FixedHeap *)h)->items;
   } else if (bytes) {
     h->items = allocate(bytes);
+    if (type == ZX_OBJECT) {
+      h->keys = h->items + n;
+    }
   }
   return (ZxValue){type, 0, h};
 }
@@ -82,13 +91,10 @@ static void release(ZxHeap *h) {
     if (h->userdata_class->finalize && h->data) {
       h->userdata_class->finalize(h->data);
     }
-  } else {
-    if (h->type == ZX_OBJECT) {
-      zx_object_clear_index(h);
-    }
-    free(h->keys);
+  } else if (h->type == ZX_OBJECT) {
+    zx_object_clear_index(h);
   }
-  if (!fixed_items(h->type)) {
+  if (h->capacity && !fixed_items(h->type)) {
     free(h->items);
   }
   free(h);
@@ -270,7 +276,6 @@ ZxValue zx_array(ZxRuntime *r, const ZxValue *p, size_t n) {
 ZxValue zx_object(ZxRuntime *r, const ZxValue *keys, const ZxValue *items, size_t n) {
   ZxValue v = heap(r, ZX_OBJECT, n);
   if (n) {
-    v.heap->keys = allocate(n * sizeof *keys);
     memcpy(v.heap->keys, keys, n * sizeof *keys);
     memcpy(v.heap->items, items, n * sizeof *items);
   }
@@ -577,29 +582,34 @@ static inline size_t object_key(ZxRuntime *r, ZxHeap *object, ZxValue key,
   return object->length;
 }
 
-static void reserve_object(ZxHeap *object, size_t needed) {
-  if (needed <= object->capacity) {
+void zx_reserve_values(ZxRuntime *r, ZxHeap *heap, size_t needed) {
+  size_t old = heap->capacity;
+  if (needed <= old) {
     return;
   }
-  size_t limit = SIZE_MAX / sizeof(ZxValue);
+  size_t width = item_width(heap->type), limit = SIZE_MAX / width;
   if (needed > limit) {
-    zx_error("object size overflow");
+    zx_error("collection size overflow");
   }
-  size_t capacity = needed;
-  if (needed >= OBJECT_INDEX_MIN) {
-    capacity = needed > limit / 2 ? limit : needed * 2;
+  size_t capacity = old ? old * 2 : (heap->type == ZX_OBJECT ? 1 : 4);
+  if (capacity < needed || capacity > limit) {
+    capacity = needed;
   }
-  ZxValue *keys = realloc(object->keys, capacity * sizeof *keys);
-  if (!keys) {
-    zx_error("out of memory");
-  }
-  object->keys = keys;
-  ZxValue *items = realloc(object->items, capacity * sizeof *items);
+  ZxValue *items = realloc(old ? heap->items : NULL, capacity * width);
   if (!items) {
     zx_error("out of memory");
   }
-  object->items = items;
-  object->capacity = capacity;
+  if (heap->type == ZX_OBJECT) {
+    heap->keys = items + capacity;
+    if (heap->length) {
+      memmove(heap->keys, items + old, heap->length * sizeof *items);
+    }
+  } else if (heap->type == ZX_TABLE) {
+    memset(items + old, 0, (capacity - old) * width);
+  }
+  heap->items = items;
+  heap->capacity = capacity;
+  r->allocation_bytes += (capacity - old) * width;
 }
 
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
@@ -638,19 +648,7 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
       zx_error("sparse arrays are unsupported");
     }
     if (i == v.heap->length) {
-      if (i == v.heap->capacity) {
-        size_t limit = SIZE_MAX / sizeof value;
-        if (i >= limit) {
-          zx_error("array size overflow");
-        }
-        size_t capacity = i < 8 ? 8 : i > limit / 2 ? limit : i * 2;
-        ZxValue *items = realloc(v.heap->items, capacity * sizeof value);
-        if (!items) {
-          zx_error("out of memory");
-        }
-        v.heap->items = items;
-        v.heap->capacity = capacity;
-      }
+      zx_reserve_values(r, v.heap, i + 1);
       v.heap->length++;
     }
     v.heap->items[i] = value;
@@ -662,7 +660,7 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   size_t *insertion = NULL;
   size_t index = object_key(r, v.heap, key, &insertion);
   if (index == v.heap->length) {
-    reserve_object(v.heap, index + 1);
+    zx_reserve_values(r, v.heap, index + 1);
     v.heap->keys[index] = key;
     v.heap->length++;
     if (insertion) {

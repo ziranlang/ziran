@@ -59,9 +59,18 @@ static int update_attribute(Node *node, const char *name, const char *value) {
 
 static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue input,
                             int remove) {
+  const char *old = node->definition.type == ZX_FUNCTION ? attribute(node, key) : NULL;
+  ZxValue previous = old ? zx_utf8(r, old) : zx_null();
   char *text = remove ? NULL : zx_to_utf8(r, input);
   int ok = update_attribute(node, key, text);
   free(text);
+  if (ok && node->definition.type == ZX_FUNCTION &&
+      (!remove || previous.type != ZX_NULL)) {
+    custom_attribute(r, node, key, previous);
+  }
+  if (ok && element_in(node, "fieldset") && !strcasecmp(key, "disabled")) {
+    custom_tree(r, node, 0);
+  }
   if (ok) {
     image_attribute_changed(r, node, key);
   }

@@ -741,6 +741,9 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "queueMicrotask",
                                         "requestAnimationFrame",
                                         "cancelAnimationFrame",
+                                        "customElements",
+                                        "HTMLElement",
+                                        "HTMLButtonElement",
                                         "navigator",
                                         "createImageBitmap"};
   static const char *const constructors[] = {"Option",
@@ -772,6 +775,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "OfflineAudioContext",
                                              "AudioWorkletNode",
                                              "Path2D",
+                                             "CustomElementRegistry",
                                              "Image",
                                              "OffscreenCanvas",
                                              "Sanitizer",
@@ -832,9 +836,13 @@ static Type *document_type(Frontend *f) {
                            "createEvent",   "getElementById", "querySelectorAll"};
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     Type *fn = frontend_primitive(f, ZX_FUNCTION);
-    fn->arity = fn->required = 1;
-    fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
+    fn->required = 1;
+    fn->arity = !strcmp(methods[i], "createElement") ? 2 : 1;
+    fn->parameters = source_alloc(&f->arena, fn->arity * sizeof *fn->parameters);
     fn->parameters[0] = frontend_primitive(f, ZX_STRING);
+    if (fn->arity == 2) {
+      fn->parameters[1] = node;
+    }
     fn->result = !strcmp(methods[i], "querySelectorAll") ? array(f, node) : node;
     property(f, document, methods[i], fn, 0);
   }
@@ -1533,9 +1541,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   case N_BINARY: {
     Type *a = frontend_infer(f, scope, n->a), *b = frontend_infer(f, scope, n->b);
     const char *op = n->text;
-    if (!strcmp(op, "in") || !strcmp(op, "===") || !strcmp(op, "!==") ||
-        !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
-        !strcmp(op, ">=")) {
+    if (!strcmp(op, "in") || !strcmp(op, "instanceof") || !strcmp(op, "===") ||
+        !strcmp(op, "!==") || !strcmp(op, "<") || !strcmp(op, ">") ||
+        !strcmp(op, "<=") || !strcmp(op, ">=")) {
       t = frontend_primitive(f, ZX_BOOLEAN);
     } else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
       t = frontend_logical(f, a, b, op);

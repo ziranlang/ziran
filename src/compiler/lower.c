@@ -1057,6 +1057,13 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_BINARY: {
     const char *op = n->text;
+    if (!strcmp(op, "instanceof")) {
+      /* Host constructors provide an identity check for their native receivers. */
+      uint32_t value = expression(f, n->a);
+      uint32_t constructor = expression(f, n->b);
+      uint32_t check = TEMP(f, GET, constructor, string(f, "@@hasInstance"));
+      return TEMP(f, CALL, check, value);
+    }
     size_t length = strlen(op);
     int assignment =
         !strcmp(op, "=") || (length > 1 && op[length - 1] == '=' && strcmp(op, "===") &&

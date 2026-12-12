@@ -92,6 +92,30 @@ static int is_checked(Node *node) {
 }
 
 static int pseudo_matches(Node *node, const char *selector) {
+  if (!strcmp(selector, ":defined")) {
+    return node->definition.type == ZX_FUNCTION || !strchr(node->html.name, '-');
+  }
+  if (!strncmp(selector, ":state(", 7)) {
+    const char *name = selector + 7;
+    size_t n = strcspn(name, ")");
+    if (!n || strcmp(name + n, ")")) {
+      zx_error("invalid state selector");
+    }
+    if (node->states.type == ZX_ARRAY) {
+      for (size_t i = 0; i < node->states.heap->length; i++) {
+        ZxValue state = node->states.heap->items[i];
+        size_t j = 0;
+        while (j < n && j < state.heap->length &&
+               state.heap->text[j] == (unsigned char)name[j]) {
+          j++;
+        }
+        if (j == n && j == state.heap->length) {
+          return 1;
+        }
+      }
+    }
+    return 0;
+  }
   if (!strcmp(selector, ":focus") || !strcmp(selector, ":focus-within")) {
     Node *active = zx_userdata_data(tree_root(node)->focus, &node_class);
     if (!strcmp(selector, ":focus-within")) {
@@ -106,7 +130,9 @@ static int pseudo_matches(Node *node, const char *selector) {
            is_checked(node);
   }
   if (!strcmp(selector, ":enabled") || !strcmp(selector, ":disabled")) {
-    return element_in(node, "button fieldset input optgroup option select textarea") &&
+    return (node->form_associated ||
+            element_in(node,
+                       "button fieldset input optgroup option select textarea")) &&
            disabled(node) == !strcmp(selector, ":disabled");
   }
   if (!strcmp(selector, ":read-only") || !strcmp(selector, ":read-write")) {

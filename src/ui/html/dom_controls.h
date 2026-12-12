@@ -25,7 +25,8 @@ static Node *target_element(Node *node, const char *name) {
 }
 
 static int labelable(Node *node) {
-  return element_in(node, "button meter output progress select textarea") ||
+  return node->form_associated ||
+         element_in(node, "button meter output progress select textarea") ||
          (element_in(node, "input") && strcmp(input_type(node), "hidden"));
 }
 
@@ -51,6 +52,9 @@ static Node *form_owner(Node *node) {
 }
 
 static int listed(Node *node) {
+  if (node->form_associated) {
+    return 1;
+  }
   return element_in(node, "button fieldset input object output select textarea") &&
          !(element_in(node, "input") && !strcmp(input_type(node), "image"));
 }
@@ -200,6 +204,9 @@ static int will_validate(Node *node) {
     const char *type = attribute(node, "type");
     return !type || (strcasecmp(type, "reset") && strcasecmp(type, "button"));
   }
+  if (node->form_associated) {
+    return !attribute(node, "readonly");
+  }
   return element_in(node, "select textarea");
 }
 
@@ -225,6 +232,9 @@ static int valid_email(const char *s, size_t length) {
 }
 
 static ZxValue validity(ZxRuntime *r, Node *node, int object) {
+  if (node->custom_validity.type == ZX_OBJECT) {
+    return object ? node->custom_validity : field(r, node->custom_validity, "valid");
+  }
   int missing = 0, mismatch = 0, under = 0, over = 0, step = 0, pattern_mismatch = 0;
   int custom = node->custom_error.type == ZX_STRING && node->custom_error.heap->length;
   if (element_in(node, "input textarea")) {
@@ -317,6 +327,9 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         item->checked = zx_void();
         item->selection_start = item->selection_end = 0;
         item->selection_direction = 0;
+        if (item->form_associated) {
+          custom_callback(r, item, "formResetCallback", NULL, 0);
+        }
       } else if (will_validate(item) && !zx_truth(validity(r, item, 0))) {
         valid = 0;
         fire_event(r, item, "oninvalid", 0, 1);

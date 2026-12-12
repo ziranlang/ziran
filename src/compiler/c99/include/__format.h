@@ -45,6 +45,17 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
       fmt++;
     }
     int width = 0;
+    if (*fmt == '*') {
+      width = va_arg(ap, int);
+      fmt++;
+      if (width < 0) {
+        if (width == INT_MIN) {
+          return -1;
+        }
+        left = 1;
+        width = -width;
+      }
+    }
     while (isdigit(*fmt)) {
       int digit = *fmt++ - '0';
       if (width > (INT_MAX - digit) / 10) {
@@ -52,13 +63,33 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
       }
       width = width * 10 + digit;
     }
+    int precision = -1;
+    if (*fmt == '.') {
+      fmt++;
+      precision = 0;
+      if (*fmt == '*') {
+        precision = va_arg(ap, int);
+        fmt++;
+        if (precision < 0) {
+          precision = -1;
+        }
+      } else {
+        while (isdigit(*fmt)) {
+          int digit = *fmt++ - '0';
+          if (precision > (INT_MAX - digit) / 10) {
+            return -1;
+          }
+          precision = precision * 10 + digit;
+        }
+      }
+    }
     int long_arg = 0;
     while (*fmt == 'l' && long_arg < 2) {
       long_arg++;
       fmt++;
     }
     ch = *fmt++;
-    int sign = 0, length = 0;
+    int sign = 0, length = 0, leading_zeroes = 0;
     __unit digits[65];
     const __unit *text = digits;
     if (ch == 's') {
@@ -66,7 +97,7 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
         return -1;
       }
       text = va_arg(ap, const __unit *);
-      while (text[length]) {
+      while ((precision < 0 || length < precision) && text[length]) {
         length++;
       }
       zero = 0;
@@ -86,6 +117,7 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
         value =
             long_arg ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned);
       }
+      int empty = !value && precision == 0;
       do {
         int digit = (int)(value % base);
         digits[64 - length++] =
@@ -93,10 +125,22 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
         value /= base;
       } while (value);
       text = digits + (65 - length);
+      if (empty) {
+        length = 0;
+      }
+      if (precision >= 0) {
+        zero = 0;
+        if (precision > length) {
+          leading_zeroes = precision - length;
+        }
+      }
     } else {
       return -1;
     }
-    int padding = width - length - (sign != 0);
+    if (length > INT_MAX - leading_zeroes - (sign != 0)) {
+      return -1;
+    }
+    int padding = width - length - leading_zeroes - (sign != 0);
     if (sign && zero && !left) {
       if (__fmt(__emit)(file, dst, size, &count, sign)) {
         return -1;
@@ -111,6 +155,11 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
     }
     if (sign && __fmt(__emit)(file, dst, size, &count, sign)) {
       return -1;
+    }
+    while (leading_zeroes-- > 0) {
+      if (__fmt(__emit)(file, dst, size, &count, '0')) {
+        return -1;
+      }
     }
     for (int i = 0; i < length; i++) {
       if (__fmt(__emit)(file, dst, size, &count, text[i])) {

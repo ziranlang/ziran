@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Implementation status and inspected source evidence for 62 Ziran modules."
+      content="Implementation status and inspected source evidence for 63 Ziran modules."
     />
     <link rel="canonical" href="https://ziran-lang.org/coverage-modules" />
     <title>Ziran · Module inventory</title>
@@ -29,23 +29,23 @@
         <p class="eyebrow">Module inventory</p>
         <h1>What each module provides.</h1>
         <p>
-          62 packages, their implementation status and the source evidence behind each
+          63 packages, their implementation status and the source evidence behind each
           label.
         </p>
         <p class="muted">
-          Source inspection snapshot · 2026-12-11 00:50 UTC.
-          <a href="coverage.html">View C, CSS, TypeScript, HTML and Lua statistics</a>.
+          Inspected 2026-12-11. React, MUI, UI and Counter updated 2026-12-12 03:30 UTC.
+          <a href="coverage.html">View language and API coverage</a>.
         </p>
       </div>
       <div class="metrics" aria-label="Module totals">
-        <div class="metric"><strong>62</strong><span>module packages</span></div>
+        <div class="metric"><strong>63</strong><span>module packages</span></div>
         <div class="metric"><strong>54</strong><span>implemented</span></div>
-        <div class="metric"><strong>8</strong><span>in progress</span></div>
+        <div class="metric"><strong>9</strong><span>in progress</span></div>
       </div>
       <section id="modules" aria-labelledby="modules-title">
         <div class="section-head">
           <h2 id="modules-title">Module inventory</h2>
-          <p>Source inspection · 62 package manifests</p>
+          <p>Source inspection · 63 package manifests</p>
         </div>
         <p>
           Implemented means declared entries and C source are present. In progress means
@@ -70,7 +70,7 @@
             </select></label
           >
           <button type="button" id="module-reset">Reset</button
-          ><output id="module-count" aria-live="polite">62 / 62 modules</output>
+          ><output id="module-count" aria-live="polite">63 / 63 modules</output>
         </div>
         <div
           class="table-wrap"
@@ -1128,61 +1128,69 @@
               <tr data-state="implemented" data-module="counter">
                 <th scope="row">
                   <a
-                    href="https://git.waozi.xyz/ziran/counter/src/commit/ed5099588ecf3dd32d80dc284268acc761f5e72f/zx-package.json"
+                    href="https://git.waozi.xyz/ziran/counter/src/commit/4b484033c9cd9c853ad699c9b4ad99d5902d6a7b/zx-package.json"
                     >ziran/counter</a
                   ><small>modules/counter</small>
                 </th>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
-                    Declared entries and C implementation are present; behavior and
-                    platform parity were not tested.
+                    The declared entry and C implementation are present. The counter
+                    uses the shared ZX element builder.
                   </p>
                 </td>
                 <td>
                   A counter view that remembers its count.
                   <details>
-                    <summary>Source evidence · 1 entries / 1 C files</summary>
+                    <summary>Source evidence · 1 entry / 1 C file</summary>
                     <p>
-                      <code>ed5099588ecf3dd32d80dc284268acc761f5e72f</code><br />clean
-                      module checkout. Links show the base revision; hashes identify the
-                      inspected local bytes, including changes.
+                      <code>4b484033c9cd9c853ad699c9b4ad99d5902d6a7b</code><br />Clean
+                      module checkout inspected 2026-12-12 03:30 UTC.
                     </p>
                     <ul class="evidence">
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/counter/src/commit/ed5099588ecf3dd32d80dc284268acc761f5e72f/counter.tsx"
+                          href="https://git.waozi.xyz/ziran/counter/src/commit/4b484033c9cd9c853ad699c9b4ad99d5902d6a7b/README.md"
+                          >modules/counter/README.md</a
+                        ><code class="digest"
+                          >SHA-256
+                          6b084a8defac961c34ca01c6247428b0e93229bdc5457eef0138f502a524b9e7</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/counter/src/commit/4b484033c9cd9c853ad699c9b4ad99d5902d6a7b/counter.c"
+                          >modules/counter/counter.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          e2458252a5b0759a56bd3fcfed4011a52378ffac95159542723c56f9f2ce01ee</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/counter/src/commit/4b484033c9cd9c853ad699c9b4ad99d5902d6a7b/counter.c.d.ts"
+                          >modules/counter/counter.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          ae68de0e16a13a5c0674bfa7c3c0f44649e1e6ca5927c3e86a8abc705a0e4863</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/counter/src/commit/4b484033c9cd9c853ad699c9b4ad99d5902d6a7b/counter.tsx"
                           >modules/counter/counter.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          546b1091904bec4505b3973ae5656a2e249da054877af0a86fd04db37a898327</code
+                          8ca710f3f8f7110a3ccafab1900627a0a55761c1ebc7a9b76a60c60114e3c32f</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/counter/src/commit/ed5099588ecf3dd32d80dc284268acc761f5e72f/native.c"
-                          >modules/counter/native.c</a
-                        ><code class="digest"
-                          >SHA-256
-                          793c58eff1e812046377103a969a25a94b82ff4f8ad20f338d32e3d46507580e</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/counter/src/commit/ed5099588ecf3dd32d80dc284268acc761f5e72f/native.json"
-                          >modules/counter/native.json</a
-                        ><code class="digest"
-                          >SHA-256
-                          821cb187f02bb5c0e601810b9bdc3765628cf5fb8c509bb7aa0e5de7990c3b35</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/counter/src/commit/ed5099588ecf3dd32d80dc284268acc761f5e72f/zx-package.json"
+                          href="https://git.waozi.xyz/ziran/counter/src/commit/4b484033c9cd9c853ad699c9b4ad99d5902d6a7b/zx-package.json"
                           >modules/counter/zx-package.json</a
                         ><code class="digest"
                           >SHA-256
-                          eb43e06d47806bbe6876aeb2d3de827864a5c125fe68ccc20b1bafdf3ee2a281</code
+                          541605d4093be6628f60e70e17516896b2e16786d893eb320a21de6280c9f498</code
                         >
                       </li>
                     </ul>
@@ -4121,30 +4129,39 @@
               <tr data-state="in progress" data-module="mui">
                 <th scope="row">
                   <a
-                    href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/zx-package.json"
+                    href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/zx-package.json"
                     >ziran/mui</a
                   ><small>modules/mui</small>
                 </th>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
-                    Native CSS layers and other cascade origins, Unicode case folding
-                    and RTL placement are missing (README).
+                    Native CSS layers, additional cascade origins, Unicode case folding
+                    and RTL placement remain incomplete.
+                    <a href="coverage.html#mui">See Material UI component tests</a>.
                   </p>
                 </td>
                 <td>
                   Material-style buttons, menus, dialogs and themes.
                   <details>
-                    <summary>Source evidence · 16 entries / 12 C files</summary>
+                    <summary>Source evidence · 17 entries / 12 C files</summary>
                     <p>
-                      <code>5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06</code><br />clean
-                      module checkout. Links show the base revision; hashes identify the
-                      inspected local bytes, including changes.
+                      <code>5b873b7a1105493da14ef0b936443006d66bc70a</code><br />Clean
+                      module checkout inspected 2026-12-12 03:30 UTC.
                     </p>
                     <ul class="evidence">
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/accordion.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/README.md"
+                          >modules/mui/README.md</a
+                        ><code class="digest"
+                          >SHA-256
+                          5ec361eda231efef44bc8350a63345ca50758115634a973297b217a3c09753c7</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/accordion.css"
                           >modules/mui/accordion.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4153,61 +4170,79 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/accordion.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/accordion.tsx"
                           >modules/mui/accordion.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          c24577be11eeb58e2148b005e52835c369974aae1f8017964906937c6caa068b</code
+                          61ecc34cc7e0b04228c779ca099a5e7b79a7b39127ddbe06a0574f645cd6690a</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/checkbox.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/checkbox.tsx"
                           >modules/mui/checkbox.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          8b7bc2a72c99b5c87fc58817acebd43f9eebec8b7867ac7ad8f39e89dae73b3b</code
+                          1c131040b07bf5d728022f3359d3564b06de15ed5640da2a2b9642ede854ed70</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/circular-progress.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/circular-progress.tsx"
                           >modules/mui/circular-progress.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          d6bfd9152af6bcae0324ee5caab17dd1f18858f250871a57d476b2f62eb6d990</code
+                          a2c929c8b8176179fa5560b6b5f7dd9cbabf4956ed1199d480ae741cdeadd479</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/colors.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/colors.c"
                           >modules/mui/colors.c</a
                         ><code class="digest"
                           >SHA-256
-                          751e05ee535da5bbf2de6b18a08d9e11ab4bbee847fb581d9aa26117c87eb8e7</code
+                          9ff6932919029a71ca53d7db36b0187e35313c45282219c7e772e1f8fee1ad5c</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/colors.ts"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/colors.c.d.ts"
+                          >modules/mui/colors.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          7dead389d9bbd2bae78a0131e4463a1f3dbb1bca9ad994cdf55891e4bb335bd9</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/colors.ts"
                           >modules/mui/colors.ts</a
                         ><code class="digest"
                           >SHA-256
-                          f03ebfa84c94f747eefc608da72ebb3a693f31f0906158025008eb3d23e34a7d</code
+                          19f17f4723e47afd743198e0bae8fb9e618e2607cdd6bfc22abbf80ad4d2df3e</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/controls.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/controls.c"
                           >modules/mui/controls.c</a
                         ><code class="digest"
                           >SHA-256
-                          b9f7eac90aa4e51417b6fcda6641951792b8c28108e7e028794e49d6417cffc4</code
+                          cede610c9d1ad1e725196b695c75fcdf2f6c99e9dd1c99089167d1bdabdbfe88</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/controls.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/controls.c.d.ts"
+                          >modules/mui/controls.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          315f5cc4fdd69987f9f4d00c231949fefe6232e92d15b69379a8f4b9cb831598</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/controls.css"
                           >modules/mui/controls.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4216,16 +4251,25 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/forms.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/forms.c"
                           >modules/mui/forms.c</a
                         ><code class="digest"
                           >SHA-256
-                          8ded5b5d44967b578e08e28bfba82bf71ed7a10111ddd9c67ffa25c671b4d03a</code
+                          cd634fafaeaed58fd221b757ca107876d0a79e42d65a158151bcb3ece7921e47</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/forms.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/forms.c.d.ts"
+                          >modules/mui/forms.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          3dc67eb53653f84b8f32b5d3a6203844b586200184bd91cd3704c98739e7ca0a</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/forms.css"
                           >modules/mui/forms.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4234,7 +4278,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/foundation.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/foundation.css"
                           >modules/mui/foundation.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4243,16 +4287,34 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/language-menu.c"
-                          >modules/mui/language-menu.c</a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/index.ts"
+                          >modules/mui/index.ts</a
                         ><code class="digest"
                           >SHA-256
-                          57e76358de2916718b5dab65fcab7c6a84d5377a6811de4663e70561108c95b2</code
+                          af67275d54beae20210f2ea2098edcb566cf80a0622786936ca64b138e816df0</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/language-menu.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/language-menu.c"
+                          >modules/mui/language-menu.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          39a6254dad10e62ca53008535c539c3527bd325a3a8783b6186e77c43c41a9d5</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/language-menu.c.d.ts"
+                          >modules/mui/language-menu.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          be861f7a265b916fcf410a879831e03c2c64fdc334bd5bf070da9aa859a0cc28</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/language-menu.css"
                           >modules/mui/language-menu.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4261,16 +4323,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/language-menu.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/language-menu.tsx"
                           >modules/mui/language-menu.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          052c3c81f29bae3de67e873bec74bd59c0eb247f97f4638671b6b33190897067</code
+                          d3c5049cab9e574195d471e595951b5ce6a36b6f3c12593d413be152a27ed215</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/layout.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/layout.css"
                           >modules/mui/layout.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4279,52 +4341,79 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/linear-progress.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/linear-progress.tsx"
                           >modules/mui/linear-progress.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          61d26d0045142946b4b86c7cd400aa7f5ebe4316879a314c29ba0f70775ab67f</code
+                          7d32898fd123efab0045cb0ccd0c1327a2bd397842e2653b9232b01ee6a46f83</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/menu.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/material.c"
+                          >modules/mui/material.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          8f6294ac4cfdd4a245b806b08c4263939b1374953d3d116e5718b57bdb26cdff</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/material.c.d.ts"
+                          >modules/mui/material.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          2223f8a36531b7fe603a6fbb2d6ed7f0bb2bff9fa2ce8c44a78ab850638fee6e</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/material.ts"
+                          >modules/mui/material.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          f14d293e28e1439eb30e7448a59555117971e0fbd4a37807728fca9c40b3ab35</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/menu.c"
                           >modules/mui/menu.c</a
                         ><code class="digest"
                           >SHA-256
-                          481e7236d5afcf10d0429a464292ec508ea90762b2850a3c607d8d7371b839a8</code
+                          4107e5297e6bac956cb29ff85d959d3d599afba1cbb26225ef60dc78d2f2cab2</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/menu.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/menu.c.d.ts"
+                          >modules/mui/menu.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          de03388b612befead09b22e66100a0824f38bc472fa8ba3eae3e7c02fda9ce1a</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/menu.tsx"
                           >modules/mui/menu.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          2ff72c300895b5fbe2fab0bca19070d2fe146db32f97bb22eb0ba3e7c858e35f</code
+                          17f3bb5b70072e2e2ec7bdf032ff9412dddfc5d6e7a7d49b35e349152a3152ab</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/native.c"
-                          >modules/mui/native.c</a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/mui.h"
+                          >modules/mui/mui.h</a
                         ><code class="digest"
                           >SHA-256
-                          576a42ca5842e6146bc564d648e143a13e1a154442fbdbbd88d3fd661f537186</code
+                          99ad46e823933590648923ffa4a5a0353d15988d79225fffc43ea2a8cb5fd5a8</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/native.json"
-                          >modules/mui/native.json</a
-                        ><code class="digest"
-                          >SHA-256
-                          8f28b12c4cd189648fb2a54ab086ca049f50549132269aa3dec66eccf25a84bb</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/navigation.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/navigation.css"
                           >modules/mui/navigation.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4333,7 +4422,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/palette.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/palette.css"
                           >modules/mui/palette.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4342,7 +4431,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/platform.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/platform.css"
                           >modules/mui/platform.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4351,25 +4440,43 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/progress-ui.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/progress-ui.c"
                           >modules/mui/progress-ui.c</a
                         ><code class="digest"
                           >SHA-256
-                          76aef054ca12f785f283ec2fdb24505cefe5c7677ec3021739c0519519476268</code
+                          6cab78c118821271b0ed84d37d65dc45c9c31cf38a7eed8ccbb451e844b99155</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/progress.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/progress-ui.c.d.ts"
+                          >modules/mui/progress-ui.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          aee89b0f461a50f77b8a2f6ab2a53e4cea5f5cc9aaf0f7e3feb13e71eb12f486</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/progress.c"
                           >modules/mui/progress.c</a
                         ><code class="digest"
                           >SHA-256
-                          2a33afc806c609a72a7f9cd9d50e60dd34a5dc91d2369ca6fda8a6f3b6223994</code
+                          21760e3ee720d9472b52706d289c90c3763cfde218d5e64a1f479530755393d1</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/progress.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/progress.c.d.ts"
+                          >modules/mui/progress.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          2b71481fc0c7aab44dccf053dcdedc4cc74e6edeb6e1d43bca2516bcb8d7bc5a</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/progress.css"
                           >modules/mui/progress.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4378,25 +4485,25 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/progress.ts"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/progress.ts"
                           >modules/mui/progress.ts</a
                         ><code class="digest"
                           >SHA-256
-                          5679acf8088cb35519b7d0eda1130ee0aca4b55cb0e117f804d9ba7deee1370a</code
+                          62e72ab2184f45a5c1f3b43428e153db2329b04539c7839ebc2cef1c46782f6f</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/radio-group.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/radio-group.tsx"
                           >modules/mui/radio-group.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          881e15d04cb21602471a7bfdda8b9fe44404a34d0eb211fce819aa7dae44de40</code
+                          899d38d3cdc0a717c75d12db130c0241553f4fbf5a0f6caeba5ca692558326e7</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/selection.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/selection.css"
                           >modules/mui/selection.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4405,7 +4512,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/settings.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/settings.css"
                           >modules/mui/settings.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4414,115 +4521,151 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/slider.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/slider.tsx"
                           >modules/mui/slider.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          bc9503ee245b958b22e1f0ff1251c845e48cc6041b25927ea4ca55da2fbf5f7b</code
+                          69d1e8c8abb9c6692b54e06b386c0768dea4f42c4ee7c0bbb46c7327a37d288c</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/snackbar.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/snackbar.c"
                           >modules/mui/snackbar.c</a
                         ><code class="digest"
                           >SHA-256
-                          ce7173e201ebc611c8b65b67f2816b8acc6ad71bfef0af5e96ae8d1d9e30d863</code
+                          a47107240af2f100815d334ac3e129742e7c6962e900eaacb4f0be58f6c35625</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/snackbar.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/snackbar.c.d.ts"
+                          >modules/mui/snackbar.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          f480f4b6fe52114486ac35104cfd73789ebb514a402b8306d2be32d906da8f1e</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/snackbar.tsx"
                           >modules/mui/snackbar.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          bced55d35db516c224ae2f86fe5e837b7d48840afb7b6f1fadc3dad8b20f8531</code
+                          1a98df32bcf974bb3c225fa8aff7d01b40f94406b080da5dff41c15f23945c7e</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/surfaces.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/surfaces.css"
                           >modules/mui/surfaces.css</a
                         ><code class="digest"
                           >SHA-256
-                          4ba37afa3dda45f021ef7fd2afb260fa75415a6189e113ffe33112c2bc07633a</code
+                          0a23f02b14e91318474764354be2bb73163dbe0eab0e10a6548226807129e230</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/switch.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/switch.tsx"
                           >modules/mui/switch.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          791a7f2a31829c94e002500738e8599a6493ce2ad2372f6e8d3eaf011af342d5</code
+                          ecaa59885e4b02826c54ffaab597323ebcc1c2313308a1cdde2175d66658a915</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/system.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/system.c"
                           >modules/mui/system.c</a
                         ><code class="digest"
                           >SHA-256
-                          6132483fb3e6ce60df0db4b83145d1e4a5baffac4d5318162f19705070bf344d</code
+                          bf84527ab01b0ef53fdf9fc3109a09c14929cb2ca7bad27d5a2615685d09cb88</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/system.ts"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/system.c.d.ts"
+                          >modules/mui/system.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          4fd33f1df60f5c2dfcaa7ff9eea4148beb14b96e6e975221eba435e96b456ae9</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/system.ts"
                           >modules/mui/system.ts</a
                         ><code class="digest"
                           >SHA-256
-                          787d97131acf4430a3d1eaac0aa8009e16aee8aed017dcb3bd110f621137ac77</code
+                          2dd8a9634511ff2633504e151f3aa7896cd801870b2029e85de5b3a8f3a086e6</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/tabs.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/tabs.c"
                           >modules/mui/tabs.c</a
                         ><code class="digest"
                           >SHA-256
-                          4537059fb7f56fc6318e0c2feb99b84b8d156dfa0658470a46589796c23a5d73</code
+                          68bcea1fbc6e90ee4b8fe3fef8a9af2818aa65f24e833e37b904e5f9c0b577bc</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/tabs.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/tabs.c.d.ts"
+                          >modules/mui/tabs.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          4ea76be091133df316e36788b0a3de82000254c5e2a15dba38b81db76acef6d9</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/tabs.tsx"
                           >modules/mui/tabs.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          18f3d89437da963cf5d4c6bf109b3cb01ebddb3e69bc36b30ddef2d9f712a80b</code
+                          57715f4cc463668ebc8883d31b06664e033f96882106171fcca697a9ed5a7efd</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/text-field.tsx"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/text-field.tsx"
                           >modules/mui/text-field.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          0cf44e0e8390e63f0d0401c16dfc83904f47bd58784706440ab2c550c99747ea</code
+                          56eb3153f19747a744409cc00a5f18b05181a1f8b8bcbaf2734825b11f5c5683</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/theme.c"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/theme.c"
                           >modules/mui/theme.c</a
                         ><code class="digest"
                           >SHA-256
-                          8cf6901ca62ff45e6124fa8616e2246721f6a484c09194fb2692969bd28959fc</code
+                          d62d4dd9d6f1c161868ecba70c52d3ffd8509cd5f57f2d23ad909abd53f7116c</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/theme.ts"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/theme.c.d.ts"
+                          >modules/mui/theme.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          c094edf245f112cb9a543857a6026aff38a2e10dbf1f8901f9e3be19fe11b096</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/theme.ts"
                           >modules/mui/theme.ts</a
                         ><code class="digest"
                           >SHA-256
-                          fc453b1364acca68797e50e5a5755fe24b34f490d924c39471232ea144f3913b</code
+                          b91f429af8b6f2d23b819c7f5194823fb1eb2e6006509c16f0a26e29e4c7e549</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/typography.css"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/typography.css"
                           >modules/mui/typography.css</a
                         ><code class="digest"
                           >SHA-256
@@ -4531,20 +4674,11 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/zx-package.json"
+                          href="https://git.waozi.xyz/ziran/mui/src/commit/5b873b7a1105493da14ef0b936443006d66bc70a/zx-package.json"
                           >modules/mui/zx-package.json</a
                         ><code class="digest"
                           >SHA-256
-                          286bcc3c4e6ce054e6912fc2d4e8362a0e276987870637a9c6b753c2e1edf026</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/mui/src/commit/5e5614a2cbeea84b6cea3b10bd7e2f7ec2b93c06/README.md"
-                          >modules/mui/README.md</a
-                        ><code class="digest"
-                          >SHA-256
-                          241ff5e3fbb98706839b65a691d0b1b73b39fa10b6b260a07a589bdc14371886</code
+                          527130e1ffd33adccea1db37ce7e6df485c539ba4721e4cbf53868852e543455</code
                         >
                       </li>
                     </ul>
@@ -5429,6 +5563,88 @@
                         ><code class="digest"
                           >SHA-256
                           80dfe4c6a8af2abd4e0f1e3878c0a1fd3dfa81b665660ec34f445bffaa277ea8</code
+                        >
+                      </li>
+                    </ul>
+                  </details>
+                </td>
+              </tr>
+              <tr data-state="in progress" data-module="react">
+                <th scope="row">
+                  <a
+                    href="https://git.waozi.xyz/kryon/react/src/commit/1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2/zx-package.json"
+                    >ziran/react</a
+                  ><small>modules/react</small>
+                </th>
+                <td>
+                  <span class="badge in-progress">In progress</span>
+                  <p>
+                    ZX supports a subset of function components and hooks. Effects and
+                    concurrent rendering are unavailable.
+                    <a href="coverage.html#react">See React API tests</a>.
+                  </p>
+                </td>
+                <td>
+                  React-style function components and hooks for ZX views.
+                  <details>
+                    <summary>Source evidence · 1 entry / 1 C file</summary>
+                    <p>
+                      <code>1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2</code><br />Clean
+                      module checkout inspected 2026-12-12 03:30 UTC.
+                    </p>
+                    <ul class="evidence">
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/react/src/commit/1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2/README.md"
+                          >modules/react/README.md</a
+                        ><code class="digest"
+                          >SHA-256
+                          bd14a8d37da394ddca808acf9bbd0817b8e712410912ccfda7757b24b1f383b9</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/react/src/commit/1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2/elements.h"
+                          >modules/react/elements.h</a
+                        ><code class="digest"
+                          >SHA-256
+                          6090812e037676d284cd0b47e7070ee9f50f40173a34636475e268b4faedd63c</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/react/src/commit/1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2/index.ts"
+                          >modules/react/index.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          0a3e23ba3f5860b8b93bf7f252e7dd8346da94a73cebabc2851671851b93a6da</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/react/src/commit/1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2/react.c"
+                          >modules/react/react.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          40181f8c46c3fac6831a5830526890c0e62a676849377be644be8b3df3cf0be1</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/react/src/commit/1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2/react.c.d.ts"
+                          >modules/react/react.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          7db7a9b24bbb9e90b24ff50d0e145d627488142a3921a037ff97bc98db4ac7a9</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/react/src/commit/1dae160dc9f11cb3488f1ad2f73ce83c59d2b2c2/zx-package.json"
+                          >modules/react/zx-package.json</a
+                        ><code class="digest"
+                          >SHA-256
+                          5adfaca971397300192b49a017013d377e004c5b9fd03ad1f1dd1b99ee0071a5</code
                         >
                       </li>
                     </ul>
@@ -6730,48 +6946,75 @@
               <tr data-state="in progress" data-module="ui">
                 <th scope="row">
                   <a
-                    href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/zx-package.json"
+                    href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/zx-package.json"
                     >ziran/ui</a
                   ><small>modules/ui</small>
                 </th>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
-                    Native automatic/hint popovers, popovertarget and the imperative
-                    HTML popover API are missing; backdrop paint is partial (README).
+                    The shared builder handles props and child nodes. Native automatic
+                    and hint popovers, popovertarget and the imperative HTML popover API
+                    remain unsupported. Backdrop painting is partial.
                   </p>
                 </td>
                 <td>
                   Interface components such as dialogs, popovers, tooltips and lists.
                   <details>
-                    <summary>Source evidence · 15 entries / 9 C files</summary>
+                    <summary>Source evidence · 15 entries / 8 C files</summary>
                     <p>
-                      <code>36548cdbe8a371da289bdff65beff2dc334c59a7</code><br />clean
-                      module checkout. Links show the base revision; hashes identify the
-                      inspected local bytes, including changes.
+                      <code>eccaa0763599e775d473a6cc96423f9f023967f8</code><br />Clean
+                      module checkout inspected 2026-12-12 03:30 UTC.
                     </p>
                     <ul class="evidence">
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/animation.ts"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/README.md"
+                          >modules/ui/README.md</a
+                        ><code class="digest"
+                          >SHA-256
+                          f99173ba86088d9625abd37da9e5946b1b872a3b622d837881a6838a4b9f2063</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/animation.ts"
                           >modules/ui/animation.ts</a
                         ><code class="digest"
                           >SHA-256
-                          8169762c263727da8465090cf997b87662ed5d99ac65188d78d9486d9725ef29</code
+                          b508e0777eedbc77fb7b50de4ce4c0a28960b3c6747f9e15bc50537208e79caf</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/content.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/components.h"
+                          >modules/ui/components.h</a
+                        ><code class="digest"
+                          >SHA-256
+                          e1104d7b9542cca7371f1a6548e87b2b9c79c0eecdf54694604907a3747799d1</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/content.c"
                           >modules/ui/content.c</a
                         ><code class="digest"
                           >SHA-256
-                          e62cbb219f496d26059513f81b6f7e3e1070e6245fda25597ce4f67409521cfa</code
+                          bd56d91d0d28d8a0a2ce6b8512c9d38c96a88e27b60cc34d5574ec617692c38a</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/dialog.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/content.c.d.ts"
+                          >modules/ui/content.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          cdd953ee988de15b48b366b83d1ae13290b07a556d8f53bcc4c5eb88d5c7b781</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/dialog.css"
                           >modules/ui/dialog.css</a
                         ><code class="digest"
                           >SHA-256
@@ -6780,43 +7023,52 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/dialog.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/dialog.tsx"
                           >modules/ui/dialog.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          4d125d9aca4126f91c91d8b9a7d70916992a86dd588d6ca830f6d731a4ed5fdf</code
+                          c81b2473b07ad465677349297032137ccc8536725273e05905de7ca6258cc02a</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/drag.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/drag.c"
                           >modules/ui/drag.c</a
                         ><code class="digest"
                           >SHA-256
-                          3d5550951cacd98b6aef1646248536a5ff642931dcfd7af427b7511e17b11e21</code
+                          d4a3b535ddb7c5463eda454a14ecee670c9b78085c1a2d18dce1d27c1461e4b9</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/drag.ts"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/drag.c.d.ts"
+                          >modules/ui/drag.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          2b18786b9e799e688bb001da5ead5cde3186fde67f79f4a98d0f086590358e07</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/drag.ts"
                           >modules/ui/drag.ts</a
                         ><code class="digest"
                           >SHA-256
-                          11fc085b02e29ac129ee1fc37299052be71a3581fd5b95586ed8bc2a0cd77554</code
+                          ea759e51bd7c5a400320a7488741d67a77fea8008bcc699bb28ddcc5b2b49ea9</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/grid.ts"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/grid.ts"
                           >modules/ui/grid.ts</a
                         ><code class="digest"
                           >SHA-256
-                          13dab37a9ea3be2fea93ce423dc1a26aef1b8ec34c1d9a123f63519803059ea2</code
+                          96e8298b6b083df93714a6403a08e4c54ac7db1dd9d7825cfef1a2eb60c34434</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/markdown.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/markdown.css"
                           >modules/ui/markdown.css</a
                         ><code class="digest"
                           >SHA-256
@@ -6825,52 +7077,61 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/markdown.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/markdown.tsx"
                           >modules/ui/markdown.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          ca79289ea0b61256bc40f40f35dbc6602c72142188fed790380a3071ad336c24</code
+                          b12edaf690b1e75f538482afc9c093bfe523a8838c26d09e99f0003314e1a186</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/measure.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/measure.c"
                           >modules/ui/measure.c</a
                         ><code class="digest"
                           >SHA-256
-                          b06aacf965e716fb03e7ef4273e123c615fffcf16bf8328f7347629878ebd82f</code
+                          defee436e6ed72f48a3eb50d7ac362134d46439dc4857a79e3168b28e27861bd</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/motion.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/measure.c.d.ts"
+                          >modules/ui/measure.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          77202714014dd5a757d5260eb59b5a8f7c5d58b4e8fcae34acef718772715c02</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/motion.c"
                           >modules/ui/motion.c</a
                         ><code class="digest"
                           >SHA-256
-                          4295da1a741aa9b1e93b8d34e3220cab85f8b2dad36a5c49a4b70e39c05de806</code
+                          3bbff8f18f59d6ec2e46b08221a67d6c6db97827213d2fe53ee64aba6e7f8712</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/native.c"
-                          >modules/ui/native.c</a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/motion.c.d.ts"
+                          >modules/ui/motion.c.d.ts</a
                         ><code class="digest"
                           >SHA-256
-                          2e1bf3ce20d0ff817bcbcb51cb330dfd48348db4e5fd50bd58dfc7530c93fbfa</code
+                          6a4876815d4560f9186f6908a9bc1bb81c5290102a307f4a49a6cd58be1b53a7</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/native.json"
-                          >modules/ui/native.json</a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/native.h"
+                          >modules/ui/native.h</a
                         ><code class="digest"
                           >SHA-256
-                          93ac5d2a75c430478847a1f843280ef4a3c4feb3985f109bd36893449aa58e83</code
+                          48abeaaaf6d4222dc5f944030330669e4b77fd3506b7122aba76bc4943348b9c</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/popover.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/popover.css"
                           >modules/ui/popover.css</a
                         ><code class="digest"
                           >SHA-256
@@ -6879,79 +7140,106 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/popover.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/popover.tsx"
                           >modules/ui/popover.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          a1734f2e736421bed5d3ed7540065784061d70f5a2ada70ddef6f22f4f4922ef</code
+                          f44649264c3662ed659043962b8244523bbcc0520a0312b389ff1a98829503c2</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/press.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/press.c"
                           >modules/ui/press.c</a
                         ><code class="digest"
                           >SHA-256
-                          de8431121c18bef850a8ac516906eadc17034a2789858b123878d4a7e6f8d06f</code
+                          e13cf402df6743904d4b3ea13d4f0f51d8683e8451d49d076f1287fe5fb578dd</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/press.ts"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/press.c.d.ts"
+                          >modules/ui/press.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          bac98b1d536efbed4232887cd6b518b37ac5a9ccf6f099a8d9210cd01a7f293a</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/press.ts"
                           >modules/ui/press.ts</a
                         ><code class="digest"
                           >SHA-256
-                          1d2c7e7a54004e6acc53fcc046dc1f0364d0d26456de50e5bde5b69a65a53f96</code
+                          7d39d5ebc4d2486680239f988143e91d3986d168ff7cf027b53c9883bd264071</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/rich-editor.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/rich-editor.c"
                           >modules/ui/rich-editor.c</a
                         ><code class="digest"
                           >SHA-256
-                          42c5753352b1315c36ad91381450f45b0a0e011e8858c9133b4cb2e726945b54</code
+                          b1cec8788071981363dc8d473369554c9749498a3b9cbaa2761ad273d8e7c873</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/rich-editor.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/rich-editor.c.d.ts"
+                          >modules/ui/rich-editor.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          e97ea7628e257e456f523eae9eed230940189d866ecb0d0d670557adffab1e54</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/rich-editor.css"
                           >modules/ui/rich-editor.css</a
                         ><code class="digest"
                           >SHA-256
-                          08ef9912659fc049e0d4ee72e201919f8f4a674db647e2c7053ef5b5bb47be95</code
+                          c1b2985330ca792a6539b768769f7a20978757c12cba5a334a4948f10dd9aed8</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/rich-editor.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/rich-editor.tsx"
                           >modules/ui/rich-editor.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          279bdf4ac4df67fe762e05b75f4b55c597f54bea78cb98e53271998d306b7c92</code
+                          0590b29142736dcdc200a77112dbf352191ef27fdbf7c4af1bc81465c05b133b</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/scroll-motion.ts"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/scroll-motion.ts"
                           >modules/ui/scroll-motion.ts</a
                         ><code class="digest"
                           >SHA-256
-                          3845b3ab74e1f39cb8f9b86ca3249483ee26e42dbe1bac5f6102e0ba3a78371a</code
+                          0c50e0e49471e039479f39d6b27ce0f28d3a0a61ca0273abb2e207d2a820a083</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/surfaces.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/surfaces.c"
                           >modules/ui/surfaces.c</a
                         ><code class="digest"
                           >SHA-256
-                          461e66f3a7531718fa7a90abfcde3ac657ce5d51b525d07850741977518a7630</code
+                          769d7e28359e5271be845db132036112db5ea931f6c00d288fcdfc6dcc4b6f62</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/text-fit.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/surfaces.c.d.ts"
+                          >modules/ui/surfaces.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          4ddbb180b60da7c5a70d57469d9aa58fe0979fa3587e4c91d1e527c2b7d3026e</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/text-fit.css"
                           >modules/ui/text-fit.css</a
                         ><code class="digest"
                           >SHA-256
@@ -6960,16 +7248,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/text-fit.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/text-fit.tsx"
                           >modules/ui/text-fit.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          0d7f3494d6363d8825d8a99966aa65e173787510e6b23e6c2d23c3b010672d7b</code
+                          a826e3053f4a9765cca008ff1369843c1a30bbd6ae744207633366b0d0eb878b</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/text-width.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/text-width.css"
                           >modules/ui/text-width.css</a
                         ><code class="digest"
                           >SHA-256
@@ -6978,34 +7266,43 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/text-width.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/text-width.tsx"
                           >modules/ui/text-width.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          b14c6631faf8ea139adf9bae10e235d254d7cb4402caf7fb5d201e6b4512979e</code
+                          4bc98280c22d79c26e01c698ad35a12c8c47fc3d37d02fcb27ffdead5af86f02</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/time-picker-state.ts"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/time-picker-state.ts"
                           >modules/ui/time-picker-state.ts</a
                         ><code class="digest"
                           >SHA-256
-                          fe085339c4daef095e312a1a9ee6061f684bac984d3ba7a03045e9598d5535ca</code
+                          2b71a671061c9ae1daf5c4b79ca92835dd23455249a9217b35fc142d2f9a46c7</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/time-picker.c"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/time-picker.c"
                           >modules/ui/time-picker.c</a
                         ><code class="digest"
                           >SHA-256
-                          f99442fe09d0ea920b9c1da4d62c55616b37deab1ad4908cd928ffaa02bf7ed4</code
+                          8ab7ba63243ffc35581cddafc5a872db4b936c01a9f91d6c9ecec7ecc17cde6b</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/time-picker.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/time-picker.c.d.ts"
+                          >modules/ui/time-picker.c.d.ts</a
+                        ><code class="digest"
+                          >SHA-256
+                          55993cf25d9d0651443ab1f3fcb5cd2f1bdadb8e52a9237eb2407366b5d5b13e</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/time-picker.css"
                           >modules/ui/time-picker.css</a
                         ><code class="digest"
                           >SHA-256
@@ -7014,16 +7311,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/time-picker.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/time-picker.tsx"
                           >modules/ui/time-picker.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          9f905d14adb30980751dedfe44f7d9e3bcac8f20a2cfff50724f0ca1ce4f3f7a</code
+                          63e3c9950ec0ef2e006165636978ddacb7ea0eea094015c7bcb4c0396fe5ecd7</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/tooltip.css"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/tooltip.css"
                           >modules/ui/tooltip.css</a
                         ><code class="digest"
                           >SHA-256
@@ -7032,38 +7329,29 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/tooltip.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/tooltip.tsx"
                           >modules/ui/tooltip.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          5a26550b41f2a05f3cac95c04f840a515e92f25fa75e045ed97092698dc9a833</code
+                          3b1e7163a14f6f51511839bef1c3c898d5a41bf5030692575f51149c4c840ec9</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/virtual-list.tsx"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/virtual-list.tsx"
                           >modules/ui/virtual-list.tsx</a
                         ><code class="digest"
                           >SHA-256
-                          08c54b1dbb415596c9c02f6ecf9cbcfce66d1653cebda01bb59cc7985f4c2b7c</code
+                          78aae4c547a7584d1e9995e5412ac578ebccc6b81b33ce5b157935536b54743c</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/zx-package.json"
+                          href="https://git.waozi.xyz/ziran/ui/src/commit/eccaa0763599e775d473a6cc96423f9f023967f8/zx-package.json"
                           >modules/ui/zx-package.json</a
                         ><code class="digest"
                           >SHA-256
-                          884496311cbc80a677841b76eb8577c82966076d9bc55e430fd21225b98fd2a5</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/ui/src/commit/36548cdbe8a371da289bdff65beff2dc334c59a7/README.md"
-                          >modules/ui/README.md</a
-                        ><code class="digest"
-                          >SHA-256
-                          d541ca6f1e2b5f294d620d14a3d9a908ca1a1d8b390162ffda36c48d673f26c8</code
+                          c5a268bf221d21b58665cb457076d4c21f77d0bbe0d13416a4e062c60470b73d</code
                         >
                       </li>
                     </ul>
@@ -7323,14 +7611,16 @@
           separately.
         </p>
         <p>
-          Base <code>316449f6338758b5296ea339ad0fd4c172e8dec5</code>, with existing
-          local changes included. This page is a saved inspection and does not query the
-          live registry.
+          React, MUI, UI and Counter use SDK revision
+          <code>46bc84174adc9359c915b5ff70961eb60f036c35</code>. Other rows use base
+          <code>316449f6338758b5296ea339ad0fd4c172e8dec5</code>, with existing local
+          changes included. This page is a saved inspection and does not query the live
+          registry.
         </p>
       </section>
     </main>
     <footer>
-      Source inspection · 2026-12-11 00:50 UTC ·
+      Source inspections · 2026-12-11 and 2026-12-12 ·
       <a href="coverage.html">Standards statistics</a> · <a href="#main">Back to top</a>
     </footer>
     <script type="application/json" id="snapshot-data">
@@ -7569,6 +7859,11 @@
           {
             "name": "raster",
             "status": "implemented",
+            "styles": []
+          },
+          {
+            "name": "react",
+            "status": "in progress",
             "styles": []
           },
           {

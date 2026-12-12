@@ -8,7 +8,7 @@ Pages project `ziran` from this directory.
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
-- `coverage.html`: CSS, TypeScript, HTML, Lua, LÖVE and C coverage statistics and diagrams,
+- `coverage.html`: C, CSS, TypeScript, HTML, Lua, LÖVE, React and MUI coverage statistics and diagrams,
   followed by source evidence and searchable feature matrices. Each suite keeps
   its own measurement time. Each version links to the pinned source used for
   that inventory. The embedded reports are saved local results. A feature counts
@@ -20,6 +20,9 @@ Pages project `ziran` from this directory.
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
       npx prettier --write site/coverage.html
 
+  For React and Material UI, use `react` and `mui` with `coverage:react` and
+  `coverage:mui`. Both compare the pinned packages and ZX views in headless
+  Chromium. Set `CHROMIUM` when the executable is outside PATH.
   Use `c` and `coverage:c` for the C99 frontend. Use `love` and `coverage:love` for the separate LÖVE API suite, which requires each case to pass on both native Lua/C and browser C/Wasm (requires native audio/graphics development packages, private Xvfb, Emscripten and Chromium). The updater rejects reports
   whose captured inputs changed during measurement, preserves the other suites,
   and records local modifications without linking them as committed source.

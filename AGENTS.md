@@ -1,8 +1,7 @@
 # Ziran development rules
 
-- Ziran is the clean C implementation of the compiler and its UI/runtime. Build
-  and run current TypeScript/TSX sources with this checkout's `./ziran`. Do not depend
-  on the legacy Ziran compiler or Kryon runtime, sources or build tools.
+- Ziran's compiler, runtime and UI are written in C. Use only this checkout's
+  `./ziran` and its own toolchain to build and run TypeScript/TSX sources.
 - Keep the execution core usable without UI: command-line tools, services and
   libraries must not require a display server or link graphical dependencies
   unless they explicitly use a graphical capability.

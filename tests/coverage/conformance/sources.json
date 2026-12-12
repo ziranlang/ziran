@@ -1,0 +1,28 @@
+{
+  "test262": {
+    "repo": "tc39/test262",
+    "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
+    "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
+  },
+  "typescript": {
+    "repo": "microsoft/TypeScript",
+    "revision": "1e4744d68260a7cb91b62b12edc3f6a2187faaf1",
+    "version": "7.0.2",
+    "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
+  },
+  "wpt": {
+    "repo": "web-platform-tests/wpt",
+    "revision": "3d7a5a5ccb0373abe7072dab20be08072ac99753",
+    "files": {
+      "css/css-color/parsing/color-invalid-hex-color.html": "21530ccc6e4348e028eb2c5109be33f1b1d86ac4a8281723bad0fb65773f3816",
+      "css/css-color/parsing/color-invalid-hsl.html": "226a9cf581fb22d70b2d0b7e27de9330b5e9b8886c20a07a3af19da3d7d525b9",
+      "css/css-color/parsing/color-invalid-hwb.html": "9adc988df502c3ff49c134ceeedcfd3f1064ff1513b4bf446de1a6127f00ed4e",
+      "css/css-color/parsing/color-invalid-rgb.html": "1552dc83ca7868ca92ce852d48202b77e407d17981a6f41032db42e3c640dc74",
+      "css/css-color/parsing/color-valid-hsl.html": "27dec50890a4dcc255658857f12e39ad6c48d0c1cbc61b947eba1342a5bef1a7",
+      "css/css-color/parsing/color-valid-hwb.html": "20cd1e44275f1cc8d6a889b2a8703f0093505950b4c05f97e76877d6365c8524",
+      "css/css-color/parsing/color-valid-rgb.html": "30c1f88ce10f762f0778a7756e6d86e8851d9e89a86390ac5da491d2e9e02395",
+      "html/syntax/parsing/named-character-references-data.js": "a7321490fad2b7b8001e2285ed1006b7d2284db63272789f6f88505206ff843f",
+      "html/syntax/parsing/named-character-references.html": "d5f0588ab0e2b302a0d2cbdf399dca9311614f1e46879c88079ea8aaa25a1caf"
+    }
+  }
+}

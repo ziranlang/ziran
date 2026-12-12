@@ -6,7 +6,8 @@ import path from "node:path";
 export function nativeCompiler(
   root: string,
   directory: string,
-  run: (executable: string, args: string[]) => string
+  run: (executable: string, args: string[]) => string,
+  compiler = path.join(root, "build/ziran-compile")
 ) {
   const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
   const core = [
@@ -22,7 +23,7 @@ export function nativeCompiler(
   return (image: string) => {
     const source = path.join(directory, "program.c");
     const binary = path.join(directory, "program");
-    run(path.join(root, "build/ziran-compile"), ["emit-native", image, "-o", source]);
+    run(compiler, ["emit-native", image, "-o", source]);
     run(cc, [...flags, source, runtime, "-lm", "-o", binary]);
     return binary;
   };

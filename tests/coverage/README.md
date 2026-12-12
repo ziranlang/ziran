@@ -4,6 +4,9 @@ These suites measure progress toward current HTML, CSS and TypeScript support,
 the Lua and C versions Ziran's frontends compile, and selected library APIs.
 Run them explicitly; `npm run check`, the default build and CI do not invoke them.
 
+For upstream samples, boundary cases and generated comparisons, see the separate
+[conformance runner](conformance/README.md). Its results do not alter inventory counts.
+
 ```sh
 npm run coverage:html
 npm run coverage:css

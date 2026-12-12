@@ -114,6 +114,18 @@ int main(int argc, char **argv) {
     html_document_free(document);
     return 1;
   }
+  if (!strcmp(argv[1], "text")) {
+    int pass = 1;
+    for (const HtmlNode *node = root->first_child; node; node = next_node(node, root)) {
+      if (node->type == HTML_TEXT &&
+          fwrite(node->data, 1, node->data_length, stdout) != node->data_length) {
+        pass = 0;
+        break;
+      }
+    }
+    html_document_free(document);
+    return pass && !fflush(stdout) ? 0 : 1;
+  }
   if (reading) {
     int pass = reflect(root, argv[3]);
     html_document_free(document);

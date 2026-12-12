@@ -158,7 +158,7 @@ static ZxValue lookup_blob(ZxRuntime *r, const char *src) {
   return zx_void();
 }
 
-static void resource_constructors(ZxRuntime *r, Node *doc, ZxValue fields) {
+static void blob_constructors(ZxRuntime *r, ZxValue fields) {
   ZxValue statics = zx_object(r, NULL, NULL, 0);
   const char *ops[] = {"createObjectURL", "revokeObjectURL"};
   for (int i = 0; i < 2; i++) {
@@ -169,6 +169,10 @@ static void resource_constructors(ZxRuntime *r, Node *doc, ZxValue fields) {
   url.heap->function_properties = url.heap->items;
   put(r, fields, "URL", url);
   put(r, fields, "Blob", zx_native_closure(r, blob_constructor, NULL, 0));
+}
+
+static void resource_constructors(ZxRuntime *r, Node *doc, ZxValue fields) {
+  blob_constructors(r, fields);
   ZxValue constants = zx_object(r, NULL, NULL, 0);
   put(r, constants, "CONNECTING", zx_number(SSE_CONNECTING));
   put(r, constants, "OPEN", zx_number(SSE_OPEN));

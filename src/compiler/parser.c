@@ -144,9 +144,26 @@ static Node *template(Parser *p) {
 
 #include "parse_class.h"
 
+/* Web scripts have a host-supplied global environment and no TS declaration
+ * file. Module scripts additionally have a per-script import.meta binding. */
+static int web_script(Source *s) {
+  size_t n = strlen(s->path);
+  if (n >= 8 && !strcmp(s->path + n - 8, ".web.mjs")) {
+    return 2;
+  }
+  return n >= 7 && !strcmp(s->path + n - 7, ".web.js");
+}
+
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
+  if (token_is(l, "import") && web_script(l->source) == 2) {
+    lex_next(l);
+    token_expect(l, ".");
+    token_expect(l, "meta");
+    n->text = "import.meta";
+    return n;
+  }
   if (token_is(l, "class")) {
     return parse_class(p, 0);
   }
@@ -908,6 +925,27 @@ Node *source_parse(Source *s) {
   Node *root = source_node(s, N_BLOCK, 0), *tail = NULL;
   while (p.lex.token.kind != TOK_END) {
     parse_append(&root->items, &tail, parse_statement(&p));
+  }
+  if (web_script(s)) {
+    Node *body = root;
+    root = source_node(s, N_BLOCK, 0);
+    root->flags = F_WEB_SCRIPT;
+    Node *entry = root->items = source_node(s, N_FUNCTION, 0);
+    entry->text = "main";
+    entry->flags = F_EXPORT;
+    entry->a = body;
+    /* Closures retain the realm in which they were defined, even if another
+     * document is active when a timer or handler runs. */
+    Node *global = class_node(entry, N_NAME, "[[GlobalObject]]");
+    Node *binding = class_binding(global, class_node(entry, N_NAME, "[[HostGlobal]]"));
+    binding->next = body->items;
+    body->items = binding;
+    for (Node *item = body->items; item; item = item->next) {
+      if (item->kind == N_IMPORT || item->kind == N_EXPORT ||
+          (item->flags & F_EXPORT)) {
+        source_error(s, item->start, "external script modules are unsupported");
+      }
+    }
   }
   return root;
 }

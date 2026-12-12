@@ -1,6 +1,10 @@
 /* Preserve cycles and shared references in structured data. Host objects
  * require explicit serialization support and cannot be copied by reference. */
-static ZxValue clone_item(ZxRuntime *r, ZxValue source, ZxValue seen, unsigned depth) {
+static ZxValue clone_item(ZxRuntime *r, ZxValue source, ZxValue seen, unsigned depth,
+                          int copy_strings) {
+  if (copy_strings && source.type == ZX_STRING) {
+    return zx_string(r, source.heap->text, source.heap->length);
+  }
   if (source.type == ZX_STRING || source.type == ZX_NUMBER ||
       source.type == ZX_BOOLEAN || source.type == ZX_NULL || source.type == ZX_VOID) {
     return source;
@@ -22,13 +26,17 @@ static ZxValue clone_item(ZxRuntime *r, ZxValue source, ZxValue seen, unsigned d
   push(r, seen, copy);
   for (size_t i = 0; i < source.heap->length; i++) {
     ZxValue key = source.type == ZX_ARRAY ? zx_number((double)i) : source.heap->keys[i];
-    zx_set(r, copy, key, clone_item(r, source.heap->items[i], seen, depth + 1));
+    if (copy_strings && key.type == ZX_STRING) {
+      key = zx_string(r, key.heap->text, key.heap->length);
+    }
+    zx_set(r, copy, key,
+           clone_item(r, source.heap->items[i], seen, depth + 1, copy_strings));
   }
   return copy;
 }
 
 static ZxValue clone_value(ZxRuntime *r, ZxValue source) {
-  return clone_item(r, source, zx_array(r, NULL, 0), 0);
+  return clone_item(r, source, zx_array(r, NULL, 0), 0, 0);
 }
 
 static ZxValue structured_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,

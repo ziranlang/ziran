@@ -1200,6 +1200,44 @@ function spreadArguments(read, a, first) {
   return args;
 }
 
+const arrayCallbacks = new Set([
+  "map",
+  "flatMap",
+  "filter",
+  "find",
+  "findIndex",
+  "findLast",
+  "findLastIndex",
+  "every",
+  "some",
+  "forEach",
+  "reduce",
+  "reduceRight",
+  "sort",
+  "toSorted"
+]);
+const arrayMethods = new Set([
+  ...arrayCallbacks,
+  "at",
+  "with",
+  "slice",
+  "indexOf",
+  "lastIndexOf",
+  "includes",
+  "copyWithin",
+  "fill",
+  "reverse",
+  "toReversed",
+  "splice",
+  "toSpliced",
+  "concat",
+  "flat",
+  "push",
+  "unshift",
+  "shift",
+  "pop"
+]);
+
 function method(value, name, args) {
   if (
     Array.isArray(value) &&
@@ -1246,21 +1284,16 @@ function method(value, name, args) {
       return value.split(args[0], args[1]);
     }
   }
-  if (Array.isArray(value) && name === "push") {
-    return value.push(...args);
-  }
-  if (Array.isArray(value) && name === "map" && args.length === 1) {
+  if (Array.isArray(value) && arrayMethods.has(name)) {
     const callback = args[0];
-    if (typeof callback !== "function") {
-      throw Error("map needs a function");
+    if (
+      typeof callback === "function" &&
+      callback.builtin !== undefined &&
+      arrayCallbacks.has(name)
+    ) {
+      args[0] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
     }
-    if (callback.builtin === undefined || callback.arity >= 3) {
-      return value.map(callback);
-    }
-    if (callback.arity === 2) {
-      return value.map((item, index) => callback(item, index));
-    }
-    return value.map(callback.arity ? (item) => callback(item) : () => callback());
+    return Array.prototype[name].apply(value, args);
   }
   throw Error("unsupported method");
 }

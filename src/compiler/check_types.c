@@ -134,6 +134,9 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
     return 0;
   }
   if (from->kind == ZX_ARRAY) {
+    if (from->readonly_array && !to->readonly_array) {
+      return 0;
+    }
     return check_assignable(from->element, to->element, depth + 1);
   }
   if (from->kind == TYPE_PROMISE && to->kind == TYPE_PROMISE) {

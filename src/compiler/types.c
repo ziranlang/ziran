@@ -43,6 +43,16 @@ static Type *array(Frontend *f, Type *element) {
   return t;
 }
 
+int frontend_readonly_array(Type *t) {
+  if (!t) {
+    return 0;
+  }
+  if (t->kind == TYPE_UNION) {
+    return frontend_readonly_array(t->element) || frontend_readonly_array(t->result);
+  }
+  return t->kind == ZX_ARRAY && t->readonly_array;
+}
+
 Type *frontend_element(Frontend *f, Type *t) {
   if (!t) {
     return NULL;
@@ -203,7 +213,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                                                     : NULL);
     }
     if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray")) {
-      return n->type = array(f, frontend_type(f, scope, n->items));
+      t = array(f, frontend_type(f, scope, n->items));
+      t->readonly_array = !strcmp(name, "ReadonlyArray");
+      return n->type = t;
     }
     if (!strcmp(name, "Record")) {
       t = frontend_primitive(f, ZX_OBJECT);
@@ -267,6 +279,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     break;
   case N_TYPE_ARRAY:
     t = array(f, frontend_type(f, scope, n->a));
+    t->readonly_array = !!(n->flags & F_READONLY);
     break;
   case N_TYPE_UNION:
     t = frontend_union(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b));
@@ -285,6 +298,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       element = element ? frontend_union(f, element, member) : member;
     }
     t = array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN));
+    t->readonly_array = !!(n->flags & F_READONLY);
     t->syntax = n;
     size_t i = 0;
     for (Node *item = n->items; item; item = item->next) {
@@ -708,6 +722,81 @@ Type *frontend_builtin_function(Frontend *f, Node *n) {
   return t;
 }
 
+/* Both inference and contextual checking use the same signatures. A callback
+ * result is inferred only after its parameters have received their types. */
+const ArrayMethod *frontend_array_method(const char *name) {
+  static const ArrayMethod methods[] = {
+      {"at", 1, 1, ARRAY_INDICES, ARRAY_OPTIONAL, 0},
+      {"slice", 0, 2, ARRAY_INDICES, ARRAY_COPY, 0},
+      {"includes", 1, 2, ARRAY_SEARCH, ZX_BOOLEAN, 0},
+      {"indexOf", 1, 2, ARRAY_SEARCH, ZX_NUMBER, 0},
+      {"lastIndexOf", 1, 2, ARRAY_SEARCH, ZX_NUMBER, 0},
+      {"find", 1, 1, ARRAY_VISITOR, ARRAY_OPTIONAL, 0},
+      {"findLast", 1, 1, ARRAY_VISITOR, ARRAY_OPTIONAL, 0},
+      {"findIndex", 1, 1, ARRAY_VISITOR, ZX_NUMBER, 0},
+      {"findLastIndex", 1, 1, ARRAY_VISITOR, ZX_NUMBER, 0},
+      {"every", 1, 1, ARRAY_VISITOR, ZX_BOOLEAN, 0},
+      {"some", 1, 1, ARRAY_VISITOR, ZX_BOOLEAN, 0},
+      {"filter", 1, 1, ARRAY_VISITOR, ARRAY_COPY, 0},
+      {"forEach", 1, 1, ARRAY_VISITOR, ZX_VOID, 0},
+      {"map", 1, 1, ARRAY_VISITOR, ARRAY_MAPPED, 0},
+      {"flatMap", 1, 1, ARRAY_VISITOR, ARRAY_FLAT_MAPPED, 0},
+      {"reduce", 1, 2, ARRAY_REDUCER, ARRAY_ACCUMULATOR, 0},
+      {"reduceRight", 1, 2, ARRAY_REDUCER, ARRAY_ACCUMULATOR, 0},
+      {"flat", 0, 1, ARRAY_INDICES, ARRAY_FLAT, 0},
+      {"concat", 0, SIZE_MAX, ARRAY_CONCAT, ARRAY_COPY, 0},
+      {"with", 2, 2, ARRAY_REPLACE, ARRAY_COPY, 0},
+      {"toReversed", 0, 0, ARRAY_INDICES, ARRAY_COPY, 0},
+      {"toSorted", 0, 1, ARRAY_COMPARATOR, ARRAY_COPY, 0},
+      {"toSpliced", 1, SIZE_MAX, ARRAY_SPLICE, ARRAY_COPY, 0},
+      {"pop", 0, 0, ARRAY_INDICES, ARRAY_OPTIONAL, 1},
+      {"shift", 0, 0, ARRAY_INDICES, ARRAY_OPTIONAL, 1},
+      {"push", 0, SIZE_MAX, ARRAY_ITEMS, ZX_NUMBER, 1},
+      {"unshift", 0, SIZE_MAX, ARRAY_ITEMS, ZX_NUMBER, 1},
+      {"splice", 1, SIZE_MAX, ARRAY_SPLICE, ARRAY_COPY, 1},
+      {"reverse", 0, 0, ARRAY_INDICES, ARRAY_SELF, 1},
+      {"sort", 0, 1, ARRAY_COMPARATOR, ARRAY_SELF, 1},
+      {"fill", 1, 3, ARRAY_SEARCH, ARRAY_SELF, 1},
+      {"copyWithin", 2, 3, ARRAY_INDICES, ARRAY_SELF, 1}};
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    if (!strcmp(name, methods[i].name)) {
+      return &methods[i];
+    }
+  }
+  return NULL;
+}
+
+Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiver,
+                            Type *mapped, Type *accumulator, Node *args) {
+  Type *item = frontend_element(f, receiver);
+  switch (method->result) {
+  case ARRAY_COPY:
+    return array(f, item);
+  case ARRAY_SELF:
+    return receiver;
+  case ARRAY_OPTIONAL:
+    return frontend_union(f, item, frontend_undefined(f));
+  case ARRAY_MAPPED:
+    return array(f, mapped);
+  case ARRAY_ACCUMULATOR:
+    return accumulator;
+  case ARRAY_FLAT_MAPPED: {
+    Type *element = frontend_element(f, mapped);
+    return array(f, element ? element : mapped);
+  }
+  case ARRAY_FLAT: {
+    double depth = args && args->kind == N_NUMBER ? args->number : 1;
+    while (depth >= 1 && item && item->kind == ZX_ARRAY) {
+      item = item->element;
+      depth--;
+    }
+    return array(f, item);
+  }
+  default:
+    return frontend_primitive(f, method->result);
+  }
+}
+
 Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, ZX_VOID);
@@ -822,20 +911,27 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       Type *receiver = frontend_infer(f, scope, n->a->a);
       const char *method = n->a->text;
       if (frontend_kind(receiver) == ZX_ARRAY) {
-        if (!strcmp(method, "map")) {
-          Type *fn = frontend_infer(f, scope, n->items);
-          if (n->items && n->items->kind == N_FUNCTION && n->items->items) {
-            n->items->items->type = frontend_element(f, receiver);
-            Symbol *s = n->items->items->a->symbol;
-            if (s) {
-              s->type = frontend_element(f, receiver);
-            }
-          }
-          t = array(f, fn->result);
-        } else if (!strcmp(method, "join") || !strcmp(method, "toString")) {
+        const ArrayMethod *signature = frontend_array_method(method);
+        if (!strcmp(method, "join") || !strcmp(method, "toString")) {
           t = frontend_primitive(f, ZX_STRING);
-        } else if (!strcmp(method, "push")) {
-          t = frontend_primitive(f, ZX_NUMBER);
+        } else if (signature) {
+          Type *mapped = NULL, *accumulator = frontend_element(f, receiver);
+          if (signature->result == ARRAY_MAPPED ||
+              signature->result == ARRAY_FLAT_MAPPED) {
+            if (n->items && n->items->kind == N_FUNCTION && n->items->items) {
+              n->items->items->type = accumulator;
+              Symbol *s = n->items->items->a->symbol;
+              if (s) {
+                s->type = accumulator;
+              }
+            }
+            mapped = frontend_infer(f, scope, n->items)->result;
+          } else if (signature->result == ARRAY_ACCUMULATOR && n->items &&
+                     n->items->next) {
+            accumulator = frontend_infer(f, scope, n->items->next);
+          }
+          t = frontend_array_result(f, signature, receiver, mapped, accumulator,
+                                    n->items);
         } else {
           source_error(n->source, n->start, "unsupported array method %s", method);
         }

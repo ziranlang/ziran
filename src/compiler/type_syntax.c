@@ -35,7 +35,13 @@ static Node *type_atom(Parser *p) {
     return n;
   }
   if (token_take(l, "readonly")) {
-    return type_atom(p);
+    Node *value = type_atom(p);
+    if (value->kind != N_TYPE_ARRAY && value->kind != N_TYPE_TUPLE) {
+      source_error(l->source, value->start,
+                   "TS1354: readonly requires an array or tuple");
+    }
+    value->flags |= F_READONLY;
+    return value;
   }
   if (token_take(l, "{")) {
     n->kind = N_TYPE_OBJECT;

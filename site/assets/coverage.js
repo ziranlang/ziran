@@ -163,6 +163,9 @@ function conformanceExplorer() {
 
   function evidence(name, result) {
     const lines = [];
+    if (result.reference === "core-js") {
+      lines.push("Reference · core-js");
+    }
     if (
       (name === "typescript" || name === "invalid") &&
       result.status === "fail" &&

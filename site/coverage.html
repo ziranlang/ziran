@@ -595,7 +595,7 @@
         <div class="section-head">
           <h2 id="conformance-title">Independent conformance tests</h2>
           <p>
-            Local tests · <time datetime="2026-12-12T18:20:37.400Z">2026-12-12</time> ·
+            Local tests · <time datetime="2026-12-12T20:43:21.768Z">2026-12-12</time> ·
             Seed 262
           </p>
         </div>
@@ -623,8 +623,8 @@
                 <th scope="row">Test262 · JavaScript</th>
                 <td data-label="Selected / eligible">256 / 6,633</td>
                 <td data-label="Passed" class="success-count">38</td>
-                <td data-label="Failed" class="failure-count">177</td>
-                <td data-label="Unresolved" class="uncertain-count">41</td>
+                <td data-label="Failed" class="failure-count">218</td>
+                <td data-label="Unresolved" class="muted">0</td>
               </tr>
               <tr>
                 <th scope="row">Microsoft TypeScript</th>
@@ -676,7 +676,7 @@
           53 unexpected rejections, 5 unexpected acceptances.
         </p>
         <p>
-          <strong>Test262 failures</strong> · 170 during compilation, 7 after
+          <strong>Test262 failures</strong> · 192 during compilation, 26 after
           compilation.
         </p>
         <details class="conformance-method">
@@ -688,9 +688,12 @@
                 >Test262</a
               >
               · 54,293 files scanned, 47,660 outside the profile and 6,377 eligible
-              files left unsampled. Strict function wrappers run SameValue assertions. A
-              pass requires the same positive assertion count on all three Ziran targets
-              as in the upstream harness running in Node.js.
+              files left unsampled. The reference uses Node.js 26.15.0 and isolated
+              realms for cross-realm tests. Cases using the core-js 3.51.0 reference for
+              <code>Math.sumPrecise</code> or <code>Iterator.prototype.chunks</code> are
+              labeled in the explorer (4 selected). Each Ziran target must pass the same
+              positive number of SameValue assertions in a strict function wrapper.
+              Failures include unsupported syntax and missing host features.
             </li>
             <li>
               <a
@@ -719,7 +722,7 @@
             </li>
           </ul>
           <p class="muted">
-            This local build included 27 changed or untracked input paths. The report
+            This local build included 18 changed or untracked input paths. The report
             records its input fingerprint, pinned revisions and exclusions.
           </p>
         </details>
@@ -781,7 +784,7 @@
         </details>
         <a
           id="conformance-download"
-          href="assets/conformance.json?v=5a3e13bc41b2"
+          href="assets/conformance.json?v=914fb050d553"
           download
           >Download all case results (JSON)</a
         >
@@ -207573,6 +207576,6 @@ npm run coverage:cui -- --output /tmp/ziran-cui.json</code></pre>
         }
       }
     </script>
-    <script src="assets/coverage.js?v=54f6a687950f"></script>
+    <script src="assets/coverage.js?v=73af6ca4fc94"></script>
   </body>
 </html>

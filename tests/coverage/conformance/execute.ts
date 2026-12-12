@@ -2,6 +2,29 @@
 import fs from "node:fs";
 import vm from "node:vm";
 
+// A Test262 realm must expose its own globals and intrinsics. A child can
+// construct functions with its own Function constructor (e.g. Array.of).
+function createRealm(builtins: vm.Script | undefined, child = false) {
+  const context = vm.createContext(vm.constants.DONT_CONTEXTIFY, {
+    codeGeneration: { strings: child, wasm: false }
+  });
+  builtins?.runInContext(context, { timeout: 1500 });
+  const install = vm.compileFunction(
+    `
+    Object.defineProperty(globalThis, "$262", {
+      configurable: true,
+      writable: true,
+      value: {global: globalThis, createRealm() {return makeChild();}}
+    });
+    return globalThis.$262;
+  `,
+    ["makeChild"],
+    { parsingContext: context }
+  );
+  const host = install(() => createRealm(builtins, true).host);
+  return { context, host };
+}
+
 if (process.argv[2] === "portable") {
   const { Runtime } = await import("../../../src/platform/web/runtime.ts");
   const { decode } = await import("../../../src/zx/format.ts");
@@ -12,10 +35,18 @@ if (process.argv[2] === "portable") {
   }).start();
 } else {
   const { source, harness } = JSON.parse(fs.readFileSync(0, "utf8"));
-  const realm = vm.createContext(
-    {},
-    { codeGeneration: { strings: false, wasm: false } }
-  );
+  const builtins =
+    harness && process.argv[3]
+      ? new vm.Script(fs.readFileSync(process.argv[3], "utf8"))
+      : undefined;
+  const realm = harness
+    ? createRealm(builtins).context
+    : vm.createContext(
+        {},
+        {
+          codeGeneration: { strings: false, wasm: false }
+        }
+      );
   function run(body: string) {
     try {
       return vm.runInContext(body, realm, { timeout: 1500 });

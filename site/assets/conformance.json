@@ -1,9 +1,9 @@
 {
-  "base": "53cb9f40d6134e69ffaf0fd71c0211bb37288b6a",
-  "inputs": "7d1ef0d05f91cd65024c1a51ebe4e59d3713813de2b986c7dee16bc373740bc6",
-  "modified": 27,
+  "base": "5b382fbe69d6f6d6bd0a9e045303b5a08d5974f1",
+  "inputs": "218897a62446475eee56bc56318067c0bc83b8025d5a098278f2ccd75646ba32",
+  "modified": 18,
   "stable": true,
-  "measured": "2026-12-12T18:20:37.400Z",
+  "measured": "2026-12-12T20:43:21.768Z",
   "node": "v22.23.5",
   "seed": 262,
   "limit": 256,
@@ -11,6 +11,8 @@
   "sources": {
     "test262": {
       "repo": "tc39/test262",
+      "node": "26.15.0",
+      "coreJs": "3.51.0",
       "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
       "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
     },
@@ -13678,8 +13680,8 @@
       "eligible": 6633,
       "selected": 256,
       "passed": 38,
-      "failed": 177,
-      "unresolved": 41,
+      "failed": 218,
+      "unresolved": 0,
       "results": [
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-9-2.js",
@@ -13692,8 +13694,12 @@
         },
         {
           "id": "test/built-ins/AsyncDisposableStack/prototype/disposed/returns-true-when-disposed.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: AsyncDisposableStack is not defined"
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:24:1: use const or let; var is unsupported"
         },
         {
           "id": "test/built-ins/Object/is/same-value-x-y-number.js",
@@ -13725,8 +13731,12 @@
         },
         {
           "id": "test/built-ins/Iterator/concat/single-argument.js",
-          "status": "unresolved",
-          "detail": "TypeError: Iterator.concat is not a function"
+          "expected": "8",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:32:16: TS2339: property concat does not exist on this type"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.8_A3_T27.js",
@@ -13739,8 +13749,14 @@
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/total/incorrect-properties-ignored.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "1",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/BigInt/prototype/proto.js",
@@ -13827,8 +13843,13 @@
         },
         {
           "id": "test/built-ins/Math/sumPrecise/sum.js",
-          "status": "unresolved",
-          "detail": "TypeError: Math.sumPrecise is not a function"
+          "reference": "core-js",
+          "expected": "25",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:17:18: TS2339: property sumPrecise does not exist on this type"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-7-2.js",
@@ -13965,8 +13986,12 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/microsecond/prop-desc.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:25: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/language/expressions/bitwise-and/bigint-wrapped-values.js",
@@ -14080,8 +14105,12 @@
         },
         {
           "id": "test/built-ins/DisposableStack/prototype/disposed/returns-false-when-not-disposed.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: DisposableStack is not defined"
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:24:1: use const or let; var is unsupported"
         },
         {
           "id": "test/built-ins/RegExp/prototype/Symbol.match/builtin-failure-g-set-lastindex.js",
@@ -14223,8 +14252,14 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/minute/basic.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "1",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/language/expressions/optional-chaining/call-expression.js",
@@ -14283,8 +14318,12 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/round/builtin.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:39:18: TS2339: property hasOwnProperty does not exist on this type"
         },
         {
           "id": "test/built-ins/DataView/prototype/getUint32/return-values-custom-offset.js",
@@ -14297,8 +14336,12 @@
         },
         {
           "id": "test/built-ins/Symbol/isConcatSpreadable/cross-realm.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: $262 is not defined"
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
         },
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-3-14.js",
@@ -14365,8 +14408,12 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/since/options-undefined.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "18",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:36:37: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-9-c-i-19.js",
@@ -14406,8 +14453,13 @@
         },
         {
           "id": "test/built-ins/Iterator/prototype/chunks/proto.js",
-          "status": "unresolved",
-          "detail": "TypeError: Cannot convert undefined or null to object"
+          "reference": "core-js",
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:40: TS2339: property prototype does not exist on this type"
         },
         {
           "id": "test/built-ins/BigInt/constructor-from-octal-string.js",
@@ -14439,13 +14491,23 @@
         },
         {
           "id": "test/built-ins/AsyncDisposableStack/instance-extensible.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: AsyncDisposableStack is not defined"
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:37:1: use const or let; var is unsupported"
         },
         {
           "id": "test/built-ins/Temporal/PlainDateTime/prototype/day/basic.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "2",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/language/statements/for-of/scope-body-var-none.js",
@@ -14477,8 +14539,14 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainMonthDay/prototype/equals/argument-string-time-separators.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "3",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Proxy/getPrototypeOf/not-extensible-same-proto.js",
@@ -14647,8 +14715,14 @@
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/toJSON/large-with-small-units.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "5",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/language/expressions/strict-does-not-equals/bigint-and-boolean.js",
@@ -14680,8 +14754,14 @@
         },
         {
           "id": "test/built-ins/Temporal/Duration/builtin.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: Error: SameValue mismatch\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Number/prototype/toString/numeric-literal-tostring-radix-36.js",
@@ -14703,8 +14783,14 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainMonthDay/prototype/monthCode/basic.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "1",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Date/prototype/getUTCDay/this-value-invalid-date.js",
@@ -14822,8 +14908,14 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/round/roundingincrement-non-integer.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "1",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Function/prototype/bind/15.3.4.5-0-1.js",
@@ -14920,8 +15012,14 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/equals/argument-propertybag-calendar-iso-string.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "8",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Array/prototype/every/15.4.4.16-7-b-6.js",
@@ -14943,28 +15041,53 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/prototype/dayOfYear/basic.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "21",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/withTimeZone/timezone-string.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "2",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Iterator/prototype/chunks/is-function.js",
-          "status": "unresolved",
-          "detail": "Test262Error: Expected SameValue(\u00ab\"undefined\"\u00bb, \u00ab\"function\"\u00bb) to be true"
+          "reference": "core-js",
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:17:25: TS2339: property prototype does not exist on this type"
         },
         {
           "id": "test/built-ins/RegExp/escape/cross-realm.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: $262 is not defined"
+          "expected": "2",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:15: unknown binding $262"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/hours/prop-desc.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:25: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Array/length/S15.4.5.2_A3_T4.js",
@@ -15040,13 +15163,21 @@
         },
         {
           "id": "test/built-ins/Iterator/prototype/Symbol.dispose/is-function.js",
-          "status": "unresolved",
-          "detail": "Test262Error: Expected SameValue(\u00ab\"undefined\"\u00bb, \u00ab\"function\"\u00bb) to be true"
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:17:28: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/prototype/day/prop-desc.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:25: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Object/defineProperties/15.2.3.7-5-b-10.js",
@@ -15068,8 +15199,12 @@
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/days/prop-desc.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:25: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype/growable/return-growable.js",
@@ -15082,8 +15217,14 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/toString/roundingmode-undefined.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "6",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Array/prototype/some/15.4.4.17-3-4.js",
@@ -15126,8 +15267,14 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/startOfDay/basic.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "1",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-8-b-i-1.js",
@@ -15178,8 +15325,12 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/daysInMonth/prop-desc.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:25: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Boolean/S9.2_A3_T1.js",
@@ -15211,8 +15362,13 @@
         },
         {
           "id": "test/built-ins/Iterator/prototype/chunks/iterator-already-exhausted.js",
-          "status": "unresolved",
-          "detail": "TypeError: g(...).chunks is not a function"
+          "reference": "core-js",
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:28:25: TS2339: property chunks does not exist on this type"
         },
         {
           "id": "test/built-ins/parseFloat/S15.1.2.3_A1_T3.js",
@@ -15318,8 +15474,14 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/compare/argument-string-unknown-annotation.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "13",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: property access requires an object\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/RegExp/prototype/exec/S15.10.6.2_A3_T1.js",
@@ -15341,8 +15503,12 @@
         },
         {
           "id": "test/built-ins/Map/prototype/getOrInsert/append-new-values-normalizes-zero-key.js",
-          "status": "unresolved",
-          "detail": "TypeError: map.getOrInsert is not a function"
+          "expected": "3",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:27:1: use const or let; var is unsupported"
         },
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-2-26.js",
@@ -15364,8 +15530,12 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/microsecond/prop-desc.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:18:25: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/JSON/parse/15.12.1.1-g6-3.js",
@@ -15415,8 +15585,12 @@
         },
         {
           "id": "test/built-ins/Array/of/proto-from-ctor-realm.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: $262 is not defined"
+          "expected": "1",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:30:1: use const or let; var is unsupported"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-2-4.js",
@@ -15438,8 +15612,14 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/toString/roundingmode-trunc.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "7",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/RegExp/prototype/Symbol.match/y-fail-return.js",
@@ -15515,8 +15695,14 @@
         },
         {
           "id": "test/built-ins/RegExp/named-groups/duplicate-names-search.js",
-          "status": "unresolved",
-          "detail": "SyntaxError: Invalid regular expression: /(?<x>a)|(?<x>b)/: Duplicate capture group name"
+          "expected": "2",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: SyntaxError: two named subpatterns have the same name (PCRE2_DUPNAMES not set)\nportable file://<case>/execute.mjs:5037\n              return new RegExp(args[0], args[1]);\n                     ^\n\nSyntaxError: Invalid regular expression: /(?<x>a)|(?<x>b)/: Duplicate capture group name\n    at new RegExp (<anonymous>)\n    at fn (file://<case>/execute.mjs:5037:22)\n    at _Runtime.executeFrame (file://<case>/exe\nnative ziran: SyntaxError: two named subpatterns have the same name (PCRE2_DUPNAMES not set)"
         },
         {
           "id": "test/language/expressions/class/elements/fields-asi-2.js",
@@ -15614,8 +15800,14 @@
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/total/precision-exact-mathematical-values-5.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "7",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Array/prototype/forEach/15.4.4.18-3-3.js",
@@ -15739,8 +15931,14 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/compare/argument-string-unknown-annotation.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "6",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: property access requires an object\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-9-b-i-4.js",
@@ -15753,8 +15951,12 @@
         },
         {
           "id": "test/built-ins/Temporal/Instant/prototype/since/builtin.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "4",
+          "status": "fail",
+          "backends": {
+            "compiler": "fail"
+          },
+          "detail": "<case>/case.ts:39:18: TS2339: property hasOwnProperty does not exist on this type"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.13_A3_T3.js",
@@ -15821,8 +16023,14 @@
         },
         {
           "id": "test/built-ins/Temporal/Instant/prototype/toZonedDateTimeISO/timezone-string-multiple-offsets.js",
-          "status": "unresolved",
-          "detail": "ReferenceError: Temporal is not defined"
+          "expected": "1",
+          "backends": {
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
+          },
+          "status": "fail",
+          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
         },
         {
           "id": "test/built-ins/Date/prototype/S15.9.5_A11_T1.js",

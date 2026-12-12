@@ -43,6 +43,7 @@ const compiler = path.join(scratch, "ziran-compile");
 const runner = path.join(scratch, "ziran-run");
 const worker = path.join(scratch, "execute.mjs");
 const cc = process.env.CC ?? "cc";
+const builtins = path.join(scratch, "reference-builtins.js");
 
 type Fixture = { id: string; source: string };
 type Result = {
@@ -267,16 +268,76 @@ function typeTests(profile: Sample) {
   );
 }
 
-function runtimeTests(corpus: Corpus, build: ReturnType<typeof nativeCompiler>) {
+// Keep the Test262 engine independent of the Node installation used to run
+// the compiler tools, generated programs and portable Ziran interpreter.
+function prepareReference() {
+  const pin = sources.test262;
+  const [executable, version] = JSON.parse(
+    requireCommand(
+      "npm",
+      [
+        "exec",
+        "--yes",
+        "--prefer-offline",
+        `--package=node@${pin.node}`,
+        "--",
+        "node",
+        "-p",
+        "JSON.stringify([process.execPath, process.versions.node])"
+      ],
+      undefined,
+      300000
+    )
+  );
+  const coreJs = JSON.parse(
+    fs.readFileSync("node_modules/core-js/package.json", "utf8")
+  );
+  if (version !== pin.node || coreJs.version !== pin.coreJs) {
+    throw Error(
+      `Unexpected Test262 dependencies: Node ${version}, core-js ${coreJs.version}`
+    );
+  }
+  buildSync({
+    stdin: {
+      contents: `require("core-js/configurator")({usePolyfill: ["Iterator.prototype.chunks", "Math.sumPrecise"]});
+        require("core-js/modules/es.iterator.chunks");
+        require("core-js/modules/es.math.sum-precise");`,
+      resolveDir: root
+    },
+    bundle: true,
+    format: "iife",
+    outfile: builtins
+  });
+  return executable as string;
+}
+
+function runtimeTests(
+  corpus: Corpus,
+  build: ReturnType<typeof nativeCompiler>,
+  test262Node: string
+) {
   const file = path.join(scratch, "case.ts"),
     image = path.join(scratch, "case.zx");
   function compare({ id, source }: Fixture, upstream = false): Result {
     let expected: string;
-    const fixture = upstream ? { id } : { id, source };
+    // Choose the reference by the upstream feature declaration before execution.
+    const useCoreJs =
+      upstream &&
+      /^features:\s*\[[^\]]*\b(?:iterator-chunking|Math\.sumPrecise)\b/m.test(
+        source.split("---*/", 1)[0]
+      );
+    const fixture = upstream
+      ? { id, ...(useCoreJs ? { reference: "core-js" } : {}) }
+      : { id, source };
     try {
       expected = requireCommand(
-        process.execPath,
-        ["--max-old-space-size=192", worker, "reference"],
+        upstream ? test262Node : process.execPath,
+        [
+          "--max-old-space-size=192",
+          worker,
+          "reference",
+          ...(useCoreJs ? [builtins] : [])
+        ],
         JSON.stringify({ source, harness: upstream ? corpus.harness : undefined }),
         5000
       ).replace(/\n$/, "");
@@ -284,7 +345,7 @@ function runtimeTests(corpus: Corpus, build: ReturnType<typeof nativeCompiler>) 
       if (!upstream) {
         throw error;
       }
-      return { id, status: "unresolved", detail: detail(error) };
+      return { ...fixture, status: "unresolved", detail: detail(error) };
     }
     const body = upstream
       ? `let __checks = 0;
@@ -422,6 +483,7 @@ function prepare() {
 }
 
 try {
+  const test262Node = prepareReference();
   const data = path.join(scratch, "corpus.json");
   requireCommand(
     "python3",
@@ -460,6 +522,7 @@ try {
   const { html, css, build } = prepare();
   const files = [
     ...adapters,
+    builtins,
     compiler,
     runner,
     worker,
@@ -470,7 +533,7 @@ try {
   const inputs = fingerprint(files);
   webTests(corpus, html, css);
   typeTests(corpus.typescript);
-  runtimeTests(corpus, build);
+  runtimeTests(corpus, build, test262Node);
   const stable = inputs === fingerprint(files);
   const report = {
     base,

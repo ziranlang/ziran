@@ -44,7 +44,7 @@ static ZxValue encode_bytes(ZxRuntime *r, NumericView *view, bool hex,
   unsigned bits = 0, buffer = 0, width = hex ? 4 : 6;
   size_t at = 0;
   for (size_t i = 0; i < count; i++) {
-    buffer = (buffer << 8) | view->data[i];
+    buffer = (buffer << 8) | view_bytes(view)[i];
     bits += 8;
     while (bits >= width) {
       bits -= width;
@@ -173,11 +173,12 @@ static ZxValue decode_view(ZxRuntime *r, NumericView *dest, bool hex,
     zx_error("invalid last chunk handling");
   }
   ByteProgress done =
-      decode_bytes(args[0], dest ? dest->data : NULL, dest ? dest->length : SIZE_MAX,
-                   digits, strict, partial);
+      decode_bytes(args[0], dest ? view_bytes(dest) : NULL,
+                   dest ? dest->length : SIZE_MAX, digits, strict, partial);
   if (!dest) {
     ZxValue result = allocate_view(r, ZX_TA_U8, done.written);
-    decode_bytes(args[0], as_view(result)->data, done.written, digits, strict, partial);
+    decode_bytes(args[0], view_bytes(as_view(result)), done.written, digits, strict,
+                 partial);
     return result;
   }
   ZxValue keys[] = {zx_utf8(r, "read"), zx_utf8(r, "written")};

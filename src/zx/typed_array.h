@@ -3,9 +3,17 @@
  * alignment or C aliasing requirements. */
 #include "numeric_views.h"
 
+/* A shared memory grow creates a new buffer with a larger visible length.
+ * Old views keep their bounds and access the same backing bytes. */
+typedef struct {
+  size_t references;
+  unsigned char *data;
+} SharedBytes;
+
 typedef struct {
   size_t size;
-  int detached;
+  int detached, linear;
+  SharedBytes *shared;
   unsigned char bytes[];
 } NumericBuffer;
 
@@ -21,7 +29,24 @@ static void trace_view(void *p, void (*mark)(ZxValue)) {
   mark(((NumericView *)p)->buffer);
 }
 
-static const ZxClass buffer_class = {"ArrayBuffer", free, NULL};
+static void release_buffer(void *data) {
+  NumericBuffer *buffer = data;
+  if (buffer->shared && !--buffer->shared->references) {
+    free(buffer->shared->data);
+    free(buffer->shared);
+  }
+  free(buffer);
+}
+
+static unsigned char *view_bytes(NumericView *view) {
+  if (view->data) {
+    return view->data;
+  }
+  NumericBuffer *buffer = view->buffer.heap->data;
+  return buffer->shared->data + view->offset;
+}
+
+static const ZxClass buffer_class = {"ArrayBuffer", release_buffer, NULL};
 static const ZxClass view_class = {"TypedArray", free, trace_view};
 
 static NumericView *as_view(ZxValue v) {
@@ -36,7 +61,7 @@ static ZxValue view_read(NumericView *view, size_t index) {
   if (index >= view->length) {
     return zx_void();
   }
-  const unsigned char *bytes = view->data + index * view->width;
+  const unsigned char *bytes = view_bytes(view) + index * view->width;
   switch (view->kind) {
   case ZX_TA_I8:
     return zx_number(*bytes < 128 ? *bytes : (int)*bytes - 256);
@@ -95,7 +120,7 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
   if (value.type != ZX_NUMBER) {
     zx_error("numeric typed arrays require numbers");
   }
-  unsigned char *bytes = view->data + index * view->width;
+  unsigned char *bytes = view_bytes(view) + index * view->width;
   double x = value.number;
   switch (view->kind) {
   case ZX_TA_I8:
@@ -227,7 +252,9 @@ static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
   if (!view) {
     zx_error("out of memory");
   }
-  *view = (NumericView){buffer, offset, length, storage->bytes + offset, kind, width};
+  *view = (NumericView){buffer, offset,
+                        length, storage->shared ? NULL : storage->bytes + offset,
+                        kind,   width};
   return zx_userdata(r, &view_class, view, zx_native_closure(r, view_access, NULL, 0));
 }
 
@@ -270,7 +297,8 @@ static void set_view(ZxRuntime *r, NumericView *dest, size_t offset, ZxValue sou
   }
   NumericView *other = as_view(source);
   if (other && other->kind == dest->kind) {
-    memmove(dest->data + offset * dest->width, other->data, count * dest->width);
+    memmove(view_bytes(dest) + offset * dest->width, view_bytes(other),
+            count * dest->width);
     return;
   }
   if (other && other->buffer.heap == dest->buffer.heap) {
@@ -304,9 +332,49 @@ int zx_buffer_attached(ZxValue value) {
   return buffer && !buffer->detached;
 }
 
+int zx_buffer_transferable(ZxValue value) {
+  NumericBuffer *buffer = zx_userdata_data(value, &buffer_class);
+  return buffer && !buffer->detached && !buffer->linear;
+}
+
+ZxValue zx_linear_buffer(ZxRuntime *r, ZxValue previous, size_t bytes, int shared) {
+  NumericBuffer *old = zx_userdata_data(previous, &buffer_class);
+  if (old && (old->detached || !old->linear || !!old->shared != !!shared ||
+              bytes < old->size)) {
+    zx_error("invalid linear memory growth");
+  }
+  ZxValue value = new_buffer(r, shared ? 0 : bytes);
+  NumericBuffer *buffer = zx_userdata_data(value, &buffer_class);
+  buffer->linear = 1;
+  if (!shared) {
+    if (old) {
+      memcpy(buffer->bytes, old->bytes, old->size);
+      old->size = 0;
+      old->detached = 1;
+    }
+    return value;
+  }
+  SharedBytes *storage = old ? old->shared : allocate(sizeof *storage);
+  size_t length = old ? old->size : 0;
+  unsigned char *data = realloc(storage->data, bytes ? bytes : 1);
+  if (!data) {
+    if (!old) {
+      free(storage);
+    }
+    zx_error("out of memory");
+  }
+  memset(data + length, 0, bytes - length);
+  storage->data = data;
+  storage->references++;
+  buffer->shared = storage;
+  buffer->size = bytes;
+  r->allocation_bytes += bytes - length;
+  return value;
+}
+
 void zx_buffer_detach(ZxValue value) {
   NumericBuffer *buffer = zx_userdata_data(value, &buffer_class);
-  if (!buffer || buffer->detached) {
+  if (!zx_buffer_transferable(value)) {
     zx_error("invalid buffer transfer");
   }
   buffer->size = 0;
@@ -315,7 +383,7 @@ void zx_buffer_detach(ZxValue value) {
 
 ZxValue zx_buffer_copy(ZxRuntime *r, ZxValue value) {
   NumericBuffer *from = zx_userdata_data(value, &buffer_class);
-  if (!from || from->detached) {
+  if (!from || from->detached || from->shared) {
     return zx_void();
   }
   ZxValue copy = new_buffer(r, from->size);

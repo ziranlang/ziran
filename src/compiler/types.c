@@ -766,6 +766,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "Error",
                                         "performance",
                                         "XPathResult",
+                                        "WebAssembly",
                                         "Temporal",
                                         "atob",
                                         "btoa",

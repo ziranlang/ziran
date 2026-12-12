@@ -30,9 +30,9 @@ static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   for (unsigned i = 0; i < width; i++) {
     size_t at = offset + (reverse ? width - 1 - i : i);
     if (writing) {
-      view->data[at] = bytes[i];
+      view_bytes(view)[at] = bytes[i];
     } else {
-      bytes[i] = view->data[at];
+      bytes[i] = view_bytes(view)[at];
     }
   }
   return writing ? zx_void() : view_read(&element, 0);
@@ -94,7 +94,8 @@ static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
     zx_error("invalid DataView length");
   }
   NumericView *view = allocate(sizeof *view);
-  *view = (NumericView){args[0],         offset, length, buffer->bytes + offset,
+  *view = (NumericView){args[0],         offset,
+                        length,          buffer->shared ? NULL : buffer->bytes + offset,
                         ZX_TA_DATA_VIEW, 1};
   return zx_userdata(r, &data_view_class, view,
                      zx_native_closure(r, data_view_access, NULL, 0));

@@ -181,30 +181,11 @@ static ZxValue search_params(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static void select_values(ZxRuntime *r, Node *select, ZxValue list, ZxValue name) {
-  ZxValue options = collect(r, select, OPTIONS, NULL);
-  int multiple = attribute(select, "multiple") != NULL;
-  Node *selected = NULL, *initial = NULL;
+  ZxValue options = collect(r, select, SELECTED_OPTIONS, NULL);
   for (size_t i = 0; i < options.heap->length; i++) {
     Node *item = unwrap(options.heap->items[i]);
-    if (!initial && !disabled(item)) {
-      initial = item;
-    }
-    if (!(item->checked.type == ZX_BOOLEAN ? zx_truth(item->checked)
-                                           : attribute(item, "selected") != NULL)) {
-      continue;
-    }
-    selected = item;
-    if (multiple && !disabled(item)) {
+    if (!disabled(item)) {
       add_pair(r, list, name, field(r, item->self, "value"));
-    }
-  }
-  if (!multiple) {
-    if (!selected &&
-        (!attribute(select, "size") || atoi(attribute(select, "size")) <= 1)) {
-      selected = initial;
-    }
-    if (selected && !disabled(selected)) {
-      add_pair(r, list, name, field(r, selected->self, "value"));
     }
   }
 }
@@ -300,8 +281,8 @@ static ZxValue submit_form(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (method && !strcasecmp(method, "dialog")) {
     Node *dialog = ancestor(form, "dialog");
     if (dialog && attribute(dialog, "open")) {
-      write_attribute(r, dialog, "open", zx_void(), 1);
-      fire_event(r, dialog, "onclose", 0, 0);
+      close_overlay(r, dialog, button, 1,
+                    button ? field(r, button->self, "value") : zx_void());
     }
     return zx_void();
   }

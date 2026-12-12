@@ -5,10 +5,14 @@
 #include "../css/supports.h"
 #include "../css/syntax.h"
 #include <limits.h>
+#include "dom_frameset.h"
 
 static double viewport_size(ZxRuntime *r, Node *doc, int horizontal) {
   if (doc->frame.type == ZX_USERDATA) {
     Node *frame = unwrap(doc->frame);
+    if (element_in(frame, "frame") && element_in(parent(frame), "frameset")) {
+      return frameset_size(r, frame, horizontal);
+    }
     return fmax(
         0, number_attr(frame, horizontal ? "width" : "height", horizontal ? 300 : 150));
   }
@@ -114,8 +118,9 @@ static void author_style(ZxRuntime *r, Node *node, const char *pseudo, const cha
 
 static const char *default_display(Node *node) {
   if (attribute(node, "hidden") ||
+      (attribute(node, "popover") && !node->popover_open) ||
       element_in(node, "head title meta link base style script template area datalist "
-                       "param source track noembed noframes") ||
+                       "param source track noembed noframes noscript") ||
       (element_in(node, "audio") && !attribute(node, "controls")) ||
       (element_in(node, "input") && !strcmp(input_type(node), "hidden")) ||
       (element_in(node, "dialog") && !attribute(node, "open"))) {
@@ -193,7 +198,8 @@ static double element_size(ZxRuntime *r, Node *node, int horizontal, int depth) 
     zx_error("CSS sizing nesting limit exceeded");
   }
   Node *root = tree_root(node);
-  if (node == root || element_in(node, "html")) {
+  if (node == root || element_in(node, "html") ||
+      zx_userdata_data(root->fullscreen, &node_class) == node) {
     return viewport_size(r, root, horizontal);
   }
   const char *key = horizontal ? "width" : "height";

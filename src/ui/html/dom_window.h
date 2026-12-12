@@ -61,6 +61,9 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return doc->window;
   }
+  if (token_in("scrollY pageYOffset", name)) {
+    return zx_number(doc->scroll_y);
+  }
   if (token_in("innerWidth innerHeight", name)) {
     return zx_number(viewport_size(r, doc, !strcmp(name, "innerWidth")));
   }
@@ -94,6 +97,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   init_history(r, doc, fields);
   init_timers(r, fields);
   init_events(r, fields);
+  window_events(r, doc, fields);
   put(r, fields, "VTTCue", zx_native_closure(r, vtt_cue, NULL, 0));
   put(r, fields, "Sanitizer", zx_native_closure(r, sanitizer, NULL, 0));
   put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, NULL, 0));

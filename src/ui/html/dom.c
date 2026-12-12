@@ -13,7 +13,13 @@ typedef struct Node Node;
 
 struct Node {
   HtmlNode html;
+  ZxValue policy, fullscreen, window_listeners;
+  int printing, print_pending;
+  ZxValue cookies;
+  double scroll_y;
   ZxValue canvas;
+  ZxValue top_layer, previous_focus, return_value, toggle_event;
+  int modal, popover_open, closing;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
@@ -27,6 +33,7 @@ struct Node {
   double media_time;
   size_t index;
   int closed, isolated, plain_text, windows_1252;
+  int writing_script;
   int script_started, separate_group, opaque_origin;
   int sheet_disabled, require_corp;
   ZxValue linked_css, sheet;
@@ -58,6 +65,14 @@ static ZxValue handle(Node *node) {
 
 static void trace_node(void *data, void (*mark)(ZxValue)) {
   Node *node = data;
+  mark(node->policy);
+  mark(node->fullscreen);
+  mark(node->window_listeners);
+  mark(node->cookies);
+  mark(node->top_layer);
+  mark(node->previous_focus);
+  mark(node->return_value);
+  mark(node->toggle_event);
   mark(node->window);
   mark(node->address);
   mark(node->inherited_base);
@@ -136,6 +151,9 @@ static Node *allocate_node(ZxRuntime *r, HtmlNodeType type) {
   return node;
 }
 
+static void detach_overlays(Node *, Node *);
+static void remove_overlay(Node *, Node *);
+
 static void detach(Node *node) {
   Node *owner = parent(node), *after = next(node);
   if (!owner) {
@@ -145,6 +163,7 @@ static void detach(Node *node) {
   while (parent(root)) {
     root = parent(root);
   }
+  detach_overlays(root, node);
   for (Node *p = zx_userdata_data(root->focus, &node_class); p; p = parent(p)) {
     if (p == node) {
       root->focus = zx_void();
@@ -297,7 +316,7 @@ static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup)
     }
     size_t length;
     char *bytes = zx_to_utf8_bytes(r, value, &length);
-    HtmlDocument *parsed = html_fragment_parse(&context->html, bytes, length);
+    HtmlDocument *parsed = html_parse_markup(&context->html, bytes, length, 1);
     free(bytes);
     child = import_tree(r, parsed);
     if (node->html.template_content) {
@@ -349,7 +368,7 @@ static int token_in(const char *list, const char *token) {
 
 #include "dom_selectors.h"
 
-static int matches(Node *node, const char *selector, int by_id) {
+static int matches_one(Node *node, const char *selector, int by_id) {
   if (node->html.type != HTML_ELEMENT) {
     return 0;
   }
@@ -381,6 +400,50 @@ static int matches(Node *node, const char *selector, int by_id) {
     zx_error("unsupported DOM selector");
   }
   return 1;
+}
+
+/* Commas in quoted attribute values and functional selectors belong to
+ * that selector, not to the outer selector list. */
+static int matches(Node *node, const char *selector, int by_id) {
+  if (by_id || !strchr(selector, ',')) {
+    return matches_one(node, selector, by_id);
+  }
+  int quote = 0, depth = 0, found = 0;
+  const char *start = selector;
+  for (const char *p = start;; p++) {
+    if (!*p || (*p == ',' && !quote && !depth)) {
+      while (start < p && isspace((unsigned char)*start)) {
+        start++;
+      }
+      const char *end = p;
+      while (end > start && isspace((unsigned char)end[-1])) {
+        end--;
+      }
+      if (end == start || end - start > 4096) {
+        zx_error("invalid DOM selector");
+      }
+      char part[4097];
+      memcpy(part, start, (size_t)(end - start));
+      part[end - start] = 0;
+      found |= matches_one(node, part, 0);
+      if (!*p) {
+        return found;
+      }
+      start = p + 1;
+    } else if (*p == '\\' && p[1]) {
+      p++;
+    } else if (quote) {
+      if (*p == quote) {
+        quote = 0;
+      }
+    } else if (*p == '\'' || *p == '"') {
+      quote = *p;
+    } else if (*p == '(' || *p == '[') {
+      depth++;
+    } else if ((*p == ')' || *p == ']') && depth) {
+      depth--;
+    }
+  }
 }
 
 static void push(ZxRuntime *r, ZxValue array, ZxValue value) {
@@ -423,7 +486,23 @@ static ZxValue token_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                                    : zx_null();
 }
 
-static ZxValue token_list(ZxRuntime *r, const char *text) {
+static ZxValue token_supports(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  if (!count) {
+    zx_error("supports needs a token");
+  }
+  char *tokens = zx_to_utf8(r, fn.heap->items[0]);
+  char *value = zx_to_utf8(r, zx_text(r, args[0]));
+  for (char *p = value; *p; p++) {
+    *p = (char)html_ascii_lower((unsigned char)*p);
+  }
+  int supported = *value && !strpbrk(value, " \t\n\r\f") && token_in(tokens, value);
+  free(tokens);
+  free(value);
+  return zx_boolean(supported);
+}
+
+static ZxValue token_list(ZxRuntime *r, const char *text, const char *supported) {
   ZxValue list = zx_array(r, NULL, 0);
   const char *space = " \t\n\r\f";
   while (text && *text) {
@@ -450,7 +529,16 @@ static ZxValue token_list(ZxRuntime *r, const char *text) {
   ZxValue values[] = {zx_number((double)list.heap->length),
                       zx_native_closure(r, token_method, item, 2),
                       zx_native_closure(r, token_method, contains, 2)};
-  return zx_object(r, keys, values, 3);
+  ZxValue result = zx_object(r, keys, values, 3);
+  if (supported) {
+    ZxValue tokens = zx_utf8(r, supported);
+    zx_set(r, result, zx_utf8(r, "supports"),
+           zx_native_closure(r, token_supports, &tokens, 1));
+  }
+  for (size_t i = 0; i < list.heap->length; i++) {
+    zx_set(r, result, zx_text(r, zx_number(i)), list.heap->items[i]);
+  }
+  return result;
 }
 
 static Node *create_element(ZxRuntime *r, ZxValue value) {
@@ -520,8 +608,12 @@ static void javascript_navigation(ZxRuntime *, Node *, ZxValue);
 static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_url.h"
 #include "dom_events.h"
+#include "dom_overlays.h"
 #include "dom_style.h"
+#include "dom_inner_text.h"
 #include "dom_canvas.h"
+#include "dom_geometry.h"
+#include "dom_cookies.h"
 #include "dom_history.h"
 #include "dom_messages.h"
 #include "dom_stream.h"
@@ -535,7 +627,9 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_media.h"
 #include "dom_image.h"
 #include "dom_sanitize.h"
+#include "dom_html_stream.h"
 #include "dom_frames.h"
+#include "dom_presentation.h"
 #include "dom_window.h"
 
 static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -562,6 +656,10 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (token_in("attachInternals attachShadow moveBefore createElement", method)) {
     return custom_method(r, node, method, args, count);
+  }
+  if (token_in("streamHTML streamHTMLUnsafe", method)) {
+    return html_stream(r, node, !strcmp(method, "streamHTML"),
+                       count ? args[0] : zx_void());
   }
   if (token_in("setHTML setHTMLUnsafe", method)) {
     set_html(r, node, args, count, !strcmp(method, "setHTML"));
@@ -762,6 +860,27 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (!strcmp(name, "designMode")) {
       return zx_utf8(r, node->design_mode ? "on" : "off");
     }
+    if (!strcmp(name, "featurePolicy")) {
+      return feature_policy(r, node);
+    }
+    if (!strcmp(name, "fullscreenEnabled")) {
+      return zx_boolean(fullscreen_enabled(r, node));
+    }
+    if (!strcmp(name, "fullscreenElement")) {
+      return node->fullscreen.type == ZX_USERDATA ? node->fullscreen : zx_null();
+    }
+    if (!strcmp(name, "exitFullscreen")) {
+      return zx_native_closure(r, fullscreen_action, &node->self, 1);
+    }
+    if (!strcmp(name, "cookie")) {
+      return document_cookies(r, node, NULL);
+    }
+    if (!strcmp(name, "elementFromPoint")) {
+      return zx_native_closure(r, geometry_method, &node->self, 1);
+    }
+    if (!strcmp(name, "all")) {
+      return collection(r, node, ALL_ELEMENTS);
+    }
     if (!strcmp(name, "activeElement")) {
       if (node->focus.type == ZX_USERDATA) {
         return node->focus;
@@ -859,7 +978,32 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return value;
   }
   if (html->type == HTML_ELEMENT) {
-    if (token_in("setHTML setHTMLUnsafe", name)) {
+    if (element_in(node, "dialog")) {
+      if (!strcmp(name, "returnValue")) {
+        return node->return_value.type == ZX_STRING ? node->return_value
+                                                    : zx_utf8(r, "");
+      }
+      if (!strcmp(name, "closedBy") && node->modal) {
+        const char *mode = attribute(node, "closedby");
+        if (!mode || (strcasecmp(mode, "any") && strcasecmp(mode, "none"))) {
+          return zx_utf8(r, "closerequest");
+        }
+      }
+    }
+    if (!strcmp(name, "requestFullscreen")) {
+      return zx_native_closure(r, fullscreen_action, &node->self, 1);
+    }
+    if (!strcmp(name, "getBoundingClientRect")) {
+      return zx_native_closure(r, geometry_method, &node->self, 1);
+    }
+    if (!strcmp(name, "innerText")) {
+      return inner_text(r, node);
+    }
+    ZxValue overlay = read_overlay(r, node, name);
+    if (overlay.type != ZX_VOID) {
+      return overlay;
+    }
+    if (token_in("setHTML setHTMLUnsafe streamHTML streamHTMLUnsafe", name)) {
       return method(r, node, key);
     }
     if (element_in(node, "form") && !strcmp(name, "requestSubmit")) {
@@ -886,7 +1030,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (element_in(node, "track") && !strcmp(name, "track")) {
       return element_track(r, node);
     }
-    if (element_in(node, "iframe") && token_in("contentWindow contentDocument", name)) {
+    if (element_in(node, "iframe frame") &&
+        token_in("contentWindow contentDocument", name)) {
       ZxValue window = frame_window(r, node);
       if (!strcmp(name, "contentWindow")) {
         return window;
@@ -1001,7 +1146,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     for (size_t i = 0; i < sizeof lists / sizeof *lists; i++) {
       if (!strcmp(name, lists[i].property) &&
           (!lists[i].tags || element_in(node, lists[i].tags))) {
-        return token_list(r, attribute(node, lists[i].attribute));
+        const char *supported = !strcmp(name, "blocking") ? "render" : NULL;
+        return token_list(r, attribute(node, lists[i].attribute), supported);
       }
     }
     ZxValue control = read_control(r, node, name);
@@ -1039,6 +1185,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     result = read_node(r, node, name, args[1]);
   } else if (element_in(node, "canvas") && token_in("width height", name)) {
     write_attribute(r, node, name, args[2], 0);
+  } else if (!strcmp(name, "cookie") && node->html.type == HTML_DOCUMENT) {
+    document_cookies(r, node, &args[2]);
   } else if (!strcmp(name, "title") && node->html.type == HTML_DOCUMENT) {
     set_title(r, node, args[2]);
   } else if (!strcmp(name, "designMode") && node->html.type == HTML_DOCUMENT) {
@@ -1065,6 +1213,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
   } else if (!strcmp(name, "ariaLabel")) {
     write_attribute(r, node, "aria-label", args[2], args[2].type == ZX_NULL);
+  } else if (!strcmp(name, "innerText") && node->html.type == HTML_ELEMENT) {
+    set_inner_text(r, node, args[2]);
   } else if (!strcmp(name, "outerHTML")) {
     insert_markup(r, node, NULL, args[2]);
   } else if (supports_handler(node, name)) {
@@ -1073,6 +1223,10 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     zx_set(r, node->handlers, args[1],
            args[2].type == ZX_FUNCTION ? args[2] : zx_null());
+  } else if (!strcmp(name, "returnValue") && element_in(node, "dialog")) {
+    node->return_value = zx_text(r, args[2]);
+  } else if (!strcmp(name, "selected") && element_in(node, "option")) {
+    set_option_state(node, zx_truth(args[2]));
   } else if (!strcmp(name, "checked") && element_in(node, "input")) {
     node->checked = zx_boolean(zx_truth(args[2]));
   } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent") ||

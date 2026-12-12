@@ -91,7 +91,7 @@ static void frame_removed(ZxRuntime *r, Node *node) {
 static ZxValue named_frame(ZxRuntime *r, Node *doc, const char *name, double index) {
   int count = 0;
   for (Node *n = first(doc); n; n = following(doc, n)) {
-    if (!element_in(n, "iframe")) {
+    if (!element_in(n, "iframe frame")) {
       continue;
     }
     const char *target = attribute(n, "name");

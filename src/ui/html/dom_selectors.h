@@ -91,7 +91,21 @@ static int is_checked(Node *node) {
                                           : attribute(node, "checked") != NULL;
 }
 
+static int option_state(Node *);
+
 static int pseudo_matches(Node *node, const char *selector) {
+  if (!strcmp(selector, ":fullscreen")) {
+    return zx_userdata_data(tree_root(node)->fullscreen, &node_class) == node;
+  }
+  if (!strcmp(selector, ":modal")) {
+    return node->modal;
+  }
+  if (!strcmp(selector, ":popover-open")) {
+    return node->popover_open;
+  }
+  if (!strcmp(selector, ":checked") && element_in(node, "option")) {
+    return option_state(node);
+  }
   if (!strcmp(selector, ":defined")) {
     return node->definition.type == ZX_FUNCTION || !strchr(node->html.name, '-');
   }

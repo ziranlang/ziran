@@ -64,6 +64,10 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
   char *text = remove ? NULL : zx_to_utf8(r, input);
   int ok = update_attribute(node, key, text);
   free(text);
+  if (ok && ((remove && !strcasecmp(key, "open") && node->modal) ||
+             (!strcasecmp(key, "popover") && node->popover_open))) {
+    remove_overlay(tree_root(node), node);
+  }
   if (ok && node->definition.type == ZX_FUNCTION &&
       (!remove || previous.type != ZX_NULL)) {
     custom_attribute(r, node, key, previous);

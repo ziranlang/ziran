@@ -92,6 +92,7 @@ enum {
   N_THROW,
   N_TRY,
   N_AWAIT,
+  N_YIELD,
   N_JSX,
   N_JSX_EXPR,
   N_CAST,

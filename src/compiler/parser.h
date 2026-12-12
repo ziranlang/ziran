@@ -5,6 +5,7 @@
 typedef struct {
   Lexer lex;
   unsigned depth;
+  int in_generator;
   Node *local_classes;
   Node *type_imports;
 } Parser;

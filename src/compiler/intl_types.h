@@ -1,0 +1,74 @@
+/* Intl interfaces are supplied by the pinned standard library. The value
+ * namespace supplies constructor signatures and overloaded formatting methods. */
+static Type *intl_interface(Frontend *f, const char *name) {
+  Node use = {.text = name};
+  Type *type = frontend_library_type(f, f->library, &use);
+  if (!type) {
+    zx_error("missing Intl declaration %s", name);
+  }
+  return type;
+}
+
+static Type *intl_namespace(Frontend *f) {
+  static const char *const families[] = {
+      "Collator", "DateTimeFormat", "DisplayNames", "DurationFormat",     "ListFormat",
+      "Locale",   "NumberFormat",   "PluralRules",  "RelativeTimeFormat", "Segmenter"};
+  Type *ns = frontend_primitive(f, ZX_OBJECT),
+       *string = frontend_primitive(f, ZX_STRING),
+       *number = frontend_primitive(f, ZX_NUMBER), *strings = array(f, string);
+  Type *locales = intl_interface(f, "Intl.LocalesArgument");
+  for (size_t i = 0; i < sizeof families / sizeof *families; i++) {
+    const char *family = families[i];
+    char name[64];
+    snprintf(name, sizeof name, "Intl.%s", family);
+    Type *value = intl_interface(f, source_text(&f->arena, name, strlen(name)));
+    int locale = !strcmp(family, "Locale"), date = !strcmp(family, "DateTimeFormat"),
+        numeric = !strcmp(family, "NumberFormat");
+    if (date || numeric) {
+      Type *input = date ? frontend_union(f, number, date_type(f))
+                         : frontend_union(f, number, frontend_bigint(f));
+      Type *part =
+          intl_interface(f, date ? "Intl.DateTimeFormatPart" : "Intl.NumberFormatPart");
+      Type *range = intl_interface(f, date ? "Intl.DateTimeRangeFormatPart"
+                                           : "Intl.NumberRangeFormatPart");
+      property(f, value, "format",
+               library_function(f, string, date ? 0 : 1, input, NULL, NULL), 0);
+      property(f, value, "formatToParts",
+               library_function(f, array(f, part), date ? 0 : 1, input, NULL, NULL), 0);
+      property(f, value, "formatRange",
+               library_function(f, string, 2, input, input, NULL), 0);
+      property(f, value, "formatRangeToParts",
+               library_function(f, array(f, range), 2, input, input, NULL), 0);
+    } else if (!strcmp(family, "ListFormat")) {
+      Type *part = frontend_primitive(f, ZX_OBJECT);
+      property(f, part, "type", string, 0);
+      property(f, part, "value", string, 0);
+      property(f, value, "format", library_function(f, string, 1, strings, NULL, NULL),
+               0);
+      property(f, value, "formatToParts",
+               library_function(f, array(f, part), 1, strings, NULL, NULL), 0);
+    }
+    snprintf(name, sizeof name, "Intl.%sOptions", family);
+    Type *options = intl_interface(f, source_text(&f->arena, name, strlen(name)));
+    Type *ctor = library_function(f, value,
+                                  locale                            ? 1
+                                  : !strcmp(family, "DisplayNames") ? 2
+                                                                    : 0,
+                                  locale ? frontend_union(f, string, value) : locales,
+                                  options, NULL);
+    ctor->constructor = 1;
+    property(f, ctor, "prototype", value, 0);
+    if (!locale) {
+      property(f, ctor, "supportedLocalesOf",
+               library_function(f, strings, 1, locales,
+                                frontend_primitive(f, ZX_OBJECT), NULL),
+               0);
+    }
+    property(f, ns, family, ctor, 0);
+  }
+  property(f, ns, "getCanonicalLocales",
+           library_function(f, strings, 0, locales, NULL, NULL), 0);
+  property(f, ns, "supportedValuesOf",
+           library_function(f, strings, 1, string, NULL, NULL), 0);
+  return ns;
+}

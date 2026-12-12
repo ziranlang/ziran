@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 173 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 174 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -577,6 +577,8 @@ export class Runtime {
           return Reflect.apply(Reflect.preventExtensions, Reflect, args);
         case 168:
           return Reflect.apply(Reflect.apply, Reflect, args);
+        case 173:
+          return intlNamespace;
         case 171:
         case 172: {
           const [value, handler] = args;
@@ -1744,6 +1746,43 @@ const numericViews = [
   BigUint64Array
 ];
 
+// ZX calls pass arguments only. Preserve the host constructor brand and bind
+// Intl instance methods to the receiver, including the Segments object.
+const intlInstances = new WeakSet<object>();
+const intlConstructors = new WeakSet<object>();
+const intlNamespace = Object.create(null);
+for (const name of [
+  "Collator",
+  "DateTimeFormat",
+  "DisplayNames",
+  "DurationFormat",
+  "ListFormat",
+  "Locale",
+  "NumberFormat",
+  "PluralRules",
+  "RelativeTimeFormat",
+  "Segmenter"
+]) {
+  const ctor = Intl[name];
+  if (!ctor) {
+    continue;
+  }
+  const create = (...args) => {
+    const value = Reflect.construct(ctor, args);
+    intlInstances.add(value);
+    return value;
+  };
+  Object.defineProperties(create, {
+    prototype: { value: ctor.prototype },
+    "@@hasInstance": { value: (value) => value instanceof ctor },
+    supportedLocalesOf: { value: ctor.supportedLocalesOf?.bind(ctor) }
+  });
+  intlConstructors.add(create);
+  intlNamespace[name] = create;
+}
+intlNamespace.getCanonicalLocales = Intl.getCanonicalLocales;
+intlNamespace.supportedValuesOf = Intl.supportedValuesOf;
+
 function defineField(obj, key, value) {
   Object.defineProperty(obj, key, {
     value,
@@ -1754,6 +1793,23 @@ function defineField(obj, key, value) {
 }
 
 function getProperty(obj, key) {
+  if (intlConstructors.has(obj)) {
+    return obj[key];
+  }
+  if (intlInstances.has(obj)) {
+    const member = obj[key];
+    if (typeof member !== "function") {
+      return member;
+    }
+    if (key === "segment" || key === "maximize" || key === "minimize") {
+      return (...args) => {
+        const value = Reflect.apply(member, obj, args);
+        intlInstances.add(value);
+        return value;
+      };
+    }
+    return member.bind(obj);
+  }
   if (typeof obj === "function" && key === "call") {
     return obj.call.bind(obj);
   }

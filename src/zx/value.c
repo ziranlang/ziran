@@ -830,6 +830,7 @@ static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
 #include "properties.h"
 static int is_proxy(ZxValue);
 static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue intl_namespace(ZxRuntime *);
 static ZxValue proxy_reflect(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
@@ -1203,6 +1204,9 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_INTL) {
+    return intl_namespace(r);
+  }
   if (id == ZX_BUILTIN_PROXY || id == ZX_BUILTIN_REVOCABLE) {
     return proxy_new(r, id, args, n);
   }
@@ -2153,6 +2157,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 #include "iterators.h"
 #include "object_ops.h"
 #include "reflection.h"
+#include "intl.h"
 #include "locale_number.h"
 
 static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size_t n) {
@@ -2383,6 +2388,7 @@ void zx_collect(ZxRuntime *r) {
   mark(r->prototypes);
   mark(r->symbol_registry);
   mark(r->well_known_symbols);
+  mark(r->intl);
   mark_values(r->builtins, ZX_BUILTIN_COUNT);
   zx_natives_mark(r, mark);
   mark(r->lua);

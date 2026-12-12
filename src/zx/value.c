@@ -817,6 +817,11 @@ static int sequence_method_name(int type, ZxValue key) {
   return 0;
 }
 
+enum { ZX_ARRAY_ITERATOR = 1 };
+
+static ZxValue iterator_from(ZxRuntime *, ZxValue);
+static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
+
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_NATIVE &&
       v.heap->function_properties) {
@@ -856,6 +861,9 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     key = zx_text(r, key);
   }
   size_t index = object_key(r, v.heap, key, NULL);
+  if (index == v.heap->length && v.heap->builtin == ZX_ARRAY_ITERATOR) {
+    return iterator_access(r, v, key);
+  }
   if (index == v.heap->length && error_kind(v) && named(key, "toString")) {
     return zx_native_closure(r, error_string_method, &v, 1);
   }
@@ -1156,6 +1164,13 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_ITERATOR_FROM) {
+    return iterator_from(r, n ? args[0] : zx_void());
+  }
+  if (id == ZX_BUILTIN_IS_ITERATOR) {
+    return zx_boolean(n && args[0].type == ZX_OBJECT &&
+                      args[0].heap->builtin == ZX_ARRAY_ITERATOR);
+  }
   if (id == ZX_BUILTIN_JSX_BINDING) {
     if (n != 2 || args[0].type != ZX_FUNCTION) {
       zx_error("invalid JSX binding");
@@ -2078,6 +2093,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 
 #include "array_methods.h"
 #include "collections.h"
+#include "iterators.h"
 #include "locale_number.h"
 
 static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size_t n) {

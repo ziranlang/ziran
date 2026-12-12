@@ -99,14 +99,14 @@ Type *frontend_collection(Frontend *f, const char *name, Type *key, Type *value)
   t->result = map ? pair : value;
   property(f, t, "size", frontend_primitive(f, ZX_NUMBER), 0);
   property(f, t, "keys",
-           library_function(f, array_iterator_type(f, key), 0, NULL, NULL, NULL), 0);
+           library_function(f, frontend_iterator(f, key), 0, NULL, NULL, NULL), 0);
   if (!strcmp(name, "ReadonlySetLike")) {
     return t;
   }
   property(f, t, "values",
-           library_function(f, array_iterator_type(f, value), 0, NULL, NULL, NULL), 0);
+           library_function(f, frontend_iterator(f, value), 0, NULL, NULL, NULL), 0);
   property(f, t, "entries",
-           library_function(f, array_iterator_type(f, pair), 0, NULL, NULL, NULL), 0);
+           library_function(f, frontend_iterator(f, pair), 0, NULL, NULL, NULL), 0);
   Type *callback = library_function(f, nothing, 3, value, key, t);
   property(f, t, "forEach",
            library_function(f, nothing, 1, callback,

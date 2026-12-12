@@ -156,7 +156,9 @@ static Type *awaited_type(Frontend *f, Type *t) {
   return t;
 }
 
-static Type *array_iterator_type(Frontend *f, Type *item) {
+static Type *library_function(Frontend *, Type *, int, Type *, Type *, Type *);
+
+Type *frontend_iterator(Frontend *f, Type *item) {
   Type *result = frontend_primitive(f, ZX_OBJECT);
   property(f, result, "done", frontend_primitive(f, ZX_BOOLEAN), 0);
   property(f, result, "value", frontend_union(f, item, frontend_undefined(f)), 0);
@@ -166,6 +168,34 @@ static Type *array_iterator_type(Frontend *f, Type *item) {
   iterator->name = "ArrayIterator";
   iterator->result = item;
   property(f, iterator, "next", next, 0);
+  Type *number = frontend_primitive(f, ZX_NUMBER),
+       *boolean = frontend_primitive(f, ZX_BOOLEAN),
+       *unknown = frontend_primitive(f, TYPE_UNKNOWN);
+  Type *callback = library_function(f, unknown, 2, item, number, NULL);
+  Type *reduce = library_function(f, item, 3, item, item, number);
+  Type *limit = library_function(f, iterator, 1, number, NULL, NULL);
+  property(f, iterator, "take", limit, 0);
+  property(f, iterator, "drop", limit, 0);
+  property(f, iterator, "toArray",
+           library_function(f, array(f, item), 0, NULL, NULL, NULL), 0);
+  property(f, iterator, "some", library_function(f, boolean, 1, callback, NULL, NULL),
+           0);
+  property(f, iterator, "every", library_function(f, boolean, 1, callback, NULL, NULL),
+           0);
+  property(f, iterator, "find",
+           library_function(f, frontend_union(f, item, frontend_undefined(f)), 1,
+                            callback, NULL, NULL),
+           0);
+  property(f, iterator, "forEach",
+           library_function(f, frontend_primitive(f, ZX_VOID), 1, callback, NULL, NULL),
+           0);
+  property(f, iterator, "reduce", library_function(f, item, 1, reduce, item, NULL), 0);
+  property(f, iterator, "filter",
+           library_function(f, iterator, 1, callback, NULL, NULL), 0);
+  property(f, iterator, "map", library_function(f, iterator, 1, callback, NULL, NULL),
+           0);
+  property(f, iterator, "flatMap",
+           library_function(f, iterator, 1, callback, NULL, NULL), 0);
   return iterator;
 }
 
@@ -453,6 +483,19 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
       return n->type = frontend_primitive(f, TYPE_UNKNOWN);
     }
+    if (!strcmp(name, "IteratorReturnResult") || !strcmp(name, "IteratorYieldResult")) {
+      if (!n->items || n->items->next) {
+        source_error(n->source, n->start, "TS2314: expected one iterator result type");
+      }
+      int done = !strcmp(name, "IteratorReturnResult");
+      Type *result = frontend_primitive(f, ZX_OBJECT),
+           *flag = frontend_primitive(f, TYPE_LITERAL);
+      flag->element = frontend_primitive(f, ZX_BOOLEAN);
+      flag->name = done ? "true" : "false";
+      property(f, result, "done", flag, !done);
+      property(f, result, "value", frontend_type(f, scope, n->items), 0);
+      return n->type = result;
+    }
     if (!strcmp(name, "ErrorOptions")) {
       return n->type = frontend_error_options(f);
     }
@@ -494,7 +537,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           source_error(n->source, n->start,
                        "TS2314: ArrayIterator requires one type argument");
         }
-        return n->type = array_iterator_type(f, frontend_type(f, scope, n->items));
+        return n->type = frontend_iterator(f, frontend_type(f, scope, n->items));
       }
       if (!strcmp(name, "ArrayBufferView")) {
         Type *buffer = n->items ? frontend_type(f, scope, n->items)
@@ -1148,6 +1191,11 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return symbol_type(f);
   case ZX_BUILTIN_SYMBOL_KEY_FOR:
     return frontend_union(f, frontend_primitive(f, ZX_STRING), frontend_undefined(f));
+  case ZX_BUILTIN_ITERATOR_FROM: {
+    Type *source = args ? frontend_infer(f, scope, args) : NULL;
+    Type *item = source ? frontend_from_element(f, source) : NULL;
+    return frontend_iterator(f, item ? item : frontend_primitive(f, TYPE_UNKNOWN));
+  }
   case ZX_BUILTIN_OBJECT_SYMBOLS:
     return array(f, symbol_type(f));
   case ZX_BUILTIN_GET_PROTOTYPE_OF:
@@ -1374,6 +1422,7 @@ int frontend_builtin(Node *n) {
                    {"Array", "fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
                    {"Date", "parse", ZX_BUILTIN_DATE_PARSE},
                    {"Date", "UTC", ZX_BUILTIN_DATE_UTC},
+                   {"Iterator", "from", ZX_BUILTIN_ITERATOR_FROM},
                    {"Symbol", "for", ZX_BUILTIN_SYMBOL_FOR},
                    {"Symbol", "keyFor", ZX_BUILTIN_SYMBOL_KEY_FOR},
                    {"Object", "getOwnPropertySymbols", ZX_BUILTIN_OBJECT_SYMBOLS},
@@ -1602,7 +1651,7 @@ Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiv
       property(f, pair, "1", item, 0);
       item = pair;
     }
-    return array_iterator_type(f, item);
+    return frontend_iterator(f, item);
   }
   case ARRAY_COPY:
     return array(f, item);

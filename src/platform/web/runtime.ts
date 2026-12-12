@@ -192,6 +192,7 @@ export class Runtime {
   image?: (id: number) => ImageBitmap | undefined;
   rgbaImage?: (id: number) => HTMLCanvasElement | undefined;
   viewport?: () => { width: number; height: number };
+  documentLookup?: (query: string, byId: boolean) => Element | null;
   bounds?: (
     id: string
   ) => { x: number; y: number; width: number; height: number } | undefined;
@@ -255,7 +256,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 54 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 56 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -456,6 +457,15 @@ export class Runtime {
           }
           this.focus(args[0], args[1]);
           return undefined;
+        case 54:
+        case 55:
+          if (args.length !== 1 || typeof args[0] !== "string") {
+            throw Error("document lookup requires one string");
+          }
+          if (!this.documentLookup) {
+            throw Error("document lookup requires a mounted DOM host");
+          }
+          return this.documentLookup(args[0], id === 55);
         case 53:
           if (args.length) {
             throw Error("hostLocale takes no arguments");
@@ -1302,6 +1312,18 @@ export function mount(runtime, container = document.body): MountedView {
     measurements.set(id, box);
     return box;
   };
+  // A render may ask about a sibling which has yet to be mounted. Re-evaluate
+  // when reconciliation changes the matching element, just as for bounds.
+  const lookups: { query: string; byId: boolean; found: Element | null }[] = [];
+  const lookup = (query: string, byId: boolean) =>
+    byId ? document.getElementById(query) : document.querySelector(query);
+  runtime.documentLookup = (query: string, byId: boolean) => {
+    const found = lookup(query, byId);
+    if (rendering) {
+      lookups.push({ query, byId, found });
+    }
+    return found;
+  };
   const sheet = document.createElement("style");
   const styles = () =>
     [
@@ -1484,6 +1506,7 @@ export function mount(runtime, container = document.body): MountedView {
         measuredLayout.set(id, measure(id));
       }
       measurements.clear();
+      lookups.length = 0;
       wantedDialogs = [];
       wantedPopovers = [];
       wantedFrames = [];
@@ -1507,7 +1530,9 @@ export function mount(runtime, container = document.body): MountedView {
         documentId = id;
         window.scrollTo(0, 0);
       }
-      let changed = false;
+      let changed = lookups.some(
+        ({ query, byId, found }) => lookup(query, byId) !== found
+      );
       for (const [id, before] of measurements) {
         const after = measure(id);
         if (
@@ -2396,12 +2421,14 @@ export function mount(runtime, container = document.body): MountedView {
     runtime.onAsyncProgress = undefined;
     runtime.focus = undefined;
     runtime.bounds = undefined;
+    runtime.documentLookup = undefined;
     runtime.viewport = undefined;
   }
   function bind(next: Runtime) {
     three.dispose();
     next.focus = runtime.focus;
     next.bounds = runtime.bounds;
+    next.documentLookup = runtime.documentLookup;
     next.viewport = runtime.viewport;
     next.onAsyncProgress = runtime.onAsyncProgress;
     detach();

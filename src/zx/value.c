@@ -743,13 +743,14 @@ static int sequence_method_name(int type, ZxValue key) {
     }
   } else {
     static const char *const methods[] = {
-        "keys",     "values",      "entries", "at",       "slice",      "includes",
-        "indexOf",  "lastIndexOf", "find",    "findLast", "findIndex",  "findLastIndex",
-        "every",    "some",        "filter",  "forEach",  "map",        "flatMap",
-        "reduce",   "reduceRight", "flat",    "concat",   "with",       "toReversed",
-        "toSorted", "toSpliced",   "pop",     "shift",    "push",       "unshift",
-        "splice",   "reverse",     "sort",    "fill",     "copyWithin", "join",
-        "toString"};
+        "keys",      "values",        "entries",       "at",         "slice",
+        "includes",  "indexOf",       "lastIndexOf",   "find",       "findLast",
+        "findIndex", "findLastIndex", "every",         "some",       "filter",
+        "forEach",   "map",           "flatMap",       "reduce",     "reduceRight",
+        "flat",      "concat",        "with",          "toReversed", "toSorted",
+        "toSpliced", "pop",           "shift",         "push",       "unshift",
+        "splice",    "reverse",       "sort",          "fill",       "copyWithin",
+        "join",      "toString",      "toLocaleString"};
     for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
       if (named(key, methods[i])) {
         return 1;
@@ -1665,9 +1666,15 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 }
 
 #include "array_methods.h"
+#include "locale_number.h"
 
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {
+  if (named(name, "toLocaleString") && n <= 2 &&
+      (v.type == ZX_NUMBER || v.type == ZX_ARRAY || as_view(v))) {
+    DecimalFormat format = decimal_format(r, args, n);
+    return localized_text(r, v, &format, NULL);
+  }
   if (!n && (v.type == ZX_ARRAY || as_view(v)) &&
       (named(name, "entries") || named(name, "keys") || named(name, "values"))) {
     return array_iterator(r, v, name);

@@ -103,6 +103,17 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   return s;
 }
 
+static Type *array_iterator_type(Frontend *f, Type *item) {
+  Type *result = frontend_primitive(f, ZX_OBJECT);
+  property(f, result, "done", frontend_primitive(f, ZX_BOOLEAN), 0);
+  property(f, result, "value", frontend_union(f, item, frontend_undefined(f)), 0);
+  Type *next = frontend_primitive(f, ZX_FUNCTION);
+  next->result = result;
+  Type *iterator = frontend_primitive(f, ZX_OBJECT);
+  property(f, iterator, "next", next, 0);
+  return iterator;
+}
+
 /* Model callbacks independently. A void resolver can be called with no
  * argument and a rejection may carry an arbitrary reason. */
 static Type *promise_callback(Frontend *f, Type *value, int reject) {
@@ -347,6 +358,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
     if (!s || s->scope == f->library) {
+      if (!strcmp(name, "ArrayIterator")) {
+        if (!n->items || n->items->next) {
+          source_error(n->source, n->start,
+                       "TS2314: ArrayIterator requires one type argument");
+        }
+        return n->type = array_iterator_type(f, frontend_type(f, scope, n->items));
+      }
       if (!strcmp(name, "ArrayBufferView")) {
         Type *buffer = n->items ? frontend_type(f, scope, n->items)
                                 : frontend_view_type(f, ZX_TA_BUFFER);
@@ -1027,14 +1045,7 @@ Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiv
       property(f, pair, "1", item, 0);
       item = pair;
     }
-    Type *result = frontend_primitive(f, ZX_OBJECT);
-    property(f, result, "done", frontend_primitive(f, ZX_BOOLEAN), 0);
-    property(f, result, "value", frontend_union(f, item, frontend_undefined(f)), 0);
-    Type *next = frontend_primitive(f, ZX_FUNCTION);
-    next->result = result;
-    Type *iterator = frontend_primitive(f, ZX_OBJECT);
-    property(f, iterator, "next", next, 0);
-    return iterator;
+    return array_iterator_type(f, item);
   }
   case ARRAY_COPY:
     return array(f, item);
@@ -1194,6 +1205,12 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     if (n->a->kind == N_GET) {
       Type *receiver = frontend_infer(f, scope, n->a->a);
       const char *method = n->a->text;
+      if ((frontend_kind(receiver) == ZX_ARRAY ||
+           frontend_kind(receiver) == ZX_NUMBER) &&
+          !strcmp(method, "toLocaleString")) {
+        t = frontend_primitive(f, ZX_STRING);
+        break;
+      }
       if (frontend_kind(receiver) == ZX_ARRAY) {
         const ArrayMethod *signature = frontend_array_method(method);
         Type *codec = receiver->numeric_view == ZX_TA_U8

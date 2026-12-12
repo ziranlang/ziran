@@ -138,10 +138,7 @@ static void update_frame(double time, enum Refresh refresh) {
             select_focus(&zx_ui.dropdown, zx_ui.bundle, i, 0);
           } else if (select_tag(&zx_ui.bundle->node[i], "input") ||
                      select_tag(&zx_ui.bundle->node[i], "textarea")) {
-            zx_ui_input_focus(i);
-            if (request_has_caret) {
-              zx_ui_input_apply_caret(request_caret);
-            }
+            zx_ui_input_focus_at(i, request_has_caret ? request_caret : -1);
           }
           zx_ui.reveal_focus = 1;
           break;

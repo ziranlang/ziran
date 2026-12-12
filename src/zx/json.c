@@ -540,8 +540,16 @@ static Property *properties(ZxValue value) {
 }
 
 ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
+  if (value.type == ZX_ARRAY) {
+    ZxValue result = zx_array(r, NULL, 0);
+    for (size_t i = 0; i < value.heap->length; i++) {
+      ZxValue index = zx_number((double)i);
+      zx_set(r, result, index, zx_text(r, index));
+    }
+    return result;
+  }
   if (value.type != ZX_OBJECT) {
-    zx_error("Object.keys requires a record object");
+    zx_error("Object.keys requires a record object or array");
   }
   Property *p = properties(value);
   ZxValue result = zx_array(r, NULL, 0);

@@ -760,6 +760,16 @@ Node *parse_statement(Parser *p) {
     }
     return n;
   }
+  if (token_take(l, "do")) {
+    n->kind = N_DO;
+    n->b = parse_statement(p);
+    token_expect(l, "while");
+    token_expect(l, "(");
+    n->a = parse_expression(p, 1);
+    token_expect(l, ")");
+    token_take(l, ";");
+    return n;
+  }
   if (token_take(l, "while")) {
     n->kind = N_WHILE;
     token_expect(l, "(");
@@ -775,6 +785,19 @@ Node *parse_statement(Parser *p) {
       n->a = token_is(l, "let") || token_is(l, "const") || token_is(l, "var")
                  ? variables(p, 0)
                  : parse_expression(p, 1);
+    }
+    if (token_is(l, "of") || token_is(l, "in")) {
+      n->kind = token_is(l, "of") ? N_FOR_OF : N_FOR_IN;
+      if (!n->a || n->a->kind != N_VARIABLES || n->a->items->next || n->a->items->b ||
+          n->a->items->annotation) {
+        source_error(l->source, n->start,
+                     "iteration requires a single uninitialized let or const binding");
+      }
+      lex_next(l);
+      n->b = parse_expression(p, 1);
+      token_expect(l, ")");
+      n->d = parse_statement(p);
+      return n;
     }
     token_expect(l, ";");
     if (!token_is(l, ";")) {
@@ -794,8 +817,8 @@ Node *parse_statement(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  static const char *const unsupported[] = {"class",   "enum",      "switch", "do",
-                                            "declare", "namespace", "new",    NULL};
+  static const char *const unsupported[] = {"class",     "enum", "switch", "declare",
+                                            "namespace", "new",  NULL};
   for (size_t i = 0; unsupported[i]; i++) {
     if (token_is(l, unsupported[i])) {
       source_error(l->source, n->start, "unsupported statement '%s'", l->token.text);

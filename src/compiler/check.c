@@ -1,6 +1,7 @@
 #include "check.h"
 
 void check_binding(Check *, Node *);
+void check_iteration(Check *, Node *);
 
 int check_statement(Check *c, Node *n) {
   if (!n) {
@@ -67,6 +68,23 @@ int check_statement(Check *c, Node *n) {
       c->flow = yes.flow;
     }
     terminal = a && b;
+    break;
+  }
+  case N_DO: {
+    Check body = *c;
+    body.in_loop++;
+    check_statement(&body, n->b);
+    check_expression(&body, n->a, NULL);
+    c->result = check_union(c->frontend, c->result, body.result);
+    break;
+  }
+  case N_FOR_OF:
+  case N_FOR_IN: {
+    Check body = *c;
+    body.in_loop++;
+    check_iteration(&body, n);
+    check_statement(&body, n->d);
+    c->result = check_union(c->frontend, c->result, body.result);
     break;
   }
   case N_WHILE:

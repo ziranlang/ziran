@@ -1,0 +1,72 @@
+[
+  {
+    "id": "reference-fragment-acknowledgments",
+    "feature": "sections/acknowledgements.html#acknowledgments",
+    "context": "div",
+    "input": "<h2 id=acknowledgments class=no-num>Acknowledgments<a href=#acknowledgments class=self-link></a></h2>\n  \n\n  <p>Thanks to Tim Berners-Lee for inventing HTML, without which none of this would exist.</p>",
+    "expected": "<h2 id=\"acknowledgments\" class=\"no-num\">Acknowledgments<a href=\"#acknowledgments\" class=\"self-link\"></a></h2>\n  \n\n  <p>Thanks to Tim Berners-Lee for inventing HTML, without which none of this would exist.</p>"
+  },
+  {
+    "id": "reference-fragment-ipr",
+    "feature": "sections/acknowledgements.html#ipr",
+    "context": "div",
+    "input": "<h2 id=ipr class=no-num>Intellectual property rights<a href=#ipr class=self-link></a></h2>\n\n  <div itemscope=\"\" itemtype=http://n.whatwg.org/work>\n   <p>The image in the introduction is based on <a itemprop=work href=https://www.flickr.com/photos/wonderlane/2986252088/>a photo</a>\n   by <a itemprop=https://creativecommons.org/ns#attributionURL href=https://www.flickr.com/photos/wonderlane/>Wonderlane</a>.\n   (<a itemprop=license href=https://creativecommons.org/licenses/by/2.0/>CC BY 2.0</a>)\n  </div>\n\n  <div itemscope=\"\" itemtype=http://n.whatwg.org/work>\n   <p>The image of the wolf in the embedded content introduction is based on <a itemprop=work href=https://commons.wikimedia.org/wiki/File:WolfRunningInSnow.jpg>a photo</a>\n   by <a itemprop=http://creativecommons.org/ns#attributionURL href=https://commons.wikimedia.org/wiki/File:WolfRunningInSnow.jpg>Barry O'Neill</a>.\n   (<a itemprop=license href=https://en.wikipedia.org/wiki/Public_domain>Public domain</a>)\n  </div>\n\n  <div itemscope=\"\" itemtype=http://n.whatwg.org/work>\n   <p>The image of the kettlebell swing in the embedded content introduction is based on <a itemprop=work href=https://pixabay.com/en/functional-mobility-articular-606568/>a photo</a>\n   by <a itemprop=http://creativecommons.org/ns#attributionURL href=https://pixabay.com/en/users/506563-506563/>kokkarina</a>.\n   (<a itemprop=license href=https://creativecommons.org/publicdomain/zero/1.0/>CC0 1.0</a>)\n  </div>\n\n  <div itemscope=\"\" itemtype=http://n.whatwg.org/work>\n   <p>The Blue Robot Player sprite used in the canvas demo is based on\n   <a itemprop=work href=https://johncolburn.deviantart.com/art/Blue-Robot-Player-Sprite-323813997>a work</a> by\n   <a itemprop=https://creativecommons.org/ns#attributionURL href=https://johncolburn.deviantart.com/>JohnColburn</a>.\n   (<a itemprop=license href=https://creativecommons.org/licenses/by-sa/3.0/>CC BY-SA 3.0</a>)</p>",
+    "expected": "<h2 id=\"ipr\" class=\"no-num\">Intellectual property rights<a href=\"#ipr\" class=\"self-link\"></a></h2>\n\n  <div itemscope itemtype=\"http://n.whatwg.org/work\">\n   <p>The image in the introduction is based on <a itemprop=\"work\" href=\"https://www.flickr.com/photos/wonderlane/2986252088/\">a photo</a>\n   by <a itemprop=\"https://creativecommons.org/ns#attributionURL\" href=\"https://www.flickr.com/photos/wonderlane/\">Wonderlane</a>.\n   (<a itemprop=\"license\" href=\"https://creativecommons.org/licenses/by/2.0/\">CC BY 2.0</a>)\n  </p></div>\n\n  <div itemscope itemtype=\"http://n.whatwg.org/work\">\n   <p>The image of the wolf in the embedded content introduction is based on <a itemprop=\"work\" href=\"https://commons.wikimedia.org/wiki/File:WolfRunningInSnow.jpg\">a photo</a>\n   by <a itemprop=\"http://creativecommons.org/ns#attributionURL\" href=\"https://commons.wikimedia.org/wiki/File:WolfRunningInSnow.jpg\">Barry O'Neill</a>.\n   (<a itemprop=\"license\" href=\"https://en.wikipedia.org/wiki/Public_domain\">Public domain</a>)\n  </p></div>\n\n  <div itemscope itemtype=\"http://n.whatwg.org/work\">\n   <p>The image of the kettlebell swing in the embedded content introduction is based on <a itemprop=\"work\" href=\"https://pixabay.com/en/functional-mobility-articular-606568/\">a photo</a>\n   by <a itemprop=\"http://creativecommons.org/ns#attributionURL\" href=\"https://pixabay.com/en/users/506563-506563/\">kokkarina</a>.\n   (<a itemprop=\"license\" href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0 1.0</a>)\n  </p></div>\n\n  <div itemscope itemtype=\"http://n.whatwg.org/work\">\n   <p>The Blue Robot Player sprite used in the canvas demo is based on\n   <a itemprop=\"work\" href=\"https://johncolburn.deviantart.com/art/Blue-Robot-Player-Sprite-323813997\">a work</a> by\n   <a itemprop=\"https://creativecommons.org/ns#attributionURL\" href=\"https://johncolburn.deviantart.com/\">JohnColburn</a>.\n   (<a itemprop=\"license\" href=\"https://creativecommons.org/licenses/by-sa/3.0/\">CC BY-SA 3.0</a>)</p></div>"
+  },
+  {
+    "id": "reference-fragment-abstract",
+    "feature": "sections/introduction.html#abstract",
+    "context": "div",
+    "input": "<h3 id=abstract><span class=secno>1.1</span> Where does this specification fit?<a href=#abstract class=self-link></a></h3>\n\n  <p>This specification defines a big part of the web platform, in lots of detail. Its place in the\n  web platform specification stack relative to other specifications can be best summed up as\n  follows:</p>",
+    "expected": "<h3 id=\"abstract\"><span class=\"secno\">1.1</span> Where does this specification fit?<a href=\"#abstract\" class=\"self-link\"></a></h3>\n\n  <p>This specification defines a big part of the web platform, in lots of detail. Its place in the\n  web platform specification stack relative to other specifications can be best summed up as\n  follows:</p>"
+  },
+  {
+    "id": "reference-fragment-audience",
+    "feature": "sections/introduction.html#audience",
+    "context": "div",
+    "input": "<h3 id=audience><span class=secno>1.4</span> Audience<a href=#audience class=self-link></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>This specification is intended for authors of documents and scripts that use the features\n  defined in this specification, implementers of tools that operate on pages that\n  use the features defined in this specification, and individuals wishing to establish the\n  correctness of documents or implementations with respect to the requirements of this\n  specification.</p>",
+    "expected": "<h3 id=\"audience\"><span class=\"secno\">1.4</span> Audience<a href=\"#audience\" class=\"self-link\"></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>This specification is intended for authors of documents and scripts that use the features\n  defined in this specification, implementers of tools that operate on pages that\n  use the features defined in this specification, and individuals wishing to establish the\n  correctness of documents or implementations with respect to the requirements of this\n  specification.</p>"
+  },
+  {
+    "id": "reference-fragment-how-to-read-this-specification",
+    "feature": "sections/introduction.html#how-to-read-this-specification",
+    "context": "div",
+    "input": "<h4 id=how-to-read-this-specification><span class=secno>1.9.1</span> How to read this specification<a href=#how-to-read-this-specification class=self-link></a></h4>\n\n  <p>This specification should be read like all other specifications. First, it should be read\n  cover-to-cover, multiple times. Then, it should be read backwards at least once. Then it should be\n  read by picking random sections from the contents list and following all the cross-references.</p>",
+    "expected": "<h4 id=\"how-to-read-this-specification\"><span class=\"secno\">1.9.1</span> How to read this specification<a href=\"#how-to-read-this-specification\" class=\"self-link\"></a></h4>\n\n  <p>This specification should be read like all other specifications. First, it should be read\n  cover-to-cover, multiple times. Then, it should be read backwards at least once. Then it should be\n  read by picking random sections from the contents list and following all the cross-references.</p>"
+  },
+  {
+    "id": "reference-fragment-scope",
+    "feature": "sections/introduction.html#scope",
+    "context": "div",
+    "input": "<h3 id=scope><span class=secno>1.5</span> Scope<a href=#scope class=self-link></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>This specification is limited to providing a semantic-level markup language and associated\n  semantic-level scripting APIs for authoring accessible pages on the web ranging from static\n  documents to dynamic applications.</p>",
+    "expected": "<h3 id=\"scope\"><span class=\"secno\">1.5</span> Scope<a href=\"#scope\" class=\"self-link\"></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>This specification is limited to providing a semantic-level markup language and associated\n  semantic-level scripting APIs for authoring accessible pages on the web ranging from static\n  documents to dynamic applications.</p>"
+  },
+  {
+    "id": "reference-fragment-structure-of-this-specification",
+    "feature": "sections/introduction.html#structure-of-this-specification",
+    "context": "div",
+    "input": "<h3 id=structure-of-this-specification><span class=secno>1.9</span> Structure of this specification<a href=#structure-of-this-specification class=self-link></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>This specification is divided into the following major sections:</p>",
+    "expected": "<h3 id=\"structure-of-this-specification\"><span class=\"secno\">1.9</span> Structure of this specification<a href=\"#structure-of-this-specification\" class=\"self-link\"></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>This specification is divided into the following major sections:</p>"
+  },
+  {
+    "id": "reference-fragment-suggested-reading",
+    "feature": "sections/introduction.html#suggested-reading",
+    "context": "div",
+    "input": "<h3 id=suggested-reading><span class=secno>1.12</span> Suggested reading<a href=#suggested-reading class=self-link></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>The following documents might be of interest to readers of this specification.</p>",
+    "expected": "<h3 id=\"suggested-reading\"><span class=\"secno\">1.12</span> Suggested reading<a href=\"#suggested-reading\" class=\"self-link\"></a></h3>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>The following documents might be of interest to readers of this specification.</p>"
+  },
+  {
+    "id": "reference-fragment-jake-diagrams",
+    "feature": "sections/document-sequences.html#jake-diagrams",
+    "context": "div",
+    "input": "<h5 id=jake-diagrams><span class=secno>7.3.1.4</span> Jake diagrams<a href=#jake-diagrams class=self-link></a></h5>\n\n  <p>A useful method for visualizing sequences of documents, and in particular <a href=#navigable id=jake-diagrams:navigable>navigables</a> and their <a href=#session-history-entry id=jake-diagrams:session-history-entry>session\n  history entries</a>, is the <dfn id=jake-diagram>Jake diagram</dfn>. A typical Jake diagram is the\n  following:</p>",
+    "expected": "<h5 id=\"jake-diagrams\"><span class=\"secno\">7.3.1.4</span> Jake diagrams<a href=\"#jake-diagrams\" class=\"self-link\"></a></h5>\n\n  <p>A useful method for visualizing sequences of documents, and in particular <a href=\"#navigable\" id=\"jake-diagrams:navigable\">navigables</a> and their <a href=\"#session-history-entry\" id=\"jake-diagrams:session-history-entry\">session\n  history entries</a>, is the <dfn id=\"jake-diagram\">Jake diagram</dfn>. A typical Jake diagram is the\n  following:</p>"
+  },
+  {
+    "id": "reference-fragment-selecting-names-when-defining-vocabularies",
+    "feature": "sections/microdata.html#selecting-names-when-defining-vocabularies",
+    "context": "div",
+    "input": "<h4 id=selecting-names-when-defining-vocabularies><span class=secno>5.1.5</span> Selecting names when defining vocabularies<a href=#selecting-names-when-defining-vocabularies class=self-link></a></h4>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>Using microdata means using a vocabulary. For some purposes, an ad-hoc vocabulary is adequate.\n  For others, a vocabulary will need to be designed. Where possible, authors are encouraged to\n  re-use existing vocabularies, as this makes content re-use easier.</p>",
+    "expected": "<h4 id=\"selecting-names-when-defining-vocabularies\"><span class=\"secno\">5.1.5</span> Selecting names when defining vocabularies<a href=\"#selecting-names-when-defining-vocabularies\" class=\"self-link\"></a></h4>\n\n  <p><i>This section is non-normative.</i></p>\n\n  <p>Using microdata means using a vocabulary. For some purposes, an ad-hoc vocabulary is adequate.\n  For others, a vocabulary will need to be designed. Where possible, authors are encouraged to\n  re-use existing vocabularies, as this makes content re-use easier.</p>"
+  }
+]

@@ -26,6 +26,7 @@ const features = new Map<
 >();
 const excluded: object[] = [];
 const source = `https://github.com/microsoft/typescript-go/tree/${platformMetadata.gitHead}`;
+const blob = `https://github.com/microsoft/typescript-go/blob/${platformMetadata.gitHead}`;
 const archive = `https://registry.npmjs.org/typescript/-/typescript-${metadata.version}.tgz`;
 for (const [name, value] of Object.entries(SyntaxKind)) {
   if (
@@ -35,7 +36,12 @@ for (const [name, value] of Object.entries(SyntaxKind)) {
   ) {
     continue;
   }
-  const feature = { id: `syntax/${name}`, category: "syntax", name, url: source };
+  const feature = {
+    id: `syntax/${name}`,
+    category: "syntax",
+    name,
+    url: `${blob}/internal/ast/kind_generated.go`
+  };
   if (name.startsWith("JSDoc") || /^(First|Last|Count)/.test(name)) {
     continue;
   }
@@ -65,7 +71,7 @@ function visit(name: string) {
       id: `library/${name}`,
       category: "library",
       name,
-      url: `https://registry.npmjs.org/@typescript/typescript-${process.platform}-${process.arch}/-/${platformMetadata.name.split("/")[1]}-${metadata.version}.tgz`
+      url: `${blob}/internal/bundled/libs/${filename}#L${parsed.getLineAndCharacterOfPosition(node.getStart(parsed)).line + 1}`
     };
     if (ts.getJSDocDeprecatedTag(node)) {
       excluded.push({
@@ -121,7 +127,7 @@ fs.writeFileSync(
       suite: "typescript",
       sources: [
         {
-          name: "TypeScript current AST and ESNext standard library",
+          name: "TypeScript AST and ESNext standard library",
           version: metadata.version,
           url: archive,
           sha256: hash.digest("hex"),

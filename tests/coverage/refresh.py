@@ -19,8 +19,8 @@ def fetch(url):
         return response.read()
 
 
-def package(name):
-    metadata = json.loads(fetch('https://registry.npmjs.org/' + name.replace('/', '%2f') + '/latest'))
+def package(name, version):
+    metadata = json.loads(fetch('https://registry.npmjs.org/' + name.replace('/', '%2f') + '/' + version))
     raw = fetch(metadata['dist']['tarball'])
     algorithm, expected = metadata['dist']['integrity'].split('-', 1)
     if base64.b64encode(hashlib.new(algorithm, raw).digest()).decode() != expected:
@@ -86,7 +86,7 @@ def snapshot(suite, sources, features, excluded):
 
 
 def refresh_css():
-    metadata, archive, digest = package('@webref/css')
+    metadata, archive, digest = package('@webref/css', '8.8.2')
     data = json.load(archive.extractfile('package/css.json'))
     features, excluded = [], []
     # Superseded authoring features still listed for browser compatibility.
@@ -116,14 +116,28 @@ def refresh_css():
                                  'url': descriptor['href'], **({'syntax': descriptor['syntax']} if 'syntax' in descriptor else {})})
     snapshot('css', [{'name': '@webref/css', 'version': metadata['version'],
                      'url': metadata['dist']['tarball'], 'sha256': digest,
-                     'license': 'MIT', 'definitions': 'https://github.com/w3c/webref/tree/main/packages/css'}], features, excluded)
+                     'license': 'MIT', 'definitions': f"https://cdn.jsdelivr.net/npm/@webref/css@{metadata['version']}/css.json"}], features, excluded)
+
+
+# WHATWG commit snapshots contain the entire standard in one document.
+HTML_COMMIT = '1c556c5897b7448c6dd1b9adc20305547168499a'
+HTML_DIGEST = '1cbdd94af168d67e5156c2c4ca5e2634c8b8d558e9c73f054d7b92f14a989483'
 
 
 def refresh_html():
-    url = 'https://html.spec.whatwg.org/multipage/indices.html'
+    url = f'https://html.spec.whatwg.org/commit-snapshots/{HTML_COMMIT}/'
     raw = fetch(url)
+    if hashlib.sha256(raw).hexdigest() != HTML_DIGEST:
+        raise ValueError('Unexpected HTML snapshot digest')
+    document = raw.decode()
+    date = re.search(r'<span class=pubdate>([^<]+)</span>', document)[1]
+    # Informational sections have no API to call. Keep the document parsing
+    # fixtures tied to the exact paragraphs independently serialized in prose.json.
+    for case in json.loads((ROOT / 'html/prose.json').read_text()):
+        if case['input'] not in document or 'id=' + case['feature'].split('#')[1] not in case['input']:
+            raise ValueError('Review changed HTML prose sample: ' + case['feature'])
     index = Index()
-    index.feed(raw.decode())
+    index.feed(document[document.index('<h3 id=elements-3 '):document.index('<h3 id=element-interfaces ')])
     features = {}
     def add(category, name, target):
         feature = {'id': category + '/' + name, 'category': category, 'name': name,
@@ -150,30 +164,25 @@ def refresh_html():
                 add(category, element.strip() + '/' + name, target)
             if not row[1]['links']:
                 add(category, 'global/' + name, '#attributes-3')
-    # Keep the entire current specification's section index visible: elements
-    # alone omit parsing, forms, navigation, storage, workers and web APIs.
-    toc_url = 'https://html.spec.whatwg.org/multipage/'
-    toc_raw = fetch(toc_url)
+    # Stable feature IDs retain WHATWG multipage filenames. The snapshot
+    # supplies all headings and destinations, including named characters.
+    chapters = json.loads((ROOT / 'html/chapters.json').read_text())
     toc = Index()
-    toc.feed(toc_raw.decode())
-    excluded = []
+    toc.feed(document[document.index('<h2 id=contents '):document.index('<h2 id=introduction>')])
+    chapter = None
     for target, title in toc.links:
-        if not re.match(r'^[a-z0-9-]+\.html#[a-z0-9_(-]', target):
-            continue
-        if target.startswith(('obsolete.html', 'references.html', 'indices.html')):
-            continue
-        add('sections', target, target)
-    version = re.search(r'Last Updated ([^<\n]+)', raw.decode())
-    entities_url = 'https://html.spec.whatwg.org/entities.json'
-    entities = fetch(entities_url)
-    snapshot('html', [
-        {'name': 'WHATWG HTML Living Standard conforming index', 'version': version[1].strip() if version else 'Living Standard',
-         'url': url, 'sha256': hashlib.sha256(raw).hexdigest(), 'license': 'CC-BY-4.0'},
-        {'name': 'WHATWG HTML Living Standard contents', 'version': 'Living Standard',
-         'url': toc_url, 'sha256': hashlib.sha256(toc_raw).hexdigest(), 'license': 'CC-BY-4.0'},
-        {'name': 'WHATWG HTML named character references', 'version': 'Living Standard',
-         'url': entities_url, 'sha256': hashlib.sha256(entities).hexdigest(), 'license': 'CC-BY-4.0'}
-    ], list(features.values()), excluded)
+        anchor = target.removeprefix('#')
+        if anchor in ('obsolete', 'index'):
+            chapter = None
+        if anchor in chapters:
+            chapter = chapters[anchor]
+        if chapter and re.match(r'^#[a-z0-9_(-]', target):
+            add('sections', chapter + target, target)
+    snapshot('html', [{
+        'name': 'WHATWG HTML Living Standard, full commit snapshot',
+        'version': f'{date} / {HTML_COMMIT[:12]}',
+        'url': url, 'sha256': HTML_DIGEST, 'license': 'CC-BY-4.0'
+    }], list(features.values()), [])
 
 
 if __name__ == '__main__':

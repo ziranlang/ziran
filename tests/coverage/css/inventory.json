@@ -8,7 +8,7 @@
       "url": "https://registry.npmjs.org/@webref/css/-/css-8.8.2.tgz",
       "sha256": "e03323f6bb3bad5f955d42a1a49c40d76358aeeefddd4d7f992509e374b6d027",
       "license": "MIT",
-      "definitions": "https://github.com/w3c/webref/tree/main/packages/css"
+      "definitions": "https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json"
     }
   ],
   "features": [

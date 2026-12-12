@@ -23,6 +23,7 @@ export const nativeArtifacts = [
   "native-module.data",
   "native-cairo-licenses.txt",
   "native-avif-licenses.txt",
+  "native-theora-licenses.txt",
   deriveWorker
 ];
 
@@ -85,6 +86,7 @@ export function buildNatives(
     emscriptenPorts.delete("crypto_worker");
     emscriptenPorts.delete("cairo");
     emscriptenPorts.delete("libavif");
+    emscriptenPorts.delete("theoradec");
     if (usesCairo) {
       emscriptenPorts.add("libpng");
       emscriptenPorts.add("freetype");
@@ -107,6 +109,7 @@ export function buildNatives(
       ).trim();
     }
     const cairo = usesCairo ? buildLibrary("cairo") : undefined;
+    const theora = libraries.includes("theoradec") ? buildLibrary("theora") : undefined;
     const avif = libraries.includes("libavif") ? buildLibrary("avif") : undefined;
     const openssl = libraries.includes("openssl")
       ? execFileSync(
@@ -217,6 +220,9 @@ export function buildNatives(
         file
       ]),
       ...ports,
+      ...(theora
+        ? ["-I", path.join(theora, "include"), path.join(theora, "lib/libtheoradec.a")]
+        : []),
       ...(avif
         ? [
             "-isystem",
@@ -270,6 +276,13 @@ export function buildNatives(
           ? [fileURLToPath(new URL(`./${deriveWorker}`, import.meta.url))]
           : []),
         ...[...files.values()],
+        ...(theora
+          ? [
+              path.join(theora, "include/theora/theoradec.h"),
+              path.join(theora, "lib/libtheoradec.a"),
+              path.join(theora, "licenses.txt")
+            ]
+          : []),
         ...(avif
           ? [
               path.join(avif, "include/avif/avif.h"),
@@ -295,7 +308,7 @@ export function buildNatives(
       return;
     }
     execFileSync(compiler, arguments_, { stdio: "inherit" });
-    for (const [name, library] of Object.entries({ cairo, avif })) {
+    for (const [name, library] of Object.entries({ cairo, avif, theora })) {
       const licenses = path.join(output, `native-${name}-licenses.txt`);
       if (library) {
         fs.copyFileSync(path.join(library, "licenses.txt"), licenses);

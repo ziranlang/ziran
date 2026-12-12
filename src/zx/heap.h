@@ -42,6 +42,28 @@ static inline uint64_t zx_string_hash(const ZxHeap *string) {
   return hash;
 }
 
+/* Temporary argument vectors must survive callbacks, GC and fiber switches. */
+typedef struct {
+  ZxStackChunk *stack;
+  size_t used;
+  ZxRoots roots;
+} ZxScratch;
+
+static inline ZxValue *zx_scratch_begin(ZxRuntime *r, ZxScratch *scope, size_t n) {
+  scope->stack = r->stack;
+  scope->used = r->stack ? r->stack->used : 0;
+  ZxValue *values = zx_stack_values(r, n);
+  scope->roots = (ZxRoots){r->roots, values, n};
+  r->roots = &scope->roots;
+  return values;
+}
+
+static inline void zx_scratch_end(ZxRuntime *r, ZxScratch *scope) {
+  r->roots = scope->roots.parent;
+  r->stack = scope->stack ? scope->stack : r->stack_base;
+  r->stack->used = scope->used;
+}
+
 void zx_object_clear_index(ZxHeap *);
 ZxValue zx_heap_value(ZxRuntime *, int type, size_t length);
 ZxValue zx_native_call(ZxRuntime *, ZxValue function, const ZxValue *args,

@@ -78,6 +78,17 @@ enum {
   ZX_BUILTIN_C_TERMINATE,
   ZX_BUILTIN_C_ENVIRONMENT,
   ZX_BUILTIN_C_SYSTEM,
+  ZX_BUILTIN_DATE,
+  ZX_BUILTIN_DATE_PARSE,
+  ZX_BUILTIN_DATE_UTC,
+  ZX_BUILTIN_DATE_STRING,
+  ZX_BUILTIN_PROMISE_ALL,
+  ZX_BUILTIN_PROMISE_ALL_SETTLED,
+  ZX_BUILTIN_PROMISE_ANY,
+  ZX_BUILTIN_PROMISE_RACE,
+  ZX_BUILTIN_PROMISE_TRY,
+  ZX_BUILTIN_GET_PROTOTYPE_OF,
+  ZX_BUILTIN_PROTOTYPE,
   ZX_BUILTIN_COUNT
 };
 
@@ -287,6 +298,7 @@ struct ZxRuntime {
   ZxRoots *roots;
   size_t heap_count, next_collection, allocation_bytes, next_collection_bytes;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
+  ZxValue prototypes;
   unsigned depth;
   int initialized;
   void (*write)(void *, const char *, size_t);

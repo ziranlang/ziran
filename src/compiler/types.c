@@ -1,4 +1,5 @@
 #include "frontend.h"
+#include "zx/date_methods.h"
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
@@ -42,6 +43,7 @@ Type *frontend_promise(Frontend *f, Type *element) {
   reaction->name = "WebIDL";
   property(f, t, "then", reaction, 0);
   property(f, t, "catch", reaction, 0);
+  property(f, t, "finally", reaction, 0);
   return t;
 }
 
@@ -109,6 +111,45 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   s->next = object->properties;
   object->properties = s;
   return s;
+}
+
+static Type *date_type(Frontend *f) {
+  Type *t = frontend_primitive(f, ZX_OBJECT);
+  t->name = "Date";
+  for (size_t i = 0; i < sizeof date_methods / sizeof *date_methods; i++) {
+    const DateMethod *method = &date_methods[i];
+    Type *fn = frontend_primitive(f, ZX_FUNCTION);
+    fn->required = method->required;
+    fn->arity = method->arity;
+    fn->result = frontend_primitive(f, method->result);
+    if (fn->arity) {
+      fn->parameters = source_alloc(&f->arena, fn->arity * sizeof *fn->parameters);
+      for (size_t j = 0; j < fn->arity; j++) {
+        Type *parameter = frontend_primitive(
+            f, method->result == ZX_NUMBER ? ZX_NUMBER : TYPE_UNKNOWN);
+        if (!strncmp(method->name, "toLocale", 8)) {
+          parameter = j ? frontend_primitive(f, ZX_OBJECT)
+                        : frontend_union(f, frontend_primitive(f, ZX_STRING),
+                                         array(f, frontend_primitive(f, ZX_STRING)));
+        }
+        fn->parameters[j] = j >= fn->required
+                                ? frontend_union(f, parameter, frontend_undefined(f))
+                                : parameter;
+      }
+    }
+    property(f, t, method->name, fn, 0);
+  }
+  return t;
+}
+
+static Type *awaited_type(Frontend *f, Type *t) {
+  if (t->kind == TYPE_PROMISE) {
+    return awaited_type(f, t->element);
+  }
+  if (t->kind == TYPE_UNION) {
+    return frontend_union(f, awaited_type(f, t->element), awaited_type(f, t->result));
+  }
+  return t;
 }
 
 static Type *array_iterator_type(Frontend *f, Type *item) {
@@ -352,7 +393,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!strcmp(name, "PromiseWithResolvers")) {
       return n->type = frontend_resolvers(f, frontend_type(f, scope, n->items));
     }
-    if (!strcmp(name, "Promise")) {
+    if (!strcmp(name, "Date")) {
+      return n->type = date_type(f);
+    }
+    if (!strcmp(name, "Promise") || !strcmp(name, "PromiseLike")) {
       return n->type = frontend_promise(f, n->items ? frontend_type(f, scope, n->items)
                                                     : NULL);
     }
@@ -976,6 +1020,38 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
                            : NULL;
     return array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN));
   }
+  case ZX_BUILTIN_DATE:
+    return date_type(f);
+  case ZX_BUILTIN_DATE_PARSE:
+  case ZX_BUILTIN_DATE_UTC:
+    return frontend_primitive(f, ZX_NUMBER);
+  case ZX_BUILTIN_DATE_STRING:
+    return frontend_primitive(f, ZX_STRING);
+  case ZX_BUILTIN_GET_PROTOTYPE_OF:
+    return frontend_primitive(f, TYPE_ANY);
+  case ZX_BUILTIN_PROMISE_ALL:
+  case ZX_BUILTIN_PROMISE_ALL_SETTLED:
+  case ZX_BUILTIN_PROMISE_ANY:
+  case ZX_BUILTIN_PROMISE_RACE:
+  case ZX_BUILTIN_PROMISE_TRY: {
+    Type *input = args ? frontend_infer(f, scope, args) : NULL;
+    Type *element =
+        input ? (id == ZX_BUILTIN_PROMISE_TRY ? input->result
+                                              : frontend_from_element(f, input))
+              : NULL;
+    element = element ? awaited_type(f, element) : frontend_primitive(f, TYPE_UNKNOWN);
+    if (id == ZX_BUILTIN_PROMISE_ALL_SETTLED) {
+      Type *record = frontend_primitive(f, ZX_OBJECT);
+      property(f, record, "status", frontend_primitive(f, ZX_STRING), 0);
+      property(f, record, "value", element, 1);
+      property(f, record, "reason", frontend_primitive(f, TYPE_ANY), 1);
+      element = record;
+    }
+    if (id == ZX_BUILTIN_PROMISE_ALL || id == ZX_BUILTIN_PROMISE_ALL_SETTLED) {
+      element = array(f, element);
+    }
+    return frontend_promise(f, element);
+  }
   case ZX_BUILTIN_PROMISE_RESOLVE: {
     Type *value = frontend_infer(f, scope, args);
     return value->kind == TYPE_PROMISE ? value : frontend_promise(f, value);
@@ -1056,6 +1132,9 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
+    if (s && s->builtin == -2 && !strcmp(s->name, "Date")) {
+      return ZX_BUILTIN_DATE;
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Promise")) {
       return ZX_BUILTIN_PROMISE;
     }
@@ -1063,6 +1142,14 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_GET && n->a->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->a->symbol);
+    if (s && !strcmp(n->text, "prototype") &&
+        ((s->builtin == -2 &&
+          (!strcmp(s->name, "Date") || !strcmp(s->name, "Promise") ||
+           !strcmp(s->name, "Array") || !strcmp(s->name, "Object"))) ||
+         s->builtin == ZX_BUILTIN_NUMBER || s->builtin == 2 ||
+         (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function")))) {
+      return ZX_BUILTIN_PROTOTYPE;
+    }
     if (!s ||
         (s->builtin != -2 && s->builtin != 2 && s->builtin != ZX_BUILTIN_NUMBER)) {
       return -1;
@@ -1116,6 +1203,14 @@ int frontend_builtin(Node *n) {
                    {"JSON", "parse", 15},
                    {"JSON", "stringify", 16},
                    {"Date", "now", 18},
+                   {"Date", "parse", ZX_BUILTIN_DATE_PARSE},
+                   {"Date", "UTC", ZX_BUILTIN_DATE_UTC},
+                   {"Object", "getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
+                   {"Promise", "all", ZX_BUILTIN_PROMISE_ALL},
+                   {"Promise", "allSettled", ZX_BUILTIN_PROMISE_ALL_SETTLED},
+                   {"Promise", "any", ZX_BUILTIN_PROMISE_ANY},
+                   {"Promise", "race", ZX_BUILTIN_PROMISE_RACE},
+                   {"Promise", "try", ZX_BUILTIN_PROMISE_TRY},
                    {"Promise", "resolve", ZX_BUILTIN_PROMISE_RESOLVE},
                    {"Promise", "reject", ZX_BUILTIN_PROMISE_REJECT},
                    {"Promise", "withResolvers", ZX_BUILTIN_PROMISE_WITH_RESOLVERS},
@@ -1196,6 +1291,9 @@ int frontend_math_constant(Node *n, double *value) {
 
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
+  if (id == ZX_BUILTIN_PROTOTYPE) {
+    return frontend_primitive(f, ZX_OBJECT);
+  }
   int predicate = id >= ZX_BUILTIN_IS_FINITE && id <= ZX_BUILTIN_IS_SAFE_INTEGER;
   int parse = id == ZX_BUILTIN_PARSE_INT || id == ZX_BUILTIN_PARSE_FLOAT;
   if (!ZX_BUILTIN_MATH_UNARY(id) && !ZX_BUILTIN_MATH_BINARY(id) &&
@@ -1466,6 +1564,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     int id = frontend_builtin(n->a);
     if (id >= 0) {
       t = builtin_result(f, id, n->items, scope);
+      if (id == ZX_BUILTIN_DATE && !(n->flags & F_CONSTRUCT)) {
+        t = frontend_primitive(f, ZX_STRING);
+      }
       if (n->a->annotation) {
         Type *argument = frontend_type(f, scope, n->a->annotation);
         if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_REJECT) {

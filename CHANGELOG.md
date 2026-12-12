@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Trace deep ZX object graphs without recursive calls or a separate work
+  buffer. Keep Lua weak-table tracking local to each collection.
+
 - Validate ZX images at load time in the browser and keep unused functions
   packed until first use. Decode long UTF-16 strings in bulk.
 

@@ -81,8 +81,8 @@ void zx_raise_runtime(ZxRuntime *);
 void zx_report_error(const char *message);
 size_t zx_location(ZxRuntime *, unsigned level, char *out, size_t size);
 void zx_table_release(ZxHeap *);
-void zx_table_mark(ZxHeap *, void (*mark)(ZxValue));
-void zx_table_clear_weak(void);
+void zx_table_mark(ZxHeap *, void (*mark)(ZxValue), ZxHeap **weak);
+void zx_table_clear_weak(ZxHeap *weak);
 
 void zx_async_mark(ZxRuntime *, void (*mark)(ZxValue));
 ZxValue zx_table_read(ZxRuntime *, ZxValue table, ZxValue key);

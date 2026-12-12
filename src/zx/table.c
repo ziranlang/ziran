@@ -56,9 +56,6 @@ void zx_table_release(ZxHeap *heap) {
 /* Tables whose metatable has __mode "k" or "v" hold their keys or values
    weakly, as in Lua 5.1. Collectable entries not reached otherwise are
    cleared after marking; strings, numbers and booleans are never cleared. */
-static ZxHeap **weak_tables;
-static size_t weak_count, weak_capacity;
-
 static int weak_mode(ZxTable *t, char which) {
   if (t->metatable.type != ZX_TABLE) {
     return 0;
@@ -83,19 +80,13 @@ static int collectable(ZxValue value) {
   return value.heap && value.type != ZX_STRING;
 }
 
-void zx_table_mark(ZxHeap *heap, void (*mark)(ZxValue)) {
+void zx_table_mark(ZxHeap *heap, void (*mark)(ZxValue), ZxHeap **weak) {
   ZxTable *t = heap->data;
   mark(t->metatable);
   int weak_keys = weak_mode(t, 'k'), weak_values = weak_mode(t, 'v');
   if (weak_keys || weak_values) {
-    if (weak_count == weak_capacity) {
-      weak_capacity = weak_capacity ? weak_capacity * 2 : 16;
-      weak_tables = realloc(weak_tables, weak_capacity * sizeof *weak_tables);
-      if (!weak_tables) {
-        zx_error("out of memory");
-      }
-    }
-    weak_tables[weak_count++] = heap;
+    heap->next_weak = *weak;
+    *weak = heap;
   }
   for (size_t i = 0; i < heap->length; i++) {
     if (!weak_values || !collectable(heap->items[i])) {
@@ -116,9 +107,8 @@ void zx_table_mark(ZxHeap *heap, void (*mark)(ZxValue)) {
   }
 }
 
-void zx_table_clear_weak(void) {
-  for (size_t w = 0; w < weak_count; w++) {
-    ZxHeap *heap = weak_tables[w];
+void zx_table_clear_weak(ZxHeap *weak) {
+  for (ZxHeap *heap = weak; heap; heap = heap->next_weak) {
     ZxTable *t = heap->data;
     for (size_t i = 0; i < heap->length; i++) {
       if (collectable(heap->items[i]) && !heap->items[i].heap->mark) {
@@ -139,7 +129,6 @@ void zx_table_clear_weak(void) {
       }
     }
   }
-  weak_count = 0;
 }
 
 static int array_index(ZxValue key, size_t *index) {

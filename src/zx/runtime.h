@@ -133,7 +133,9 @@ enum { ZX_IMAGE_PROVIDERS = 4, ZX_IMAGE_SPAN = 1 << 24 };
 
 struct ZxHeap {
   ZxHeap *next;
-  int type, mark;
+  uint16_t type;
+  int16_t builtin;
+  uint32_t function;
   size_t length, capacity;
 
   union {
@@ -146,10 +148,11 @@ struct ZxHeap {
   union {
     ZxValue *keys;
     const ZxClass *userdata_class;
+    ZxHeap *next_weak;
   };
 
-  uint32_t function;
-  int builtin;
+  /* NULL when unmarked. Doubles as a worklist link during collection. */
+  ZxHeap *mark;
 };
 
 typedef struct {

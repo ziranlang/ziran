@@ -32,8 +32,9 @@ Pages project `ziran` from this directory.
   does not update this saved snapshot.
 - `modules.html` serves the inventory at `/modules` with category and implementation
   filters. Each row's `module-category` cell supplies its category to the filter.
-  `/modules#post-quantum` opens the Cryptography comparison. Each `pq-<name>` row
-  follows the filters for the inventory row with `data-module="<name>"`.
+  `/modules#post-quantum` selects Cryptography. The inventory table switches to
+  its `security-cell` columns for this category. Archived packages remain searchable
+  and have an Archived state in the implementation filter.
   Both Coverage pages share `assets/coverage.css`; their
   page scripts are `assets/coverage.js` and `assets/coverage-modules.js`.
 - `benchmarks.html` has separate tabs for [LÖVE](../tests/benchmarks/love/README.md),

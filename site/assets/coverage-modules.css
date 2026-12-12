@@ -1,91 +1,56 @@
-#post-quantum {
-  margin: 0 0 1rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-#post-quantum summary {
-  padding: 0.9rem 1rem;
-  font-size: 1rem;
+.archived {
+  color: var(--muted);
+  background: var(--bg);
 }
-#post-quantum summary span {
-  margin-left: 0.65rem;
-  font-size: 0.83rem;
+#module-table:not(.security) .security-cell,
+#module-table.security tr > :not(:first-child):not(.security-cell) {
+  display: none;
+}
+#module-table.security thead th:nth-last-child(3) {
+  width: 20%;
+}
+#module-table.security thead th:nth-last-child(2) {
+  width: 28%;
+}
+#module-table.security th .archived {
+  margin-top: 0.5rem;
+}
+#post-quantum h3 {
+  margin: 1rem 0 0.4rem;
 }
 .assessment-intro,
 .assessment-notes {
-  padding: 0 1rem 0.9rem;
   font-size: 0.9rem;
-}
-.assessment-intro p,
-.assessment-notes p {
-  margin: 0;
+  margin: 0.8rem 0 1.2rem;
   max-width: 115ch;
 }
-.assessment-notes {
-  border-top: 1px solid var(--line);
-  padding-top: 0.9rem;
-}
 .assessment-notes .muted {
-  margin-top: 0.4rem;
   font-size: 0.8rem;
 }
-#post-quantum thead th:nth-child(3) {
-  width: 30%;
-}
-#post-quantum thead th:last-child {
-  width: 36%;
-}
-#post-quantum th,
-#post-quantum td {
-  padding-block: 0.8rem;
-}
-#post-quantum .resistant {
+.resistant {
   color: var(--good);
   background: var(--good-bg);
 }
-#post-quantum .conditional {
+.conditional {
   color: var(--warn);
   background: var(--warn-bg);
 }
-#post-quantum .vulnerable {
+.vulnerable {
   color: var(--bad);
   background: var(--bad-bg);
 }
+#module-table.security .badge {
+  white-space: normal;
+}
 @media (max-width: 866px) {
-  #post-quantum summary span {
-    display: block;
-    margin: 0.25rem 0 0;
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #post-quantum table,
-  #post-quantum tbody {
-    display: block;
-  }
-  #post-quantum thead {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  #post-quantum tbody tr {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.6rem;
-    padding: 1rem;
-    border-top: 1px solid var(--line);
-  }
-  #post-quantum tbody tr > * {
-    border: 0;
-    padding: 0;
-  }
-  #post-quantum td:first-of-type {
+  #module-table.security tbody tr td.security-cell:nth-last-child(3) {
+    grid-column: 2;
     text-align: right;
-  }
-  #post-quantum td:nth-of-type(n + 2) {
-    grid-column: 1 / -1;
-  }
-  #post-quantum .badge {
-    white-space: normal;
   }
 }

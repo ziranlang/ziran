@@ -186,6 +186,8 @@ typedef struct App {
   /* Nonzero only while presenting an identical scene translated vertically. */
   int scroll_dy;
   AppScrollPaint scrollport;
+  /* Borrowed only during redraw of a captured vertical pan. */
+  const struct ScrollBox *pan;
 } App;
 
 /* Each append initializes its slot. Discard the sequence without touching

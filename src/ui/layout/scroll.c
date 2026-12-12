@@ -121,7 +121,7 @@ static void reposition_nodes(Bundle *b, Node *n, int dx, int dy, const AppClip *
 /* A captured gesture already moved its measured bounds and confirmed that
  * the current children cover the viewport. Shift geometry and restore the
  * inner clips against the port and its fixed ancestors, including hit boxes. */
-int ui_scroll_pan(Bundle *b, UiScroll *state) {
+ScrollBox *ui_scroll_pan(Bundle *b, UiScroll *state) {
   ScrollBox *move = NULL;
   for (ScrollBox *s = state->first; s; s = s->next) {
     if (s->x != s->layout_x) {
@@ -161,7 +161,8 @@ int ui_scroll_pan(Bundle *b, UiScroll *state) {
     }
   }
   move->layout_y = move->y;
-  return 1;
+  move->viewport = port;
+  return move;
 }
 
 int ui_scroll_reposition(Bundle *b, UiScroll *state, AppScrollPaint *paint) {

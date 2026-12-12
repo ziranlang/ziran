@@ -34,6 +34,51 @@ static void record_range(const size_t *offsets, uint32_t i, uint32_t count,
   printf(", \"offset\": %zu, \"size\": %zu", offsets[i], next - offsets[i]);
 }
 
+/* Linker IDs and declaration signatures are retained for frontend consumers.
+ * Inspection identities describe ZX modules independently of those frontends. */
+static void module_identity(Driver *d, uint32_t index) {
+  ZxProgram *p = &d->runtime->program;
+  char *id = zx_to_utf8(d->runtime, p->strings[p->modules[index].id]);
+  const char *suffix = strrchr(id, '.');
+  int source = suffix && (!strcmp(suffix, ".ts") || !strcmp(suffix, ".tsx") ||
+                          !strcmp(suffix, ".lua") || !strcmp(suffix, ".c"));
+  size_t length = source ? (size_t)(suffix - id) : strlen(id);
+  char *identity = source_alloc(&d->arena, length + 4);
+  memcpy(identity, id, length);
+  strcpy(identity + length, source ? ".zx" : "");
+  fputs(", \"identity\": ", stdout);
+  string(d, stdout, zx_utf8(d->runtime, identity), 1);
+  if (suffix && !strcmp(suffix, ".c")) {
+    fputs(", \"cSource\": ", stdout);
+    string(d, stdout, p->strings[p->modules[index].id], 1);
+  }
+  free(id);
+
+  unsigned char *seen = calloc(p->string_count ? p->string_count : 1, 1);
+  if (!seen) {
+    zx_error("out of memory");
+  }
+  fputs(", \"nativeBindings\": [", stdout);
+  int separator = 0;
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *function = &p->functions[i];
+    if (function->module != index) {
+      continue;
+    }
+    for (uint32_t j = 0; j < function->length; j++) {
+      const ZxInstruction *op = &function->code[j];
+      if (op->op != ZX_OP_NATIVE || seen[op->args[1]]) {
+        continue;
+      }
+      seen[op->args[1]] = 1;
+      fputs(separator++ ? ", " : "", stdout);
+      string(d, stdout, p->strings[op->args[1]], 1);
+    }
+  }
+  fputc(']', stdout);
+  free(seen);
+}
+
 static void image_details(Driver *d, const ZxImageLayout *layout) {
   ZxProgram *p = &d->runtime->program;
   const char *names[] = {"Header",    "Strings",      "Modules",
@@ -85,6 +130,7 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout) {
     ZxModule *m = &p->modules[i];
     fputs(i ? ",\n    {\"id\": " : "\n    {\"id\": ", stdout);
     string(d, stdout, p->strings[m->id], 1);
+    module_identity(d, i);
     if (layout) {
       printf(", \"init\": %u, \"slots\": %u", m->init, m->slots);
       record_range(layout->module_offsets, i, p->module_count, layout->functions);
@@ -96,9 +142,7 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout) {
       string(d, stdout, p->strings[e->name], 1);
       fputs(", \"type\": ", stdout);
       string(d, stdout, p->strings[e->signature], 1);
-      if (layout) {
-        printf(", \"slot\": %u, \"kind\": \"%s\"", e->slot, type_name(e->type));
-      }
+      printf(", \"slot\": %u, \"kind\": \"%s\"", e->slot, type_name(e->type));
       fputc('}', stdout);
     }
     fputs("]}", stdout);

@@ -34,6 +34,13 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
         b->scope = scope;
         b->flags |= n->flags;
         pattern(f, m, scope, b->a, b, global);
+        if (b->b && (b->b->flags & F_CLASS) && b->a->kind == N_NAME) {
+          Node *instance = source_node(n->source, N_TYPE, n->start);
+          instance->text = b->a->text;
+          instance->annotation = b->b->annotation;
+          instance->flags = n->flags;
+          frontend_declare(f, scope, instance->text, instance, 1);
+        }
       }
     } else if (n->kind == N_FUNCTION) {
       const char *name = n->text ? n->text : "default";

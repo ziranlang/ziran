@@ -142,9 +142,14 @@ static Node *template(Parser *p) {
   }
 }
 
+#include "parse_class.h"
+
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
+  if (token_is(l, "class")) {
+    return parse_class(p, 0);
+  }
   if (token_take(l, "new")) {
     n->kind = N_CALL;
     n->flags |= F_CONSTRUCT;
@@ -697,6 +702,9 @@ Node *parse_statement(Parser *p) {
     n->flags |= F_EXPORT;
     return n;
   }
+  if (token_is(l, "class")) {
+    return parse_class(p, 1);
+  }
   if (token_is(l, "import")) {
     return import(p);
   }
@@ -846,8 +854,8 @@ Node *parse_statement(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  static const char *const unsupported[] = {"class",   "enum",      "switch",
-                                            "declare", "namespace", NULL};
+  static const char *const unsupported[] = {"enum", "switch", "declare", "namespace",
+                                            NULL};
   for (size_t i = 0; unsupported[i]; i++) {
     if (token_is(l, unsupported[i])) {
       source_error(l->source, n->start, "unsupported statement '%s'", l->token.text);

@@ -394,9 +394,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   }
   case N_TYPE_OBJECT:
     t = frontend_primitive(f, ZX_OBJECT);
+    if (n->flags & F_CLASS) {
+      t->syntax = n;
+    }
     n->type = t;
     for (Node *prop = n->items; prop; prop = prop->next) {
-      Type *pt = frontend_type(f, scope, prop->annotation);
+      Type *pt = prop->b && !prop->annotation
+                     ? frontend_infer(f, scope, prop->b)
+                     : frontend_type(f, scope, prop->annotation);
       if (!strcmp(prop->text, "[]")) {
         t->element = pt;
       } else {
@@ -515,6 +520,7 @@ static Type *function_type(Frontend *f, Node *n) {
     return n->type;
   }
   Type *t = frontend_primitive(f, ZX_FUNCTION);
+  t->constructor = !!(n->flags & F_CLASS);
   n->type = t;
   for (Node *p = n->items; p; p = p->next) {
     t->arity++;

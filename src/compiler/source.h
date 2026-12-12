@@ -182,6 +182,7 @@ struct SourceModule {
   Node *tree;
   Scope *scope;
   char *path;
+  const char *image_origin;
   int index, state;
   void *lua;
   void *c99;

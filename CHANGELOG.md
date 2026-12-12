@@ -10,6 +10,10 @@
   renderer limits and font metrics. Add standalone physics shapes with ray and
   mass queries, PCM sound data, WAV decoding and static audio source metadata.
 
+- Simulate LÖVE worlds with bodies, fixtures, contacts and eleven joint types.
+  Edit indexed meshes, draw sprite batches and retained text, rasterize glyphs,
+  use stencil and depth tests, and import or export controller mappings.
+
 - Allow native ZX providers to build preprocessed assembly alongside C on Linux
   and Android without passing C declarations to the assembler.
 

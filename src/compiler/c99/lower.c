@@ -351,26 +351,11 @@ static uint32_t to_u32(Emit *e, uint32_t v) {
   return norm_u32(e, v);
 }
 
-/* Exact 32-bit multiply through 16-bit halves; double products of 16-bit
- * values are exact, so the recombination stays within 53-bit mantissas. */
-static uint32_t mul_u32(Emit *e, uint32_t a, uint32_t b) {
-  uint32_t ah = TEMP(e, BINARY, BIN_LSHR, a, const32(e, 16.0));
-  uint32_t al = TEMP(e, BINARY, BIN_BAND, a, const32(e, 65535.0));
-  uint32_t bh = TEMP(e, BINARY, BIN_LSHR, b, const32(e, 16.0));
-  uint32_t bl = TEMP(e, BINARY, BIN_BAND, b, const32(e, 65535.0));
-  uint32_t t = TEMP(e, BINARY, BIN_MUL, al, bl);
-  uint32_t th = TEMP(e, BINARY, BIN_LSHR, t, const32(e, 16.0));
-  uint32_t tl = TEMP(e, BINARY, BIN_BAND, t, const32(e, 65535.0));
-  uint32_t m1 =
-      TEMP(e, BINARY, BIN_BAND, TEMP(e, BINARY, BIN_MUL, al, bh), const32(e, 65535.0));
-  uint32_t m2 =
-      TEMP(e, BINARY, BIN_BAND, TEMP(e, BINARY, BIN_MUL, ah, bl), const32(e, 65535.0));
-  uint32_t mid =
-      TEMP(e, BINARY, BIN_BAND, TEMP(e, BINARY, BIN_ADD, m1, m2), const32(e, 65535.0));
-  uint32_t high =
-      TEMP(e, BINARY, BIN_BAND, TEMP(e, BINARY, BIN_ADD, th, mid), const32(e, 65535.0));
-  uint32_t shifted = TEMP(e, BINARY, BIN_MUL, high, const32(e, 65536.0));
-  return TEMP(e, BINARY, BIN_ADD, tl, shifted);
+/* IMUL returns the signed low word. Its bits also give the cross terms
+ * of a wide product, since the high word is reduced modulo 2^32. */
+static uint32_t mul_i32(Emit *e, uint32_t a, uint32_t b) {
+  uint32_t imul = TEMP(e, BUILTIN, ZX_BUILTIN_IMUL);
+  return TEMP(e, CALL, imul, a, b);
 }
 
 /* Zero-extends or sign-extends a canonical value to a narrower width. */
@@ -483,8 +468,8 @@ static Wide wide_multiply(Emit *e, Wide a, Wide b) {
    * division exposes its carry without truncating the sum before the shift. */
   uint32_t carry = norm_i32(e, TEMP(e, BINARY, BIN_DIV, middle, const32(e, 65536.0)));
   uint32_t hi = TEMP(e, BINARY, BIN_ADD, TEMP(e, BINARY, BIN_MUL, a1, b1), carry);
-  hi = TEMP(e, BINARY, BIN_ADD, hi, mul_u32(e, a.hi, b.lo));
-  hi = TEMP(e, BINARY, BIN_ADD, hi, mul_u32(e, a.lo, b.hi));
+  hi = TEMP(e, BINARY, BIN_ADD, hi, mul_i32(e, a.hi, b.lo));
+  hi = TEMP(e, BINARY, BIN_ADD, hi, mul_i32(e, a.lo, b.hi));
   return (Wide){lo, norm_u32(e, hi)};
 }
 
@@ -1526,8 +1511,8 @@ static uint32_t binary_value(Emit *e, int op, uint32_t a, uint32_t b, CType *lef
       uint32_t value = TEMP(e, BINARY, BIN_MUL, a, b);
       return result->kind == C_FLOAT ? float_round(e, value) : value;
     }
-    uint32_t value = mul_u32(e, a, b);
-    return result->is_unsigned ? norm_u32(e, value) : norm_i32(e, value);
+    uint32_t value = mul_i32(e, a, b);
+    return result->is_unsigned ? norm_u32(e, value) : value;
   }
   case '/':
   case '%': {

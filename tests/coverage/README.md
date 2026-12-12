@@ -24,20 +24,23 @@ the checkout. `--require-complete` exits unsuccessfully while any inventory
 feature is failing or untested. Normal measurement succeeds when the runner
 works, even when it reports unsupported features.
 
-## Current definitions
+## Pinned definitions
 
-- HTML: the [WHATWG Living Standard](https://html.spec.whatwg.org/multipage/).
+- HTML uses the [11 December 2026 WHATWG snapshot](https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/).
+  The refresh script verifies the single document's SHA-256 before reading it.
+  `html/chapters.json` preserves the multipage names in existing case IDs.
   The conforming index supplies elements, attributes and event handlers; the
   contents index keeps parsing, forms, navigation, storage, workers and other
   specification sections in the matrix. Obsolete authoring elements are excluded
   by WHATWG's conforming index. The obsolete-features chapter is not a target.
-- CSS: [W3C Webref](https://github.com/w3c/webref/tree/main/packages/css), currently
-  **8.8.2**. Its current consolidated format includes properties, selectors,
+- CSS uses [W3C Webref 8.8.2](https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json).
+  The consolidated format includes properties, selectors,
   functions, at-rules, descriptors and value types. It uses the latest definition
   in each specification series, including drafts. Prefixed compatibility
   features, explicit legacy aliases and superseded `clip` / `page-break-*`
   properties are recorded with reasons under `excluded`, outside the target.
-- TypeScript: the **7.0.2** AST schema and current **ESNext** library declarations,
+- TypeScript uses the [7.0.2 AST schema](https://github.com/microsoft/typescript-go/blob/2bd066d87f5bafd315be9f40889d0a60b9e58e0b/internal/ast/kind_generated.go)
+  and [ESNext declarations](https://github.com/microsoft/typescript-go/tree/2bd066d87f5bafd315be9f40889d0a60b9e58e0b/internal/bundled/libs),
   including their transitive base declarations. Base declarations remain part of
   modern JavaScript; their historical filenames do not select an old target.
   JSDoc/trivia and synthetic compiler markers are outside the source syntax
@@ -61,8 +64,8 @@ works, even when it reports unsupported features.
   overload of a library function. Annexes are outside this section baseline.
   Refreshing it also requires Poppler's `pdftotext`.
 
-Each `inventory.json` pins the version, primary source and SHA-256. HTML digests
-cover the fetched documents; CSS covers the registry archive, whose published
+Each `inventory.json` pins the version, primary source and SHA-256. The HTML digest
+covers the entire standard. CSS covers the registry archive, whose published
 integrity is also verified. The TypeScript digest covers the current AST enum
 followed by sorted current library filenames and contents. Lua pins the manual,
 the official 5.1.5 interpreter archive and the official 5.1 test suite archive.
@@ -71,7 +74,10 @@ JSON Schema **2020-12** in
 `inventory.schema.json`. They are checked-in reference data, not generated
 application code. Running tests never fetches a newer baseline silently.
 
-Refresh explicitly with `npm run coverage:refresh`. To change the reference
+Regenerate with `npm run coverage:refresh`. Change the commit and digest in
+`refresh.py` together to adopt another HTML snapshot. Review chapter boundaries
+and all changed feature IDs. CSS changes require selecting a Webref version.
+To change the reference
 TypeScript release, first update the exact `typescript-reference` development
 dependency and lockfile, then refresh. Ziran's production frontend is written in
 C; the independent 7.0.2 checker is the test oracle. Unsupported
@@ -86,6 +92,14 @@ untested features. These denominators are explicit and change with baseline
 refreshes. A section index or an AST-node list is not an exhaustive list of every
 normative assertion. **Full standards conformance is not established**, even if
 all currently registered cases pass.
+
+Ten informational sections, including the acknowledgments and IPR, have no
+executable API. Their `reference-fragment-*` cases parse the heading and opening
+paragraphs of the pinned [WHATWG standard](https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The expected DOM
+serialization comes from html5lib. These cases measure document parsing only.
+The `api-*` cases run web API programs directly in Ziran. A missing browser
+global fails the case before any dependent method can run.
 
 HTML tests the native editor's UTF-16 maxlength and selection replacement, the
 numeric models used to display ranges, progress bars and meters, and the native
@@ -118,11 +132,11 @@ indices. These getters cover the initial tree only. They do not resolve URLs,
 run setters, load resources or calculate layout. In Chromium, 217 of the 224
 property comparisons matched. For the other seven, the cases use the standard's
 heading and color input properties and the
-[default eager loading state](https://html.spec.whatwg.org/multipage/urls-and-fetching.html#lazy-loading-attributes).
+[default eager loading state](https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/#lazy-loading-attributes).
 
 `inspect-html` records an `eventHandlers` map for recognized inline declarations.
 The source stays in `attributes`. Cases check the parsed source and declared
-[event type and target](https://html.spec.whatwg.org/multipage/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects)
+[event type and target](https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/#event-handlers-on-elements,-document-objects,-and-window-objects)
 on both a `div` and the `body`, including handlers reflected to an active window.
 This describes declarations only. The native parser has no active window and
 neither compiles handler code nor dispatches JavaScript events. Chromium exposed
@@ -134,7 +148,7 @@ With scripting disabled, head `noscript` handles metadata separately from
 body content. The parser also resolves initial `selectedcontent` in connected
 documents, including disabled groups, list sizes, explicit selection and nested
 markup. It does not implement later scripted mutations. For `multiple`, the
-[Living Standard](https://html.spec.whatwg.org/multipage/form-elements.html#the-selectedcontent-element)
+[Living Standard](https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/#the-selectedcontent-element)
 requires copies of every option. The installed Chromium's experimental behavior
 instead wraps selected children in divs. The other new element, selection and
 doctype examples matched Chromium's inert parsing.
@@ -232,6 +246,12 @@ limits. Matrix conversion assertions allow one 8-bit channel step. Native
 output clips to 8-bit sRGB; this does not certify perceptual gamut mapping,
 relative colors, all interpolation spaces, or alpha text rendering.
 
+The property query cases pair a declaration from the pinned Webref grammar with
+an invalid value in separate `@supports` rules. The native cascade must select
+only the valid rule. Widths of 3, 37 and 91 pixels distinguish rejection,
+acceptance and a false positive. This measures advertised declaration support.
+It does not establish layout or paint behavior.
+
 Conditional-rule fixtures exercise native `@supports` declarations, `not`,
 `and`/`or`, parenthesized conditions, general-enclosed expressions and nested
 media/supports groups. Declaration queries reuse the native value parser;
@@ -241,7 +261,9 @@ class/ID, attribute, state, root/scope, child/descendant, `:where()` and backdro
 selectors. Structural and sibling selectors, `:is()`/`:not()` and other pseudo
 elements are not advertised by this capability interface yet.
 
-TypeScript cases first compile and run with the pinned reference checker and
+TypeScript type-only cases check valid and invalid uses of individual declarations
+against the pinned checker and Ziran. These cases do not claim runtime behavior.
+Executable TypeScript cases first compile and run with the pinned reference checker and
 Node. Their expected output is checked before testing Ziran. Each supported
 fixture then runs through the C ZX interpreter, generated native executable
 and portable JS ZX interpreter. A case passes only when all three agree with
@@ -250,6 +272,14 @@ invalid program with the same diagnostic code. A host browser's HTML/CSS engine
 supplies no native-coverage credit.
 An invalid oracle fixture or unavailable tool is a runner error, not a pass.
 
+C fixtures cover the indexed sections, including library features outside the
+portable target. The two diagnostic fixtures require a relevant compiler error.
+The future-directions cases exercise existing language forms and user names
+near reserved namespace boundaries. The stream cases read a fixed line from a
+fresh file per process. A deliberate abort requires `SIGABRT`. Other executable
+cases require normal success. The native harness compiles the ZX core once per
+suite and links each generated program separately.
+
 C cases compile and run first with the system C compiler (`CC`, default `cc`),
 using `-std=c99 -pedantic-errors -O0` and the system C library. Well-defined
 fixtures use assertions and output comparisons, then run through Ziran's C99
@@ -257,8 +287,7 @@ frontend in the C ZX interpreter, generated native executable and portable
 JavaScript ZX interpreter. Each backend must propagate an assertion canary
 before cases can pass. Missing language/library support remains a failure;
 untested sections stay unknown. These results do not measure host C compilation
-or establish C99 conformance. The portable target's documented data model is
-32-bit; fixtures avoid host-dependent `long` and pointer sizes.
+or establish C99 conformance. Fixtures avoid assuming host and portable `long` or pointer sizes match.
 
 Lua cases run first with the official Lua 5.1.5 interpreter. The runner
 downloads its pinned archive once, verifies the SHA-256 and builds it in

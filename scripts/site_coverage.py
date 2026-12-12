@@ -15,11 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/coverage.html"
 SUITES = {
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
-    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Feature percentages reflect registered cases; complete rendering, text shaping and value-grammar conformance are not established."),
-    "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Cases compare the system C99 compiler with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
+    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Declaration queries check whether @supports accepts a valid value and rejects an invalid one. These queries do not test rendering."),
+    "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
-    "html": ("HTML", "HTML engine", "Cases exercise Ziran's native HTML parser, form rules and input models. Browser rendering and complete HTML conformance remain outside this evidence."),
-    "typescript": ("TypeScript", "TypeScript frontend", "Cases compare the pinned TypeScript checker with the C ZX interpreter, generated native executable and portable JavaScript ZX interpreter."),
+    "html": ("HTML", "HTML engine", "Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance."),
+    "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
 }
 
 
@@ -38,6 +38,13 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
+    if name in {"c", "typescript"}:
+        paths.add("tests/coverage/native.ts")
+    if name in {"c", "typescript", "html"}:
+        paths.add("tools/compiler-cache.py")
+        paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
+    if name in {"html", "css"}:
+        paths.add("tests/coverage/refresh.py")
     if name == "css":
         directories += ["src/ui/css"]
         paths.update(["src/app.h", "src/bundle_format.h", "src/numeric_text.h"])
@@ -96,6 +103,17 @@ def capture(name):
     return {"suite": name, "commit": git("rev-parse", "HEAD"), "inputs": inputs}
 
 
+def reference_link(name, suite):
+    source = suite["sources"][0]
+    url = source.get("definitions", source["url"])
+    if name == "typescript":
+        url += "/internal/bundled/libs"
+    version = ("Webref " if name == "css" else "") + suite["inventory_version"]
+    label = SUITES[name][0]
+    return (f'<a class="baseline" href="{escape(url)}" '
+            f'aria-label="{label} reference, {escape(version)}">'
+            f'Reference · {escape(version)}</a>')
+
 
 def card(name, suite, measured):
     label = SUITES[name][0]
@@ -109,7 +127,7 @@ def card(name, suite, measured):
     timestamp = measured["generated_at"]
     return f'''<article class="standard-card" aria-labelledby="{name}-card-title">
       <div class="card-heading"><h2 id="{name}-card-title"><a href="#{name}">{label}</a></h2>
-        <span class="baseline">{'Webref ' if name == 'css' else ''}{escape(suite['inventory_version'])}</span></div>
+        {reference_link(name, suite)}</div>
       <svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
         <title id="{name}-diagram-title">{label} inventory: {passed} features with passing cases, {failed} with failures, {s['untested_features']} untested, out of {total}.</title>
         <circle class="ring-track" cx="60" cy="60" r="44" />
@@ -176,17 +194,21 @@ def section(name, suite, measured):
         note = " · local source changes" if item["modified"] else ""
         evidence.append(f'<li>{link}{note}<code class="digest">SHA-256 {item["sha256"]}</code></li>')
     sources = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a><code class="digest">SHA-256 {x["sha256"]}</code></li>' for x in suite["sources"])
+    if name == "typescript":
+        repository = escape(suite["sources"][0]["definitions"])
+        sources += (f'<li><a href="{repository}/internal/bundled/libs">ESNext library declarations</a></li>'
+                    f'<li><a href="{repository.replace("/tree/", "/blob/")}/internal/ast/kind_generated.go">AST syntax kinds</a></li>')
     excluded = suite.get("excluded", [])
     exclusion_rows = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a>: {escape(x["reason"])}</li>' for x in excluded)
     exclusions = f'<details><summary>Reference exclusions · {len(excluded)}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
     inputs = f'<details><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
     return f'''<section id="{name}" aria-labelledby="{name}-title">
-      <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2><p>Local tests · {measured['generated_at']} · {escape(suite['inventory_version'])}</p></div>
+      <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2><p>Local tests · {measured['generated_at']} · {reference_link(name, suite)}</p></div>
       <p><strong>{s['tested_features']:,} / {s['features']:,} inventory features exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed.</p>
       <p>{description}</p>
       <div class="table-wrap"><table aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{rows}</tbody></table></div>
       {recognition}{backend_table}
-      <details><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
+      <details class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
       {explorer(name, suite)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
       {exclusions}

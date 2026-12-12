@@ -1,7 +1,9 @@
+import { propertyQueries } from "./property_queries.ts";
 import { cases as mediaCases } from "./media.ts";
 
 export const cases = [
   ...mediaCases,
+  ...propertyQueries,
   ["width-px", "properties/width", "width:123px", { width: 123, width_mode: 1 }],
   ["width-percent", "properties/width", "width:50%", { width: 50, width_mode: 2 }],
   ["height-px", "properties/height", "height:64px", { height: 64, height_mode: 1 }],

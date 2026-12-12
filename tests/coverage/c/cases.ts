@@ -1,22 +1,14 @@
 // Original behavior fixtures, keyed to the pinned C99 TC3 section inventory.
 // Assertions are checked first by an independent system C99 compiler.
-type Case = { id: string; feature: string; source: string };
-
-function fixture(
-  id: string,
-  section: string,
-  body: string,
-  declarations = "",
-  headers = ""
-): Case {
-  return {
-    id,
-    feature: `section/${section}`,
-    source: `#include <assert.h>\n${headers}\n${declarations}\nint main(void) {\n${body}\nreturn 0;\n}\n`
-  };
-}
+import { language } from "./language.ts";
+import { library } from "./library.ts";
+import { streams } from "./streams.ts";
+import { fixture, type Case } from "./fixture.ts";
 
 export const cases: Case[] = [
+  ...language,
+  ...library,
+  ...streams,
   fixture(
     "block-scope",
     "6.2.1",

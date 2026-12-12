@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { compileImage, buildNativeImage, buildCompiler } from "../compiler.ts";
+import { compileImage, buildCompiler } from "../compiler.ts";
+import { nativeCompiler } from "../native.ts";
 import { cases } from "./cases.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -26,22 +27,33 @@ export function c(): Result[] {
   ]) {
     delete env[name];
   }
-  function command(executable: string, args: string[]) {
-    const result = spawnSync(executable, args, {
-      cwd: directory,
-      env,
-      encoding: "utf8",
-      timeout: 60000,
-      maxBuffer: 4 * 1024 * 1024
-    });
-    if (result.error) {
-      throw result.error;
+  const stdin = path.join(directory, "stdin.txt");
+  fs.writeFileSync(stdin, "17\n");
+  function command(executable: string, args: string[], cwd = directory) {
+    // Open a fresh file for each process. Children that do not read stdin
+    // can exit before a pipe write completes.
+    const fd = fs.openSync(stdin, "r");
+    try {
+      const result = spawnSync(executable, args, {
+        cwd,
+        stdio: [fd, "pipe", "pipe"],
+        env,
+        encoding: "utf8",
+        timeout: 60000,
+        maxBuffer: 4 * 1024 * 1024
+      });
+      if (result.error) {
+        throw result.error;
+      }
+      return {
+        ok: result.status === 0,
+        signal: result.signal,
+        stdout: result.stdout,
+        stderr: result.stderr || result.signal || ""
+      };
+    } finally {
+      fs.closeSync(fd);
     }
-    return {
-      ok: result.status === 0,
-      stdout: result.stdout,
-      stderr: result.stderr || result.signal || ""
-    };
   }
   try {
     buildCompiler();
@@ -69,8 +81,14 @@ export function c(): Result[] {
           portableCanary.stderr
       );
     }
-    const canaryNative = path.join(directory, "assert-canary-native");
-    buildNativeImage(canaryImage, canaryNative);
+    const build = nativeCompiler(root, directory, (executable, args) => {
+      const result = command(executable, args, root);
+      if (!result.ok) {
+        throw Error(result.stderr || `Native build failed: ${executable}`);
+      }
+      return result.stdout;
+    });
+    const canaryNative = build(canaryImage);
     if (command(canaryNative, []).ok) {
       throw Error("Native ZX backend ignored the assertion canary");
     }
@@ -89,11 +107,42 @@ export function c(): Result[] {
         "-o",
         oracle
       ]);
+      if (test.diagnostic) {
+        if (checked.ok || !test.diagnostic.test(checked.stderr)) {
+          throw Error(`Missing C99 oracle diagnostic ${test.id}: ${checked.stderr}`);
+        }
+        let detail = "Expected compiler diagnostic, but compilation succeeded";
+        let status: Result["status"] = "fail";
+        try {
+          compileImage(source);
+        } catch (error) {
+          detail = String(error)
+            .replaceAll(directory + "/", "")
+            .trim();
+          if (test.diagnostic.test(detail)) {
+            status = "pass";
+          }
+        }
+        results.push({
+          id: test.id,
+          feature: test.feature,
+          status,
+          backends: { compile: status },
+          detail: status === "fail" ? detail : undefined
+        });
+        continue;
+      }
       if (!checked.ok) {
         throw Error(`Invalid C99 oracle fixture ${test.id}: ${checked.stderr}`);
       }
       const expected = command(oracle, []);
-      if (!expected.ok) {
+      function matches(actual: ReturnType<typeof command>) {
+        return (
+          (test.abort ? actual.signal === "SIGABRT" : actual.ok) &&
+          actual.stdout === expected.stdout
+        );
+      }
+      if (!matches(expected)) {
         throw Error(`Invalid C99 expectation ${test.id}: ${expected.stderr}`);
       }
       const result: Result = {
@@ -117,15 +166,13 @@ export function c(): Result[] {
       fs.writeFileSync(image, bytes);
       const details: string[] = [];
       const interpreted = command(path.join(root, "build/ziran-run"), [image]);
-      result.backends.zx =
-        interpreted.ok && interpreted.stdout === expected.stdout ? "pass" : "fail";
+      result.backends.zx = matches(interpreted) ? "pass" : "fail";
       if (result.backends.zx === "fail") {
         details.push(`zx: ${interpreted.stderr || "output mismatch"}`);
       }
       try {
         const observed = command(process.execPath, [portableScript, image]);
-        result.backends.portable =
-          observed.ok && observed.stdout === expected.stdout ? "pass" : "fail";
+        result.backends.portable = matches(observed) ? "pass" : "fail";
         if (result.backends.portable === "fail") {
           details.push(`portable: ${observed.stderr || "output mismatch"}`);
         }
@@ -133,12 +180,10 @@ export function c(): Result[] {
         result.backends.portable = "fail";
         details.push(`portable: ${error}`);
       }
-      const executable = path.join(directory, test.id + "-native");
       try {
-        buildNativeImage(image, executable);
+        const executable = build(image);
         const native = command(executable, []);
-        result.backends.native =
-          native.ok && native.stdout === expected.stdout ? "pass" : "fail";
+        result.backends.native = matches(native) ? "pass" : "fail";
         if (result.backends.native === "fail") {
           details.push(`native: ${native.stderr || "output mismatch"}`);
         }

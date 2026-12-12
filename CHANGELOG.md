@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compare stock LÖVE and ZX on the Benchmarks page with downloadable timings
+  for 24 workloads. Load encoded FileData directly with `love.image.newImageData`
+  and import the shared LÖVE API from TypeScript.
+
 - Release browser view listeners, styles, pending frames and observers when
   a ZX session ends or a launch fails. Avoid observing static views.
 

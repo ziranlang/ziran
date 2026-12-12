@@ -210,8 +210,14 @@ int zx_lua_is_pack(ZxValue value) {
 }
 
 ZxValue zx_lua_pack(ZxRuntime *r, const ZxValue *values, size_t count) {
+  if (!count && r->empty_pack.type == ZX_ARRAY) {
+    return r->empty_pack;
+  }
   ZxValue pack = zx_array(r, values, count);
   pack.heap->builtin = ZX_HEAP_PACK;
+  if (!count) {
+    r->empty_pack = pack;
+  }
   return pack;
 }
 
@@ -270,6 +276,9 @@ static ZxValue table_item(LuaList list, size_t i) {
 ZxValue zx_lua_values(ZxRuntime *r, unsigned flags, const ZxValue *values,
                       size_t count) {
   LuaList list = expression_list(flags, values, count);
+  if (!list.total) {
+    return zx_lua_pack(r, NULL, 0);
+  }
   ZxValue pack = zx_heap_value(r, ZX_ARRAY, list.total);
   copy_list(pack.heap->items, list);
   pack.heap->builtin = ZX_HEAP_PACK;

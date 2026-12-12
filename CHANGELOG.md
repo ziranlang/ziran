@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Schedule async view work in bounded batches on desktop and Android. Keep
+  idle windows asleep and reuse the VM stack for frame callbacks.
+
 - Decode browser strings in batches and identify provider requirements during
   image validation. Derive the browser instruction table from the C definitions.
 

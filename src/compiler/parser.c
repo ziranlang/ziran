@@ -312,6 +312,16 @@ static Node *primary(Parser *p) {
     return function(p, 0, 0);
   }
   if (token_is(l, "<")) {
+    size_t length = strlen(l->source->path);
+    if (length >= 3 && !strcmp(l->source->path + length - 3, ".ts")) {
+      lex_next(l);
+      n->kind = N_CAST;
+      n->text = "as";
+      n->annotation = parse_type(p);
+      token_expect(l, ">");
+      n->a = parse_expression(p, 15);
+      return n;
+    }
     n = parse_jsx(p);
     lex_next(l);
     return n;
@@ -788,7 +798,19 @@ Node *parse_statement(Parser *p) {
     p->local_classes = outer_classes;
     return n;
   }
+  if (token_take(l, "debugger")) {
+    parse_semicolon(p);
+    return n;
+  }
+  if (token_is(l, "with")) {
+    source_error(l->source, n->start,
+                 "TS1101: with statements are not allowed in strict mode");
+  }
   if (token_take(l, "export")) {
+    if (token_is(l, "as")) {
+      source_error(l->source, n->start,
+                   "TS1315: global module exports require a declaration file");
+    }
     if (token_take(l, "default")) {
       if (token_is(l, "function")) {
         n = function(p, 1, 0);
@@ -1083,6 +1105,7 @@ Node *source_parse(Source *s) {
   while (p.lex.token.kind != TOK_END) {
     parse_append(&root->items, &tail, parse_statement(&p));
   }
+  parse_append(&root->items, &tail, p.type_imports);
   if (web_script(s)) {
     Node *body = root;
     root = source_node(s, N_BLOCK, 0);

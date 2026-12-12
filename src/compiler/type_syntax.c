@@ -26,9 +26,33 @@ const char *parse_name(Parser *p) {
   return name;
 }
 
+static Node *signature(Parser *p, int constructor, const char *separator) {
+  Lexer *l = &p->lex;
+  Node *fn = source_node(l->source, N_TYPE_FUNCTION, l->token.start);
+  fn->flags = constructor ? F_CONSTRUCT : 0;
+  fn->items = parse_parameters(p, 1);
+  token_expect(l, separator);
+  fn->a = parse_type(p);
+  return fn;
+}
+
 static Node *type_atom(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = source_node(l->source, N_TYPE_NAME, l->token.start);
+  if (token_take(l, "typeof")) {
+    n->kind = N_TYPE_QUERY;
+    n->text = parse_name(p);
+    while (token_take(l, ".")) {
+      Node *member = source_node(l->source, N_TYPE_QUERY, l->token.start);
+      member->text = parse_name(p);
+      member->a = n;
+      n = member;
+    }
+    return n;
+  }
+  if (token_take(l, "new")) {
+    return signature(p, 1, "=>");
+  }
   if (token_take(l, "keyof")) {
     n->kind = N_TYPE_KEYOF;
     n->a = type_atom(p);
@@ -52,10 +76,32 @@ static Node *type_atom(Parser *p) {
       }
       token_take(l, "readonly");
       Node *prop = source_node(l->source, N_PROPERTY, l->token.start);
+      Lexer look = *l;
+      lex_next(&look);
+      int construct = token_is(l, "new") && token_is(&look, "(");
+      if (construct || token_is(l, "(")) {
+        if (construct) {
+          lex_next(l);
+        }
+        if (n->a) {
+          source_error(l->source, prop->start,
+                       "multiple call signatures are unsupported");
+        }
+        n->a = signature(p, construct, ":");
+        if (!token_take(l, ";") && !token_take(l, ",") && !token_is(l, "}")) {
+          source_error(l->source, l->token.start, "expected signature separator");
+        }
+        continue;
+      }
       if (token_take(l, "[")) {
         prop->text = "[]";
-        parse_name(p);
-        token_expect(l, ":");
+        const char *key = parse_name(p);
+        if (token_take(l, "in")) {
+          prop->text = key;
+          prop->flags |= F_MAPPED;
+        } else {
+          token_expect(l, ":");
+        }
         prop->a = parse_type(p);
         token_expect(l, "]");
       } else {
@@ -64,8 +110,12 @@ static Node *type_atom(Parser *p) {
       if (token_take(l, "?")) {
         prop->flags |= F_OPTIONAL;
       }
-      token_expect(l, ":");
-      prop->annotation = parse_type(p);
+      if (token_is(l, "(")) {
+        prop->annotation = signature(p, 0, ":");
+      } else {
+        token_expect(l, ":");
+        prop->annotation = parse_type(p);
+      }
       parse_append(&n->items, &tail, prop);
       if (!token_take(l, ";") && !token_take(l, ",") && !token_is(l, "}")) {
         source_error(l->source, l->token.start, "expected object type separator");
@@ -75,8 +125,34 @@ static Node *type_atom(Parser *p) {
     n->kind = N_TYPE_TUPLE;
     Node *tail = NULL;
     if (!token_is(l, "]")) {
+      int optional = 0, rest = 0;
       do {
-        parse_append(&n->items, &tail, parse_type(p));
+        int spread = token_take(l, "...");
+        Lexer look = *l;
+        int named = look.token.kind == TOK_NAME;
+        lex_next(&look);
+        int question = token_take(&look, "?");
+        named = named && token_is(&look, ":");
+        if (named) {
+          *l = look;
+          lex_next(l);
+        }
+        Node *item = parse_type(p);
+        int maybe = named ? question : token_take(l, "?");
+        if ((maybe && spread) || (rest && (maybe || spread)) ||
+            (optional && !maybe && !spread)) {
+          source_error(l->source, item->start,
+                       "invalid optional or rest tuple element");
+        }
+        if (spread || maybe) {
+          Node *wrapper = source_node(l->source, N_TYPE_TUPLE_ITEM, item->start);
+          wrapper->flags = spread ? F_REST : F_OPTIONAL;
+          wrapper->a = item;
+          item = wrapper;
+        }
+        optional |= maybe;
+        rest |= spread;
+        parse_append(&n->items, &tail, item);
       } while (token_take(l, ",") && !token_is(l, "]"));
     }
     token_expect(l, "]");
@@ -108,11 +184,22 @@ static Node *type_atom(Parser *p) {
   } else if (token_is(l, "import")) {
     lex_next(l);
     token_expect(l, "(");
-    const char *module = parse_name(p);
-    (void)module;
+    if (l->token.kind != TOK_STRING) {
+      source_error(l->source, l->token.start, "expected a type import path");
+    }
+    Node *request = source_node(l->source, N_IMPORT, n->start);
+    request->text = parse_name(p);
+    request->flags = F_TYPE_ONLY;
     token_expect(l, ")");
     token_expect(l, ".");
-    n->text = parse_name(p);
+    Node *binding = request->items = source_node(l->source, N_BIND, n->start);
+    binding->text = parse_name(p);
+    binding->a = source_node(l->source, N_NAME, n->start);
+    char *alias = source_alloc(l->source->arena, 48);
+    snprintf(alias, 48, "[[TypeImport%zu]]", n->start);
+    binding->a->text = n->text = alias;
+    request->next = p->type_imports;
+    p->type_imports = request;
   } else {
     n->text = parse_name(p);
     while (token_take(l, ".")) {
@@ -155,6 +242,17 @@ static Node *type_atom(Parser *p) {
   return n;
 }
 
+static Node *intersection(Parser *p) {
+  Node *left = type_atom(p);
+  while (token_take(&p->lex, "&")) {
+    Node *both = source_node(p->lex.source, N_TYPE_INTERSECTION, left->start);
+    both->a = left;
+    both->b = type_atom(p);
+    left = both;
+  }
+  return left;
+}
+
 Node *parse_type(Parser *p) {
   Lexer *l = &p->lex;
   if (token_is(l, "asserts")) {
@@ -173,7 +271,7 @@ Node *parse_type(Parser *p) {
   }
   // TypeScript permits a leading separator for readable multiline unions.
   token_take(l, "|");
-  Node *n = type_atom(p);
+  Node *n = intersection(p);
   if (token_take(l, "is")) {
     if (n->kind != N_TYPE_NAME || n->items) {
       source_error(l->source, n->start, "expected a predicate parameter name");
@@ -185,7 +283,7 @@ Node *parse_type(Parser *p) {
   while (token_take(l, "|")) {
     Node *un = source_node(l->source, N_TYPE_UNION, n->start);
     un->a = n;
-    un->b = type_atom(p);
+    un->b = intersection(p);
     n = un;
   }
   return n;

@@ -222,6 +222,86 @@ static ZxValue response_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_promise_resolve(r, result, text);
 }
 
+static ZxValue response_object(ZxRuntime *r, ZxValue address, int status,
+                               ZxValue body) {
+  ZxValue response = zx_object(r, NULL, NULL, 0);
+  put(r, response, "url", address);
+  put(r, response, "status", zx_number(status));
+  put(r, response, "ok", zx_boolean(status >= 200 && status < 300));
+  put(r, response, "bodyUsed", zx_boolean(0));
+  for (int i = 0; i < 2; i++) {
+    ZxValue captures[] = {response, body, zx_boolean(i)};
+    put(r, response, i ? "json" : "text",
+        zx_native_closure(r, response_read, captures, 3));
+  }
+  return response;
+}
+
+static void multipart_text(FILE *stream, ZxRuntime *r, ZxValue item, int header) {
+  size_t size;
+  char *s = zx_to_utf8_bytes(r, item, &size);
+  for (size_t i = 0; i < size; i++) {
+    if (s[i] == '\r' || s[i] == '\n') {
+      if (s[i] == '\r' && i + 1 < size && s[i + 1] == '\n') {
+        i++;
+      }
+      fputs(header ? "%0D%0A" : "\r\n", stream);
+    } else if (header && s[i] == '"') {
+      fputs("%22", stream);
+    } else {
+      fputc((unsigned char)s[i], stream);
+    }
+  }
+  free(s);
+}
+
+static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t count) {
+  (void)fn;
+  ZxValue body = count ? args[0] : zx_void();
+  int status = 200;
+  if (count > 1 && args[1].type == ZX_OBJECT) {
+    ZxValue code = field(r, args[1], "status");
+    if (code.type != ZX_VOID) {
+      if (code.type != ZX_NUMBER || !(code.number >= 200 && code.number < 600)) {
+        dom_exception(r, "RangeError", "invalid HTTP response status");
+      }
+      status = (int)code.number;
+    }
+  }
+  if (body.type == ZX_USERDATA && body.heap->userdata_class == &form_data_class) {
+    ZxValue items = body.heap->items[0].heap->items[0];
+    char boundary[64];
+    snprintf(boundary, sizeof boundary, "----ZXFormBoundary%016llx",
+             (unsigned long long)(monotonic_ms() * 1000000));
+    size_t length = 0;
+    char *bytes = NULL;
+    FILE *stream = open_memstream(&bytes, &length);
+    if (!stream) {
+      zx_error("cannot allocate multipart body");
+    }
+    for (size_t i = 0; i < items.heap->length; i++) {
+      ZxValue *pair = items.heap->items[i].heap->items;
+      fprintf(stream, "--%s\r\nContent-Disposition: form-data; name=\"", boundary);
+      multipart_text(stream, r, pair[0], 1);
+      fputs("\"\r\n\r\n", stream);
+      multipart_text(stream, r, pair[1], 0);
+      fputs("\r\n", stream);
+    }
+    fprintf(stream, "--%s--\r\n", boundary);
+    if (fclose(stream)) {
+      free(bytes);
+      zx_error("multipart write failed");
+    }
+    body = zx_utf8_bytes(r, bytes, length);
+    free(bytes);
+  } else {
+    body = body.type == ZX_VOID || body.type == ZX_NULL ? zx_utf8(r, "")
+                                                        : zx_text(r, body);
+  }
+  return response_object(r, zx_utf8(r, ""), status, body);
+}
+
 static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
   if (count != 1 || args[0].type != ZX_STRING) {
@@ -254,16 +334,7 @@ static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue body =
       zx_utf8_bytes(r, reply.body.data ? reply.body.data : "", reply.body.size);
   http_dispose(&reply);
-  ZxValue response = zx_object(r, NULL, NULL, 0);
-  put(r, response, "url", address);
-  put(r, response, "status", zx_number(reply.status));
-  put(r, response, "ok", zx_boolean(reply.status >= 200 && reply.status < 300));
-  put(r, response, "bodyUsed", zx_boolean(0));
-  for (int i = 0; i < 2; i++) {
-    ZxValue captures[] = {response, body, zx_boolean(i)};
-    put(r, response, i ? "json" : "text",
-        zx_native_closure(r, response_read, captures, 3));
-  }
+  ZxValue response = response_object(r, address, reply.status, body);
   return zx_promise_resolve(r, promise, response);
 }
 
@@ -449,10 +520,63 @@ static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int po
   char *policy = http_header(&reply, "Cross-Origin-Opener-Policy");
   doc->separate_group = popup && cross && policy && !strcasecmp(policy, "same-origin");
   free(policy);
+  char *embedder = http_header(&reply, "Cross-Origin-Embedder-Policy");
+  doc->require_corp = embedder && !strcasecmp(embedder, "require-corp");
+  free(embedder);
   doc->address = url;
   doc->isolated = !ok || cross;
   http_dispose(&reply);
   return doc;
+}
+
+static ZxValue network_image(ZxRuntime *r, const char *url) {
+  Node *doc = unwrap(host_state(r).heap->items[0]);
+  HttpResponse reply = {0};
+  int ok = http_request(&reply, url, NULL) && reply.status >= 200 && reply.status < 300;
+  char *type = http_header(&reply, "Content-Type"),
+       *policy = http_header(&reply, "Cross-Origin-Resource-Policy");
+  int same = zx_truth(zx_binary(r, 6, url_part(r, document_url(r, doc), "origin"),
+                                url_part(r, zx_utf8(r, url), "origin")));
+  if (!same && (doc->require_corp || policy) &&
+      (!policy || strcasecmp(policy, "cross-origin"))) {
+    ok = 0;
+  }
+  ZxValue result = zx_void();
+  if (ok && type && !strncasecmp(type, "image/", 6)) {
+    type[strcspn(type, "; ")] = 0;
+    result =
+        decode_pixels(r, type, (const unsigned char *)reply.body.data, reply.body.size);
+  }
+  free(type);
+  free(policy);
+  http_dispose(&reply);
+  return result;
+}
+
+static void stylesheet_connected(ZxRuntime *r, Node *node) {
+  if (!token_in(attribute(node, "rel"), "stylesheet") || !attribute(node, "href")) {
+    return;
+  }
+  char *url = zx_to_utf8(r, link_part(r, node, "href"));
+  HttpResponse response = {0};
+  int ok = http_request(&response, url, NULL) && response.status >= 200 &&
+           response.status < 300;
+  char *mime = http_header(&response, "Content-Type");
+  if (!strncasecmp(url, "data:", 5)) {
+    ok = ok && !strncasecmp(url + 5, "text/css", 8) &&
+         (url[13] == ',' || url[13] == ';');
+  } else {
+    ok =
+        ok && mime && !strncasecmp(mime, "text/css", 8) && (!mime[8] || mime[8] == ';');
+  }
+  node->sheet = zx_void();
+  node->linked_css = ok ? zx_utf8_bytes(r, response.body.data ? response.body.data : "",
+                                        response.body.size)
+                        : zx_void();
+  free(mime);
+  free(url);
+  http_dispose(&response);
+  fire_event(r, node, ok ? "onload" : "onerror", 0, 0);
 }
 
 #include "dom_modules.h"
@@ -471,8 +595,14 @@ static ZxValue script_supports(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static void script_connected(ZxRuntime *r, Node *script) {
   Node *doc = tree_root(script);
-  if (doc->html.type != HTML_DOCUMENT || doc->window.type == ZX_VOID ||
-      !element_in(script, "script")) {
+  if (doc->html.type != HTML_DOCUMENT || doc->window.type == ZX_VOID) {
+    return;
+  }
+  if (element_in(script, "link")) {
+    stylesheet_connected(r, script);
+    return;
+  }
+  if (!element_in(script, "script")) {
     return;
   }
   const char *type = attribute(script, "type");
@@ -527,7 +657,7 @@ static void scan_resources(ZxRuntime *r, Node *doc) {
           (!strncasecmp(src, "http://", 7) || !strncasecmp(src, "https://", 8))) {
         preload_url(r, document_base(r, doc), zx_utf8(r, src), NULL);
       }
-    } else if (element_in(n, "script")) {
+    } else if (element_in(n, "script link")) {
       script_connected(r, n);
     }
   }

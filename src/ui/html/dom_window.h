@@ -77,6 +77,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 #include "dom_storage.h"
+#include "dom_channels.h"
 
 static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   static const ZxClass cls = {"Window", NULL, NULL};
@@ -135,6 +136,8 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "HTMLScriptElement", scripts);
   put(r, fields, "opener", zx_null());
   xml_globals(r, fields);
+  channel_globals(r, doc, fields);
+  put(r, fields, "Response", zx_native_closure(r, response_constructor, NULL, 0));
   module_globals(r, doc, fields);
   performance_globals(r, doc, fields);
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));

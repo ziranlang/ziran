@@ -76,8 +76,8 @@ static void author_style(ZxRuntime *r, Node *node, const char *pseudo, const cha
   Cascaded winner = {0};
   Node *root = tree_root(node);
   for (Node *n = first(root); n; n = following(root, n)) {
-    if (!element_in(n, "style") || n->sheet_disabled ||
-        !media_matches(r, root, attribute(n, "media"))) {
+    if ((!element_in(n, "style") && n->linked_css.type != ZX_STRING) ||
+        n->sheet_disabled || !media_matches(r, root, attribute(n, "media"))) {
       continue;
     }
     const char *type = attribute(n, "type");
@@ -100,7 +100,8 @@ static void author_style(ZxRuntime *r, Node *node, const char *pseudo, const cha
       attrs[i++] = (CssAttribute){a->name, a->value};
     }
     target.attributes = attrs;
-    char *css = zx_to_utf8(r, text_content(r, n));
+    char *css = zx_to_utf8(r, n->linked_css.type == ZX_STRING ? n->linked_css
+                                                              : text_content(r, n));
     sheet_rules(&winner, &target, key, css);
     free(css);
     free(attrs);

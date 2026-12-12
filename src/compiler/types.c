@@ -714,6 +714,8 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "Error",
                                         "performance",
                                         "XPathResult",
+                                        "atob",
+                                        "btoa",
                                         "fetch",
                                         "HTMLScriptElement",
                                         "Reflect",
@@ -750,6 +752,8 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
   static const char *const constructors[] = {"Option",
                                              "Function",
                                              "XMLSerializer",
+                                             "BroadcastChannel",
+                                             "Response",
                                              "URL",
                                              "MessageChannel",
                                              "EventSource",
@@ -996,6 +1000,12 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return document_type(f);
   case ZX_BUILTIN_QUERY_SELECTOR:
   case ZX_BUILTIN_ELEMENT_BY_ID: {
+    /* Dynamic WebIDL arguments have the same late-bound node interface as
+     * calls through a document reference. Static queries remain nullable. */
+    Type *arg = args ? frontend_infer(f, scope, args) : NULL;
+    if (arg && arg->kind == TYPE_ANY && arg->name && !strcmp(arg->name, "WebIDL")) {
+      return arg;
+    }
     static const char *names[] = {"id", "tagName", "localName", "className", NULL};
     Type *element = object_fields(f, names, ZX_STRING);
     property(f, element, "isConnected", frontend_primitive(f, ZX_BOOLEAN), 0);

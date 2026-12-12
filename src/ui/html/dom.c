@@ -28,7 +28,8 @@ struct Node {
   size_t index;
   int closed, isolated, plain_text, windows_1252;
   int script_started, separate_group, opaque_origin;
-  int sheet_disabled;
+  int sheet_disabled, require_corp;
+  ZxValue linked_css, sheet;
   HtmlDocument *attr_store;
   int clicking, resetting, submitting, design_mode;
   size_t selection_start, selection_end;
@@ -63,6 +64,8 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->history);
   mark(node->navigation);
   mark(node->entries);
+  mark(node->linked_css);
+  mark(node->sheet);
   mark(node->media);
   mark(node->registry);
   mark(node->definition);
@@ -931,12 +934,21 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (!strcmp(name, "disabled") && element_in(node, "style")) {
       return zx_boolean(node->sheet_disabled);
     }
-    if (!strcmp(name, "sheet") && element_in(node, "style")) {
+    if (!strcmp(name, "sheet") && element_in(node, "style link")) {
       const char *type = attribute(node, "type");
       if ((type && *type && strcasecmp(type, "text/css")) ||
-          tree_root(node)->html.type != HTML_DOCUMENT) {
+          tree_root(node)->html.type != HTML_DOCUMENT ||
+          (element_in(node, "link") && node->linked_css.type != ZX_STRING)) {
         return zx_null();
       }
+      if (node->sheet.type == ZX_VOID) {
+        node->sheet = zx_object(r, NULL, NULL, 0);
+        put(r, node->sheet, "ownerNode", node->self);
+        put(r, node->sheet, "type", zx_utf8(r, "text/css"));
+        put(r, node->sheet, "href",
+            element_in(node, "link") ? link_part(r, node, "href") : zx_null());
+      }
+      return node->sheet;
     }
     if (token_in("clientWidth clientHeight offsetWidth offsetHeight", name)) {
       if (tree_root(node)->html.type != HTML_DOCUMENT) {
@@ -1120,8 +1132,12 @@ void html_dom_install(ZxRuntime *r) {
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);
   r->builtins[ZX_BUILTIN_PARSE_HTML_UNSAFE] =
       zx_native_closure(r, parse_html_unsafe, NULL, 0);
-  ZxValue initial[] = {zx_void(), zx_array(r, NULL, 0), zx_number(0),
-                       zx_number(monotonic_ms()), zx_array(r, NULL, 0)};
+  ZxValue initial[] = {zx_void(),
+                       zx_array(r, NULL, 0),
+                       zx_number(0),
+                       zx_number(monotonic_ms()),
+                       zx_array(r, NULL, 0),
+                       zx_array(r, NULL, 0)};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
                         zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);

@@ -2,7 +2,15 @@
  * pending callback arguments, even when the originating frame is detached. */
 #include <time.h>
 
-enum { TASK_CALLBACK, TASK_ARGUMENTS, TASK_DUE, TASK_ID, TASK_INTERVAL, TASK_FRAME };
+enum {
+  TASK_CALLBACK,
+  TASK_ARGUMENTS,
+  TASK_DUE,
+  TASK_ID,
+  TASK_INTERVAL,
+  TASK_FRAME,
+  TASK_DOCUMENT
+};
 
 static double monotonic_ms(void) {
   struct timespec t;
@@ -27,15 +35,23 @@ static void remove_index(ZxValue list, size_t index) {
   }
 }
 
-static ZxValue queue_task(ZxRuntime *r, ZxValue callback, ZxValue arguments,
-                          double delay, double interval, int frame) {
+static ZxValue document_task(ZxRuntime *r, ZxValue document, ZxValue callback,
+                             ZxValue arguments, double delay, double interval,
+                             int frame) {
   ZxValue *state = host_state(r).heap->items;
   ZxValue identifier = zx_number(++state[2].number);
   double due = delay < 0 ? -1 : monotonic_ms() + delay;
   ZxValue record[] = {callback,   arguments,           zx_number(due),
-                      identifier, zx_number(interval), zx_boolean(frame)};
-  push(r, state[1], zx_array(r, record, 6));
+                      identifier, zx_number(interval), zx_boolean(frame),
+                      document};
+  push(r, state[1], zx_array(r, record, 7));
   return identifier;
+}
+
+static ZxValue queue_task(ZxRuntime *r, ZxValue callback, ZxValue arguments,
+                          double delay, double interval, int frame) {
+  return document_task(r, host_state(r).heap->items[0], callback, arguments, delay,
+                       interval, frame);
 }
 
 /* A negative result means the queue is idle, zero means make another turn. */
@@ -62,7 +78,8 @@ double html_dom_pump(ZxRuntime *r) {
     return first_due - now;
   }
   ZxValue record = queue.heap->items[index];
-  ZxRoots roots = {r->roots, &record, 1};
+  ZxValue live[] = {record, state[0]};
+  ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
   ZxValue *task = record.heap->items;
   remove_index(queue, index);
@@ -74,6 +91,7 @@ double html_dom_pump(ZxRuntime *r) {
   if (zx_truth(task[TASK_FRAME])) {
     push(r, arguments, zx_number(now - state[3].number));
   }
+  state[0] = task[TASK_DOCUMENT];
   ZxValue error;
   if (!zx_protected_call(r, task[TASK_CALLBACK], arguments.heap->items,
                          arguments.heap->length, &error)) {
@@ -93,6 +111,7 @@ double html_dom_pump(ZxRuntime *r) {
       zx_throw(r, error);
     }
   }
+  state[0] = live[1];
   r->roots = roots.parent;
   return 0;
 }

@@ -105,9 +105,16 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       node->checked = previous;
     }
   } else if (element_in(node, "a area") && attribute(node, "href") &&
-             attribute(node, "href")[0] == '#' &&
-             tree_root(node)->window.type == ZX_USERDATA) {
-    navigate_fragment(r, tree_root(node), link_part(r, node, "href"));
+             attribute(node, "href")[0] == '#') {
+    Node *owner = tree_root(node);
+    if (owner->html.type != HTML_DOCUMENT) {
+      owner = unwrap(host_state(r).heap->items[0]);
+    }
+    if (owner->window.type == ZX_USERDATA) {
+      ZxValue url =
+          resolve_url(r, zx_utf8(r, attribute(node, "href")), document_base(r, owner));
+      navigate_fragment(r, owner, url);
+    }
   } else if (element_in(node, "a area") && attribute(node, "href") &&
              attribute(node, "ping") && tree_root(node)->window.type == ZX_USERDATA) {
     hyperlink_audit(r, node);

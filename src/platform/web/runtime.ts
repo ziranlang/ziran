@@ -42,6 +42,68 @@ class ZxPromise {
   }
 }
 
+// Both the packaged web app and the document runner resolve portable callbacks
+// in the owning VM, after provider preparation and only on the first call.
+export function serviceHost(
+  program: ZxProgram,
+  runtime: () => Runtime,
+  lookup: (module: number, index: number) => unknown
+) {
+  const resolved = new Map<string, Function>();
+  return {
+    native(name: string) {
+      const vm = runtime();
+      if (!vm.native) {
+        throw Error("native module runtime is unavailable");
+      }
+      return vm.native(name);
+    },
+    portable(name: string) {
+      if (typeof name !== "string" || !name) {
+        throw Error("portable export requires a name");
+      }
+      let callable: Function;
+      return (...args: unknown[]) => {
+        callable ??= resolved.get(name);
+        if (!callable) {
+          let match: [number, number];
+          program.modules.forEach((m, module) =>
+            m.exports.forEach((e, index) => {
+              if (program.strings[e.name] === name) {
+                if (match) {
+                  throw Error(`ambiguous portable export ${name}`);
+                }
+                match = [module, index];
+              }
+            })
+          );
+          if (!match) {
+            throw Error(`unknown portable export ${name}`);
+          }
+          const value = lookup(...match);
+          if (typeof value !== "function") {
+            throw Error(`portable export is not callable: ${name}`);
+          }
+          callable = value;
+          resolved.set(name, value);
+        }
+        return callable(...args);
+      };
+    }
+  };
+}
+
+export function settle(value: unknown): Promise<unknown> {
+  if (!(value instanceof ZxPromise)) {
+    return Promise.resolve(value);
+  }
+  return new Promise((resolve, reject) => {
+    value.observe((result) =>
+      result.ok ? resolve(result.value) : reject(result.value)
+    );
+  });
+}
+
 type Execution = Generator<ZxPromise, any, Settlement>;
 
 export class Runtime {
@@ -84,6 +146,8 @@ export class Runtime {
   constructor(
     program: ZxProgram,
     host: {
+      // Dynamic runners discover provider requirements while indexing constants.
+      bindings?: { native: boolean; services: Set<string> };
       write?: (text: string) => void;
       now?: () => number;
       readData?: Runtime["readData"];
@@ -103,6 +167,12 @@ export class Runtime {
           bits.setUint32(0, code[2], true);
           bits.setUint32(4, code[3], true);
           this.numbers.set(code, bits.getFloat64(0, true));
+        } else if (host.bindings) {
+          if (code[0] === OP.NATIVE) {
+            host.bindings.native = true;
+          } else if (code[0] === OP.SERVICE || code[0] === OP.VALUE_SERVICE) {
+            host.bindings.services.add(program.strings[code[2]]);
+          }
         }
       }
     }
@@ -898,6 +968,10 @@ export class Runtime {
       this.closure(m.init)();
     }
   }
+  exportAt(module: number, index: number) {
+    this.initialize();
+    return this.globals[module][this.program.modules[module].exports[index].slot];
+  }
   export(moduleId, name) {
     this.initialize();
     const i = this.program.modules.findIndex(
@@ -925,15 +999,8 @@ export class Runtime {
     if (this.root instanceof ZxPromise) {
       const pending = this.root;
       this.root = undefined;
-      return new Promise<void>((resolve, reject) => {
-        pending.observe((result) => {
-          if (result.ok) {
-            this.root = result.value;
-            resolve();
-          } else {
-            reject(result.value);
-          }
-        });
+      return settle(pending).then((value) => {
+        this.root = value;
       });
     }
     return this.root;
@@ -2059,29 +2126,26 @@ export function mount(runtime, container = document.body): MountedView {
       ?.get("onSelectionChange")
       ?.current({ anchor: selection[0], caret: selection[1] });
   });
-  window.addEventListener("resize", refresh);
-  let asyncQueued = false;
-  runtime.onAsyncProgress = () => {
-    if (!asyncQueued) {
-      asyncQueued = true;
+  // A resize, measured scroll and async completion can all land before the
+  // same paint. Reconcile once against the final viewport and model state.
+  let pendingRefresh = false;
+  function scheduleRefresh() {
+    if (!pendingRefresh) {
+      pendingRefresh = true;
       requestAnimationFrame(() => {
-        asyncQueued = false;
+        pendingRefresh = false;
         refresh();
       });
     }
-  };
-  let scrollQueued = false;
+  }
+  window.addEventListener("resize", scheduleRefresh);
+  runtime.onAsyncProgress = scheduleRefresh;
   window.addEventListener(
     "scroll",
     () => {
-      if (!measurements.size || scrollQueued) {
-        return;
+      if (measurements.size) {
+        scheduleRefresh();
       }
-      scrollQueued = true;
-      requestAnimationFrame(() => {
-        scrollQueued = false;
-        refresh();
-      });
     },
     { passive: true, capture: true }
   );

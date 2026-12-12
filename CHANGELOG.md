@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Open ZX apps and libraries in reusable Linux, browser and Android runners.
+  Call exports from the console on Linux and Windows. Map images while loading,
+  defer optional providers and combine browser updates before each paint.
+
 - Draw LÖVE particle systems, apply transforms and channel masks, and query
   renderer limits and font metrics. Add standalone physics shapes with ray and
   mass queries, PCM sound data, WAV decoding and static audio source metadata.

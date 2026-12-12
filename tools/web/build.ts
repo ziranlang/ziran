@@ -23,7 +23,8 @@ export async function buildWeb(
   linked: NativeBuild,
   inputs?: Set<string>
 ) {
-  const preview = process.env.ZIRAN_WEB_PREVIEW === "1";
+  const runner = process.env.ZIRAN_WEB_RUNNER === "1";
+  const preview = !runner && process.env.ZIRAN_WEB_PREVIEW === "1";
   const cExecutor = linked.features?.includes("c-executor") ?? false;
   if (
     cExecutor &&
@@ -79,8 +80,8 @@ export async function buildWeb(
     buildNatives(root, output, natives, inputs);
   }
   const appService = hosted.find((s) => s.name === "apps");
-  const entry =
-    `import {decode} from './src/zx/format.ts';\nimport {Runtime,mount} from './src/platform/web/runtime.ts';\n` +
+  const applicationEntry =
+    `import {decode} from './src/zx/format.ts';\nimport {Runtime,mount,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +
     (preview ? `import {launchPreview} from './src/platform/web/preview.ts';\n` : "") +
     (hasLiveProvider
       ? `import {attachMountedApp} from ${JSON.stringify(appService!.file)};\n`
@@ -95,12 +96,7 @@ export async function buildWeb(
       )
       .join("") +
     `const response=await fetch(new URL('./app.zx',import.meta.url));\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
-    // Providers prepare before the runtime exists. Resolve callable exports
-    // lazily when handling a request, in the VM that owns the program state.
-    `const portableExports=new Map();\n` +
-    `const serviceHost={native(name){if(!runtime.native)throw Error('native module runtime is unavailable');return runtime.native(name);},portable(name){\n` +
-    `if(typeof name!=='string'||!name)throw Error('portable export requires a name');\n` +
-    `let callable;return (...args)=>{if(!callable){callable=portableExports.get(name);if(!callable){const matches=[];program.modules.forEach((m,module)=>m.exports.forEach((e,index)=>{if(program.strings[e.name]===name)matches.push({module,index});}));if(matches.length!==1)throw Error((matches.length?'ambiguous':'unknown')+' portable export '+name);const match=matches[0];callable=${cExecutor ? "natives.export(match.module,match.index)" : "runtime.export(program.strings[program.modules[match.module].id],name)"};if(typeof callable!=='function')throw Error('portable export is not callable: '+name);portableExports.set(name,callable);}}return callable(...args);};}};\n` +
+    `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n` +
     `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
     (cExecutor ? `let syncServiceResources;\n` : "") +
     `const services=new Map(await Promise.all([${hosted
@@ -146,6 +142,32 @@ export async function buildWeb(
           ? `${hasLiveProvider ? "const view=" : ""}mount(app.runtime);\n`
           : "") +
         (hasLiveProvider ? `await attachMountedApp(app.runtime,bytes,view);\n` : ""));
+  const entry = runner
+    ? runnerEntry(
+        hosted,
+        hasNatives,
+        nativeStringServices.map((s) => s.name),
+        nativeServices.filter((s) => !s.native!.adapter).map((s) => s.name)
+      )
+    : applicationEntry;
+  if (runner) {
+    fs.unlinkSync(path.join(output, "app.zx"));
+    // Keep the picker independent of the VM. Only a guest document that
+    // receives an image needs to import its executor and provider graph.
+    await build({
+      absWorkingDir: root,
+      stdin: {
+        contents: `import {install} from './tools/runner/web.ts';
+          install(async (...args) => (await import('./guest.js')).open(...args));`,
+        resolveDir: root
+      },
+      bundle: true,
+      format: "esm",
+      minify: true,
+      external: ["./guest.js"],
+      outfile: path.join(output, "main.js")
+    });
+  }
   // Start the independent webview requests together instead of discovering
   // them one after another as the entry module and native loader execute.
   const preload = preview
@@ -168,6 +190,7 @@ export async function buildWeb(
     nodePaths: [path.join(root, "node_modules")],
     bundle: true,
     metafile: !!inputs,
+    minify: runner,
     write: false,
     format: "esm",
     platform: "browser",
@@ -182,8 +205,47 @@ export async function buildWeb(
       }
     }
   }
-  fs.writeFileSync(path.join(output, "main.js"), bundle.outputFiles![0].contents);
+  fs.writeFileSync(
+    path.join(output, runner ? "guest.js" : "main.js"),
+    bundle.outputFiles![0].contents
+  );
   return hasC;
+}
+
+// Only the selected host bindings enter a standalone runner. The program is
+// supplied at runtime, and Wasm is imported only if an image needs it.
+function runnerEntry(
+  hosted: ReturnType<typeof webServices>,
+  natives: boolean,
+  nativeServices: string[],
+  executorServices: string[]
+) {
+  const imports = [
+    `import {openImage} from './src/platform/web/runner.ts'`,
+    `import {prepareCService} from './src/platform/web/c-service.ts'`
+  ];
+  const services = hosted.map((service, index) => {
+    let prepare = `prepare${index}`;
+    if (service.c) {
+      prepare = `()=>prepareCService(new URL('./${service.artifact}',import.meta.url))`;
+    } else if (service.name === "apps") {
+      prepare = `async()=>{const apps=await import(${JSON.stringify(service.file)});
+        return {...apps.prepare(),attach:apps.attachMountedApp}}`;
+    } else {
+      imports.push(
+        `import {prepare as ${prepare}} from ${JSON.stringify(service.file)}`
+      );
+    }
+    return `[${JSON.stringify(service.name)},${prepare}]`;
+  });
+  const loader = natives
+    ? `async()=>(await import('./native-module.mjs')).default`
+    : "undefined";
+  return [
+    ...imports,
+    `const services = new Map([${services.join(",")}])`,
+    `export const open=(bytes,write)=>openImage(bytes,write,services,${loader},${JSON.stringify(nativeServices)},${JSON.stringify(executorServices)})`
+  ].join(";\n");
 }
 
 /* Compile in the project cache, then publish only final entry-owned files. */

@@ -18,6 +18,10 @@
 #include "../../ui/css/gradient.h"
 #include "../../ui/css/border.h"
 #include "svg.h"
+#ifdef ZIRAN_ANDROID_RUNNER
+#include "zx/launch.h"
+#include "zx/json.h"
+#endif
 
 /* Supplied only by the Three Android native provider. */
 void android_scene3d_draw(JNIEnv *, jobject, const AppImage *) __attribute__((weak));
@@ -250,7 +254,7 @@ static ZxValue background_playback(ZxRuntime *r, ZxValue self, const ZxValue *ar
 
 JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
     JNIEnv *env, jclass host, jobject application, jobject assets, jstring directory,
-    jobject window) {
+    jobject window, jobject image) {
   (void)host;
   (void)application;
   (void)window;
@@ -262,6 +266,19 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   (*env)->ReleaseStringUTFChars(env, directory, root);
   AAssetManager *manager = AAssetManager_fromJava(env, assets);
   prepare_locale(manager);
+#ifdef ZIRAN_ANDROID_RUNNER
+  char error[512] = "Cannot map the ZX image";
+  void *bytes = image ? (*env)->GetDirectBufferAddress(env, image) : NULL;
+  jlong length = image ? (*env)->GetDirectBufferCapacity(env, image) : -1;
+  if (!bytes || length < 0 || (uint64_t)length > SIZE_MAX ||
+      !zx_protected_load(&machine, bytes, (size_t)length, error, sizeof error)) {
+    zx_dispose(&machine);
+    (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"),
+                     error);
+    return;
+  }
+#else
+  (void)image;
   AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
   if (!asset) {
     zx_error("missing checked app.zx asset");
@@ -278,6 +295,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   zx_load(&machine, bytes, (size_t)length);
   free(bytes);
   zx_native_bind(&machine);
+#endif
   zx_host_prepare(&machine);
   picture_callback = zx_void();
   playback_callback = zx_void();
@@ -296,8 +314,127 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   ZIRAN_PREPARE_SERVICES(&machine, &services);
 #endif
   zx_data_prepare(&machine);
+#ifndef ZIRAN_ANDROID_RUNNER
   zx_initialize(&machine);
+#endif
 }
+
+#ifdef ZIRAN_ANDROID_RUNNER
+// JNI boundaries own the error and the event loop. No sleeping on the UI thread.
+static ZxValue run_step(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  if (n == 2) {
+    zx_launch_call(r, args[0], zx_json_parse(r, args[1], 0));
+  } else if (n == 1) {
+    zx_start(r);
+  }
+  if (r->program.view < 0 && zx_async_pending(r)) {
+    zx_async_pump(r);
+  }
+  if (r->program.view < 0 && !zx_async_pending(r)) {
+    ZxValue result = zx_launch_result(r);
+    if (result.type != ZX_VOID && n != 1) {
+      return zx_json_stringify(r, result);
+    }
+  }
+  return zx_void();
+}
+
+static int runner_call(JNIEnv *env, const ZxValue *args, size_t count,
+                       ZxValue *result) {
+  ZxValue fn = zx_native_closure(&machine, run_step, NULL, 0);
+  if (!zx_protected_call(&machine, fn, args, count, result)) {
+    char *message =
+        zx_to_utf8(&machine, zx_text(&machine, zx_lua_text(&machine, *result)));
+    (*env)->ThrowNew(env, (*env)->FindClass(env, "java/lang/IllegalArgumentException"),
+                     message);
+    free(message);
+    return 0;
+  }
+  *result = zx_lua_first(*result);
+  return 1;
+}
+
+// Collect the console tail once per VM turn. Many small writes should not
+// cause one JNI transition and one Android text layout each.
+typedef struct {
+  char bytes[65536];
+  size_t used;
+} Console;
+
+static void console_write(void *host, const char *bytes, size_t length) {
+  Console *output = host;
+  size_t capacity = sizeof output->bytes;
+  if (length >= capacity) {
+    bytes += length - capacity;
+    length = capacity;
+    output->used = 0;
+  } else if (length > capacity - output->used) {
+    size_t keep = (capacity - length) / 2;
+    memmove(output->bytes, output->bytes + output->used - keep, keep);
+    output->used = keep;
+  }
+  memcpy(output->bytes + output->used, bytes, length);
+  output->used += length;
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_com_ziran_app_RunnerActivity_nativeExports(JNIEnv *env, jobject self) {
+  (void)self;
+  jni = env;
+  if (machine.program.view >= 0) {
+    return NULL;
+  }
+  const ZxModule *root = &machine.program.modules[machine.program.root];
+  size_t count = machine.program.entry < 0 &&
+                         machine.program.functions[root->init].result != ZX_RESULT_LUA
+                     ? root->export_count
+                     : 0;
+  jobjectArray result = (*env)->NewObjectArray(
+      env, (jsize)count, (*env)->FindClass(env, "java/lang/String"), NULL);
+  for (size_t i = 0; i < count; i++) {
+    ZxHeap *name = machine.program.strings[root->exports[i].name].heap;
+    jstring text = (*env)->NewString(env, name->text, (jsize)name->length);
+    (*env)->SetObjectArrayElement(env, result, (jsize)i, text);
+    (*env)->DeleteLocalRef(env, text);
+  }
+  return result;
+}
+
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_RunnerActivity_nativeStep(
+    JNIEnv *env, jobject self, jstring name, jstring arguments) {
+  jni = env;
+  static Console output;
+  output.used = 0;
+  machine.write = console_write;
+  machine.host = &output;
+  ZxValue inputs[] = {name ? from_java(name) : zx_void(),
+                      arguments ? from_java(arguments) : zx_void()};
+  ZxValue result;
+  size_t n = name ? 2 : arguments ? 1 : 0;
+  int ok = runner_call(env, inputs, n, &result);
+  if (ok && result.type == ZX_STRING) {
+    size_t length;
+    char *bytes = zx_to_utf8_bytes(&machine, result, &length);
+    console_write(&output, bytes, length);
+    console_write(&output, "\n", 1);
+    free(bytes);
+  }
+  machine.write = NULL;
+  machine.host = NULL;
+  if (ok && output.used) {
+    jmethodID append = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, self),
+                                           "appendOutput", "([B)V");
+    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)output.used);
+    if (bytes) {
+      (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)output.used,
+                                 (const jbyte *)output.bytes);
+      (*env)->CallVoidMethod(env, self, append, bytes);
+    }
+  }
+  return ok && zx_async_pending(&machine);
+}
+#endif
 
 JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeDispose(JNIEnv *env,
                                                                        jclass host) {
@@ -388,7 +525,14 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
     zx_error("out of memory");
   }
   if (!started_view) {
+#ifdef ZIRAN_ANDROID_RUNNER
+    ZxValue result, start = zx_void();
+    if (!runner_call(env, &start, 1, &result)) {
+      return;
+    }
+#else
     zx_start(&machine);
+#endif
     started_view = 1;
   }
   zx_ui_open(&machine);

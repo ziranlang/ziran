@@ -1,6 +1,14 @@
+import { surfaces } from "./surfaces.ts";
+import { forms } from "./forms.ts";
+import { navigation } from "./navigation.ts";
+import { overlays } from "./overlays.ts";
 import type { Probe } from "../components/run.ts";
 
 export const cases: Probe[] = [
+  ...surfaces,
+  ...forms,
+  ...navigation,
+  ...overlays,
   {
     id: "button-click-and-disable",
     feature: "Button",

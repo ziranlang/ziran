@@ -1,6 +1,10 @@
+import { components } from "./components.ts";
+import { hooks } from "./hooks.ts";
 import type { Probe } from "../components/run.ts";
 
 export const cases: Probe[] = [
+  ...components,
+  ...hooks,
   {
     id: "state-lazy-and-queued",
     feature: "useState",

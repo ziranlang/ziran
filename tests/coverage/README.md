@@ -29,8 +29,8 @@ works, even when it reports unsupported features.
 ## Component behavior
 
 `npm ci` installs the reference packages and Playwright Core. Install Chromium
-on PATH or set `CHROMIUM` to the executable. Each case uses a fresh headless
-browser context. The runner bundles the reference component with React DOM,
+on PATH or set `CHROMIUM` to the executable. Each case uses a fresh document in headless
+Chromium. The runner bundles the reference components with React DOM once,
 performs its clicks or input changes and checks the observations against the
 case's expectations. A broken reference aborts measurement. The same component
 body then compiles to ZX and runs with Ziran's web renderer. The mounting code,

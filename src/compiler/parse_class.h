@@ -155,8 +155,9 @@ static int member_prefix(Lexer *l, const char *word) {
     return 0;
   }
   if (look.token.kind != TOK_NAME && look.token.kind != TOK_STRING &&
-      look.token.kind != TOK_NUMBER && !token_is(&look, "[") && !token_is(&look, "#") &&
-      !token_is(&look, "*") && (strcmp(word, "static") || !token_is(&look, "{"))) {
+      look.token.kind != TOK_NUMBER && look.token.kind != TOK_BIGINT &&
+      !token_is(&look, "[") && !token_is(&look, "#") && !token_is(&look, "*") &&
+      (strcmp(word, "static") || !token_is(&look, "{"))) {
     return 0;
   }
   if (look.token.line_break_before) {

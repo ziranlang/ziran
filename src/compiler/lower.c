@@ -1439,6 +1439,10 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_DELETE);
       return TEMP(f, CALL, fn, ref.object, ref.key);
     }
+    if (!strcmp(n->text, "typeof") && n->a->kind == N_NAME && !n->a->symbol &&
+        frontend_javascript(f->module)) {
+      return string(f, "undefined");
+    }
     uint32_t value = expression(f, n->a);
     if (!strcmp(n->text, "void")) {
       return undefined(f);
@@ -1446,6 +1450,14 @@ static uint32_t expression(Function *f, Node *n) {
     if (!strcmp(n->text, "typeof")) {
       uint32_t fn = TEMP(f, BUILTIN, 19);
       return TEMP(f, CALL, fn, value);
+    }
+    if (!strcmp(n->text, "+") || !strcmp(n->text, "-")) {
+      Type *operand = n->a->type;
+      if (operand && operand->kind != TYPE_BIGINT &&
+          frontend_kind(operand) != ZX_NUMBER) {
+        uint32_t convert = TEMP(f, BUILTIN, ZX_BUILTIN_NUMBER);
+        value = TEMP(f, CALL, convert, value);
+      }
     }
     int id = !strcmp(n->text, "!")   ? 0
              : !strcmp(n->text, "-") ? 1

@@ -14,7 +14,7 @@ typedef struct {
   Scope *scope;
   Narrow *flow;
   Type *result, *expected_result;
-  int in_loop, in_async;
+  int in_loop, in_async, const_context;
   int *switch_break;
 } Check;
 

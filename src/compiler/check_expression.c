@@ -14,32 +14,6 @@ static void require_type(Node *node, Type *value, Type *expected) {
   }
 }
 
-static Type *iteration_element(Check *c, Type *source) {
-  if (source->kind == TYPE_UNION) {
-    Type *a = iteration_element(c, source->element),
-         *b = iteration_element(c, source->result);
-    return a && b ? check_union(c->frontend, a, b) : NULL;
-  }
-  if (source->kind == TYPE_ANY || source->kind == ZX_ARRAY ||
-      frontend_kind(source) == ZX_STRING) {
-    return frontend_from_element(c->frontend, source);
-  }
-  if (source->name && source->result &&
-      (!strcmp(source->name, "Generator") || !strcmp(source->name, "Iterator") ||
-       !strcmp(source->name, "ArrayIterator") || !strcmp(source->name, "Set") ||
-       !strcmp(source->name, "Map"))) {
-    return source->result;
-  }
-  Type *method = check_property(c->frontend, source, "[Symbol.iterator]");
-  if (method && method->kind == ZX_FUNCTION && method->result) {
-    Type *next = check_property(c->frontend, method->result, "next");
-    if (next && next->kind == ZX_FUNCTION && next->result) {
-      return check_property(c->frontend, next->result, "value");
-    }
-  }
-  return NULL;
-}
-
 static void require_array_item(Node *node, Type *value, Type *array) {
   if (array->kind == TYPE_UNION) {
     require_array_item(node, value, array->element);
@@ -117,8 +91,19 @@ static void pattern(Check *c, Node *n, Type *t) {
   size_t index = 0;
   for (Node *b = n->items; b; b = b->next, index++) {
     if (b->kind != N_EMPTY) {
-      Type *item = n->kind == N_ARRAY ? frontend_index_type(c->frontend, t, index)
-                                      : check_property(c->frontend, t, b->text);
+      if ((b->flags & F_REST) && n->kind == N_OBJECT && t->kind != TYPE_ANY &&
+          !check_assignable(t, primitive(c, TYPE_NON_PRIMITIVE), 0)) {
+        source_error(b->source, b->start,
+                     "TS2700: Rest types may only be created from object types.");
+      }
+      if ((b->flags & F_REST) && n->kind == N_ARRAY &&
+          !frontend_iteration_element(c->frontend, t)) {
+        source_error(b->source, b->start,
+                     "TS2488: An array binding requires an iterable.");
+      }
+      Type *item = b->flags & F_REST    ? frontend_rest_type(c->frontend, t, n, index)
+                   : n->kind == N_ARRAY ? frontend_index_type(c->frontend, t, index)
+                                        : check_property(c->frontend, t, b->text);
       if (!item) {
         item = primitive(c, TYPE_UNKNOWN);
       }
@@ -233,6 +218,10 @@ static Type *function(Check *c, Node *n, Type *expected) {
                !strcmp(expected->name, "WebIDL")) {
       value = t->parameters[i] = expected;
     } else if (value->kind == TYPE_UNKNOWN && !p->annotation) {
+      if (p->flags & F_REST) {
+        source_error(p->source, p->start,
+                     "TS7019: Rest parameter implicitly has an 'any[]' type.");
+      }
       if (p->a->kind != N_NAME) {
         source_error(p->source, p->start,
                      "TS7031: binding element implicitly has an 'any' type");
@@ -246,6 +235,13 @@ static Type *function(Check *c, Node *n, Type *expected) {
     }
     if (p->b) {
       value = check_without(c->frontend, value, ZX_VOID);
+    }
+    if (p->flags & F_REST) {
+      if (!p->annotation) {
+        p->type = primitive(c, ZX_ARRAY);
+        p->type->element = value;
+      }
+      value = p->type;
     }
     p->type = value;
     pattern(c, p->a, value);
@@ -1310,7 +1306,7 @@ static Type *call(Check *c, Node *n, Type *context) {
                                    : NULL;
     if (a->flags & F_SPREAD) {
       Type *spread = check_expression(c, a->a, NULL);
-      Type *item = iteration_element(c, spread);
+      Type *item = frontend_iteration_element(c->frontend, spread);
       if (!item) {
         source_error(a->source, a->start, "TS2488: spread requires an iterable");
       }
@@ -1334,6 +1330,12 @@ static Type *call(Check *c, Node *n, Type *context) {
           }
         }
       } else {
+        if (fn->rest && i + 1 >= fn->arity && expected &&
+            !check_assignable(item, expected, 0)) {
+          source_error(
+              a->source, a->start,
+              "TS2345: Spread element is not assignable to the rest parameter.");
+        }
         i++;
       }
       continue;
@@ -1590,7 +1592,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     for (Node *item = n->items; item; item = item->next) {
       if (item->flags & F_SPREAD) {
         Type *spread = check_expression(c, item->a, NULL);
-        Type *item_element = iteration_element(c, spread);
+        Type *item_element = frontend_iteration_element(c->frontend, spread);
         if (!item_element) {
           source_error(item->source, item->start,
                        "TS2488: spread requires an iterable");
@@ -2048,7 +2050,7 @@ void check_iteration(Check *c, Node *n) {
     if (!value) {
       value = primitive(c, TYPE_UNKNOWN);
     }
-  } else if (!(value = iteration_element(c, source))) {
+  } else if (!(value = frontend_iteration_element(c->frontend, source))) {
     source_error(n->source, n->start, "TS2488: for-of requires an iterable");
   }
   Node *target = n->a->items->a;

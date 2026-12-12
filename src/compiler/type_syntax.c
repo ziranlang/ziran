@@ -481,38 +481,42 @@ Node *parse_type(Parser *p) {
 Node *parse_pattern(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = source_node(l->source, N_NAME, l->token.start);
-  if (token_take(l, "[")) {
-    n->kind = N_ARRAY;
-    Node *tail = NULL;
-    while (!token_take(l, "]")) {
-      if (l->token.kind == TOK_END) {
-        source_error(l->source, n->start, "unterminated binding");
-      }
-      if (token_take(l, ",")) {
-        parse_append(&n->items, &tail, source_node(l->source, N_EMPTY, l->token.start));
-        continue;
-      }
-      if (token_is(l, "...")) {
-        source_error(l->source, l->token.start, "rest bindings are unsupported");
-      }
-      Node *b = source_node(l->source, N_BIND, l->token.start);
-      b->a = parse_pattern(p);
-      if (token_take(l, "=")) {
-        b->b = parse_expression(p, 2);
-      }
-      parse_append(&n->items, &tail, b);
-      if (!token_is(l, "]")) {
-        token_expect(l, ",");
-      }
+  if (!token_is(l, "[") && !token_is(l, "{")) {
+    if (l->token.kind != TOK_NAME) {
+      source_error(l->source, l->token.start, "TS1003: Identifier expected.");
     }
-  } else if (token_take(l, "{")) {
-    n->kind = N_OBJECT;
-    Node *tail = NULL;
-    while (!token_take(l, "}")) {
-      if (token_is(l, "...")) {
-        source_error(l->source, l->token.start, "rest bindings are unsupported");
+    n->text = parse_name(p);
+    return n;
+  }
+  int array = token_is(l, "[");
+  const char *end = array ? "]" : "}";
+  n->kind = array ? N_ARRAY : N_OBJECT;
+  lex_next(l);
+  Node *tail = NULL;
+  while (!token_take(l, end)) {
+    if (array && token_take(l, ",")) {
+      parse_append(&n->items, &tail, source_node(l->source, N_EMPTY, l->token.start));
+      continue;
+    }
+    Node *b = source_node(l->source, N_BIND, l->token.start);
+    if (token_take(l, "...")) {
+      b->flags |= F_REST;
+      b->a = parse_pattern(p);
+      if (!array && b->a->kind != N_NAME) {
+        source_error(l->source, b->start,
+                     "TS2501: A rest element cannot contain a binding pattern.");
       }
-      Node *b = source_node(l->source, N_BIND, l->token.start);
+      if (token_is(l, "=")) {
+        source_error(l->source, b->start,
+                     "TS1186: A rest element cannot have an initializer.");
+      }
+      if (!token_is(l, end)) {
+        source_error(l->source, b->start,
+                     "TS2462: A rest element must be last in a destructuring pattern.");
+      }
+    } else if (array) {
+      b->a = parse_pattern(p);
+    } else {
       b->text = parse_name(p);
       if (token_take(l, ":")) {
         b->a = parse_pattern(p);
@@ -520,19 +524,14 @@ Node *parse_pattern(Parser *p) {
         b->a = source_node(l->source, N_NAME, b->start);
         b->a->text = b->text;
       }
-      if (token_take(l, "=")) {
-        b->b = parse_expression(p, 2);
-      }
-      parse_append(&n->items, &tail, b);
-      if (!token_is(l, "}")) {
-        token_expect(l, ",");
-      }
     }
-  } else {
-    if (l->token.kind != TOK_NAME) {
-      source_error(l->source, l->token.start, "expected binding name");
+    if (token_take(l, "=")) {
+      b->b = parse_expression(p, 2);
     }
-    n->text = parse_name(p);
+    parse_append(&n->items, &tail, b);
+    if (!token_is(l, end)) {
+      token_expect(l, ",");
+    }
   }
   return n;
 }
@@ -578,20 +577,33 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     }
     n->a = parse_pattern(p);
     if (token_take(l, "?")) {
+      if (rest) {
+        source_error(l->source, n->start,
+                     "TS1047: A rest parameter cannot be optional.");
+      }
       n->flags |= F_OPTIONAL;
     }
     if (token_take(l, ":")) {
       n->annotation = parse_type(p);
     }
     if (token_take(l, "=")) {
+      if (rest) {
+        source_error(l->source, n->start,
+                     "TS1048: A rest parameter cannot have an initializer.");
+      }
       n->b = parse_expression(p, 2);
       n->flags |= F_OPTIONAL;
     }
     parse_append(&head, &tail, n);
     if (!token_is(l, ")")) {
       token_expect(l, ",");
-      if (rest && !token_is(l, ")")) {
-        source_error(l->source, l->token.start, "a rest parameter must be last");
+      if (rest) {
+        source_error(
+            l->source, n->start,
+            token_is(l, ")")
+                ? "TS1013: A rest parameter or binding pattern may not have a trailing "
+                  "comma."
+                : "TS1014: A rest parameter must be last in a parameter list.");
       }
     }
   }
@@ -603,7 +615,7 @@ Node *parse_parameters(Parser *p, int allow_rest) {
 }
 
 Node *parse_constructor_parameters(Parser *p) {
-  return parameters(p, 0, 1);
+  return parameters(p, 1, 1);
 }
 
 Node *compiler_parse_type(Source *s) {

@@ -55,6 +55,40 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   long long first = lua_optional_integer(args, n, 2, 1, "concat");
   long long last =
       lua_optional_integer(args, n, 3, (long long)zx_table_length(table), "concat");
+  /* Dense byte strings already have the result's backing representation.
+     Compute the length once, then copy directly into the final string. */
+  if (first >= 1 && last >= first && (uint64_t)last <= table.heap->length) {
+    const ZxValue *items = table.heap->items + (first - 1);
+    size_t count = (size_t)(last - first) + 1, total = 0, i = 0;
+    for (; i < count; i++) {
+      if (items[i].type != ZX_STRING || items[i].heap->builtin != ZX_HEAP_BYTES) {
+        break;
+      }
+      size_t gap = i ? separator_length : 0;
+      if (gap > SIZE_MAX - total || items[i].heap->length > SIZE_MAX - total - gap) {
+        free(separator);
+        zx_error("resulting string too large");
+      }
+      total += gap + items[i].heap->length;
+    }
+    if (i == count) {
+      ZxValue result = zx_heap_value(r, ZX_STRING, total);
+      result.heap->builtin = ZX_HEAP_BYTES;
+      uint16_t *dest = result.heap->text;
+      for (i = 0; i < count; i++) {
+        if (i) {
+          for (size_t j = 0; j < separator_length; j++) {
+            *dest++ = (unsigned char)separator[j];
+          }
+        }
+        const ZxHeap *part = items[i].heap;
+        memcpy(dest, part->text, part->length * sizeof *dest);
+        dest += part->length;
+      }
+      free(separator);
+      return result;
+    }
+  }
   char *out = NULL;
   size_t length = 0, capacity = 0;
   for (long long i = first; i <= last; i++) {
@@ -113,6 +147,9 @@ typedef struct {
 
 static int less(Sort *sort, ZxValue a, ZxValue b) {
   if (sort->compare.type == ZX_VOID) {
+    if (a.type == ZX_NUMBER && b.type == ZX_NUMBER) {
+      return a.number < b.number;
+    }
     return zx_lua_truth(zx_lua_compare(sort->runtime, ZX_LUA_LT, a, b));
   }
   ZxValue pair[] = {a, b};
@@ -166,12 +203,26 @@ static ZxValue lua_sort(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   if (count < 2) {
     return zx_lua_pack(r, NULL, 0);
   }
+  Sort sort = {r, lua_is_nil(compare) ? zx_void() : compare};
+  if (sort.compare.type == ZX_VOID && count <= table.heap->length) {
+    size_t i = 0;
+    while (i < count && table.heap->items[i].type == ZX_NUMBER) {
+      i++;
+    }
+    if (i == count) {
+      /* Numeric comparisons cannot invoke Lua or modify the table. */
+      ZxScratch scratch;
+      ZxValue *tmp = zx_scratch_begin(r, &scratch, count);
+      merge_sort(&sort, table.heap->items, tmp, count);
+      zx_scratch_end(r, &scratch);
+      return zx_lua_pack(r, NULL, 0);
+    }
+  }
   ZxScratch scratch;
   ZxValue *items = zx_scratch_begin(r, &scratch, count * 2);
   for (size_t i = 0; i < count; i++) {
     items[i] = item(table, (long long)i + 1);
   }
-  Sort sort = {r, lua_is_nil(compare) ? zx_void() : compare};
   merge_sort(&sort, items, items + count, count);
   for (size_t i = 0; i < count; i++) {
     set_item(r, table, (long long)i + 1, items[i]);

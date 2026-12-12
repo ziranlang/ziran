@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Run terminal emulation, history, selection and Find in portable ZX. Build a
+  shell with `TerminalView` and a Linux PTY, or replay the same VT data in a
+  browser without a local shell.
 - Browse large folders in pages, watch for changes and move files to Trash
   from portable ZX applications. Linux applications can exchange file lists
   with desktop file managers and open documents in a selected application.

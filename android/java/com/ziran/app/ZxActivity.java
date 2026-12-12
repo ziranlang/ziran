@@ -457,7 +457,7 @@ public class ZxActivity extends ResultActivity {
             framePending = false;
             if (!started)
                 return;
-            updateTransform();
+            updateTransform(view.getWidth(), view.getHeight());
             syncEditor();
             if (!frameDrawn)
                 view.invalidate();
@@ -807,12 +807,14 @@ public class ZxActivity extends ResultActivity {
         SvgRenderer.draw(canvas, geometry, styles, x, y, width, height);
     }
 
-    private void updateTransform() {
+    private void updateTransform(int width, int height) {
+        if (width <= 0 || height <= 0)
+            return;
         scale = getResources().getDisplayMetrics().density;
         offsetX = 0;
         offsetY = 0;
-        nativeViewport(Math.max(1, Math.round(view.getWidth() / scale)),
-            Math.max(1, Math.round(view.getHeight() / scale)));
+        nativeViewport(Math.max(1, Math.round(width / scale)),
+            Math.max(1, Math.round(height / scale)));
     }
     private int inputType(String kind) {
         switch (kind) {
@@ -1260,6 +1262,10 @@ public class ZxActivity extends ResultActivity {
         }
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            // Layout can draw before the posted frame callback runs. Apply the
+            // measured viewport and density together before that first draw.
+            if (started)
+                updateTransform(w, h);
             requestFrame();
         }
         @Override
@@ -1267,7 +1273,7 @@ public class ZxActivity extends ResultActivity {
             presentTap = false;
             if (started) {
                 frame.draw(canvas, getWidth(), getHeight(), scale, renderer,
-                    Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated()
+                    Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
                         && nativePan(frame.pan));
                 frameDrawn = true;
             }

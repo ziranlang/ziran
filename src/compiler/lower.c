@@ -783,6 +783,32 @@ static uint32_t native_binding(Function *f, Node *n) {
   return TEMP(f, NATIVE, frontend_string(f->frontend, name->text, name->text_length));
 }
 
+/* Large literal lookup tables otherwise consume a register and an unrolled
+ * native assignment per element. The ZX string pool carries 16-bit units
+ * directly. Construct a fresh, mutable array each time the expression runs. */
+static uint32_t integer_array(Function *f, Node *items, size_t count) {
+  uint16_t *units = resize(NULL, count, sizeof *units);
+  size_t at = 0;
+  for (Node *item = items; item; item = item->next) {
+    units[at++] = (uint16_t)item->number;
+  }
+  uint32_t data = TEMP(f, STRING, frontend_units(f->frontend, units, count));
+  free(units);
+  uint32_t result = temporary(f, ZX_OP_ARRAY, NULL, 0);
+  uint32_t index = number(f, 0), end = number(f, count), one = number(f, 1);
+  uint32_t top = output(f)->length;
+  uint32_t more = TEMP(f, BINARY, 8, index, end);
+  uint32_t done = EMIT(f, BRANCH, more, 0);
+  uint32_t value =
+      TEMP(f, METHOD, data, frontend_name(f->frontend, "charCodeAt"), index);
+  EMIT(f, SET, result, index, value);
+  uint32_t next = TEMP(f, BINARY, 0, index, one);
+  EMIT(f, MOVE, index, next);
+  EMIT(f, JUMP, top);
+  output(f)->code[done].args[1] = output(f)->length;
+  return result;
+}
+
 static uint32_t expression(Function *f, Node *n) {
   if (!n) {
     return undefined(f);
@@ -837,11 +863,20 @@ static uint32_t expression(Function *f, Node *n) {
     return closure(f, n, NULL);
   case N_ARRAY:
   case N_OBJECT: {
-    int spreads = 0;
+    int spreads = 0, integers = n->kind == N_ARRAY;
+    size_t count = 0;
     for (Node *item = n->items; item; item = item->next) {
       if (item->flags & F_SPREAD) {
         spreads = 1;
       }
+      if (item->kind != N_NUMBER || signbit(item->number) ||
+          !(item->number <= UINT16_MAX) || item->number != (uint16_t)item->number) {
+        integers = 0;
+      }
+      count++;
+    }
+    if (!spreads && integers && count >= 512) {
+      return integer_array(f, n->items, count);
     }
     if (spreads && n->kind == N_ARRAY) {
       Words entries = {0};

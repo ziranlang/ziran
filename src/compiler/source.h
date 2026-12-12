@@ -192,6 +192,23 @@ struct Type {
   int assertion;
 };
 
+/* C static objects share a block. Record which functions and initializers
+ * need each independent range of stores without changing the ZX format. */
+typedef struct StaticInit StaticInit;
+typedef struct StaticUse StaticUse;
+
+struct StaticUse {
+  uint32_t function;
+  StaticInit *target;
+  StaticUse *next;
+};
+
+struct StaticInit {
+  uint32_t first, end;
+  StaticUse *references;
+  StaticInit *next;
+};
+
 struct SourceModule {
   Scope *type_exports;
   Source source;
@@ -202,6 +219,8 @@ struct SourceModule {
   int index, state;
   void *lua;
   void *c99;
+  StaticInit *initializers;
+  StaticUse *static_uses;
   SourceModule *next;
 };
 typedef struct SourceAsset SourceAsset;

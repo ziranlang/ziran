@@ -100,6 +100,7 @@ static void words_free(CWords *w) {
 typedef struct CStatic CStatic;
 
 struct CStatic {
+  StaticInit range;
   CVar *var; /* NULL for string literals */
   CExpr *init;
   size_t offset;
@@ -115,6 +116,7 @@ typedef struct {
   ZxProgram *program;
   ZxModule *zm;
   CStatic *statics, *statics_tail;
+  StaticInit *initializing;
   size_t static_bytes;
   uint32_t slots; /* one static slot plus helpers plus functions */
   CVar *deferred; /* static locals found while lowering bodies */
@@ -703,10 +705,7 @@ static CStatic *static_intern_string(CModule *m, const char *text, size_t length
       return s;
     }
   }
-  CStatic *s = calloc(1, sizeof *s);
-  if (!s) {
-    zx_error("out of memory");
-  }
+  CStatic *s = source_alloc(&m->frontend->arena, sizeof *s);
   s->text = text;
   s->length = length;
   size_t align = 1;
@@ -750,10 +749,7 @@ static void static_register_var(CModule *m, CVar *var, CExpr *init) {
   if (var->slot < 0) {
     m->static_bytes = static_place_var(m->c, m->static_bytes, var);
   }
-  CStatic *s = calloc(1, sizeof *s);
-  if (!s) {
-    zx_error("out of memory");
-  }
+  CStatic *s = source_alloc(&m->frontend->arena, sizeof *s);
   s->var = var;
   s->init = init;
   s->offset = (size_t)var->slot;
@@ -763,6 +759,44 @@ static void static_register_var(CModule *m, CVar *var, CExpr *init) {
     m->statics = s;
   }
   m->statics_tail = s;
+}
+
+/* Keep AST and linker lifetimes separate from the temporary emitter. */
+static void use_static(Emit *e, CStatic *s) {
+  CModule *m = e->m;
+  StaticUse **head =
+      m->initializing ? &m->initializing->references : &m->module->static_uses;
+  StaticUse *use = source_alloc(&m->frontend->arena, sizeof *use);
+  *use = (StaticUse){e->index, &s->range, *head};
+  *head = use;
+}
+
+static void begin_static(Emit *e, CStatic *s) {
+  StaticInit *range = &s->range;
+  range->first = here(e);
+  range->next = e->module->initializers;
+  e->module->initializers = range;
+  e->m->initializing = range;
+}
+
+static void end_static(Emit *e) {
+  if (e->m->initializing) {
+    e->m->initializing->end = here(e);
+    e->m->initializing = NULL;
+  }
+}
+
+/* Keep extensions with potential effects and externally visible objects. */
+static int literal_initializer(CExpr *expr) {
+  if (expr->kind != CX_INITIALIZER) {
+    return expr->kind == CX_INT || expr->kind == CX_FLOAT || expr->kind == CX_STRING;
+  }
+  for (CExpr *item = expr->args; item; item = item->next) {
+    if (!literal_initializer(item)) {
+      return 0;
+    }
+  }
+  return 1;
 }
 
 /* Pre-scan expressions for string literals so offsets exist before bodies
@@ -921,6 +955,7 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
   }
   case CX_STRING: {
     CStatic *s = static_intern_string(e->m, expr->text, expr->length);
+    use_static(e, s);
     uint32_t block = static_block(e);
     return make_object(e, block, number(e, (double)s->offset));
   }
@@ -1231,6 +1266,14 @@ static uint32_t static_address(Emit *e, CVar *var) {
               "undefined reference to data symbol '%s' in portable ZX image",
               var->name);
   }
+  if (def->storage == 1 && def->init) {
+    for (CStatic *s = e->m->statics; s; s = s->next) {
+      if (s->var == def) {
+        use_static(e, s);
+        break;
+      }
+    }
+  }
   uint32_t block = def->unit && def->unit != e->m->c ? ensure_static_block(e, def->unit)
                                                      : static_block(e);
   return make_object(e, block, const32(e, (double)def->slot));
@@ -1292,12 +1335,17 @@ static void link_data(C99 *c, CVar *var) {
                   var->name, module->path);
       }
       if (other->defined) {
-        if (definition) {
+        /* Header declarations such as errno share one tentative object. A
+         * definition with an initializer always wins, independent of order. */
+        if (definition && definition->init && other->init) {
           c99_error(c, other->line, other->file,
                     "multiple definitions of '%s' (also defined in %s)", var->name,
                     definition->unit->module->path);
         }
-        definition = other;
+        if (!definition || other->init ||
+            (!definition->init && module->index < definition->unit->module->index)) {
+          definition = other;
+        }
       }
       break;
     }
@@ -1924,6 +1972,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     return number(e, expr->number);
   case CX_STRING: {
     CStatic *s = static_intern_string(e->m, expr->text, expr->length);
+    use_static(e, s);
     uint32_t block = static_block(e), offset = const32(e, (double)s->offset);
     /* Preserve the decoded value of common immutable UI keys through pointer
      * arguments. Arithmetic and loads from mutable memory construct ordinary
@@ -3345,6 +3394,36 @@ static void init_char_string(Emit *e, uint32_t base, CType *type, CExpr *init) {
   helper_call(e, HELPER_STRING_COPY, arguments, 2);
 }
 
+/* Constant integer tables use the same byte copy as C character arrays.
+ * Encode portable little-endian lanes, independent of the compiler host. */
+static int init_integer_table(Emit *e, uint32_t base, CType *type, CExpr *init) {
+  if (type->kind != C_ARRAY || type->base->kind < C_CHAR ||
+      type->base->kind > C_ULONG || type->count < 8 || init->kind != CX_INITIALIZER) {
+    return 0;
+  }
+  size_t count = 0;
+  for (CExpr *item = init->args; item; item = item->next) {
+    if (item->kind != CX_INT) {
+      return 0;
+    }
+    count++;
+  }
+  if (count != type->count) {
+    return 0;
+  }
+  size_t width = c99_width(type->base), at = 0;
+  unsigned char *bytes = resize_array(NULL, count, width);
+  for (CExpr *item = init->args; item; item = item->next) {
+    for (size_t i = 0; i < width; i++) {
+      bytes[at++] = (unsigned char)(item->integer >> (8 * i));
+    }
+  }
+  uint32_t arguments[] = {base, byte_string(e, (const char *)bytes, at, 0)};
+  free(bytes);
+  helper_call(e, HELPER_STRING_COPY, arguments, 2);
+  return 1;
+}
+
 /* Walks a brace initializer or expression into storage at base. Handles
  * positional and designated items; nested brace elision is a documented
  * limitation, so sub-aggregates use explicit braces. */
@@ -3558,11 +3637,13 @@ static void emit_static_strings(Emit *e) {
   uint32_t watermark = e->registers;
   for (CStatic *s = e->m->statics; s; s = s->next) {
     if (!s->var) {
+      begin_static(e, s);
       uint32_t block = static_block(e);
       uint32_t base = make_object(e, block, const32(e, (double)s->offset));
       uint32_t arguments[] = {base, byte_string(e, s->text, s->length, 1)};
       helper_call(e, HELPER_STRING_COPY, arguments, 2);
       clear_above(e, watermark);
+      end_static(e);
     }
   }
 }
@@ -3577,7 +3658,7 @@ void c99_prepare(C99 *c) {
     if (var->storage == 2) {
       link_data(c, var);
     }
-    if (var->defined) {
+    if (var->defined && (!var->definition || var->definition == var)) {
       c->file_static_bytes = static_place_var(c, c->file_static_bytes, var);
     }
   }
@@ -3692,9 +3773,15 @@ void c99_lower(C99 *c) {
   emit_static_strings(&e);
   for (CStatic *s = mod->statics; s; s = s->next) {
     if (s->var && s->init) {
+      if (s->var->storage == 1 && literal_initializer(s->init)) {
+        begin_static(&e, s);
+      }
       uint32_t base = make_object(&e, block, const32(&e, (double)s->offset));
-      init_aggregate(&e, base, s->var->type, s->init);
+      if (!init_integer_table(&e, base, s->var->type, s->init)) {
+        init_aggregate(&e, base, s->var->type, s->init);
+      }
       clear_above(&e, block + 1);
+      end_static(&e);
     }
   }
   patch(&e, ready, 1, here(&e));

@@ -106,7 +106,7 @@ void frontend_link_strings(ZxInstruction op, uint32_t *map, uint32_t count,
 }
 
 typedef struct {
-  int local, effect, live, dirty;
+  int local, effect, live, dirty, c;
   const char *package;
   uint32_t *target_slots, target;
   unsigned char *slots, *pairs, *callbacks;
@@ -117,6 +117,7 @@ typedef struct {
   ZxProgram *program;
   Module *modules;
   unsigned char *live, *services;
+  StaticUse **static_uses;
   uint32_t *queue, end;
   int external;
 } Link;
@@ -225,6 +226,7 @@ static void analyze_init(Link *link, uint32_t index, uint32_t c_init) {
   Arena *arena = &link->frontend->arena;
   m->pairs = source_alloc(arena, fn->length);
   int c = fn->name == c_init;
+  m->c = c;
   uint32_t *uses = source_alloc(arena, fn->registers * sizeof *uses);
   unsigned char *target = source_alloc(arena, fn->length);
   for (uint32_t i = 0; i < fn->length; i++) {
@@ -361,6 +363,40 @@ static void trace_op(Link *link, ZxInstruction op) {
   }
 }
 
+/* A declaration pair starts with 1. A 2 marks each instruction of an
+ * independent C data initializer until a reachable use activates it. */
+static void index_statics(Link *link) {
+  Frontend *f = link->frontend;
+  link->static_uses = source_alloc(&f->arena, link->program->function_count *
+                                                  sizeof *link->static_uses);
+  for (SourceModule *source = f->modules; source; source = source->next) {
+    for (StaticInit *s = source->initializers; s; s = s->next) {
+      memset(link->modules[source->index].pairs + s->first, 2, s->end - s->first);
+    }
+    for (StaticUse *use = source->static_uses; use;) {
+      StaticUse *next = use->next;
+      use->next = link->static_uses[use->function];
+      link->static_uses[use->function] = use;
+      use = next;
+    }
+  }
+}
+
+static void trace_statics(Link *link, uint32_t module, StaticUse *uses) {
+  Module *m = &link->modules[module];
+  ZxFunction *fn = &link->program->functions[link->program->modules[module].init];
+  for (StaticUse *use = uses; use; use = use->next) {
+    StaticInit *s = use->target;
+    if (s->end && m->pairs[s->first] == 2) {
+      memset(m->pairs + s->first, 0, s->end - s->first);
+      for (uint32_t j = s->first; j < s->end; j++) {
+        trace_op(link, fn->code[j]);
+      }
+      trace_statics(link, module, s->references);
+    }
+  }
+}
+
 /* Retain all initializers with effects. A pure declaration contributes its
  * references only after some live code (or the public ABI) reads its slot. */
 static void trace(Link *link, int library) {
@@ -389,9 +425,10 @@ static void trace(Link *link, int library) {
       mark_module(link, fn->module);
       Module *m = &link->modules[fn->module];
       int init = id == p->modules[fn->module].init;
+      trace_statics(link, fn->module, link->static_uses[id]);
       for (uint32_t j = 0; j < fn->length; j++) {
         if (init && m->pairs[j]) {
-          j++;
+          j += m->pairs[j] == 1;
         } else {
           trace_op(link, fn->code[j]);
         }
@@ -407,7 +444,7 @@ static void trace(Link *link, int library) {
       pending = 1;
       ZxFunction *fn = &p->functions[p->modules[i].init];
       for (uint32_t j = 0; j < fn->length; j++) {
-        if (m->pairs[j] && m->slots[fn->code[j + 1].args[1]]) {
+        if (m->pairs[j] == 1 && m->slots[fn->code[j + 1].args[1]]) {
           m->pairs[j] = 0;
           trace_op(link, fn->code[j]);
         }
@@ -422,8 +459,11 @@ static void trim_init(Arena *arena, ZxFunction *fn, const unsigned char *pairs) 
   for (uint32_t i = 0; i < fn->length; i++) {
     pc[i] = n;
     if (pairs[i]) {
-      zx_release_operands(fn, i, i + 2);
-      pc[++i] = n;
+      uint32_t count = pairs[i] == 1 ? 2 : 1;
+      zx_release_operands(fn, i, i + count);
+      if (count == 2) {
+        pc[++i] = n;
+      }
     } else {
       fn->code[n++] = fn->code[i];
     }
@@ -483,6 +523,26 @@ static void external_module(Link *link, uint32_t index) {
   link->live[module->init] = 1;
 }
 
+/* Share identical named C helper bodies while retaining a separate closure
+ * in each module. Never coalesce initializers or module-dependent code. */
+static int same_body(const ZxFunction *a, const ZxFunction *b) {
+  if (a->length != b->length || a->arity != b->arity || a->result != b->result ||
+      a->locals != b->locals || a->registers != b->registers ||
+      a->captures != b->captures || a->source_line != b->source_line ||
+      (a->arity && memcmp(a->parameters, b->parameters, a->arity))) {
+    return 0;
+  }
+  for (uint32_t i = 0; i < a->length; i++) {
+    ZxInstruction x = a->code[i], y = b->code[i];
+    if (x.op == ZX_OP_GLOBAL_GET || x.op == ZX_OP_GLOBAL_SET || x.op == ZX_OP_CLOSURE ||
+        x.op != y.op || x.count != y.count ||
+        (x.count && memcmp(x.args, y.args, x.count * sizeof *x.args))) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static void compact(Link *link, int library) {
   ZxProgram *p = link->program;
   Arena *arena = &link->frontend->arena;
@@ -518,11 +578,22 @@ static void compact(Link *link, int library) {
   p->root = modules[p->root];
   p->module_count = nm;
   uint32_t *strings = source_alloc(arena, p->string_count * sizeof *strings);
+  uint32_t *bodies = source_alloc(arena, p->string_count * sizeof *bodies);
   for (uint32_t i = 0; i < p->function_count; i++) {
     ZxFunction *fn = &p->functions[i];
     if (!link->live[i]) {
       zx_dispose_function(fn);
       continue;
+    }
+    if (!library && !link->external && link->modules[fn->module].c &&
+        p->modules[modules[fn->module]].init != i) {
+      uint32_t body = bodies[fn->name];
+      if (body && same_body(&p->functions[body - 1], fn)) {
+        functions[i] = body - 1;
+        zx_dispose_function(fn);
+        continue;
+      }
+      bodies[fn->name] = nf + 1;
     }
     strings[fn->name] = 1;
     fn->module = modules[fn->module];
@@ -625,6 +696,7 @@ void frontend_link(Frontend *f, int external) {
     m->callbacks = source_alloc(&f->arena, p->modules[i].export_count);
     analyze_init(&link, i, c_init);
   }
+  index_statics(&link);
   trace(&link, library && !external);
   compact(&link, library && !external);
 }

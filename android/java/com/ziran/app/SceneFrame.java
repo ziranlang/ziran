@@ -1,7 +1,9 @@
 package com.ziran.app;
 
 import android.graphics.Canvas;
+import android.graphics.Picture;
 import android.graphics.RenderNode;
+import android.os.Build;
 
 /** Records scene primitives into the Android view's hardware display list. */
 final class SceneFrame {
@@ -34,53 +36,107 @@ final class SceneFrame {
         }
     }
 
-    // RenderNode is public from API 29. Keep its references inside this class.
+    private interface Layer {
+        Canvas begin(int width, int height);
+        void end();
+        boolean ready();
+        void draw(Canvas target);
+        void close();
+    }
+
+    // Keep RenderNode references in a separate class for Android 9.
+    private static final class NodeLayer implements Layer {
+        private final RenderNode node;
+        NodeLayer(String name) {
+            node = new RenderNode(name);
+        }
+        public Canvas begin(int width, int height) {
+            node.setPosition(0, 0, width, height);
+            return node.beginRecording();
+        }
+        public void end() {
+            node.endRecording();
+        }
+        public boolean ready() {
+            return node.hasDisplayList();
+        }
+        public void draw(Canvas target) {
+            target.drawRenderNode(node);
+        }
+        public void close() {
+            node.discardDisplayList();
+        }
+    }
+
+    // API 28 supports accelerated Picture playback. Record the original drawing
+    // commands so panning does not traverse the scene through JNI every frame.
+    private static final class PictureLayer implements Layer {
+        private Picture picture;
+        public Canvas begin(int width, int height) {
+            picture = new Picture();
+            return picture.beginRecording(width, height);
+        }
+        public void end() {
+            picture.endRecording();
+        }
+        public boolean ready() {
+            return picture != null;
+        }
+        public void draw(Canvas target) {
+            target.drawPicture(picture);
+        }
+        public void close() {
+            picture = null;
+        }
+    }
+
+    private static Layer newLayer(String name) {
+        return Build.VERSION.SDK_INT >= 29 ? new NodeLayer(name) : new PictureLayer();
+    }
+
     private static final class Layers {
         private static final int PADDING = 192;
-        private final RenderNode before = new RenderNode("ZX before scroll");
-        private final RenderNode rows = new RenderNode("ZX scrolling content");
-        private final RenderNode after = new RenderNode("ZX after scroll");
+        private final Layer before = newLayer("ZX before scroll");
+        private final Layer rows = newLayer("ZX scrolling content");
+        private final Layer after = newLayer("ZX after scroll");
         private int generation, origin, width, height;
 
-        private void record(
-            RenderNode layer, int part, int padding, Renderer renderer) {
-            layer.setPosition(0, 0, width, height + 2 * padding);
-            Canvas canvas = layer.beginRecording();
+        private void record(Layer layer, int part, int padding, Renderer renderer) {
+            Canvas canvas = layer.begin(width, height + 2 * padding);
             try {
                 canvas.translate(0, padding);
                 renderer.draw(canvas, part, padding);
             } finally {
-                layer.endRecording();
+                layer.end();
             }
         }
 
         void draw(Canvas target, int w, int h, Renderer renderer, int[] pan) {
             boolean changed = width != w || height != h || generation != pan[0];
-            if (changed || !before.hasDisplayList() || !after.hasDisplayList()) {
+            if (changed || !before.ready() || !after.ready()) {
                 width = w;
                 height = h;
                 generation = pan[0];
                 record(before, 1, 0, renderer);
                 record(after, 3, 0, renderer);
             }
-            if (changed || !rows.hasDisplayList()
-                || Math.abs(pan[1] - origin) > PADDING) {
+            if (changed || !rows.ready() || Math.abs(pan[1] - origin) > PADDING) {
                 origin = pan[1];
                 record(rows, 2, PADDING, renderer);
             }
-            target.drawRenderNode(before);
+            before.draw(target);
             int save = target.save();
             target.clipRect(pan[2], pan[3], pan[4], pan[5]);
             target.translate(0, origin - pan[1] - PADDING);
-            target.drawRenderNode(rows);
+            rows.draw(target);
             target.restoreToCount(save);
-            target.drawRenderNode(after);
+            after.draw(target);
         }
 
         void close() {
-            before.discardDisplayList();
-            rows.discardDisplayList();
-            after.discardDisplayList();
+            before.close();
+            rows.close();
+            after.close();
         }
     }
 

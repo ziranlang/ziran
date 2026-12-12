@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Remove unused C static initializers and share identical C helper bodies in
+  linked apps. Pack large integer tables instead of emitting each assignment.
+- Apply the measured Android viewport before the first draw and reuse recorded
+  drawing commands while scrolling on Android 9.
+
 - Compile synchronous ZX arithmetic and drawing loops into browser JavaScript.
   Use exact integer multiplication in C images and speed up the WASM-4 module’s
   lines, shapes, sprites and bitmap text.

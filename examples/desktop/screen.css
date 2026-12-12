@@ -1,0 +1,29 @@
+.folder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  color: var(--mui-text);
+  background: var(--mui-surface);
+}
+.folder h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  margin: 0;
+}
+.folder-actions {
+  display: flex;
+  gap: 8px;
+}
+.folder p {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.folder .folder-actions button {
+  color: var(--mui-text);
+  border-color: var(--mui-text-secondary);
+}

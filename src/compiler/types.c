@@ -174,6 +174,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         return n->type = frontend_primitive(f, i);
       }
     }
+    if (!strcmp(name, "bigint")) {
+      return n->type = frontend_primitive(f, TYPE_BIGINT);
+    }
     if (!strcmp(name, "undefined")) {
       return n->type = frontend_undefined(f);
     }
@@ -202,14 +205,49 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       return n->type = t;
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
-    if (!s) {
+    if (!s || s->scope == f->library) {
+      t = frontend_library_type(f, scope, n);
+      if (t) {
+        return n->type = t;
+      }
       source_error(n->source, n->start, "unknown type %s", name);
+    }
+    if (s->type && f->library && s->scope->parent == f->library) {
+      return n->type = s->type;
     }
     if (!s->declaration->annotation) {
       return n->type = core_type(f, s->name,
                                  n->items ? frontend_type(f, scope, n->items) : NULL);
     }
     return n->type = frontend_symbol_type(f, s);
+  }
+  case N_TYPE_KEYOF: {
+    Type *object = frontend_type(f, scope, n->a);
+    Type *first = object;
+    while (first->kind == TYPE_UNION) {
+      first = first->element;
+    }
+    if (first->kind != ZX_OBJECT) {
+      source_error(n->source, n->start, "keyof requires an object type");
+    }
+    if (first->element && first == object) {
+      t = frontend_union(f, frontend_primitive(f, ZX_STRING),
+                         frontend_primitive(f, ZX_NUMBER));
+    } else {
+      // Only names shared by every member can index an object union.
+      for (Symbol *member = first->properties; member; member = member->next) {
+        Type *key = frontend_primitive(f, TYPE_LITERAL);
+        key->name = member->name;
+        key->element = frontend_primitive(f, ZX_STRING);
+        if (first == object || frontend_indexed(f, object, key)) {
+          t = frontend_union(f, t, key);
+        }
+      }
+    }
+    if (!t) {
+      t = frontend_primitive(f, ZX_VOID);
+    }
+    break;
   }
   case N_TYPE_INDEX:
     t = frontend_indexed(f, frontend_type(f, scope, n->a),

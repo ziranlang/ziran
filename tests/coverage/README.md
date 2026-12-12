@@ -62,8 +62,8 @@ implementations in `modules/react` and `modules/mui/material`.
   in each specification series, including drafts. Prefixed compatibility
   features, explicit legacy aliases and superseded `clip` / `page-break-*`
   properties are recorded with reasons under `excluded`, outside the target.
-- TypeScript uses the [7.0.2 AST schema](https://github.com/microsoft/typescript-go/blob/2bd066d87f5bafd315be9f40889d0a60b9e58e0b/internal/ast/kind_generated.go)
-  and [ESNext declarations](https://github.com/microsoft/typescript-go/tree/2bd066d87f5bafd315be9f40889d0a60b9e58e0b/internal/bundled/libs),
+- TypeScript uses the [7.0.2 AST schema](https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/ast/kind_generated.go)
+  and [ESNext declarations](https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs),
   including their transitive base declarations. Base declarations remain part of
   modern JavaScript; their historical filenames do not select an old target.
   JSDoc/trivia and synthetic compiler markers are outside the source syntax
@@ -102,9 +102,18 @@ Regenerate with `npm run coverage:refresh`. Change the commit and digest in
 and all changed feature IDs. CSS changes require selecting a Webref version.
 To change the reference
 TypeScript release, first update the exact `typescript-reference` development
-dependency and lockfile, then refresh. Ziran's production frontend is written in
-C; the independent 7.0.2 checker is the test oracle. Unsupported
-current constructs remain failures. No older checker substitutes for it.
+dependency and lockfile. Verify the release commit and package Git revision in
+`typescript/refresh.ts` before refreshing. The independent 7.0.2 checker is the
+test oracle. Unsupported constructs remain failures.
+
+Ziran's C frontend reads a subset of standard library types from declaration
+data generated separately from Microsoft's [TypeScript main snapshot](https://github.com/microsoft/TypeScript/tree/9cb19ed126c7a88004cb64ef52b2ecbf26f56b42/tsc/internal/bundled/libs).
+Run `node tools/typescript-library.ts /path/to/tsc/internal/bundled/libs` to
+regenerate it. The tool checks a digest of the 94 transitively referenced files.
+It flattens inherited declarations and mapped properties into structural types.
+The C compiler parses and checks these types without a TypeScript dependency.
+A type declaration supplies no runtime object. Executable cases still require
+working implementations on every backend.
 
 ## Reading results
 

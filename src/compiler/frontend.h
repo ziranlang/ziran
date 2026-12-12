@@ -21,6 +21,7 @@ void frontend_bind(Frontend *, SourceModule *);
 void frontend_check(Frontend *, SourceModule *);
 void frontend_lower(Frontend *, SourceModule *);
 Type *frontend_type(Frontend *, Scope *, Node *);
+Type *frontend_library_type(Frontend *, Scope *, Node *);
 Type *frontend_infer(Frontend *, Scope *, Node *);
 Type *frontend_primitive(Frontend *, int);
 Type *frontend_undefined(Frontend *);

@@ -25,8 +25,18 @@ const features = new Map<
   { id: string; category: string; name: string; url: string }
 >();
 const excluded: object[] = [];
-const source = `https://github.com/microsoft/typescript-go/tree/${platformMetadata.gitHead}`;
-const blob = `https://github.com/microsoft/typescript-go/blob/${platformMetadata.gitHead}`;
+// The 7.0.2 package predates the move from typescript-go into TypeScript/tsc.
+// Pin the corresponding release in the canonical repository. All 87 ESNext
+// library files have identical Git blob IDs in this release and the package.
+if (
+  metadata.version !== "7.0.2" ||
+  platformMetadata.gitHead !== "2bd066d87f5bafd315be9f40889d0a60b9e58e0b"
+) {
+  throw Error("Verify the TypeScript release revision before refreshing");
+}
+const revision = "1e4744d68260a7cb91b62b12edc3f6a2187faaf1";
+const source = `https://github.com/microsoft/TypeScript/tree/${revision}/tsc`;
+const blob = source.replace("/tree/", "/blob/");
 const archive = `https://registry.npmjs.org/typescript/-/typescript-${metadata.version}.tgz`;
 for (const [name, value] of Object.entries(SyntaxKind)) {
   if (

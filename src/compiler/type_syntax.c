@@ -29,6 +29,11 @@ const char *parse_name(Parser *p) {
 static Node *type_atom(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = source_node(l->source, N_TYPE_NAME, l->token.start);
+  if (token_take(l, "keyof")) {
+    n->kind = N_TYPE_KEYOF;
+    n->a = type_atom(p);
+    return n;
+  }
   if (token_take(l, "readonly")) {
     return type_atom(p);
   }
@@ -104,11 +109,17 @@ static Node *type_atom(Parser *p) {
     n->text = parse_name(p);
   } else {
     n->text = parse_name(p);
-    if (token_take(l, ".")) {
-      const char *right = parse_name(p);
-      if (strcmp(n->text, "JSX") || strcmp(right, "Element")) {
-        source_error(l->source, n->start, "unsupported qualified type");
+    while (token_take(l, ".")) {
+      if (l->token.kind != TOK_NAME) {
+        source_error(l->source, l->token.start, "expected a qualified type name");
       }
+      const char *right = parse_name(p);
+      size_t length = strlen(n->text) + strlen(right) + 2;
+      char *name = source_alloc(l->source->arena, length);
+      snprintf(name, length, "%s.%s", n->text, right);
+      n->text = name;
+    }
+    if (!strcmp(n->text, "JSX.Element")) {
       n->text = "Element";
     }
     if (token_take(l, "<")) {

@@ -98,7 +98,8 @@ enum {
   N_TYPE_UNION,
   N_TYPE_LITERAL,
   N_TYPE_TUPLE,
-  N_TYPE_INDEX
+  N_TYPE_INDEX,
+  N_TYPE_KEYOF
 };
 
 enum {
@@ -157,12 +158,14 @@ enum {
   TYPE_ALIAS,
   TYPE_LITERAL,
   TYPE_ELEMENT,
-  TYPE_PROMISE
+  TYPE_PROMISE,
+  TYPE_BIGINT
 };
 
 struct Type {
   int kind, optional;
   const char *name;
+  const char *library_name;
   Type *element, *result, *next;
   Node *syntax;
   Symbol *properties;
@@ -211,7 +214,7 @@ struct Frontend {
   Arena arena;
   ZxRuntime *runtime;
   const char *compiler_root;
-  Scope *builtins;
+  Scope *builtins, *library;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
   SourceAsset *assets;

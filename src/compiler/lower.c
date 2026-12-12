@@ -939,6 +939,15 @@ static uint32_t expression(Function *f, Node *n) {
     return expression(f, n->a);
   case N_NAME: {
     Symbol *s = frontend_resolve(n->symbol);
+    if (s && s->builtin == -2 &&
+        (!strcmp(s->name, "Math") || !strcmp(s->name, "JSON") ||
+         !strcmp(s->name, "Iterator"))) {
+      /* Shared named intrinsics also back constructor.prototype references. */
+      uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+      return TEMP(
+          f, CALL, get,
+          string(f, !strcmp(s->name, "Iterator") ? "IteratorConstructor" : s->name));
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Atomics")) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_ATOMICS);
       return TEMP(f, CALL, ns);

@@ -386,7 +386,133 @@ class ZxAsyncDisposableStack extends ZxResourceStack {
   }
 }
 
+// Accumulate exact multiples of the smallest subnormal, then round once
+// to a binary64 significand using round-to-nearest, ties-to-even.
+function sumPrecise(values: Iterable<number>) {
+  const bits = new DataView(new ArrayBuffer(8));
+  let sum = 0n,
+    exceptional = 0,
+    minusZero = true,
+    count = 0;
+  for (const value of values) {
+    if (++count > Number.MAX_SAFE_INTEGER) {
+      throw new RangeError("Too many numbers");
+    }
+    if (typeof value !== "number") {
+      throw new TypeError("Math.sumPrecise requires numbers");
+    }
+    if (!Number.isFinite(value)) {
+      exceptional += value;
+      continue;
+    }
+    minusZero &&= Object.is(value, -0);
+    bits.setFloat64(0, value);
+    const raw = bits.getBigUint64(0);
+    const exponent = (raw >> 52n) & 2047n;
+    const fraction = raw & ((1n << 52n) - 1n);
+    const term = exponent ? ((1n << 52n) | fraction) << (exponent - 1n) : fraction;
+    sum += value < 0 ? -term : term;
+  }
+  if (exceptional !== 0) {
+    return exceptional;
+  }
+  if (!sum) {
+    return minusZero ? -0 : 0;
+  }
+  const magnitude = sum < 0n ? -sum : sum;
+  const shift = BigInt(Math.max(0, magnitude.toString(2).length - 53));
+  let significand = magnitude >> shift;
+  const rest = magnitude - (significand << shift);
+  if (shift) {
+    const half = 1n << (shift - 1n);
+    if (rest > half || (rest === half && significand & 1n)) {
+      significand++;
+    }
+  }
+  return Number(sum < 0n ? -significand : significand) * 2 ** (Number(shift) - 1074);
+}
+
+function iteratorChunks(this: any, size: number) {
+  if (typeof size !== "number") {
+    throw new TypeError("Expected a number");
+  }
+  if (!Number.isInteger(size) || size < 1 || size > 0xffffffff) {
+    throw new RangeError("Invalid chunk size");
+  }
+  const source = this;
+  return (function* () {
+    let exhausted = false;
+    try {
+      while (!exhausted) {
+        const chunk = [];
+        while (chunk.length < size) {
+          const step = source.next(undefined);
+          if (step.done) {
+            exhausted = true;
+            break;
+          }
+          chunk.push(step.value);
+        }
+        if (chunk.length) {
+          yield chunk;
+        }
+      }
+    } finally {
+      if (!exhausted) {
+        source.return?.(undefined);
+      }
+    }
+  })();
+}
+
+function iteratorConcat(...sources: Iterable<unknown>[]) {
+  const open = sources.map((source) => {
+    if (
+      source == null ||
+      (typeof source !== "object" && typeof source !== "function") ||
+      typeof source[Symbol.iterator] !== "function"
+    ) {
+      throw new TypeError("Iterator.concat expects iterable objects");
+    }
+    return source[Symbol.iterator].bind(source);
+  });
+  return (function* () {
+    for (const method of open) {
+      yield* { [Symbol.iterator]: method };
+    }
+  })();
+}
+
+function iteratorDispose(this: any) {
+  this.return?.();
+}
+
+const iteratorPrototype = Object.getPrototypeOf(
+  Object.getPrototypeOf([][Symbol.iterator]())
+);
+const runtimeIteratorPrototype = Object.create(iteratorPrototype, {
+  chunks: { value: iteratorChunks, writable: true, configurable: true },
+  [Symbol.dispose]: { value: iteratorDispose, writable: true, configurable: true }
+});
+const iteratorNamespace = Object.create(null, {
+  from: {
+    value: (source) => (globalThis as any).Iterator.from(source),
+    writable: true,
+    configurable: true
+  },
+  concat: { value: iteratorConcat, writable: true, configurable: true },
+  prototype: { value: runtimeIteratorPrototype }
+});
+const mathNamespace = Object.create(Object.prototype, {
+  ...Object.getOwnPropertyDescriptors(Math),
+  sumPrecise: { value: sumPrecise, writable: true, configurable: true }
+});
+
 export class Runtime {
+  private objectPrototype = Object.create(
+    null,
+    Object.getOwnPropertyDescriptors(Object.prototype)
+  );
   program: ZxProgram;
   globals: any[][];
   private numberBits = new DataView(new ArrayBuffer(8));
@@ -514,19 +640,43 @@ export class Runtime {
     if (!Number.isInteger(id) || id < 0 || id >= 191 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
+    // Return the intrinsic itself where identity is observable through a
+    // constructor, prototype or descriptor. Never attach ZX metadata to it.
     if (id === 144) {
       return Object;
+    }
+    if (id === 112) {
+      return Array;
+    }
+    if (id === 2) {
+      return String;
+    }
+    if (id === 32) {
+      return Number;
+    }
+    if (id === 177) {
+      return Boolean;
+    }
+    if (
+      mathBuiltins[id] &&
+      mathBuiltins[id].name &&
+      Math[mathBuiltins[id].name] === mathBuiltins[id]
+    ) {
+      return mathBuiltins[id];
+    }
+    if (id === 154) {
+      return Object.isFrozen;
+    }
+    if (id >= 118 && id <= 126) {
+      return errorConstructors[id - 118];
     }
     if (this.builtins[id]) {
       return this.builtins[id];
     }
     const fn: any = (...args) => {
-      if (id >= 118 && id <= 126) {
-        return Reflect.construct(errorConstructors[id - 118], args);
-      }
       if (id === 127) {
         if (args.length > 1) {
-          return args[0] instanceof errorConstructors[args[1].builtin - 118];
+          return args[0] instanceof args[1];
         }
         return args[0] instanceof Error;
       }
@@ -539,8 +689,6 @@ export class Runtime {
             throw Error("signal needs one argument");
           }
           return { value: args[0] };
-        case 2:
-          return args.length ? primitiveText(args[0]) : "";
         case 3:
           if (args.length) {
             throw Error("today takes no arguments");
@@ -675,8 +823,6 @@ export class Runtime {
           return Reflect.apply(Object.preventExtensions, Object, args);
         case 153:
           return Reflect.apply(Object.isExtensible, Object, args);
-        case 154:
-          return Reflect.apply(Object.isFrozen, Object, args);
         case 155:
           return Reflect.apply(Object.isSealed, Object, args);
         case 156:
@@ -705,8 +851,6 @@ export class Runtime {
           return Reflect.apply(Reflect.preventExtensions, Reflect, args);
         case 168:
           return Reflect.apply(Reflect.apply, Reflect, args);
-        case 177:
-          return Boolean(args[0]);
         case 178:
           return isNaN(args[0]);
         case 179:
@@ -781,10 +925,23 @@ export class Runtime {
             ? new Proxy(target, handler)
             : Proxy.revocable(target, handler);
         }
-        case 170:
-          return this.thunks.has(args[0])
-            ? args[0](...args[1])
-            : Reflect.construct(args[0], args[1]);
+        case 170: {
+          const [target, items, newTarget = target] = args;
+          if (!this.thunks.has(target)) {
+            return Reflect.construct(target, items, newTarget);
+          }
+          const proto = newTarget.prototype;
+          const receiver = Object.create(
+            proto !== null && (typeof proto === "object" || typeof proto === "function")
+              ? proto
+              : Object.prototype
+          );
+          const result = Reflect.apply(target, receiver, items);
+          return result !== null &&
+            (typeof result === "object" || typeof result === "function")
+            ? result
+            : receiver;
+        }
         case 169:
           return delete args[0][args[1]];
         case 135:
@@ -807,9 +964,27 @@ export class Runtime {
         }
         case 132:
           return Object.getOwnPropertySymbols(args[0]);
-        case 103:
-          return Object.getPrototypeOf(args[0]);
+        case 103: {
+          const parent = Object.getPrototypeOf(args[0]);
+          return parent === iteratorPrototype
+            ? runtimeIteratorPrototype
+            : parent === Object.prototype
+              ? this.objectPrototype
+              : parent;
+        }
         case 104: {
+          if (args[0] === "Object") {
+            return this.objectPrototype;
+          }
+          if (args[0] === "Math") {
+            return mathNamespace;
+          }
+          if (args[0] === "JSON") {
+            return JSON;
+          }
+          if (args[0] === "IteratorConstructor") {
+            return iteratorNamespace;
+          }
           const constructors = {
             Error,
             EvalError,
@@ -869,9 +1044,6 @@ export class Runtime {
           }
           return Object.keys(args[0]);
         case 65:
-          if (args.some((value) => typeof value !== "number")) {
-            throw Error("String.fromCodePoint requires numbers");
-          }
           return String.fromCodePoint(...args);
         case 22:
           if (args.some((value) => typeof value !== "number")) {
@@ -1129,17 +1301,6 @@ export class Runtime {
             viewport: typeof this.viewport === "function",
             focus: typeof this.focus === "function"
           };
-        case 32:
-          if (!args.length) {
-            return 0;
-          }
-          if (
-            typeof args[0] === "function" ||
-            (typeof args[0] === "object" && args[0] !== null)
-          ) {
-            throw Error("Number requires a primitive value");
-          }
-          return Number(args[0]);
         case 79:
           return Number.isFinite(args[0]);
         case 80:
@@ -1166,8 +1327,6 @@ export class Runtime {
           return new FinalizationRegistry(args[0]);
         case 111:
           return Map.groupBy(args[0], args[1]);
-        case 112:
-          return new Array(...args);
         case 117:
           if (
             (typeof Window !== "undefined" && args[0] instanceof Window) ||
@@ -1279,6 +1438,13 @@ export class Runtime {
     );
   }
 
+  private interpretedFunction(id, captures) {
+    const runtime = this;
+    return function (...args) {
+      return runtime.execute(id, captures, args);
+    };
+  }
+
   closure(id, captures = []) {
     const target = this.program.functions[id];
     if (!target || captures.length !== target.captures) {
@@ -1289,8 +1455,13 @@ export class Runtime {
     const async = target.result === ASYNC_RESULT;
     const fn: any = async
       ? (...args) => this.schedule(frame(args, true))
-      : (this.compiled?.[id]?.() ?? ((...args) => this.execute(id, captures, args)));
-    if (!async) {
+      : (this.compiled?.[id]?.() ?? this.interpretedFunction(id, captures));
+    if (async) {
+      Object.defineProperty(fn, Symbol.toStringTag, {
+        value: "AsyncFunction",
+        configurable: true
+      });
+    } else {
       this.thunks.set(fn, frame);
       if (this.compiled && !captures.length) {
         this.functionIds.set(fn, id);
@@ -1631,7 +1802,7 @@ export class Runtime {
           write(a[1], operands(read, a, 2));
           break;
         case OP.OBJECT: {
-          const obj = {};
+          const obj = Object.create(this.objectPrototype);
           for (let i = 2; i < a.length; i += 2) {
             defineField(obj, this.program.strings[a[i]], read(a[i + 1]));
           }
@@ -1876,6 +2047,31 @@ function primitiveText(value) {
   return String(value);
 }
 
+function toPrimitive(value, hint: "number" | "default") {
+  if (Object(value) !== value) {
+    return value;
+  }
+  const convert = value[Symbol.toPrimitive];
+  if (convert != null) {
+    const result = Reflect.apply(convert, value, [hint]);
+    if (Object(result) !== result) {
+      return result;
+    }
+    throw new TypeError("Cannot convert object to primitive value");
+  }
+  for (const key of ["valueOf", "toString"]) {
+    const fn = value[key];
+    if (typeof fn !== "function") {
+      continue;
+    }
+    const result = Reflect.apply(fn, value, []);
+    if (Object(result) !== result) {
+      return result;
+    }
+  }
+  throw new TypeError("Cannot convert object to primitive value");
+}
+
 function binary(op, a, b) {
   if (op === 18) {
     return a in b;
@@ -1885,6 +2081,21 @@ function binary(op, a, b) {
   }
   if (op === 7) {
     return a !== b;
+  }
+  // Template substitutions use string conversion, including for Temporal
+  // objects whose default numeric conversion intentionally throws.
+  if (
+    op === 0 &&
+    (typeof a === "string" || typeof b === "string") &&
+    (temporalInstances.has(a) || temporalInstances.has(b))
+  ) {
+    return String(a) + String(b);
+  }
+  if (a !== null && (typeof a === "object" || typeof a === "function")) {
+    a = toPrimitive(a, op === 0 ? "default" : "number");
+  }
+  if (b !== null && (typeof b === "object" || typeof b === "function")) {
+    b = toPrimitive(b, op === 0 ? "default" : "number");
   }
   if (op === 0 && (typeof a === "string" || typeof b === "string")) {
     return primitiveText(a) + primitiveText(b);
@@ -2098,7 +2309,81 @@ function defineField(obj, key, value) {
   });
 }
 
+function canBeHeldWeakly(value: unknown) {
+  return (
+    (typeof value === "object" && value !== null) ||
+    typeof value === "function" ||
+    (typeof value === "symbol" && Symbol.keyFor(value) === undefined)
+  );
+}
+
 function getProperty(obj, key) {
+  if (
+    key === "chunks" &&
+    obj != null &&
+    typeof obj.next === "function" &&
+    !(key in obj)
+  ) {
+    return iteratorChunks.bind(obj);
+  }
+  if (
+    key === Symbol.dispose &&
+    obj != null &&
+    typeof obj.next === "function" &&
+    !(key in obj)
+  ) {
+    return iteratorDispose.bind(obj);
+  }
+  if (
+    obj &&
+    typeof obj === "object" &&
+    Object.getPrototypeOf(obj) === null &&
+    obj[key] === Object.prototype[key]
+  ) {
+    return obj[key];
+  }
+  // Extracted prototype methods must accept the receiver supplied by .call
+  // and .apply. Binding these to the prototype loses generic array semantics.
+  if (obj === Array.prototype || obj === Object.prototype) {
+    return obj[key];
+  }
+  if (
+    obj === Number.prototype ||
+    obj === String.prototype ||
+    obj === Boolean.prototype
+  ) {
+    const member = obj[key];
+    return key !== "constructor" && typeof member === "function"
+      ? member.bind(obj)
+      : member;
+  }
+  if (typeof key === "symbol" && (Array.isArray(obj) || typeof obj === "string")) {
+    const member = obj[key];
+    return key === Symbol.iterator && typeof member === "function"
+      ? member.bind(obj)
+      : member;
+  }
+  if (
+    (obj instanceof Map || obj instanceof WeakMap) &&
+    (key === "getOrInsert" || key === "getOrInsertComputed") &&
+    !Object.hasOwn(obj, key)
+  ) {
+    return (entry, value) => {
+      const computed = key === "getOrInsertComputed";
+      if (computed && typeof value !== "function") {
+        throw new TypeError("Expected a callable initializer");
+      }
+      if (obj.has(entry)) {
+        return obj.get(entry);
+      }
+      if (obj instanceof WeakMap && !canBeHeldWeakly(entry)) {
+        throw new TypeError("Invalid weak map key");
+      }
+      const result = computed ? value(Object.is(entry, -0) ? 0 : entry) : value;
+      obj.set(entry, result);
+      return result;
+    };
+  }
   if (key === "toTemporalInstant" && obj instanceof Date) {
     return temporalCall(obj, toTemporalInstant);
   }
@@ -2172,22 +2457,32 @@ function getProperty(obj, key) {
           key
         )))
   ) {
-    return (...args: unknown[]) => method(obj, key, args);
+    const callable = (...args: unknown[]) => method(obj, key, args);
+    const member = obj[key];
+    if (typeof member === "function") {
+      Object.defineProperties(callable, {
+        length: { value: member.length, configurable: true },
+        name: { value: member.name, configurable: true }
+      });
+    }
+    return callable;
   }
   checkProperty(obj, key);
   const member = obj[key];
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
-    ((obj !== Object.prototype &&
-      [
-        "toString",
-        "toLocaleString",
-        "hasOwnProperty",
-        "isPrototypeOf",
-        "propertyIsEnumerable",
-        "valueOf"
-      ].includes(key) &&
-      member === Object.prototype[key]) ||
+    key !== "constructor" &&
+    ((typeof key === "string" && Array.prototype[key] === member) ||
+      (obj !== Object.prototype &&
+        [
+          "toString",
+          "toLocaleString",
+          "hasOwnProperty",
+          "isPrototypeOf",
+          "propertyIsEnumerable",
+          "valueOf"
+        ].includes(key) &&
+        member === Object.prototype[key]) ||
       obj instanceof Number ||
       obj instanceof String ||
       obj instanceof Boolean ||
@@ -2216,31 +2511,20 @@ function setProperty(obj, key, value) {
   if (typeof obj === "string") {
     throw Error("property assignment requires an object");
   }
-  if (Array.isArray(obj) && key === "length") {
-    throw Error("assigning array length is unsupported");
-  }
   obj[key] = value;
 }
 
 function checkProperty(value, key) {
+  if (value != null && (typeof key === "boolean" || key == null)) {
+    return;
+  }
   if (ArrayBuffer.isView(value) && typeof key === "number") {
     return;
   }
-  if (Array.isArray(value) || typeof value === "string") {
-    if (Array.isArray(value) && typeof key === "string") {
-      return;
-    }
-    if (key === "length") {
-      return;
-    }
-    if (
-      typeof key !== "number" ||
-      !Number.isInteger(key) ||
-      key < 0 ||
-      key > 0xffffffff
-    ) {
-      throw Error("invalid array index");
-    }
+  if (
+    (Array.isArray(value) || typeof value === "string") &&
+    ["string", "number", "symbol"].includes(typeof key)
+  ) {
     return;
   }
   if (
@@ -2268,9 +2552,6 @@ function spreadArguments(read, a, first) {
     if (kind === undefined) {
       args.length++;
     } else if (kind) {
-      if (!Array.isArray(value)) {
-        throw Error("spread requires an array");
-      }
       for (const item of value) {
         args.push(item);
       }
@@ -2366,6 +2647,9 @@ const numberMethods = new Set([
 ]);
 
 function method(value, name, args) {
+  if (Array.isArray(value) && Object.hasOwn(value, name)) {
+    return Reflect.apply(value[name], value, args);
+  }
   if (typeof value === "number" && numberMethods.has(name)) {
     return (value as any)[name](...args);
   }

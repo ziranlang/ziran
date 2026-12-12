@@ -167,9 +167,11 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     return 1;
   }
   if ((named(name, "replace") || named(name, "replaceAll")) && n == 2 &&
-      args[0].type == ZX_STRING &&
-      (args[1].type == ZX_STRING || args[1].type == ZX_FUNCTION)) {
-    *result = string_replace(r, value, args[0], args[1], named(name, "replaceAll"));
+      args[0].type == ZX_STRING) {
+    ZxValue replacement = args[1].type == ZX_FUNCTION
+                              ? args[1]
+                              : zx_text(r, ordinary_primitive(r, args[1], 1));
+    *result = string_replace(r, value, args[0], replacement, named(name, "replaceAll"));
     return 1;
   }
   if ((named(name, "trim") || named(name, "trimStart") || named(name, "trimEnd")) &&

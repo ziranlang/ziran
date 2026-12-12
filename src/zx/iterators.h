@@ -33,7 +33,8 @@ static ZxValue iterator_from(ZxRuntime *r, ZxValue source) {
 
 static int iterator_pull(ZxRuntime *r, ZxValue source, ZxValue *value) {
   ZxValue next = zx_get(r, source, zx_utf8(r, "next"));
-  ZxValue result = zx_call(r, next, NULL, 0);
+  ZxValue resume = zx_void();
+  ZxValue result = zx_call(r, next, &resume, 1);
   if (zx_truth(zx_get(r, result, zx_utf8(r, "done")))) {
     return 0;
   }
@@ -74,6 +75,29 @@ static ZxValue helper_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
         break;
       }
       state[ITER_INNER] = zx_void();
+    }
+    if (named(name, "concat")) {
+      size_t index = (size_t)state[ITER_INDEX].number;
+      if (index == state[ITER_SOURCE].heap->length) {
+        break;
+      }
+      state[ITER_INDEX].number++;
+      state[ITER_INNER] = iterator_from(r, state[ITER_SOURCE].heap->items[index]);
+      continue;
+    }
+    if (named(name, "chunks")) {
+      state[ITER_ITEM] = zx_array(r, NULL, 0);
+      size_t length = 0;
+      while (length < state[ITER_ARGUMENT].number) {
+        ZxValue item;
+        if (!iterator_pull(r, state[ITER_SOURCE], &item)) {
+          state[ITER_SOURCE] = zx_void();
+          break;
+        }
+        zx_set(r, state[ITER_ITEM], zx_number(length++), item);
+      }
+      done = length == 0;
+      break;
     }
     if (named(name, "take") && state[ITER_ARGUMENT].number == 0) {
       break;
@@ -123,9 +147,19 @@ static ZxValue iterator_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   if (named(name, "toArray")) {
     return array_from(r, &source, 1);
   }
-  int limit = named(name, "drop") || named(name, "take");
+  if (zx_is_symbol(name) && equal(name, well_known_key(r, "dispose"))) {
+    ZxValue close = zx_get(r, source, zx_utf8(r, "return"));
+    if (close.type == ZX_FUNCTION) {
+      zx_call(r, close, NULL, 0);
+    }
+    return zx_void();
+  }
+  int chunks = named(name, "chunks");
+  int limit = chunks || named(name, "drop") || named(name, "take");
   if (limit) {
-    if (arg.type != ZX_NUMBER || isnan(arg.number) || trunc(arg.number) < 0) {
+    if (arg.type != ZX_NUMBER || isnan(arg.number) || trunc(arg.number) < 0 ||
+        (chunks && (arg.number < 1 || arg.number > UINT32_MAX ||
+                    trunc(arg.number) != arg.number))) {
       ZxValue message = zx_utf8(r, "invalid iterator limit");
       zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &message, 1));
     }
@@ -175,9 +209,13 @@ static ZxValue iterator_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
 }
 
 static ZxValue iterator_access(ZxRuntime *r, ZxValue source, ZxValue key) {
-  static const char *const methods[] = {"some",    "every",  "find",    "forEach",
-                                        "reduce",  "drop",   "take",    "map",
-                                        "flatMap", "filter", "toArray", NULL};
+  if (zx_is_symbol(key) && equal(key, well_known_key(r, "dispose"))) {
+    ZxValue captures[] = {source, key};
+    return zx_native_closure(r, iterator_call, captures, 2);
+  }
+  static const char *const methods[] = {"chunks", "some",    "every", "find", "forEach",
+                                        "reduce", "drop",    "take",  "map",  "flatMap",
+                                        "filter", "toArray", NULL};
   for (size_t i = 0; methods[i]; i++) {
     if (named(key, methods[i])) {
       ZxValue captures[] = {source, key};
@@ -185,4 +223,47 @@ static ZxValue iterator_access(ZxRuntime *r, ZxValue source, ZxValue key) {
     }
   }
   return zx_void();
+}
+
+static ZxValue iterator_concat(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t n) {
+  (void)fn;
+  for (size_t i = 0; i < n; i++) {
+    if (args[i].type != ZX_OBJECT && args[i].type != ZX_ARRAY) {
+      property_error(r, "Iterator.concat expects iterable objects");
+    }
+  }
+  ZxValue state[] = {zx_array(r, args, n),
+                     zx_utf8(r, "concat"),
+                     zx_void(),
+                     zx_number(0),
+                     zx_void(),
+                     zx_void(),
+                     zx_void()};
+  ZxValue next = zx_native_closure(r, helper_next, state, sizeof state / sizeof *state);
+  ZxValue key = zx_utf8(r, "next"), result = zx_object(r, &key, &next, 1);
+  result.heap->builtin = ZX_ARRAY_ITERATOR;
+  return result;
+}
+
+static void iterator_intrinsic(ZxRuntime *r, ZxValue name, ZxValue object) {
+  int method = PROP_WRITE | PROP_CONFIG;
+  if (named(name, "IteratorConstructor")) {
+    builtin_field(r, object, "prototype",
+                  intrinsic_prototype(r, zx_utf8(r, "Iterator")), 0);
+    builtin_field(r, object, "from", zx_builtin(r, ZX_BUILTIN_ITERATOR_FROM), method);
+    builtin_field(r, object, "concat", zx_native_closure(r, iterator_concat, NULL, 0),
+                  method);
+    return;
+  }
+  const char *const methods[] = {"chunks", "drop",    "take",   "some", "every",
+                                 "find",   "forEach", "reduce", "map",  "flatMap",
+                                 "filter", "toArray", NULL};
+  for (size_t i = 0; methods[i]; i++) {
+    builtin_field(r, object, methods[i],
+                  iterator_access(r, object, zx_utf8(r, methods[i])), method);
+  }
+  ZxValue dispose = well_known_key(r, "dispose");
+  put_field(r, object, dispose, iterator_access(r, object, dispose));
+  save_state(r, object, dispose, (PropertyState){.flags = method});
 }

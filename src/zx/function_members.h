@@ -132,6 +132,10 @@ static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     ZxValue method = object_member(r, receiver, fn.heap->items[1]);
     return zx_call(r, method, args, n);
   }
+  if (native_function_is(r, fn, iterator_call)) {
+    ZxValue method = iterator_access(r, receiver, fn.heap->items[1]);
+    return zx_call(r, method, args, n);
+  }
   if (native_function_is(r, fn, bound_sequence_call)) {
     return call_sequence_method(r, receiver, fn.heap->items[1], args, n);
   }

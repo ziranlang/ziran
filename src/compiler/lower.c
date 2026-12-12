@@ -598,7 +598,28 @@ static uint32_t jsx(Function *f, Node *n) {
     source_error(n->source, n->start, "unsupported JSX element %s", n->text);
   }
   Words props = {0}, children = {0};
+  int spreads = 0;
   for (Node *p = n->items; p; p = p->next) {
+    if (p->flags & F_SPREAD) {
+      spreads = 1;
+      break;
+    }
+  }
+  int object_op = spreads ? ZX_OP_SPREAD_OBJECT : ZX_OP_OBJECT;
+  if (spreads && !intrinsic && !n->a) {
+    /* Explicit children take precedence. Without nested content the spread
+     * may itself supply children, so initialize the default first. */
+    push(&props, TEMP(f, BOOLEAN, 0));
+    push(&props, string(f, "children"));
+    push(&props, temporary(f, ZX_OP_ARRAY, NULL, 0));
+  }
+  for (Node *p = n->items; p; p = p->next) {
+    if (p->flags & F_SPREAD) {
+      push(&props, TEMP(f, BOOLEAN, 1));
+      push(&props, expression(f, p->a));
+      push(&props, undefined(f));
+      continue;
+    }
     const char *key = !strcmp(p->text, "htmlFor") ? "for" : p->text;
     if (intrinsic && !strncmp(key, "on", 2)) {
       static const char *const events[] = {"onClick",
@@ -670,7 +691,12 @@ static uint32_t jsx(Function *f, Node *n) {
         source_error(p->source, p->start, "onCancel is supported on dialog controls");
       }
     }
-    push(&props, frontend_name(f->frontend, key));
+    if (spreads) {
+      push(&props, TEMP(f, BOOLEAN, 0));
+      push(&props, string(f, key));
+    } else {
+      push(&props, frontend_name(f->frontend, key));
+    }
     uint32_t value = intrinsic && strncmp(key, "on", 2) && (p->flags & F_THUNK)
                          ? thunk(f, p->a)
                          : expression(f, p->a);
@@ -688,19 +714,25 @@ static uint32_t jsx(Function *f, Node *n) {
     if (!s) {
       source_error(n->source, n->start, "unknown JSX component %s", n->text);
     }
-    push(&props, frontend_name(f->frontend, "children"));
-    push(&props, kids);
+    if (spreads && n->a) {
+      push(&props, TEMP(f, BOOLEAN, 0));
+      push(&props, string(f, "children"));
+      push(&props, kids);
+    } else if (!spreads) {
+      push(&props, frontend_name(f->frontend, "children"));
+      push(&props, kids);
+    }
     uint32_t fn = read_symbol(f, s, n);
     Type *type = frontend_symbol_type(f->frontend, s);
     if (type->arity) {
-      uint32_t object = temporary(f, ZX_OP_OBJECT, props.data, props.count);
+      uint32_t object = temporary(f, object_op, props.data, props.count);
       result = TEMP(f, CALL, fn, object);
     } else {
       result = TEMP(f, CALL, fn);
     }
   } else {
     uint32_t fn = TEMP(f, BUILTIN, 4), tag = string(f, n->text),
-             object = temporary(f, ZX_OP_OBJECT, props.data, props.count);
+             object = temporary(f, object_op, props.data, props.count);
     result = TEMP(f, CALL, fn, tag, object, kids);
   }
   free(props.data);

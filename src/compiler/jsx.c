@@ -66,10 +66,16 @@ Node *parse_jsx(Parser *p) {
     if (l->token.kind == TOK_END) {
       source_error(s, n->start, "unterminated JSX element");
     }
-    if (token_is(l, "{")) {
-      source_error(s, l->token.start, "JSX spreads are unsupported");
-    }
     Node *prop = source_node(s, N_PROPERTY, l->token.start);
+    if (token_take(l, "{")) {
+      token_expect(l, "...");
+      prop->text = "";
+      prop->flags |= F_SPREAD;
+      prop->a = parse_expression(p, 2);
+      token_expect(l, "}");
+      parse_append(&n->items, &tail, prop);
+      continue;
+    }
     prop->text = attribute_name(p);
     if (token_take(l, "=")) {
       if (l->token.kind == TOK_STRING) {

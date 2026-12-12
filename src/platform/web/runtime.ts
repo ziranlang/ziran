@@ -1265,6 +1265,20 @@ export function mount(runtime, container = document.body): MountedView {
   const lifetime = new AbortController();
   const { signal } = lifetime;
   let roots: ChildNode[] = [];
+  const portalChildren: unknown[] = [];
+  const portals = new Map<string, ChildNode>();
+  const outsideClicks = new Map<Element, EventHandler["current"]>();
+  const mountedHere = (element: Element) => {
+    if (container.contains(element)) {
+      return true;
+    }
+    for (const node of portals.values()) {
+      if (node.contains(element)) {
+        return true;
+      }
+    }
+    return false;
+  };
   let pendingFocus: string | undefined, pendingCaret: number | undefined;
   runtime.focus = (id: string, caret?: number) => {
     pendingFocus = id;
@@ -1277,7 +1291,7 @@ export function mount(runtime, container = document.body): MountedView {
   let rendering = false;
   const measure = (id: string) => {
     const element = document.getElementById(id);
-    if (!element || !container.contains(element)) {
+    if (!element || !mountedHere(element)) {
       return undefined;
     }
     const rect = element.getBoundingClientRect();
@@ -1342,6 +1356,13 @@ export function mount(runtime, container = document.body): MountedView {
           return result;
         }
         if (value.tag === "dialog" && !evaluate(value.props.open)) {
+          return result;
+        }
+        if (value.props.portal !== undefined) {
+          if (evaluate(value.props.portal) !== "body") {
+            throw Error("Unsupported portal destination");
+          }
+          portalChildren.push(value.children);
           return result;
         }
         // Resolve the source once per refresh. A URL belongs to an HTML
@@ -1469,7 +1490,12 @@ export function mount(runtime, container = document.body): MountedView {
       wantedThrees = [];
       rendering = true;
       try {
+        outsideClicks.clear();
+        portalChildren.length = 0;
         patchChildren(container, runtime.root);
+        if (portals.size || portalChildren.length) {
+          patchPortals();
+        }
       } finally {
         rendering = false;
       }
@@ -1525,7 +1551,7 @@ export function mount(runtime, container = document.body): MountedView {
       pendingCaret = undefined;
       if (
         (target instanceof HTMLElement || target instanceof SVGElement) &&
-        container.contains(target) &&
+        mountedHere(target) &&
         (!modal || modal.contains(target)) &&
         !target.matches(":disabled") &&
         target.getClientRects().length
@@ -1579,6 +1605,65 @@ export function mount(runtime, container = document.body): MountedView {
       node.nodeValue = text;
     }
   }
+  function createViewNode(parent: Element, value, name: string, id: string) {
+    const node =
+      typeof value !== "object"
+        ? document.createTextNode("")
+        : svgTags.has(value.tag) ||
+            (parent instanceof SVGElement && parent.localName !== "foreignObject")
+          ? document.createElementNS("http://www.w3.org/2000/svg", name)
+          : document.createElement(name);
+    if (node instanceof SVGElement) {
+      node.addEventListener("keydown", svgKeyDown);
+    }
+    if (id) {
+      keys.set(node, id);
+    }
+    return node;
+  }
+
+  // A portal is a second reconciliation root. Only its own nodes may be
+  // moved or removed, even when the primary mount also owns body children.
+  function patchPortals() {
+    const used = new Set<string>();
+    const counts = new Map<string, number>();
+    let previous: ChildNode | undefined;
+    for (const children of portalChildren) {
+      for (const value of normalize(children)) {
+        const id = key(value),
+          name = tag(value);
+        const identity = name + "\0" + id;
+        const ordinal = counts.get(identity) ?? 0;
+        counts.set(identity, ordinal + 1);
+        const slot = ordinal + "\0" + identity;
+        used.add(slot);
+        let node = portals.get(slot);
+        if (!node) {
+          node = createViewNode(document.body, value, name, id);
+          Reflect.set(node, hostNode, true);
+          portals.set(slot, node);
+        }
+        if (typeof value === "object") {
+          patchElement(node as HTMLElement | SVGElement, value);
+        } else {
+          patchText(node, value);
+        }
+        if (previous && previous.nextSibling !== node) {
+          previous.after(node);
+        } else if (node.parentNode !== document.body) {
+          document.body.append(node);
+        }
+        previous = node;
+      }
+    }
+    for (const [slot, node] of portals) {
+      if (!used.has(slot)) {
+        node.remove();
+        portals.delete(slot);
+      }
+    }
+  }
+
   function patchChildren(parent: Element, children: unknown) {
     const values = normalize(children);
     let next = parent.firstChild;
@@ -1631,19 +1716,7 @@ export function mount(runtime, container = document.body): MountedView {
       }
       let node = remaining?.get(name + "\0" + id)?.pop();
       if (!node) {
-        node =
-          typeof value !== "object"
-            ? document.createTextNode("")
-            : svgTags.has(value.tag) ||
-                (parent instanceof SVGElement && parent.localName !== "foreignObject")
-              ? document.createElementNS("http://www.w3.org/2000/svg", name)
-              : document.createElement(name);
-        if (node instanceof SVGElement) {
-          node.addEventListener("keydown", svgKeyDown);
-        }
-        if (id) {
-          keys.set(node, id);
-        }
+        node = createViewNode(parent, value, name, id);
       }
       nodes.push(node);
     }
@@ -1786,6 +1859,13 @@ export function mount(runtime, container = document.body): MountedView {
         continue;
       }
       if (raw === undefined && name.startsWith("on")) {
+        continue;
+      }
+      if (name === "onClickOutside") {
+        if (typeof raw !== "function") {
+          throw Error("Outside click handler must be a function");
+        }
+        outsideClicks.set(element, raw);
         continue;
       }
       if (name === "onFrame") {
@@ -2261,6 +2341,44 @@ export function mount(runtime, container = document.body): MountedView {
       });
     }
   }
+  // Snapshot the event path before a target handler can replace its subtree.
+  // A listener mounted by this click must not dismiss its own opening action.
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!outsideClicks.size) {
+        return;
+      }
+      const path = event.composedPath();
+      const pending = [...outsideClicks.keys()].filter(
+        (element) => !path.includes(element)
+      );
+      if (!pending.length) {
+        return;
+      }
+      queueMicrotask(() => {
+        if (signal.aborted) {
+          return;
+        }
+        let changed = false;
+        for (const element of pending) {
+          const handler = outsideClicks.get(element);
+          if (handler && element.isConnected) {
+            invokeHandler(handler, {
+              clientX: event.clientX,
+              clientY: event.clientY,
+              button: event.button
+            });
+            changed = true;
+          }
+        }
+        if (changed) {
+          refresh();
+        }
+      });
+    },
+    { signal, capture: true }
+  );
   window.addEventListener("resize", scheduleRefresh, { signal });
   runtime.onAsyncProgress = scheduleRefresh;
   window.addEventListener(
@@ -2314,6 +2432,12 @@ export function mount(runtime, container = document.body): MountedView {
       }
     }
     roots = [];
+    for (const node of portals.values()) {
+      node.remove();
+    }
+    portals.clear();
+    portalChildren.length = 0;
+    outsideClicks.clear();
     three.dispose();
   }
   try {

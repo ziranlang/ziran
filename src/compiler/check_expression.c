@@ -461,6 +461,26 @@ static Type *jsx(Check *c, Node *n) {
     }
   }
   for (Node *p = n->items; p; p = p->next) {
+    if (p->flags & F_SPREAD) {
+      Type *spread = check_expression(c, p->a, NULL);
+      if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_OBJECT) {
+        source_error(p->source, p->start, "TS2698: JSX spread requires an object type");
+      }
+      for (Symbol *field = spread->properties; props && field; field = field->next) {
+        /* Later attributes overwrite spread values before the component runs. */
+        int overridden = 0;
+        for (Node *after = p->next; after; after = after->next) {
+          if (!strcmp(field->name, after->text)) {
+            overridden = 1;
+            break;
+          }
+        }
+        if (!overridden) {
+          require_type(p, field->type, check_property(c->frontend, props, field->name));
+        }
+      }
+      continue;
+    }
     Type *expected = props ? check_property(c->frontend, props, p->text) : NULL;
     if (intrinsic && !strncmp(p->text, "on", 2)) {
       Type *handler = primitive(c, ZX_FUNCTION);

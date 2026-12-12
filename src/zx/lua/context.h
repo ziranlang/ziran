@@ -2,6 +2,9 @@
 #define ZIRAN_ZX_LUA_CONTEXT_H
 #include "../runtime.h"
 
+/* Port interface. A new stack starts at entry, which never returns. Switch
+   saves the outgoing continuation at *save and resumes load. The two dispose
+   functions release the owned stack and any caller-side state respectively. */
 void zx_context_switch(void **save, void *load);
 
 typedef struct {

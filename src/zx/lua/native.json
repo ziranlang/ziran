@@ -121,6 +121,7 @@
       "bit.c",
       "coroutine.c",
       "debug.c",
+      "../fiber.c",
       "context.c"
     ],
     "load": {

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Build `libzx.a` for custom hosts with `make runner-portable`. Share error
+  recovery between regular and async calls, trace coroutines without global
+  hooks, and release promises with multiple listeners after settlement.
+
 - Schedule async view work in bounded batches on desktop and Android. Keep
   idle windows asleep and reuse the VM stack for frame callbacks.
 

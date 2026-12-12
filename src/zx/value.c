@@ -51,8 +51,6 @@ static ZxValue heap(ZxRuntime *r, int type, size_t n) {
   return (ZxValue){type, 0, h};
 }
 
-void (*zx_extra_mark)(ZxRuntime *, void (*mark)(ZxValue));
-
 ZxValue zx_heap_value(ZxRuntime *r, int type, size_t n) {
   return heap(r, type, n);
 }
@@ -340,22 +338,38 @@ void zx_local_time(double seconds, struct tm *local) {
     zx_error("timestamp is outside the platform local-time range");
   }
   time_t whole = (time_t)floor(seconds);
-#ifdef _WIN32
-  if (localtime_s(local, &whole)) {
-#else
-  if (!localtime_r(&whole, local)) {
-#endif
+#ifdef ZX_PORTABLE
+  struct tm *converted = localtime(&whole);
+  if (!converted) {
     zx_error("cannot convert local time");
   }
+  *local = *converted;
+#elif defined(_WIN32)
+  if (localtime_s(local, &whole)) {
+    zx_error("cannot convert local time");
+  }
+#else
+  if (!localtime_r(&whole, local)) {
+    zx_error("cannot convert local time");
+  }
+#endif
 }
 
 static long local_offset(double seconds, const struct tm *local) {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(ZX_PORTABLE)
   time_t whole = (time_t)floor(seconds);
+#ifdef ZX_PORTABLE
+  struct tm *converted = gmtime(&whole);
+  if (!converted) {
+    zx_error("cannot convert UTC time");
+  }
+  struct tm utc = *converted;
+#else
   struct tm utc;
   if (gmtime_s(&utc, &whole)) {
     zx_error("cannot convert UTC time");
   }
+#endif
   int days = local->tm_year == utc.tm_year  ? local->tm_yday - utc.tm_yday
              : local->tm_year > utc.tm_year ? 1
                                             : -1;
@@ -893,11 +907,16 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       return zx_number(floor(r->now(r->host) * 1000));
     }
     struct timespec time;
+#ifdef ZX_PORTABLE
+    if (timespec_get(&time, TIME_UTC) != TIME_UTC) {
+#else
     if (clock_gettime(CLOCK_REALTIME, &time)) {
+#endif
       zx_error("cannot read the clock");
     }
     return zx_number((double)time.tv_sec * 1000 + time.tv_nsec / 1000000);
   }
+
   if (id == 19) {
     if (n != 1) {
       zx_error("typeof requires one value");
@@ -1286,9 +1305,11 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
     }
     ZxValue result =
         r->call_service ? r->call_service(r, fn.heap->items[0], args[0]) : zx_void();
+#ifndef ZX_PORTABLE
     if (result.type == ZX_VOID && !r->explicit_services) {
       result = zx_apps_service(r, fn.heap->items[0], args[0]);
     }
+#endif
     if (result.type != ZX_STRING && result.type != ZX_VOID) {
       zx_error("service returned a non-string response");
     }
@@ -1539,9 +1560,11 @@ void zx_collect(ZxRuntime *r) {
   mark_values(r->builtins, ZX_BUILTIN_COUNT);
   zx_natives_mark(r, mark);
   mark(r->lua);
-  if (zx_extra_mark) {
-    zx_extra_mark(r, mark);
+#ifndef ZX_NO_ASYNC
+  if (r->async) {
+    zx_async_mark(r, mark);
   }
+#endif
   for (ZxFrame *f = r->frame; f; f = f->parent) {
     mark(f->closure);
     mark_values(f->locals, f->nlocals);
@@ -1590,9 +1613,11 @@ void zx_dispose(ZxRuntime *r) {
   if (r->close_data) {
     r->close_data(r);
   }
+#ifndef ZX_PORTABLE
   if (r->apps_host || r->live_app) {
     zx_apps_dispose(r);
   }
+#endif
   for (uint32_t i = 0; i < r->program.function_count; i++) {
     ZxFunction *f = &r->program.functions[i];
     for (uint32_t j = 0; j < f->length; j++) {

@@ -11,14 +11,14 @@
  * stacks exactly like Lua coroutines: AWAIT suspends the current task while
  * its promise is pending, and zx_async_pump runs runnable tasks on the
  * host's stack until every task waits or finishes. The collector reaches
- * suspended frames through the zx_extra_mark hook.
+ * suspended frames through zx_async_mark.
 
  * A promise is userdata holding its settled value in items[0] and a C state
  * record in data. Waiting tasks and C continuations attach to that record;
  * continuations keep promises retained until they observe settlement so a
  * host pointer can never dangle. */
 
-enum { PROMISE_PENDING, PROMISE_FULFILLED, PROMISE_REJECTED };
+enum { PROMISE_PENDING, PROMISE_ADOPTING, PROMISE_FULFILLED, PROMISE_REJECTED };
 
 enum { TASK_RUNNABLE, TASK_SUSPENDED, TASK_DONE };
 
@@ -41,6 +41,7 @@ struct Waiter {
 
 struct Promise {
   Waiter *waiters;
+  uint32_t slot; /* One-based index into the runtime's retained promises. */
   int state;
 };
 
@@ -66,22 +67,12 @@ struct Async {
   ZxFiber idle[IDLE_FIBERS];
   unsigned idle_count;
   Hook *hooks;
-  ZxValue *retained;
+  ZxHeap **retained;
   size_t retained_count, retained_capacity;
   int pumping;
 };
 
 static _Thread_local Task *task_current;
-static void async_mark(ZxRuntime *r, void (*mark)(ZxValue));
-static void async_mark_hook(ZxRuntime *r, void (*mark)(ZxValue));
-
-/* Register each process-wide hook once: re-inserting a hook that is already
-   in the chain creates a cycle when another runtime installs the other hook.
-   The hooks stay registered and only mark the runtime being collected.
-   The collector hook chains to whichever mark function registered first, so
-   async tasks and Lua coroutines can coexist in one runtime. */
-static void (*previous_mark)(ZxRuntime *, void (*mark)(ZxValue));
-static int mark_registered;
 
 static Async *state(ZxRuntime *r) {
   if (!r->async) {
@@ -89,16 +80,11 @@ static Async *state(ZxRuntime *r) {
     if (!r->async) {
       zx_error("out of memory");
     }
-    if (!mark_registered) {
-      previous_mark = zx_extra_mark;
-      zx_extra_mark = async_mark_hook;
-      mark_registered = 1;
-    }
   }
   return r->async;
 }
 
-static void async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
+void zx_async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
   Async *async = r->async;
   if (!async) {
     return;
@@ -113,15 +99,8 @@ static void async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
     zx_fiber_mark(&task->fiber, mark);
   }
   for (size_t i = 0; i < async->retained_count; i++) {
-    mark(async->retained[i]);
+    mark((ZxValue){ZX_USERDATA, 0, async->retained[i]});
   }
-}
-
-static void async_mark_hook(ZxRuntime *r, void (*mark)(ZxValue)) {
-  if (previous_mark) {
-    previous_mark(r, mark);
-  }
-  async_mark(r, mark);
 }
 
 static ZxValue promise_value(ZxValue promise) {
@@ -153,28 +132,60 @@ static Promise *promise_record(ZxValue value) {
   return zx_userdata_data(value, &promise_class);
 }
 
-static void retain(ZxRuntime *r, ZxValue value) {
+/* A promise needs one GC root regardless of its number of listeners. */
+static void retain(ZxRuntime *r, ZxValue value, Promise *record) {
+  if (record->slot) {
+    return;
+  }
   Async *async = state(r);
   if (async->retained_count == async->retained_capacity) {
-    async->retained_capacity =
-        async->retained_capacity ? async->retained_capacity * 2 : 8;
-    ZxValue *kept = realloc(async->retained, async->retained_capacity * sizeof *kept);
+    size_t capacity = async->retained_capacity ? async->retained_capacity * 2 : 8;
+    if (capacity > UINT32_MAX || capacity > SIZE_MAX / sizeof *async->retained) {
+      zx_error("too many pending promises");
+    }
+    ZxHeap **kept = realloc(async->retained, capacity * sizeof *kept);
     if (!kept) {
       zx_error("out of memory");
     }
     async->retained = kept;
+    async->retained_capacity = capacity;
   }
-  async->retained[async->retained_count++] = value;
+  async->retained[async->retained_count++] = value.heap;
+  record->slot = (uint32_t)async->retained_count;
 }
 
-static void release_retained(ZxRuntime *r, ZxValue value) {
-  Async *async = r->async;
-  for (size_t i = 0; async && i < async->retained_count; i++) {
-    if (async->retained[i].heap == value.heap) {
-      async->retained[i] = async->retained[--async->retained_count];
-      return;
+/* Publish before invoking any callbacks. Splice adopted promises into the
+   same work list so a long chain consumes no additional C stack. */
+static Waiter *publish(ZxRuntime *r, ZxValue promise, ZxValue value, int ok,
+                       Waiter *next) {
+  Promise *record = promise_record(promise);
+  record->state = ok ? PROMISE_FULFILLED : PROMISE_REJECTED;
+  promise.heap->items[0] = value;
+  if (record->slot) {
+    Async *async = r->async;
+    ZxHeap *last = async->retained[--async->retained_count];
+    async->retained[record->slot - 1] = last;
+    ((Promise *)last->data)->slot = record->slot;
+    record->slot = 0;
+    if (!async->retained_count && async->retained_capacity > 64) {
+      free(async->retained);
+      async->retained = NULL;
+      async->retained_capacity = 0;
     }
   }
+  Waiter *head = record->waiters;
+  record->waiters = NULL;
+  if (!head) {
+    return next;
+  }
+  if (next) {
+    Waiter *tail = head;
+    while (tail->next) {
+      tail = tail->next;
+    }
+    tail->next = next;
+  }
+  return head;
 }
 
 static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok);
@@ -198,7 +209,7 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
   if (source && value.heap == promise.heap) {
     zx_error("a promise cannot settle to itself");
   }
-  if (source && source->state != PROMISE_PENDING) {
+  if (source && source->state >= PROMISE_FULFILLED) {
     ok = source->state == PROMISE_FULFILLED;
     value = promise_value(value);
   } else if (source) {
@@ -210,15 +221,14 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
     waiter->adopted = promise;
     waiter->next = source->waiters;
     source->waiters = waiter;
-    retain(r, promise);
-    retain(r, value);
+    record->state = PROMISE_ADOPTING;
+    retain(r, promise, record);
+    retain(r, value, source);
     return;
   }
-  record->state = ok ? PROMISE_FULFILLED : PROMISE_REJECTED;
-  promise.heap->items[0] = value;
-  release_retained(r, promise);
-  Waiter *waiters = record->waiters;
-  record->waiters = NULL;
+  Waiter *waiters = publish(r, promise, value, ok, NULL);
+  ZxRoots roots = {r->roots, &value, 1};
+  r->roots = &roots;
   while (waiters) {
     Waiter *next = waiters->next;
     if (waiters->task) {
@@ -226,20 +236,19 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
       Async *async = r->async;
       async->cursor = async->tasks;
     } else if (waiters->adopted.type == ZX_USERDATA) {
-      settle(r, waiters->adopted, value, ok);
-      release_retained(r, waiters->adopted);
-      release_retained(r, promise);
+      next = publish(r, waiters->adopted, value, ok, next);
     } else if (waiters->callback) {
       waiters->callback(waiters->host, value, ok);
     }
     free(waiters);
     waiters = next;
   }
+  r->roots = roots.parent;
 }
 
 int zx_promise_settled(ZxValue promise) {
   Promise *record = promise_record(promise);
-  return record && record->state != PROMISE_PENDING;
+  return record && record->state >= PROMISE_FULFILLED;
 }
 
 int zx_promise_rejected(ZxValue promise) {
@@ -257,7 +266,7 @@ void zx_promise_then(ZxRuntime *r, ZxValue promise,
   if (!record) {
     zx_error("promise_then requires a promise");
   }
-  if (record->state != PROMISE_PENDING) {
+  if (record->state >= PROMISE_FULFILLED) {
     callback(host, promise_value(promise), record->state == PROMISE_FULFILLED);
     return;
   }
@@ -269,7 +278,7 @@ void zx_promise_then(ZxRuntime *r, ZxValue promise,
   waiter->host = host;
   waiter->next = record->waiters;
   record->waiters = waiter;
-  retain(r, promise);
+  retain(r, promise, record);
 }
 
 ZxValue zx_async_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {

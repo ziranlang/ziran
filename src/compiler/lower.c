@@ -1248,6 +1248,59 @@ static void statement(Function *f, Node *n, int global) {
     }
     return;
   }
+  case N_FOR_OF:
+  case N_FOR_IN: {
+    Loop loop = {.parent = f->loop, .tries = f->tries};
+    f->loop = &loop;
+    Node *pattern = n->a->items->a;
+    uint32_t collection = expression(f, n->b);
+    if (n->kind == N_FOR_IN) {
+      uint32_t keys = TEMP(f, BUILTIN, 21);
+      collection = TEMP(f, CALL, keys, collection);
+    }
+    uint32_t index = number(f, 0), one = number(f, 1);
+    uint32_t length_name = string(f, "length"), start = output(f)->length;
+    /* Re-read the length each time, including after mutation in the body. */
+    uint32_t length = TEMP(f, GET, collection, length_name);
+    uint32_t more = TEMP(f, BINARY, binary_id("<"), index, length);
+    uint32_t skip = EMIT(f, BRANCH, more, 0);
+    uint32_t item = TEMP(f, GET, collection, index);
+    if (n->kind == N_FOR_OF && frontend_kind(n->b->type) == ZX_STRING) {
+      /* A string iterator consumes a valid UTF-16 surrogate pair as one
+       * value, but yields lone surrogates unchanged. */
+      uint32_t code = frontend_name(f->frontend, "charCodeAt");
+      uint32_t unit = TEMP(f, METHOD, collection, code, index);
+      uint32_t lower = TEMP(f, BINARY, binary_id(">="), unit, number(f, 0xd800));
+      uint32_t outside = EMIT(f, BRANCH, lower, 0);
+      uint32_t upper = TEMP(f, BINARY, binary_id("<"), unit, number(f, 0xdc00));
+      uint32_t not_high = EMIT(f, BRANCH, upper, 0);
+      uint32_t next = TEMP(f, BINARY, 0, index, one);
+      unit = TEMP(f, METHOD, collection, code, next);
+      lower = TEMP(f, BINARY, binary_id(">="), unit, number(f, 0xdc00));
+      uint32_t too_low = EMIT(f, BRANCH, lower, 0);
+      upper = TEMP(f, BINARY, binary_id("<"), unit, number(f, 0xe000));
+      uint32_t too_high = EMIT(f, BRANCH, upper, 0);
+      uint32_t second = TEMP(f, GET, collection, next);
+      uint32_t pair = TEMP(f, BINARY, 0, item, second);
+      EMIT(f, MOVE, item, pair);
+      EMIT(f, MOVE, index, next);
+      output(f)->code[outside].args[1] = output(f)->length;
+      output(f)->code[not_high].args[1] = output(f)->length;
+      output(f)->code[too_low].args[1] = output(f)->length;
+      output(f)->code[too_high].args[1] = output(f)->length;
+    }
+    allocate_pattern(f, pattern, 0);
+    bind_pattern(f, pattern, item, 0);
+    statement(f, n->d, 0);
+    uint32_t step = output(f)->length;
+    uint32_t next = TEMP(f, BINARY, 0, index, one);
+    EMIT(f, MOVE, index, next);
+    EMIT(f, JUMP, start);
+    output(f)->code[skip].args[1] = output(f)->length;
+    patch_loop(f, &loop, step);
+    return;
+  }
+  case N_DO:
   case N_WHILE:
   case N_FOR: {
     Loop loop = {.parent = f->loop, .tries = f->tries};
@@ -1264,13 +1317,17 @@ static void statement(Function *f, Node *n, int global) {
     }
     uint32_t start = output(f)->length, skip = UINT32_MAX;
     Node *test = n->kind == N_FOR ? n->b : n->a;
-    if (test) {
+    if (test && n->kind != N_DO) {
       uint32_t value = expression(f, test);
       skip = EMIT(f, BRANCH, value, 0);
     }
     statement(f, n->kind == N_FOR ? n->d : n->b, 0);
     uint32_t step = start;
-    if (n->kind == N_FOR) {
+    if (n->kind == N_DO) {
+      step = output(f)->length;
+      uint32_t value = expression(f, test);
+      skip = EMIT(f, BRANCH, value, 0);
+    } else if (n->kind == N_FOR) {
       step = output(f)->length;
       if (n->a && n->a->kind == N_VARIABLES) {
         for (Node *b = n->a->items; b; b = b->next) {

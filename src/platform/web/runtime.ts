@@ -359,13 +359,8 @@ export class Runtime {
           }
           return Array.isArray(args[0]);
         case 21:
-          if (
-            args.length !== 1 ||
-            args[0] === null ||
-            typeof args[0] !== "object" ||
-            Array.isArray(args[0])
-          ) {
-            throw Error("Object.keys requires a record object");
+          if (args.length !== 1 || args[0] === null || typeof args[0] !== "object") {
+            throw Error("Object.keys requires a record object or array");
           }
           return Object.keys(args[0]);
         case 22:

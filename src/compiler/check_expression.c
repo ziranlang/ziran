@@ -820,6 +820,30 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   return t;
 }
 
+void check_iteration(Check *c, Node *n) {
+  Type *source = check_expression(c, n->b, NULL);
+  int kind = frontend_kind(source);
+  Type *value = primitive(c, ZX_STRING);
+  if (n->kind == N_FOR_IN) {
+    if (kind != ZX_OBJECT && kind != ZX_ARRAY) {
+      source_error(n->source, n->start, "TS2407: for-in requires an object or array");
+    }
+    if (n->a->items->a->kind != N_NAME) {
+      source_error(n->source, n->start,
+                   "TS2491: for-in does not allow a destructuring pattern");
+    }
+  } else if (kind == ZX_ARRAY) {
+    value = frontend_element(c->frontend, source);
+    if (!value) {
+      value = primitive(c, TYPE_UNKNOWN);
+    }
+  } else if (kind != ZX_STRING) {
+    source_error(n->source, n->start,
+                 "TS2488: for-of requires an array or string iterable");
+  }
+  pattern(c, n->a->items->a, value);
+}
+
 void check_binding(Check *c, Node *n) {
   Type *declared =
            n->annotation ? frontend_type(c->frontend, c->scope, n->annotation) : NULL,

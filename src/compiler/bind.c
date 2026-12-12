@@ -114,6 +114,8 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     bind_node(f, m, scope, n->d);
     return;
   }
+  case N_FOR_OF:
+  case N_FOR_IN:
   case N_FOR: {
     Scope *child = frontend_scope(f, scope, n);
     n->scope = child;

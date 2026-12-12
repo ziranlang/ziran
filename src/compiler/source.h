@@ -62,6 +62,9 @@ enum {
   N_RETURN,
   N_IF,
   N_WHILE,
+  N_DO,
+  N_FOR_OF,
+  N_FOR_IN,
   N_FOR,
   N_BREAK,
   N_CONTINUE,
@@ -119,7 +122,8 @@ enum {
 
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
  * Bind/param: a=pattern,b=initializer,annotation=type. Function: items=params,
- * a=body,annotation=result. For: a=init,b=test,c=step,d=body. */
+ * a=body,annotation=result. For: a=init,b=test,c=step,d=body.
+ * For-of/in: a=declaration,b=source,d=body. Do: a=test,b=body. */
 struct Node {
   int kind, flags;
   size_t start, end, text_length;

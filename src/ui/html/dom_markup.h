@@ -162,6 +162,13 @@ static ZxValue parse_from_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   char mime[64];
   member_name(args[1], mime);
+  if (xml_mime(mime)) {
+    size_t size;
+    char *bytes = zx_to_utf8_bytes(r, args[0], &size);
+    Node *doc = parse_xml_document(r, bytes, size, mime);
+    free(bytes);
+    return doc->self;
+  }
   if (strcmp(mime, "text/html")) {
     zx_error("unsupported DOMParser MIME type %s", mime);
   }

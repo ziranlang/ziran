@@ -106,7 +106,7 @@ $(BUILD_DIR)/ziran-run: src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(ZX
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -s -o "$$output" $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) -lm -ldl; \
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) $(shell pkg-config --cflags libxml-2.0) -s -o "$$output" $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) $(shell pkg-config --libs libxml-2.0) -lm -ldl; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c

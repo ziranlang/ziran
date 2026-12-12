@@ -713,6 +713,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "import",
                                         "Error",
                                         "performance",
+                                        "XPathResult",
                                         "fetch",
                                         "HTMLScriptElement",
                                         "Reflect",
@@ -748,6 +749,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "createImageBitmap"};
   static const char *const constructors[] = {"Option",
                                              "Function",
+                                             "XMLSerializer",
                                              "URL",
                                              "MessageChannel",
                                              "EventSource",
@@ -812,6 +814,8 @@ static Type *document_type(Frontend *f) {
   property(f, document, "head", node, 0);
   property(f, document, "activeElement", node, 0);
   property(f, document, "implementation", node, 0);
+  property(f, document, "getElementsByTagName", node, 0);
+  property(f, document, "evaluate", node, 0);
   const char *metadata[] = {"title",        "designMode", "readyState",
                             "characterSet", "charset",    "inputEncoding",
                             "contentType",  "compatMode", "URL",

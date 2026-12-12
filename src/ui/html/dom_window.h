@@ -134,6 +134,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, scripts, "supports", zx_native_closure(r, script_supports, NULL, 0));
   put(r, fields, "HTMLScriptElement", scripts);
   put(r, fields, "opener", zx_null());
+  xml_globals(r, fields);
   module_globals(r, doc, fields);
   performance_globals(r, doc, fields);
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));

@@ -260,6 +260,11 @@ static Node *blob_document(ZxRuntime *r, ZxValue resource) {
   char *type = zx_to_utf8(r, field(r, resource, "type"));
   int encoding = encoding_label(charset_parameter(type));
   type[strcspn(type, "; \t")] = 0;
+  if (xml_mime(type)) {
+    Node *doc = parse_xml_document(r, blob->bytes, blob->size, type);
+    free(type);
+    return doc;
+  }
   int plain = !strcmp(type, "text/plain"), html = !strcmp(type, "text/html");
   free(type);
   if (!plain && !html) {

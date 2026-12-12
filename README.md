@@ -92,7 +92,10 @@ builds require all functions to be native.
 ## Standalone ZX runners
 
 Build a runner once and give it different [ZX02 images](docs/bundle.md) at
-runtime. The commands below use the two greetings images built above.
+runtime. The Linux runner uses the `libxml-2.0` development package through
+`pkg-config` for XML documents, serialization and scalar XPath queries. The
+headless document host loads `libcurl.so.4` when requesting network resources.
+The commands below use the two greetings images built above.
 
     make runner
     build/ziran-run build/greetings.zx

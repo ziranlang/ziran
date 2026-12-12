@@ -494,8 +494,10 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   fn->result = node->flags & F_ASYNC ? ZX_RESULT_ASYNC : frontend_kind(type->result);
   size_t i = 0;
   for (Node *p = node->items; p; p = p->next, i++) {
-    output(&child)->parameters[i] =
-        p->flags & F_OPTIONAL ? 255 : frontend_kind(type->parameters[i]);
+    output(&child)->parameters[i] = p->flags & F_OPTIONAL ? 255
+                                    : type->parameters[i]->numeric_view
+                                        ? ZX_OBJECT
+                                        : frontend_kind(type->parameters[i]);
     uint32_t value = TEMP(&child, LOCAL_GET, i);
     if (p->b) {
       uint32_t absent = undefined(&child),
@@ -882,6 +884,20 @@ static uint32_t expression(Function *f, Node *n) {
     return TEMP(f, AWAIT, value);
   }
   case N_CALL: {
+    int op;
+    int view = frontend_view_call(n->a, &op);
+    if (view) {
+      Words values = {0};
+      push(&values, TEMP(f, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY));
+      push(&values, number(f, view));
+      push(&values, number(f, op));
+      for (Node *a = n->items; a; a = a->next) {
+        push(&values, expression(f, a));
+      }
+      uint32_t result = temporary(f, ZX_OP_CALL, values.data, values.count);
+      free(values.data);
+      return result;
+    }
     int id = frontend_builtin(n->a);
     if (id == ZX_BUILTIN_NATIVE_BINDING) {
       return native_binding(f, n);

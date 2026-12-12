@@ -51,13 +51,13 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
   bool every = named(name, "every"), some = named(name, "some");
   bool map = named(name, "map"), flat = named(name, "flatMap"),
        filter = named(name, "filter");
-  size_t length = v.heap->length, start = 0;
+  size_t length = sequence_length(v), start = 0;
   ZxValue output = zx_void();
   if (reduce) {
     if (n == 2) {
       output = args[1];
     } else if (length) {
-      output = v.heap->items[right ? length - 1 : 0];
+      output = sequence_item(v, right ? length - 1 : 0);
       start = 1;
     } else {
       zx_error("Reduce of empty array with no initial value");
@@ -75,10 +75,10 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
   r->roots = &roots;
   for (size_t step = start; step < length; step++) {
     size_t i = right ? length - 1 - step : step;
-    if (i >= v.heap->length && !find && !index) {
+    if (i >= sequence_length(v) && !find && !index) {
       continue;
     }
-    live[1] = i < v.heap->length ? v.heap->items[i] : zx_void();
+    live[1] = i < sequence_length(v) ? sequence_item(v, i) : zx_void();
     ZxValue call[] = {live[0], live[1], zx_number((double)i), v};
     ZxValue result = array_callback(r, args[0], call + !reduce, reduce ? 4 : 3);
     if (reduce) {
@@ -101,7 +101,8 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
   return live[0];
 }
 
-static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare) {
+static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare,
+                       bool numeric) {
   if (a.type == ZX_VOID || b.type == ZX_VOID) {
     return a.type == ZX_VOID && b.type != ZX_VOID;
   }
@@ -113,6 +114,15 @@ static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare) {
     }
     return result.number > 0;
   }
+  if (numeric) {
+    if (isnan(a.number) || isnan(b.number)) {
+      return isnan(a.number) && !isnan(b.number);
+    }
+    if (a.number == 0 && b.number == 0) {
+      return !signbit(a.number) && signbit(b.number);
+    }
+    return a.number > b.number;
+  }
   ZxValue left = a.type == ZX_ARRAY ? array_join(r, a, zx_void(), NULL) : zx_text(r, a);
   ZxValue right =
       b.type == ZX_ARRAY ? array_join(r, b, zx_void(), NULL) : zx_text(r, b);
@@ -121,7 +131,8 @@ static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare) {
 
 /* A stable merge compares a snapshot. Writes by the comparator cannot move or
  * invalidate pending input. Only the original prefix is written back. */
-static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy) {
+static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy,
+                          bool numeric) {
   if (compare.type != ZX_VOID && compare.type != ZX_FUNCTION) {
     zx_error("sort comparator must be a function");
   }
@@ -136,8 +147,8 @@ static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy) {
       size_t end = middle + width < length ? middle + width : length;
       size_t left = first, right = middle;
       for (size_t at = first; at < end; at++) {
-        if (right < end &&
-            (left == middle || array_after(r, src[left], src[right], compare))) {
+        if (right < end && (left == middle ||
+                            array_after(r, src[left], src[right], compare, numeric))) {
           dest[at] = src[right++];
         } else {
           dest[at] = src[left++];
@@ -183,6 +194,40 @@ static ZxValue array_splice(ZxRuntime *r, ZxValue v, size_t first, size_t remove
   }
   target->length = size;
   return result;
+}
+
+/* The iterator observes the source length on each advance. Once exhausted,
+ * it must remain exhausted even if the source later grows. */
+static ZxValue array_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue *state = fn.heap->items;
+  ZxValue source = state[0], index = state[1], mode = state[2], item = zx_void();
+  bool done = source.type == ZX_VOID || index.number >= sequence_length(source);
+  if (done) {
+    state[0] = zx_void();
+  } else {
+    state[1].number++;
+    if (named(mode, "keys")) {
+      item = index;
+    } else {
+      item = sequence_item(source, (size_t)index.number);
+      if (named(mode, "entries")) {
+        ZxValue pair[] = {index, item};
+        item = zx_array(r, pair, 2);
+      }
+    }
+  }
+  ZxValue keys[] = {zx_utf8(r, "done"), zx_utf8(r, "value")};
+  ZxValue values[] = {zx_boolean(done), item};
+  return zx_object(r, keys, values, 2);
+}
+
+static ZxValue array_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
+  ZxValue captures[] = {source, zx_number(0), mode};
+  ZxValue key = zx_utf8(r, "next"),
+          next = zx_native_closure(r, array_next, captures, 3);
+  return zx_object(r, &key, &next, 1);
 }
 
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
@@ -300,7 +345,7 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
     return out;
   }
   if (n <= 1 && (named(name, "sort") || named(name, "toSorted"))) {
-    return sort_array(r, v, n ? args[0] : zx_void(), named(name, "toSorted"));
+    return sort_array(r, v, n ? args[0] : zx_void(), named(name, "toSorted"), false);
   }
   if (named(name, "concat") || (named(name, "flat") && n <= 1)) {
     ZxValue out = heap(r, ZX_ARRAY, 0);
@@ -326,4 +371,115 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
     return visit_array(r, v, name, args, n);
   }
   zx_error("unsupported array method");
+}
+
+static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
+                            const ZxValue *args, size_t n) {
+  NumericView *view = as_view(value);
+  size_t length = view->length;
+  if (view->kind == ZX_TA_U8) {
+    if ((!n && named(name, "toHex")) || (n <= 1 && named(name, "toBase64"))) {
+      return encode_bytes(r, view, named(name, "toHex"), n ? args[0] : zx_void());
+    }
+    if (named(name, "setFromHex") || named(name, "setFromBase64")) {
+      return decode_view(r, view, named(name, "setFromHex"), args, n);
+    }
+  }
+  if (!n && named(name, "valueOf")) {
+    return value;
+  }
+  if ((n == 1 || n == 2) && named(name, "set")) {
+    set_view(r, view, n == 2 ? buffer_index(args[1]) : 0, args[0]);
+    return zx_void();
+  }
+  if (n <= 2 && (named(name, "subarray") || named(name, "slice"))) {
+    size_t start = array_bound(array_offset(args, n, 0, 0), length);
+    size_t end = array_bound(array_offset(args, n, 1, (long)length), length);
+    size_t count = end > start ? end - start : 0;
+    if (named(name, "subarray")) {
+      return new_view(r, view->kind, view->buffer, view->offset + start * view->width,
+                      count);
+    }
+    ZxValue copy = allocate_view(r, view->kind, count);
+    memcpy(as_view(copy)->data, view->data + start * view->width, count * view->width);
+    return copy;
+  }
+  if ((n == 1 && named(name, "at")) || (n == 2 && named(name, "with"))) {
+    long index = integer(args[0]);
+    if (index < 0) {
+      index += (long)length;
+    }
+    if (n == 1) {
+      return view_read(view, (size_t)index);
+    }
+    if (index < 0 || (size_t)index >= length) {
+      zx_error("typed array replacement index out of range");
+    }
+    ZxValue copy = allocate_view(r, view->kind, length);
+    set_view(r, as_view(copy), 0, value);
+    view_write(as_view(copy), (size_t)index, args[1]);
+    return copy;
+  }
+  if (named(name, "fill") && n && n <= 3) {
+    size_t start = array_bound(array_offset(args, n, 1, 0), length);
+    size_t end = array_bound(array_offset(args, n, 2, (long)length), length);
+    for (size_t i = start; i < end; i++) {
+      view_write(view, i, args[0]);
+    }
+    return value;
+  }
+  if (named(name, "copyWithin") && n >= 2 && n <= 3) {
+    size_t to = array_bound(integer(args[0]), length);
+    size_t start = array_bound(integer(args[1]), length);
+    size_t end = array_bound(array_offset(args, n, 2, (long)length), length);
+    size_t count = end > start ? end - start : 0;
+    if (count > length - to) {
+      count = length - to;
+    }
+    memmove(view->data + to * view->width, view->data + start * view->width,
+            count * view->width);
+    return value;
+  }
+  if (!n && (named(name, "reverse") || named(name, "toReversed"))) {
+    ZxValue result =
+        named(name, "reverse") ? value : allocate_view(r, view->kind, length);
+    NumericView *target = as_view(result);
+    for (size_t i = 0; i < (length + 1) / 2; i++) {
+      unsigned char saved[8];
+      size_t low = i * view->width, high = (length - i - 1) * view->width;
+      memcpy(saved, view->data + low, view->width);
+      memmove(target->data + low, view->data + high, view->width);
+      memcpy(target->data + high, saved, view->width);
+    }
+    return result;
+  }
+  if (n <= 1 && (named(name, "sort") || named(name, "toSorted"))) {
+    ZxValue sorted =
+        sort_array(r, view_snapshot(r, view), n ? args[0] : zx_void(), true, true);
+    ZxValue result = named(name, "sort") ? value : allocate_view(r, view->kind, length);
+    set_view(r, as_view(result), 0, sorted);
+    return result;
+  }
+  if ((named(name, "join") && n <= 1) || (!n && named(name, "toString"))) {
+    return array_join(r, view_snapshot(r, view), n ? args[0] : zx_void(), NULL);
+  }
+  if (n && n <= 2 &&
+      (named(name, "includes") || named(name, "indexOf") ||
+       named(name, "lastIndexOf"))) {
+    return array_method(r, view_snapshot(r, view), name, args, n);
+  }
+  if ((n == 1 && (named(name, "map") || named(name, "filter") || named(name, "some") ||
+                  named(name, "every") || named(name, "forEach") ||
+                  named(name, "find") || named(name, "findLast") ||
+                  named(name, "findIndex") || named(name, "findLastIndex"))) ||
+      (n && n <= 2 && (named(name, "reduce") || named(name, "reduceRight")))) {
+    ZxValue result = visit_array(r, value, name, args, n);
+    if (named(name, "filter") || named(name, "map")) {
+      ZxValue out = allocate_view(r, view->kind, result.heap->length);
+      set_view(r, as_view(out), 0, result);
+      return out;
+    }
+    return result;
+  }
+  zx_error("unsupported typed array method");
 }

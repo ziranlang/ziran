@@ -134,7 +134,8 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
     return 0;
   }
   if (from->kind == ZX_ARRAY) {
-    if (from->readonly_array && !to->readonly_array) {
+    if (from->numeric_view != to->numeric_view ||
+        (from->readonly_array && !to->readonly_array)) {
       return 0;
     }
     return check_assignable(from->element, to->element, depth + 1);

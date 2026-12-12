@@ -103,6 +103,79 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   return s;
 }
 
+const char *const frontend_view_names[ZX_TA_COUNT] = {
+    NULL,          "ArrayBuffer", "Int8Array",  "Uint8Array",  "Uint8ClampedArray",
+    "Int16Array",  "Uint16Array", "Int32Array", "Uint32Array", "Float32Array",
+    "Float64Array"};
+
+static int view_kind(const char *name) {
+  for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
+    if (!strcmp(name, frontend_view_names[i])) {
+      return i;
+    }
+  }
+  return 0;
+}
+
+int frontend_view_call(Node *callee, int *op) {
+  Node *owner = callee->kind == N_GET ? callee->a : callee;
+  if (owner->kind != N_NAME) {
+    return 0;
+  }
+  Symbol *s = frontend_resolve(owner->symbol);
+  int kind = s && s->builtin == -2 ? view_kind(s->name) : 0;
+  if (!kind) {
+    return 0;
+  }
+  if (callee == owner) {
+    *op = ZX_TA_NEW;
+  } else if (kind == ZX_TA_U8 && !strcmp(callee->text, "fromHex")) {
+    *op = ZX_TA_FROM_HEX;
+  } else if (kind == ZX_TA_U8 && !strcmp(callee->text, "fromBase64")) {
+    *op = ZX_TA_FROM_BASE64;
+  } else if (kind == ZX_TA_BUFFER && !strcmp(callee->text, "isView")) {
+    *op = ZX_TA_IS_VIEW;
+  } else if (kind != ZX_TA_BUFFER && !strcmp(callee->text, "of")) {
+    *op = ZX_TA_OF;
+  } else if (kind != ZX_TA_BUFFER && !strcmp(callee->text, "from")) {
+    *op = ZX_TA_FROM;
+  } else {
+    return 0;
+  }
+  return kind;
+}
+
+Type *frontend_view_type(Frontend *f, int kind) {
+  Type *number = frontend_primitive(f, ZX_NUMBER);
+  Type *t = kind == ZX_TA_BUFFER ? frontend_primitive(f, ZX_OBJECT) : array(f, number);
+  t->numeric_view = kind;
+  t->name = frontend_view_names[kind];
+  property(f, t, "byteLength", number, 0);
+  if (kind != ZX_TA_BUFFER) {
+    property(f, t, "buffer", frontend_view_type(f, ZX_TA_BUFFER), 0);
+    property(f, t, "byteOffset", number, 0);
+    property(f, t, "BYTES_PER_ELEMENT", number, 0);
+  }
+  return t;
+}
+
+/* Byte codecs use the upstream Uint8Array declarations, including the
+ * literal option unions and the decoder's read/written result. */
+Type *frontend_byte_codec(Frontend *f, Node *use, const char *name) {
+  if (strcmp(name, "toHex") && strcmp(name, "setFromHex") && strcmp(name, "toBase64") &&
+      strcmp(name, "setFromBase64")) {
+    return NULL;
+  }
+  Node usage = {.source = use->source, .start = use->start, .text = "Uint8Array"};
+  Type *declaration = frontend_library_type(f, use->scope, &usage);
+  for (Symbol *p = declaration ? declaration->properties : NULL; p; p = p->next) {
+    if (!strcmp(p->name, name)) {
+      return p->type;
+    }
+  }
+  source_error(use->source, use->start, "missing Uint8Array declaration for %s", name);
+}
+
 static Type *core_type(Frontend *f, const char *name, Type *argument) {
   if (!strcmp(name, "Element")) {
     return frontend_primitive(f, TYPE_ELEMENT);
@@ -224,6 +297,16 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
     if (!s || s->scope == f->library) {
+      int kind = view_kind(name);
+      if (kind) {
+        if (n->items &&
+            (kind == ZX_TA_BUFFER || n->items->next ||
+             frontend_type(f, scope, n->items)->numeric_view != ZX_TA_BUFFER)) {
+          source_error(n->source, n->start,
+                       "TS2344: invalid backing buffer type for %s", name);
+        }
+        return n->type = frontend_view_type(f, kind);
+      }
       t = frontend_library_type(f, scope, n);
       if (t) {
         return n->type = t;
@@ -703,6 +786,18 @@ int frontend_builtin(Node *n) {
 }
 
 int frontend_math_constant(Node *n, double *value) {
+  if (n && n->kind == N_GET && !strcmp(n->text, "BYTES_PER_ELEMENT")) {
+    Node *owner = n->a;
+    if (owner->kind == N_GET && !strcmp(owner->text, "prototype")) {
+      owner = owner->a;
+    }
+    int op;
+    int kind = owner->kind == N_NAME ? frontend_view_call(owner, &op) : 0;
+    if (kind > ZX_TA_BUFFER) {
+      *value = zx_typed_bytes(kind);
+      return 1;
+    }
+  }
   if (!n || n->kind != N_GET || n->a->kind != N_NAME) {
     return 0;
   }
@@ -747,6 +842,9 @@ Type *frontend_builtin_function(Frontend *f, Node *n) {
  * result is inferred only after its parameters have received their types. */
 const ArrayMethod *frontend_array_method(const char *name) {
   static const ArrayMethod methods[] = {
+      {"keys", 0, 0, ARRAY_INDICES, ARRAY_ITERATOR, 0},
+      {"values", 0, 0, ARRAY_INDICES, ARRAY_ITERATOR, 0},
+      {"entries", 0, 0, ARRAY_INDICES, ARRAY_ITERATOR, 0},
       {"at", 1, 1, ARRAY_INDICES, ARRAY_OPTIONAL, 0},
       {"slice", 0, 2, ARRAY_INDICES, ARRAY_COPY, 0},
       {"includes", 1, 2, ARRAY_SEARCH, ZX_BOOLEAN, 0},
@@ -790,7 +888,30 @@ const ArrayMethod *frontend_array_method(const char *name) {
 Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiver,
                             Type *mapped, Type *accumulator, Node *args) {
   Type *item = frontend_element(f, receiver);
+  if (receiver->numeric_view &&
+      (method->result == ARRAY_COPY || method->result == ARRAY_MAPPED)) {
+    return receiver;
+  }
   switch (method->result) {
+  case ARRAY_ITERATOR: {
+    Type *index = frontend_primitive(f, ZX_NUMBER);
+    if (!strcmp(method->name, "keys")) {
+      item = index;
+    } else if (!strcmp(method->name, "entries")) {
+      Type *pair = array(f, frontend_union(f, index, item));
+      property(f, pair, "0", index, 0);
+      property(f, pair, "1", item, 0);
+      item = pair;
+    }
+    Type *result = frontend_primitive(f, ZX_OBJECT);
+    property(f, result, "done", frontend_primitive(f, ZX_BOOLEAN), 0);
+    property(f, result, "value", frontend_union(f, item, frontend_undefined(f)), 0);
+    Type *next = frontend_primitive(f, ZX_FUNCTION);
+    next->result = result;
+    Type *iterator = frontend_primitive(f, ZX_OBJECT);
+    property(f, iterator, "next", next, 0);
+    return iterator;
+  }
   case ARRAY_COPY:
     return array(f, item);
   case ARRAY_SELF:
@@ -919,6 +1040,13 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     break;
   }
   case N_CALL: {
+    int op;
+    int view = frontend_view_call(n->a, &op);
+    if (view) {
+      t = op == ZX_TA_IS_VIEW ? frontend_primitive(f, ZX_BOOLEAN)
+                              : frontend_view_type(f, view);
+      break;
+    }
     int id = frontend_builtin(n->a);
     if (id >= 0) {
       t = builtin_result(f, id, n->items, scope);
@@ -938,7 +1066,17 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       const char *method = n->a->text;
       if (frontend_kind(receiver) == ZX_ARRAY) {
         const ArrayMethod *signature = frontend_array_method(method);
-        if (!strcmp(method, "join") || !strcmp(method, "toString")) {
+        Type *codec = receiver->numeric_view == ZX_TA_U8
+                          ? frontend_byte_codec(f, n, method)
+                          : NULL;
+        if (codec) {
+          t = codec->result;
+        } else if (receiver->numeric_view &&
+                   (!strcmp(method, "subarray") || !strcmp(method, "valueOf"))) {
+          t = receiver;
+        } else if (receiver->numeric_view && !strcmp(method, "set")) {
+          t = frontend_primitive(f, ZX_VOID);
+        } else if (!strcmp(method, "join") || !strcmp(method, "toString")) {
           t = frontend_primitive(f, ZX_STRING);
         } else if (signature) {
           Type *mapped = NULL, *accumulator = frontend_element(f, receiver);

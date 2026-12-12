@@ -145,6 +145,35 @@ static Node *template(Parser *p) {
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
+  if (token_take(l, "new")) {
+    n->kind = N_CALL;
+    n->flags |= F_CONSTRUCT;
+    n->a = make(p, N_NAME);
+    n->a->text = parse_name(p);
+    while (token_take(l, ".")) {
+      Node *member = source_node(l->source, N_GET, n->a->start);
+      member->a = n->a;
+      member->text = parse_name(p);
+      n->a = member;
+    }
+    if (token_take(l, "<")) {
+      Node *tail = NULL;
+      do {
+        parse_append(&n->a->annotation, &tail, parse_type(p));
+      } while (token_take(l, ","));
+      token_expect(l, ">");
+    }
+    if (token_take(l, "(")) {
+      Node *tail = NULL;
+      while (!token_take(l, ")")) {
+        parse_append(&n->items, &tail, parse_expression(p, 2));
+        if (!token_is(l, ")")) {
+          token_expect(l, ",");
+        }
+      }
+    }
+    return n;
+  }
   if (token_is(l, "async")) {
     Lexer look = *l;
     lex_next(&look);
@@ -817,8 +846,8 @@ Node *parse_statement(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  static const char *const unsupported[] = {"class",     "enum", "switch", "declare",
-                                            "namespace", "new",  NULL};
+  static const char *const unsupported[] = {"class",   "enum",      "switch",
+                                            "declare", "namespace", NULL};
   for (size_t i = 0; unsupported[i]; i++) {
     if (token_is(l, unsupported[i])) {
       source_error(l->source, n->start, "unsupported statement '%s'", l->token.text);

@@ -1,0 +1,33 @@
+#ifndef ZIRAN_ZX_NUMERIC_VIEWS_H
+#define ZIRAN_ZX_NUMERIC_VIEWS_H
+
+/* Wire operands for the numeric constructor builtin. Preserve the order when
+ * adding formats. The portable executor reads the same kind and operation. */
+enum {
+  ZX_TA_BUFFER = 1,
+  ZX_TA_I8,
+  ZX_TA_U8,
+  ZX_TA_CLAMPED,
+  ZX_TA_I16,
+  ZX_TA_U16,
+  ZX_TA_I32,
+  ZX_TA_U32,
+  ZX_TA_F32,
+  ZX_TA_F64,
+  ZX_TA_COUNT
+};
+
+enum {
+  ZX_TA_NEW,
+  ZX_TA_OF,
+  ZX_TA_FROM,
+  ZX_TA_IS_VIEW,
+  ZX_TA_FROM_HEX,
+  ZX_TA_FROM_BASE64
+};
+
+static inline unsigned zx_typed_bytes(int kind) {
+  static const unsigned char sizes[ZX_TA_COUNT] = {0, 1, 1, 1, 1, 2, 2, 4, 4, 4, 8};
+  return kind > 0 && kind < ZX_TA_COUNT ? sizes[kind] : 0;
+}
+#endif

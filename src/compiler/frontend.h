@@ -1,6 +1,7 @@
 #ifndef ZIRAN_FRONTEND_H
 #define ZIRAN_FRONTEND_H
 #include "source.h"
+#include "zx/numeric_views.h"
 
 /* Frontend-only builtin numbers for host bindings lowered to instructions. */
 #define ZX_BUILTIN_NATIVE_BINDING (ZX_BUILTIN_COUNT + 1)
@@ -31,6 +32,10 @@ Type *frontend_builtin_function(Frontend *, Node *);
 int frontend_kind(Type *);
 Type *frontend_element(Frontend *, Type *);
 int frontend_readonly_array(Type *);
+extern const char *const frontend_view_names[ZX_TA_COUNT];
+int frontend_view_call(Node *, int *);
+Type *frontend_view_type(Frontend *, int);
+Type *frontend_byte_codec(Frontend *, Node *, const char *);
 
 enum ArrayArguments {
   ARRAY_INDICES,
@@ -51,7 +56,8 @@ enum ArrayResult {
   ARRAY_MAPPED,
   ARRAY_ACCUMULATOR,
   ARRAY_FLAT_MAPPED,
-  ARRAY_FLAT
+  ARRAY_FLAT,
+  ARRAY_ITERATOR
 };
 
 typedef struct {

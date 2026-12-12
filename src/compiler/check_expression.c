@@ -227,6 +227,9 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
                      method->name);
       }
       mapped = fn->result;
+      if (receiver->numeric_view && method->result == ARRAY_MAPPED) {
+        require_type(arg, mapped, item);
+      }
       break;
     }
     if (kind == ARRAY_CONCAT) {
@@ -251,7 +254,159 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
   return frontend_array_result(f, method, receiver, mapped, accumulator, n->items);
 }
 
+static Type *check_numeric_source(Check *c, Node *arg, Type *source) {
+  Type *element = frontend_element(c->frontend, source);
+  if (!element || !check_assignable(element, primitive(c, ZX_NUMBER), 0)) {
+    source_error(arg->source, arg->start, "TS2345: expected an array of numbers");
+  }
+  return element;
+}
+
+static Type *check_codec(Check *c, Node *n, Type *fn, size_t count) {
+  if (count < fn->required || count > fn->arity) {
+    source_error(n->source, n->start, "TS2554: invalid codec arguments");
+  }
+  size_t i = 0;
+  for (Node *arg = n->items; arg; arg = arg->next, i++) {
+    Type *target = fn->parameters[i];
+    require_type(arg, check_expression(c, arg, target), target);
+  }
+  return fn->result;
+}
+
+static Type *view_constructor(Check *c, Node *n, int kind, int op) {
+  Frontend *f = c->frontend;
+  size_t count = argument_count(n->items);
+  if ((op == ZX_TA_NEW) != !!(n->flags & F_CONSTRUCT)) {
+    source_error(n->source, n->start, "TS2348: use new only with a constructor");
+  }
+  if (n->a->annotation) {
+    source_error(n->source, n->start,
+                 "TS2558: explicit constructor type arguments are unsupported");
+  }
+  Type *number = primitive(c, ZX_NUMBER);
+  Node *arg = n->items;
+  if (op == ZX_TA_FROM_HEX || op == ZX_TA_FROM_BASE64) {
+    Type *fn = frontend_byte_codec(
+        f, n, op == ZX_TA_FROM_HEX ? "setFromHex" : "setFromBase64");
+    check_codec(c, n, fn, count);
+    return frontend_view_type(f, kind);
+  }
+  if (op == ZX_TA_IS_VIEW) {
+    if (count != 1) {
+      source_error(n->source, n->start, "TS2554: isView requires one argument");
+    }
+    check_expression(c, arg, NULL);
+    return primitive(c, ZX_BOOLEAN);
+  }
+  if (op == ZX_TA_OF) {
+    for (; arg; arg = arg->next) {
+      require_type(arg, check_expression(c, arg, number), number);
+    }
+  } else if (op == ZX_TA_FROM) {
+    if (count < 1 || count > 2) {
+      source_error(n->source, n->start,
+                   "TS2554: from requires a source and optional mapper");
+    }
+    Type *source = check_expression(c, arg, NULL);
+    if (count == 1) {
+      check_numeric_source(c, arg, source);
+    } else {
+      Type *element = frontend_element(f, source);
+      if (!element) {
+        source_error(arg->source, arg->start, "TS2345: from requires an array source");
+      }
+      Type *callback = primitive(c, ZX_FUNCTION);
+      callback->arity = 2;
+      callback->parameters = source_alloc(&f->arena, 2 * sizeof *callback->parameters);
+      callback->parameters[0] = element;
+      callback->parameters[1] = number;
+      callback->result = number;
+      require_type(arg->next, check_expression(c, arg->next, callback), callback);
+    }
+  } else if (kind == ZX_TA_BUFFER) {
+    if (count != 1) {
+      source_error(n->source, n->start,
+                   "TS2554: fixed ArrayBuffer requires a byte length");
+    }
+    require_type(arg, check_expression(c, arg, number), number);
+  } else if (arg) {
+    Type *first = check_expression(c, arg, NULL);
+    if (first->numeric_view == ZX_TA_BUFFER) {
+      if (count > 3) {
+        source_error(n->source, n->start,
+                     "TS2554: expected a buffer, byte offset and length");
+      }
+      for (arg = arg->next; arg; arg = arg->next) {
+        Type *optional = frontend_union(f, number, frontend_undefined(f));
+        require_type(arg, check_expression(c, arg, optional), optional);
+      }
+    } else {
+      if (count != 1) {
+        source_error(n->source, n->start, "TS2554: offsets require an ArrayBuffer");
+      }
+      if (frontend_kind(first) != ZX_NUMBER) {
+        check_numeric_source(c, arg, first);
+      }
+    }
+  }
+  return frontend_view_type(f, kind);
+}
+
+static Type *view_method(Check *c, Node *n, Type *receiver, const char *name,
+                         size_t count) {
+  if (receiver->numeric_view == ZX_TA_U8) {
+    Type *codec = frontend_byte_codec(c->frontend, n, name);
+    if (codec) {
+      return check_codec(c, n, codec, count);
+    }
+  }
+  if (!strcmp(name, "subarray") || !strcmp(name, "valueOf")) {
+    if (count > (!strcmp(name, "subarray") ? 2u : 0u)) {
+      source_error(n->source, n->start, "TS2554: invalid argument count for %s", name);
+    }
+    for (Node *arg = n->items; arg; arg = arg->next) {
+      Type *optional = frontend_union(c->frontend, primitive(c, ZX_NUMBER),
+                                      frontend_undefined(c->frontend));
+      require_type(arg, check_expression(c, arg, optional), optional);
+    }
+    return receiver;
+  }
+  if (!strcmp(name, "set")) {
+    if (!count || count > 2) {
+      source_error(n->source, n->start,
+                   "TS2554: set requires a source and optional offset");
+    }
+    check_numeric_source(c, n->items, check_expression(c, n->items, NULL));
+    if (count == 2) {
+      Node *offset = n->items->next;
+      Type *optional = frontend_union(c->frontend, primitive(c, ZX_NUMBER),
+                                      frontend_undefined(c->frontend));
+      require_type(offset, check_expression(c, offset, optional), optional);
+    }
+    return primitive(c, ZX_VOID);
+  }
+  static const char *const dynamic[] = {"splice", "toSpliced", "pop",
+                                        "shift",  "unshift",   "push",
+                                        "flat",   "flatMap",   "concat"};
+  for (size_t i = 0; i < sizeof dynamic / sizeof *dynamic; i++) {
+    if (!strcmp(name, dynamic[i])) {
+      source_error(n->source, n->start, "TS2339: %s is unavailable on typed arrays",
+                   name);
+    }
+  }
+  return NULL;
+}
+
 static Type *call(Check *c, Node *n) {
+  int op;
+  int view = frontend_view_call(n->a, &op);
+  if (view) {
+    return view_constructor(c, n, view, op);
+  }
+  if (n->flags & F_CONSTRUCT) {
+    source_error(n->source, n->start, "unsupported constructor %s", n->a->text);
+  }
   int id = frontend_builtin(n->a);
   Frontend *f = c->frontend;
   if (id >= 0) {
@@ -376,6 +531,16 @@ static Type *call(Check *c, Node *n) {
       Type *value = NULL;
       const ArrayMethod *signature =
           kind == ZX_ARRAY ? frontend_array_method(method) : NULL;
+      if (receiver->numeric_view) {
+        value = view_method(c, n, receiver, method, count);
+      }
+      if (value) {
+        member->type = primitive(c, ZX_FUNCTION);
+        member->type->result = value;
+        return (member->flags & F_OPTIONAL)
+                   ? check_union(f, value, frontend_undefined(f))
+                   : value;
+      }
       if (signature) {
         value = array_call(c, n, receiver, signature, count);
       } else if (kind == ZX_ARRAY && !strcmp(method, "join")) {
@@ -774,6 +939,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         // A remembered access can skip its children. Resolve the receiver
         // before looking up the writable field, rather than using its cache.
         Type *object = check_expression(c, n->a->a, NULL);
+        if (object->numeric_view && n->a->kind == N_GET) {
+          source_error(n->source, n->start,
+                       "TS2540: typed array metadata is read only");
+        }
         if (frontend_readonly_array(object)) {
           source_error(n->source, n->start, "TS2542: cannot write to a readonly array");
         }

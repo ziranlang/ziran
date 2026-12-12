@@ -1196,6 +1196,72 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     Type *item = source ? frontend_from_element(f, source) : NULL;
     return frontend_iterator(f, item ? item : frontend_primitive(f, TYPE_UNKNOWN));
   }
+  case ZX_BUILTIN_OBJECT_IS:
+  case ZX_BUILTIN_OBJECT_HAS_OWN:
+    return frontend_primitive(f, ZX_BOOLEAN);
+  case ZX_BUILTIN_OBJECT_NAMES:
+    return array(f, frontend_primitive(f, ZX_STRING));
+  case ZX_BUILTIN_OBJECT_VALUES:
+  case ZX_BUILTIN_OBJECT_ENTRIES: {
+    Type *source = args ? frontend_infer(f, scope, args) : NULL;
+    Type *item = source ? source->element : NULL;
+    if (source && source->kind == ZX_STRING) {
+      item = frontend_primitive(f, ZX_STRING);
+    }
+    if (source && source->kind == ZX_OBJECT) {
+      for (Symbol *p = source->properties; p; p = p->next) {
+        item = item ? frontend_union(f, item, p->type) : p->type;
+      }
+    }
+    if (!item) {
+      item = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    if (id == ZX_BUILTIN_OBJECT_VALUES) {
+      return array(f, item);
+    }
+    Type *key = frontend_primitive(f, ZX_STRING),
+         *pair = array(f, frontend_union(f, key, item));
+    property(f, pair, "0", key, 0);
+    property(f, pair, "1", item, 0);
+    return array(f, pair);
+  }
+  case ZX_BUILTIN_OBJECT_FROM_ENTRIES: {
+    Type *source = args ? frontend_infer(f, scope, args) : NULL;
+    Type *entry = source ? frontend_from_element(f, source) : NULL;
+    Type *record = frontend_primitive(f, ZX_OBJECT);
+    if (args && args->kind == N_ARRAY) {
+      for (Node *pair = args->items; pair; pair = pair->next) {
+        if (pair->kind != N_ARRAY || !pair->items || !pair->items->next) {
+          continue;
+        }
+        Type *value = frontend_infer(f, scope, pair->items->next);
+        record->element =
+            record->element ? frontend_union(f, record->element, value) : value;
+      }
+    }
+    if (!record->element && entry) {
+      record->element = frontend_index_type(f, entry, 1);
+    }
+    if (!record->element) {
+      record->element = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    return record;
+  }
+  case ZX_BUILTIN_OBJECT_ASSIGN: {
+    Type *record = frontend_primitive(f, ZX_OBJECT);
+    for (Node *arg = args; arg; arg = arg->next) {
+      Type *source = frontend_infer(f, scope, arg);
+      for (Symbol *p = source->properties; p; p = p->next) {
+        property(f, record, p->name, p->type, p->optional);
+      }
+      if (source->element) {
+        record->element = source->element;
+      }
+    }
+    return record;
+  }
+  case ZX_BUILTIN_OBJECT_GROUP_BY:
+    return frontend_primitive(f, ZX_OBJECT);
   case ZX_BUILTIN_OBJECT_SYMBOLS:
     return array(f, symbol_type(f));
   case ZX_BUILTIN_GET_PROTOTYPE_OF:
@@ -1441,6 +1507,14 @@ int frontend_builtin(Node *n) {
                    {"Array", "isArray", 20},
                    {"Array", "from", ZX_BUILTIN_ARRAY_FROM},
                    {"Array", "of", ZX_BUILTIN_ARRAY_OF},
+                   {"Object", "values", ZX_BUILTIN_OBJECT_VALUES},
+                   {"Object", "getOwnPropertyNames", ZX_BUILTIN_OBJECT_NAMES},
+                   {"Object", "entries", ZX_BUILTIN_OBJECT_ENTRIES},
+                   {"Object", "fromEntries", ZX_BUILTIN_OBJECT_FROM_ENTRIES},
+                   {"Object", "is", ZX_BUILTIN_OBJECT_IS},
+                   {"Object", "hasOwn", ZX_BUILTIN_OBJECT_HAS_OWN},
+                   {"Object", "groupBy", ZX_BUILTIN_OBJECT_GROUP_BY},
+                   {"Object", "assign", ZX_BUILTIN_OBJECT_ASSIGN},
                    {"Object", "keys", 21},
                    {"String", "fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
                    {"String", "fromCharCode", 22}};
@@ -1512,6 +1586,13 @@ int frontend_math_constant(Node *n, double *value) {
 
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
+  if (id >= ZX_BUILTIN_OBJECT_VALUES && id <= ZX_BUILTIN_OBJECT_ASSIGN) {
+    Type *arg = frontend_primitive(f, TYPE_UNKNOWN);
+    return library_function(
+        f, builtin_result(f, id, NULL, NULL),
+        id >= ZX_BUILTIN_OBJECT_IS && id != ZX_BUILTIN_OBJECT_ASSIGN ? 2 : 1, arg, arg,
+        NULL);
+  }
   if (id == ZX_BUILTIN_IS_ERROR) {
     return library_function(f, frontend_primitive(f, ZX_BOOLEAN), 1,
                             frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);

@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 136 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 144 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -510,6 +510,22 @@ export class Runtime {
           return Symbol[args[0]];
         case 134:
           return (globalThis as any).Iterator.from(args[0]);
+        case 136:
+          return Object.values(args[0]);
+        case 137:
+          return Object.getOwnPropertyNames(args[0]);
+        case 138:
+          return Object.entries(args[0]);
+        case 139:
+          return Object.fromEntries(args[0]);
+        case 140:
+          return Object.is(args[0], args[1]);
+        case 141:
+          return Object.hasOwn(args[0], args[1]);
+        case 142:
+          return Object.groupBy(args[0], args[1]);
+        case 143:
+          return Object.assign(args[0], ...args.slice(1));
         case 135:
           return args[0] instanceof (globalThis as any).Iterator;
         case 133: {

@@ -25,9 +25,9 @@ The running Workbook task moves its own checkout; nothing else touches
 
 ## Status
 
-- Explorer: hierarchy landed; repository and submodule pinned; port in progress.
-- Terminal: hierarchy row marked porting; its lane creates the repository and
-  submodule itself.
+- Explorer and Terminal have their own repositories and pinned submodules.
+  Follow the [portable desktop plan](2026-12-12-portable-desktop.md) for
+  remaining features, module boundaries and cross-runner verification.
 - Workbook: hierarchy row marked porting; its lane moves the checkout itself.
 - Modules reads live manifests, documentation, CI status and numbered package
   index generations through `ziran/http`. A private Chromium run verified
@@ -35,20 +35,6 @@ The running Workbook task moves its own checkout; nothing else touches
   scrolling. Production activation still requires Gitea CORS for
   `https://ziran-lang.org` and deployment of the verified web build at
   `/modules/`.
-
-## Module needs
-
-All modules stay C (Phase 6b). Explorer's filesystem surface starts from
-`modules/namespace` (typed `namespaceRequest`: list, read, write, mkdir,
-remove, cd). Capabilities that the reference takes for granted and that no
-module provides yet are coordinated through the owner with the Phase 6b lanes
-(`codex-ziran-c-modules-core-data`, `glm-ziran-c-modules-ui`) before shared
-module edits:
-
-- Trash (move to trash, restore, empty) for Delete.
-- File watching for automatic reload.
-- Thumbnails and binary image reads for grid image thumbnails and previews.
-- MIME discovery and open-with delegation for Open and Open With.
 
 ## Verification
 

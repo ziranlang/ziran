@@ -62,7 +62,7 @@ public class ZxActivity extends ResultActivity {
     private native void nativePause();
     private native void nativePictureEvent(String event);
     private native void nativePlaybackVisibility(boolean visible, double time);
-    private native void nativeDraw(Canvas canvas, boolean fresh);
+    private native void nativeDraw(Canvas canvas);
     private native boolean nativeFrame(double time);
     private native boolean nativeFramesPending();
     private native void nativeClick(int x, int y, int modifiers);
@@ -123,7 +123,7 @@ public class ZxActivity extends ResultActivity {
     }
     private String focused = "";
     private float scale = 1, offsetX, offsetY;
-    private boolean updating, started, framePending;
+    private boolean updating, started, framePending, frameDrawn;
     private KeyListener editorKeys;
     private int configuredType = -1, maximumLength = -2, appliedCaretToken,
                 appliedSelectionToken;
@@ -448,6 +448,7 @@ public class ZxActivity extends ResultActivity {
     }
 
     public void requestFrame() {
+        frameDrawn = false;
         if (framePending || root == null)
             return;
         framePending = true;
@@ -457,7 +458,8 @@ public class ZxActivity extends ResultActivity {
                 return;
             updateTransform();
             syncEditor();
-            view.invalidate();
+            if (!frameDrawn)
+                view.invalidate();
             notifySceneChanged();
             view.scheduleFrameCallback();
         });
@@ -476,6 +478,8 @@ public class ZxActivity extends ResultActivity {
     }
 
     private final Shadows shadows = new Shadows();
+    private final Paint.FontMetrics labelMetrics = new Paint.FontMetrics();
+    private final RectF boxBounds = new RectF();
     private final SparseArray<Typeface> fonts = new SparseArray<>();
     private void font(int size, int weight, int italic) {
         paint.setTextSize(size);
@@ -506,10 +510,9 @@ public class ZxActivity extends ResultActivity {
         canvas.drawColor((rgba << 24) | (rgba >>> 8));
     }
     private int paintClipSave;
-    public void beginFrame(
-        Canvas canvas, int x, int y, int w, int h, int background, boolean full) {
+    public void beginFrame(Canvas canvas, int background) {
         updateSystemBars(background);
-        view.frame.begin(canvas, x, y, w, h, background, full);
+        canvas.drawColor(0xff000000 | background);
         paintClipSave = canvas.save();
     }
     private void updateSystemBars(int background) {
@@ -579,8 +582,8 @@ public class ZxActivity extends ResultActivity {
     }
     public int textHeight(int size, int weight, int italic) {
         font(size, weight, italic);
-        Paint.FontMetrics metrics = paint.getFontMetrics();
-        return (int) Math.ceil(metrics.descent - metrics.ascent);
+        paint.getFontMetrics(labelMetrics);
+        return (int) Math.ceil(labelMetrics.descent - labelMetrics.ascent);
     }
     public void drawShadow(Canvas canvas, int x, int y, int w, int h, int radius,
         int dx, int dy, int blur, int spread, int color) {
@@ -588,7 +591,8 @@ public class ZxActivity extends ResultActivity {
     }
     public void drawBox(Canvas canvas, int x, int y, int w, int h, int color,
         int radius, int border, int borderColor) {
-        RectF bounds = new RectF(x, y, x + w, y + h);
+        RectF bounds = boxBounds;
+        bounds.set(x, y, x + w, y + h);
         paint.setStyle(Paint.Style.FILL);
         int encodedAlpha = color >>> 24;
         if (encodedAlpha != 1) {
@@ -629,17 +633,22 @@ public class ZxActivity extends ResultActivity {
         font(size, weight, italic);
         paint.setColor(0xff000000 | color);
         paint.setLetterSpacing(size > 0 ? spacing / size : 0);
-        canvas.drawText(text, x, y - paint.getFontMetrics().ascent, paint);
+        paint.getFontMetrics(labelMetrics);
+        canvas.drawText(text, x, y - labelMetrics.ascent, paint);
     }
     public void drawClippedLabel(Canvas canvas, String text, int x, int y, int size,
         int color, int weight, int italic, int clipX, int clipY, int clipW, int clipH,
         float spacing, int decoration, int decorationColor) {
+        if (clipW <= 0 && decoration == 0) {
+            drawLabel(canvas, text, x, y, size, color, weight, italic, spacing);
+            return;
+        }
         int saved = canvas.save();
         if (clipW > 0)
             canvas.clipRect(clipX, clipY, clipX + clipW, clipY + clipH);
         drawLabel(canvas, text, x, y, size, color, weight, italic, spacing);
         if (decoration != 0) {
-            Paint.FontMetrics metrics = paint.getFontMetrics();
+            Paint.FontMetrics metrics = labelMetrics;
             float baseline = y - metrics.ascent;
             float width = paint.measureText(text);
             paint.setColor(0xff000000 | decorationColor);
@@ -1039,8 +1048,7 @@ public class ZxActivity extends ResultActivity {
 
     private final class SceneView extends View {
         private final SceneFrame frame = new SceneFrame();
-        private final SceneFrame.Renderer renderer =
-            (canvas, fresh) -> nativeDraw(canvas, fresh);
+        private final SceneFrame.Renderer renderer = ZxActivity.this::nativeDraw;
         private final Runnable frameCallback = this::dispatchFrame;
         private boolean attached, callbackPending, presentTap;
 
@@ -1254,8 +1262,10 @@ public class ZxActivity extends ResultActivity {
         @Override
         protected void onDraw(Canvas canvas) {
             presentTap = false;
-            if (started)
+            if (started) {
                 frame.draw(canvas, getWidth(), getHeight(), scale, renderer);
+                frameDrawn = true;
+            }
         }
         @Override
         public boolean onTouchEvent(MotionEvent event) {
@@ -1298,6 +1308,10 @@ public class ZxActivity extends ResultActivity {
                     lastX = event.getX();
                     lastY = event.getY();
                 }
+                // Native movement has already updated the scene. Invalidate during
+                // input so this traversal can draw it without waiting for root.post.
+                if (framePending)
+                    invalidate();
             } else if (action == MotionEvent.ACTION_UP) {
                 if (!captured && !dragging)
                     nativeClick(x, y, modifiers);

@@ -15,6 +15,8 @@
 - Remove unused code, strings and resources when linking applications across
   ZX modules. Libraries built with `--external-packages` can share the host's
   package implementations.
+- Reuse native scroll geometry during captured pans, cache X11 box painting
+  and reduce Android text measurement and drawing work.
 
 - Link each standards coverage card to its pinned reference. Add cases for
   every C99, HTML and TypeScript inventory entry and 426 CSS properties.

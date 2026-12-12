@@ -115,8 +115,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
         (i < expected->arity || expected->rest)) {
       value = t->parameters[i] =
           expected->parameters[i < expected->arity ? i : expected->arity - 1];
-    }
-    if (value->kind == TYPE_UNKNOWN && !p->annotation) {
+    } else if (value->kind == TYPE_UNKNOWN && !p->annotation) {
       source_error(p->source, p->start,
                    "TS7006: parameter requires a type or a contextual function type");
     }
@@ -495,6 +494,61 @@ static Type *promise_call(Check *c, Node *n, int id, Type *expected) {
   return frontend_promise(f, element);
 }
 
+static Type *array_factory(Check *c, Node *n, int id) {
+  Frontend *f = c->frontend;
+  Node *arg = n->items, *annotation = n->a->annotation;
+  if (n->flags & F_CONSTRUCT) {
+    source_error(n->source, n->start, "TS2350: array factory is not a constructor");
+  }
+  Type *element = annotation ? frontend_type(f, c->scope, annotation) : NULL;
+  if (annotation && annotation->next &&
+      (id == ZX_BUILTIN_ARRAY_OF || !arg || !arg->next || annotation->next->next)) {
+    source_error(n->source, n->start, "TS2558: invalid array factory type arguments");
+  }
+  if (id == ZX_BUILTIN_ARRAY_OF) {
+    for (; arg; arg = arg->next) {
+      Type *value = check_expression(c, arg, element);
+      require_type(arg, value, element);
+      if (!element) {
+        element = widen(value);
+      }
+    }
+  } else {
+    if (!arg || (arg->next && arg->next->next)) {
+      source_error(n->source, n->start,
+                   "TS2554: Array.from requires a source and optional mapper");
+    }
+    Type *item = frontend_from_element(f, check_expression(c, arg, NULL));
+    if (!item) {
+      source_error(arg->source, arg->start,
+                   "TS2769: expected an iterable or array-like source");
+    }
+    require_type(arg, item, element);
+    if (!element) {
+      element = item;
+    }
+    if (arg->next) {
+      Type *mapper = primitive(c, ZX_FUNCTION);
+      mapper->arity = 2;
+      mapper->parameters = source_alloc(&f->arena, 2 * sizeof *mapper->parameters);
+      mapper->parameters[0] = element;
+      mapper->parameters[1] = primitive(c, ZX_NUMBER);
+      mapper->result = annotation && annotation->next
+                           ? frontend_type(f, c->scope, annotation->next)
+                           : primitive(c, TYPE_UNKNOWN);
+      Type *fn = check_expression(c, arg->next, mapper);
+      if (fn->kind != ZX_FUNCTION || !check_assignable(fn, mapper, 0)) {
+        source_error(arg->next->source, arg->next->start,
+                     "TS2345: incompatible Array.from mapper");
+      }
+      element = annotation && annotation->next ? mapper->result : widen(fn->result);
+    }
+  }
+  Type *result = primitive(c, ZX_ARRAY);
+  result->element = element ? element : primitive(c, TYPE_UNKNOWN);
+  return result;
+}
+
 static Type *call(Check *c, Node *n, Type *context) {
   int op;
   int view = frontend_view_call(n->a, &op);
@@ -502,6 +556,9 @@ static Type *call(Check *c, Node *n, Type *context) {
     return view_constructor(c, n, view, op);
   }
   int id = frontend_builtin(n->a);
+  if (id == ZX_BUILTIN_ARRAY_FROM || id == ZX_BUILTIN_ARRAY_OF) {
+    return array_factory(c, n, id);
+  }
   if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_call(c, n, id, context);
   }

@@ -270,7 +270,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 85 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 87 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -611,6 +611,15 @@ export class Runtime {
           return Number.parseFloat(args[0]);
         case 84:
           return Number.parseInt(args[0], args[1]);
+        case 85: {
+          const mapper = args[1];
+          if (typeof mapper === "function" && mapper.builtin !== undefined) {
+            args[1] = (...items: unknown[]) => mapper(...items.slice(0, mapper.arity));
+          }
+          return Reflect.apply(Array.from, Array, args);
+        }
+        case 86:
+          return Array.of(...args);
         case 30:
         case 31:
           if (args.length !== 1 || typeof args[0] !== "number") {
@@ -632,7 +641,7 @@ export class Runtime {
       }
     };
     fn.builtin = id;
-    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78].includes(id)
+    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86].includes(id)
       ? 0
       : id === 49
         ? 4
@@ -1467,7 +1476,12 @@ function method(value, name, args) {
     ["keys", "values", "entries"].includes(name)
   ) {
     const iterator = (value as any)[name]();
-    return { next: () => iterator.next() };
+    return {
+      next: () => iterator.next(),
+      [Symbol.iterator]() {
+        return this;
+      }
+    };
   }
   if (
     ArrayBuffer.isView(value) &&

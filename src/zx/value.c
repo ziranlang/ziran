@@ -978,7 +978,15 @@ ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 
 #include "typed_array.h"
 
+static ZxValue array_from(ZxRuntime *, const ZxValue *, size_t);
+
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_ARRAY_OF) {
+    return zx_array(r, args, n);
+  }
+  if (id == ZX_BUILTIN_ARRAY_FROM) {
+    return array_from(r, args, n);
+  }
   if (id == ZX_BUILTIN_PROTECT) {
     if (n != 1 || args[0].type != ZX_FUNCTION) {
       zx_error("protected call requires a function");

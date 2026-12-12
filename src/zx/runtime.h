@@ -69,6 +69,8 @@ enum {
   ZX_BUILTIN_IS_SAFE_INTEGER,
   ZX_BUILTIN_PARSE_FLOAT,
   ZX_BUILTIN_PARSE_INT,
+  ZX_BUILTIN_ARRAY_FROM,
+  ZX_BUILTIN_ARRAY_OF,
   ZX_BUILTIN_COUNT
 };
 
@@ -88,7 +90,7 @@ static inline unsigned zx_builtin_arity(unsigned id) {
       id == ZX_BUILTIN_CLOSE || id == ZX_BUILTIN_UI_CAPABILITIES ||
       id == ZX_BUILTIN_HOST_LOCALE || id == ZX_BUILTIN_DOCUMENT ||
       id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS || id == ZX_BUILTIN_TASK_PROMISE ||
-      id == ZX_BUILTIN_RANDOM) {
+      id == ZX_BUILTIN_RANDOM || id == ZX_BUILTIN_ARRAY_OF) {
     return 0;
   }
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {

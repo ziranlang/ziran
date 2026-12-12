@@ -62,7 +62,7 @@ COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.
 COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/lower.c
 COMPILER_SRCS += src/compiler/c99/lexer.c src/compiler/c99/preproc.c src/compiler/c99/parser.c src/compiler/c99/types.c src/compiler/c99/lower.c
 COMPILER_SRCS += src/compiler/inspect_html.c src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
-HTML_DOCUMENT_HEADERS := src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
+HTML_DOCUMENT_HEADERS := src/ui/html/reflected_strings.h src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
 	@mkdir -p $(BUILD_DIR)

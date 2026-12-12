@@ -1306,6 +1306,40 @@ static void fill_selected_content(HtmlTree *tree, const HtmlNode *select,
   }
 }
 
+/* Option values default to the descendant text outside scripts, with ASCII
+   whitespace collapsed. Preserve the original text nodes for serialization. */
+static void prepare_options(HtmlParser *parser, const HtmlNode *root_node) {
+  for (const HtmlNode *node = root_node->first_child; node;
+       node = next_descendant(root_node, node, 1)) {
+    if (node->type != HTML_ELEMENT || strcmp(node->name, "option") ||
+        html_element_attribute(node, "value")) {
+      continue;
+    }
+    parser->buffer_length = 0;
+    int space = 0;
+    for (const HtmlNode *child = node->first_child; child;
+         child = next_descendant(node, child, !ONE_OF(child->name, "script"))) {
+      if (child->type != HTML_TEXT) {
+        continue;
+      }
+      for (size_t i = 0; i < child->data_length; ++i) {
+        unsigned char byte = child->data[i];
+        if (html_space(byte)) {
+          space = parser->buffer_length != 0;
+        } else {
+          if (space) {
+            html_append_byte(parser, ' ');
+          }
+          html_append_byte(parser, byte);
+          space = 0;
+        }
+      }
+    }
+    ((HtmlNode *)node)->option_text =
+        html_copy(parser, parser->buffer, parser->buffer_length);
+  }
+}
+
 static void finalize_selects(HtmlTree *tree) {
   const HtmlNode *document = &root(tree)->node;
   for (const HtmlNode *node = document->first_child; node;
@@ -1368,6 +1402,7 @@ static int parse_document(HtmlDocument *document, const HtmlNode *context,
     token = html_next_token(&parser);
     insert_token(&tree, token);
   } while (token.type != HTML_TOKEN_EOF);
+  prepare_options(&parser, &document->root.node);
   if (!context) {
     finalize_selects(&tree);
   } else {

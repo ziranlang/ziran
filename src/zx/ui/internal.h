@@ -96,7 +96,7 @@ void zx_ui_motion_dispose(void);
 /* Text editing and editor scene construction. */
 Node *zx_ui_input_node(void);
 void zx_ui_input_focus(int index);
-void zx_ui_input_apply_caret(int caret);
+void zx_ui_input_focus_at(int index, int caret);
 void zx_ui_input_selection(Node *node);
 void zx_ui_input_insert(const char *typed);
 void zx_ui_input_key(unsigned long key, const char *typed);

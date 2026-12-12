@@ -30,7 +30,7 @@ Node *zx_ui_input_node(void) {
   return NULL;
 }
 
-void zx_ui_input_focus(int index) {
+void zx_ui_input_focus_at(int index, int caret) {
   if (index >= 0 && index < zx_ui.bundle->nnode &&
       (choice_kind(&zx_ui.bundle->node[index]) ||
        range_kind(&zx_ui.bundle->node[index]) ||
@@ -62,7 +62,13 @@ void zx_ui_input_focus(int index) {
       zx_ui.focused_input = strdup(id);
       text_input_sync(&zx_ui.editor,
                       zx_ui_node_string(&zx_ui.bundle->node[index], SEM_VALUE));
-      text_input_select(&zx_ui.editor, strlen(zx_ui.editor.value), 0);
+      /* Dispatch only the requested position. Publishing a transient end-of-field
+       * caret first can change a rich editor's text before the real placement. */
+      if (caret >= 0) {
+        text_input_place(&zx_ui.editor, (size_t)caret, (size_t)caret);
+      } else {
+        text_input_select(&zx_ui.editor, strlen(zx_ui.editor.value), 0);
+      }
     }
   }
   if (zx_ui.focused_input) {
@@ -100,15 +106,8 @@ void zx_ui_input_selection(Node *node) {
                            (int)text_input_utf16(zx_ui.editor.value, high));
 }
 
-void zx_ui_input_apply_caret(int caret) {
-  if (!zx_ui.editor.value) {
-    return;
-  }
-  text_input_place(&zx_ui.editor, caret < 0 ? 0 : (size_t)caret,
-                   caret < 0 ? 0 : (size_t)caret);
-  zx_ui.editor_upstream = 0;
-  zx_ui.editor_preferred_x = -1;
-  zx_ui_input_selection(zx_ui_input_node());
+void zx_ui_input_focus(int index) {
+  zx_ui_input_focus_at(index, -1);
 }
 
 void zx_ui_input_caret_request(int *token, int *caret) {

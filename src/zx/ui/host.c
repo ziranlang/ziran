@@ -172,16 +172,17 @@ void zx_ui_open(ZxRuntime *r) {
 }
 
 int zx_ui_frames_pending(void) {
-  return zx_ui.bundle &&
-         (zx_ui_motion_pending() || zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
+  return zx_ui.bundle && (zx_async_ready(zx_ui.runtime) || zx_ui_motion_pending() ||
+                          zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
 }
 
 int zx_ui_frame(double time) {
   if (!zx_ui.bundle) {
     return 0;
   }
-  if (zx_frames_pending(&zx_ui.frames, zx_ui.bundle) &&
-      zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time)) {
+  int changed =
+      zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time);
+  if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT) || changed) {
     zx_ui_update_frame(time, 1);
     return 1;
   }
@@ -260,7 +261,7 @@ int zx_ui_run(ZxRuntime *r) {
     }
     int x = 0, y = 0;
     unsigned long key = 0;
-    int timeout = 1000;
+    int timeout = -1;
     if (zx_ui_frames_pending()) {
       timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(next_frame - zx_frame_clock())));
     }
@@ -269,13 +270,11 @@ int zx_ui_run(ZxRuntime *r) {
     if (service_change) {
       zx_ui_update();
     }
-    zx_async_pump(r);
-    if (service_change || (event & ~PlatformWake)) {
+    if (service_change || event) {
+      if (quiet > QUIET_FRAMES || (event & PlatformWake)) {
+        next_frame = 0;
+      }
       quiet = 0;
-    }
-    if (event & PlatformWake) {
-      quiet = 0;
-      next_frame = 0;
     }
     if (service_change == 2) {
       platform_raise_window();
@@ -331,15 +330,14 @@ int zx_ui_run(ZxRuntime *r) {
       zx_ui.paste_target = NULL;
     }
     double now = zx_frame_clock();
-    if (zx_ui_frames_pending() && now >= next_frame) {
+    if (now >= next_frame && zx_ui_frames_pending()) {
       quiet = zx_ui_frame(now) ? 0 : quiet + 1;
-      if (quiet > QUIET_FRAMES && next_frame > 0) {
-        next_frame = now + QUIET_INTERVAL;
-      } else {
-        next_frame = now + 1000.0 / 60;
+      double interval = quiet > QUIET_FRAMES ? QUIET_INTERVAL : 1000.0 / 60;
+      /* Keep cadence across timer rounding, skipping missed frames. */
+      if (!next_frame || now - next_frame >= interval) {
+        next_frame = now;
       }
-    } else if (quiet > 0 && next_frame - now > 1000.0 / 60) {
-      next_frame = now + 1000.0 / 60;
+      next_frame += interval;
     }
   }
   platform_poll_with(-1);

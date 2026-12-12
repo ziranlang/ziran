@@ -329,7 +329,7 @@ static ZxValue run_step(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
     zx_start(r);
   }
   if (r->program.view < 0 && zx_async_pending(r)) {
-    zx_async_pump(r);
+    zx_async_step(r, ZX_FRAME_TASK_LIMIT);
   }
   if (r->program.view < 0 && !zx_async_pending(r)) {
     ZxValue result = zx_launch_result(r);

@@ -57,17 +57,16 @@ int ui_node_contains(const Bundle *b, int root, int index) {
 }
 
 static int visible(const Bundle *b, int root, int index, int accessible) {
-  const Node *n = &b->node[root];
-  const Style *style = &b->style[n->style_id];
-  if ((accessible && ui_node_flag(n, SEM_ARIA_HIDDEN)) ||
-      ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
-    return 0;
-  }
-  if (root == index) {
-    return 1;
-  }
-  for (int i = 0; i < n->nkids; i++) {
-    if (visible(b, n->kids[i], index, accessible)) {
+  /* Visibility depends only on the path to the root. A frame can query many
+     handlers in the same tree, so never walk their siblings. */
+  for (int at = index; at >= 0 && at < b->nnode; at = b->node[at].parent) {
+    const Node *n = &b->node[at];
+    const Style *style = &b->style[n->style_id];
+    if ((accessible && ui_node_flag(n, SEM_ARIA_HIDDEN)) ||
+        ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
+      return 0;
+    }
+    if (at == root) {
       return 1;
     }
   }

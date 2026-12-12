@@ -43,24 +43,32 @@ int zx_frames_call(const ZxUiFrames *frames, const Bundle *b, ZxRuntime *r,
   if (!isfinite(time) || time < 0) {
     zx_error("invalid UI frame timestamp");
   }
-  ZxValue callbacks = zx_array(r, NULL, 0);
-  ZxRoots roots = {r->roots, &callbacks, 1};
-  r->roots = &roots;
+  if (!frames->count) {
+    return 0;
+  }
+  /* Guest callbacks can replace the tree. Snapshot and root their values on
+     the reusable VM stack before making the first call. */
+  ZxStackChunk *stack = r->stack;
+  size_t used = stack ? stack->used : 0;
+  ZxValue *callbacks = zx_stack_values(r, frames->count);
+  size_t count = 0;
   for (size_t i = 0; i < frames->count; i++) {
     if (rendered(b, frames->items[i].node)) {
-      zx_set(r, callbacks, zx_number((double)callbacks.heap->length),
-             events.heap->items[frames->items[i].event]);
+      callbacks[count++] = events.heap->items[frames->items[i].event];
     }
   }
-  size_t count = callbacks.heap->length;
+  ZxRoots roots = {r->roots, callbacks, count};
+  r->roots = &roots;
   int changed = 0;
   for (size_t i = 0; i < count; i++) {
-    ZxValue result = zx_event_call(r, callbacks.heap->items[i], zx_number(time));
+    ZxValue result = zx_event_call(r, callbacks[i], zx_number(time));
     if (result.type != ZX_BOOLEAN || result.number) {
       changed = 1;
     }
   }
   r->roots = roots.parent;
+  r->stack = stack ? stack : r->stack_base;
+  r->stack->used = used;
   return changed;
 }
 

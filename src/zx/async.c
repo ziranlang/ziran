@@ -391,14 +391,23 @@ void zx_async_advance(ZxRuntime *r, void (*advance)(void *), void *host,
   state(r)->hooks = hook;
 }
 
+int zx_async_ready(ZxRuntime *r) {
+  Async *async = r->async;
+  return async && (async->cursor || (async->tasks && async->hooks));
+}
+
 int zx_async_pump(ZxRuntime *r) {
+  return zx_async_step(r, SIZE_MAX);
+}
+
+int zx_async_step(ZxRuntime *r, size_t limit) {
   Async *async = r->async;
   if (!async || async->pumping) {
     return 0;
   }
   async->pumping = 1;
   int progress = 0;
-  for (;;) {
+  while (limit > 0) {
     for (Hook *hook = async->hooks; hook; hook = hook->next) {
       hook->advance(hook->host);
     }
@@ -412,6 +421,7 @@ int zx_async_pump(ZxRuntime *r) {
       break;
     }
     progress = 1;
+    limit--;
     resume_task(r, runnable);
   }
   while (async->idle_count) {

@@ -491,6 +491,13 @@ int zx_async_pending(ZxRuntime *);
    any task made progress. Hosts call it between events or while a program's
    root promise is still pending. */
 int zx_async_pump(ZxRuntime *);
+/* Event loops can bound the number of task resumptions per dispatch. A task
+   waiting only on an external promise needs no polling until it wakes. */
+int zx_async_ready(ZxRuntime *);
+int zx_async_step(ZxRuntime *, size_t limit);
+
+enum { ZX_FRAME_TASK_LIMIT = 64 };
+
 void zx_async_advance(ZxRuntime *, void (*advance)(void *), void *host,
                       void (*dispose)(void *));
 void zx_async_dispose(ZxRuntime *);

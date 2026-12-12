@@ -119,7 +119,7 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   }
   ZxRestyle result = ZX_RESTYLE_SAME;
   int related_change = 0;
-  if (css_sibling_info_needed()) {
+  if (css_pointer_relatives_needed()) {
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       unsigned state =
           (retained[i].css.state & ~pointer_states) | zx_ui.pointer.state[i];
@@ -877,8 +877,18 @@ void zx_ui_tree_refresh(void) {
         sibling_info(b, node->kids, node->nkids);
       }
     }
+    /* The first pass already styled unrelated branches. Descendants of a
+     * possible target still need inheritance and custom properties. */
+    unsigned char affected[BUNDLE_MAX_NODE];
     css_cache_tree(1);
     for (int i = 0; i < b->nnode; i++) {
+      int parent = b->node[i].parent;
+      affected[i] = styles_before != zx_ui.stylesheet_count ||
+                    (parent >= 0 && affected[parent]) ||
+                    css_structural_target(&retained[i].css);
+      if (!affected[i]) {
+        continue;
+      }
       apply_style(i);
       b->style[b->node[i].style_id] = retained[i].base;
     }

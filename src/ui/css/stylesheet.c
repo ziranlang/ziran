@@ -115,7 +115,7 @@ typedef struct {
   char selector[CSS_MAX_SELECTOR];
   char decls[CSS_MAX_DECLS];
   int decl_len;
-  int order;
+  int order, next_structural;
   Layer *layer;
   int has_custom_properties, has_container;
   unsigned ancestor_states;
@@ -211,7 +211,7 @@ static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
 static unsigned observed_states;
 static int has_transition_rules;
-static int needs_tree_info, needs_sibling_info, needs_relatives;
+static int structural_head, stateful_relatives, needs_sibling_info, needs_relatives;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
 
@@ -554,19 +554,29 @@ static int add_rule(CP *p, const char *selector) {
   copy_selector(p, r->selector, trim(buf));
   r->compiled = css_selector_compile(r->selector, &r->filter);
   index_rule(index, &r->filter);
+  int structural = 0;
   for (const char *q = r->selector; *q; q++) {
     if (!strncasecmp(q, ":has(", 5)) {
-      needs_tree_info = needs_relatives = 1;
+      structural = needs_relatives = stateful_relatives = 1;
     }
     if (*q == ':' &&
         (!strncasecmp(q + 1, "first-", 6) || !strncasecmp(q + 1, "last-", 5) ||
          !strncasecmp(q + 1, "only-", 5) || !strncasecmp(q + 1, "nth-", 4) ||
          !strncasecmp(q + 1, "empty", 5))) {
-      needs_tree_info = 1;
+      structural = 1;
     }
   }
   if (strchr(r->selector, '+') || strchr(r->selector, '~')) {
-    needs_sibling_info = needs_tree_info = 1;
+    needs_sibling_info = structural = 1;
+    /* A static sibling combinator cannot observe hover, press or focus.
+     * Stay conservative for pseudo-classes, scoped and conditional rules. */
+    if (strchr(r->selector, ':') || p->scope || p->media) {
+      stateful_relatives = 1;
+    }
+  }
+  if (structural) {
+    r->next_structural = structural_head;
+    structural_head = index + 1;
   }
   return index;
 }
@@ -1187,7 +1197,30 @@ int css_sibling_info_needed(void) {
 }
 
 int css_tree_info_needed(void) {
-  return needs_tree_info;
+  return structural_head != 0;
+}
+
+int css_pointer_relatives_needed(void) {
+  return stateful_relatives;
+}
+
+/* The filter only excludes impossible targets. Include pseudo-elements
+ * painted by apply_style on behalf of this node. */
+int css_structural_target(const CssNode *node) {
+  CssNodeFilter target;
+  css_filter_node(node, &target);
+  for (int n = structural_head; n; n = rules[n - 1].next_structural) {
+    const CssFilter *filter = &rules[n - 1].filter;
+    target.pseudo = 0;
+    if (css_filter_allows(filter, &target)) {
+      return 1;
+    }
+    target.pseudo = 1;
+    if (css_filter_allows(filter, &target)) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 static unsigned long revision;
@@ -1215,7 +1248,7 @@ void css_reset(void) {
   nrules = 0;
   rule_capacity = 0;
   observed_states = 0;
-  needs_tree_info = needs_sibling_info = needs_relatives = 0;
+  structural_head = stateful_relatives = needs_sibling_info = needs_relatives = 0;
   css_selector_observations_clear();
   has_transition_rules = 0;
   rules_changed();

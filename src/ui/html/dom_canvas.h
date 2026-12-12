@@ -1,0 +1,784 @@
+/* The POSIX DOM host uses Cairo's image surfaces. Load the drawing library
+ * only on first use so that the headless runner has no graphical link-time
+ * dependency and never needs a window or display connection. */
+#include <cairo/cairo.h>
+#include <dlfcn.h>
+#include "zx/numeric_views.h"
+
+// clang-format off
+#define CANVAS_CAIRO(X) \
+  X(image_surface_create) X(image_surface_get_data) X(image_surface_get_stride) \
+  X(surface_status) X(surface_destroy) X(surface_flush) X(surface_mark_dirty) \
+  X(surface_write_to_png_stream) X(create) X(destroy) X(status) X(save) \
+  X(restore) X(get_matrix) X(set_matrix) X(transform) X(translate) X(scale) \
+  X(rotate) X(identity_matrix) X(set_operator) X(set_source_rgba) \
+  X(set_source_surface) X(get_source) X(pattern_set_filter) X(paint) \
+  X(paint_with_alpha) X(new_path) X(append_path) X(copy_path) X(path_destroy) \
+  X(move_to) X(line_to) X(curve_to) X(get_current_point) X(close_path) \
+  X(rectangle) X(arc) X(arc_negative) X(in_fill) X(in_stroke) X(device_to_user) \
+  X(set_fill_rule) X(clip) X(clip_preserve) X(fill_preserve) X(stroke_preserve) \
+  X(set_line_width) X(set_line_cap) X(set_line_join) X(set_miter_limit) \
+  X(set_dash) X(select_font_face) X(set_font_size) X(text_extents) X(text_path)
+// clang-format on
+
+static struct {
+  void *library;
+#define CANVAS_SYMBOL(name) __typeof__(cairo_##name) *name;
+  CANVAS_CAIRO(CANVAS_SYMBOL)
+#undef CANVAS_SYMBOL
+} raster;
+
+static void canvas_backend(void) {
+  if (raster.library) {
+    return;
+  }
+  void *library = dlopen("libcairo.so.2", RTLD_NOW | RTLD_LOCAL);
+  if (!library) {
+    zx_error("Canvas 2D requires Cairo: %s", dlerror());
+  }
+#define CANVAS_LOAD(name)                                                              \
+  raster.name = dlsym(library, "cairo_" #name);                                        \
+  if (!raster.name) {                                                                  \
+    zx_error("missing Cairo operation: " #name);                                       \
+  }
+  CANVAS_CAIRO(CANVAS_LOAD)
+#undef CANVAS_LOAD
+  raster.library = library;
+}
+
+#undef CANVAS_CAIRO
+
+typedef struct {
+  unsigned rgb, alpha;
+} CanvasColor;
+
+typedef struct CanvasState {
+  struct CanvasState *previous;
+  CanvasColor fill, stroke, shadow;
+  double alpha, line_width, miter, offset_x, offset_y, dash_offset;
+  double *dash;
+  size_t dash_count;
+  int smooth;
+  char composite[32], align[12], baseline[16], cap[8], join[8], font[128], filter[256];
+} CanvasState;
+
+enum { CANVAS_ELEMENT, CANVAS_OFFSCREEN, CANVAS_BITMAP, CANVAS_PATH };
+
+enum { CANVAS_UNBOUND, CANVAS_2D, CANVAS_RENDERER };
+
+typedef struct {
+  ZxValue owner, context, document;
+  int width, height, kind, mode, opaque, closed;
+  cairo_surface_t *surface;
+  cairo_t *cr;
+  CanvasState *state;
+} Canvas;
+
+static void canvas_trace(void *data, void (*mark)(ZxValue)) {
+  Canvas *c = data;
+  mark(c->owner);
+  mark(c->document);
+  mark(c->context);
+}
+
+static void canvas_pop(Canvas *c) {
+  CanvasState *old = c->state;
+  c->state = old->previous;
+  free(old->dash);
+  free(old);
+}
+
+static void canvas_dispose(Canvas *c) {
+  while (c->state) {
+    canvas_pop(c);
+  }
+  if (c->cr) {
+    raster.destroy(c->cr);
+    c->cr = NULL;
+  }
+  if (c->surface) {
+    raster.surface_destroy(c->surface);
+    c->surface = NULL;
+  }
+}
+
+static void canvas_free(void *data) {
+  canvas_dispose(data);
+  free(data);
+}
+
+static const ZxClass canvas_class = {"Canvas", canvas_free, canvas_trace};
+static const ZxClass context_class = {"CanvasRenderingContext2D", NULL, NULL};
+static ZxValue canvas_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue context_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue canvas_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static int canvas_integer(double n) {
+  return isfinite(n) ? (int)fmax(-INT_MAX, fmin(INT_MAX, n)) : 0;
+}
+
+static void canvas_dimensions(ZxRuntime *r, int w, int h) {
+  if (w < 0 || h < 0 || w > 32767 || h > 32767 || (size_t)w * h > 67108864) {
+    dom_exception(r, "IndexSizeError", "bitmap dimensions out of range");
+  }
+}
+
+static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
+  canvas_dimensions(r, w, h);
+  canvas_dispose(c);
+  c->width = w;
+  c->height = h;
+  c->surface = raster.image_surface_create(
+      c->opaque ? CAIRO_FORMAT_RGB24 : CAIRO_FORMAT_ARGB32, w, h);
+  c->cr = raster.create(c->surface);
+  if (raster.surface_status(c->surface) || raster.status(c->cr)) {
+    zx_error("cannot allocate canvas bitmap");
+  }
+  CanvasState *s = c->state = calloc(1, sizeof *s);
+  if (!s) {
+    zx_error("cannot allocate canvas state");
+  }
+  s->fill.alpha = s->stroke.alpha = 255;
+  s->alpha = s->line_width = s->smooth = 1;
+  s->miter = 10;
+  raster.set_line_width(c->cr, 1);
+  strcpy(s->align, "start");
+  strcpy(s->baseline, "alphabetic");
+  strcpy(s->font, "10px sans-serif");
+  strcpy(s->composite, "source-over");
+  strcpy(s->filter, "none");
+  strcpy(s->cap, "butt");
+  strcpy(s->join, "miter");
+}
+
+static ZxValue canvas_new(ZxRuntime *r, int kind, Node *owner, int w, int h) {
+  canvas_dimensions(r, w, h);
+  canvas_backend();
+  Canvas *c = calloc(1, sizeof *c);
+  if (!c) {
+    zx_error("cannot allocate canvas");
+  }
+  c->kind = kind;
+  ZxValue result =
+      zx_userdata(r, &canvas_class, c, zx_native_closure(r, canvas_access, NULL, 0));
+  c->owner = owner ? owner->self : result;
+  c->document = host_state(r).heap->items[0];
+  canvas_resize(r, c, w, h);
+  return result;
+}
+
+static int canvas_attribute(Node *node, const char *name, int initial) {
+  double n = number_attr(node, name, initial);
+  return n < 0 ? initial : canvas_integer(n);
+}
+
+static ZxValue canvas_element(ZxRuntime *r, Node *node) {
+  if (node->canvas.type == ZX_VOID) {
+    node->canvas =
+        canvas_new(r, CANVAS_ELEMENT, node, canvas_attribute(node, "width", 300),
+                   canvas_attribute(node, "height", 150));
+  }
+  return node->canvas;
+}
+
+static void canvas_attribute_changed(ZxRuntime *r, Node *node) {
+  Canvas *c = zx_userdata_data(node->canvas, &canvas_class);
+  if (c) {
+    canvas_resize(r, c, canvas_attribute(node, "width", 300),
+                  canvas_attribute(node, "height", 150));
+  }
+}
+
+static Canvas *canvas_source(ZxRuntime *r, ZxValue value) {
+  Node *node = zx_userdata_data(value, &node_class);
+  if (element_in(node, "canvas")) {
+    value = canvas_element(r, node);
+  }
+  Canvas *c = zx_userdata_data(value, &canvas_class);
+  return c && c->kind != CANVAS_PATH && !c->closed ? c : NULL;
+}
+
+static ZxValue canvas_bound(ZxRuntime *r, ZxValue surface, ZxValue key) {
+  ZxValue captures[] = {surface, key};
+  return zx_native_closure(r, canvas_method, captures, 2);
+}
+
+static ZxValue canvas_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  Canvas *c = zx_userdata_data(args[0], &canvas_class);
+  char name[64];
+  member_name(args[1], name);
+  if (c->kind != CANVAS_PATH && token_in("width height", name)) {
+    int width = !strcmp(name, "width");
+    if (count == 3 && c->kind != CANVAS_BITMAP) {
+      int n = canvas_integer(zx_check_number(args, count, 2, name));
+      canvas_resize(r, c, width ? n : c->width, width ? c->height : n);
+    }
+    return zx_number(width ? c->width : c->height);
+  }
+  if (count == 2 && ((c->kind == CANVAS_PATH &&
+                      token_in("moveTo lineTo rect closePath quadraticCurveTo "
+                               "bezierCurveTo arc ellipse addPath",
+                               name)) ||
+                     (c->kind == CANVAS_BITMAP && !strcmp(name, "close")) ||
+                     (c->kind == CANVAS_OFFSCREEN &&
+                      token_in("getContext transferToImageBitmap", name)))) {
+    return canvas_bound(r, args[0], args[1]);
+  }
+  return zx_void();
+}
+
+static ZxValue canvas_node_read(ZxRuntime *r, Node *node, const char *name,
+                                ZxValue key) {
+  if (!strcmp(name, "width")) {
+    return zx_number(canvas_attribute(node, name, 300));
+  }
+  if (!strcmp(name, "height")) {
+    return zx_number(canvas_attribute(node, name, 150));
+  }
+  return canvas_bound(r, canvas_element(r, node), key);
+}
+
+#include "dom_canvas_pixels.h"
+#include "dom_canvas_draw.h"
+
+static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  ZxValue surface = fn.heap->items[0];
+  Canvas *c = zx_userdata_data(surface, &canvas_class);
+  CanvasState *s = c->state;
+  char name[64];
+  member_name(args[1], name);
+  int set = count == 3;
+  ZxValue input = set ? args[2] : zx_void();
+  if (!strcmp(name, "canvas")) {
+    return c->owner;
+  }
+  if (c->mode == CANVAS_RENDERER) {
+    return !strcmp(name, "transferFromImageBitmap") ? canvas_bound(r, surface, args[1])
+                                                    : zx_void();
+  }
+  if (token_in("fillStyle strokeStyle shadowColor", name)) {
+    CanvasColor *color = !strcmp(name, "fillStyle")     ? &s->fill
+                         : !strcmp(name, "strokeStyle") ? &s->stroke
+                                                        : &s->shadow;
+    if (set) {
+      char *text = zx_to_utf8(r, input);
+      CanvasColor parsed;
+      if (css_color(text, NULL, NULL, &parsed.rgb, &parsed.alpha)) {
+        *color = parsed;
+      }
+      free(text);
+    }
+    return canvas_color_string(r, *color);
+  }
+  if (!strcmp(name, "imageSmoothingEnabled")) {
+    if (set) {
+      s->smooth = zx_truth(input);
+    }
+    return zx_boolean(s->smooth);
+  }
+  double *number = !strcmp(name, "globalAlpha")      ? &s->alpha
+                   : !strcmp(name, "lineWidth")      ? &s->line_width
+                   : !strcmp(name, "miterLimit")     ? &s->miter
+                   : !strcmp(name, "shadowOffsetX")  ? &s->offset_x
+                   : !strcmp(name, "shadowOffsetY")  ? &s->offset_y
+                   : !strcmp(name, "lineDashOffset") ? &s->dash_offset
+                                                     : NULL;
+  if (number) {
+    if (set && input.type == ZX_NUMBER && isfinite(input.number)) {
+      double n = input.number;
+      if (number == &s->alpha) {
+        if (n >= 0 && n <= 1) {
+          *number = n;
+        }
+      } else if (number == &s->line_width || number == &s->miter) {
+        if (n > 0) {
+          *number = n;
+          if (number == &s->line_width) {
+            raster.set_line_width(c->cr, n);
+          } else {
+            raster.set_miter_limit(c->cr, n);
+          }
+        }
+      } else {
+        *number = n;
+        if (number == &s->dash_offset) {
+          raster.set_dash(c->cr, s->dash, (int)s->dash_count, n);
+        }
+      }
+    }
+    return zx_number(*number);
+  }
+  if (token_in("textAlign textBaseline font filter lineCap lineJoin "
+               "globalCompositeOperation",
+               name)) {
+    char *dest = !strcmp(name, "textAlign")      ? s->align
+                 : !strcmp(name, "textBaseline") ? s->baseline
+                 : !strcmp(name, "font")         ? s->font
+                 : !strcmp(name, "filter")       ? s->filter
+                 : !strcmp(name, "lineCap")      ? s->cap
+                 : !strcmp(name, "lineJoin")     ? s->join
+                                                 : s->composite;
+    if (set) {
+      char *text = zx_to_utf8(r, input);
+      int valid = 0;
+      if (dest == s->align) {
+        valid = token_in("start end left right center", text);
+      }
+      if (dest == s->baseline) {
+        valid = token_in("top hanging middle alphabetic ideographic bottom", text);
+      }
+      if (dest == s->font) {
+        valid = strlen(text) < sizeof s->font && canvas_font(text, NULL);
+      }
+      if (dest == s->filter) {
+        valid =
+            strlen(text) < sizeof s->filter &&
+            css_value_matches(text, "none|invert(<factor>?)|opacity(<factor>?)|"
+                                    "brightness(<factor>?)|contrast(<factor>?)|<url>");
+      }
+      if (dest == s->composite) {
+        int op = canvas_composite(text);
+        if (op >= 0) {
+          raster.set_operator(c->cr, op);
+          valid = 1;
+        }
+      }
+      if (dest == s->cap && token_in("butt round square", text)) {
+        raster.set_line_cap(c->cr, !strcmp(text, "butt")    ? CAIRO_LINE_CAP_BUTT
+                                   : !strcmp(text, "round") ? CAIRO_LINE_CAP_ROUND
+                                                            : CAIRO_LINE_CAP_SQUARE);
+        valid = 1;
+      }
+      if (dest == s->join && token_in("miter bevel round", text)) {
+        raster.set_line_join(c->cr, !strcmp(text, "miter")   ? CAIRO_LINE_JOIN_MITER
+                                    : !strcmp(text, "round") ? CAIRO_LINE_JOIN_ROUND
+                                                             : CAIRO_LINE_JOIN_BEVEL);
+        valid = 1;
+      }
+      if (valid) {
+        strcpy(dest, text);
+      }
+      free(text);
+    }
+    return zx_utf8(r, dest);
+  }
+  if (!set &&
+      token_in(
+          "getContextAttributes reset save restore getTransform setTransform transform "
+          "resetTransform translate rotate scale getLineDash setLineDash "
+          "createImageData getImageData putImageData drawImage fillRect strokeRect "
+          "clearRect beginPath closePath rect moveTo lineTo arc ellipse "
+          "quadraticCurveTo bezierCurveTo fill stroke clip isPointInPath "
+          "isPointInStroke drawFocusIfNeeded fillText strokeText measureText",
+          name)) {
+    return canvas_bound(r, surface, args[1]);
+  }
+  return zx_void();
+}
+
+static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
+                                  const ZxValue *args, size_t count) {
+  if (!count) {
+    return zx_null();
+  }
+  char *id = zx_to_utf8(r, args[0]);
+  int mode = !strcmp(id, "2d")               ? CANVAS_2D
+             : !strcmp(id, "bitmaprenderer") ? CANVAS_RENDERER
+                                             : CANVAS_UNBOUND;
+  free(id);
+  if (!mode || (c->mode && mode != c->mode)) {
+    return zx_null();
+  }
+  if (!c->mode) {
+    c->mode = mode;
+    if (count > 1 && args[1].type == ZX_OBJECT) {
+      ZxValue alpha = field(r, args[1], "alpha");
+      if (alpha.type != ZX_VOID && !zx_truth(alpha)) {
+        c->opaque = 1;
+        canvas_resize(r, c, c->width, c->height);
+      }
+    }
+    c->context = zx_userdata(r, &context_class, NULL,
+                             zx_native_closure(r, context_access, &surface, 1));
+  }
+  return c->context;
+}
+
+static void canvas_dashes(Canvas *c, ZxValue array) {
+  if (array.type != ZX_ARRAY || array.heap->length > INT_MAX / 2) {
+    return;
+  }
+  size_t n = array.heap->length, count = (n % 2) ? 2 * n : n;
+  double *values = count ? malloc(count * sizeof *values) : NULL;
+  if (count && !values) {
+    zx_error("cannot allocate dash pattern");
+  }
+  double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    ZxValue entry = array.heap->items[i % n];
+    if (entry.type != ZX_NUMBER || !isfinite(entry.number) || entry.number < 0) {
+      free(values);
+      return;
+    }
+    values[i] = entry.number;
+    sum += entry.number;
+  }
+  if (!sum) {
+    count = 0;
+    free(values);
+    values = NULL;
+  }
+  free(c->state->dash);
+  c->state->dash = values;
+  c->state->dash_count = count;
+  raster.set_dash(c->cr, values, (int)count, c->state->dash_offset);
+}
+
+static void canvas_save(Canvas *c) {
+  CanvasState *state = malloc(sizeof *state);
+  if (!state) {
+    zx_error("cannot save canvas state");
+  }
+  *state = *c->state;
+  state->previous = c->state;
+  if (state->dash_count) {
+    size_t bytes = state->dash_count * sizeof *state->dash;
+    state->dash = malloc(bytes);
+    if (!state->dash) {
+      free(state);
+      zx_error("cannot save dash pattern");
+    }
+    memcpy(state->dash, c->state->dash, bytes);
+  }
+  c->state = state;
+  raster.save(c->cr);
+}
+
+static void canvas_close_bitmap(Canvas *image) {
+  canvas_dispose(image);
+  image->closed = 1;
+  image->width = image->height = 0;
+}
+
+static ZxValue canvas_transfer(ZxRuntime *r, Canvas *c, const ZxValue *args, size_t n) {
+  if (c->mode == CANVAS_RENDERER) {
+    Canvas *image = n ? canvas_source(r, args[0]) : NULL;
+    if (n && args[0].type == ZX_NULL) {
+      canvas_resize(r, c, c->width, c->height);
+      return zx_void();
+    }
+    if (!image || image->kind != CANVAS_BITMAP) {
+      dom_exception(r, "InvalidStateError", "expected a live ImageBitmap");
+    }
+    canvas_resize(r, c, image->width, image->height);
+    canvas_draw_image(c, image, 0, 0, c->width, c->height, 0, 0, c->width, c->height);
+    canvas_close_bitmap(image);
+    return zx_void();
+  }
+  if (!c->mode) {
+    dom_exception(r, "InvalidStateError", "canvas has no rendering context");
+  }
+  ZxValue result = canvas_new(r, CANVAS_BITMAP, NULL, c->width, c->height);
+  Canvas *image = zx_userdata_data(result, &canvas_class);
+  canvas_draw_image(image, c, 0, 0, c->width, c->height, 0, 0, c->width, c->height);
+  raster.surface_flush(c->surface);
+  if (c->width && c->height) {
+    memset(raster.image_surface_get_data(c->surface), 0,
+           (size_t)c->height * raster.image_surface_get_stride(c->surface));
+    raster.surface_mark_dirty(c->surface);
+  }
+  return result;
+}
+
+static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  ZxValue surface = fn.heap->items[0];
+  Canvas *c = zx_userdata_data(surface, &canvas_class);
+  char name[64];
+  member_name(fn.heap->items[1], name);
+  cairo_t *cr = c->cr;
+  if (!strcmp(name, "getContext")) {
+    return canvas_get_context(r, c, surface, args, count);
+  }
+  if (!strcmp(name, "toDataURL")) {
+    return canvas_png_url(r, c);
+  }
+  if (!strcmp(name, "close")) {
+    canvas_close_bitmap(c);
+    return zx_void();
+  }
+  if (token_in("transferToImageBitmap transferFromImageBitmap", name)) {
+    return canvas_transfer(r, c, args, count);
+  }
+  if (!strcmp(name, "getContextAttributes")) {
+    ZxValue object = zx_object(r, NULL, NULL, 0);
+    put(r, object, "colorSpace", zx_utf8(r, "srgb"));
+    put(r, object, "alpha", zx_boolean(!c->opaque));
+    return object;
+  }
+  if (token_in("fillText strokeText measureText", name)) {
+    return canvas_text(r, c, name, args, count);
+  }
+  double v[10] = {0};
+  for (size_t i = 0; i < count && i < 10; i++) {
+    if (args[i].type == ZX_NUMBER) {
+      if (!isfinite(args[i].number)) {
+        return zx_void();
+      }
+      v[i] = args[i].number;
+    }
+  }
+  if (!strcmp(name, "reset")) {
+    canvas_resize(r, c, c->width, c->height);
+  } else if (!strcmp(name, "save")) {
+    canvas_save(c);
+  } else if (!strcmp(name, "restore")) {
+    if (c->state->previous) {
+      canvas_pop(c);
+      raster.restore(cr);
+    }
+  } else if (!strcmp(name, "setLineDash") && count) {
+    canvas_dashes(c, args[0]);
+  } else if (!strcmp(name, "getLineDash")) {
+    ZxValue result = zx_array(r, NULL, 0);
+    for (size_t i = 0; i < c->state->dash_count; i++) {
+      push(r, result, zx_number(c->state->dash[i]));
+    }
+    return result;
+  } else if (!strcmp(name, "getTransform")) {
+    cairo_matrix_t m;
+    raster.get_matrix(cr, &m);
+    ZxValue matrix = zx_object(r, NULL, NULL, 0);
+    double values[] = {m.xx, m.yx, m.xy, m.yy, m.x0, m.y0};
+    for (int i = 0; i < 6; i++) {
+      char key[] = {(char)('a' + i), 0};
+      put(r, matrix, key, zx_number(values[i]));
+    }
+    return matrix;
+  } else if (!strcmp(name, "resetTransform") ||
+             (!strcmp(name, "setTransform") && !count)) {
+    raster.identity_matrix(cr);
+  } else if (token_in("transform setTransform", name) && count >= 6) {
+    cairo_matrix_t matrix = {v[0], v[1], v[2], v[3], v[4], v[5]};
+    if (v[0] * v[3] != v[1] * v[2]) {
+      if (!strcmp(name, "setTransform")) {
+        raster.set_matrix(cr, &matrix);
+      } else {
+        raster.transform(cr, &matrix);
+      }
+    }
+  } else if (!strcmp(name, "translate")) {
+    raster.translate(cr, v[0], v[1]);
+  } else if (!strcmp(name, "scale")) {
+    if (v[0] && v[1]) {
+      raster.scale(cr, v[0], v[1]);
+    }
+  } else if (!strcmp(name, "rotate")) {
+    raster.rotate(cr, v[0]);
+  } else if (!strcmp(name, "beginPath")) {
+    raster.new_path(cr);
+  } else if (!strcmp(name, "closePath")) {
+    raster.close_path(cr);
+  } else if (!strcmp(name, "moveTo")) {
+    raster.move_to(cr, v[0], v[1]);
+  } else if (!strcmp(name, "lineTo")) {
+    raster.line_to(cr, v[0], v[1]);
+  } else if (!strcmp(name, "bezierCurveTo")) {
+    raster.curve_to(cr, v[0], v[1], v[2], v[3], v[4], v[5]);
+  } else if (!strcmp(name, "quadraticCurveTo")) {
+    canvas_quad(cr, v[0], v[1], v[2], v[3]);
+  } else if (token_in("arc ellipse", name)) {
+    int ellipse = !strcmp(name, "ellipse"), index = ellipse ? 5 : 3;
+    double rx = v[2], ry = ellipse ? v[3] : rx;
+    if (rx < 0 || ry < 0) {
+      dom_exception(r, "IndexSizeError", "negative arc radius");
+    }
+    if (rx && ry) {
+      raster.save(cr);
+      raster.translate(cr, v[0], v[1]);
+      if (ellipse) {
+        raster.rotate(cr, v[4]);
+      }
+      raster.scale(cr, rx, ry);
+      int reverse = count > (size_t)index + 2 && zx_truth(args[index + 2]);
+      (reverse ? raster.arc_negative : raster.arc)(cr, 0, 0, 1, v[index], v[index + 1]);
+      raster.restore(cr);
+    }
+  } else if (!strcmp(name, "addPath") && count) {
+    Canvas *other = zx_userdata_data(args[0], &canvas_class);
+    if (other && other->kind == CANVAS_PATH) {
+      canvas_append(cr, other->cr);
+    }
+  } else if (!strcmp(name, "rect")) {
+    raster.rectangle(cr, v[0], v[1], v[2], v[3]);
+  } else if (token_in("fillRect clearRect strokeRect", name)) {
+    cairo_path_t *saved = raster.copy_path(cr);
+    raster.new_path(cr);
+    raster.rectangle(cr, v[0], v[1], v[2], v[3]);
+    canvas_paint_path(c, !strcmp(name, "strokeRect"), !strcmp(name, "clearRect"));
+    canvas_restore_path(cr, saved);
+  } else if (token_in(
+                 "fill stroke clip isPointInPath isPointInStroke drawFocusIfNeeded",
+                 name)) {
+    Canvas *path = count ? zx_userdata_data(args[0], &canvas_class) : NULL;
+    int offset = path && path->kind == CANVAS_PATH;
+    cairo_path_t *saved = NULL;
+    if (offset) {
+      saved = raster.copy_path(cr);
+      raster.new_path(cr);
+      canvas_append(cr, path->cr);
+    }
+    int even = 0;
+    if (count && args[count - 1].type == ZX_STRING) {
+      char *rule = zx_to_utf8(r, args[count - 1]);
+      even = !strcmp(rule, "evenodd");
+      free(rule);
+    }
+    raster.set_fill_rule(cr, even ? CAIRO_FILL_RULE_EVEN_ODD : CAIRO_FILL_RULE_WINDING);
+    ZxValue result = zx_void();
+    if (!strcmp(name, "clip")) {
+      raster.clip_preserve(cr);
+    } else if (token_in("isPointInPath isPointInStroke", name)) {
+      double x = v[offset], y = v[offset + 1];
+      raster.device_to_user(cr, &x, &y);
+      result = zx_boolean(!strcmp(name, "isPointInPath") ? raster.in_fill(cr, x, y)
+                                                         : raster.in_stroke(cr, x, y));
+    } else if (!strcmp(name, "drawFocusIfNeeded")) {
+      Node *target =
+          count > (size_t)offset ? zx_userdata_data(args[offset], &node_class) : NULL;
+      Node *owner = zx_userdata_data(c->owner, &node_class);
+      if (owner && target &&
+          zx_userdata_data(tree_root(owner)->focus, &node_class) == target) {
+        for (Node *p = parent(target); p; p = parent(p)) {
+          if (p == owner) {
+            raster.save(cr);
+            raster.set_source_rgba(cr, 0.1, 0.4, 0.95, 1);
+            raster.set_line_width(cr, 2);
+            raster.stroke_preserve(cr);
+            raster.restore(cr);
+            break;
+          }
+        }
+      }
+    } else {
+      canvas_paint_path(c, !strcmp(name, "stroke"), 0);
+    }
+    raster.set_fill_rule(cr, CAIRO_FILL_RULE_WINDING);
+    canvas_restore_path(cr, saved);
+    return result;
+  } else if (!strcmp(name, "getImageData")) {
+    return canvas_read_pixels(r, c, canvas_integer(v[0]), canvas_integer(v[1]),
+                              canvas_integer(v[2]), canvas_integer(v[3]));
+  } else if (!strcmp(name, "createImageData")) {
+    if (count == 1) {
+      v[0] = field(r, args[0], "width").number;
+      v[1] = field(r, args[0], "height").number;
+    }
+    return canvas_image_data(r, abs(canvas_integer(v[0])), abs(canvas_integer(v[1])),
+                             zx_void());
+  } else if (!strcmp(name, "putImageData") && count >= 3) {
+    canvas_write_pixels(r, c, args[0], canvas_integer(v[1]), canvas_integer(v[2]),
+                        count >= 7 ? v + 3 : NULL);
+  } else if (!strcmp(name, "drawImage") && (count == 3 || count == 5 || count == 9)) {
+    Canvas *src = canvas_source(r, args[0]);
+    if (!src) {
+      dom_exception(r, "InvalidStateError", "invalid canvas image source");
+    }
+    if (count == 9) {
+      canvas_draw_image(c, src, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]);
+    } else {
+      canvas_draw_image(c, src, 0, 0, src->width, src->height, v[1], v[2],
+                        count == 5 ? v[3] : src->width,
+                        count == 5 ? v[4] : src->height);
+    }
+  } else {
+    dom_exception(r, "TypeError", "invalid canvas method arguments");
+  }
+  return zx_void();
+}
+
+static ZxValue canvas_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  char name[64];
+  member_name(fn.heap->items[0], name);
+  if (!strcmp(name, "Path2D")) {
+    ZxValue path = canvas_new(r, CANVAS_PATH, NULL, 1, 1);
+    Canvas *c = zx_userdata_data(path, &canvas_class);
+    if (count && args[0].type == ZX_STRING) {
+      char *text = zx_to_utf8(r, args[0]);
+      if (!canvas_svg_path(c->cr, text)) {
+        raster.new_path(c->cr);
+      }
+      free(text);
+    } else if (count) {
+      Canvas *other = zx_userdata_data(args[0], &canvas_class);
+      if (other && other->kind == CANVAS_PATH) {
+        canvas_append(c->cr, other->cr);
+      }
+    }
+    return path;
+  }
+  if (!strcmp(name, "createImageBitmap")) {
+    if (!count) {
+      dom_exception(r, "TypeError", "missing image source");
+    }
+    Canvas *source = canvas_source(r, args[0]);
+    int width =
+        source ? source->width : canvas_integer(field(r, args[0], "width").number);
+    int height =
+        source ? source->height : canvas_integer(field(r, args[0], "height").number);
+    int x = 0, y = 0, w = width, h = height;
+    if (count >= 5) {
+      x = canvas_integer(args[1].number);
+      y = canvas_integer(args[2].number);
+      w = canvas_integer(args[3].number);
+      h = canvas_integer(args[4].number);
+      if (w < 0) {
+        x = canvas_integer((double)x + w);
+        w = -w;
+      }
+      if (h < 0) {
+        y = canvas_integer((double)y + h);
+        h = -h;
+      }
+    }
+    ZxValue image = canvas_new(r, CANVAS_BITMAP, NULL, w, h);
+    Canvas *bitmap = zx_userdata_data(image, &canvas_class);
+    if (source) {
+      canvas_draw_image(bitmap, source, x, y, w, h, 0, 0, w, h);
+    } else {
+      canvas_write_pixels(r, bitmap, args[0], -x, -y, NULL);
+    }
+    ZxValue promise = zx_promise_new(r);
+    zx_promise_resolve(r, promise, image);
+    return promise;
+  }
+  if (count < 2) {
+    dom_exception(r, "TypeError", "missing bitmap dimensions");
+  }
+  if (!strcmp(name, "ImageData") && args[0].type == ZX_USERDATA) {
+    int width = canvas_integer(args[1].number);
+    int height = count > 2 && args[2].type == ZX_NUMBER ? canvas_integer(args[2].number)
+                 : width > 0
+                     ? canvas_integer(field(r, args[0], "length").number / (width * 4.))
+                     : 0;
+    return canvas_image_data(r, width, height, args[0]);
+  }
+  int w = canvas_integer(args[0].number), h = canvas_integer(args[1].number);
+  if (!strcmp(name, "ImageData")) {
+    return canvas_image_data(r, w, h, zx_void());
+  }
+  return canvas_new(r, CANVAS_OFFSCREEN, NULL, w, h);
+}
+
+static void canvas_globals(ZxRuntime *r, ZxValue fields) {
+  static const char *const names[] = {"Path2D", "ImageData", "OffscreenCanvas",
+                                      "createImageBitmap"};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    ZxValue key = zx_utf8(r, names[i]);
+    zx_set(r, fields, key, zx_native_closure(r, canvas_constructor, &key, 1));
+  }
+}

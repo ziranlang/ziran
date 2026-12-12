@@ -132,7 +132,6 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
 
 static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
-  (void)r;
   (void)fn;
   if (count != 2 && count != 3) {
     zx_error("invalid buffer access");
@@ -175,6 +174,24 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (named(key, "buffer")) {
     return view->buffer;
+  }
+  /* Dynamic receivers use GET then CALL instead of a direct METHOD opcode.
+   * Bind exactly the operations supported by typed_method. */
+  static const char *const methods[] = {
+      "at",       "copyWithin",  "every",    "fill",          "filter",
+      "find",     "findIndex",   "findLast", "findLastIndex", "forEach",
+      "includes", "indexOf",     "join",     "lastIndexOf",   "map",
+      "reduce",   "reduceRight", "reverse",  "set",           "slice",
+      "some",     "sort",        "subarray", "toReversed",    "toSorted",
+      "toString", "valueOf",     "with"};
+  int supported = view->kind == ZX_TA_U8 &&
+                  (named(key, "setFromBase64") || named(key, "setFromHex") ||
+                   named(key, "toBase64") || named(key, "toHex"));
+  for (size_t i = 0; !supported && i < sizeof methods / sizeof *methods; i++) {
+    supported = named(key, methods[i]);
+  }
+  if (supported) {
+    return zx_native_closure(r, bound_sequence_call, args, 2);
   }
   zx_error("unsupported typed array member");
 }

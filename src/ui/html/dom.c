@@ -13,6 +13,7 @@ typedef struct Node Node;
 
 struct Node {
   HtmlNode html;
+  ZxValue canvas;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
@@ -55,6 +56,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->media);
   mark(node->frame);
   mark(node->style);
+  mark(node->canvas);
   mark(node->listeners);
   mark(node->storage);
   mark(node->content);
@@ -438,6 +440,7 @@ static void put(ZxRuntime *r, ZxValue object, const char *name, ZxValue value) {
   zx_set(r, object, zx_utf8(r, name), value);
 }
 
+static void canvas_attribute_changed(ZxRuntime *, Node *);
 #include "dom_attributes.h"
 #include "dom_markup.h"
 #include "dom_controls.h"
@@ -455,6 +458,7 @@ static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_url.h"
 #include "dom_events.h"
 #include "dom_style.h"
+#include "dom_canvas.h"
 #include "dom_history.h"
 #include "dom_messages.h"
 #include "dom_stream.h"
@@ -582,6 +586,10 @@ static ZxValue method(ZxRuntime *r, Node *node, ZxValue key) {
 }
 
 static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
+  if (element_in(node, "canvas") &&
+      token_in("getContext width height toDataURL", name)) {
+    return canvas_node_read(r, node, name, key);
+  }
   if (token_in("addEventListener removeEventListener dispatchEvent", name)) {
     if (node->listeners.type == ZX_VOID) {
       node->listeners = zx_object(r, NULL, NULL, 0);
@@ -879,6 +887,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue result = zx_void();
   if (count == 2) {
     result = read_node(r, node, name, args[1]);
+  } else if (element_in(node, "canvas") && token_in("width height", name)) {
+    write_attribute(r, node, name, args[2], 0);
   } else if (!strcmp(name, "title") && node->html.type == HTML_DOCUMENT) {
     set_title(r, node, args[2]);
   } else if (!strcmp(name, "designMode") && node->html.type == HTML_DOCUMENT) {

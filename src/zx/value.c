@@ -1113,6 +1113,21 @@ static ZxValue collection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue collection_iterator(ZxRuntime *, ZxValue, ZxValue);
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_PRIVATE_RECEIVER) {
+    if (n != 1) {
+      zx_error("private initialization requires a receiver");
+    }
+    if (args[0].type == ZX_USERDATA) {
+      const char *name = args[0].heap->userdata_class->name;
+      if (name && (!strcmp(name, "Window") || !strcmp(name, "Location"))) {
+        ZxValue keys[] = {zx_utf8(r, "name"), zx_utf8(r, "message")};
+        ZxValue values[] = {zx_utf8(r, "TypeError"),
+                            zx_utf8(r, "host object cannot hold private elements")};
+        zx_throw(r, zx_object(r, keys, values, 2));
+      }
+    }
+    return zx_void();
+  }
   if (id >= ZX_BUILTIN_DATE && id <= ZX_BUILTIN_DATE_STRING) {
     return date_builtin(r, id, args, n);
   }

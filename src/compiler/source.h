@@ -124,7 +124,8 @@ enum {
   F_READONLY = 4096,
   F_CONSTRUCT = 8192,
   F_CLASS = 16384,
-  F_WEB_SCRIPT = 32768
+  F_WEB_SCRIPT = 32768,
+  F_PRIVATE_RECEIVER = 65536
 };
 
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.

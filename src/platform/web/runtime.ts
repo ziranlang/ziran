@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 117 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 118 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -834,6 +834,14 @@ export class Runtime {
           return Map.groupBy(args[0], args[1]);
         case 112:
           return new Array(...args);
+        case 117:
+          if (
+            (typeof Window !== "undefined" && args[0] instanceof Window) ||
+            (typeof Location !== "undefined" && args[0] instanceof Location)
+          ) {
+            throw new TypeError("host object cannot hold private elements");
+          }
+          return undefined;
         case 114:
           return BigInt(args[0]);
         case 115:

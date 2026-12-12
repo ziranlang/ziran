@@ -1338,9 +1338,14 @@ static void statement(Function *f, Node *n, int global) {
       bind_pattern(f, b->a, value, global);
     }
     return;
-  case N_EXPR:
-    expression(f, n->a);
+  case N_EXPR: {
+    uint32_t value = expression(f, n->a);
+    if (n->flags & F_PRIVATE_RECEIVER) {
+      uint32_t ensure = TEMP(f, BUILTIN, ZX_BUILTIN_PRIVATE_RECEIVER);
+      TEMP(f, CALL, ensure, value);
+    }
     return;
+  }
   case N_RETURN: {
     uint32_t value = expression(f, n->a);
     if (f->tries > 0) {

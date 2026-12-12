@@ -51,6 +51,17 @@ static void element_parameters(Node *member, Node *parameter) {
   }
 }
 
+/* Methods close over their receiver, so this.#field can use the same
+ * instance-local lexical storage. The # prefix cannot collide with a JS name. */
+static const char *private_name(Parser *p) {
+  const char *text = parse_name(p);
+  size_t size = strlen(text) + 1;
+  char *key = source_alloc(p->lex.source->arena, size + 1);
+  key[0] = '#';
+  memcpy(key + 1, text, size);
+  return key;
+}
+
 static Node *parse_class(Parser *p, int declaration) {
   Lexer *l = &p->lex;
   Node *factory = make(p, N_FUNCTION);
@@ -80,6 +91,7 @@ static Node *parse_class(Parser *p, int declaration) {
   shape->flags |= F_CLASS;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
   Node *constructor = NULL;
+  int private_fields = 0;
   Node *statics = make(p, N_OBJECT), *last_static = NULL;
   token_expect(l, "{");
   while (!token_take(l, "}")) {
@@ -102,6 +114,22 @@ static Node *parse_class(Parser *p, int declaration) {
     }
     int readonly = token_take(l, "readonly");
     Node *member = make(p, N_PROPERTY);
+    if (token_take(l, "#")) {
+      private_fields = 1;
+      Node *identifier = class_node(member, N_NAME, private_name(p));
+      Node *annotation = token_take(l, ":") ? parse_type(p) : NULL;
+      Node *initial = token_take(l, "=") ? parse_expression(p, 2)
+                                         : class_node(member, N_UNDEFINED, NULL);
+      Node *binding = class_binding(identifier, initial);
+      binding->flags = readonly ? F_CONST : 0;
+      binding->items->annotation = annotation;
+      if (!annotation && initial->kind == N_UNDEFINED) {
+        binding->items->annotation = class_node(member, N_TYPE_NAME, "any");
+      }
+      parse_append(&fields, &last_field, binding);
+      parse_semicolon(p);
+      continue;
+    }
     member->text = parse_name(p);
     for (Node *item = shape->items; item; item = item->next) {
       if (!strcmp(item->text, member->text)) {
@@ -169,7 +197,23 @@ static Node *parse_class(Parser *p, int declaration) {
   }
   Node *body = factory->a = class_node(factory, N_BLOCK, NULL), *tail = NULL;
   Node *value = factory;
-  if (base) {
+  /* A source class already has an allocation function. Imported component
+   * bases and HTML elements supply their own extend adapter instead. */
+  int adapter = base != NULL;
+  if (base && base->kind == N_NAME) {
+    for (Node *local = p->local_classes; local; local = local->next) {
+      if (!strcmp(local->text, base->text)) {
+        adapter = 0;
+        break;
+      }
+    }
+  }
+  if (declaration && !adapter) {
+    Node *local = class_node(name, N_NAME, name->text);
+    local->next = p->local_classes;
+    p->local_classes = local;
+  }
+  if (adapter) {
     /* A ZX module can own instance construction and lifetime by exporting
      * an extend(initializer) adapter. It supplies the receiver exactly once. */
     factory->items = class_node(base, N_PARAM, NULL);
@@ -192,9 +236,23 @@ static Node *parse_class(Parser *p, int declaration) {
     factory->annotation = shape;
     Node *receiver = class_node(factory, N_CAST, "as");
     receiver->annotation = shape;
-    receiver->a = class_node(factory, N_OBJECT, NULL);
+    if (base) {
+      /* A base constructor can explicitly return another receiver. Initialize
+       * private state against that result, including host-owned objects. */
+      receiver->a = class_node(base, N_CALL, NULL);
+      receiver->a->flags = F_CONSTRUCT;
+      receiver->a->a = base;
+    } else {
+      receiver->a = class_node(factory, N_OBJECT, NULL);
+    }
     parse_append(&body->items, &tail,
                  class_binding(class_node(factory, N_NAME, "this"), receiver));
+  }
+  if (private_fields && base) {
+    Node *check = class_node(factory, N_EXPR, NULL);
+    check->flags = F_PRIVATE_RECEIVER;
+    check->a = class_node(factory, N_NAME, "this");
+    parse_append(&body->items, &tail, check);
   }
   if (methods) {
     parse_append(&body->items, &tail, methods);
@@ -205,7 +263,7 @@ static Node *parse_class(Parser *p, int declaration) {
   if (constructor) {
     parse_append(&body->items, &tail, constructor);
   }
-  if (!base) {
+  if (!adapter) {
     Node *result = class_node(factory, N_RETURN, NULL);
     result->a = class_node(factory, N_NAME, "this");
     parse_append(&body->items, &tail, result);

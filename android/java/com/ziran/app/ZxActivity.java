@@ -39,6 +39,7 @@ import android.text.style.StyleSpan;
 import android.text.style.UnderlineSpan;
 import android.util.Rational;
 import android.util.SparseArray;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -1303,7 +1304,12 @@ public class ZxActivity extends ResultActivity {
                 startX = lastX = event.getX();
                 startY = lastY = event.getY();
                 dragging = false;
-                captured = nativePointer(0, x, y, modifiers, event.getToolType(0));
+                int tool = event.getToolType(0);
+                // Android can report a touchscreen gesture without a tool type.
+                if (tool == MotionEvent.TOOL_TYPE_UNKNOWN
+                    && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN))
+                    tool = MotionEvent.TOOL_TYPE_FINGER;
+                captured = nativePointer(0, x, y, modifiers, tool);
             } else if (action == MotionEvent.ACTION_MOVE) {
                 if (captured)
                     nativePointer(1, x, y, modifiers, event.getToolType(0));

@@ -14,6 +14,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/coverage.html"
 SUITES = {
+    "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
+    "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Declaration queries check whether @supports accepts a valid value and rejects an invalid one. These queries do not test rendering."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
@@ -48,6 +50,14 @@ def capture(name):
     if name == "css":
         directories += ["src/ui/css"]
         paths.update(["src/app.h", "src/bundle_format.h", "src/numeric_text.h"])
+    elif name in {"react", "mui"}:
+        paths.update({"tools/compiler-cache.py", "modules/ui/components.h"})
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        directories += ["tests/coverage/components", "src/compiler", "src/zx",
+                        "src/platform/web", "src/ui/html", "tools/web",
+                        "modules/host", "modules/react"]
+        if name == "mui":
+            directories.append("modules/mui")
     elif name == "love":
         # This standalone runner links the non-UI ZX runtime and LÖVE's own
         # graphics providers; CSS/layout and the C99 frontend are not its inputs.

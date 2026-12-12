@@ -14,11 +14,13 @@
     "coverage:html": "node tests/coverage/run.ts html",
     "coverage:css": "node tests/coverage/run.ts css",
     "coverage:typescript": "node tests/coverage/run.ts typescript",
+    "coverage:react": "node tests/coverage/run.ts react",
+    "coverage:mui": "node tests/coverage/run.ts mui",
     "coverage:love": "node tests/coverage/love/run.ts",
     "coverage:lua": "node tests/coverage/run.ts lua",
     "coverage:c": "node tests/coverage/run.ts c",
     "coverage:publish": "node tests/coverage/run.ts publish",
-    "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts && node tests/coverage/lua/refresh.ts && python3 tests/coverage/c/refresh.py",
+    "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts && node tests/coverage/lua/refresh.ts && python3 tests/coverage/c/refresh.py && node tests/coverage/components/refresh.ts",
     "check:entity": "tsc -p apps/waozi/entity/tsconfig.json && ./ziran check apps/waozi/entity/entity.tsx",
     "check:habits": "python3 tools/check-installed-types.py apps/waozi/habits/tsconfig.json && ./ziran check apps/waozi/habits/app.tsx",
     "check:lumi": "tsc -p apps/waozi/lumi/tsconfig.json && ./ziran check apps/waozi/lumi/lumi.tsx",
@@ -35,9 +37,15 @@
     "typescript": "6.0.3"
   },
   "devDependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/material": "9.6.0",
     "@types/node": "22.20.7",
     "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
     "prettier": "3.10.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript-reference": "npm:typescript@7.0.2"
   },
   "engines": {

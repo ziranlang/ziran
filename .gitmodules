@@ -343,3 +343,7 @@
 [submodule "modules/gltf"]
 	path = modules/gltf
 	url = https://git.waozi.xyz/ziran/gltf.git
+[submodule "modules/react"]
+	path = modules/react
+	url = https://git.waozi.xyz/kryon/react.git
+	branch = master

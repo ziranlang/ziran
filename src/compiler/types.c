@@ -241,6 +241,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       element = element ? frontend_union(f, element, member) : member;
     }
     t = array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN));
+    t->syntax = n;
     size_t i = 0;
     for (Node *item = n->items; item; item = item->next) {
       char key[32];

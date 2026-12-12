@@ -6,7 +6,7 @@
 typedef struct Entry {
   struct Entry *next, **link;
   struct Entry *older, *newer;
-  uint64_t hash;
+  uint64_t hash, identity;
   size_t length;
   Style style;
   char key[];
@@ -17,15 +17,19 @@ static Entry *oldest, *newest;
 static size_t bytes;
 static char key[8192];
 static size_t key_length;
-static uint64_t key_hash;
+static uint64_t key_hash, last_identity;
+static const CssNode *key_node;
 
 typedef struct {
   const CssNode *node;
-  size_t length;
-  char key[4096];
+  uint64_t identity;
 } Ancestor;
 
-static Ancestor ancestors[32];
+/* Keep a token for a verified ancestry, never a pointer into the LRU. A
+ * token is unique until the entire cache is cleared, including after the
+ * entry that supplied it is evicted. Only reuse node addresses within a
+ * tree pass, where ancestors have already been styled and are immutable. */
+static Ancestor ancestors[512];
 static int cache_tree;
 
 static void clear_ancestors(void) {
@@ -45,6 +49,12 @@ static Ancestor *ancestor_slot(const CssNode *node) {
                     (sizeof ancestors / sizeof *ancestors)];
 }
 
+static void remember_ancestor(const Entry *entry) {
+  if (key_node) {
+    *ancestor_slot(key_node) = (Ancestor){key_node, entry->identity};
+  }
+}
+
 void css_cache_clear(void) {
   clear_ancestors();
   for (size_t i = 0; i < 512; i++) {
@@ -57,6 +67,8 @@ void css_cache_clear(void) {
     buckets[i] = NULL;
   }
   bytes = key_length = 0;
+  last_identity = 0;
+  key_node = NULL;
   oldest = newest = NULL;
 }
 
@@ -137,6 +149,7 @@ int css_cache_get(const CssNode *node, Style *style) {
   if (css_relative_info_needed()) {
     return 0;
   }
+  key_node = cache_tree && !node->pseudo_element ? node : NULL;
   const Style *inherited = node->pseudo_element ? node->computed
                            : node->parent       ? node->parent->computed
                                                 : NULL;
@@ -147,15 +160,12 @@ int css_cache_get(const CssNode *node, Style *style) {
     return 0;
   }
   unsigned observed = css_ancestor_states();
-  size_t start = key_length;
+  uint64_t ancestor = 0;
   for (const CssNode *p = node; p; p = p->parent) {
     if (cache_tree && p != node) {
       const Ancestor *saved = ancestor_slot(p);
       if (saved->node == p) {
-        if (!append(saved->key, saved->length)) {
-          key_length = 0;
-          return 0;
-        }
+        ancestor = saved->identity;
         break;
       }
     }
@@ -180,17 +190,9 @@ int css_cache_get(const CssNode *node, Style *style) {
       }
     }
   }
-  if (cache_tree && !node->pseudo_element) {
-    size_t length = key_length - start;
-    Ancestor *saved = ancestor_slot(node);
-    if (length <= sizeof saved->key) {
-      unsigned state = node->state & (css_sibling_info_needed() ? ~0u : observed);
-      memcpy(saved->key, &state, sizeof state);
-      memcpy(saved->key + sizeof state, key + start + sizeof state,
-             length - sizeof state);
-      saved->length = length;
-      saved->node = node;
-    }
+  if (!append(&ancestor, sizeof ancestor)) {
+    key_length = 0;
+    return 0;
   }
   key_hash = UINT64_C(14695981039346656037);
   size_t i = 0;
@@ -210,6 +212,7 @@ int css_cache_get(const CssNode *node, Style *style) {
         unlink_recency(entry);
         append_recency(entry);
       }
+      remember_ancestor(entry);
       *style = entry->style;
       return 1;
     }
@@ -219,6 +222,10 @@ int css_cache_get(const CssNode *node, Style *style) {
 
 void css_cache_put(const Style *style) {
   if (!key_length) {
+    return;
+  }
+  if (last_identity == UINT64_MAX) {
+    css_cache_clear();
     return;
   }
   size_t size = sizeof(Entry) + key_length;
@@ -241,6 +248,7 @@ void css_cache_put(const Style *style) {
   *entry = (Entry){.next = *bucket,
                    .link = bucket,
                    .hash = key_hash,
+                   .identity = ++last_identity,
                    .length = key_length,
                    .style = *style};
   memcpy(entry->key, key, key_length);
@@ -250,4 +258,5 @@ void css_cache_put(const Style *style) {
   *bucket = entry;
   append_recency(entry);
   bytes += size;
+  remember_ancestor(entry);
 }

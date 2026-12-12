@@ -969,7 +969,14 @@ export class Runtime {
             (typeof obj === "string" && stringMethods.has(key)) ||
             (Array.isArray(obj) &&
               (arrayMethods.has(key) ||
-                ["join", "toString", "entries", "keys", "values"].includes(key)))
+                [
+                  "join",
+                  "toString",
+                  "toLocaleString",
+                  "entries",
+                  "keys",
+                  "values"
+                ].includes(key)))
           ) {
             write(a[1], (...args: unknown[]) => method(obj, key, args));
             break;
@@ -1401,6 +1408,13 @@ const arrayMethods = new Set([
 ]);
 
 function method(value, name, args) {
+  if (
+    name === "toLocaleString" &&
+    args.length <= 2 &&
+    (typeof value === "number" || Array.isArray(value) || ArrayBuffer.isView(value))
+  ) {
+    return (value as any).toLocaleString(...args);
+  }
   if (value instanceof Uint8Array) {
     if (name === "setFromBase64" || name === "setFromHex") {
       return decodeBytes(args[0], name === "setFromHex", args[1], value);

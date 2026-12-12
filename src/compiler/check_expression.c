@@ -641,7 +641,30 @@ static Type *call(Check *c, Node *n, Type *context) {
                    ? check_union(f, value, frontend_undefined(f))
                    : value;
       }
-      if (signature) {
+      if ((kind == ZX_ARRAY || kind == ZX_NUMBER) &&
+          !strcmp(method, "toLocaleString")) {
+        if (count > 2) {
+          source_error(n->source, n->start,
+                       "TS2554: toLocaleString accepts a locale and options");
+        }
+        if (count) {
+          Type *list = primitive(c, ZX_ARRAY);
+          list->element = primitive(c, ZX_STRING);
+          Type *locales = check_union(f, check_union(f, list->element, list),
+                                      frontend_undefined(f));
+          require_type(n->items, check_expression(c, n->items, locales), locales);
+        }
+        if (count == 2) {
+          Node usage = {.text = "Intl.NumberFormatOptions",
+                        .source = n->source,
+                        .start = n->start};
+          Type *format = frontend_library_type(f, c->scope, &usage);
+          Type *options = check_union(f, format, frontend_undefined(f));
+          require_type(n->items->next, check_expression(c, n->items->next, options),
+                       options);
+        }
+        value = primitive(c, ZX_STRING);
+      } else if (signature) {
         value = array_call(c, n, receiver, signature, count);
       } else if (kind == ZX_ARRAY && !strcmp(method, "join")) {
         if (count > 1) {

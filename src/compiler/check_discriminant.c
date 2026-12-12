@@ -32,6 +32,25 @@ static Type *select_tag(Frontend *f, Type *type, const char *name, Type *literal
   return possible(field, literal, equal) ? type : NULL;
 }
 
+/* A literal tag selects the contextual shape for all properties, even
+ * those written before the tag. A missing key is not a discriminant. */
+Type *check_object_context(Check *c, Node *object, Type *context) {
+  for (Node *p = object->items; context && context->kind == TYPE_UNION && p;
+       p = p->next) {
+    if ((p->flags & F_SPREAD) || p->b || !p->text || !p->a ||
+        (p->a->kind != N_STRING && p->a->kind != N_BOOL && p->a->kind != N_NUMBER) ||
+        !check_property(c->frontend, context, p->text)) {
+      continue;
+    }
+    Type *literal = check_expression(c, p->a, NULL);
+    Type *selected = select_tag(c->frontend, context, p->text, literal, 1);
+    if (selected) {
+      context = selected;
+    }
+  }
+  return context;
+}
+
 void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
   if (!literal || literal->kind != TYPE_LITERAL) {
     return;

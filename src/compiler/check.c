@@ -1,4 +1,5 @@
 #include "check.h"
+#include <string.h>
 
 void check_binding(Check *, Node *);
 void check_iteration(Check *, Node *);
@@ -218,12 +219,21 @@ int check_statement(Check *c, Node *n) {
   return terminal;
 }
 
+int frontend_javascript(SourceModule *module) {
+  const char *extension = strrchr(module->source.path, '.');
+  return !(module->tree->flags & F_WEB_SCRIPT) && extension &&
+         (!strcmp(extension, ".js") || !strcmp(extension, ".mjs"));
+}
+
 void frontend_check(Frontend *f, SourceModule *module) {
-  Check check = {.frontend = f, .scope = module->scope};
-  for (Symbol *s = module->scope->symbols; s; s = s->next) {
-    if (s->is_type || s->declaration->kind == N_FUNCTION) {
-      frontend_symbol_type(f, s);
-    }
+  /* A JavaScript module uses dynamic values. Binding still resolves lexical
+   * names and lowering infers the representations needed for ZX dispatch.
+   * Host web scripts have their own synthetic bindings and checking rules. */
+  if (frontend_javascript(module)) {
+    return;
   }
+  Check check = {.frontend = f, .scope = module->scope};
+  /* Resolve forward references on demand. Eagerly walking the reverse
+   * symbol list can report errors from later declarations before earlier ones. */
   check_statement(&check, module->tree);
 }

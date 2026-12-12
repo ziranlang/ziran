@@ -27,6 +27,7 @@ Symbol *frontend_declare(Frontend *, Scope *, const char *, Node *, int);
 Symbol *frontend_find(Scope *, const char *, int);
 Symbol *frontend_resolve(Symbol *);
 void frontend_bind(Frontend *, SourceModule *);
+int frontend_javascript(SourceModule *);
 void frontend_check(Frontend *, SourceModule *);
 void frontend_lower(Frontend *, SourceModule *);
 Type *frontend_type(Frontend *, Scope *, Node *);

@@ -123,7 +123,42 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
                          int is_type) {
   for (Symbol *s = scope->symbols; s; s = s->next) {
     if (s->is_type == is_type && !strcmp(s->name, name)) {
-      source_error(node->source, node->start, "duplicate binding %s", name);
+      Node *first = s->declaration;
+      if (is_type && first && first->kind == N_INTERFACE && node->kind == N_INTERFACE) {
+        if (first == node) {
+          return s;
+        }
+        Node *a = first->type_parameters, *b = node->type_parameters;
+        while (a && b && !strcmp(a->text, b->text)) {
+          a = a->next;
+          b = b->next;
+        }
+        if (a || b) {
+          source_error(node->source, node->start,
+                       "TS2428: declarations of %s must have identical type parameters",
+                       name);
+        }
+        Node **tail = &first->annotation->items;
+        while (*tail) {
+          tail = &(*tail)->next;
+        }
+        *tail = node->annotation->items;
+        if (node->a && first->a) {
+          Node *both = source_node(node->source, N_TYPE_INTERSECTION, node->start);
+          both->a = first->a;
+          both->b = node->a;
+          first->a = both;
+        } else if (node->a) {
+          first->a = node->a;
+        }
+        return s;
+      }
+      if (!is_type && node->kind == N_BIND && !(node->flags & F_VAR) &&
+          !(node->b && (node->b->flags & F_CLASS))) {
+        source_error(node->source, node->start,
+                     "TS2451: cannot redeclare block-scoped variable %s", name);
+      }
+      source_error(node->source, node->start, "TS2300: duplicate binding %s", name);
     }
   }
   Symbol *s = source_alloc(&f->arena, sizeof *s);

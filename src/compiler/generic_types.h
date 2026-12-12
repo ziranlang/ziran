@@ -80,7 +80,8 @@ static Type *infer_argument(Node *pattern, const char *param, Type *value) {
 }
 
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn) {
-  if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax || fn->syntax->kind != N_FUNCTION ||
+  if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax ||
+      (fn->syntax->kind != N_FUNCTION && fn->syntax->kind != N_TYPE_FUNCTION) ||
       !fn->syntax->type_parameters) {
     return fn;
   }
@@ -101,8 +102,13 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
           break;
         }
       }
-      if (!value && !param->a) {
-        value = frontend_type(f, local, copy_type_syntax(f, param->annotation));
+      /* An inferred type outside its constraint is checked as a value
+       * argument against the bound. Explicit type arguments use TS2344. */
+      if (param->annotation && (value || !param->a)) {
+        Type *bound = frontend_type(f, local, copy_type_syntax(f, param->annotation));
+        if (!value || !check_assignable(value, bound, 0)) {
+          value = bound;
+        }
       }
     }
     bind_type_argument(f, local, param, value, call);
@@ -128,8 +134,9 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
     }
     index++;
   }
-  if (decl->annotation) {
-    t->result = frontend_type(f, local, copy_type_syntax(f, decl->annotation));
+  Node *result = decl->kind == N_TYPE_FUNCTION ? decl->a : decl->annotation;
+  if (result) {
+    t->result = frontend_type(f, local, copy_type_syntax(f, result));
   } else if (fn->result && fn->result->syntax &&
              fn->result->syntax->kind == N_TYPE_PARAMETER) {
     Symbol *s = frontend_find(local, fn->result->syntax->text, 1);

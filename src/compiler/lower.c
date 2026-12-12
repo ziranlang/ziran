@@ -531,9 +531,11 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     Type *parameter =
         type->receiver && !i ? type->receiver : type->parameters[i - !!type->receiver];
     output(&child)->parameters[i] =
-        (p->flags & F_OPTIONAL) || (!i && type->receiver) ? 255
-        : parameter->numeric_view                         ? ZX_OBJECT
-                                                          : frontend_kind(parameter);
+        frontend_javascript(f->module) || (p->flags & F_OPTIONAL) ||
+                (!i && type->receiver)
+            ? 255
+        : parameter->numeric_view ? ZX_OBJECT
+                                  : frontend_kind(parameter);
     uint32_t value = TEMP(&child, LOCAL_GET, i);
     if (p->b) {
       uint32_t absent = undefined(&child),
@@ -609,14 +611,13 @@ static Reference reference(Function *f, Node *n) {
   }
   Reference ref = {.node = n};
   if (n->kind == N_NAME) {
+    if (!n->symbol) {
+      source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
+    }
     ref.symbol = n->symbol;
     return ref;
   }
   if (n->kind == N_GET || n->kind == N_INDEX) {
-    if (n->kind == N_GET && !strcmp(n->text, "length") &&
-        frontend_kind(frontend_infer(f->frontend, n->scope, n->a)) == ZX_ARRAY) {
-      source_error(n->source, n->start, "assigning array length is unsupported");
-    }
     ref.object = expression(f, n->a);
     ref.key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
     return ref;
@@ -1104,6 +1105,20 @@ static uint32_t expression(Function *f, Node *n) {
       int kind = frontend_kind(frontend_infer(f->frontend, n->scope, n->a->a));
       method = kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY;
     }
+    if (id < 0 && (n->flags & F_CONSTRUCT) && frontend_javascript(f->module) &&
+        !frontend_infer(f->frontend, n->scope, n->a)->constructor) {
+      /* Ordinary constructors allocate from fn.prototype. Class factories
+       * already perform their own allocation and base initialization. */
+      uint32_t target = expression(f, n->a);
+      Node list = {.kind = N_ARRAY,
+                   .items = n->items,
+                   .source = n->source,
+                   .start = n->start,
+                   .scope = n->scope};
+      uint32_t values = expression(f, &list);
+      uint32_t construct = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_CONSTRUCT);
+      return TEMP(f, CALL, construct, target, values);
+    }
     int spreads = 0;
     for (Node *a = n->items; a; a = a->next) {
       if (a->flags & F_SPREAD) {
@@ -1181,6 +1196,10 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_BINARY: {
     const char *op = n->text;
+    if (!strcmp(op, ",")) {
+      expression(f, n->a);
+      return expression(f, n->b);
+    }
     if (!strcmp(op, "instanceof")) {
       /* Host constructors provide an identity check for their native receivers. */
       uint32_t value = expression(f, n->a);
@@ -1466,6 +1485,9 @@ static void statement(Function *f, Node *n, int global) {
     block(f, n, 0);
     return;
   case N_VARIABLES:
+    if (n->flags & F_AMBIENT) {
+      return;
+    }
     for (Node *b = n->items; b; b = b->next) {
       if ((n->flags & F_VAR) && !b->b) {
         continue;
@@ -1568,6 +1590,40 @@ static void statement(Function *f, Node *n, int global) {
     if (n->kind == N_FOR_IN) {
       uint32_t keys = TEMP(f, BUILTIN, 21);
       collection = TEMP(f, CALL, keys, collection);
+    }
+    Type *source =
+        n->kind == N_FOR_OF ? frontend_infer(f->frontend, n->scope, n->b) : NULL;
+    int kind = source ? frontend_kind(source) : ZX_ARRAY;
+    if (kind != ZX_ARRAY && kind != ZX_STRING) {
+      /* Pull lazily so changes made by the loop body affect the next step.
+       * Only an early exit calls return(), never normal exhaustion. */
+      /* Lowered generators already expose next and return as closures. Passing
+       * them through Iterator.from would drop the explicit resume argument. */
+      uint32_t iterator = collection;
+      if (!source->name || strcmp(source->name, "Generator")) {
+        uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
+        iterator = TEMP(f, CALL, from, collection);
+      }
+      uint32_t next = TEMP(f, GET, iterator, string(f, "next"));
+      uint32_t start = output(f)->length;
+      uint32_t record = TEMP(f, CALL, next, undefined(f));
+      uint32_t done = TEMP(f, GET, record, string(f, "done"));
+      uint32_t more = TEMP(f, UNARY, 0, done);
+      uint32_t exhausted = EMIT(f, BRANCH, more, 0);
+      uint32_t item = TEMP(f, GET, record, string(f, "value"));
+      if (!(n->a->flags & F_VAR)) {
+        allocate_pattern(f, pattern, 0);
+      }
+      bind_pattern(f, pattern, item, n->a->flags & F_VAR);
+      statement(f, n->d, 0);
+      EMIT(f, JUMP, start);
+      patch_loop(f, &loop, start);
+      uint32_t close = TEMP(f, GET, iterator, string(f, "return"));
+      uint32_t absent = EMIT(f, BRANCH, close, 0);
+      TEMP(f, CALL, close, undefined(f));
+      output(f)->code[absent].args[1] = output(f)->length;
+      output(f)->code[exhausted].args[1] = output(f)->length;
+      return;
     }
     uint32_t index = number(f, 0), one = number(f, 1);
     uint32_t length_name = string(f, "length"), start = output(f)->length;

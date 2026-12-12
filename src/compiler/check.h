@@ -29,6 +29,7 @@ Type *check_without(Frontend *, Type *, int);
 void check_narrow(Check *, Node *, int);
 void check_assertion(Check *, Node *);
 void check_discriminant(Check *, Node *, Type *, int);
+Type *check_object_context(Check *, Node *, Type *);
 void check_remember(Check *, Node *, Type *);
 Type *check_known(Check *, Node *);
 #endif

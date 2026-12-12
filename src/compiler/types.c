@@ -1093,7 +1093,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       int async = !strncmp(name, "Async", 5);
       const char *protocol = async ? name + 5 : name;
-      if (!strcmp(protocol, "Generator") || !strcmp(protocol, "Iterator")) {
+      if (!strcmp(protocol, "Generator") || !strcmp(protocol, "Iterator") ||
+          !strcmp(protocol, "IterableIterator")) {
         return n->type = iteration_protocol(f, scope, n, async,
                                             !strcmp(protocol, "Generator"), n->items);
       }
@@ -1160,11 +1161,17 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         return n->type = frontend_backed_view(
                    f, kind, n->items ? frontend_type(f, scope, n->items) : NULL);
       }
+      if (!strcmp(name, "Object") || !strcmp(name, "Number") ||
+          !strcmp(name, "String") || !strcmp(name, "Boolean")) {
+        t = frontend_primitive(f, ZX_OBJECT);
+        t->name = name;
+        return n->type = t;
+      }
       t = frontend_library_type(f, scope, n);
       if (t) {
         return n->type = t;
       }
-      source_error(n->source, n->start, "unknown type %s", name);
+      source_error(n->source, n->start, "TS2304: unknown type %s", name);
     }
     if (s->declaration && s->declaration->type_parameters) {
       return n->type = instantiate_alias(f, scope, s, n);
@@ -1271,6 +1278,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     t = frontend_indexed(f, frontend_type(f, scope, n->a),
                          frontend_type(f, scope, n->b));
     if (!t) {
+      Type *object = frontend_type(f, scope, n->a);
+      if (object->syntax && object->syntax->kind == N_TYPE_TUPLE &&
+          n->b->kind == N_TYPE_LITERAL && n->b->flags == TOK_NUMBER) {
+        source_error(n->source, n->start, "TS%s: tuple has no element at index %s",
+                     n->b->text[0] == '-' ? "2514" : "2493", n->b->text);
+      }
       source_error(n->source, n->start,
                    n->b->kind == N_TYPE_LITERAL
                        ? "TS2339: indexed property does not exist"
@@ -1320,7 +1333,18 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       t->syntax = n;
       if (n->c) {
         Type *base = frontend_type(f, scope, n->c);
+        size_t missing = 0;
         for (Symbol *p = base->properties; p; p = p->next) {
+          Node *override = n->items;
+          while (override && strcmp(override->text, p->name)) {
+            override = override->next;
+          }
+          if (override) {
+            continue;
+          }
+          if (p->declaration && (p->declaration->flags & F_ABSTRACT)) {
+            missing++;
+          }
           Type *member = p->type;
           if (member->kind == ZX_FUNCTION && member->result == base) {
             /* A polymorphic this result follows the derived receiver. */
@@ -1328,7 +1352,16 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
             *member = *p->type;
             member->result = t;
           }
-          property(f, t, p->name, member, p->optional);
+          property(f, t, p->name, member, p->optional)->declaration = p->declaration;
+        }
+        if (missing && !(n->flags & F_ABSTRACT)) {
+          source_error(
+              n->source, n->start,
+              "TS%d: class does not implement %zu inherited abstract member(s)",
+              missing == 1  ? 2515
+              : missing > 5 ? 2655
+                            : 2654,
+              missing);
         }
       }
     }
@@ -1337,6 +1370,22 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         map_type_keys(f, scope, t, prop, frontend_type(f, scope, prop->a));
         continue;
       }
+      if (prop->d) {
+        /* Expressions in type positions do not pass through the value binder. */
+        Node *root = prop->d;
+        while (root->kind == N_GET) {
+          root = root->a;
+        }
+        if (root->kind == N_NAME && !root->symbol) {
+          root->symbol = frontend_find(scope, root->text, 0);
+        }
+        Type *key = frontend_infer(f, scope, prop->d);
+        if (key->kind != TYPE_SYMBOL && key->kind != TYPE_ANY &&
+            frontend_kind(key) != ZX_NUMBER && frontend_kind(key) != ZX_STRING) {
+          source_error(prop->source, prop->start,
+                       "TS2464: invalid computed property key");
+        }
+      }
       Type *pt = prop->b && !prop->annotation
                      ? frontend_infer(f, scope, prop->b)
                      : frontend_type(f, scope, prop->annotation);
@@ -1344,14 +1393,27 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         pt = pt->result;
       }
       if (!strcmp(prop->text, "[]")) {
-        t->element = pt;
+        Type *index = frontend_type(f, scope, prop->a);
+        if (index->kind == TYPE_SYMBOL) {
+          t->symbol_index = pt;
+        } else if (index->kind == ZX_NUMBER) {
+          t->number_index = pt;
+        } else {
+          t->element = pt;
+        }
       } else {
-        property(f, t, prop->text, pt, !!(prop->flags & F_OPTIONAL));
+        Symbol *member = property(f, t, prop->text, pt, !!(prop->flags & F_OPTIONAL));
+        member->declaration = prop;
       }
     }
     break;
   case N_TYPE_FUNCTION: {
     t = frontend_primitive(f, ZX_FUNCTION);
+    if (n->type_parameters) {
+      n->scope = scope = frontend_scope(f, scope, n);
+      t->syntax = n;
+      declare_type_parameters(f, scope, n);
+    }
     t->constructor = !!(n->flags & F_CONSTRUCT);
     n->type = t;
     Node *first = n->items;
@@ -1578,8 +1640,53 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
       }
       if (n->a) {
         Type *base = frontend_type(f, scope, n->a);
+        if (n->kind == N_INTERFACE) {
+          if (base->kind == ZX_FUNCTION && t->kind == ZX_FUNCTION &&
+              !check_assignable(t, base, 0)) {
+            source_error(n->source, n->start,
+                         "TS2430: interface %s has an incompatible call signature",
+                         n->text);
+          }
+          if (!t->number_index) {
+            t->number_index = base->number_index;
+          }
+          if (!t->element) {
+            t->element = base->element;
+          }
+          if (!t->symbol_index) {
+            t->symbol_index = base->symbol_index;
+          }
+          for (Symbol *member = t->properties; member; member = member->next) {
+            int numeric =
+                *member->name && !member->name[strspn(member->name, "0123456789")];
+            if ((numeric && base->number_index &&
+                 !check_assignable(member->type, base->number_index, 0)) ||
+                (base->element && !check_assignable(member->type, base->element, 0))) {
+              source_error(
+                  n->source, n->start,
+                  "TS2411: property %s is incompatible with the index signature",
+                  member->name);
+            }
+          }
+        }
         for (Symbol *p = base->properties; p; p = p->next) {
-          property(f, t, p->name, p->type, p->optional);
+          Symbol *own = t->properties;
+          while (own && strcmp(own->name, p->name)) {
+            own = own->next;
+          }
+          if (own && n->kind == N_INTERFACE) {
+            if ((own->optional && !p->optional) ||
+                (p->declaration &&
+                 (p->declaration->flags & (F_PRIVATE | F_PROTECTED))) ||
+                !check_assignable(own->type, p->type, 0)) {
+              source_error(
+                  n->source, n->start,
+                  "TS2430: interface %s incorrectly extends its base at property %s",
+                  n->text, p->name);
+            }
+          } else {
+            property(f, t, p->name, p->type, p->optional)->declaration = p->declaration;
+          }
         }
       }
     }
@@ -2693,6 +2800,14 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         frontend_resolve(n->symbol ? n->symbol : frontend_find(scope, n->text, 0));
     n->symbol = s;
     if (!s) {
+      if (!strcmp(n->text, "console")) {
+        source_error(n->source, n->start,
+                     "TS2584: cannot find name 'console' in the selected libraries");
+      }
+      if (!strcmp(n->text, "this")) {
+        source_error(n->source, n->start,
+                     "TS2683: this implicitly has type any without an annotation");
+      }
       source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
     }
     if (s->builtin >= 0) {
@@ -2957,7 +3072,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       t = frontend_primitive(f, ZX_BOOLEAN);
     } else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
       t = frontend_logical(f, a, b, op);
-    } else if (!strcmp(op, "=")) {
+    } else if (!strcmp(op, "=") || !strcmp(op, ",")) {
       t = b;
     } else if ((!strcmp(op, "+") || !strcmp(op, "+=")) &&
                (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {

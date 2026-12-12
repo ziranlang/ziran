@@ -2761,10 +2761,17 @@ static size_t spread_count(const ZxValue *entries, size_t count) {
   for (size_t i = 0; i < count; i += 2) {
     size_t n = 1;
     if (zx_truth(entries[i + 1])) {
-      if (entries[i].type != ZX_ARRAY) {
-        zx_error("spread requires an array");
+      if (entries[i].type == ZX_STRING) {
+        const ZxHeap *s = entries[i].heap;
+        n = 0;
+        for (size_t j = 0; j < s->length; n++) {
+          j += pair_at(s->text, s->length, j) ? 2 : 1;
+        }
+      } else if (entries[i].type == ZX_ARRAY) {
+        n = entries[i].heap->length;
+      } else {
+        zx_error("spread requires an iterable");
       }
-      n = entries[i].heap->length;
     }
     if (n > SIZE_MAX / sizeof(ZxValue) - total) {
       zx_error("spread size overflow");
@@ -2774,9 +2781,16 @@ static size_t spread_count(const ZxValue *entries, size_t count) {
   return total;
 }
 
-static void spread_into(ZxValue *out, const ZxValue *entries, size_t count) {
+static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries, size_t count) {
   for (size_t i = 0; i < count; i += 2) {
-    if (zx_truth(entries[i + 1])) {
+    if (zx_truth(entries[i + 1]) && entries[i].type == ZX_STRING) {
+      const ZxHeap *s = entries[i].heap;
+      for (size_t j = 0; j < s->length;) {
+        size_t width = pair_at(s->text, s->length, j) ? 2 : 1;
+        *out++ = zx_string(r, s->text + j, width);
+        j += width;
+      }
+    } else if (zx_truth(entries[i + 1])) {
       const ZxHeap *array = entries[i].heap;
       for (size_t j = 0; j < array->length; j++) {
         *out++ = array_item(array, j);
@@ -2789,7 +2803,10 @@ static void spread_into(ZxValue *out, const ZxValue *entries, size_t count) {
 
 ZxValue zx_spread_array(ZxRuntime *r, const ZxValue *entries, size_t count) {
   ZxValue out = heap(r, ZX_ARRAY, spread_count(entries, count));
-  spread_into(out.heap->items, entries, count);
+  ZxRoots roots = {r->roots, &out, 1};
+  r->roots = &roots;
+  spread_into(r, out.heap->items, entries, count);
+  r->roots = roots.parent;
   return out;
 }
 
@@ -2830,7 +2847,7 @@ static ZxValue invoke_spread(ZxRuntime *r, ZxValue target, const ZxValue *method
   }
   ZxScratch scratch;
   ZxValue *args = zx_scratch_begin(r, &scratch, n);
-  spread_into(args, entries, count);
+  spread_into(r, args, entries, count);
   ZxValue result = method ? zx_method(r, target, *method, args, n)
                           : zx_call_values(r, target, args, n);
   zx_scratch_end(r, &scratch);

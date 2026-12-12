@@ -30,6 +30,12 @@ static ZxValue lua_len(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n
   return zx_number((double)bytes.heap->length);
 }
 
+static ZxValue byte_buffer(ZxRuntime *r, size_t length) {
+  ZxValue result = zx_heap_value(r, ZX_STRING, length);
+  result.heap->builtin = ZX_HEAP_BYTES;
+  return result;
+}
+
 static ZxValue lua_sub(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue bytes = lua_check_byte_string(r, args, n, 0, "sub");
@@ -41,27 +47,22 @@ static ZxValue lua_sub(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n
     return zx_lua_string(r, "", 0);
   }
   size_t count = (size_t)(end - start + 1);
-  char *slice = malloc(count);
-  if (!slice) {
-    zx_error("out of memory");
+  if (count == length) {
+    return bytes;
   }
-  for (size_t i = 0; i < count; i++) {
-    slice[i] = (char)bytes.heap->text[(size_t)(start - 1) + i];
-  }
-  ZxValue result = zx_lua_string(r, slice, count);
-  free(slice);
+  ZxValue result = byte_buffer(r, count);
+  memcpy(result.heap->text, bytes.heap->text + (start - 1), count * sizeof(uint16_t));
   return result;
 }
 
 static ZxValue lua_upper_lower(ZxRuntime *r, const ZxValue *args, size_t n, int upper,
                                const char *name) {
-  size_t length;
-  char *s = lua_check_bytes(r, args, n, 0, &length, name);
-  for (size_t i = 0; i < length; i++) {
-    s[i] = (char)(upper ? toupper((unsigned char)s[i]) : tolower((unsigned char)s[i]));
+  ZxHeap *source = lua_check_byte_string(r, args, n, 0, name).heap;
+  ZxValue result = byte_buffer(r, source->length);
+  for (size_t i = 0; i < source->length; i++) {
+    unsigned char c = source->text[i];
+    result.heap->text[i] = upper ? toupper(c) : tolower(c);
   }
-  ZxValue result = zx_lua_string(r, s, length);
-  free(s);
   return result;
 }
 
@@ -77,50 +78,46 @@ static ZxValue lua_lower(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t
 
 static ZxValue lua_rep(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  size_t length, separator_length = 0;
-  char *s = lua_check_bytes(r, args, n, 0, &length, "rep");
+  ZxValue bytes = lua_check_byte_string(r, args, n, 0, "rep");
   long long count = lua_check_integer(args, n, 1, "rep");
-  char *separator = lua_optional_bytes(r, args, n, 2, "", &separator_length, "rep");
+  ZxHeap *separator = lua_is_nil(lua_argument(args, n, 2))
+                          ? NULL
+                          : lua_check_byte_string(r, args, n, 2, "rep").heap;
+  size_t length = bytes.heap->length, gap = separator ? separator->length : 0;
   if (count <= 0) {
-    free(s);
-    free(separator);
     return zx_lua_string(r, "", 0);
   }
-  size_t total = (size_t)count * length + (size_t)(count - 1) * separator_length;
-  if (total / (size_t)count < length || total > (size_t)1 << 30) {
+  if (count == 1 || (!length && !gap)) {
+    return bytes;
+  }
+  const size_t limit = (size_t)1 << 30;
+  if (length > limit || gap > limit ||
+      (unsigned long long)(count - 1) > (limit - length) / (length + gap)) {
     zx_error("resulting string too large");
   }
-  char *out = malloc(total ? total : 1);
-  if (!out) {
-    zx_error("out of memory");
+  size_t total = length + (size_t)(count - 1) * (length + gap);
+  ZxValue result = byte_buffer(r, total);
+  uint16_t *out = result.heap->text;
+  memcpy(out, bytes.heap->text, length * sizeof *out);
+  if (gap) {
+    memcpy(out + length, separator->text, gap * sizeof *out);
   }
-  size_t at = 0;
-  for (long long i = 0; i < count; i++) {
-    if (i && separator_length) {
-      memcpy(out + at, separator, separator_length);
-      at += separator_length;
-    }
-    memcpy(out + at, s, length);
-    at += length;
+  /* Double the initialized prefix, omitting the final separator. */
+  for (size_t used = length + gap; used < total;) {
+    size_t chunk = used < total - used ? used : total - used;
+    memcpy(out + used, out, chunk * sizeof *out);
+    used += chunk;
   }
-  ZxValue result = zx_lua_string(r, out, total);
-  free(out);
-  free(s);
-  free(separator);
   return result;
 }
 
 static ZxValue lua_reverse(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  size_t length;
-  char *s = lua_check_bytes(r, args, n, 0, &length, "reverse");
-  for (size_t i = 0; i < length / 2; i++) {
-    char c = s[i];
-    s[i] = s[length - 1 - i];
-    s[length - 1 - i] = c;
+  ZxHeap *source = lua_check_byte_string(r, args, n, 0, "reverse").heap;
+  ZxValue result = byte_buffer(r, source->length);
+  for (size_t i = 0; i < source->length; i++) {
+    result.heap->text[i] = source->text[source->length - 1 - i];
   }
-  ZxValue result = zx_lua_string(r, s, length);
-  free(s);
   return result;
 }
 
@@ -138,34 +135,23 @@ static ZxValue lua_byte(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
     return zx_number(bytes.heap->text[start - 1]);
   }
   size_t count = (size_t)(end - start + 1);
-  ZxValue *values = malloc(count * sizeof *values);
-  if (!values) {
-    zx_error("out of memory");
-  }
+  ZxValue result = lua_result_pack(r, count);
   for (size_t i = 0; i < count; i++) {
-    values[i] = zx_number(bytes.heap->text[(size_t)(start - 1) + i]);
+    result.heap->items[i] = zx_number(bytes.heap->text[(size_t)(start - 1) + i]);
   }
-  ZxValue result = lua_values(r, values, count);
-  free(values);
   return result;
 }
 
 static ZxValue lua_char(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  char *out = malloc(n ? n : 1);
-  if (!out) {
-    zx_error("out of memory");
-  }
+  ZxValue result = byte_buffer(r, n);
   for (size_t i = 0; i < n; i++) {
     long long c = lua_check_integer(args, n, i, "char");
     if (c < 0 || c > 255) {
-      free(out);
       lua_argument_error(i, "char", "invalid value");
     }
-    out[i] = (char)c;
+    result.heap->text[i] = (uint16_t)c;
   }
-  ZxValue result = zx_lua_string(r, out, n);
-  free(out);
   return result;
 }
 

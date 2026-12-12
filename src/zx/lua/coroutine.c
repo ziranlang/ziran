@@ -2,7 +2,6 @@
 #include "context.h"
 
 #include <stdlib.h>
-#include <string.h>
 
 /* Lua coroutines. Each coroutine runs on its own C stack and keeps its own
    ZX frames and value stack; resume and yield switch between them. The
@@ -128,17 +127,7 @@ static ZxValue lua_resume(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   Coroutine *co = check(args, n, "resume");
   int ok;
   ZxValue result = resume(r, co, args + 1, n ? n - 1 : 0, &ok);
-  if (!ok) {
-    ZxValue failure[] = {zx_boolean(0), result};
-    return zx_lua_pack(r, failure, 2);
-  }
-  const ZxValue *items;
-  size_t count = zx_lua_unpack(result, &items);
-  ZxValue pack = zx_heap_value(r, ZX_ARRAY, count + 1);
-  pack.heap->builtin = ZX_HEAP_PACK;
-  pack.heap->items[0] = zx_boolean(1);
-  memcpy(pack.heap->items + 1, items, count * sizeof *items);
-  return pack;
+  return lua_status_result(r, ok, result);
 }
 
 static ZxValue lua_yield(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {

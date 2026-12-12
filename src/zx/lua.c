@@ -9,14 +9,6 @@
    ZX_HEAP_BYTES mark; TypeScript strings hold UTF-16 units. ASCII text is the
    same in both forms, and each side converts the other lazily. */
 
-static void *allocate(size_t size) {
-  void *p = malloc(size ? size : 1);
-  if (!p) {
-    zx_error("out of memory");
-  }
-  return p;
-}
-
 /* Strings */
 
 ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
@@ -60,11 +52,8 @@ ZxValue zx_lua_text(ZxRuntime *r, ZxValue value) {
   if (!is_bytes(value) || is_ascii(value)) {
     return value;
   }
-  size_t length = value.heap->length;
-  char *bytes = allocate(length);
-  for (size_t i = 0; i < length; i++) {
-    bytes[i] = (char)value.heap->text[i];
-  }
+  size_t length;
+  char *bytes = zx_to_utf8_bytes(r, value, &length);
   ZxValue result = zx_utf8_bytes(r, bytes, length);
   free(bytes);
   return result;
@@ -151,9 +140,9 @@ ZxValue zx_lua_registry(ZxRuntime *r) {
 
 ZxValue zx_lua_globals(ZxRuntime *r) {
   ZxValue registry = zx_lua_registry(r);
-  ZxValue key = text_value(r, "_G");
-  ZxValue globals = zx_table_get(registry, key);
+  ZxValue globals = zx_table_get_text(r, registry, "_G");
   if (globals.type != ZX_TABLE) {
+    ZxValue key = text_value(r, "_G");
     globals = zx_table(r, 0, 64);
     zx_table_set(r, registry, key, globals);
     zx_table_set(r, globals, key, globals);
@@ -215,7 +204,7 @@ ZxValue zx_lua_metamethod(ZxRuntime *r, ZxValue value, const char *event) {
   if (metatable.type != ZX_TABLE) {
     return zx_void();
   }
-  return zx_table_get(metatable, text_value(r, event));
+  return zx_table_get_text(r, metatable, event);
 }
 
 int zx_lua_truth(ZxValue value) {
@@ -775,20 +764,27 @@ static size_t piece(ZxRuntime *r, ZxValue value, char *number, ZxValue *bytes) {
   return bytes->heap->length;
 }
 
-static ZxValue join(ZxRuntime *r, const ZxValue *values, size_t count) {
+/* The last value may be the result of a __concat callback. Borrow the
+   original span for the prefix without assembling a temporary array. */
+static ZxValue join(ZxRuntime *r, const ZxValue *values, size_t count, ZxValue last) {
   size_t total = 0;
   char number[32];
   for (size_t i = 0; i < count; i++) {
     ZxValue bytes;
-    total += piece(r, values[i], number, &bytes);
+    size_t length = piece(r, i + 1 == count ? last : values[i], number, &bytes);
+    if (length > SIZE_MAX - total) {
+      zx_error("resulting string too large");
+    }
+    total += length;
   }
   ZxValue result = zx_heap_value(r, ZX_STRING, total);
   result.heap->builtin = ZX_HEAP_BYTES;
   size_t at = 0;
   for (size_t i = 0; i < count; i++) {
     ZxValue bytes = zx_void();
-    size_t length = piece(r, values[i], number, &bytes);
-    if (values[i].type == ZX_NUMBER) {
+    ZxValue value = i + 1 == count ? last : values[i];
+    size_t length = piece(r, value, number, &bytes);
+    if (value.type == ZX_NUMBER) {
       for (size_t j = 0; j < length; j++) {
         result.heap->text[at + j] = (unsigned char)number[j];
       }
@@ -815,12 +811,7 @@ ZxValue zx_lua_concat(ZxRuntime *r, const ZxValue *values, size_t count) {
       while (start > 0 && concatenable(values[start - 1])) {
         start--;
       }
-      size_t length = at - start + 1;
-      ZxValue *run = allocate(length * sizeof *run);
-      memcpy(run, values + start, (length - 1) * sizeof *run);
-      run[length - 1] = right;
-      right = join(r, run, length);
-      free(run);
+      right = join(r, values + start, at - start + 1, right);
       at = start;
       continue;
     }
@@ -836,16 +827,15 @@ ZxValue zx_lua_concat(ZxRuntime *r, const ZxValue *values, size_t count) {
     at--;
   }
   r->roots = roots.parent;
-  return right.type == ZX_NUMBER ? join(r, &right, 1) : right;
+  return right.type == ZX_NUMBER ? join(r, &right, 1, right) : right;
 }
 
 ZxValue zx_lua_literal(ZxRuntime *r, uint32_t index, ZxValue text) {
   ZxValue registry = zx_lua_registry(r);
-  ZxValue key = text_value(r, "literals");
-  ZxValue cache = zx_table_get(registry, key);
+  ZxValue cache = zx_table_get_text(r, registry, "literals");
   if (cache.type != ZX_TABLE) {
     cache = zx_table(r, 0, 16);
-    zx_table_set(r, registry, key, cache);
+    zx_table_set(r, registry, text_value(r, "literals"), cache);
   }
   ZxValue slot = zx_number((double)index);
   ZxValue value = zx_table_get(cache, slot);
@@ -890,9 +880,7 @@ ZxValue zx_lua_tostring(ZxRuntime *r, ZxValue value) {
   case ZX_STRING:
     return value;
   default:
-    snprintf(text, sizeof text, "%s: %p",
-             value.type == ZX_USERDATA ? zx_type_name(value) : zx_type_name(value),
-             (void *)value.heap);
+    snprintf(text, sizeof text, "%s: %p", zx_type_name(value), (void *)value.heap);
     return text_value(r, text);
   }
 }

@@ -53,37 +53,31 @@ void zx_table_release(ZxHeap *heap) {
   }
 }
 
-/* Tables whose metatable has __mode "k" or "v" hold their keys or values
-   weakly, as in Lua 5.1. Collectable entries not reached otherwise are
-   cleared after marking; strings, numbers and booleans are never cleared. */
-static int weak_mode(ZxTable *t, char which) {
-  if (t->metatable.type != ZX_TABLE) {
-    return 0;
-  }
-  ZxTable *meta = t->metatable.heap->data;
-  static const uint16_t name[] = {'_', '_', 'm', 'o', 'd', 'e'};
-  for (size_t i = 0; i < meta->capacity; i++) {
-    ZxValue key = meta->nodes[i].key, value = meta->nodes[i].value;
-    if (key.type == ZX_STRING && key.heap->length == 6 &&
-        !memcmp(key.heap->text, name, sizeof name) && value.type == ZX_STRING) {
-      for (size_t k = 0; k < value.heap->length; k++) {
-        if (value.heap->text[k] == (uint16_t)which) {
-          return 1;
-        }
-      }
-    }
-  }
-  return 0;
+static ZxValue lookup_units(ZxValue table, uint16_t *text, size_t length) {
+  /* Raw lookup only compares the key and never retains it. */
+  ZxHeap key = {.type = ZX_STRING, .length = length, .text = text};
+  return zx_table_get(table, (ZxValue){ZX_STRING, 0, &key});
 }
 
 static int collectable(ZxValue value) {
   return value.heap && value.type != ZX_STRING;
 }
 
+/* Collectable weak entries are cleared after tracing all strong references. */
 void zx_table_mark(ZxHeap *heap, void (*mark)(ZxValue), ZxHeap **weak) {
   ZxTable *t = heap->data;
   mark(t->metatable);
-  int weak_keys = weak_mode(t, 'k'), weak_values = weak_mode(t, 'v');
+  int weak_keys = 0, weak_values = 0;
+  if (t->metatable.type == ZX_TABLE) {
+    uint16_t name[] = {'_', '_', 'm', 'o', 'd', 'e'};
+    ZxValue mode = lookup_units(t->metatable, name, 6);
+    if (mode.type == ZX_STRING) {
+      for (size_t i = 0; i < mode.heap->length; i++) {
+        weak_keys |= mode.heap->text[i] == 'k';
+        weak_values |= mode.heap->text[i] == 'v';
+      }
+    }
+  }
   if (weak_keys || weak_values) {
     heap->next_weak = *weak;
     *weak = heap;
@@ -256,7 +250,14 @@ ZxValue zx_table_get(ZxValue table, ZxValue key) {
 }
 
 ZxValue zx_table_get_text(ZxRuntime *r, ZxValue table, const char *key) {
-  return zx_table_get(table, zx_utf8(r, key));
+  /* Registry fields and metamethods are short ASCII names. */
+  uint16_t units[32];
+  size_t n = 0;
+  while (key[n] && n < sizeof units / sizeof *units && (unsigned char)key[n] < 128) {
+    units[n] = (unsigned char)key[n];
+    n++;
+  }
+  return key[n] ? zx_table_get(table, zx_utf8(r, key)) : lookup_units(table, units, n);
 }
 
 void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {

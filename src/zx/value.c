@@ -817,7 +817,7 @@ static int sequence_method_name(int type, ZxValue key) {
   return 0;
 }
 
-enum { ZX_ARRAY_ITERATOR = 1 };
+enum { ZX_ARRAY_ITERATOR = 1, ZX_NULL_PROTOTYPE = 2 };
 
 static ZxValue iterator_from(ZxRuntime *, ZxValue);
 static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
@@ -1087,6 +1087,7 @@ ZxValue zx_radix_string(ZxRuntime *, double, double);
 ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 
 #include "typed_array.h"
+static ZxValue object_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
 #include "date.h"
 
@@ -1114,6 +1115,9 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
 static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     zx_error("cannot convert null or undefined to object");
+  }
+  if (value.type == ZX_OBJECT && value.heap->builtin == ZX_NULL_PROTOTYPE) {
+    return zx_null();
   }
   if (error_kind(value)) {
     return intrinsic_prototype(
@@ -1164,6 +1168,9 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id >= ZX_BUILTIN_OBJECT_VALUES && id <= ZX_BUILTIN_OBJECT_ASSIGN) {
+    return object_builtin(r, id, args, n);
+  }
   if (id == ZX_BUILTIN_ITERATOR_FROM) {
     return iterator_from(r, n ? args[0] : zx_void());
   }
@@ -2094,6 +2101,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 #include "array_methods.h"
 #include "collections.h"
 #include "iterators.h"
+#include "object_ops.h"
 #include "locale_number.h"
 
 static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size_t n) {

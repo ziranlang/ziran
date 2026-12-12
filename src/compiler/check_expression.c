@@ -585,7 +585,8 @@ static Type *call(Check *c, Node *n, Type *context) {
     return view_constructor(c, n, view, op);
   }
   int id = frontend_builtin(n->a);
-  if (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_MAP_GROUP_BY) {
+  if ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_MAP_GROUP_BY) ||
+      id == ZX_BUILTIN_OBJECT_GROUP_BY) {
     return collection_call(c, n, id);
   }
   if (id == ZX_BUILTIN_ITERATOR_FROM) {
@@ -737,6 +738,17 @@ static Type *call(Check *c, Node *n, Type *context) {
       break;
     case ZX_BUILTIN_SYMBOL_FOR:
     case ZX_BUILTIN_SYMBOL_KEY_FOR:
+    case ZX_BUILTIN_OBJECT_ASSIGN:
+      min = 1;
+      break;
+    case ZX_BUILTIN_OBJECT_IS:
+    case ZX_BUILTIN_OBJECT_HAS_OWN:
+      min = max = 2;
+      break;
+    case ZX_BUILTIN_OBJECT_VALUES:
+    case ZX_BUILTIN_OBJECT_NAMES:
+    case ZX_BUILTIN_OBJECT_ENTRIES:
+    case ZX_BUILTIN_OBJECT_FROM_ENTRIES:
     case ZX_BUILTIN_OBJECT_SYMBOLS:
     case ZX_BUILTIN_IS_ERROR:
     case ZX_BUILTIN_GET_PROTOTYPE_OF:

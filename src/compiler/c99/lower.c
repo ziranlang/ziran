@@ -251,6 +251,19 @@ static uint32_t string_index(Emit *e, const char *text, size_t length) {
   return index;
 }
 
+/* A NUL ends the C string even if the literal contains trailing bytes. */
+static int ascii_literal(const char *text, size_t size, size_t *length) {
+  size_t n = 0;
+  while (n < size && text[n]) {
+    if ((unsigned char)text[n] >= 128) {
+      return 0;
+    }
+    n++;
+  }
+  *length = n;
+  return 1;
+}
+
 static uint32_t name_index(Emit *e, const char *text) {
   return string_index(e, text, strlen(text));
 }
@@ -593,8 +606,6 @@ static uint32_t wide_to_float(Emit *e, Wide words, int is_unsigned) {
 static uint32_t make_object(Emit *e, uint32_t block, uint32_t offset) {
   uint32_t key_b = name_index(e, "b");
   uint32_t key_o = name_index(e, "o");
-  uint32_t zero_block = const32(e, 0.0);
-  (void)zero_block;
   return temporary(e, ZX_OP_OBJECT, (uint32_t[]){key_b, block, key_o, offset}, 4);
 }
 
@@ -1339,18 +1350,6 @@ static CFn *linked_function(C99 *c, const char *name, CType *type,
   return found;
 }
 
-/* Preserve function-pointer identity even when another unit's static data
- * first references this function before its initializer runs. */
-static uint32_t function_closure(Emit *e, SourceModule *module, CFn *fn) {
-  uint32_t value = TEMP(e, GLOBAL_GET, (uint32_t)module->index, (uint32_t)fn->slot);
-  uint32_t missing = TEMP(e, UNARY, UNARY_NOT, value);
-  uint32_t present = EMIT(e, BRANCH, missing, 0);
-  move(e, value, TEMP(e, CLOSURE, (uint32_t)fn->index));
-  EMIT(e, GLOBAL_SET, (uint32_t)module->index, (uint32_t)fn->slot, value);
-  patch(e, present, 1, here(e));
-  return value;
-}
-
 static uint32_t function_value(Emit *e, CVar *var) {
   CFn *fn = var->function;
   SourceModule *owner = e->m->module;
@@ -1364,7 +1363,9 @@ static uint32_t function_value(Emit *e, CVar *var) {
   if (owner != e->m->module) {
     ensure_static_block(e, owner->c99);
   }
-  return function_closure(e, owner, fn);
+  /* A unit publishes all its closures before evaluating static initializers.
+   * Cross-unit references above already ensure publication, even in cycles. */
+  return TEMP(e, GLOBAL_GET, (uint32_t)owner->index, (uint32_t)fn->slot);
 }
 
 /* ---------- operators ---------- */
@@ -1747,6 +1748,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"as_number", 1},
                     {"undefined", 0},
                     {"empty_string", 0},
+                    {"literal_string", 1},
                     {"null", 0},
                     {"array", 0},
                     {"object", 0},
@@ -1815,6 +1817,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = TEMP(e, UNARY, UNARY_POS, a);
   } else if (!strcmp(op, "undefined")) {
     result = undefined_value(e);
+  } else if (!strcmp(op, "literal_string")) {
+    result = TEMP(e, GET, a, TEMP(e, STRING, name_index(e, "s")));
   } else if (!strcmp(op, "empty_string")) {
     result = TEMP(e, STRING, name_index(e, ""));
   } else if (!strcmp(op, "null")) {
@@ -1926,7 +1930,19 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     return number(e, expr->number);
   case CX_STRING: {
     CStatic *s = static_intern_string(e->m, expr->text, expr->length);
-    return make_object(e, static_block(e), const32(e, (double)s->offset));
+    uint32_t block = static_block(e), offset = const32(e, (double)s->offset);
+    /* Preserve the decoded value of common immutable UI keys through pointer
+     * arguments. Arithmetic and loads from mutable memory construct ordinary
+     * pointers. Non-ASCII C bytes still use the full UTF-8 decoder. */
+    size_t length;
+    if (ascii_literal(s->text, s->length, &length)) {
+      uint32_t text = TEMP(e, STRING, frontend_string(e->frontend, s->text, length));
+      return temporary(e, ZX_OP_OBJECT,
+                       (uint32_t[]){name_index(e, "b"), block, name_index(e, "o"),
+                                    offset, name_index(e, "s"), text},
+                       6);
+    }
+    return make_object(e, block, offset);
   }
   case CX_NAME: {
     CVar *var = (CVar *)expr->cast;
@@ -2130,6 +2146,14 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     if (callee->kind == CX_NAME) {
       CVar *var = (CVar *)callee->cast;
       const char *name = var->name;
+      /* Calls to the portable header's UTF-8 decoder with an ASCII literal
+       * need neither C address materialization nor a runtime decoder. */
+      CExpr *arg = expr->args;
+      size_t length;
+      if (var->function && !strcmp(name, "__zxv_decode_utf8") && arg && !arg->next &&
+          arg->kind == CX_STRING && ascii_literal(arg->text, arg->length, &length)) {
+        return TEMP(e, STRING, frontend_string(e->frontend, arg->text, length));
+      }
       if (!var->function && var->type->kind == C_FUNCTION &&
           (var->storage == 1 ||
            !linked_function(e->m->c, var->name, var->type, NULL))) {
@@ -3664,7 +3688,8 @@ void c99_lower(C99 *c) {
   }
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->defined) {
-      function_closure(&e, m, fn);
+      uint32_t closure = TEMP(&e, CLOSURE, (uint32_t)fn->index);
+      EMIT(&e, GLOBAL_SET, (uint32_t)m->index, (uint32_t)fn->slot, closure);
     }
   }
   move(&e, block, new_block(&e, (mod->static_bytes + 3) / 4));

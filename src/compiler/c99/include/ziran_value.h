@@ -39,6 +39,7 @@ void __zxv_focus(zx_value id);
 void __zxv_focus_caret(zx_value id, double caret);
 zx_value __zxv_char(unsigned int unit);
 zx_value __zxv_empty_string(void);
+zx_value __zxv_literal_string(const char *text);
 double __zxv_char_code(zx_value string, double index);
 void __zxv_throw(zx_value value);
 void __zxv_print(zx_value value);
@@ -104,7 +105,13 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 
 /* Decode a NUL-terminated UTF-8 C string, replacing malformed sequences with
  * U+FFFD. ZX strings store UTF-16 units on every runner. */
-static zx_value zxv_string(const char *text) {
+#define zxv_string __zxv_decode_utf8
+
+static zx_value __zxv_decode_utf8(const char *text) {
+  zx_value literal = __zxv_literal_string(text);
+  if (zxv_is_string(literal)) {
+    return literal;
+  }
   zx_value result = __zxv_empty_string();
   const unsigned char *at = (const unsigned char *)text;
   while (*at) {

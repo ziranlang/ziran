@@ -46,6 +46,8 @@ static size_t region_slot(ZxHeap *token) {
 static Node *prior_nodes;
 static StyleInput *prior_styles;
 static int prior_count;
+static size_t prior_capacity;
+static unsigned char transferred[BUNDLE_MAX_NODE];
 static ZxValue prior_events, prior_roots, region_tokens;
 
 static int styles_settled;
@@ -328,9 +330,9 @@ static int restore_region(ZxValue token, Node *parent) {
     node->x = node->y = node->w = node->h = node->clipped = 0;
     node->scroll = NULL;
     rebase_node(node, offset, styles, event_offset);
-    memset(&prior_nodes[previous], 0, sizeof prior_nodes[previous]);
+    transferred[previous] = 1;
     retained[i] = prior_styles[previous];
-    prior_styles[previous].css.inline_style = NULL;
+
     CssNode *css = &retained[i].css;
     zx_css_copy_node(css);
     css->parent = &retained[node->parent].css;
@@ -713,13 +715,12 @@ static void dispose_node(Node *node) {
 
 static void forget_prior_tree(void) {
   for (int i = 0; i < prior_count; i++) {
+    if (transferred[i]) {
+      continue;
+    }
     free((void *)prior_styles[i].css.inline_style);
     dispose_node(&prior_nodes[i]);
   }
-  free(prior_nodes);
-  free(prior_styles);
-  prior_nodes = NULL;
-  prior_styles = NULL;
   prior_count = 0;
   prior_events = prior_roots = zx_void();
 }
@@ -727,11 +728,17 @@ static void forget_prior_tree(void) {
 static void save_prior_tree(void) {
   Bundle *b = zx_ui.bundle;
   const size_t count = (size_t)b->nnode;
-  prior_nodes = malloc(count * sizeof *prior_nodes);
-  prior_styles = malloc(count * sizeof *prior_styles);
-  if (!prior_nodes || !prior_styles) {
-    zx_error("cannot retain native regions");
+  if (count > prior_capacity) {
+    free(prior_nodes);
+    free(prior_styles);
+    prior_capacity = count + count / 4;
+    prior_nodes = malloc(prior_capacity * sizeof *prior_nodes);
+    prior_styles = malloc(prior_capacity * sizeof *prior_styles);
+    if (!prior_nodes || !prior_styles) {
+      zx_error("cannot retain native regions");
+    }
   }
+  memset(transferred, 0, count);
   memcpy(prior_nodes, b->node, count * sizeof *prior_nodes);
   memcpy(prior_styles, retained, count * sizeof *prior_styles);
   memcpy(prior_regions, regions, count * sizeof *prior_regions);
@@ -780,6 +787,11 @@ static void clear_tree(int keep) {
 
 void zx_ui_tree_clear(void) {
   forget_prior_tree();
+  free(prior_nodes);
+  free(prior_styles);
+  prior_nodes = NULL;
+  prior_styles = NULL;
+  prior_capacity = 0;
   clear_tree(0);
 }
 

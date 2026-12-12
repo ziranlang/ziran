@@ -2,6 +2,7 @@
 #define ZIRAN_FRONTEND_H
 #include "source.h"
 #include "zx/numeric_views.h"
+#include "zx/string_api.h"
 
 /* Frontend-only builtin numbers for host bindings lowered to instructions. */
 #define ZX_BUILTIN_NATIVE_BINDING (ZX_BUILTIN_COUNT + 1)
@@ -69,6 +70,8 @@ typedef struct {
   int result, mutates;
 } ArrayMethod;
 
+const ZxStringMethod *frontend_string_method(const char *);
+Type *frontend_string_result(Frontend *, const ZxStringMethod *);
 const ArrayMethod *frontend_array_method(const char *name);
 Type *frontend_array_result(Frontend *, const ArrayMethod *, Type *, Type *, Type *,
                             Node *);

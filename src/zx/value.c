@@ -725,9 +725,48 @@ void zx_reserve_values(ZxRuntime *r, ZxHeap *heap, size_t needed) {
   r->allocation_bytes += (capacity - old) * width;
 }
 
+#include "string_api.h"
+
+/* An expression typed as any obtains its member with GET before CALL. Keep
+ * the actual receiver here so these calls use the normal ZX method dispatch. */
+static ZxValue bound_sequence_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t n) {
+  return zx_method(r, fn.heap->items[0], fn.heap->items[1], args, n);
+}
+
+static int sequence_method_name(int type, ZxValue key) {
+  if (type == ZX_STRING) {
+    for (size_t i = 0; i < sizeof zx_string_api / sizeof *zx_string_api; i++) {
+      if (named(key, zx_string_api[i].name)) {
+        return 1;
+      }
+    }
+  } else {
+    static const char *const methods[] = {
+        "keys",     "values",      "entries", "at",       "slice",      "includes",
+        "indexOf",  "lastIndexOf", "find",    "findLast", "findIndex",  "findLastIndex",
+        "every",    "some",        "filter",  "forEach",  "map",        "flatMap",
+        "reduce",   "reduceRight", "flat",    "concat",   "with",       "toReversed",
+        "toSorted", "toSpliced",   "pop",     "shift",    "push",       "unshift",
+        "splice",   "reverse",     "sort",    "fill",     "copyWithin", "join",
+        "toString"};
+    for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+      if (named(key, methods[i])) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if ((v.type == ZX_ARRAY || v.type == ZX_STRING) && named(key, "length")) {
     return zx_number((double)v.heap->length);
+  }
+  if ((v.type == ZX_STRING || v.type == ZX_ARRAY) && key.type == ZX_STRING &&
+      sequence_method_name(v.type, key)) {
+    ZxValue captured[] = {v, key};
+    return zx_native_closure(r, bound_sequence_call, captured, 2);
   }
   if (v.type == ZX_ARRAY) {
     size_t i = index_of(key);
@@ -1114,18 +1153,35 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     }
     return zx_object_keys(r, args[0]);
   }
-  if (id == 22) {
-    uint16_t *units = allocate((n ? n : 1) * sizeof *units);
+  if (id == 22 || id == ZX_BUILTIN_FROM_CODE_POINT) {
+    size_t length = n;
     for (size_t i = 0; i < n; i++) {
       if (args[i].type != ZX_NUMBER) {
-        zx_error("String.fromCharCode requires numbers");
+        zx_error("String constructor requires numbers");
       }
-      double code = args[i].number;
-      double wrapped = isfinite(code) ? fmod(trunc(code), 65536) : 0;
-      units[i] = (uint16_t)(wrapped < 0 ? wrapped + 65536 : wrapped);
+      if (id == ZX_BUILTIN_FROM_CODE_POINT) {
+        double point = args[i].number;
+        if (!(point >= 0 && point <= 0x10ffff && trunc(point) == point)) {
+          zx_error("invalid Unicode code point");
+        }
+        length += point > 0xffff;
+      }
     }
-    ZxValue result = zx_string(r, units, n);
-    free(units);
+    ZxValue result = allocate_heap(r, ZX_STRING, length, true);
+    uint16_t *out = result.heap->text;
+    for (size_t i = 0; i < n; i++) {
+      double code = args[i].number;
+      if (id == 22) {
+        double wrapped = isfinite(code) ? fmod(trunc(code), 65536) : 0;
+        *out++ = (uint16_t)(wrapped < 0 ? wrapped + 65536 : wrapped);
+      } else if (code <= 0xffff) {
+        *out++ = (uint16_t)code;
+      } else {
+        uint32_t offset = (uint32_t)code - 0x10000;
+        *out++ = 0xd800 + (offset >> 10);
+        *out++ = 0xdc00 + (offset & 0x3ff);
+      }
+    }
     return result;
   }
   if (id == 25) {

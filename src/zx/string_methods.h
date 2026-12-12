@@ -1,5 +1,5 @@
 /* String operations use UTF-16 code units, as the TS frontend does. */
-#include "unicode_upper.h"
+#include "string_case.h"
 
 static size_t string_position(const ZxValue *args, size_t n, size_t index,
                               size_t initial, size_t length) {
@@ -16,51 +16,155 @@ static int string_space(uint16_t unit) {
          unit == 0x202f || unit == 0x205f || unit == 0x3000 || unit == 0xfeff;
 }
 
-static ZxValue string_upper(ZxRuntime *r, ZxValue value) {
-  size_t length = value.heap->length;
-  if (length > SIZE_MAX / (3 * sizeof(uint16_t))) {
-    zx_error("string size overflow");
+/* Limit constructed strings before multiplying a repetition count or allocating
+ * a guest-controlled amount of memory. Lengths are UTF-16 code units. */
+#define ZX_STRING_LIMIT ((size_t)0x1fffffe8)
+#include "string_replace.h"
+
+static ZxValue string_fill(ZxRuntime *r, ZxValue value, ZxValue fill, size_t count,
+                           int start) {
+  size_t length = value.heap->length, width = fill.heap->length;
+  if (!count || !width) {
+    return value;
   }
-  uint16_t *units = allocate((length * 3 + 1) * sizeof *units);
-  size_t used = 0;
-  for (size_t i = 0; i < length; i++) {
-    uint32_t point = value.heap->text[i];
-    if (point >= 0xd800 && point <= 0xdbff && i + 1 < length &&
-        value.heap->text[i + 1] >= 0xdc00 && value.heap->text[i + 1] <= 0xdfff) {
-      point = 0x10000 + ((point - 0xd800) << 10) + value.heap->text[++i] - 0xdc00;
-    }
-    size_t low = 0, high = sizeof unicode_upper / sizeof *unicode_upper;
-    while (low < high) {
-      size_t mid = low + (high - low) / 2;
-      if (unicode_upper[mid].point < point) {
-        low = mid + 1;
-      } else {
-        high = mid;
-      }
-    }
-    if (low < sizeof unicode_upper / sizeof *unicode_upper &&
-        unicode_upper[low].point == point) {
-      for (size_t at = 0; at < unicode_upper[low].length; at++) {
-        units[used++] = unicode_upper[low].units[at];
-      }
-    } else if (point > 0xffff) {
-      units[used++] = 0xd800 + ((point - 0x10000) >> 10);
-      units[used++] = 0xdc00 + ((point - 0x10000) & 0x3ff);
-    } else {
-      units[used++] = (uint16_t)point;
-    }
+  if (length > ZX_STRING_LIMIT || count > ZX_STRING_LIMIT - length) {
+    zx_error("invalid string length");
   }
-  ZxValue result = zx_string(r, units, used);
-  free(units);
+  ZxValue result = allocate_heap(r, ZX_STRING, length + count, true);
+  memcpy(result.heap->text + (start ? count : 0), value.heap->text,
+         length * sizeof(uint16_t));
+  uint16_t *out = result.heap->text + (start ? 0 : length);
+  size_t used = count < width ? count : width;
+  memcpy(out, fill.heap->text, used * sizeof *out);
+  while (used < count) {
+    size_t n = count - used < used ? count - used : used;
+    memcpy(out + used, out, n * sizeof *out);
+    used += n;
+  }
   return result;
+}
+
+static ZxValue string_concat(ZxRuntime *r, ZxValue value, const ZxValue *args,
+                             size_t count) {
+  size_t total = value.heap->length;
+  ZxValue parts = heap(r, ZX_ARRAY, count);
+  for (size_t i = 0; i < count; i++) {
+    ZxValue part = parts.heap->items[i] = zx_text(r, args[i]);
+    if (total > ZX_STRING_LIMIT || part.heap->length > ZX_STRING_LIMIT - total) {
+      zx_error("invalid string length");
+    }
+    total += part.heap->length;
+  }
+  ZxValue result = allocate_heap(r, ZX_STRING, total, true);
+  size_t at = 0;
+  for (size_t i = 0; i <= count; i++) {
+    ZxValue part = i ? parts.heap->items[i - 1] : value;
+    memcpy(result.heap->text + at, part.heap->text,
+           part.heap->length * sizeof(uint16_t));
+    at += part.heap->length;
+  }
+  return result;
+}
+
+static ZxValue well_formed(ZxRuntime *r, ZxValue value, int repair) {
+  ZxValue result = value;
+  const uint16_t *text = value.heap->text;
+  size_t length = value.heap->length;
+  for (size_t i = 0; i < length; i++) {
+    if (pair_at(text, length, i)) {
+      i++;
+    } else if (text[i] >= 0xd800 && text[i] <= 0xdfff) {
+      if (!repair) {
+        return zx_boolean(0);
+      }
+      if (result.heap == value.heap) {
+        result = zx_string(r, text, length);
+      }
+      result.heap->text[i] = 0xfffd;
+    }
+  }
+  return repair ? result : zx_boolean(1);
 }
 
 static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
                             const ZxValue *args, size_t n, ZxValue *result) {
   size_t length = value.heap->length;
   const uint16_t *text = value.heap->text;
-  if (named(name, "toUpperCase") && !n) {
-    *result = string_upper(r, value);
+  int upper = named(name, "toUpperCase") || named(name, "toLocaleUpperCase");
+  if (upper || named(name, "toLowerCase") || named(name, "toLocaleLowerCase")) {
+    int localized =
+        named(name, "toLocaleLowerCase") || named(name, "toLocaleUpperCase");
+    *result = string_case(r, value, upper,
+                          localized && n ? case_language(args[0]) : CASE_DEFAULT);
+    return 1;
+  }
+  if (named(name, "valueOf")) {
+    *result = value;
+    return 1;
+  }
+  if (named(name, "at") || named(name, "codePointAt")) {
+    int relative = named(name, "at");
+    long index = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+    if (relative && index < 0 && length <= LONG_MAX) {
+      index += (long)length;
+    }
+    size_t at = (size_t)index;
+    *result = index < 0 || at >= length ? zx_void()
+              : relative                ? zx_string(r, text + at, 1)
+                                        : zx_number(next_point(text, length, &at));
+    return 1;
+  }
+  if (named(name, "isWellFormed") || named(name, "toWellFormed")) {
+    *result = well_formed(r, value, named(name, "toWellFormed"));
+    return 1;
+  }
+  if (named(name, "concat")) {
+    *result = string_concat(r, value, args, n);
+    return 1;
+  }
+  if (named(name, "lastIndexOf") && n && args[0].type == ZX_STRING) {
+    size_t width = args[0].heap->length;
+    size_t from = n < 2 || args[1].type == ZX_VOID || isnan(args[1].number)
+                      ? length
+                      : string_position(args, n, 1, length, length);
+    *result = zx_number(-1);
+    if (width <= length) {
+      size_t at = from > length - width ? length - width : from;
+      for (;;) {
+        if (!memcmp(text + at, args[0].heap->text, width * sizeof *text)) {
+          *result = zx_number((double)at);
+          break;
+        }
+        if (!at--) {
+          break;
+        }
+      }
+    }
+    return 1;
+  }
+  if (named(name, "repeat")) {
+    long count = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+    if (count < 0 || (n && isinf(args[0].number)) ||
+        (length && (size_t)count > ZX_STRING_LIMIT / length)) {
+      zx_error("invalid repetition count");
+    }
+    *result = string_fill(r, zx_utf8(r, ""), value, length * (size_t)count, 0);
+    return 1;
+  }
+  if (named(name, "padStart") || named(name, "padEnd")) {
+    long width = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+    ZxValue fill =
+        n < 2 || args[1].type == ZX_VOID ? zx_utf8(r, " ") : zx_text(r, args[1]);
+    *result = width <= 0 || (size_t)width <= length
+                  ? value
+                  : string_fill(r, value, fill, (size_t)width - length,
+                                named(name, "padStart"));
+    return 1;
+  }
+  if ((named(name, "replace") || named(name, "replaceAll")) && n == 2 &&
+      args[0].type == ZX_STRING &&
+      (args[1].type == ZX_STRING || args[1].type == ZX_FUNCTION)) {
+    *result = string_replace(r, value, args[0], args[1], named(name, "replaceAll"));
     return 1;
   }
   if ((named(name, "trim") || named(name, "trimStart") || named(name, "trimEnd")) &&

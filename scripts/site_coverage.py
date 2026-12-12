@@ -157,6 +157,7 @@ def failure_detail(result):
 def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
+    coverage = "100% of inventory exercised" if s["features"] and not s["untested_features"] else "partial"
     rows = "".join(f'<tr><th scope="row">{escape(c)}</th>' + "".join(f"<td>{v[k]:,}</td>" for k in ["total", "passing", "failing", "untested"]) + "</tr>" for c, v in suite["categories"].items())
     failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{failure_detail(r)}</pre></li>" for r in suite["results"] if r["status"] == "fail")
     recognition = ""
@@ -180,7 +181,7 @@ def section(name, suite, measured):
     exclusions = f'<details><summary>Reference exclusions · {len(excluded)}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
     inputs = f'<details><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
     return f'''<section id="{name}" aria-labelledby="{name}-title">
-      <div class="section-head"><h2 id="{name}-title">{title} · partial</h2><p>Local tests · {measured['generated_at']} · {escape(suite['inventory_version'])}</p></div>
+      <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2><p>Local tests · {measured['generated_at']} · {escape(suite['inventory_version'])}</p></div>
       <p><strong>{s['tested_features']:,} / {s['features']:,} inventory features exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed.</p>
       <p>{description}</p>
       <div class="table-wrap"><table aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{rows}</tbody></table></div>

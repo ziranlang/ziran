@@ -873,6 +873,56 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   v.heap->items[index] = value;
 }
 
+int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
+  if (v.type == ZX_OBJECT) {
+    return object_key(r, v.heap, zx_text(r, key), NULL) < v.heap->length;
+  }
+  if (v.type == ZX_ARRAY) {
+    if (named(key, "length") ||
+        (key.type == ZX_STRING && sequence_method_name(ZX_ARRAY, key))) {
+      return 1;
+    }
+    if (key.type == ZX_NUMBER) {
+      return key.number >= 0 && key.number < v.heap->length &&
+             floor(key.number) == key.number;
+    }
+    if (key.type != ZX_STRING || !key.heap->length ||
+        (key.heap->length > 1 && key.heap->text[0] == '0')) {
+      return 0;
+    }
+    size_t index = 0;
+    for (size_t i = 0; i < key.heap->length; i++) {
+      unsigned digit = key.heap->text[i] - '0';
+      if (digit > 9 || index > (SIZE_MAX - digit) / 10) {
+        return 0;
+      }
+      index = index * 10 + digit;
+    }
+    return index < v.heap->length;
+  }
+  if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
+    return zx_get(r, v, key).type != ZX_VOID;
+  }
+  zx_error("right operand of in must be an object");
+}
+
+void zx_object_delete(ZxRuntime *r, ZxValue v, ZxValue key) {
+  if (v.type != ZX_OBJECT) {
+    zx_error("property deletion requires an object");
+  }
+  ZxHeap *object = v.heap;
+  size_t index = object_key(r, object, key, NULL);
+  if (index == object->length) {
+    return;
+  }
+  size_t bytes = (--object->length - index) * sizeof(ZxValue);
+  memmove(object->keys + index, object->keys + index + 1, bytes);
+  memmove(object->items + index, object->items + index + 1, bytes);
+  /* The index stores positions in insertion order. Rebuild on next lookup. */
+  free(object->data);
+  object->data = NULL;
+}
+
 static uint32_t uint32(double value) {
   if (!isfinite(value)) {
     return 0;
@@ -915,6 +965,9 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
 }
 
 ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
+  if (op == 18) {
+    return zx_boolean(zx_has(r, b, a));
+  }
   if (a.type != ZX_NUMBER || b.type != ZX_NUMBER) {
     return binary_other(r, op, a, b);
   }

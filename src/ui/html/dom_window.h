@@ -26,10 +26,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   char name[64];
   member_name(args[1], name);
-  if (doc->isolated &&
-      (count == 3 ||
-       !token_in("self window frames parent top closed length then postMessage",
-                 name))) {
+  if (doc->isolated && (count == 3 || !token_in(cross_members, name))) {
     dom_exception(r, "SecurityError", "sandboxed frame has an opaque origin");
   }
   if (!strcmp(name, "closed")) {
@@ -42,7 +39,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   if (count == 3) {
-    zx_set(r, fields, args[1], args[2]);
+    write_expando(r, fn, args[1], args[2]);
     return zx_void();
   }
   if (token_in("window self globalThis frames", name)) {
@@ -78,11 +75,14 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return named.type == ZX_NULL ? zx_void() : named;
 }
 
+#include "dom_storage.h"
+
 static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
-  ZxValue captures[] = {doc->self, fields};
-  ZxValue accessor = zx_native_closure(r, window_access, captures, 2);
+  ZxValue captures[] = {doc->self, fields, zx_object(r, NULL, NULL, 0),
+                        zx_object(r, NULL, NULL, 0)};
+  ZxValue accessor = zx_native_closure(r, window_access, captures, 4);
   if (proxy.type == ZX_USERDATA) {
     doc->window = proxy;
     proxy.heap->items[0] = accessor;
@@ -124,4 +124,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   ZxValue css = zx_object(r, NULL, NULL, 0);
   put(r, css, "supports", zx_native_closure(r, supports_css, NULL, 0));
   put(r, fields, "CSS", css);
+  init_reflection(r, fields, doc->window);
+  init_storage(r, doc, fields, "localStorage");
+  init_storage(r, doc, fields, "sessionStorage");
 }

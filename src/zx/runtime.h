@@ -432,6 +432,8 @@ void zx_image_provider_close(ZxRuntime *, void *host);
 const ZxImageProvider *zx_image_provider_for(ZxRuntime *, int id);
 ZxValue zx_get(ZxRuntime *, ZxValue, ZxValue);
 void zx_set(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+int zx_has(ZxRuntime *, ZxValue, ZxValue);
+void zx_object_delete(ZxRuntime *, ZxValue, ZxValue);
 ZxValue zx_binary(ZxRuntime *, unsigned, ZxValue, ZxValue);
 ZxValue zx_unary(ZxRuntime *, unsigned, ZxValue);
 int zx_truth(ZxValue);

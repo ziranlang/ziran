@@ -19,6 +19,17 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   } else if (!src || !*src || !strcmp(src, "about:blank")) {
     child = new_html_document(r);
     child->address = zx_utf8(r, "about:blank");
+  } else if (!strncasecmp(src, "data:text/html,", 15)) {
+    char *body = strdup(src + 15);
+    if (!body) {
+      zx_error("out of memory");
+    }
+    size_t length = decode_percent(body);
+    ZxValue text = zx_utf8_bytes(r, body, length);
+    free(body);
+    child = parse_html_document(r, text);
+    child->address = zx_utf8(r, src);
+    child->isolated = 1;
   } else if (!strncmp(src, "blob:", 5)) {
     child = blob_document(r, lookup_blob(r, src));
     child->address = zx_utf8(r, src);
@@ -30,7 +41,7 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   if (srcdoc || !src || !*src || !strcmp(src, "about:blank")) {
     child->inherited_base = document_base(r, owner);
   }
-  child->isolated = isolated_frame(frame);
+  child->isolated |= isolated_frame(frame);
   frame->content = child->self;
   ZxValue proxy = zx_void();
   if (previous.type == ZX_USERDATA) {

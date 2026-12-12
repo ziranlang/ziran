@@ -152,12 +152,21 @@ static ZxValue url_to_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return field(r, fn.heap->items[0], "href");
 }
 
+#include "dom_reflect.h"
+
 static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   ZxValue state = fn.heap->items[0];
   Node *doc = zx_userdata_data(state, &node_class);
   ZxValue url = doc ? document_url(r, doc) : state.heap->items[0];
   char key[64];
   member_name(args[1], key);
+  if (doc && !token_in(location_members, key)) {
+    if (count == 3) {
+      write_expando(r, fn, args[1], args[2]);
+      return zx_void();
+    }
+    return zx_get(r, fn.heap->items[1], args[1]);
+  }
   if (count == 3) {
     if (!strcmp(key, "hash")) {
       char *text = zx_to_utf8(r, url);
@@ -201,8 +210,14 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 static ZxValue url_object(ZxRuntime *r, ZxValue state) {
   static const ZxClass url_class = {"URL", NULL, NULL},
                        location_class = {"Location", NULL, NULL};
-  return zx_userdata(r, state.type == ZX_ARRAY ? &url_class : &location_class, NULL,
-                     zx_native_closure(r, url_access, &state, 1));
+  if (state.type == ZX_ARRAY) {
+    return zx_userdata(r, &url_class, NULL,
+                       zx_native_closure(r, url_access, &state, 1));
+  }
+  ZxValue captures[] = {state, zx_object(r, NULL, NULL, 0), zx_object(r, NULL, NULL, 0),
+                        zx_object(r, NULL, NULL, 0)};
+  return zx_userdata(r, &location_class, NULL,
+                     zx_native_closure(r, url_access, captures, 4));
 }
 
 static ZxValue url_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,

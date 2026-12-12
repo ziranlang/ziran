@@ -24,7 +24,7 @@ static int update_attribute(Node *node, const char *name, const char *value) {
     return 0;
   }
   HtmlAttribute *head = NULL, *last = NULL;
-  int found = 0, fold = node->html.ns == HTML_NS_HTML;
+  int found = 0, fold = !node->xml && node->html.ns == HTML_NS_HTML;
   for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
     int match = fold ? html_ascii_equal(name, a->name) : !strcmp(name, a->name);
     found |= match;

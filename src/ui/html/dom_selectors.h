@@ -1,6 +1,6 @@
 /* Small, display-independent subset of Selectors used by the DOM host. */
 static const char *attribute(Node *node, const char *name) {
-  if (node->html.ns == HTML_NS_HTML) {
+  if (!node->xml && node->html.ns == HTML_NS_HTML) {
     return html_element_attribute(&node->html, name);
   }
   for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {

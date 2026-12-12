@@ -35,6 +35,8 @@ struct Node {
   int selection_direction;
   Node *last, *previous;
   char *name, *data;
+  char *uri, *prefix, *mime;
+  int xml;
 };
 
 static Node *first(Node *node) {
@@ -97,6 +99,9 @@ static void free_node(void *data) {
   Node *node = data;
   html_document_free(node->attr_store);
   free(node->name);
+  free(node->uri);
+  free(node->prefix);
+  free(node->mime);
   free(node->data);
   free(node);
 }
@@ -272,12 +277,16 @@ static ZxValue text_content(ZxRuntime *r, Node *root) {
 static void push(ZxRuntime *, ZxValue, ZxValue);
 static void custom_tree(ZxRuntime *, Node *, int);
 
+static Node *xml_fragment(ZxRuntime *, Node *, ZxValue);
+
 static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup) {
   if (value.type == ZX_NULL) {
     value = zx_utf8(r, "");
   }
   Node *child = NULL;
-  if (markup) {
+  if (markup && node->xml) {
+    child = xml_fragment(r, node, value);
+  } else if (markup) {
     Node *context =
         node->shadow_host.type == ZX_USERDATA ? unwrap(node->shadow_host) : node;
     if (context->html.type != HTML_ELEMENT) {
@@ -488,6 +497,8 @@ static void image_attribute_changed(ZxRuntime *, Node *, const char *);
 static void custom_attribute(ZxRuntime *, Node *, const char *, ZxValue);
 static void custom_callback(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
 #include "dom_attributes.h"
+static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
+#include "dom_xml.h"
 #include "dom_markup.h"
 #include "dom_controls.h"
 
@@ -530,6 +541,22 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char method[64];
   member_name(fn.heap->items[1], method);
   ZxValue result = zx_void();
+  if (!strcmp(method, "evaluate")) {
+    return xpath_evaluate(r, args, count);
+  }
+  if (!strcmp(method, "getElementsByTagName") && count) {
+    char *tag = zx_to_utf8(r, zx_text(r, args[0]));
+    ZxValue matches = zx_array(r, NULL, 0);
+    for (Node *n = first(node); n; n = following(node, n)) {
+      if (n->html.type == HTML_ELEMENT &&
+          (!strcmp(tag, "*") ||
+           !(n->xml ? strcmp(n->html.name, tag) : strcasecmp(n->html.name, tag)))) {
+        push(r, matches, n->self);
+      }
+    }
+    free(tag);
+    return matches;
+  }
   if (token_in("attachInternals attachShadow moveBefore createElement", method)) {
     return custom_method(r, node, method, args, count);
   }
@@ -688,6 +715,16 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return document_base(r, tree_root(node));
   }
   if (html->type == HTML_DOCUMENT) {
+    if (token_in("getElementsByTagName evaluate", name)) {
+      return method(r, node, key);
+    }
+    if (!strcmp(name, "documentElement")) {
+      Node *root = first(node);
+      while (root && root->html.type != HTML_ELEMENT) {
+        root = next(root);
+      }
+      return handle(root);
+    }
     if (token_in("URL documentURI", name)) {
       return document_url(r, node);
     }
@@ -746,15 +783,16 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return zx_utf8(r, standard ? "CSS1Compat" : "BackCompat");
     }
     if (!strcmp(name, "contentType")) {
-      return zx_utf8(r, node->plain_text ? "text/plain" : "text/html");
+      return zx_utf8(r, node->mime         ? node->mime
+                        : node->plain_text ? "text/plain"
+                                           : "text/html");
     }
     if (!strcmp(name, "createElement") || !strcmp(name, "createTextNode") ||
         !strcmp(name, "getElementById")) {
       return method(r, node, key);
     }
-    if (!strcmp(name, "body") || !strcmp(name, "head") ||
-        !strcmp(name, "documentElement")) {
-      return query(r, node, !strcmp(name, "documentElement") ? "html" : name, 0, 0);
+    if (!strcmp(name, "body") || !strcmp(name, "head")) {
+      return query(r, node, name, 0, 0);
     }
   }
   if (!strcmp(name, "isConnected")) {
@@ -805,6 +843,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                : text_content(r, node);
   }
   if (!strcmp(name, "innerHTML")) {
+    if (node->xml) {
+      return serialize_xml(r, node, 1);
+    }
     size_t length;
     char *text = html_serialize_children(html, &length);
     if (!text) {
@@ -919,10 +960,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return handler.type == ZX_FUNCTION ? handler : zx_null();
     }
     if (!strcmp(name, "namespaceURI")) {
-      return zx_utf8(r, html->ns == HTML_NS_SVG ? "http://www.w3.org/2000/svg"
-                        : html->ns == HTML_NS_MATH
-                            ? "http://www.w3.org/1998/Math/MathML"
-                            : "http://www.w3.org/1999/xhtml");
+      const char *uri = dom_namespace(node);
+      return uri ? zx_utf8(r, uri) : zx_null();
     }
     if (!strcmp(name, "isContentEditable")) {
       return zx_boolean(editable(node));
@@ -932,7 +971,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
     if (!strcmp(name, "tagName") || !strcmp(name, "nodeName")) {
       ZxValue tag = zx_utf8(r, html->name);
-      return html->ns == HTML_NS_HTML
+      return !node->xml && html->ns == HTML_NS_HTML
                  ? zx_method(r, tag, zx_utf8(r, "toUpperCase"), NULL, 0)
                  : tag;
     }

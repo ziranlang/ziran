@@ -20,7 +20,7 @@
     "coverage:publish": "node tests/coverage/run.ts publish",
     "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts && node tests/coverage/lua/refresh.ts && python3 tests/coverage/c/refresh.py",
     "check:entity": "tsc -p apps/waozi/entity/tsconfig.json && ./ziran check apps/waozi/entity/entity.tsx",
-    "check:habits": "tsc -p apps/waozi/habits/tsconfig.json && ./ziran check apps/waozi/habits/app.tsx",
+    "check:habits": "python3 tools/check-installed-types.py apps/waozi/habits/tsconfig.json && ./ziran check apps/waozi/habits/app.tsx",
     "check:lumi": "tsc -p apps/waozi/lumi/tsconfig.json && ./ziran check apps/waozi/lumi/lumi.tsx",
     "check:dew": "tsc -p apps/waozi/dew/tsconfig.json && ./ziran check apps/waozi/dew/app.tsx",
     "check:jungle": "tsc -p apps/waozi/jungle/tsconfig.json && ./ziran check apps/waozi/jungle/app.tsx",

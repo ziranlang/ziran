@@ -234,10 +234,16 @@ static ZxValue form_data(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
     Node *node = unwrap(controls.heap->items[i]);
     const char *name = attribute(node, "name");
     if (!name || !*name || disabled(node) || ancestor(node, "datalist") ||
-        !element_in(node, "input button select textarea")) {
+        (!node->form_associated && !element_in(node, "input button select textarea"))) {
       continue;
     }
     ZxValue key = zx_utf8(r, name);
+    if (node->form_associated) {
+      if (node->form_value.type == ZX_STRING) {
+        add_pair(r, list, key, node->form_value);
+      }
+      continue;
+    }
     if (element_in(node, "select")) {
       select_values(r, node, list, key);
       continue;

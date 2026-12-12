@@ -786,6 +786,15 @@ static Type *call(Check *c, Node *n, Type *context) {
     for (Node *a = n->items; a; a = a->next) {
       check_expression(c, a, a->kind == N_FUNCTION ? fn : NULL);
     }
+    if (n->flags & F_CLASS) {
+      Type *constructor = primitive(c, ZX_FUNCTION);
+      constructor->constructor = 1;
+      constructor->result = fn;
+      if (n->items->next) {
+        constructor->properties = n->items->next->type->properties;
+      }
+      return constructor;
+    }
     return fn;
   }
   if (fn->kind != ZX_FUNCTION) {
@@ -1172,9 +1181,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *b = check_expression(c, n->b, NULL);
-    if (!strcmp(op, "in") || !strcmp(op, "===") || !strcmp(op, "!==") ||
-        !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
-        !strcmp(op, ">=")) {
+    if (!strcmp(op, "in") || !strcmp(op, "instanceof") || !strcmp(op, "===") ||
+        !strcmp(op, "!==") || !strcmp(op, "<") || !strcmp(op, ">") ||
+        !strcmp(op, "<=") || !strcmp(op, ">=")) {
       t = primitive(c, ZX_BOOLEAN);
     } else if (!strcmp(op, "+") &&
                (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {

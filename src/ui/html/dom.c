@@ -19,6 +19,9 @@ struct Node {
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
   ZxValue media, image_url;
+  ZxValue registry, definition, custom_fields, internals, states, form_value;
+  ZxValue shadow, shadow_host, associated_form, custom_validity;
+  int shadow_closed, form_associated, custom_connected, custom_disabled, initializing;
   double image_density;
   int image_pending;
   double media_time;
@@ -59,6 +62,16 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->navigation);
   mark(node->entries);
   mark(node->media);
+  mark(node->registry);
+  mark(node->definition);
+  mark(node->custom_fields);
+  mark(node->internals);
+  mark(node->states);
+  mark(node->form_value);
+  mark(node->shadow);
+  mark(node->shadow_host);
+  mark(node->associated_form);
+  mark(node->custom_validity);
   mark(node->image_url);
   mark(node->frame);
   mark(node->style);
@@ -144,12 +157,17 @@ static void detach(Node *node) {
   node->previous = NULL;
 }
 
+static Node *parent_or_host(Node *node) {
+  return node->shadow_host.type == ZX_USERDATA ? unwrap(node->shadow_host)
+                                               : parent(node);
+}
+
 static void append(Node *owner, Node *node) {
   if (owner->html.type != HTML_ELEMENT && owner->html.type != HTML_DOCUMENT_FRAGMENT &&
       owner->html.type != HTML_DOCUMENT) {
     zx_error("this node cannot contain children");
   }
-  for (Node *ancestor = owner; ancestor; ancestor = parent(ancestor)) {
+  for (Node *ancestor = owner; ancestor; ancestor = parent_or_host(ancestor)) {
     if (ancestor == node) {
       zx_error("cannot append an ancestor");
     }
@@ -251,18 +269,23 @@ static ZxValue text_content(ZxRuntime *r, Node *root) {
   return result;
 }
 
+static void push(ZxRuntime *, ZxValue, ZxValue);
+static void custom_tree(ZxRuntime *, Node *, int);
+
 static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup) {
   if (value.type == ZX_NULL) {
     value = zx_utf8(r, "");
   }
   Node *child = NULL;
   if (markup) {
-    if (node->html.type != HTML_ELEMENT) {
+    Node *context =
+        node->shadow_host.type == ZX_USERDATA ? unwrap(node->shadow_host) : node;
+    if (context->html.type != HTML_ELEMENT) {
       zx_error("innerHTML requires an element");
     }
     size_t length;
     char *bytes = zx_to_utf8_bytes(r, value, &length);
-    HtmlDocument *parsed = html_fragment_parse(&node->html, bytes, length);
+    HtmlDocument *parsed = html_fragment_parse(&context->html, bytes, length);
     free(bytes);
     child = import_tree(r, parsed);
     if (node->html.template_content) {
@@ -276,11 +299,25 @@ static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup)
   } else if (value.type != ZX_STRING || value.heap->length) {
     child = text_node(r, value);
   }
+  ZxValue removed = zx_array(r, NULL, 0);
   while (first(node)) {
-    detach(first(node));
+    Node *old = first(node);
+    if (old->html.type == HTML_ELEMENT) {
+      push(r, removed, old->self);
+    }
+    detach(old);
   }
   if (child) {
     append(node, child);
+  }
+  ZxRoots roots = {r->roots, &removed, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < removed.heap->length; i++) {
+    custom_tree(r, unwrap(removed.heap->items[i]), 0);
+  }
+  r->roots = roots.parent;
+  if (markup) {
+    custom_tree(r, node, 0);
   }
 }
 
@@ -448,6 +485,8 @@ static void put(ZxRuntime *r, ZxValue object, const char *name, ZxValue value) {
 
 static void canvas_attribute_changed(ZxRuntime *, Node *);
 static void image_attribute_changed(ZxRuntime *, Node *, const char *);
+static void custom_attribute(ZxRuntime *, Node *, const char *, ZxValue);
+static void custom_callback(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
 #include "dom_attributes.h"
 #include "dom_markup.h"
 #include "dom_controls.h"
@@ -474,6 +513,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_stream.h"
 #include "dom_blob.h"
 #include "dom_form_data.h"
+#include "dom_custom.h"
 #include "dom_transfer.h"
 #include "dom_navigator.h"
 #include "dom_workers.h"
@@ -490,6 +530,9 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char method[64];
   member_name(fn.heap->items[1], method);
   ZxValue result = zx_void();
+  if (token_in("attachInternals attachShadow moveBefore createElement", method)) {
+    return custom_method(r, node, method, args, count);
+  }
   if (token_in("setHTML setHTMLUnsafe", method)) {
     set_html(r, node, args, count, !strcmp(method, "setHTML"));
     return zx_void();
@@ -535,7 +578,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     for (size_t i = 0; i < count; i++) {
       Node *child =
           args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]);
-      append(node, child);
+      custom_append(r, node, child);
       update_images(r, element_in(node, "picture") ? node : child);
       script_connected(r, child);
       if (element_in(child, "iframe")) {
@@ -544,12 +587,13 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
   } else if (!strcmp(method, "remove")) {
     detach(node);
+    custom_tree(r, node, 0);
     frame_removed(r, node);
   } else if (count != 1) {
     zx_error("DOM method requires one argument");
   } else if (!strcmp(method, "appendChild")) {
     Node *child = unwrap(args[0]);
-    append(node, child);
+    custom_append(r, node, child);
     update_images(r, element_in(node, "picture") ? node : child);
     script_connected(r, child);
     if (element_in(child, "iframe")) {
@@ -562,6 +606,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       zx_error("node is not a child of this parent");
     }
     detach(child);
+    custom_tree(r, child, 0);
     frame_removed(r, child);
     result = args[0];
   } else if (!strcmp(method, "contains")) {
@@ -572,8 +617,6 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     result = zx_boolean(other == node);
   } else if (!strcmp(method, "createEvent")) {
     return create_event(r, args[0]);
-  } else if (!strcmp(method, "createElement")) {
-    result = create_element(r, args[0])->self;
   } else if (!strcmp(method, "createTextNode")) {
     result = text_node(r, args[0])->self;
   } else {
@@ -605,6 +648,22 @@ static ZxValue method(ZxRuntime *r, Node *node, ZxValue key) {
 }
 
 static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
+  if (node->custom_fields.type == ZX_OBJECT && zx_has(r, node->custom_fields, key)) {
+    return zx_get(r, node->custom_fields, key);
+  }
+  if (!strcmp(name, "customElementRegistry")) {
+    return custom_registry(node);
+  }
+  if (!strcmp(name, "shadowRoot")) {
+    return !node->shadow_closed && node->shadow.type == ZX_USERDATA ? node->shadow
+                                                                    : zx_null();
+  }
+  if (node->shadow_host.type == ZX_USERDATA && !strcmp(name, "host")) {
+    return node->shadow_host;
+  }
+  if (token_in("attachInternals attachShadow moveBefore", name)) {
+    return method(r, node, key);
+  }
   if (element_in(node, "canvas") &&
       token_in("getContext width height toDataURL", name)) {
     return canvas_node_read(r, node, name, key);
@@ -699,10 +758,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
   }
   if (!strcmp(name, "isConnected")) {
-    while (parent(node)) {
-      node = parent(node);
-    }
-    return zx_boolean(node->html.type == HTML_DOCUMENT);
+    return zx_boolean(custom_is_connected(node));
   }
   if (!strcmp(name, "parentNode") || !strcmp(name, "parentElement")) {
     Node *owner = parent(node);
@@ -986,6 +1042,10 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else {
     int boolean = 0;
     const char *attr = html_reflection_attribute(&node->html, name, &boolean);
+    if (!attr && node->custom_fields.type == ZX_OBJECT) {
+      zx_set(r, node->custom_fields, args[1], args[2]);
+      return zx_void();
+    }
     if (!attr) {
       zx_error("unsupported DOM assignment %s", name);
     }

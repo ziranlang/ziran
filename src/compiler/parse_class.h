@@ -25,6 +25,32 @@ static Node *class_initializer(Node *member, Node *value) {
   return statement;
 }
 
+/* The host supplies the arguments of HTML lifecycle callbacks. Preserve
+ * explicit annotations and contextually type only standard parameters. */
+static void element_parameters(Node *member, Node *parameter) {
+  for (int i = 0; parameter; i++, parameter = parameter->next) {
+    if (parameter->annotation || parameter->b) {
+      continue;
+    }
+    if (!strcmp(member->text, "attributeChangedCallback") && i < 4) {
+      Node *type = class_node(parameter, N_TYPE_NAME, "string");
+      if (i) {
+        Node *nullable = class_node(parameter, N_TYPE_UNION, NULL);
+        nullable->a = type;
+        nullable->b = class_node(parameter, N_TYPE_NAME, "null");
+        type = nullable;
+      }
+      parameter->annotation = type;
+    } else if (!strcmp(member->text, "formDisabledCallback") && !i) {
+      parameter->annotation = class_node(parameter, N_TYPE_NAME, "boolean");
+    } else if ((!strcmp(member->text, "formAssociatedCallback") && !i) ||
+               (!strcmp(member->text, "adoptedCallback") && i < 2) ||
+               (!strcmp(member->text, "formStateRestoreCallback") && i < 2)) {
+      parameter->annotation = class_node(parameter, N_TYPE_NAME, "any");
+    }
+  }
+}
+
 static Node *parse_class(Parser *p, int declaration) {
   Lexer *l = &p->lex;
   Node *factory = make(p, N_FUNCTION);
@@ -48,16 +74,32 @@ static Node *parse_class(Parser *p, int declaration) {
       base = member;
     }
   }
+  int element = base && (!strcmp(base->text, "HTMLElement") ||
+                         !strcmp(base->text, "HTMLButtonElement"));
   Node *shape = make(p, N_TYPE_OBJECT), *properties = NULL;
   shape->flags |= F_CLASS;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
   Node *constructor = NULL;
+  Node *statics = make(p, N_OBJECT), *last_static = NULL;
   token_expect(l, "{");
   while (!token_take(l, "}")) {
     if (token_take(l, ";")) {
       continue;
     }
     token_take(l, "public");
+    if (base && token_take(l, "static")) {
+      token_take(l, "readonly");
+      Node *property = make(p, N_PROPERTY);
+      property->text = parse_name(p);
+      if (token_take(l, ":")) {
+        property->annotation = parse_type(p);
+      }
+      token_expect(l, "=");
+      property->a = parse_expression(p, 2);
+      parse_append(&statics->items, &last_static, property);
+      parse_semicolon(p);
+      continue;
+    }
     int readonly = token_take(l, "readonly");
     Node *member = make(p, N_PROPERTY);
     member->text = parse_name(p);
@@ -73,6 +115,9 @@ static Node *parse_class(Parser *p, int declaration) {
       }
       Node *method = class_node(member, N_FUNCTION, NULL);
       method->items = parse_parameters(p, 0);
+      if (element) {
+        element_parameters(member, method->items);
+      }
       if (token_take(l, ":")) {
         method->annotation = parse_type(p);
       }
@@ -134,6 +179,14 @@ static Node *parse_class(Parser *p, int declaration) {
     value->a = class_node(base, N_GET, "extend");
     value->a->a = base;
     value->items = factory;
+    if (element) {
+      value->flags |= F_CLASS;
+      value->annotation = class_node(base, N_TYPE_NAME, "any");
+    }
+    /* Static initializers run once when the adapter creates the class. */
+    if (statics->items) {
+      factory->next = statics;
+    }
   } else {
     factory->flags |= F_CLASS;
     factory->annotation = shape;

@@ -58,7 +58,9 @@ static void insert_markup(ZxRuntime *r, Node *node, const char *position,
   insert_fragment(owner, before, parse_fragment(r, owner, markup));
   if (!position) {
     detach(node);
+    custom_tree(r, node, 0);
   }
+  custom_tree(r, owner, 0);
 }
 
 static ZxValue range_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,

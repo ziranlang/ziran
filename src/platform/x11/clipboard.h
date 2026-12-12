@@ -5,4 +5,12 @@ void x11_clipboard_open(Display *, Window);
 int x11_clipboard_event(const XEvent *);
 void x11_clipboard_close(void);
 const char *platform_clipboard_read_sync(void);
+int platform_file_offer(const char *uris, const char *copied, int cut);
+const char *platform_file_read(int *format);
+int platform_file_drag(const char *uris);
+void platform_file_enable_drops(void);
+char *platform_file_drop(int *x, int *y);
+int x11_drag_own(const char *uris);
+void x11_drag_clear(void);
+const char *x11_drag_read(Time time);
 #endif

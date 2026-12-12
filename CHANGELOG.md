@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Let Escape dismiss the topmost native dialog, dropdown or popover before
+  a focused control or the page can act on the same key.
+
 - Speed up integer and escaped string output in ZX JSON snapshots. Fold identical
   native code in compact Android builds and use Thumb-2 on ARMv7.
 

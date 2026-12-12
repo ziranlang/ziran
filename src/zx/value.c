@@ -96,7 +96,35 @@ static ZxValue heap(ZxRuntime *r, int type, size_t n) {
   return allocate_heap(r, type, n, false);
 }
 
+/* A bounded, weak index of large immutable Lua strings. A sample selects
+ * a candidate only. Check every byte before sharing an existing allocation.
+ * Rebuild on collection so transient data neither displaces long-lived strings
+ * nor keeps any object alive. */
+static bool intern_length(size_t n) {
+  return n >= 4096 && n <= 4 * 1024 * 1024;
+}
+
+static unsigned byte_slot(const char *bytes, const uint16_t *text, size_t length) {
+  uint32_t hash = (uint32_t)length;
+  for (size_t i = 0; i < 8; i++) {
+    size_t at = (length - 1) * i / 7;
+    unsigned c = bytes ? (unsigned char)bytes[at] : text[at];
+    hash = (hash ^ c) * 16777619u;
+  }
+  return hash >> 26;
+}
+
 ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
+  if (intern_length(length)) {
+    ZxHeap *known = r->interned_bytes[byte_slot(bytes, NULL, length)];
+    if (known && known->length == length) {
+      ZxValue value = {ZX_STRING, 0, known};
+      const char *view = zx_byte_view(r, value);
+      if (view && !memcmp(view, bytes, length)) {
+        return value;
+      }
+    }
+  }
   ZxValue value = allocate_heap(r, ZX_STRING, length, true);
   uint16_t *restrict out = value.heap->text;
   size_t i = 0;
@@ -1777,10 +1805,15 @@ void zx_collect(ZxRuntime *r) {
     trace_pending();
   }
   pending = outer;
+  memset(r->interned_bytes, 0, sizeof r->interned_bytes);
   ZxHeap **p = &r->heap;
   while (*p) {
     ZxHeap *h = *p;
     if (h->mark) {
+      if (h->type == ZX_STRING && h->builtin == ZX_HEAP_BYTES &&
+          intern_length(h->length)) {
+        r->interned_bytes[byte_slot(NULL, h->text, h->length)] = h;
+      }
       h->mark = NULL;
       p = &h->next;
     } else {

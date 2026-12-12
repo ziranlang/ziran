@@ -229,6 +229,7 @@ struct ZxRuntime {
   ZxProgram program;
   ZxHeap *heap;
   ZxHeap *spare_string;
+  ZxHeap *interned_bytes[64];
   ZxValue empty_pack;
   ZxFrame *frame;
   ZxStackChunk *stack, *stack_base;

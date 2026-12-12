@@ -577,6 +577,36 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
                                             bgpaint->size[1], &gradient)) {
     return 0;
   }
+  uint32_t background =
+      r->color == STYLE_TRANSPARENT
+          ? 0
+          : (style_background_alpha(r->color) << 24) | ((uint32_t)r->color & 0xffffffu);
+  // A solid tile entirely inside the background and inside every border has
+  // four identical samples per pixel. Only the perimeter needs antialiasing.
+  if (!has_gradient) {
+    float inset = 0;
+    for (int i = 0; i < 4; i++) {
+      inset = fmaxf(inset, fmaxf(b->width[i], bgpaint->clip[i]));
+      inset = fmaxf(inset, fmaxf(b->radius[2 * i], b->radius[2 * i + 1]));
+    }
+    if (x >= inset && y >= inset && (double)x + w <= r->w - inset &&
+        (double)y + h <= r->h - inset) {
+      unsigned alpha = background >> 24;
+      uint32_t fill = alpha ? background : 0;
+      if (premultiplied && alpha < 255) {
+        fill = alpha << 24;
+        for (int shift = 0; shift <= 16; shift += 8) {
+          fill |= ((((background >> shift) & 255) * alpha + 127) / 255) << shift;
+        }
+      }
+      for (unsigned row = 0; row < h; row++) {
+        for (unsigned col = 0; col < w; col++) {
+          pixels[row * stride + col] = fill;
+        }
+      }
+      return 1;
+    }
+  }
   float clipped[8];
   for (int i = 0; i < 4; i++) {
     clipped[2 * i] =
@@ -590,10 +620,7 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
   }
   for (unsigned row = 0; row < h; row++) {
     for (unsigned col = 0; col < w; col++) {
-      uint32_t bg = r->color == STYLE_TRANSPARENT
-                        ? 0
-                        : (style_background_alpha(r->color) << 24) |
-                              ((uint32_t)r->color & 0xffffffu);
+      uint32_t bg = background;
       if (has_gradient) {
         uint32_t g =
             css_background_sample(bgpaint, &gradient, x + col + .5, y + row + .5);

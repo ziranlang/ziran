@@ -71,6 +71,41 @@ typedef enum {
   LABELS
 } CollectionKind;
 
+/* Option descendants may have wrappers, but never cross another select,
+ * option, datalist, or a second optgroup. */
+static Node *option_owner(Node *node) {
+  int group = 0;
+  for (Node *p = parent(node); p; p = parent(p)) {
+    if (element_in(p, "select")) {
+      return p;
+    }
+    if (element_in(p, "option datalist selectedcontent hr")) {
+      break;
+    }
+    if (element_in(p, "optgroup")) {
+      if (group) {
+        break;
+      }
+      group = 1;
+    }
+  }
+  return NULL;
+}
+
+static void options_changed(Node *owner, Node *child) {
+  if (child->html.type != HTML_ELEMENT) {
+    return;
+  }
+  if (element_in(owner, "select")) {
+    owner->selection_cleared = 0;
+  } else if (element_in(child, "option optgroup")) {
+    Node *select = option_owner(child);
+    if (select) {
+      select->selection_cleared = 0;
+    }
+  }
+}
+
 static int belongs(Node *node, Node *owner, CollectionKind kind) {
   switch (kind) {
   case FORM_ELEMENTS:
@@ -82,8 +117,7 @@ static int belongs(Node *node, Node *owner, CollectionKind kind) {
   case SELECTED_OPTIONS:
   case OPTIONS:
     return element_in(node, "option") &&
-           (element_in(owner, "datalist") || parent(node) == owner ||
-            (element_in(parent(node), "optgroup") && parent(parent(node)) == owner));
+           (element_in(owner, "datalist") || option_owner(node) == owner);
   case AREAS:
     return element_in(node, "area");
   case ROWS:
@@ -119,17 +153,22 @@ static Node *single_selection(Node *owner) {
     }
   }
   const char *size = attribute(owner, "size");
-  return selected || (size && atoi(size) > 1) ? selected : initial;
+  return selected || owner->selection_cleared || (size && strtol(size, NULL, 10) > 1)
+             ? selected
+             : initial;
 }
 
 static int option_state(Node *node) {
-  Node *owner = ancestor(node, "select");
+  Node *owner = option_owner(node);
   return !owner || attribute(owner, "multiple") ? selected_option(node)
                                                 : single_selection(owner) == node;
 }
 
 static void set_option_state(Node *node, int value) {
-  Node *owner = ancestor(node, "select");
+  Node *owner = option_owner(node);
+  if (owner) {
+    owner->selection_cleared = 0;
+  }
   if (owner && value && !attribute(owner, "multiple")) {
     for (Node *n = first(owner); n; n = following(owner, n)) {
       if (belongs(n, owner, OPTIONS)) {
@@ -138,6 +177,21 @@ static void set_option_state(Node *node, int value) {
     }
   }
   node->checked = zx_boolean(value);
+}
+
+static void select_attribute_changed(Node *node, const char *key) {
+  if (element_in(node, "option") && !strcasecmp(key, "selected") &&
+      !node->option_dirty) {
+    set_option_state(node, attribute(node, "selected") != NULL);
+  } else if (element_in(node, "select") &&
+             (!strcasecmp(key, "multiple") || !strcasecmp(key, "size"))) {
+    node->selection_cleared = 0;
+  }
+}
+
+static ZxValue option_value(ZxRuntime *r, Node *node) {
+  const char *value = attribute(node, "value");
+  return value ? zx_utf8(r, value) : collapsed_text(r, node);
 }
 
 static ZxValue collect(ZxRuntime *r, Node *owner, CollectionKind kind,
@@ -169,18 +223,187 @@ static ZxValue collect(ZxRuntime *r, Node *owner, CollectionKind kind,
   return items;
 }
 
+static double option_index(Node *select, Node *option) {
+  if (!select) {
+    return 0;
+  }
+  double index = 0;
+  for (Node *n = first(select); n; n = following(select, n)) {
+    if (belongs(n, select, OPTIONS)) {
+      if (n == option) {
+        return index;
+      }
+      index++;
+    }
+  }
+  return -1;
+}
+
+static Node *first_selected(Node *select) {
+  if (!attribute(select, "multiple")) {
+    return single_selection(select);
+  }
+  for (Node *n = first(select); n; n = following(select, n)) {
+    if (belongs(n, select, OPTIONS) && selected_option(n)) {
+      return n;
+    }
+  }
+  return NULL;
+}
+
+static double collection_index(ZxRuntime *r, ZxValue value) {
+  double n = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMBER), &value, 1).number;
+  if (!isfinite(n)) {
+    return 0;
+  }
+  double index = fmod(trunc(n), 4294967296.0);
+  return index < 0 ? index + 4294967296.0 : index;
+}
+
+static Node *option_at(ZxRuntime *r, Node *select, ZxValue value) {
+  double index = collection_index(r, value);
+  for (Node *n = first(select); n; n = following(select, n)) {
+    if (belongs(n, select, OPTIONS)) {
+      if (!index) {
+        return n;
+      }
+      index--;
+    }
+  }
+  return NULL;
+}
+
+static void add_option(ZxRuntime *r, Node *select, ZxValue value, ZxValue reference) {
+  Node *child = zx_userdata_data(value, &node_class);
+  if (!element_in(child, "option optgroup")) {
+    dom_exception(r, "TypeError", "add requires an option or optgroup");
+  }
+  Node *before = NULL;
+  if (reference.type == ZX_USERDATA) {
+    before = unwrap(reference);
+    Node *p = parent(before);
+    while (p && p != select) {
+      p = parent(p);
+    }
+    if (!p) {
+      dom_exception(r, "NotFoundError", "reference is not inside this select");
+    }
+  } else if (reference.type != ZX_NULL && reference.type != ZX_VOID) {
+    before = option_at(r, select, reference);
+  }
+  if (child == before) {
+    return;
+  }
+  Node *owner = before ? parent(before) : select;
+  for (Node *p = owner; p; p = parent_or_host(p)) {
+    if (p == child) {
+      dom_exception(r, "HierarchyRequestError", "cyclic option insertion");
+    }
+  }
+  Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
+  append(fragment, child);
+  insert_fragment(owner, before, fragment);
+  if (element_in(child, "option") && selected_option(child)) {
+    set_option_state(child, 1);
+  }
+  custom_tree(r, child, 0);
+}
+
+static void remove_option(ZxRuntime *r, Node *select, ZxValue value) {
+  Node *node = option_at(r, select, value);
+  if (node) {
+    detach(node);
+    custom_tree(r, node, 0);
+  }
+}
+
+static void set_select(ZxRuntime *r, Node *select, const char *name, ZxValue value) {
+  int by_value = !strcmp(name, "value");
+  double index = by_value ? 0 : collection_index(r, value);
+  if (!strcmp(name, "length")) {
+    ZxValue items = collect(r, select, OPTIONS, NULL);
+    if (index > 100000 && index > (double)items.heap->length) {
+      dom_exception(r, "IndexSizeError", "too many options");
+    }
+    size_t length = (size_t)index;
+    for (size_t i = items.heap->length; i > length; i--) {
+      detach(unwrap(items.heap->items[i - 1]));
+    }
+    for (size_t i = items.heap->length; i < length; i++) {
+      append(select, create_element(r, zx_utf8(r, "option")));
+    }
+    return;
+  }
+  if (by_value) {
+    value = zx_text(r, value);
+  }
+  Node *match = NULL;
+  double position = 0;
+  for (Node *n = first(select); n; n = following(select, n)) {
+    if (!belongs(n, select, OPTIONS)) {
+      continue;
+    }
+    if (!match && (by_value ? zx_truth(zx_binary(r, 6, option_value(r, n), value))
+                            : index == position)) {
+      match = n;
+      n->option_dirty = 1;
+    }
+    n->checked = zx_boolean(n == match);
+    position++;
+  }
+  /* Unlike deselecting a single option, a missing value or an out-of-range
+   * index must leave even a one-row select without a selection. */
+  select->selection_cleared = !match;
+}
+
+/* Canonical array-index strings take precedence over names. */
+static double named_index(const char *name) {
+  if (!*name || (*name == '0' && name[1])) {
+    return -1;
+  }
+  double index = 0;
+  for (; *name; name++) {
+    if (*name < '0' || *name > '9') {
+      return -1;
+    }
+    index = index * 10 + (*name - '0');
+    if (index >= UINT32_MAX) {
+      return -1;
+    }
+  }
+  return index;
+}
+
 /* Resolve each access against the current tree. A retained collection tracks
  * children being detached, reparented, or replaced by an innerHTML write. */
 static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t count) {
-  if (count != 1) {
-    zx_error("collection method needs one argument");
-  }
   Node *owner = unwrap(fn.heap->items[0]);
   CollectionKind kind = (CollectionKind)fn.heap->items[1].number;
   int op = (int)fn.heap->items[2].number;
-  if (op == 1) {
-    char *name = zx_to_utf8(r, args[0]);
+  if (!count) {
+    if (kind == ALL_ELEMENTS && !op) {
+      return zx_null();
+    }
+    dom_exception(r, "TypeError", "collection method requires an argument");
+  }
+  if (op == 3) {
+    add_option(r, owner, args[0], count > 1 ? args[1] : zx_null());
+    return zx_void();
+  }
+  if (op == 2) {
+    remove_option(r, owner, args[0]);
+    return zx_void();
+  }
+  if (op == 1 || kind == ALL_ELEMENTS) {
+    char *name = zx_to_utf8(r, zx_text(r, args[0]));
+    double index = named_index(name);
+    if (op == 0 && index >= 0) {
+      free(name);
+      ZxValue list = collect(r, owner, kind, NULL);
+      return index < (double)list.heap->length ? list.heap->items[(size_t)index]
+                                               : zx_null();
+    }
     ZxValue list = collect(r, owner, kind, name);
     free(name);
     if ((kind == FORM_ELEMENTS || kind == ALL_ELEMENTS) && list.heap->length > 1) {
@@ -188,37 +411,47 @@ static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return list.heap->length ? list.heap->items[0] : zx_null();
   }
+  double index = collection_index(r, args[0]);
   ZxValue list = collect(r, owner, kind, NULL);
-  ZxValue item = zx_get(r, list, args[0]);
-  if (op == 2) {
-    if (item.type != ZX_VOID) {
-      detach(unwrap(item));
-    }
-    return zx_void();
-  }
-  return item.type == ZX_VOID ? zx_null() : item;
+  return index < (double)list.heap->length ? list.heap->items[(size_t)index]
+                                           : zx_null();
 }
 
 static ZxValue collection_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t count) {
+  Node *owner = unwrap(fn.heap->items[0]);
+  CollectionKind kind = (CollectionKind)fn.heap->items[1].number;
+  if (count == 3 && kind == OPTIONS && element_in(owner, "select") &&
+      args[1].type == ZX_STRING) {
+    char name[64];
+    member_name(args[1], name);
+    if (token_in("length selectedIndex", name)) {
+      set_select(r, owner, name, args[2]);
+      return zx_void();
+    }
+  }
   if (count != 2) {
     zx_error("collection is read only");
   }
-  Node *owner = unwrap(fn.heap->items[0]);
-  CollectionKind kind = (CollectionKind)fn.heap->items[1].number;
   if (args[1].type == ZX_NUMBER) {
     return zx_get(r, collect(r, owner, kind, NULL), args[1]);
   }
   char *key = zx_to_utf8(r, args[1]);
-  int op = !strcmp(key, "item")        ? 0
-           : !strcmp(key, "namedItem") ? 1
-           : (!strcmp(key, "remove") && kind == OPTIONS && element_in(owner, "select"))
-               ? 2
-               : -1;
+  int options = kind == OPTIONS && element_in(owner, "select");
+  int op = !strcmp(key, "item")                ? 0
+           : !strcmp(key, "namedItem")         ? 1
+           : options && !strcmp(key, "remove") ? 2
+           : options && !strcmp(key, "add")    ? 3
+                                               : -1;
   ZxValue result = zx_void();
-  if (op >= 0) {
+  double index = named_index(key);
+  if (index >= 0) {
+    result = zx_get(r, collect(r, owner, kind, NULL), zx_number(index));
+  } else if (op >= 0) {
     ZxValue captures[] = {owner->self, zx_number(kind), zx_number(op)};
     result = zx_native_closure(r, collection_method, captures, 3);
+  } else if (options && !strcmp(key, "selectedIndex")) {
+    result = zx_number(option_index(owner, first_selected(owner)));
   } else if (!strcmp(key, "length")) {
     result = zx_number((double)collect(r, owner, kind, NULL).heap->length);
   } else {
@@ -295,6 +528,16 @@ static ZxValue validity(ZxRuntime *r, Node *node, int object) {
   }
   int missing = 0, mismatch = 0, under = 0, over = 0, step = 0, pattern_mismatch = 0;
   int custom = node->custom_error.type == ZX_STRING && node->custom_error.heap->length;
+  if (element_in(node, "select") && attribute(node, "required")) {
+    Node *selected = first_selected(node);
+    const char *size = attribute(node, "size");
+    long rows = size ? strtol(size, NULL, 10) : 0;
+    int single_row = rows > 0 ? rows == 1 : !attribute(node, "multiple");
+    missing = !selected || (single_row && parent(selected) == node &&
+                            option_index(node, selected) == 0 &&
+                            !option_value(r, selected).heap->length &&
+                            collect(r, node, SELECTED_OPTIONS, NULL).heap->length == 1);
+  }
   if (element_in(node, "input textarea")) {
     const char *type = element_in(node, "input") ? input_type(node) : "textarea";
     char *text = zx_to_utf8(r, control_value(r, node));
@@ -384,9 +627,11 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         item->value = zx_void();
         item->checked = zx_void();
         if (element_in(item, "select")) {
+          item->selection_cleared = 0;
           for (Node *n = first(item); n; n = following(item, n)) {
             if (belongs(n, item, OPTIONS)) {
               n->checked = zx_void();
+              n->option_dirty = 0;
             }
           }
         }
@@ -440,16 +685,41 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
     return collection(r, node,
                       element_in(node, "form") ? FORM_ELEMENTS : FIELDSET_ELEMENTS);
   }
-  if (!strcmp(name, "selectedOptions") && element_in(node, "select")) {
-    return collection(r, node, SELECTED_OPTIONS);
+  if (element_in(node, "select")) {
+    if (!strcmp(name, "selectedOptions")) {
+      return collection(r, node, SELECTED_OPTIONS);
+    }
+    if (!strcmp(name, "type")) {
+      return zx_utf8(r, attribute(node, "multiple") ? "select-multiple" : "select-one");
+    }
+    if (!strcmp(name, "value")) {
+      Node *selected = first_selected(node);
+      return selected ? option_value(r, selected) : zx_utf8(r, "");
+    }
+    if (token_in("length selectedIndex item namedItem add", name)) {
+      return field(r, collection(r, node, OPTIONS), name);
+    }
   }
   if (element_in(node, "option")) {
     if (!strcmp(name, "selected")) {
       return zx_boolean(option_state(node));
     }
-    if (!strcmp(name, "label") || !strcmp(name, "value")) {
+    if (!strcmp(name, "label")) {
       const char *value = attribute(node, name);
       return value ? zx_utf8(r, value) : collapsed_text(r, node);
+    }
+    if (!strcmp(name, "value")) {
+      return option_value(r, node);
+    }
+    if (!strcmp(name, "text")) {
+      return collapsed_text(r, node);
+    }
+    if (!strcmp(name, "index")) {
+      return zx_number(option_index(option_owner(node), node));
+    }
+    if (!strcmp(name, "form")) {
+      Node *select = option_owner(node);
+      return select ? handle(form_owner(select)) : zx_null();
     }
   }
   if (!strcmp(name, "options") && element_in(node, "select datalist")) {
@@ -487,10 +757,6 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
       max = 1;
     }
     return zx_number(fmax(min, fmin(max, number_attr(node, "value", 0))));
-  }
-  if (!strcmp(name, "text") && element_in(node, "option")) {
-    return node->html.option_text ? zx_utf8(r, node->html.option_text)
-                                  : text_content(r, node);
   }
   int form = element_in(node, "form");
   if (form || listed(node)) {

@@ -69,8 +69,11 @@ static ZxValue overlay_event_task(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static void queue_overlay_event(ZxRuntime *r, Node *node, ZxValue event) {
   ZxValue captures[] = {node->self, event};
-  queue_task(r, zx_native_closure(r, overlay_event_task, captures, 2),
-             zx_array(r, NULL, 0), 0, 0, 0);
+  Node *root = tree_root(node);
+  ZxValue document =
+      root->html.type == HTML_DOCUMENT ? root->self : host_state(r).heap->items[0];
+  document_task(r, document, zx_native_closure(r, overlay_event_task, captures, 2),
+                zx_array(r, NULL, 0), 0, 0, 0);
 }
 
 static int toggle_event(ZxRuntime *r, Node *node, Node *source, int open, int before) {
@@ -178,10 +181,18 @@ static void open_overlay(ZxRuntime *r, Node *node, Node *source, int dialog,
       node->popover_open) {
     dom_exception(r, "InvalidStateError", "element cannot enter the top layer");
   }
-  if (!toggle_event(r, node, source, 1, 1)) {
+  if (node->opening) {
     return;
   }
-  dismiss_popovers(r, doc, node, source, dialog ? 1 : popover_mode(node));
+  node->opening = 1;
+  int allowed = toggle_event(r, node, source, 1, 1);
+  if (allowed && tree_root(node) == doc && (dialog || popover_mode(node))) {
+    dismiss_popovers(r, doc, node, source, dialog ? 1 : popover_mode(node));
+  }
+  node->opening = 0;
+  if (!allowed) {
+    return;
+  }
   if (tree_root(node) != doc || node->popover_open ||
       (dialog ? attribute(node, "open") != NULL : !popover_mode(node))) {
     return;

@@ -76,6 +76,7 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
     custom_tree(r, node, 0);
   }
   if (ok) {
+    select_attribute_changed(node, key);
     image_attribute_changed(r, node, key);
   }
   if (ok && element_in(node, "canvas") &&

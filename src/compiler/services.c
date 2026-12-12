@@ -571,7 +571,10 @@ static void services(Driver *d, const char *target, const char *output,
     if (!header) {
       zx_error("cannot write %s", output);
     }
-    fputs("typedef struct ZxRuntime ZxRuntime;\n", header);
+    /* -include also reaches preprocessed assembly in native providers. */
+    fputs("#ifndef __ASSEMBLER__\n"
+          "typedef struct ZxRuntime ZxRuntime;\n",
+          header);
   }
   int has_c_service = 0;
   ZxValue initializers = zx_array(d->runtime, NULL, 0),
@@ -794,7 +797,7 @@ static void services(Driver *d, const char *target, const char *output,
   for (size_t i = 0; i < initializers.heap->length; i++) {
     fprintf(header, "%s(r,platform);\n", text(d, initializers.heap->items[i]));
   }
-  fputs("}\n#define ZIRAN_PREPARE_SERVICES zx_prepare_services\n", header);
+  fputs("}\n#define ZIRAN_PREPARE_SERVICES zx_prepare_services\n#endif\n", header);
   if (fclose(header)) {
     zx_error("cannot write service header");
   }

@@ -123,8 +123,10 @@ esac
 CFLAGS="$OPTIMIZATION -gline-tables-only -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$NDK/sources/android/native_app_glue -ffunction-sections -fdata-sections -flto=thin -fvisibility=hidden -fno-unwind-tables -fno-asynchronous-unwind-tables"
 # Android discovers only JNI and NativeActivity entry points dynamically.
 cat >"$BUILD/android-exports.h" <<'EOF'
+#ifndef __ASSEMBLER__
 #include <android/native_activity.h>
 __attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActivity *, void *, size_t);
+#endif
 EOF
 cat >"$BUILD/android-exports.map" <<'EOF'
 { global: Java_*; JNI_OnLoad*; ANativeActivity_onCreate*; local: *; };
@@ -181,6 +183,7 @@ if [ "$EDITION" = gplay ]; then
     printf '%s\n' "$ZIRAN_ROOT/modules/host/play-billing/native.c" >>"$BUILD/services.sources"
     printf '%s\n' "$ZIRAN_ROOT/modules/host/play-billing/java/PlayBilling.java" >>"$BUILD/services.java"
     cat >>"$BUILD/services.h" <<'EOF'
+#ifndef __ASSEMBLER__
 void zx_play_billing_prepare(ZxRuntime *, void *);
 static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) {
     zx_prepare_services(runtime, platform);
@@ -188,6 +191,7 @@ static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) 
 }
 #undef ZIRAN_PREPARE_SERVICES
 #define ZIRAN_PREPARE_SERVICES zx_prepare_play_services
+#endif
 EOF
 fi
 CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"

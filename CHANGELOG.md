@@ -6,6 +6,9 @@
   renderer limits and font metrics. Add standalone physics shapes with ray and
   mass queries, PCM sound data, WAV decoding and static audio source metadata.
 
+- Allow native ZX providers to build preprocessed assembly alongside C on Linux
+  and Android without passing C declarations to the assembler.
+
 - Inspect language-agnostic ZX module identities, C source origins and native
   bindings independently of frontend interface IDs and declaration signatures.
 

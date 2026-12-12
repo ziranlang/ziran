@@ -5,6 +5,7 @@
 #include "lua_ops.h"
 #include "opcodes.h"
 #include <math.h>
+#include <string.h>
 
 /* Counted loops in Lua lower to ordinary branches and register operations.
  * At a back edge we can batch the middle iterations if the whole body has

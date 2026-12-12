@@ -64,7 +64,8 @@ function readNativeService(
 export function webServices(
   program: ZxProgram,
   directories: Record<string, string | null>,
-  cExecutor: boolean
+  cExecutor: boolean,
+  unbound = new Set<string>()
 ) {
   const names = new Set([...serviceNames(program), ...Object.keys(directories)]);
   if (hasMountedService(program)) {
@@ -84,6 +85,7 @@ export function webServices(
     }
     const resolved = directories[name];
     if (resolved === null) {
+      unbound.add(name);
       return [];
     }
     const directory = path.resolve(resolved),
@@ -138,6 +140,7 @@ export function webServices(
       return [{ name, c: undefined, file: undefined, native, artifact: undefined }];
     }
     if (web === null) {
+      unbound.add(name);
       return [];
     }
     if (typeof web === "object" && !Array.isArray(web)) {

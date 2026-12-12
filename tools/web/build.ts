@@ -34,7 +34,8 @@ export async function buildWeb(
   ) {
     throw Error("async functions are unavailable in the WebAssembly C executor");
   }
-  const selected = webServices(program, directories, cExecutor);
+  const unbound = new Set<string>();
+  const selected = webServices(program, directories, cExecutor, unbound);
   const nativeServices = selected.filter((s) => s.native);
   const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
   const natives: NativeBuild = {
@@ -149,7 +150,8 @@ export async function buildWeb(
         hosted,
         hasNatives,
         nativeStringServices.map((s) => s.name),
-        nativeServices.filter((s) => !s.native!.adapter).map((s) => s.name)
+        nativeServices.filter((s) => !s.native!.adapter).map((s) => s.name),
+        [...unbound]
       )
     : applicationEntry;
   if (runner) {
@@ -220,7 +222,8 @@ function runnerEntry(
   hosted: ReturnType<typeof webServices>,
   natives: boolean,
   nativeServices: string[],
-  executorServices: string[]
+  executorServices: string[],
+  unbound: string[]
 ) {
   const imports = [
     `import {openImage} from './src/platform/web/runner.ts'`,
@@ -246,7 +249,7 @@ function runnerEntry(
   return [
     ...imports,
     `const services = new Map([${services.join(",")}])`,
-    `export const open=(bytes,write)=>openImage(bytes,write,services,${loader},${JSON.stringify(nativeServices)},${JSON.stringify(executorServices)})`
+    `export const open=(bytes,write)=>openImage(bytes,write,services,${loader},${JSON.stringify(nativeServices)},${JSON.stringify(executorServices)},${JSON.stringify(unbound)})`
   ].join(";\n");
 }
 

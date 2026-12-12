@@ -39,7 +39,8 @@ export async function openImage(
   providers: Services,
   loadNative?: NativeLoader,
   nativeServices: string[] = [],
-  executorServices: string[] = []
+  executorServices: string[] = [],
+  unbound: string[] = []
 ) {
   const bindings = { natives: new Set<string>(), services: new Set<string>() };
   const program = decode(bytes, bindings);
@@ -121,6 +122,11 @@ export async function openImage(
         });
       } else {
         const prepare = providers.get(name);
+        // An explicit null provider lets the ZX client report unsupported.
+        // Unknown bindings in an unrelated image still fail at load time.
+        if (!prepare && unbound.includes(name)) {
+          continue;
+        }
         if (!prepare) {
           throw Error(`This runner does not provide service ${name}`);
         }

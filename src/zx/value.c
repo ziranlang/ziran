@@ -1034,10 +1034,58 @@ ZxValue zx_radix_string(ZxRuntime *, double, double);
 ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 
 #include "typed_array.h"
+static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
+#include "date.h"
+
+/* Intrinsics belong to a runtime. GetPrototypeOf and constructor.prototype
+ * must share identities, including when a constructor is read repeatedly. */
+static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
+  if (r->prototypes.type == ZX_VOID) {
+    r->prototypes = zx_object(r, NULL, NULL, 0);
+  }
+  ZxValue prototype = zx_get(r, r->prototypes, key);
+  if (prototype.type == ZX_VOID) {
+    prototype = zx_object(r, NULL, NULL, 0);
+    zx_set(r, r->prototypes, key, prototype);
+  }
+  return prototype;
+}
+
+static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
+  if (value.type == ZX_VOID || value.type == ZX_NULL) {
+    zx_error("cannot convert null or undefined to object");
+  }
+  if (r->prototypes.type == ZX_OBJECT && value.type == ZX_OBJECT) {
+    for (size_t i = 0; i < r->prototypes.heap->length; i++) {
+      if (equal(r->prototypes.heap->items[i], value)) {
+        return named(r->prototypes.heap->keys[i], "Object")
+                   ? zx_null()
+                   : intrinsic_prototype(r, zx_utf8(r, "Object"));
+      }
+    }
+  }
+  const char *name = value.type == ZX_USERDATA   ? value.heap->userdata_class->name
+                     : value.type == ZX_NUMBER   ? "Number"
+                     : value.type == ZX_STRING   ? "String"
+                     : value.type == ZX_BOOLEAN  ? "Boolean"
+                     : value.type == ZX_FUNCTION ? "Function"
+                     : value.type == ZX_ARRAY    ? "Array"
+                                                 : "Object";
+  return intrinsic_prototype(r, zx_utf8(r, name));
+}
 
 static ZxValue array_from(ZxRuntime *, const ZxValue *, size_t);
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id >= ZX_BUILTIN_DATE && id <= ZX_BUILTIN_DATE_STRING) {
+    return date_builtin(r, id, args, n);
+  }
+  if (id == ZX_BUILTIN_GET_PROTOTYPE_OF && n == 1) {
+    return object_prototype(r, args[0]);
+  }
+  if (id == ZX_BUILTIN_PROTOTYPE && n == 1 && args[0].type == ZX_STRING) {
+    return intrinsic_prototype(r, args[0]);
+  }
   if (id == ZX_BUILTIN_ARRAY_OF) {
     return zx_array(r, args, n);
   }
@@ -1053,7 +1101,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return zx_array(r, pair, 2);
   }
 #ifndef ZX_NO_ASYNC
-  if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_TASK_PROMISE) {
+  if ((id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_TASK_PROMISE) ||
+      (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_TRY)) {
     return zx_promise_builtin(r, id, args, n);
   }
 #endif
@@ -2082,6 +2131,7 @@ void zx_collect(ZxRuntime *r) {
   mark(r->root);
   mark(r->retained);
   mark(r->styles);
+  mark(r->prototypes);
   mark_values(r->builtins, ZX_BUILTIN_COUNT);
   zx_natives_mark(r, mark);
   mark(r->lua);

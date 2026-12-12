@@ -566,6 +566,51 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_call(c, n, id, context);
   }
+  if (id >= ZX_BUILTIN_DATE && id <= ZX_BUILTIN_DATE_UTC) {
+    size_t count = argument_count(n->items);
+    if (n->a->annotation || count > 7 ||
+        (id != ZX_BUILTIN_DATE && (n->flags & F_CONSTRUCT)) ||
+        (id == ZX_BUILTIN_DATE_PARSE && count != 1) ||
+        (id == ZX_BUILTIN_DATE_UTC && !count) ||
+        (id == ZX_BUILTIN_DATE && !(n->flags & F_CONSTRUCT) && count)) {
+      source_error(n->source, n->start, "TS2554: invalid Date invocation");
+    }
+    for (Node *arg = n->items; arg; arg = arg->next) {
+      Type *value = check_expression(c, arg, NULL);
+      if (id == ZX_BUILTIN_DATE && count == 1 &&
+          (frontend_kind(value) == ZX_STRING ||
+           (value->name && !strcmp(value->name, "Date")))) {
+        continue;
+      }
+      require_type(arg, value,
+                   primitive(c, id == ZX_BUILTIN_DATE_PARSE ? ZX_STRING : ZX_NUMBER));
+    }
+    return frontend_infer(c->frontend, c->scope, n);
+  }
+  if (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_TRY) {
+    Node *arg = n->items;
+    if (!arg || (n->flags & F_CONSTRUCT) ||
+        (id != ZX_BUILTIN_PROMISE_TRY && arg->next)) {
+      source_error(n->source, n->start, "TS2554: invalid Promise invocation");
+    }
+    Type *source = check_expression(c, arg, NULL);
+    if (id == ZX_BUILTIN_PROMISE_TRY) {
+      size_t count = argument_count(arg->next);
+      if (source->kind != ZX_FUNCTION || count < source->required ||
+          (!source->rest && count > source->arity)) {
+        source_error(n->source, n->start, "TS2554: invalid Promise.try arguments");
+      }
+      size_t i = 0;
+      for (Node *p = arg->next; p; p = p->next, i++) {
+        Type *parameter = source->parameters[i < source->arity ? i : source->arity - 1];
+        require_type(p, check_expression(c, p, parameter), parameter);
+      }
+    } else if (!frontend_from_element(c->frontend, source)) {
+      source_error(n->source, n->start, "TS2345: expected an iterable");
+    }
+    n->type = NULL;
+    return frontend_infer(c->frontend, c->scope, n);
+  }
   if (id == ZX_BUILTIN_DOM_PARSER) {
     if (!(n->flags & F_CONSTRUCT) || n->items || n->a->annotation) {
       source_error(n->source, n->start, "DOMParser requires new and no arguments");
@@ -592,6 +637,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     case 20:
     case 21:
     case 28:
+    case ZX_BUILTIN_GET_PROTOTYPE_OF:
     case ZX_BUILTIN_PARSE_HTML_UNSAFE:
     case ZX_BUILTIN_QUERY_SELECTOR:
     case ZX_BUILTIN_ELEMENT_BY_ID:

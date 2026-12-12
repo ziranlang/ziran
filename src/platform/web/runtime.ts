@@ -61,6 +61,78 @@ class ZxPromise {
   result?: Settlement;
   private observers?: Observer | Observer[];
 
+  chain(fulfilled?: Function, rejected?: Function, cleanup?: Function) {
+    const next = new ZxPromise();
+    this.observe((result) =>
+      queueMicrotask(() => {
+        try {
+          if (typeof cleanup === "function") {
+            const completion = cleanup();
+            if (completion instanceof ZxPromise) {
+              completion.observe((done) => next.settle(done.ok ? result : done));
+              return;
+            }
+          }
+          const callback = result.ok ? fulfilled : rejected;
+          next.settle(
+            typeof callback === "function"
+              ? { ok: true, value: callback(result.value) }
+              : result
+          );
+        } catch (value) {
+          next.settle({ ok: false, value });
+        }
+      })
+    );
+    return next;
+  }
+
+  static group(mode: number, source: Iterable<unknown>) {
+    const target = new ZxPromise();
+    const values = Array.from(source);
+    let remaining = values.length;
+    const finish = () => {
+      if (mode === 100) {
+        target.settle({
+          ok: false,
+          value: new AggregateError(values, "All promises were rejected")
+        });
+      } else if (mode !== 101) {
+        target.settle({ ok: true, value: values });
+      }
+    };
+    if (!remaining) {
+      finish();
+    }
+    values.forEach((item, index) => {
+      const accept = (result: Settlement) => {
+        if (target.result) {
+          return;
+        }
+        const { ok, value } = result;
+        if (mode === 101 || (mode === 98 && !ok) || (mode === 100 && ok)) {
+          target.settle(result);
+          return;
+        }
+        values[index] =
+          mode !== 99
+            ? value
+            : ok
+              ? { status: "fulfilled", value }
+              : { status: "rejected", reason: value };
+        if (!--remaining) {
+          finish();
+        }
+      };
+      if (item instanceof ZxPromise) {
+        item.observe(accept);
+      } else {
+        accept({ ok: true, value: item });
+      }
+    });
+    return target;
+  }
+
   observe(observer: Observer) {
     if (this.result) {
       if (typeof observer === "function") {
@@ -308,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 94 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 105 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -395,6 +467,47 @@ export class Runtime {
           }
           jsonDepth(args[0]);
           return JSON.stringify(args[0]);
+        case 94:
+          return args.length
+            ? Reflect.construct(Date, args)
+            : new Date(Math.floor(this.now() * 1000));
+        case 95:
+          return Date.parse(args[0]);
+        case 96:
+          return Reflect.apply(Date.UTC, Date, args);
+        case 97:
+          return new Date(Math.floor(this.now() * 1000)).toString();
+        case 98:
+        case 99:
+        case 100:
+        case 101:
+          return ZxPromise.group(id, args[0]);
+        case 102: {
+          const promise = new ZxPromise();
+          try {
+            promise.settle({ ok: true, value: args[0](...args.slice(1)) });
+          } catch (value) {
+            promise.settle({ ok: false, value });
+          }
+          return promise;
+        }
+        case 103:
+          return Object.getPrototypeOf(args[0]);
+        case 104: {
+          const constructors = {
+            Date,
+            Promise: ZxPromise,
+            Array,
+            Object,
+            Number,
+            String,
+            Function
+          };
+          if (!Object.hasOwn(constructors, args[0])) {
+            throw Error("unknown intrinsic");
+          }
+          return constructors[args[0]].prototype;
+        }
         case 18:
           if (args.length) {
             throw Error("Date.now takes no arguments");
@@ -1412,6 +1525,18 @@ const numericViews = [
 ];
 
 function getProperty(obj, key) {
+  if (obj instanceof ZxPromise) {
+    if (key === "then") {
+      return (ok, fail) => obj.chain(ok, fail);
+    }
+    if (key === "catch") {
+      return (fail) => obj.chain(undefined, fail);
+    }
+    if (key === "finally") {
+      return (cleanup) => obj.chain(undefined, undefined, cleanup);
+    }
+    return undefined;
+  }
   if (typeof key === "number" && Array.isArray(obj)) {
     checkProperty(obj, key);
     return obj[key];
@@ -1431,7 +1556,8 @@ function getProperty(obj, key) {
   const member = obj[key];
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
-    (obj instanceof DataView ||
+    (obj instanceof Date ||
+      obj instanceof DataView ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
       (typeof Node !== "undefined" && obj instanceof Node))
     ? member.bind(obj)

@@ -814,6 +814,10 @@ static uint32_t expression(Function *f, Node *n) {
     return undefined(f);
   }
   int built = frontend_builtin(n);
+  if (built == ZX_BUILTIN_PROTOTYPE) {
+    uint32_t get = TEMP(f, BUILTIN, built), key = string(f, n->a->text);
+    return TEMP(f, CALL, get, key);
+  }
   if (built == ZX_BUILTIN_COUNT || built == ZX_BUILTIN_VALUE_SERVICE_BINDING) {
     source_error(n->source, n->start, "call service directly with a literal name");
   }
@@ -1034,7 +1038,9 @@ static uint32_t expression(Function *f, Node *n) {
       free(pairs.data);
       return result;
     }
-    uint32_t callee = expression(f, method ? n->a->a : n->a);
+    uint32_t callee = id == ZX_BUILTIN_DATE && !(n->flags & F_CONSTRUCT)
+                          ? TEMP(f, BUILTIN, ZX_BUILTIN_DATE_STRING)
+                          : expression(f, method ? n->a->a : n->a);
     push(&args, callee);
     if (method) {
       push(&args, frontend_name(f->frontend, n->a->text));
@@ -1043,7 +1049,9 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t value = expression(f, a);
       push(&args, value);
     }
-    if (id < 0 && !method) {
+    if (id < 0 && !method &&
+        !(n->a->kind == N_GET && n->a->a->type && n->a->a->type->name &&
+          !strcmp(n->a->a->type->name, "Date"))) {
       Type *fn = frontend_infer(f->frontend, n->scope, n->a);
       size_t fixed = fn->arity - (fn->rest ? 1 : 0);
       for (size_t i = args.count - 1; i < fixed; i++) {

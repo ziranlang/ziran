@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Expand portable C99 support for complex arithmetic, variadic calls, wide
+  characters, formatted streams, in-memory files, numeric conversions,
+  calendar functions and nonlocal jumps.
+
 - Browse the module inventory at `/modules` and filter by category,
   implementation status and search text.
 

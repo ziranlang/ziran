@@ -227,6 +227,10 @@ static void define_macro(C99 *c, CPreproc *p, size_t *at, size_t end) {
   }
   CMacro *existing = macro_find(p, m->name);
   if (existing) {
+    if (existing->body_count && !existing->body->file) {
+      c99_error(c, tokens[*at].line, tokens[*at].file,
+                "cannot redefine predefined macro %s", m->name);
+    }
     m->next = existing->next;
     free(existing->body);
     free(existing->params);
@@ -583,32 +587,26 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
         }
       }
       if (slot >= 0) {
-        size_t total = 2;
+        /* Token text for literals has already been decoded. Stringification
+         * needs the source spelling, and only whitespace between tokens. */
+        size_t total = 0;
         for (size_t k = 0; k < arg_counts[slot]; k++) {
-          total += args[slot][k].length + 1;
+          CTok *arg = &args[slot][k];
+          total += (arg->spelling ? arg->spelling_length : arg->length) + 1;
         }
         char *spelling = source_alloc(&c->frontend->arena, total + 1);
-        size_t used = 0;
-        spelling[used++] = '"';
+        size_t used = 0, previous_end = 0;
         for (size_t k = 0; k < arg_counts[slot]; k++) {
-          if (k) {
+          CTok *arg = &args[slot][k];
+          if (k && arg->column != previous_end) {
             spelling[used++] = ' ';
           }
-          CTok *arg = &args[slot][k];
-          if (arg->kind == C_TOK_STRING) {
-            spelling[used++] = '\\';
-            spelling[used++] = '"';
-            for (size_t b = 0; b < arg->length; b++) {
-              spelling[used++] = arg->text[b] == '"' ? '\\' : arg->text[b];
-            }
-            spelling[used++] = '\\';
-            spelling[used++] = '"';
-          } else {
-            memcpy(spelling + used, arg->text, arg->length);
-            used += arg->length;
-          }
+          size_t n = arg->spelling ? arg->spelling_length : arg->length;
+          memcpy(spelling + used, arg->spelling ? arg->spelling : arg->text, n);
+          used += n;
+          previous_end = arg->column + n;
         }
-        spelling[used++] = '"';
+        spelling[used] = 0;
         CTok out = {0};
         out.kind = C_TOK_STRING;
         out.text = spelling;
@@ -756,6 +754,12 @@ static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
   while (i < count) {
     CTok t = tokens[i];
     if (t.kind == C_TOK_NAME) {
+      if (!strcmp(t.text, "_Pragma") && i + 3 < count && tokens[i + 1].kind == '(' &&
+          tokens[i + 2].kind == C_TOK_STRING && tokens[i + 3].kind == ')') {
+        /* As with #pragma, this target has no implementation-defined pragmas. */
+        i += 4;
+        continue;
+      }
       CMacro *m = macro_find(p, t.text);
       if (m && !hidden(&t, m->name)) {
         if (!m->is_function) {
@@ -935,6 +939,22 @@ typedef enum { BRANCH_WAITING, BRANCH_ACTIVE, BRANCH_PAST } CBranch;
 
 void c99_preprocess(C99 *c) {
   CPreproc p = {0};
+  /* ZX is a freestanding C99 target. Predefined macros participate in #if,
+   * defined(), and argument expansion exactly like ordinary object macros. */
+  const char *names[] = {"__STDC__", "__STDC_VERSION__", "__STDC_HOSTED__"};
+  const char *values[] = {"1", "199901L", "0"};
+  CTok constants[3] = {0};
+  CMacro predefined[3] = {0};
+  for (int n = 0; n < 3; n++) {
+    constants[n].text = values[n];
+    constants[n].length = strlen(values[n]);
+    c99_number_token(&constants[n]);
+    predefined[n].name = names[n];
+    predefined[n].body = &constants[n];
+    predefined[n].body_count = 1;
+    predefined[n].next = p.macros;
+    p.macros = &predefined[n];
+  }
   CTok *body = malloc((c->count + 1) * sizeof *body);
   size_t body_count = 0, body_capacity = c->count + 1;
   if (!body) {
@@ -1061,9 +1081,31 @@ void c99_preprocess(C99 *c) {
         message[used] = 0;
         c99_error(c, t.line, t.file, "#error %s", message);
       }
-      if (word_is_word &&
-          (!strcmp(word_text, "warning") || !strcmp(word_text, "pragma") ||
-           !strcmp(word_text, "line"))) {
+      if (word_is_word && !strcmp(word_text, "line")) {
+        CPreproc sub = {.macros = p.macros};
+        expand_stream(c, &sub, tokens + i + 2, end - i - 2);
+        if (!sub.out_count || sub.out_count > 2 || sub.out[0].kind != C_TOK_INT ||
+            !sub.out[0].integer || sub.out[0].integer > 2147483647 ||
+            (sub.out_count == 2 && sub.out[1].kind != C_TOK_STRING)) {
+          c99_error(c, t.line, t.file, "invalid #line directive");
+        }
+        const char *file = t.file;
+        if (sub.out_count == 2) {
+          char *path = source_alloc(&c->frontend->arena, sub.out[1].length + 1);
+          memcpy(path, sub.out[1].text, sub.out[1].length);
+          path[sub.out[1].length] = 0;
+          file = path;
+        }
+        for (size_t j = end; j < c->count && tokens[j].file == t.file; j++) {
+          tokens[j].line = (tokens[j].line - t.line - 1) + sub.out[0].integer;
+          tokens[j].file = file;
+        }
+        free(sub.out);
+        i = end;
+        continue;
+      }
+      if (!word || (word_is_word &&
+                    (!strcmp(word_text, "warning") || !strcmp(word_text, "pragma")))) {
         i = end;
         continue;
       }
@@ -1101,11 +1143,14 @@ void c99_preprocess(C99 *c) {
           CPreproc sub = {0};
           sub.macros = p.macros;
           expand_stream(c, &sub, &tokens[i + 2], end - i - 2);
-          if (sub.out_count < 2) {
+          if (!sub.out_count ||
+              (sub.out[0].kind == '<'
+                   ? sub.out_count < 3 || sub.out[sub.out_count - 1].kind != '>'
+                   : sub.out_count != 1 || sub.out[0].kind != C_TOK_STRING)) {
             c99_error(c, t.line, t.file, "bad #include form");
           }
           angle = sub.out[0].kind == '<';
-          size_t stop = angle ? sub.out_count : 1;
+          size_t stop = angle ? sub.out_count - 1 : 1;
           size_t total = 0;
           for (size_t k = angle ? 1 : 0; k < stop; k++) {
             total += sub.out[k].length;

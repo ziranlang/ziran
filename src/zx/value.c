@@ -1007,6 +1007,77 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_NUMERIC_ARRAY) {
     return numeric_constructor(r, args, n);
   }
+  if (id == ZX_BUILTIN_C_TERMINATE) {
+    if (n != 2 || args[0].type != ZX_NUMBER || args[1].type != ZX_NUMBER ||
+        !(args[0].number >= INT_MIN && args[0].number <= INT_MAX)) {
+      zx_error("C termination requires an exit status and mode");
+    }
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__) || defined(ZX_PORTABLE)
+    zx_error("C process termination requires a command-line host");
+#else
+    if (args[1].number == 2) {
+      abort();
+    }
+    if (args[1].number == 1) {
+      _Exit((int)args[0].number);
+    }
+    exit((int)args[0].number);
+#endif
+  }
+  if (id == ZX_BUILTIN_C_ENVIRONMENT || id == ZX_BUILTIN_C_SYSTEM) {
+    if (n != 1 || (args[0].type != ZX_STRING &&
+                   !(id == ZX_BUILTIN_C_SYSTEM && args[0].type == ZX_NULL))) {
+      zx_error("invalid C environment or command argument");
+    }
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__) || defined(ZX_PORTABLE)
+    if (id == ZX_BUILTIN_C_ENVIRONMENT) {
+      return zx_void();
+    }
+    return zx_number(args[0].type == ZX_NULL ? 0 : -1);
+#else
+    char *text = args[0].type == ZX_STRING ? zx_to_utf8(r, args[0]) : NULL;
+    ZxValue result;
+    if (id == ZX_BUILTIN_C_ENVIRONMENT) {
+      const char *value = getenv(text);
+      result = value ? zx_utf8(r, value) : zx_void();
+    } else {
+      fflush(stdout);
+      result = zx_number(system(text));
+    }
+    free(text);
+    return result;
+#endif
+  }
+  if (id == ZX_BUILTIN_C_CLOCK) {
+    clock_t ticks = clock();
+    return zx_number(
+        ticks == (clock_t)-1 ? -1 : floor((double)ticks * 1e6 / CLOCKS_PER_SEC));
+  }
+  if (id == ZX_BUILTIN_C_STREAM) {
+    if (n != 2 || args[0].type != ZX_NUMBER || args[1].type != ZX_NUMBER) {
+      zx_error("C standard streams require a stream and byte");
+    }
+    double stream = args[0].number, value = args[1].number;
+    if (stream == 0) {
+      return zx_number(getchar());
+    }
+    if (stream != 1 && stream != 2) {
+      zx_error("invalid C standard stream");
+    }
+    FILE *file = stream == 1 ? stdout : stderr;
+    if (value == -1) {
+      return zx_number(stream == 1 && r->write ? 0 : fflush(file));
+    }
+    if (!(value >= 0 && value <= 255 && value == floor(value))) {
+      zx_error("invalid C stream byte");
+    }
+    unsigned char byte = (unsigned char)value;
+    if (stream == 1 && r->write) {
+      r->write(r->host, (const char *)&byte, 1);
+      return zx_number(byte);
+    }
+    return zx_number(fputc(byte, file));
+  }
   if (id == 0) {
     for (size_t i = 0; i < n; i++) {
       size_t length;

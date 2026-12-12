@@ -7,22 +7,24 @@
  * Layout follows the C alignment rules with natural scalar alignment. */
 CType *c99_int_type(int kind) {
   /* Direct table lookup without a C99 handle: kinds map to fixed indices. */
-  static CType types[15];
+  static CType types[C_DOUBLE_COMPLEX + 1];
   static int ready = 0;
   if (!ready) {
     static const struct {
       int kind, is_unsigned;
-    } specs[] = {{C_VOID, 0},   {C_BOOL, 1},  {C_CHAR, 0},   {C_SCHAR, 0},
-                 {C_UCHAR, 1},  {C_SHORT, 0}, {C_USHORT, 1}, {C_INT, 0},
-                 {C_UINT, 1},   {C_LONG, 0},  {C_ULONG, 1},  {C_LLONG, 0},
-                 {C_ULLONG, 1}, {C_FLOAT, 0}, {C_DOUBLE, 0}};
+    } specs[] = {{C_VOID, 0},          {C_BOOL, 1},          {C_CHAR, 0},
+                 {C_SCHAR, 0},         {C_UCHAR, 1},         {C_SHORT, 0},
+                 {C_USHORT, 1},        {C_INT, 0},           {C_UINT, 1},
+                 {C_LONG, 0},          {C_ULONG, 1},         {C_LLONG, 0},
+                 {C_ULLONG, 1},        {C_FLOAT, 0},         {C_DOUBLE, 0},
+                 {C_FLOAT_COMPLEX, 0}, {C_DOUBLE_COMPLEX, 0}};
 
     for (size_t i = 0; i < sizeof specs / sizeof *specs; i++) {
       types[i] = (CType){.kind = specs[i].kind, .is_unsigned = specs[i].is_unsigned};
     }
     ready = 1;
   }
-  for (size_t i = 0; i < 15; i++) {
+  for (size_t i = 0; i <= C_DOUBLE_COMPLEX; i++) {
     if (types[i].kind == kind) {
       return &types[i];
     }
@@ -36,14 +38,20 @@ CType *c99_new_type(C99 *c, int kind) {
   return t;
 }
 
+int c99_is_complex(CType *t) {
+  return t->kind == C_FLOAT_COMPLEX || t->kind == C_DOUBLE_COMPLEX;
+}
+
 int c99_is_integer(CType *t) {
   int k = t->kind;
-  return k != C_VOID && k != C_FLOAT && k != C_DOUBLE && k != C_POINTER &&
-         k != C_ARRAY && k != C_FUNCTION && k != C_RECORD && k != C_VALUE;
+  return !c99_is_complex(t) && k != C_VOID && k != C_FLOAT && k != C_DOUBLE &&
+         k != C_POINTER && k != C_ARRAY && k != C_FUNCTION && k != C_RECORD &&
+         k != C_VALUE;
 }
 
 int c99_is_arithmetic(CType *t) {
-  return c99_is_integer(t) || t->kind == C_FLOAT || t->kind == C_DOUBLE;
+  return c99_is_integer(t) || c99_is_complex(t) || t->kind == C_FLOAT ||
+         t->kind == C_DOUBLE;
 }
 
 int c99_is_wide_integer(CType *t) {
@@ -77,7 +85,10 @@ size_t c99_width(CType *t) {
   case C_FLOAT:
     return 4;
   case C_DOUBLE:
+  case C_FLOAT_COMPLEX:
     return 8;
+  case C_DOUBLE_COMPLEX:
+    return 16;
   case C_POINTER:
   case C_FUNCTION:
     return 8;
@@ -87,6 +98,9 @@ size_t c99_width(CType *t) {
 }
 
 size_t c99_align(CType *t) {
+  if (c99_is_complex(t)) {
+    return c99_width(t) / 2;
+  }
   switch (t->kind) {
   case C_ARRAY:
     return c99_align(t->base);
@@ -186,6 +200,11 @@ CType *c99_usual(C99 *c, CType *a, CType *b) {
   (void)c;
   a = c99_promote(c, a);
   b = c99_promote(c, b);
+  if (c99_is_complex(a) || c99_is_complex(b)) {
+    int full = a->kind == C_DOUBLE_COMPLEX || b->kind == C_DOUBLE_COMPLEX ||
+               a->kind == C_DOUBLE || b->kind == C_DOUBLE;
+    return c99_int_type(full ? C_DOUBLE_COMPLEX : C_FLOAT_COMPLEX);
+  }
   if (a->kind == C_DOUBLE || b->kind == C_DOUBLE) {
     return c99_int_type(C_DOUBLE);
   }
@@ -338,11 +357,13 @@ int c99_compatible_type(CType *left, CType *right, int same_unit) {
 CExpr *c99_string_initializer(CType *type, CExpr *init) {
   if (type->kind != C_ARRAY ||
       (type->base->kind != C_CHAR && type->base->kind != C_SCHAR &&
-       type->base->kind != C_UCHAR)) {
+       type->base->kind != C_UCHAR && type->base->kind != C_INT)) {
     return NULL;
   }
   if (init->kind == CX_INITIALIZER && init->args && !init->args->next) {
     init = init->args;
   }
-  return init->kind == CX_STRING ? init : NULL;
+  return init->kind == CX_STRING && c99_width(type->base) == c99_width(init->type->base)
+             ? init
+             : NULL;
 }

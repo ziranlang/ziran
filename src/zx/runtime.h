@@ -202,6 +202,8 @@ struct ZxHeap {
 
   union {
     ZxValue *keys;
+    /* Optional static property object in a native function's traced captures. */
+    ZxValue *function_properties;
     const ZxClass *userdata_class;
     ZxHeap *next_weak;
     char *byte_view;

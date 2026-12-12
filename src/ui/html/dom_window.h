@@ -98,7 +98,9 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "navigator", navigator_object(r));
   put(r, fields, "find", zx_native_closure(r, find_in_page, &doc->self, 1));
   put(r, fields, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
-  put(r, fields, "EventSource", zx_native_closure(r, event_source, &doc->self, 1));
+  resource_constructors(r, doc, fields);
+  put(r, fields, "FormData", zx_native_closure(r, form_data, NULL, 0));
+  put(r, fields, "URLSearchParams", zx_native_closure(r, search_params, NULL, 0));
   put(r, fields, "postMessage", zx_native_closure(r, post_message, &doc->self, 1));
   const char *ops[] = {"open", "stop", "confirm"};
   for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {

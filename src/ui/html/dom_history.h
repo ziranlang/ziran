@@ -248,5 +248,4 @@ static void init_history(ZxRuntime *r, Node *doc, ZxValue fields) {
   put(r, fields, "history", doc->history);
   put(r, fields, "navigation", doc->navigation);
   put(r, fields, "structuredClone", zx_native_closure(r, structured_clone, NULL, 0));
-  put(r, fields, "URL", zx_native_closure(r, url_constructor, NULL, 0));
 }

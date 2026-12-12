@@ -59,6 +59,7 @@ typedef struct {
 } HtmlParser;
 
 void *html_allocate(HtmlParser *parser, size_t size);
+unsigned short html_windows_1252(unsigned char byte);
 char *html_url_normalize(const char *text);
 char *html_copy(HtmlParser *parser, const char *text, size_t length);
 int html_space(unsigned char byte);

@@ -747,7 +747,10 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "Path2D",
                                              "OffscreenCanvas",
                                              "Sanitizer",
-                                             "VTTCue"};
+                                             "VTTCue",
+                                             "Blob",
+                                             "FormData",
+                                             "URLSearchParams"};
   static Source source = {"ziran", "", 0, NULL};
   for (int ctor = 0; ctor <= 1; ctor++) {
     const char *const *names = ctor ? constructors : globals;
@@ -777,10 +780,10 @@ static Type *document_type(Frontend *f) {
   property(f, document, "head", node, 0);
   property(f, document, "activeElement", node, 0);
   property(f, document, "implementation", node, 0);
-  const char *metadata[] = {
-      "title",       "designMode",    "readyState",     "characterSet",
-      "charset",     "inputEncoding", "contentType",    "URL",
-      "documentURI", "baseURI",       "visibilityState"};
+  const char *metadata[] = {"title",        "designMode", "readyState",
+                            "characterSet", "charset",    "inputEncoding",
+                            "contentType",  "compatMode", "URL",
+                            "documentURI",  "baseURI",    "visibilityState"};
   for (size_t i = 0; i < sizeof metadata / sizeof *metadata; i++) {
     property(f, document, metadata[i], frontend_primitive(f, ZX_STRING), 0);
   }
@@ -1102,16 +1105,6 @@ int frontend_math_constant(Node *n, double *value) {
     return 0;
   }
   Symbol *s = frontend_resolve(n->a->symbol);
-  if (s && s->builtin == FRONTEND_WINDOW_CONSTRUCTOR &&
-      !strcmp(s->name, "EventSource")) {
-    const char *states[] = {"CONNECTING", "OPEN", "CLOSED"};
-    for (size_t i = 0; i < sizeof states / sizeof *states; i++) {
-      if (!strcmp(n->text, states[i])) {
-        *value = (double)i;
-        return 1;
-      }
-    }
-  }
   if (s && s->builtin == ZX_BUILTIN_NUMBER) {
     static const struct {
       const char *name;
@@ -1338,6 +1331,15 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         fn->constructor = fn->arity = fn->rest = 1;
         fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
         fn->parameters[0] = fn->result = t;
+        if (!strcmp(s->name, "URL")) {
+          property(f, fn, "createObjectURL", t, 0);
+          property(f, fn, "revokeObjectURL", t, 0);
+        } else if (!strcmp(s->name, "EventSource")) {
+          Type *number = frontend_primitive(f, ZX_NUMBER);
+          property(f, fn, "CONNECTING", number, 0);
+          property(f, fn, "OPEN", number, 0);
+          property(f, fn, "CLOSED", number, 0);
+        }
         t = fn;
       }
     } else if (s->builtin == -3) {

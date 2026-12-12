@@ -12,15 +12,24 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     return;
   }
   const char *srcdoc = attribute(frame, "srcdoc"), *src = attribute(frame, "src");
-  if (!srcdoc && src && *src && strcmp(src, "about:blank")) {
+  Node *child;
+  if (srcdoc) {
+    child = parse_html_document(r, zx_utf8(r, srcdoc));
+    child->address = zx_utf8(r, "about:srcdoc");
+  } else if (!src || !*src || !strcmp(src, "about:blank")) {
+    child = new_html_document(r);
+    child->address = zx_utf8(r, "about:blank");
+  } else if (!strncmp(src, "blob:", 5)) {
+    child = blob_document(r, lookup_blob(r, src));
+    child->address = zx_utf8(r, src);
+  } else {
     zx_error("unsupported frame resource");
   }
-  Node *child =
-      srcdoc ? parse_html_document(r, zx_utf8(r, srcdoc)) : new_html_document(r);
   ZxValue previous = frame->content;
-  child->address = zx_utf8(r, srcdoc ? "about:srcdoc" : "about:blank");
   child->frame = frame->self;
-  child->inherited_base = document_base(r, owner);
+  if (srcdoc || !src || !*src || !strcmp(src, "about:blank")) {
+    child->inherited_base = document_base(r, owner);
+  }
   child->isolated = isolated_frame(frame);
   frame->content = child->self;
   ZxValue proxy = zx_void();

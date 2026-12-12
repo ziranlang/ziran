@@ -21,7 +21,7 @@ struct Node {
   ZxValue media;
   double media_time;
   size_t index;
-  int closed, isolated;
+  int closed, isolated, plain_text, windows_1252;
   int sheet_disabled;
   HtmlDocument *attr_store;
   int clicking, resetting, design_mode;
@@ -462,6 +462,8 @@ static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_history.h"
 #include "dom_messages.h"
 #include "dom_stream.h"
+#include "dom_blob.h"
+#include "dom_form_data.h"
 #include "dom_transfer.h"
 #include "dom_navigator.h"
 #include "dom_media.h"
@@ -656,10 +658,19 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
     if (!strcmp(name, "characterSet") || !strcmp(name, "charset") ||
         !strcmp(name, "inputEncoding")) {
-      return zx_utf8(r, "UTF-8");
+      return zx_utf8(r, node->windows_1252 ? "windows-1252" : "UTF-8");
+    }
+    if (!strcmp(name, "compatMode")) {
+      Node *doctype = first(node);
+      while (doctype && doctype->html.type == HTML_COMMENT) {
+        doctype = next(doctype);
+      }
+      int standard = doctype && doctype->html.type == HTML_DOCTYPE &&
+                     doctype->html.name && !strcasecmp(doctype->html.name, "html");
+      return zx_utf8(r, standard ? "CSS1Compat" : "BackCompat");
     }
     if (!strcmp(name, "contentType")) {
-      return zx_utf8(r, "text/html");
+      return zx_utf8(r, node->plain_text ? "text/plain" : "text/html");
     }
     if (!strcmp(name, "createElement") || !strcmp(name, "createTextNode") ||
         !strcmp(name, "getElementById")) {
@@ -968,8 +979,9 @@ void html_dom_install(ZxRuntime *r) {
   r->builtins[ZX_BUILTIN_PARSE_HTML_UNSAFE] =
       zx_native_closure(r, parse_html_unsafe, NULL, 0);
   ZxValue initial[] = {zx_void(), zx_array(r, NULL, 0), zx_number(0),
-                       zx_number(monotonic_ms())};
-  ZxValue captured[] = {zx_array(r, initial, 4), zx_void()};
+                       zx_number(monotonic_ms()), zx_array(r, NULL, 0)};
+  ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),
+                        zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);
   captured[1] = zx_boolean(0);
   r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =

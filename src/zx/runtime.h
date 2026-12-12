@@ -50,6 +50,25 @@ enum {
   ZX_BUILTIN_TASK_PROMISE,
   ZX_BUILTIN_PROTECT,
   ZX_BUILTIN_FROM_CODE_POINT,
+  ZX_BUILTIN_ACOSH,
+  ZX_BUILTIN_ASINH,
+  ZX_BUILTIN_ATANH,
+  ZX_BUILTIN_CLZ32,
+  ZX_BUILTIN_COSH,
+  ZX_BUILTIN_EXPM1,
+  ZX_BUILTIN_FROUND,
+  ZX_BUILTIN_F16ROUND,
+  ZX_BUILTIN_LOG1P,
+  ZX_BUILTIN_SINH,
+  ZX_BUILTIN_TANH,
+  ZX_BUILTIN_IMUL,
+  ZX_BUILTIN_RANDOM,
+  ZX_BUILTIN_IS_FINITE,
+  ZX_BUILTIN_IS_INTEGER,
+  ZX_BUILTIN_IS_NAN,
+  ZX_BUILTIN_IS_SAFE_INTEGER,
+  ZX_BUILTIN_PARSE_FLOAT,
+  ZX_BUILTIN_PARSE_INT,
   ZX_BUILTIN_COUNT
 };
 
@@ -57,8 +76,10 @@ enum {
 #define ZX_BUILTIN_MATH_UNARY(id)                                                      \
   (((id) >= 5 && (id) <= 9) || (id) == ZX_BUILTIN_SIN || (id) == ZX_BUILTIN_COS ||     \
    ((id) >= ZX_BUILTIN_TAN && (id) <= ZX_BUILTIN_ATAN) ||                              \
-   ((id) >= ZX_BUILTIN_EXP && (id) <= ZX_BUILTIN_CBRT))
-#define ZX_BUILTIN_MATH_BINARY(id) ((id) == ZX_BUILTIN_ATAN2 || (id) == ZX_BUILTIN_POW)
+   ((id) >= ZX_BUILTIN_EXP && (id) <= ZX_BUILTIN_CBRT) ||                              \
+   ((id) >= ZX_BUILTIN_ACOSH && (id) <= ZX_BUILTIN_TANH))
+#define ZX_BUILTIN_MATH_BINARY(id)                                                     \
+  ((id) == ZX_BUILTIN_ATAN2 || (id) == ZX_BUILTIN_POW || (id) == ZX_BUILTIN_IMUL)
 
 /* Builtins have a fixed host ABI; portable callbacks can inspect extra arguments. */
 static inline unsigned zx_builtin_arity(unsigned id) {
@@ -66,7 +87,8 @@ static inline unsigned zx_builtin_arity(unsigned id) {
       id == ZX_BUILTIN_MONITOR_BOUNDS || id == ZX_BUILTIN_REQUEST_CLOSE ||
       id == ZX_BUILTIN_CLOSE || id == ZX_BUILTIN_UI_CAPABILITIES ||
       id == ZX_BUILTIN_HOST_LOCALE || id == ZX_BUILTIN_DOCUMENT ||
-      id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS || id == ZX_BUILTIN_TASK_PROMISE) {
+      id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS || id == ZX_BUILTIN_TASK_PROMISE ||
+      id == ZX_BUILTIN_RANDOM) {
     return 0;
   }
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
@@ -75,7 +97,10 @@ static inline unsigned zx_builtin_arity(unsigned id) {
   if (id == 4 || id == 12 || id == 13 || id == 24) {
     return 3;
   }
-  return id == 23 || ZX_BUILTIN_MATH_BINARY(id) || id == ZX_BUILTIN_HYPOT ? 2 : 1;
+  return id == 23 || id == ZX_BUILTIN_PARSE_INT || ZX_BUILTIN_MATH_BINARY(id) ||
+                 id == ZX_BUILTIN_HYPOT
+             ? 2
+             : 1;
 }
 
 enum {

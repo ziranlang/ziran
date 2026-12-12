@@ -425,7 +425,12 @@ static double sign_of(double x) {
   return isnan(x) || x == 0 ? x : x > 0 ? 1 : -1;
 }
 
-/* JavaScript Math semantics for the functions added after Number. */
+static uint32_t uint32(double);
+static double signed32(uint32_t);
+
+/* Math and typed arrays share the same binary16 conversion. */
+#include "float16.h"
+
 static ZxValue zx_math(int id, const ZxValue *args, size_t n) {
   for (size_t i = 0; i < n; i++) {
     if (args[i].type != ZX_NUMBER) {
@@ -443,12 +448,43 @@ static ZxValue zx_math(int id, const ZxValue *args, size_t n) {
     }
     return zx_number(infinite ? INFINITY : missing ? NAN : sum);
   }
-  size_t expected = id == ZX_BUILTIN_ATAN2 || id == ZX_BUILTIN_POW ? 2 : 1;
+  size_t expected = zx_builtin_arity(id);
   if (n != expected) {
     zx_error("Math function requires %zu numbers", expected);
   }
   double x = args[0].number, y = n > 1 ? args[1].number : 0;
   switch (id) {
+  case ZX_BUILTIN_ACOSH:
+    return zx_number(acosh(x));
+  case ZX_BUILTIN_ASINH:
+    return zx_number(asinh(x));
+  case ZX_BUILTIN_ATANH:
+    return zx_number(atanh(x));
+  case ZX_BUILTIN_CLZ32: {
+    uint32_t bits = uint32(x);
+    unsigned count = 32;
+    while (bits) {
+      count--;
+      bits >>= 1;
+    }
+    return zx_number(count);
+  }
+  case ZX_BUILTIN_COSH:
+    return zx_number(cosh(x));
+  case ZX_BUILTIN_EXPM1:
+    return zx_number(expm1(x));
+  case ZX_BUILTIN_FROUND:
+    return zx_number((float)x);
+  case ZX_BUILTIN_F16ROUND:
+    return zx_number(decode_half(encode_half(x)));
+  case ZX_BUILTIN_LOG1P:
+    return zx_number(log1p(x));
+  case ZX_BUILTIN_SINH:
+    return zx_number(sinh(x));
+  case ZX_BUILTIN_TANH:
+    return zx_number(tanh(x));
+  case ZX_BUILTIN_IMUL:
+    return zx_number(signed32(uint32(x) * uint32(y)));
   case ZX_BUILTIN_TAN:
     return zx_number(tan(x));
   case ZX_BUILTIN_ASIN:
@@ -735,6 +771,11 @@ static ZxValue bound_sequence_call(ZxRuntime *r, ZxValue fn, const ZxValue *args
 }
 
 static int sequence_method_name(int type, ZxValue key) {
+  if (type == ZX_NUMBER) {
+    return named(key, "toString") || named(key, "valueOf") ||
+           named(key, "toLocaleString") || named(key, "toFixed") ||
+           named(key, "toPrecision") || named(key, "toExponential");
+  }
   if (type == ZX_STRING) {
     for (size_t i = 0; i < sizeof zx_string_api / sizeof *zx_string_api; i++) {
       if (named(key, zx_string_api[i].name)) {
@@ -764,8 +805,8 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if ((v.type == ZX_ARRAY || v.type == ZX_STRING) && named(key, "length")) {
     return zx_number((double)v.heap->length);
   }
-  if ((v.type == ZX_STRING || v.type == ZX_ARRAY) && key.type == ZX_STRING &&
-      sequence_method_name(v.type, key)) {
+  if ((v.type == ZX_STRING || v.type == ZX_ARRAY || v.type == ZX_NUMBER) &&
+      key.type == ZX_STRING && sequence_method_name(v.type, key)) {
     ZxValue captured[] = {v, key};
     return zx_native_closure(r, bound_sequence_call, captured, 2);
   }
@@ -931,6 +972,9 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
 }
 
 ZxValue zx_builtin_number(ZxRuntime *, const ZxValue *, size_t);
+ZxValue zx_parse_number(ZxValue, int, uint32_t);
+ZxValue zx_radix_string(ZxRuntime *, double, double);
+ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 
 #include "typed_array.h"
 
@@ -992,6 +1036,38 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_NUMBER) {
     return zx_builtin_number(r, args, n);
   }
+  if (id >= ZX_BUILTIN_IS_FINITE && id <= ZX_BUILTIN_IS_SAFE_INTEGER) {
+    if (!n || args[0].type != ZX_NUMBER) {
+      return zx_boolean(0);
+    }
+    double value = args[0].number;
+    if (id == ZX_BUILTIN_IS_NAN) {
+      return zx_boolean(isnan(value));
+    }
+    if (id == ZX_BUILTIN_IS_FINITE) {
+      return zx_boolean(isfinite(value));
+    }
+    return zx_boolean(
+        isfinite(value) && trunc(value) == value &&
+        (id == ZX_BUILTIN_IS_INTEGER || fabs(value) <= 9007199254740991.0));
+  }
+  if (id == ZX_BUILTIN_PARSE_INT || id == ZX_BUILTIN_PARSE_FLOAT) {
+    if (!n) {
+      return zx_number(NAN);
+    }
+    uint32_t radix = id == ZX_BUILTIN_PARSE_INT && n > 1
+                         ? uint32(zx_builtin_number(r, args + 1, 1).number)
+                         : 0;
+    return zx_parse_number(zx_text(r, args[0]), id == ZX_BUILTIN_PARSE_INT, radix);
+  }
+  if (id == ZX_BUILTIN_RANDOM) {
+    uint64_t bits;
+    if (!r->random_bytes ||
+        !r->random_bytes(r->host, (unsigned char *)&bits, sizeof bits)) {
+      zx_error("random source is unavailable");
+    }
+    return zx_number((double)(bits >> 11) * 0x1p-53);
+  }
   if (id == 3) {
     if (n) {
       zx_error("today takes no arguments");
@@ -1005,7 +1081,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     ZxValue keys[3] = {zx_utf8(r, "tag"), zx_utf8(r, "props"), zx_utf8(r, "children")};
     return zx_object(r, keys, args, 3);
   }
-  if (id >= ZX_BUILTIN_TAN && id <= ZX_BUILTIN_HYPOT) {
+  if ((id >= ZX_BUILTIN_TAN && id <= ZX_BUILTIN_HYPOT) ||
+      (id >= ZX_BUILTIN_ACOSH && id <= ZX_BUILTIN_IMUL)) {
     return zx_math(id, args, n);
   }
   if (id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS) {
@@ -1674,6 +1751,24 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       (v.type == ZX_NUMBER || v.type == ZX_ARRAY || as_view(v))) {
     DecimalFormat format = decimal_format(r, args, n);
     return localized_text(r, v, &format, NULL);
+  }
+  if (v.type == ZX_NUMBER) {
+    if (named(name, "valueOf")) {
+      return v;
+    }
+    int fixed = named(name, "toFixed"), exponential = named(name, "toExponential");
+    if (fixed || exponential || named(name, "toPrecision") || named(name, "toString")) {
+      int omitted = !n || args[0].type == ZX_VOID;
+      double digits = omitted ? 0 : zx_builtin_number(r, args, 1).number;
+      if (named(name, "toString")) {
+        return zx_radix_string(r, v.number, omitted ? 10 : digits);
+      }
+      if (omitted && !fixed && !exponential) {
+        return zx_text(r, v);
+      }
+      return zx_number_string(r, v.number, digits, fixed,
+                              exponential ? (omitted ? -1 : 1) : 0);
+    }
   }
   if (!n && (v.type == ZX_ARRAY || as_view(v)) &&
       (named(name, "entries") || named(name, "keys") || named(name, "values"))) {

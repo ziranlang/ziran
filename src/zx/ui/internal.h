@@ -66,7 +66,6 @@ void zx_ui_evaluations_leave(size_t previous);
 int zx_ui_numeric(ZxValue props, const char *name, int initial);
 char *zx_ui_text_value(ZxValue value);
 unsigned long zx_ui_color(ZxValue value, unsigned long initial);
-void zx_ui_append(char **to, const char *part);
 void zx_ui_sem(Node *node, int key, ZxValue value);
 void zx_ui_semantics(Node *node, ZxValue props);
 const char *zx_ui_node_string(const Node *node, int key);

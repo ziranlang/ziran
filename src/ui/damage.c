@@ -18,9 +18,19 @@ static uint64_t text(uint64_t h, const char *s) {
   return hash(h, s ? s : "", s ? strlen(s) : 0);
 }
 
-static void shadow_bounds(UiPaintState *state, const BoxShadows *shadows, int x, int y,
-                          int w, int h) {
-  state->content = hash(state->content, shadows, sizeof *shadows);
+static void box_paint(UiPaintState *state, const CssBorderPaint *border,
+                      const struct CssGradient *gradient, const BoxShadows *shadows,
+                      int x, int y, int w, int h) {
+  if (border->active) {
+    state->content = hash(state->content, border, sizeof *border);
+    state->edge = 0;
+  }
+  if (gradient) {
+    state->content = hash(state->content, &gradient, sizeof gradient);
+    state->edge = 0;
+  }
+  state->content = hash(state->content, shadows->layers,
+                        (size_t)shadows->count * sizeof *shadows->layers);
   for (int i = 0; i < shadows->count; i++) {
     const BoxShadow *s = &shadows->layers[i];
     int pad = 3 * ((s->blur + 1) / 2) + abs(s->spread) + 2;
@@ -55,7 +65,7 @@ static UiPaintState paint(const App *a, AppPaint p) {
   if (p.clipped && (p.clip.w <= 0 || p.clip.h <= 0)) {
     return result;
   }
-  int values[20] = {0};
+  int values[12];
   size_t count = 0;
   result.content = hash(result.content, &p.kind, sizeof p.kind);
   if (p.kind == PaintRect) {
@@ -69,9 +79,8 @@ static UiPaintState paint(const App *a, AppPaint p) {
     count = 4;
     result.edge = r->radius + 2 * pad + 1;
     result.content = hash(result.content, &r->appearance, sizeof r->appearance);
-    result.content =
-        hash(result.content, &r->background_gradient, sizeof r->background_gradient);
-    shadow_bounds(&result, &r->shadows, r->x, r->y, r->w, r->h);
+    box_paint(&result, &r->css_box, r->background_gradient, &r->shadows, r->x, r->y,
+              r->w, r->h);
   } else if (p.kind == PaintButton) {
     const AppButton *b = &a->button[p.index];
     int pad = (b->border + 1) / 2;
@@ -91,17 +100,21 @@ static UiPaintState paint(const App *a, AppPaint p) {
     if (!b->label || !*b->label) {
       result.edge = b->radius + 2 * pad + 1;
     }
-    shadow_bounds(&result, &b->shadows, b->x, b->y, b->w, b->h);
+    box_paint(&result, &b->css_box, b->background_gradient, &b->shadows, b->x, b->y,
+              b->w, b->h);
     result.content = hash(result.content, &b->letter_spacing, sizeof b->letter_spacing);
   } else if (p.kind == PaintText) {
     const AppText *t = &a->text[p.index];
-    int pad = t->size / 2 + 2;
-    int width = text_font_width(
-        (TextFont){t->font, t->size, t->weight, t->italic, t->letter_spacing}, t->text);
-    int height = platform_text_height(t->font, t->size, t->weight, t->italic);
-    result.box = t->clip_w > 0 ? (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h}
-                               : (AppClip){t->x - pad, t->y - pad, width + pad * 2,
-                                           height + pad * 2};
+    if (t->clip_w > 0) {
+      result.box = (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h};
+    } else {
+      int pad = t->size / 2 + 2;
+      int width = text_font_width(
+          (TextFont){t->font, t->size, t->weight, t->italic, t->letter_spacing},
+          t->text);
+      int height = platform_text_height(t->font, t->size, t->weight, t->italic);
+      result.box = (AppClip){t->x - pad, t->y - pad, width + pad * 2, height + pad * 2};
+    }
     values[0] = t->color;
     values[1] = t->size;
     values[2] = t->font;
@@ -110,14 +123,16 @@ static UiPaintState paint(const App *a, AppPaint p) {
     values[5] = t->password;
     values[6] = t->clip_w;
     values[7] = t->clip_h;
-    count = 8;
+    values[8] = t->decoration;
+    values[9] = t->decoration ? t->decoration_color : 0;
+    count = 10;
     result.content = text(result.content, t->text);
     result.content = hash(result.content, &t->letter_spacing, sizeof t->letter_spacing);
     /* Text may move inside an unchanged clipping box. */
     if (t->clip_w > 0) {
-      values[8] = t->x - t->clip_x;
-      values[9] = t->y - t->clip_y;
-      count = 10;
+      values[10] = t->x - t->clip_x;
+      values[11] = t->y - t->clip_y;
+      count = 12;
     }
   } else if (p.kind == PaintImage) {
     const AppImage *i = &a->image[p.index];
@@ -209,8 +224,30 @@ static int opacity_marker(int kind) {
   return kind == PaintOpacityBegin || kind == PaintOpacityEnd;
 }
 
-static void paint_scene(const App *scene, UiPaintState *paints) {
-  int layers[MAX_PAINT / 2], depth = 0;
+void ui_damage_dispose(UiDamage *state) {
+  free(state->paints);
+  free(state->pending);
+  *state = (UiDamage){0};
+}
+
+/* Size both buffers to the observed scene and swap them after comparison. */
+static int paint_scene(UiDamage *state, const App *scene) {
+  if (scene->npaint > state->capacity) {
+    int capacity = scene->npaint + scene->npaint / 2 + 8;
+    state->capacity = capacity < MAX_PAINT ? capacity : MAX_PAINT;
+    size_t bytes = (size_t)state->capacity * sizeof *state->paints;
+    free(state->pending);
+    state->paints = realloc(state->paints, bytes);
+    state->pending = malloc(bytes);
+    if (!state->paints || !state->pending) {
+      abort();
+    }
+  }
+  _Static_assert(MAX_PAINT <= INT16_MAX && MAX_PAINT / 2 <= MAX_PAINT_ITEMS,
+                 "paint positions must fit the shared scratch space");
+  UiPaintState *paints = state->pending;
+  int16_t *layers = state->positions;
+  int depth = 0, aligned = scene->npaint == state->count;
   for (int i = 0; i < scene->npaint; i++) {
     UiPaintState next = paint(scene, scene->paint[i]);
     if (next.kind == PaintOpacityBegin) {
@@ -223,8 +260,13 @@ static void paint_scene(const App *scene, UiPaintState *paints) {
         add(&paints[layers[depth - 1]].box, next.box);
       }
     }
+    if (aligned &&
+        (state->paints[i].kind != next.kind || state->paints[i].index != next.index)) {
+      aligned = 0;
+    }
     paints[i] = next;
   }
+  return aligned;
 }
 
 static int same_paint(const UiPaintState *a, const UiPaintState *b) {
@@ -233,16 +275,18 @@ static int same_paint(const UiPaintState *a, const UiPaintState *b) {
 }
 
 int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
-  uint64_t fonts =
-      hash(UINT64_C(14695981039346656037), a->fontstack_len, sizeof a->fontstack_len);
-  fonts = hash(fonts, a->fontstacks, sizeof a->fontstacks);
+  uint64_t fonts = hash(UINT64_C(14695981039346656037), a->fontstack_len,
+                        (size_t)a->nfontstacks * sizeof *a->fontstack_len);
+  for (int i = 0; i < a->nfontstacks; i++) {
+    fonts = hash(fonts, a->fontstacks[i],
+                 (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i]);
+  }
   int full = !state->valid || state->width != a->w || state->height != a->h ||
              state->background != a->bg || state->fonts != fonts;
-  int previous_index[MAX_PAINT_ITEMS + 1], last_unchanged = -1;
-  unsigned char seen[MAX_PAINT_ITEMS + 1] = {0};
-  UiPaintState next_paints[MAX_PAINT];
-  paint_scene(a, next_paints);
-  int previous_count = state->count, next_count = a->npaint;
+  int aligned = paint_scene(state, a);
+  UiPaintState *next_paints = state->pending;
+  int16_t *previous_index = state->positions;
+  int previous_count = state->count, next_count = a->npaint, last_unchanged = -1;
   if (!full && previous_count != next_count) {
     /* Inserting a draw command renumbers the remaining commands of its kind.
      * Preserve the suffix when its pixels and stacking order agree. */
@@ -254,11 +298,15 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
       next_count--;
     }
   }
-  memset(previous_index, -1, sizeof previous_index);
-  for (int i = 0; i < previous_count; i++) {
-    if (!opacity_marker(state->paints[i].kind) &&
-        state->paints[i].kind != PaintBackdrop) {
-      previous_index[slot(state->paints[i].kind, state->paints[i].index)] = i;
+  if (!full && !aligned) {
+    /* One-based positions leave zero for missing items. A negative position
+     * marks an old command seen in the new scene. */
+    memset(previous_index, 0, sizeof state->positions);
+    for (int i = 0; i < previous_count; i++) {
+      const UiPaintState *prior = &state->paints[i];
+      if (!opacity_marker(prior->kind) && prior->kind != PaintBackdrop) {
+        previous_index[slot(prior->kind, prior->index)] = i + 1;
+      }
     }
   }
   const AppEditor *editor = &a->editor;
@@ -271,7 +319,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   *out = (AppClip){0};
   add(out, state->editor);
   add(out, editor_box);
-  for (int n = 0; n < next_count; n++) {
+  for (int n = 0; !full && n < next_count; n++) {
     UiPaintState next = next_paints[n];
     if (next.kind == PaintBackdrop) {
       /* A stable dimming layer can be composited inside the damage clip. */
@@ -290,52 +338,50 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
       }
       continue;
     }
-    int at = slot(next.kind, next.index), old = previous_index[at];
-    seen[at] = 1;
-    if (full) {
-      continue;
+    int old = n;
+    if (!aligned) {
+      int at = slot(next.kind, next.index);
+      old = abs(previous_index[at]) - 1;
+      previous_index[at] = -(old + 1);
     }
     if (old < 0) {
       add(out, next.box);
       continue;
     }
     UiPaintState previous = state->paints[old];
-    if (next.content != previous.content ||
-        memcmp(&next.box, &previous.box, sizeof next.box)) {
-      if (next.content == previous.content && next.edge &&
-          next.box.x == previous.box.x && next.box.y == previous.box.y &&
-          next.box.h == previous.box.h) {
-        int left = next.box.w < previous.box.w ? next.box.w : previous.box.w;
-        int right = next.box.w > previous.box.w ? next.box.w : previous.box.w;
-        if (left < next.edge) {
-          left = 0;
-        } else {
-          left -= next.edge;
-        }
-        add(out, (AppClip){next.box.x + left, next.box.y, right - left, next.box.h});
-      } else if (next.content == previous.content && next.edge &&
-                 next.box.x == previous.box.x && next.box.y == previous.box.y &&
-                 next.box.w == previous.box.w) {
-        int top = next.box.h < previous.box.h ? next.box.h : previous.box.h;
-        int bottom = next.box.h > previous.box.h ? next.box.h : previous.box.h;
-        if (top < next.edge) {
-          top = 0;
-        } else {
-          top -= next.edge;
-        }
-        add(out, (AppClip){next.box.x, next.box.y + top, next.box.w, bottom - top});
-      } else {
-        add(out, previous.box);
-        add(out, next.box);
-      }
-    } else {
+    if (same_paint(&next, &previous)) {
       if (old < last_unchanged) {
         full = 1;
       }
       last_unchanged = old;
+      continue;
     }
+    AppClip before = previous.box, after = next.box;
+    if (next.content != previous.content || !next.edge || before.x != after.x ||
+        before.y != after.y || (before.w != after.w && before.h != after.h)) {
+      add(out, before);
+      add(out, after);
+      continue;
+    }
+    /* A solid box resized along one axis only changes at its moving edge. */
+    int horizontal = before.h == after.h;
+    int from = horizontal ? before.w : before.h;
+    int to = horizontal ? after.w : after.h;
+    int start = (from < to ? from : to) - next.edge;
+    int end = from > to ? from : to;
+    if (start < 0) {
+      start = 0;
+    }
+    if (horizontal) {
+      after.x += start;
+      after.w = end - start;
+    } else {
+      after.y += start;
+      after.h = end - start;
+    }
+    add(out, after);
   }
-  for (int i = 0; i < previous_count; i++) {
+  for (int i = 0; !full && !aligned && i < previous_count; i++) {
     if (state->paints[i].kind == PaintBackdrop) {
       if (state->count != a->npaint ||
           !same_paint(&state->paints[i], &next_paints[i])) {
@@ -345,11 +391,13 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
       if (i >= next_count || !opacity_marker(next_paints[i].kind)) {
         add(out, state->paints[i].box);
       }
-    } else if (!seen[slot(state->paints[i].kind, state->paints[i].index)]) {
+    } else if (previous_index[slot(state->paints[i].kind, state->paints[i].index)] >
+               0) {
       add(out, state->paints[i].box);
     }
   }
-  memcpy(state->paints, next_paints, (size_t)a->npaint * sizeof *next_paints);
+  state->pending = state->paints;
+  state->paints = next_paints;
   state->valid = 1;
   state->width = a->w;
   state->height = a->h;

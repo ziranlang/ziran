@@ -23,6 +23,7 @@ typedef struct {
   char *scratch;
   size_t length, count, capacity;
   TextLine *lines;
+  TextLine first; /* Single-line layouts point here and stay at their init address. */
   TextFont font;
   const TextRun *runs;
   size_t run_count;

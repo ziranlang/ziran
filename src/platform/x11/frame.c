@@ -227,5 +227,6 @@ void x11_frame_close(X11Frame *frame, Display *display) {
   if (frame->pixels) {
     XFreePixmap(display, frame->pixels);
   }
+  ui_damage_dispose(&frame->damage);
   memset(frame, 0, sizeof *frame);
 }

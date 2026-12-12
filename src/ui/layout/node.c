@@ -979,14 +979,13 @@ void bundle_layout_all(Bundle *b) {
     free(b->linepool[i]);
   }
 
-  b->scene.ntext = 0;
-  b->scene.nbutton = 0;
-  b->scene.nrect = 0;
-  b->scene.nimage = 0;
-  b->scene.npaint = 0;
+  app_clear_paint(&b->scene);
   b->scene.nfontstacks = b->nfontstacks;
-  memcpy(b->scene.fontstack_len, b->fontstack_len, sizeof b->scene.fontstack_len);
-  memcpy(b->scene.fontstacks, b->fontstacks, sizeof b->scene.fontstacks);
+  for (int i = 0; i < b->nfontstacks; i++) {
+    b->scene.fontstack_len[i] = b->fontstack_len[i];
+    memcpy(b->scene.fontstacks[i], b->fontstacks[i],
+           (size_t)b->fontstack_len[i] * sizeof *b->fontstacks[i]);
+  }
   b->nlines = 0;
   a11y_layout_changed();
   for (int i = 0; i < b->nnode; i++) {

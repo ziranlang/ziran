@@ -2,6 +2,7 @@
 #define BUNDLE_INTERNAL_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include "app.h"
 #include "bundle_format.h"
@@ -9,9 +10,12 @@
 typedef struct {
   unsigned char key;
   unsigned char type;
-  const char *str;
   int int_value;
+  const char *str;
 } SemAttr;
+
+/* Child lists contain only valid node indices. The parent keeps its -1 sentinel. */
+_Static_assert(BUNDLE_MAX_NODE - 1 <= UINT16_MAX, "child index exceeds 16 bits");
 
 typedef struct {
   int tag;
@@ -31,7 +35,7 @@ typedef struct {
   int key_event;
   int submit_event;
   int nkids;
-  int kids[BUNDLE_MAX_KIDS];
+  uint16_t kids[BUNDLE_MAX_KIDS];
   int parent;
   char *key;
   struct ScrollBox *scroll;
@@ -84,7 +88,7 @@ typedef struct Bundle {
   int modal_root, overlay_root;
   Node node[BUNDLE_MAX_NODE];
   int nnode;
-  int rootkids[BUNDLE_MAX_KIDS];
+  uint16_t rootkids[BUNDLE_MAX_KIDS];
   int nrootkids;
   Style style[BUNDLE_MAX_STYLE];
   int nfontstacks;

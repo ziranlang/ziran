@@ -1344,6 +1344,14 @@ export function mount(runtime, container = document.body): MountedView {
         if (value.tag === "dialog" && !evaluate(value.props.open)) {
           return result;
         }
+        // Resolve the source once per refresh. A URL belongs to an HTML
+        // image element, while a ZX resource uses the canvas image painter.
+        if (value.tag === "img" && typeof value.props.src === "function") {
+          value = {
+            ...value,
+            props: { ...value.props, src: evaluate(value.props.src) }
+          };
+        }
         if (value.props.popover !== undefined) {
           if (evaluate(value.props.popover) !== "manual") {
             throw Error("controlled popovers require popover=manual");
@@ -1419,7 +1427,7 @@ export function mount(runtime, container = document.body): MountedView {
           ? "main"
           : value.tag === "threeCanvas"
             ? "ziran-three"
-            : value.tag === "img"
+            : value.tag === "img" && typeof value.props.src !== "string"
               ? "ziran-img"
               : value.tag
       : "#text";
@@ -1626,7 +1634,8 @@ export function mount(runtime, container = document.body): MountedView {
         node =
           typeof value !== "object"
             ? document.createTextNode("")
-            : svgTags.has(value.tag)
+            : svgTags.has(value.tag) ||
+                (parent instanceof SVGElement && parent.localName !== "foreignObject")
               ? document.createElementNS("http://www.w3.org/2000/svg", name)
               : document.createElement(name);
         if (node instanceof SVGElement) {
@@ -1708,7 +1717,8 @@ export function mount(runtime, container = document.body): MountedView {
   const patchElement = (element: HTMLElement | SVGElement, value) => {
     const props = value.props,
       attributes = new Set<string>(),
-      svg = svgTags.has(value.tag);
+      svg = element instanceof SVGElement,
+      paintedImage = value.tag === "img" && !(element instanceof HTMLImageElement);
     if (props.popover !== undefined) {
       const placement = evaluate(props.popoverPlacement);
       if (!["top-start", "top-end", "bottom-start", "bottom-end"].includes(placement)) {
@@ -1722,7 +1732,7 @@ export function mount(runtime, container = document.body): MountedView {
         y: evaluate(props.popoverY)
       });
     }
-    let style = value.tag === "img" ? "width:100px;height:60px;" : "";
+    let style = paintedImage ? "width:100px;height:60px;" : "";
     let inlineStyle = "";
     let inputIndeterminate: boolean | undefined;
     let inputValue: unknown;
@@ -1768,7 +1778,7 @@ export function mount(runtime, container = document.body): MountedView {
         continue;
       }
       if (
-        value.tag === "img" &&
+        paintedImage &&
         ["src", "srcX", "srcY", "srcWidth", "srcHeight", "imageColor", "alt"].includes(
           name
         )
@@ -2079,7 +2089,7 @@ export function mount(runtime, container = document.body): MountedView {
     if (style) {
       attribute("style", style);
     }
-    if (value.tag === "img") {
+    if (paintedImage) {
       attribute("role", "img");
       attribute(
         "aria-label",
@@ -2094,7 +2104,7 @@ export function mount(runtime, container = document.body): MountedView {
         element.removeAttribute(name);
       }
     }
-    if (value.tag === "img") {
+    if (paintedImage) {
       let surface = element.firstElementChild;
       if (!(surface instanceof HTMLCanvasElement) || element.childNodes.length !== 1) {
         surface = document.createElement("canvas");

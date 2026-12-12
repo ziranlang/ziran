@@ -92,6 +92,8 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   init_history(r, doc, fields);
   init_timers(r, fields);
   init_events(r, fields);
+  put(r, fields, "VTTCue", zx_native_closure(r, vtt_cue, NULL, 0));
+  put(r, fields, "Sanitizer", zx_native_closure(r, sanitizer, NULL, 0));
   put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, NULL, 0));
   put(r, fields, "navigator", navigator_object(r));
   put(r, fields, "find", zx_native_closure(r, find_in_page, &doc->self, 1));

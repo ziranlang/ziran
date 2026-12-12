@@ -17,6 +17,8 @@ struct Node {
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
+  ZxValue media;
+  double media_time;
   size_t index;
   int closed, isolated;
   int sheet_disabled;
@@ -50,6 +52,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->history);
   mark(node->navigation);
   mark(node->entries);
+  mark(node->media);
   mark(node->frame);
   mark(node->style);
   mark(node->listeners);
@@ -457,6 +460,8 @@ static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_stream.h"
 #include "dom_transfer.h"
 #include "dom_navigator.h"
+#include "dom_media.h"
+#include "dom_sanitize.h"
 #include "dom_frames.h"
 #include "dom_window.h"
 
@@ -466,6 +471,10 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char method[64];
   member_name(fn.heap->items[1], method);
   ZxValue result = zx_void();
+  if (token_in("setHTML setHTMLUnsafe", method)) {
+    set_html(r, node, args, count, !strcmp(method, "setHTML"));
+    return zx_void();
+  }
   if (!strcmp(method, "createDocumentFragment")) {
     return allocate_node(r, HTML_DOCUMENT_FRAGMENT)->self;
   }
@@ -713,6 +722,19 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return value;
   }
   if (html->type == HTML_ELEMENT) {
+    if (token_in("setHTML setHTMLUnsafe", name)) {
+      return method(r, node, key);
+    }
+    if (element_in(node, "audio video") &&
+        token_in("currentTime buffered seekable played audioTracks videoTracks "
+                 "textTracks addTextTrack networkState readyState duration currentSrc "
+                 "paused load canPlayType error",
+                 name)) {
+      return read_media(r, node, name);
+    }
+    if (element_in(node, "track") && !strcmp(name, "track")) {
+      return element_track(r, node);
+    }
     if (element_in(node, "iframe") && token_in("contentWindow contentDocument", name)) {
       ZxValue window = frame_window(r, node);
       if (!strcmp(name, "contentWindow")) {
@@ -871,6 +893,15 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     write_attribute(r, node, name, args[2], 0);
     if (!strcmp(name, "srcdoc")) {
       frame_load(r, node, 1);
+    }
+  } else if (!strcmp(name, "currentTime") && element_in(node, "audio video")) {
+    if (args[2].type != ZX_NUMBER || !isfinite(args[2].number)) {
+      dom_exception(r, "TypeError", "invalid playback position");
+    }
+    node->media_time = fmax(0, args[2].number);
+    ZxValue tracks = read_media(r, node, "textTracks");
+    for (size_t i = 0; i < tracks.heap->length; i++) {
+      update_active_cues(r, tracks.heap->items[i], node->media_time);
     }
   } else if (!strcmp(name, "ariaLabel")) {
     write_attribute(r, node, "aria-label", args[2], args[2].type == ZX_NULL);

@@ -745,7 +745,9 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "DataTransfer",
                                              "ImageData",
                                              "Path2D",
-                                             "OffscreenCanvas"};
+                                             "OffscreenCanvas",
+                                             "Sanitizer",
+                                             "VTTCue"};
   static Source source = {"ziran", "", 0, NULL};
   for (int ctor = 0; ctor <= 1; ctor++) {
     const char *const *names = ctor ? constructors : globals;

@@ -250,10 +250,10 @@ static int component(Parser *p, Channel *out) {
   text[length] = 0;
   CssNumeric value;
   const CssNumericContext context = {16, 16, 1000, 760};
-  if (!css_numeric_read(text, &context, &value)) {
+  if (!css_numeric_calculate(text, &context, &value)) {
     return 0;
   }
-  out->v = value.value;
+  out->v = isnan(value.value) ? 0 : value.value;
   out->unit = value.unit;
   next(p);
   return 1;
@@ -276,6 +276,9 @@ static int alpha(Parser *p, Color *color) {
 }
 
 static double hue(double degrees) {
+  if (!isfinite(degrees)) {
+    return 0;
+  }
   double h = fmod(degrees, 360);
   return h < 0 ? h + 360 : h;
 }

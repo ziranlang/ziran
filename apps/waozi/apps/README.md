@@ -1,8 +1,8 @@
 # Apps
 
-Apps is an embedded Waozi application. It lives beside its hosts in the Ziran
+Apps provides an embeddable launcher and a standalone Android application. It lives beside its hosts in the Ziran
 checkout. The host supplies the exact visible catalog, stable IDs, localized
-names, artwork, layout and routing. Apps does no app discovery, routing,
+names, artwork, layout and routing. The shared components perform no app discovery, routing,
 storage, account lookup or network access.
 
 - `catalog.ts` orders known pins, removes duplicates and filters by name,
@@ -22,3 +22,10 @@ preferences, app availability, pin editing and bottom navigation.
 [Werkzeug](../werkzeug/host/home.tsx) uses the tile renderer for Mini Home and
 pinned tools. Its dashboard retains tool-specific widgets, previews and editing.
 Importing `tiles` alone does not pull in the full launcher or its stylesheet.
+
+The standalone [Android host](app.tsx) lists installed copies of Habits,
+Practice, Lumi, Diary and Entity using their system launcher entries. It opens them
+as separate applications. Only the host requests package visibility.
+In this source checkout run `../../../ziran install` in `apps/waozi/apps`, then
+`../../../ziran link ziran/app "$PWD/../../../modules/app"` for Android launcher discovery.
+Build from the SDK root with `sh apps/waozi/apps/android/build.sh build`.

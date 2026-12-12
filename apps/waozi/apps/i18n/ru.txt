@@ -1,0 +1,8 @@
+apps_search|Поиск приложений
+apps_clear_search|Очистить поиск
+apps_list_view|Список
+apps_grid_view|Сетка
+apps_favorites|Избранное
+apps_no_results|Подходящие приложения не найдены
+apps_launcher_title|Приложения
+apps_more|Другие приложения

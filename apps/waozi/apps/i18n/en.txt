@@ -1,0 +1,8 @@
+apps_search|Find an app
+apps_clear_search|Clear search
+apps_list_view|List view
+apps_grid_view|Grid view
+apps_favorites|Pinned
+apps_no_results|No apps found
+apps_launcher_title|Apps
+apps_more|More apps

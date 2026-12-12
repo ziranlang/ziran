@@ -1,0 +1,8 @@
+apps_search|Apps suchen
+apps_clear_search|Suche löschen
+apps_list_view|Listenansicht
+apps_grid_view|Rasteransicht
+apps_favorites|Favoriten
+apps_no_results|Keine passenden Apps
+apps_launcher_title|Apps
+apps_more|Weitere Apps

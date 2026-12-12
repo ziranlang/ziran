@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="xyz.waozi.apps">
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
+    <queries>
+        <package android:name="xyz.waozi.habits" />
+        <package android:name="xyz.waozi.practice" />
+        <package android:name="xyz.waozi.diary" />
+        <package android:name="xyz.waozi.lumi" />
+        <package android:name="xyz.waozi.entity" />
+    </queries>
+    <application android:icon="@drawable/icon" android:label="Apps" android:allowBackup="false"
+        android:extractNativeLibs="true" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="com.ziran.app.ZxActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

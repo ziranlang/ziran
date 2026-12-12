@@ -1,0 +1,8 @@
+apps_search|搜索应用
+apps_clear_search|清除搜索
+apps_list_view|列表视图
+apps_grid_view|网格视图
+apps_favorites|收藏
+apps_no_results|没有匹配的应用
+apps_launcher_title|应用
+apps_more|更多应用

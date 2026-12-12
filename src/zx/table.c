@@ -179,6 +179,9 @@ int zx_lua_raw_equal(ZxValue a, ZxValue b) {
   case ZX_BOOLEAN:
     return a.number == b.number;
   case ZX_STRING:
+    if (a.heap == b.heap) {
+      return 1;
+    }
     return a.heap->length == b.heap->length &&
            !memcmp(a.heap->text, b.heap->text, a.heap->length * sizeof *a.heap->text);
   default:

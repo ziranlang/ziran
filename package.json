@@ -33,6 +33,7 @@
     "format:check": "python3 tools/format.py --check"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
     "@noble/ciphers": "2.4.0",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",

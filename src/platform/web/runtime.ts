@@ -5,6 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
+import { Temporal, toTemporalInstant } from "@js-temporal/polyfill";
 import { compile } from "./compile.ts";
 import { linkNumeric } from "./numeric.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
@@ -510,7 +511,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 190 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 191 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -720,6 +721,8 @@ export class Runtime {
           return decodeURIComponent(args[0]);
         case 188:
           return Reflect.apply(String.raw, String, args);
+        case 190:
+          return temporalNamespace;
         case 189:
           return Object.freeze(
             Object.defineProperty(args[0], "raw", { value: Object.freeze(args[1]) })
@@ -1864,7 +1867,7 @@ const errorConstructors = [
 ];
 
 function primitiveText(value) {
-  if (value instanceof Error) {
+  if (value instanceof Error || temporalInstances.has(value)) {
     return String(value);
   }
   if (value !== null && ["object", "function"].includes(typeof value)) {
@@ -2002,6 +2005,53 @@ atomicsNamespace.waitAsync = (...args: unknown[]) => {
   return { async: true, value: promise };
 };
 
+// The portable target uses the same implementation on every host. ZX calls
+// constructors as factories and retrieves methods separately from their receiver.
+const temporalNamespace = Object.create(null);
+const temporalInstances = new WeakSet<object>();
+const temporalConstructors = new Map<object, Function>();
+
+function temporalResult(value) {
+  if (
+    value &&
+    typeof value === "object" &&
+    temporalConstructors.has(Object.getPrototypeOf(value))
+  ) {
+    temporalInstances.add(value);
+  }
+  return value;
+}
+
+function temporalCall(receiver, method) {
+  return (...args) => temporalResult(Reflect.apply(method, receiver, args));
+}
+
+for (const name of Object.getOwnPropertyNames(Temporal)) {
+  const ctor = Temporal[name];
+  if (typeof ctor !== "function") {
+    const namespace = Object.create(null);
+    for (const key of Object.getOwnPropertyNames(ctor)) {
+      namespace[key] = temporalCall(ctor, ctor[key]);
+    }
+    temporalNamespace[name] = namespace;
+    continue;
+  }
+  const create = (...args) => temporalResult(Reflect.construct(ctor, args));
+  temporalConstructors.set(ctor.prototype, create);
+  Object.defineProperties(create, {
+    name: { value: name },
+    length: { value: ctor.length },
+    prototype: { value: ctor.prototype },
+    "@@hasInstance": { value: (value) => value instanceof ctor }
+  });
+  for (const key of Object.getOwnPropertyNames(ctor)) {
+    if (typeof ctor[key] === "function") {
+      Object.defineProperty(create, key, { value: temporalCall(ctor, ctor[key]) });
+    }
+  }
+  temporalNamespace[name] = create;
+}
+
 // ZX calls pass arguments only. Preserve the host constructor brand and bind
 // Intl instance methods to the receiver, including the Segments object.
 const intlInstances = new WeakSet<object>();
@@ -2049,6 +2099,16 @@ function defineField(obj, key, value) {
 }
 
 function getProperty(obj, key) {
+  if (key === "toTemporalInstant" && obj instanceof Date) {
+    return temporalCall(obj, toTemporalInstant);
+  }
+  if (temporalInstances.has(obj)) {
+    if (key === "constructor") {
+      return temporalConstructors.get(Object.getPrototypeOf(obj));
+    }
+    const member = obj[key];
+    return typeof member === "function" ? temporalCall(obj, member) : member;
+  }
   if (intlConstructors.has(obj)) {
     return obj[key];
   }

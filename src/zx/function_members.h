@@ -139,6 +139,9 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     ZxValue captures[] = {fn, key};
     return zx_native_closure(r, function_method, captures, 2);
   }
+  if (object_method_name(key)) {
+    return object_member(r, fn, key);
+  }
   if (native_function_is(r, fn, call_bound_function)) {
     if (named(key, "name")) {
       return zx_binary(r, 0, zx_utf8(r, "bound "), zx_get(r, fn.heap->items[0], key));

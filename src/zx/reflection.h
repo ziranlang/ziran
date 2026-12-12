@@ -254,7 +254,9 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (primitive.type != ZX_VOID) {
     return zx_text(r, primitive);
   }
-  return zx_utf8(r, target.type == ZX_ARRAY ? "[object Array]" : "[object Object]");
+  return zx_utf8(r, target.type == ZX_ARRAY      ? "[object Array]"
+                    : target.type == ZX_FUNCTION ? "[object Function]"
+                                                 : "[object Object]");
 }
 
 static int object_method_name(ZxValue key) {

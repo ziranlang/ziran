@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use Temporal without a browser window. ZX and native programs support ISO
+  dates, times, durations and nanosecond instants in UTC and fixed offsets.
+
 - Run terminal emulation, history, selection and Find in portable ZX. Build a
   shell with `TerminalView` and a Linux PTY, or replay the same VT data in a
   browser without a local shell.

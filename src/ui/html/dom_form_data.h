@@ -222,6 +222,10 @@ static ZxValue form_data(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
     dom_exception(r, "TypeError", "form element required");
   }
   Node *submitter = count > 1 ? zx_userdata_data(args[1], &node_class) : NULL;
+  if (count > 1 && args[1].type != ZX_NULL && args[1].type != ZX_VOID &&
+      !submit_button(submitter)) {
+    dom_exception(r, "TypeError", "expected a submit button");
+  }
   if (submitter && form_owner(submitter) != form) {
     dom_exception(r, "NotFoundError", "submitter belongs to another form");
   }
@@ -262,5 +266,66 @@ static ZxValue form_data(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
   put(r, event, "formData", result);
   put(r, event, "bubbles", zx_boolean(1));
   dispatch_event(r, form->self, form->listeners, event);
+  return result;
+}
+
+static ZxValue submit_form(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  Node *form = unwrap(args[0]);
+  Node *button = count > 1 ? unwrap(args[1]) : NULL;
+  if (!attribute(form, "novalidate") &&
+      !(button && attribute(button, "formnovalidate")) &&
+      !zx_truth(zx_call(r, read_control(r, form, "checkValidity"), NULL, 0))) {
+    return zx_void();
+  }
+  ZxValue event = new_event(r, "SubmitEvent", zx_utf8(r, "submit"), zx_void());
+  put(r, event, "bubbles", zx_boolean(1));
+  put(r, event, "cancelable", zx_boolean(1));
+  put(r, event, "submitter", handle(button));
+  if (!dispatch_event(r, form->self, form->listeners, event) ||
+      tree_root(form)->html.type != HTML_DOCUMENT) {
+    return zx_void();
+  }
+  const char *method = button ? attribute(button, "formmethod") : NULL;
+  if (!method) {
+    method = attribute(form, "method");
+  }
+  if (method && !strcasecmp(method, "dialog")) {
+    Node *dialog = ancestor(form, "dialog");
+    if (dialog && attribute(dialog, "open")) {
+      write_attribute(r, dialog, "open", zx_void(), 1);
+      fire_event(r, dialog, "onclose", 0, 0);
+    }
+    return zx_void();
+  }
+  form_data(r, zx_void(), args, count);
+  dom_exception(r, "NotSupportedError", "form navigation is unavailable on this host");
+}
+
+static ZxValue request_submit(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  Node *form = unwrap(fn.heap->items[0]);
+  Node *button = NULL;
+  if (count && args[0].type != ZX_NULL && args[0].type != ZX_VOID) {
+    button = zx_userdata_data(args[0], &node_class);
+    if (!submit_button(button)) {
+      dom_exception(r, "TypeError", "expected a submit button");
+    }
+    if (form_owner(button) != form) {
+      dom_exception(r, "NotFoundError", "submitter belongs to another form");
+    }
+  }
+  if (form->submitting || tree_root(form)->html.type != HTML_DOCUMENT) {
+    return zx_void();
+  }
+  form->submitting = 1;
+  ZxValue inputs[] = {form->self, handle(button)}, result;
+  int ok = zx_protected_call(r, zx_native_closure(r, submit_form, NULL, 0), inputs,
+                             button ? 2 : 1, &result);
+  form->submitting = 0;
+  if (!ok) {
+    zx_throw(r, result);
+  }
   return result;
 }

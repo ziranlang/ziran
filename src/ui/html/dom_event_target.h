@@ -4,7 +4,7 @@ static const char *const event_classes[] = {
     "MessageEvent",    "HashChangeEvent", "PopStateEvent",
     "PageRevealEvent", "PageSwapEvent",   "PageTransitionEvent",
     "CommandEvent",    "ToggleEvent",     "StorageEvent",
-    "TrackEvent",      "CustomEvent"};
+    "TrackEvent",      "CustomEvent",     "SubmitEvent"};
 
 static ZxValue init_field(ZxRuntime *r, ZxValue init, const char *name,
                           ZxValue initial) {
@@ -58,6 +58,7 @@ static ZxValue new_event(ZxRuntime *r, const char *interface, ZxValue name,
                     {"StorageEvent", "oldValue", zx_null()},
                     {"StorageEvent", "newValue", zx_null()},
                     {"StorageEvent", "url", empty},
+                    {"SubmitEvent", "submitter", zx_null()},
                     {"TrackEvent", "track", zx_null()},
                     {"DragEvent", "dataTransfer", zx_null()},
                     {"CustomEvent", "detail", zx_null()},

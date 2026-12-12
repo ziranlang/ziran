@@ -749,6 +749,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "StorageEvent",
                                              "TrackEvent",
                                              "CustomEvent",
+                                             "SubmitEvent",
                                              "EventTarget",
                                              "CloseWatcher",
                                              "DataTransfer",

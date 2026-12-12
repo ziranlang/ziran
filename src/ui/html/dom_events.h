@@ -77,6 +77,19 @@ static void focus_node(ZxRuntime *r, Node *node, int focus) {
   }
 }
 
+static ZxValue request_submit(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static int submit_button(Node *node) {
+  if (element_in(node, "input")) {
+    return token_in("submit image", input_type(node));
+  }
+  if (!element_in(node, "button")) {
+    return 0;
+  }
+  const char *type = attribute(node, "type");
+  return !type || (strcasecmp(type, "reset") && strcasecmp(type, "button"));
+}
+
 static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)fn;
@@ -95,6 +108,9 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
              attribute(node, "href")[0] == '#' &&
              tree_root(node)->window.type == ZX_USERDATA) {
     navigate_fragment(r, tree_root(node), link_part(r, node, "href"));
+  } else if (element_in(node, "a area") && attribute(node, "href") &&
+             attribute(node, "ping") && tree_root(node)->window.type == ZX_USERDATA) {
+    hyperlink_audit(r, node);
   } else if (checkbox && tree_root(node)->html.type == HTML_DOCUMENT) {
     fire_event(r, node, "oninput", 1, 0);
     fire_event(r, node, "onchange", 1, 0);
@@ -108,6 +124,9 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       write_attribute(r, details, "open", zx_utf8(r, ""),
                       attribute(details, "open") != NULL);
     }
+  } else if (submit_button(node) && form_owner(node)) {
+    Node *form = form_owner(node);
+    zx_call(r, zx_native_closure(r, request_submit, &form->self, 1), &node->self, 1);
   } else if (element_in(node, "input button") && attribute(node, "type") &&
              !strcasecmp(attribute(node, "type"), "reset")) {
     Node *form = form_owner(node);

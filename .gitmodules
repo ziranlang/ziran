@@ -351,3 +351,7 @@
 	path = modules/wasm4
 	url = https://git.waozi.xyz/kryon/wasm4.git
 	branch = master
+[submodule "modules/desktop"]
+	path = modules/desktop
+	url = https://git.waozi.xyz/ziran/desktop.git
+	branch = master

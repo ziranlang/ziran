@@ -7,6 +7,13 @@
 - Show the original Markdown for the line being edited. Restore its formatting
   when focus moves away, and place the caret at the tapped position.
 
+- Compile JavaScript modules with dynamic parameter types. Iterate generators
+  lazily, run cleanup on loop breaks and evaluate destructuring defaults in
+  their lexical scope. Match TypeScript diagnostics for tuple bounds, readonly
+  assignments, generic constraints, abstract members and merged interfaces.
+- Support capture substitutions in regular expression replacements and throw
+  `SyntaxError` for malformed JSON and `RangeError` for BigInt division by zero.
+
 - Support function-scoped `var` declarations, including hoisting, repeated
   declarations and shared loop bindings. Report type conflicts and reads of
   unassigned variables in the declaring function.

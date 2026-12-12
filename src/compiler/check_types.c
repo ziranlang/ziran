@@ -153,6 +153,20 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     }
     return assignable(from->element, to, depth + 1, path);
   }
+  if (to->kind == ZX_OBJECT && to->name) {
+    if (!strcmp(to->name, "Object")) {
+      return from->kind != ZX_NULL && from->kind != ZX_VOID &&
+             from->kind != TYPE_UNKNOWN;
+    }
+    int scalar = !strcmp(to->name, "Number")    ? ZX_NUMBER
+                 : !strcmp(to->name, "String")  ? ZX_STRING
+                 : !strcmp(to->name, "Boolean") ? ZX_BOOLEAN
+                                                : 0;
+    if (scalar) {
+      return from->kind == scalar ||
+             (from->kind == ZX_OBJECT && from->name && !strcmp(from->name, to->name));
+    }
+  }
   if (to->kind == TYPE_NON_PRIMITIVE) {
     return from->kind == TYPE_NON_PRIMITIVE || from->kind == ZX_OBJECT ||
            from->kind == ZX_ARRAY || from->kind == ZX_FUNCTION ||
@@ -202,6 +216,12 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     if (to->name && !strcmp(to->name, "Function")) {
       return 1;
     }
+    if (from->constructor && to->constructor && from->result && from->result->syntax &&
+        (from->result->syntax->flags & F_ABSTRACT) &&
+        !(to->result && to->result->syntax &&
+          (to->result->syntax->flags & F_ABSTRACT))) {
+      return 0;
+    }
     if (to->receiver && from->receiver &&
         !assignable(to->receiver, from->receiver, depth + 1, path)) {
       return 0;
@@ -248,6 +268,11 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         if (!strcmp(p->name, q->name)) {
           break;
         }
+      }
+      if (q && q->declaration != p->declaration &&
+          ((p->declaration && (p->declaration->flags & F_PRIVATE)) ||
+           (q->declaration && (q->declaration->flags & F_PRIVATE)))) {
+        return 0;
       }
       if (q && q->optional && !p->optional) {
         return 0;

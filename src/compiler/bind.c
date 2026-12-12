@@ -162,6 +162,20 @@ static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int gl
   }
 }
 
+/* A default initializer is evaluated in the declaration's lexical scope,
+ * after all the pattern's names have been declared. */
+static void bind_defaults(Frontend *f, SourceModule *m, Scope *scope, Node *target) {
+  if (target->kind == N_NAME) {
+    return;
+  }
+  for (Node *item = target->items; item; item = item->next) {
+    if (item->kind != N_EMPTY) {
+      bind_node(f, m, scope, item->b);
+      bind_defaults(f, m, scope, item->a);
+    }
+  }
+}
+
 static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   if (!n) {
     return;
@@ -185,6 +199,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       }
       p->scope = child;
       pattern(f, m, child, p->a, p, 0);
+      bind_defaults(f, m, child, p->a);
       bind_node(f, m, child, p->b);
     }
     if (n->a->kind == N_BLOCK) {
@@ -200,6 +215,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
         b->scope = scope;
         bind_var_pattern(scope, b->a);
       }
+      bind_defaults(f, m, scope, b->a);
       bind_node(f, m, scope, b->b);
     }
     return;
@@ -210,6 +226,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       if (n->b) {
         n->b->scope = child;
         pattern(f, m, child, n->b, n, 0);
+        bind_defaults(f, m, child, n->b);
       }
       block(f, m, child, n->c, 0);
     }

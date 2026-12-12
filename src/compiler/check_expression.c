@@ -1,4 +1,5 @@
 #include "check.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -11,6 +12,32 @@ static void require_type(Node *node, Type *value, Type *expected) {
     source_error(node->source, node->start,
                  "TS2322: value is not assignable to the declared type");
   }
+}
+
+static Type *iteration_element(Check *c, Type *source) {
+  if (source->kind == TYPE_UNION) {
+    Type *a = iteration_element(c, source->element),
+         *b = iteration_element(c, source->result);
+    return a && b ? check_union(c->frontend, a, b) : NULL;
+  }
+  if (source->kind == TYPE_ANY || source->kind == ZX_ARRAY ||
+      frontend_kind(source) == ZX_STRING) {
+    return frontend_from_element(c->frontend, source);
+  }
+  if (source->name && source->result &&
+      (!strcmp(source->name, "Generator") || !strcmp(source->name, "Iterator") ||
+       !strcmp(source->name, "ArrayIterator") || !strcmp(source->name, "Set") ||
+       !strcmp(source->name, "Map"))) {
+    return source->result;
+  }
+  Type *method = check_property(c->frontend, source, "[Symbol.iterator]");
+  if (method && method->kind == ZX_FUNCTION && method->result) {
+    Type *next = check_property(c->frontend, method->result, "next");
+    if (next && next->kind == ZX_FUNCTION && next->result) {
+      return check_property(c->frontend, next->result, "value");
+    }
+  }
+  return NULL;
 }
 
 static void require_array_item(Node *node, Type *value, Type *array) {
@@ -100,6 +127,86 @@ static void pattern(Check *c, Node *n, Type *t) {
   }
 }
 
+/* Track paths that can still reach the end of the constructor with the
+ * field unassigned. A throw never produces an instance. Returning this
+ * before assignment remains an error even if a later path assigns it. */
+enum { FIELD_PENDING = 1, FIELD_EARLY_RETURN = 2 };
+
+static int field_paths(Node *n, const char *key) {
+  if (!n) {
+    return FIELD_PENDING;
+  }
+  switch (n->kind) {
+  case N_BLOCK: {
+    int paths = FIELD_PENDING;
+    for (Node *s = n->items; s && (paths & FIELD_PENDING); s = s->next) {
+      paths = (paths & FIELD_EARLY_RETURN) | field_paths(s, key);
+    }
+    return paths;
+  }
+  case N_IF:
+    return field_paths(n->b, key) | field_paths(n->c, key);
+  case N_THROW:
+    return 0;
+  case N_RETURN:
+    return FIELD_EARLY_RETURN;
+  case N_TRY: {
+    int paths = field_paths(n->a, key);
+    if (n->c) {
+      paths |= field_paths(n->c, key);
+    }
+    return n->d && !field_paths(n->d, key) ? 0 : paths;
+  }
+  case N_EXPR: {
+    Node *expr = n->a;
+    if (expr->kind == N_BINARY && !strcmp(expr->text, "=")) {
+      Node *left = expr->a;
+      const char *name = left->kind == N_GET ? left->text
+                         : left->kind == N_INDEX && left->b->kind == N_STRING
+                             ? left->b->text
+                             : NULL;
+      if (name && !strcmp(name, key) && left->a->kind == N_NAME &&
+          !strcmp(left->a->text, "this")) {
+        return 0;
+      }
+    }
+    break;
+  }
+  }
+  return FIELD_PENDING;
+}
+
+static void check_class_fields(Check *c, Node *n) {
+  Node *shape = n->annotation;
+  if (!(n->flags & F_CLASS) || !shape || shape->kind != N_TYPE_OBJECT ||
+      (shape->flags & F_AMBIENT)) {
+    return;
+  }
+  for (Node *implementation = shape->d; implementation;
+       implementation = implementation->next) {
+    Type *target = frontend_type(c->frontend, n->scope, implementation);
+    if (!check_assignable(n->type->result, target, 0)) {
+      source_error(n->source, n->start, "TS2420: class incorrectly implements %s",
+                   implementation->text ? implementation->text : "interface");
+    }
+  }
+  for (Node *field = shape->items; field; field = field->next) {
+    if (field->b || field->c || !field->annotation || !field->text ||
+        !strcmp(field->text, "[]") ||
+        (field->flags & (F_DEFINITE | F_OPTIONAL | F_AMBIENT | F_ABSTRACT))) {
+      continue;
+    }
+    Type *type = frontend_type(c->frontend, n->scope, field->annotation);
+    if (!check_assignable(frontend_undefined(c->frontend), type, 0) &&
+        field_paths(n->a, field->text)) {
+      source_error(field->source, field->start,
+                   "TS2564: property %s has no initializer and is not definitely "
+                   "assigned in the constructor",
+                   field->text);
+    }
+  }
+}
+
 static Type *function(Check *c, Node *n, Type *expected) {
   expected = check_without(c->frontend, check_without(c->frontend, expected, ZX_VOID),
                            ZX_NULL);
@@ -108,6 +215,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
     return t;
   }
   n->flags |= F_CHECKED;
+  check_class_fields(c, n);
   size_t i = 0;
   Node *first = n->items;
   if (t->receiver) {
@@ -125,6 +233,10 @@ static Type *function(Check *c, Node *n, Type *expected) {
                !strcmp(expected->name, "WebIDL")) {
       value = t->parameters[i] = expected;
     } else if (value->kind == TYPE_UNKNOWN && !p->annotation) {
+      if (p->a->kind != N_NAME) {
+        source_error(p->source, p->start,
+                     "TS7031: binding element implicitly has an 'any' type");
+      }
       source_error(p->source, p->start,
                    "TS7006: parameter requires a type or a contextual function type");
     }
@@ -208,6 +320,13 @@ static Type *string_call(Check *c, Node *node, const char *name, size_t count) {
       callback->parameters = source_alloc(&f->arena, 3 * sizeof *callback->parameters);
       callback->parameters[0] = callback->parameters[2] = primitive(c, ZX_STRING);
       callback->parameters[1] = primitive(c, ZX_NUMBER);
+      Type *pattern = node->items->type;
+      if (pattern && pattern->name && !strcmp(pattern->name, "RegExp")) {
+        /* Captured groups, offset, source and optionally named groups. */
+        callback->arity = 2;
+        callback->rest = 1;
+        callback->parameters[1] = primitive(c, TYPE_ANY);
+      }
       callback->result = primitive(c, ZX_STRING);
       Type *actual =
           check_expression(c, arg, arg->kind == N_FUNCTION ? callback : NULL);
@@ -1191,8 +1310,14 @@ static Type *call(Check *c, Node *n, Type *context) {
                                    : NULL;
     if (a->flags & F_SPREAD) {
       Type *spread = check_expression(c, a->a, NULL);
-      if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY) {
-        source_error(a->source, a->start, "TS2488: spread requires an array type");
+      Type *item = iteration_element(c, spread);
+      if (!item) {
+        source_error(a->source, a->start, "TS2488: spread requires an iterable");
+      }
+      if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY && !fn->rest) {
+        source_error(a->source, a->start,
+                     "TS2556: a spread argument must have a tuple type or be passed to "
+                     "a rest parameter");
       }
       if (spread->syntax && spread->syntax->kind == N_TYPE_TUPLE) {
         for (Node *element = spread->syntax->items; element;
@@ -1215,7 +1340,10 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     i++;
     Type *value = check_expression(c, a, expected);
-    require_type(a, value, expected);
+    if (expected && !check_assignable(value, expected, 0)) {
+      source_error(a->source, a->start,
+                   "TS2345: argument is not assignable to the parameter");
+    }
   }
   Type *result = fn->result;
   if (n->a->kind == N_GET && n->a->a->type && n->a->a->type->kind == ZX_FUNCTION) {
@@ -1352,8 +1480,20 @@ static void check_field_write(Node *access, Type *object) {
   if (key && !strcmp(key, "disposed") && frontend_stack_type(object) >= 0) {
     source_error(access->source, access->start, "TS2540: disposed is read only");
   }
+  if (object->kind == TYPE_UNION) {
+    check_field_write(access, object->element);
+    check_field_write(access, object->result);
+    return;
+  }
   Node *shape = object->syntax;
   if (!shape || !(shape->flags & F_CLASS)) {
+    for (Symbol *member = object->properties; key && member; member = member->next) {
+      if (member->declaration && (member->declaration->flags & F_READONLY) &&
+          !strcmp(member->name, key)) {
+        source_error(access->source, access->start, "TS2540: field %s is read only",
+                     key);
+      }
+    }
     return;
   }
   for (Node *field = shape->items; key && field; field = field->next) {
@@ -1377,7 +1517,7 @@ static void check_field_write(Node *access, Type *object) {
 static void check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
-  if (!decl || !(decl->flags & F_VAR)) {
+  if (!decl || !(decl->flags & F_VAR) || (decl->flags & (F_AMBIENT | F_DEFINITE))) {
     return;
   }
   for (Scope *scope = c->scope; scope != symbol->scope; scope = scope->parent) {
@@ -1450,14 +1590,12 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     for (Node *item = n->items; item; item = item->next) {
       if (item->flags & F_SPREAD) {
         Type *spread = check_expression(c, item->a, NULL);
-        if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY) {
+        Type *item_element = iteration_element(c, spread);
+        if (!item_element) {
           source_error(item->source, item->start,
-                       "TS2488: spread requires an array type");
+                       "TS2488: spread requires an iterable");
         }
-        Type *item_element = frontend_element(c->frontend, spread);
-        inferred = check_union(c->frontend, inferred,
-                               item_element ? widen(item_element)
-                                            : primitive(c, TYPE_UNKNOWN));
+        inferred = check_union(c->frontend, inferred, widen(item_element));
         continue;
       }
       Type *value = check_expression(c, item, element);
@@ -1471,6 +1609,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   case N_OBJECT: {
     Type *context = check_without(
         c->frontend, check_without(c->frontend, expected, ZX_VOID), ZX_NULL);
+    context = check_object_context(c, n, context);
     t = primitive(c, ZX_OBJECT);
     for (Node *p = n->items; p; p = p->next) {
       if (p->flags & F_SPREAD) {
@@ -1499,8 +1638,34 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
           source_error(p->source, p->start, "TS2464: invalid computed property key");
         }
         if (p->b->kind != N_STRING) {
-          Type **slot = key->kind == TYPE_SYMBOL ? &t->symbol_index : &t->element;
-          Type *value = widen(check_expression(c, p->a, NULL));
+          Type **slot = key->kind == TYPE_SYMBOL          ? &t->symbol_index
+                        : frontend_kind(key) == ZX_NUMBER ? &t->number_index
+                                                          : &t->element;
+          if (key->kind == TYPE_SYMBOL && context && p->b->kind == N_GET &&
+              p->b->a->kind == N_NAME) {
+            int matched = 0;
+            for (Symbol *member = context->properties; member; member = member->next) {
+              Node *expr = member->declaration ? member->declaration->d : NULL;
+              if (expr && expr->kind == N_GET && expr->a->kind == N_NAME &&
+                  expr->a->symbol == p->b->a->symbol &&
+                  !strcmp(expr->text, p->b->text)) {
+                Type *value = check_expression(c, p->a, member->type);
+                require_type(p, value, member->type);
+                Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
+                *prop = *member;
+                prop->type = value;
+                prop->next = t->properties;
+                t->properties = prop;
+                matched = 1;
+                break;
+              }
+            }
+            if (matched) {
+              continue;
+            }
+          }
+          Type *target = context ? check_index(c->frontend, context, key) : NULL;
+          Type *value = widen(check_expression(c, p->a, target));
           int protocol = frontend_disposal_key(p->b);
           if (protocol >= 0) {
             t->disposal[protocol] = value;
@@ -1510,6 +1675,12 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         }
       }
       Type *target = check_context_property(c->frontend, context, p->text);
+      if (!target && context && context->kind == ZX_OBJECT && context->properties &&
+          !context->element && !context->number_index && !context->symbol_index &&
+          !context->library_name) {
+        source_error(p->source, p->start,
+                     "TS2353: unknown property %s in object literal", p->text);
+      }
       /* A WebIDL dictionary can contain callbacks, just like an interface. */
       if (!target && context && context->kind == TYPE_ANY && context->name &&
           !strcmp(context->name, "WebIDL")) {
@@ -1556,6 +1727,19 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     int kind = frontend_kind(object);
     if (kind == ZX_STRING || kind == ZX_ARRAY) {
       require_type(n->b, widen(key), primitive(c, ZX_NUMBER));
+      if (object->syntax && object->syntax->kind == N_TYPE_TUPLE && !object->rest &&
+          n->b->kind == N_NUMBER && n->b->number >= 0 &&
+          n->b->number == floor(n->b->number)) {
+        size_t length = 0;
+        for (Node *item = object->syntax->items; item; item = item->next) {
+          length++;
+        }
+        if (n->b->number >= length) {
+          source_error(n->source, n->b->start,
+                       "TS2493: tuple of length %zu has no element at index %.0f",
+                       length, n->b->number);
+        }
+      }
       t = kind == ZX_STRING ? primitive(c, ZX_STRING)
                             : frontend_tuple_member(c->frontend, object, n->b);
     } else if (n->b->kind == N_STRING) {
@@ -1565,6 +1749,26 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       t = protocol >= 0 && object->disposal[protocol]
               ? object->disposal[protocol]
               : check_index(c->frontend, object, key);
+      if (!t && key->kind == TYPE_SYMBOL) {
+        Node *index = n->b;
+        if (index->kind == N_NAME && index->symbol && index->symbol->declaration &&
+            index->symbol->declaration->b && !strncmp(index->text, "[[ClassKey", 10)) {
+          index = index->symbol->declaration->b;
+        }
+        for (Symbol *p = object->properties; p; p = p->next) {
+          Node *expr = p->declaration ? p->declaration->d : NULL;
+          if (!expr || expr->kind != index->kind) {
+            continue;
+          }
+          if ((expr->kind == N_NAME && expr->symbol == index->symbol) ||
+              (expr->kind == N_GET && expr->a->kind == N_NAME &&
+               index->a->kind == N_NAME && expr->a->symbol == index->a->symbol &&
+               !strcmp(expr->text, index->text))) {
+            t = p->type;
+            break;
+          }
+        }
+      }
       if (!t) {
         source_error(n->source, n->start,
                      "TS7053: value cannot be indexed by this expression");
@@ -1599,6 +1803,17 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   }
   case N_BINARY: {
     const char *op = n->text;
+    if (!strcmp(op, ",")) {
+      check_expression(c, n->a, NULL);
+      if (n->a->kind == N_NUMBER || n->a->kind == N_STRING || n->a->kind == N_BOOL ||
+          n->a->kind == N_NULL || n->a->kind == N_NAME || n->a->kind == N_UNDEFINED) {
+        source_error(
+            n->source, n->a->start,
+            "TS2695: left side of comma operator is unused and has no side effects");
+      }
+      t = check_expression(c, n->b, expected);
+      break;
+    }
     size_t len = strlen(op);
     int assign =
         !strcmp(op, "=") ||
@@ -1707,6 +1922,16 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     } else if (!strcmp(op, "+") &&
                (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {
       t = primitive(c, ZX_STRING);
+      if ((n->flags & F_TEMPLATE) && a->kind == TYPE_LITERAL &&
+          b->kind == TYPE_LITERAL) {
+        size_t length = strlen(a->name) + strlen(b->name) + 1;
+        char *text = source_alloc(&c->frontend->arena, length);
+        snprintf(text, length, "%s%s", a->name, b->name);
+        Type *result = primitive(c, TYPE_LITERAL);
+        result->element = t;
+        result->name = text;
+        t = result;
+      }
     } else if (a->kind == TYPE_BIGINT && b->kind == TYPE_BIGINT && strcmp(op, ">>>")) {
       t = a;
     } else {
@@ -1823,9 +2048,8 @@ void check_iteration(Check *c, Node *n) {
     if (!value) {
       value = primitive(c, TYPE_UNKNOWN);
     }
-  } else if (kind != ZX_STRING) {
-    source_error(n->source, n->start,
-                 "TS2488: for-of requires an array or string iterable");
+  } else if (!(value = iteration_element(c, source))) {
+    source_error(n->source, n->start, "TS2488: for-of requires an iterable");
   }
   Node *target = n->a->items->a;
   if ((n->a->flags & F_VAR) && target->kind == N_NAME &&
@@ -1846,7 +2070,7 @@ void check_binding(Check *c, Node *n) {
        *value = check_expression(c, n->b, declared);
   if (n->b) {
     require_type(n, value, declared);
-  } else if (n->flags & F_CONST) {
+  } else if ((n->flags & F_CONST) && !(n->flags & F_AMBIENT)) {
     source_error(n->source, n->start, "const bindings require an initializer");
   }
   if ((n->flags & F_VAR) && n->a->kind == N_NAME) {

@@ -19,6 +19,11 @@ static ZxValue iterator_from(ZxRuntime *r, ZxValue source) {
     ZxValue key = zx_utf8(r, "next"), next = zx_get(r, source, key);
     if (next.type == ZX_FUNCTION) {
       ZxValue wrapper = zx_object(r, &key, &next, 1);
+      ZxValue close = zx_utf8(r, "return");
+      ZxValue finish = zx_get(r, source, close);
+      if (finish.type == ZX_FUNCTION) {
+        zx_set(r, wrapper, close, finish);
+      }
       wrapper.heap->builtin = ZX_ARRAY_ITERATOR;
       return wrapper;
     }

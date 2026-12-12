@@ -316,7 +316,7 @@ function runtimeTests(
   build: ReturnType<typeof nativeCompiler>,
   test262Node: string
 ) {
-  const file = path.join(scratch, "case.ts"),
+  const file = path.join(scratch, "case.mjs"),
     image = path.join(scratch, "case.zx");
   function compare({ id, source }: Fixture, upstream = false): Result {
     let expected: string;
@@ -349,7 +349,7 @@ function runtimeTests(
     }
     const body = upstream
       ? `let __checks = 0;
-      const assert = {sameValue(a: any, b: any, message?: any) {
+      const assert = {sameValue(a, b, message) {
         if (!Object.is(a,b)) throw new Error('SameValue mismatch');
         __checks++;
       }};

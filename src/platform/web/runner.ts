@@ -41,10 +41,10 @@ export async function openImage(
   nativeServices: string[] = [],
   executorServices: string[] = []
 ) {
-  const program = decode(bytes);
+  const bindings = { natives: new Set<string>(), services: new Set<string>() };
+  const program = decode(bytes, bindings);
   const root = program.modules[program.root];
   const names = root.exports.map((e) => program.strings[e.name]);
-  const bindings = { native: false, services: new Set<string>() };
   const lua = program.functions.some((fn) => fn.result === 254); // ZX_RESULT_LUA
   if (lua && program.functions.some((fn) => fn.result === ASYNC_RESULT)) {
     throw Error("The browser Lua executor does not support async functions");
@@ -53,7 +53,6 @@ export async function openImage(
   let wasm: NativeHost | undefined;
   const resources = lua ? [...(program.resources ?? [])] : (program.resources ?? []);
   const runtime = new Runtime(program, {
-    bindings,
     write: lua ? write : (line) => write(line + "\n"),
     callService(name, request) {
       if (lua) {
@@ -82,7 +81,7 @@ export async function openImage(
   }
   try {
     if (
-      bindings.native ||
+      bindings.natives.size ||
       lua ||
       nativeServices.some((name) => bindings.services.has(name))
     ) {

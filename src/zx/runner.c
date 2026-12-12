@@ -112,73 +112,69 @@ static RunProviders providers_load(ZxRuntime *r, ZxValue modules, const char *ba
 
 /* Direct images can use the standard provider pack beside the executable.
  * Explicit package configurations supply their own provider set instead. */
-static RunProviders direct_providers(ZxRuntime *r) {
-  enum { native, data, first_service };
+enum { PACK_NATIVE, PACK_DATA, FIRST_SERVICE };
 
-  static const RunLibrary standard[] = {
-      [native] = {.name = "native",
-                  .entry = "zx_runner_register",
-                  .path = "$ORIGIN/zx-modules.so"},
-      [data] = {.name = "data",
-                .entry = "zx_data_prepare",
-                .path = "$ORIGIN/zx-data.so",
-                .runtime_only = 1},
-      [first_service] = {.name = "clipboard",
-                         .entry = "zx_timed_clipboard_prepare",
-                         .path = "$ORIGIN/zx-clipboard.so"},
-      {.name = "process",
-       .entry = "zx_process_prepare",
-       .path = "$ORIGIN/zx-process.so"},
-      {.name = "scroll",
-       .entry = "zx_scroll_prepare",
-       .path = "$ORIGIN/zx-scroll.so",
-       .ui = 1},
-      {.name = "theme",
-       .entry = "zx_theme_prepare",
-       .path = "$ORIGIN/zx-theme.so",
-       .ui = 1}};
-  const ZxProgram *p = &r->program;
+static const RunLibrary standard[] = {
+    [PACK_NATIVE] = {.name = "native",
+                     .entry = "zx_runner_register",
+                     .path = "$ORIGIN/zx-modules.so"},
+    [PACK_DATA] = {.name = "data",
+                   .entry = "zx_data_prepare",
+                   .path = "$ORIGIN/zx-data.so",
+                   .runtime_only = 1},
+    [FIRST_SERVICE] = {.name = "clipboard",
+                       .entry = "zx_timed_clipboard_prepare",
+                       .path = "$ORIGIN/zx-clipboard.so"},
+    {.name = "process", .entry = "zx_process_prepare", .path = "$ORIGIN/zx-process.so"},
+    {.name = "scroll",
+     .entry = "zx_scroll_prepare",
+     .path = "$ORIGIN/zx-scroll.so",
+     .ui = 1},
+    {.name = "theme",
+     .entry = "zx_theme_prepare",
+     .path = "$ORIGIN/zx-theme.so",
+     .ui = 1}};
 
-  enum { count = sizeof standard / sizeof *standard };
+enum { PACK_COUNT = sizeof standard / sizeof *standard };
 
-  int needed[count] = {0};
-  for (uint32_t i = 0; i < p->function_count; i++) {
-    const ZxFunction *fn = &p->functions[i];
-    for (uint32_t j = 0; j < fn->length; j++) {
-      const ZxInstruction *op = &fn->code[j];
-      if (op->op == ZX_OP_NATIVE) {
-        needed[native] = 1;
-      } else if (op->op == ZX_OP_BUILTIN && (op->args[1] == 12 || op->args[1] == 13)) {
-        needed[data] = 1;
-      } else if (op->op == ZX_OP_SERVICE || op->op == ZX_OP_VALUE_SERVICE) {
-        // Service names have already been validated as at most 63 ASCII bytes.
-        const ZxHeap *name = p->strings[op->args[1]].heap;
-        char key[64];
-        for (size_t n = 0; n < name->length; n++) {
-          key[n] = (char)name->text[n];
-        }
-        key[name->length] = 0;
-        for (int k = first_service; k < count; k++) {
-          if (!strcmp(key, standard[k].name)) {
-            needed[k] = 1;
-            break;
-          }
-        }
+static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_t id) {
+  unsigned char *needed = host;
+  if (op == ZX_OP_NATIVE) {
+    needed[PACK_NATIVE] = 1;
+  } else if (op == ZX_OP_BUILTIN) {
+    needed[PACK_DATA] |= id == 12 || id == 13;
+  } else {
+    const ZxHeap *name = r->program.strings[id].heap;
+    for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {
+      const char *key = standard[k].name;
+      size_t i = 0;
+      while (i < name->length && key[i] && name->text[i] == (unsigned char)key[i]) {
+        i++;
+      }
+      if (i == name->length && !key[i]) {
+        needed[k] = 1;
+        break;
       }
     }
   }
+}
+
+static RunProviders direct_providers(ZxRuntime *r, const char *image) {
+  unsigned char needed[PACK_COUNT] = {0};
+  ZxImageBindings bindings = {needed, require_binding};
+  zx_posix_load_image(r, open(image, O_RDONLY), image, &bindings);
   RunProviders providers = {0};
-  for (int k = first_service; k < count; k++) {
+  for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {
     providers.needs_view |= needed[k] && standard[k].ui;
   }
   // The graphical host already owns its data store.
-  if (providers.needs_view || p->view >= 0) {
-    needed[data] = 0;
+  if (providers.needs_view || r->program.view >= 0) {
+    needed[PACK_DATA] = 0;
   }
-  for (int k = 0; k < count; k++) {
+  for (int k = 0; k < PACK_COUNT; k++) {
     if (needed[k]) {
       if (!providers.libraries) {
-        providers.libraries = calloc(count, sizeof *standard);
+        providers.libraries = calloc(PACK_COUNT, sizeof *standard);
         if (!providers.libraries) {
           zx_error("out of memory");
         }
@@ -218,14 +214,13 @@ RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
       zx_error("usage: ziran-run [--config FILE] [--embed-parent WINDOW] "
                "app.zx [ARGUMENT...]");
     }
-    zx_posix_load_image(runtime, open(image, O_RDONLY), image);
     const char *last = strrchr(image, '/');
     size_t length = last ? (size_t)(last - image) : 1;
     if (length >= sizeof zx_app_root) {
       zx_error("invalid application root");
     }
     memcpy(zx_app_root, last ? image : ".", length ? length : 1);
-    return direct_providers(runtime);
+    return direct_providers(runtime, image);
   }
   if (!configuration && descriptor) {
     char *end;
@@ -245,7 +240,7 @@ RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
       zx_error("invalid ZX launch configuration");
     }
     strcpy(zx_app_root, root);
-    zx_posix_load_image(runtime, (int)image_fd.number, "ZX image");
+    zx_posix_load_image(runtime, (int)image_fd.number, "ZX image", NULL);
     free(root);
     RunProviders providers = providers_load(&r, modules, "");
     zx_dispose(&r);
@@ -288,7 +283,7 @@ RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
   }
   RunProviders providers = providers_load(&r, modules, base);
   free(base);
-  zx_posix_load_image(runtime, open(image, O_RDONLY), image);
+  zx_posix_load_image(runtime, open(image, O_RDONLY), image, NULL);
   if (image != (at < argc ? argv[at] : NULL)) {
     free((void *)image);
   }

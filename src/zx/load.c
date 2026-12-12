@@ -47,37 +47,17 @@ static uint32_t str(Reader *r, ZxProgram *p) {
   return n;
 }
 
-static uint32_t minimum_operands(uint32_t op) {
-  switch (op) {
-  case ZX_OP_OBJECT:
-  case ZX_OP_ARRAY:
-    return 1;
-  case ZX_OP_METHOD:
-  case ZX_OP_LUA_CALL:
-  case ZX_OP_LUA_TAILCALL:
-  case ZX_OP_LUA_TABLE:
-    return 3;
-  case ZX_OP_LUA_METHOD:
-    return 4;
-  case ZX_OP_SPREAD_ARRAY:
-    return 3;
-  case ZX_OP_SPREAD_OBJECT:
-    return 4;
-  case ZX_OP_CALL_SPREAD:
-    return 4;
-  case ZX_OP_METHOD_SPREAD:
-    return 5;
-  default:
-    return 2;
-  }
-}
-
 void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
-  zx_load_with_layout(r, bytes, size, NULL);
+  zx_load_image(r, bytes, size, NULL, NULL);
 }
 
 void zx_load_with_layout(ZxRuntime *r, const unsigned char *bytes, size_t size,
                          ZxImageLayout *layout) {
+  zx_load_image(r, bytes, size, layout, NULL);
+}
+
+void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                   ZxImageLayout *layout, const ZxImageBindings *bindings) {
   if (r->heap || r->program.modules) {
     zx_error("runtime already has a program");
   }
@@ -186,9 +166,10 @@ void zx_load_with_layout(ZxRuntime *r, const unsigned char *bytes, size_t size,
       if (!op->op || op->op >= sizeof zx_operand_counts / sizeof *zx_operand_counts) {
         zx_error("unknown ZX instruction");
       }
-      int exact = zx_operand_counts[op->op];
-      if (!exact || (exact >= 0 && op->count != (uint32_t)exact) ||
-          (exact < 0 && op->count < minimum_operands(op->op)) ||
+      int operands_required = zx_operand_counts[op->op];
+      if (!operands_required ||
+          (operands_required > 0 ? op->count != (uint32_t)operands_required
+                                 : op->count < (uint32_t)-operands_required) ||
           (op->op == ZX_OP_OBJECT && !(op->count & 1))) {
         zx_error("invalid instruction operands");
       }
@@ -244,6 +225,10 @@ void zx_load_with_layout(ZxRuntime *r, const unsigned char *bytes, size_t size,
             zx_error("invalid service name");
           }
         }
+      }
+      if (bindings && (op->op == ZX_OP_NATIVE || op->op == ZX_OP_BUILTIN ||
+                       op->op == ZX_OP_SERVICE || op->op == ZX_OP_VALUE_SERVICE)) {
+        bindings->visit(bindings->host, r, op->op, op->args[1]);
       }
       if (op->op == ZX_OP_JUMP && op->args[0] >= f->length) {
         zx_error("invalid jump");

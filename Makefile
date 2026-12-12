@@ -175,6 +175,7 @@ runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $
 runner-windows: $(BUILD_DIR)/ziran-run.exe
 RUNNER_PROFILE ?= tools/runner/providers.tsx
 runner-web:
+	python3 tools/zx-opcodes.py --check
 	ZIRAN_WEB_RUNNER=1 ./ziran build $(RUNNER_PROFILE) --target web -o $(BUILD_DIR)/zx-runner
 runner-android:
 	ZIRAN_ANDROID_RUNNER=1 ZIRAN_ANDROID_APK=$(abspath $(BUILD_DIR)/zx-runner.apk) sh android/build.sh build $(RUNNER_PROFILE)

@@ -2,6 +2,7 @@
 #define ZIRAN_POSIX_IMAGE_H
 
 #include "zx/runtime.h"
+#include "zx/image.h"
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -24,10 +25,11 @@ static inline void *zx_posix_map_file(int fd, const char *path, size_t *length) 
   return bytes;
 }
 
-static inline void zx_posix_load_image(ZxRuntime *r, int fd, const char *path) {
+static inline void zx_posix_load_image(ZxRuntime *r, int fd, const char *path,
+                                       const ZxImageBindings *bindings) {
   size_t length;
   void *bytes = zx_posix_map_file(fd, path, &length);
-  zx_load(r, bytes, length);
+  zx_load_image(r, bytes, length, NULL, bindings);
   munmap(bytes, length);
 }
 

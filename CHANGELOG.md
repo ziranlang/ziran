@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Decode browser strings in batches and identify provider requirements during
+  image validation. Derive the browser instruction table from the C definitions.
+
 - Reuse stacks within an async batch, release completed task and coroutine
   stacks promptly, and keep suspended values alive across garbage collection.
 

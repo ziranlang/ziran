@@ -109,7 +109,7 @@ type Execution = Generator<ZxPromise, any, Settlement>;
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
-  private numbers = new WeakMap<number[], number>();
+  private numberBits = new DataView(new ArrayBuffer(8));
   private thunks = new WeakMap<
     Function,
     (args: any[], suspend: boolean) => Execution
@@ -146,8 +146,6 @@ export class Runtime {
   constructor(
     program: ZxProgram,
     host: {
-      // Dynamic runners discover provider requirements while indexing constants.
-      bindings?: { native: boolean; services: Set<string> };
       write?: (text: string) => void;
       now?: () => number;
       readData?: Runtime["readData"];
@@ -159,23 +157,6 @@ export class Runtime {
     } = {}
   ) {
     this.program = program;
-    // Decode immutable numeric instructions once, outside the execution loop.
-    const bits = new DataView(new ArrayBuffer(8));
-    for (const fn of program.functions) {
-      for (const code of fn.code) {
-        if (code[0] === OP.NUMBER) {
-          bits.setUint32(0, code[2], true);
-          bits.setUint32(4, code[3], true);
-          this.numbers.set(code, bits.getFloat64(0, true));
-        } else if (host.bindings) {
-          if (code[0] === OP.NATIVE) {
-            host.bindings.native = true;
-          } else if (code[0] === OP.SERVICE || code[0] === OP.VALUE_SERVICE) {
-            host.bindings.services.add(program.strings[code[2]]);
-          }
-        }
-      }
-    }
     this.callService = host.callService;
     this.callValueService = host.callValueService;
     this.native = host.native;
@@ -637,7 +618,9 @@ export class Runtime {
           write(a[1], null);
           break;
         case OP.NUMBER: {
-          write(a[1], this.numbers.get(a));
+          this.numberBits.setUint32(0, a[2], true);
+          this.numberBits.setUint32(4, a[3], true);
+          write(a[1], this.numberBits.getFloat64(0, true));
           break;
         }
         case OP.BOOLEAN:

@@ -85,8 +85,8 @@ static ZxValue structured_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   for (size_t i = 0; i < list.heap->length; i++) {
     ZxValue item = list.heap->items[i];
-    if (!zx_buffer_attached(item)) {
-      dom_exception(r, "DataCloneError", "expected an attached ArrayBuffer");
+    if (!zx_buffer_transferable(item)) {
+      dom_exception(r, "DataCloneError", "expected a transferable ArrayBuffer");
     }
     for (size_t j = 0; j < i; j++) {
       if (list.heap->items[j].heap == item.heap) {

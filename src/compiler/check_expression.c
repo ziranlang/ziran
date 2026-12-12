@@ -386,10 +386,15 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
     source_error(n->source, n->start, "TS2554: DataView requires an ArrayBuffer");
   } else if (arg) {
     Type *first = check_expression(c, arg, NULL);
-    if (kind == ZX_TA_DATA_VIEW && first->numeric_view != ZX_TA_BUFFER) {
+    /* Dynamic host properties such as WebAssembly.Memory.buffer are
+     * validated against the actual backing store by the typed array runtime. */
+    int host_buffer =
+        first->kind == TYPE_ANY && first->name && !strcmp(first->name, "WebIDL");
+    if (kind == ZX_TA_DATA_VIEW && first->numeric_view != ZX_TA_BUFFER &&
+        !host_buffer) {
       source_error(arg->source, arg->start, "TS2345: DataView requires an ArrayBuffer");
     }
-    if (first->numeric_view == ZX_TA_BUFFER) {
+    if (first->numeric_view == ZX_TA_BUFFER || host_buffer) {
       if (count > 3) {
         source_error(n->source, n->start,
                      "TS2554: expected a buffer, byte offset and length");

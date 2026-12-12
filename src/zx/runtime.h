@@ -394,6 +394,8 @@ ZxValue zx_collection_new(ZxRuntime *, int);
 void zx_collection_insert(ZxValue, ZxValue, ZxValue);
 int zx_collection_next(ZxValue, size_t *, ZxValue *, ZxValue *);
 int zx_buffer_attached(ZxValue);
+int zx_buffer_transferable(ZxValue);
+ZxValue zx_linear_buffer(ZxRuntime *, ZxValue previous, size_t bytes, int shared);
 void zx_buffer_detach(ZxValue);
 ZxValue zx_buffer_copy(ZxRuntime *, ZxValue);
 ZxValue zx_view_storage(ZxValue);

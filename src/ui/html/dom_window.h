@@ -82,6 +82,39 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 #include "dom_storage.h"
 #include "dom_channels.h"
 #include "dom_temporal.h"
+#include "dom_memory.h"
+
+/* Use the same array storage and methods as the main realm. Only the
+ * constructor and prototype identities belong to the child Window. */
+static ZxValue realm_array(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  ZxValue result = zx_call(r, zx_builtin(r, ZX_BUILTIN_ARRAY), args, count);
+  result.heap->array_prototype = fn.heap->items[0].heap;
+  return result;
+}
+
+static ZxValue realm_array_instance(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t count) {
+  (void)r;
+  return zx_boolean(count && args[0].type == ZX_ARRAY &&
+                    args[0].heap->array_prototype == fn.heap->items[0].heap);
+}
+
+static ZxValue window_array(ZxRuntime *r, Node *doc) {
+  if (doc->self.heap == host_state(r).heap->items[0].heap) {
+    return zx_builtin(r, ZX_BUILTIN_ARRAY);
+  }
+  ZxValue prototype = zx_object(r, NULL, NULL, 0), props = zx_object(r, NULL, NULL, 0);
+  ZxValue captures[] = {prototype, props};
+  ZxValue ctor = zx_native_closure(r, realm_array, captures, 2);
+  ctor.heap->function_properties = ctor.heap->items + 1;
+  put(r, prototype, "constructor", ctor);
+  put(r, props, "prototype", prototype);
+  put(r, props, "isArray", zx_builtin(r, 20));
+  put(r, props, "@@hasInstance",
+      zx_native_closure(r, realm_array_instance, &prototype, 1));
+  return ctor;
+}
 
 static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   static const ZxClass cls = {"Window", NULL, NULL};
@@ -95,6 +128,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   } else {
     doc->window = zx_userdata(r, &cls, NULL, accessor);
   }
+  put(r, fields, "Array", window_array(r, doc));
   init_history(r, doc, fields);
   init_timers(r, fields);
   init_events(r, fields);
@@ -143,6 +177,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   xml_globals(r, fields);
   channel_globals(r, doc, fields);
   temporal_globals(r, fields);
+  memory_globals(r, fields);
   put(r, fields, "Response", zx_native_closure(r, response_constructor, NULL, 0));
   module_globals(r, doc, fields);
   performance_globals(r, doc, fields);

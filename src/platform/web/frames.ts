@@ -1,5 +1,6 @@
 export interface FrameBinding {
   element: Element;
+  transitionTypes?: string[];
   handler: Function & { arity?: number; builtin?: number };
 }
 
@@ -13,7 +14,7 @@ const SERVICE_INTERVAL_MS = 250;
 
 // Static views request no frames. A mounted service also needs time to finish
 // app work while a different tab is visible.
-export function frameHost(refresh: () => void, signal: AbortSignal) {
+export function frameHost(refresh: (types?: string[]) => void, signal: AbortSignal) {
   let bindings: FrameBinding[] = [];
   let request: { id: number; background: boolean } | undefined;
   let serving = false;
@@ -40,16 +41,23 @@ export function frameHost(refresh: () => void, signal: AbortSignal) {
       bindings.length === 1 && rendered(bindings[0])
         ? bindings
         : bindings.filter(rendered);
-    for (const { handler } of visible) {
+    let types: Set<string> | undefined;
+    for (const { handler, transitionTypes } of visible) {
       if (signal.aborted) {
         return;
       }
       if (invokeHandler(handler, time) !== false) {
         changed = true;
+        if (transitionTypes) {
+          types ??= new Set();
+          for (const type of transitionTypes) {
+            types.add(type);
+          }
+        }
       }
     }
     if (changed) {
-      refresh();
+      refresh(types && [...types]);
     } else {
       schedule();
     }

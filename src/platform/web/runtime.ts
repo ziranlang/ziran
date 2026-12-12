@@ -1426,7 +1426,48 @@ export function mount(runtime, container = document.body): MountedView {
   let wantedPopovers: PopoverSurface[] = [];
   let wantedFrames: FrameBinding[] = [];
   let wantedThrees: { element: HTMLElement; value: unknown }[] = [];
-  const frames = frameHost(() => refresh(), signal);
+  type NamedView = {
+    element: Element;
+    onUpdate?: (view: { name: string }, types: string[]) => void;
+  };
+  const views = new Map<string, NamedView>();
+  const frames = frameHost((types) => {
+    if (!types || !views.size) {
+      refresh();
+      return;
+    }
+    const before = new Map(
+      [...views].map(([name, view]) => [name, view.element.outerHTML])
+    );
+    const transition = document.startViewTransition({ types, update: () => refresh() });
+    transition.ready.then(
+      () => {
+        if (signal.aborted) {
+          return;
+        }
+        let notified = false;
+        for (const [name, view] of views) {
+          if (
+            view.onUpdate &&
+            before.has(name) &&
+            before.get(name) !== view.element.outerHTML
+          ) {
+            view.onUpdate({ name }, types);
+            notified = true;
+          }
+        }
+        if (notified) {
+          refresh();
+        }
+      },
+      (error) => {
+        // A subsequent navigation may skip the animation after the DOM commit.
+        if (error.name !== "AbortError") {
+          throw error;
+        }
+      }
+    );
+  }, signal);
   const syncPopovers = popoverHost((element) => {
     dismissals.get(element)?.();
     refresh();
@@ -1585,6 +1626,7 @@ export function mount(runtime, container = document.body): MountedView {
       wantedThrees = [];
       rendering = true;
       try {
+        views.clear();
         wantedRefs.clear();
         outsideClicks.clear();
         portalChildren.length = 0;
@@ -1976,11 +2018,27 @@ export function mount(runtime, container = document.body): MountedView {
         outsideClicks.set(element, raw);
         continue;
       }
+      if (name === "viewTransitionTypes") {
+        continue;
+      }
+      if (name === "viewTransition") {
+        const config = evaluate(raw);
+        if (!config || typeof config.name !== "string" || views.has(config.name)) {
+          throw Error("View transitions require unique names");
+        }
+        views.set(config.name, { element, onUpdate: config.onUpdate });
+        style += `view-transition-name:${CSS.escape(config.name)};`;
+        continue;
+      }
       if (name === "onFrame") {
         if (typeof raw !== "function") {
           throw Error("frame handler must be a function");
         }
-        wantedFrames.push({ element, handler: raw });
+        wantedFrames.push({
+          element,
+          handler: raw,
+          transitionTypes: props.viewTransitionTypes
+        });
         continue;
       }
       if (
@@ -2526,6 +2584,7 @@ export function mount(runtime, container = document.body): MountedView {
       return;
     }
     lifetime.abort();
+    views.clear();
     wantedRefs.clear();
     syncRefs();
     if (pendingRefresh !== undefined) {

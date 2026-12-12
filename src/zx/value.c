@@ -806,6 +806,11 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
       v.heap->function_properties) {
     return zx_get(r, *v.heap->function_properties, key);
   }
+  if (v.type == ZX_ARRAY && named(key, "constructor")) {
+    return v.heap->array_prototype
+               ? zx_get(r, (ZxValue){ZX_OBJECT, 0, v.heap->array_prototype}, key)
+               : zx_builtin(r, ZX_BUILTIN_ARRAY);
+  }
   if ((v.type == ZX_ARRAY || v.type == ZX_STRING) && named(key, "length")) {
     return zx_number((double)v.heap->length);
   }
@@ -1045,7 +1050,8 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
   }
   ZxValue prototype = zx_get(r, r->prototypes, key);
   if (prototype.type == ZX_VOID) {
-    prototype = zx_object(r, NULL, NULL, 0);
+    prototype =
+        named(key, "Array") ? zx_array(r, NULL, 0) : zx_object(r, NULL, NULL, 0);
     zx_set(r, r->prototypes, key, prototype);
   }
   return prototype;
@@ -1054,6 +1060,9 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
 static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     zx_error("cannot convert null or undefined to object");
+  }
+  if (value.type == ZX_ARRAY && value.heap->array_prototype) {
+    return (ZxValue){ZX_OBJECT, 0, value.heap->array_prototype};
   }
   if (r->prototypes.type == ZX_OBJECT && value.type == ZX_OBJECT) {
     for (size_t i = 0; i < r->prototypes.heap->length; i++) {
@@ -1075,6 +1084,8 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
 }
 
 static ZxValue array_from(ZxRuntime *, const ZxValue *, size_t);
+static ZxValue collection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue collection_iterator(ZxRuntime *, ZxValue, ZxValue);
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   if (id >= ZX_BUILTIN_DATE && id <= ZX_BUILTIN_DATE_STRING) {
@@ -1086,7 +1097,14 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_PROTOTYPE && n == 1 && args[0].type == ZX_STRING) {
     return intrinsic_prototype(r, args[0]);
   }
-  if (id == ZX_BUILTIN_ARRAY_OF) {
+  if (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_MAP_GROUP_BY) {
+    return collection_builtin(r, id, args, n);
+  }
+  if (id == ZX_BUILTIN_ARRAY && n == 1 && args[0].type == ZX_NUMBER) {
+    size_t length = index_of(args[0]);
+    return heap(r, ZX_ARRAY, length);
+  }
+  if (id == ZX_BUILTIN_ARRAY_OF || id == ZX_BUILTIN_ARRAY) {
     return zx_array(r, args, n);
   }
   if (id == ZX_BUILTIN_ARRAY_FROM) {
@@ -1101,7 +1119,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return zx_array(r, pair, 2);
   }
 #ifndef ZX_NO_ASYNC
-  if ((id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_TASK_PROMISE) ||
+  if (id == ZX_BUILTIN_ARRAY_FROM_ASYNC ||
+      (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_TASK_PROMISE) ||
       (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_TRY)) {
     return zx_promise_builtin(r, id, args, n);
   }
@@ -1929,6 +1948,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 }
 
 #include "array_methods.h"
+#include "collections.h"
 #include "locale_number.h"
 
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
@@ -2057,23 +2077,37 @@ static void mark_values(const ZxValue *values, size_t count) {
   }
 }
 
-static void trace_pending(void) {
+static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
   ZxHeap *weak = NULL;
-  while (pending) {
-    ZxHeap *heap = pending;
-    pending = heap->mark == heap ? NULL : heap->mark;
-    if (heap->type == ZX_TABLE) {
-      zx_table_mark(heap, mark, &weak);
-      continue;
+  Collection *weak_collections = NULL;
+  do {
+    while (pending) {
+      ZxHeap *heap = pending;
+      pending = heap->mark == heap ? NULL : heap->mark;
+      if (heap->type == ZX_TABLE) {
+        zx_table_mark(heap, mark, &weak);
+        continue;
+      }
+      if (heap->type == ZX_USERDATA && heap->userdata_class->trace) {
+        heap->userdata_class->trace(heap->data, mark);
+        if (heap->userdata_class->trace == collection_trace) {
+          Collection *c = heap->data;
+          if (c->kind >= ZX_BUILTIN_WEAK_MAP) {
+            c->weak_next = weak_collections;
+            weak_collections = c;
+          }
+        }
+      }
+      mark_values(heap->items, heap->length);
+      if (heap->type == ZX_OBJECT) {
+        mark_values(heap->keys, heap->length);
+      } else if (heap->type == ZX_ARRAY && heap->array_prototype) {
+        mark((ZxValue){ZX_OBJECT, 0, heap->array_prototype});
+      }
     }
-    if (heap->type == ZX_USERDATA && heap->userdata_class->trace) {
-      heap->userdata_class->trace(heap->data, mark);
-    }
-    mark_values(heap->items, heap->length);
-    if (heap->type == ZX_OBJECT) {
-      mark_values(heap->keys, heap->length);
-    }
-  }
+    collection_mark_values(weak_collections, mark);
+  } while (pending);
+  collection_clear_weak(r, weak_collections, cleanup);
   zx_table_clear_weak(weak);
 }
 
@@ -2149,11 +2183,15 @@ void zx_collect(ZxRuntime *r) {
   for (ZxRoots *roots = r->roots; roots; roots = roots->parent) {
     mark_values(roots->values, roots->count);
   }
-  trace_pending();
+  ZxValue cleanup = zx_void();
+  trace_pending(r, &cleanup);
   ZxValue finalizers = userdata_finalizers(r, 0);
   if (finalizers.type != ZX_VOID) {
     mark(finalizers);
-    trace_pending();
+    trace_pending(r, &cleanup);
+  }
+  if (cleanup.heap) {
+    cleanup.heap->mark = cleanup.heap;
   }
   pending = outer;
   memset(r->interned_bytes, 0, sizeof r->interned_bytes);
@@ -2177,7 +2215,11 @@ void zx_collect(ZxRuntime *r) {
   /* Bound newly allocated payloads even when there are few heap objects. */
   r->next_collection_bytes = 256 * 1024 + r->heap_count * sizeof(ZxHeap);
   r->allocation_bytes = 0;
+  ZxRoots cleanup_root = {r->roots, &cleanup, 1};
+  r->roots = &cleanup_root;
   run_userdata_finalizers(r, finalizers);
+  collection_cleanup(r, cleanup);
+  r->roots = cleanup_root.parent;
 }
 
 void zx_safepoint(ZxRuntime *r) {

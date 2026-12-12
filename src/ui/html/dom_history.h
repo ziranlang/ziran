@@ -17,6 +17,22 @@ static ZxValue clone_item(ZxRuntime *r, ZxValue source, ZxValue seen, unsigned d
   if (depth > 512) {
     zx_error("structured data too deeply nested");
   }
+  int kind = zx_collection_kind(source);
+  if (kind == ZX_BUILTIN_MAP || kind == ZX_BUILTIN_SET) {
+    ZxValue copy = zx_collection_new(r, kind);
+    push(r, seen, source);
+    push(r, seen, copy);
+    size_t cursor = 0;
+    ZxValue key, value;
+    while (zx_collection_next(source, &cursor, &key, &value)) {
+      ZxValue cloned_key = clone_item(r, key, seen, depth + 1, copy_strings);
+      ZxValue cloned_value = kind == ZX_BUILTIN_SET
+                                 ? cloned_key
+                                 : clone_item(r, value, seen, depth + 1, copy_strings);
+      zx_collection_insert(copy, cloned_key, cloned_value);
+    }
+    return copy;
+  }
   if (source.type == ZX_USERDATA) {
     ZxValue storage = zx_view_storage(source);
     ZxValue copy =

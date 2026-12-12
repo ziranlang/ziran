@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 105 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 114 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -497,6 +497,14 @@ export class Runtime {
           const constructors = {
             Date,
             Promise: ZxPromise,
+            Map,
+            Set,
+            WeakMap,
+            WeakSet,
+            WeakRef,
+            FinalizationRegistry,
+            ArrayBuffer,
+            DataView,
             Array,
             Object,
             Number,
@@ -809,6 +817,42 @@ export class Runtime {
           return Number.parseFloat(args[0]);
         case 84:
           return Number.parseInt(args[0], args[1]);
+        case 105:
+          return new Map(args[0]);
+        case 106:
+          return new Set(args[0]);
+        case 107:
+          return new WeakMap(args[0]);
+        case 108:
+          return new WeakSet(args[0]);
+        case 109:
+          return new WeakRef(args[0]);
+        case 110:
+          return new FinalizationRegistry(args[0]);
+        case 111:
+          return Map.groupBy(args[0], args[1]);
+        case 112:
+          return new Array(...args);
+        case 113: {
+          const target = new ZxPromise();
+          const collect = async () => {
+            const result = [];
+            for (const item of Array.from(args[0])) {
+              const value = await settle(item);
+              result.push(
+                args[1] === undefined
+                  ? value
+                  : await settle(args[1](value, result.length))
+              );
+            }
+            return result;
+          };
+          collect().then(
+            (value) => target.settle({ ok: true, value }),
+            (value) => target.settle({ ok: false, value })
+          );
+          return target;
+        }
         case 85: {
           const mapper = args[1];
           if (typeof mapper === "function" && mapper.builtin !== undefined) {
@@ -1556,7 +1600,14 @@ function getProperty(obj, key) {
   const member = obj[key];
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
-    (obj instanceof Date ||
+    (obj instanceof Map ||
+      obj instanceof Set ||
+      obj instanceof WeakMap ||
+      obj instanceof WeakSet ||
+      obj instanceof WeakRef ||
+      obj instanceof FinalizationRegistry ||
+      (key === "next" && typeof obj[Symbol.iterator] === "function") ||
+      obj instanceof Date ||
       obj instanceof DataView ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
       (typeof Node !== "undefined" && obj instanceof Node))

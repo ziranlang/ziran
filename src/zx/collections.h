@@ -1,0 +1,503 @@
+/* Insertion order is independent of the hash buckets. A deleted slot is
+ * skipped by live iterators. Reinserting a key appends a new slot. */
+typedef struct {
+  ZxValue key, value, token;
+  size_t next;
+  int live;
+} CollectionEntry;
+
+typedef struct Collection Collection;
+
+struct Collection {
+  CollectionEntry *entries;
+  size_t *buckets, capacity, used, size;
+  int kind;
+  ZxValue cleanup;
+  Collection *weak_next;
+};
+
+static void collection_free(void *data) {
+  Collection *c = data;
+  free(c->entries);
+  free(c->buckets);
+  free(c);
+}
+
+static void collection_trace(void *data, void (*mark)(ZxValue)) {
+  Collection *c = data;
+  mark(c->cleanup);
+  for (size_t i = 0; i < c->used; i++) {
+    CollectionEntry *e = &c->entries[i];
+    if (!e->live) {
+      continue;
+    }
+    if (c->kind == ZX_BUILTIN_MAP || c->kind == ZX_BUILTIN_SET) {
+      mark(e->key);
+      mark(e->value);
+    } else if (c->kind == ZX_BUILTIN_FINALIZATION_REGISTRY) {
+      mark(e->value);
+    }
+  }
+}
+
+static const ZxClass collection_classes[] = {
+    {"Map", collection_free, collection_trace},
+    {"Set", collection_free, collection_trace},
+    {"WeakMap", collection_free, collection_trace},
+    {"WeakSet", collection_free, collection_trace},
+    {"WeakRef", collection_free, collection_trace},
+    {"FinalizationRegistry", collection_free, collection_trace}};
+
+int zx_collection_kind(ZxValue value) {
+  if (value.type == ZX_USERDATA) {
+    for (size_t i = 0; i < sizeof collection_classes / sizeof *collection_classes;
+         i++) {
+      if (value.heap->userdata_class == &collection_classes[i]) {
+        return ZX_BUILTIN_MAP + (int)i;
+      }
+    }
+  }
+  return 0;
+}
+
+static ZxValue collection_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+ZxValue zx_collection_new(ZxRuntime *r, int kind) {
+  if (kind < ZX_BUILTIN_MAP || kind > ZX_BUILTIN_FINALIZATION_REGISTRY) {
+    zx_error("invalid collection kind");
+  }
+  Collection *c = allocate(sizeof *c);
+  c->kind = kind;
+  return zx_userdata(r, &collection_classes[kind - ZX_BUILTIN_MAP], c,
+                     zx_native_closure(r, collection_access, NULL, 0));
+}
+
+static size_t collection_hash(ZxValue key) {
+  if (key.type == ZX_STRING) {
+    return zx_string_hash(key.heap);
+  }
+  uint64_t bits = (uintptr_t)key.heap;
+  if (key.type == ZX_NUMBER && key.number != 0 && !isnan(key.number)) {
+    memcpy(&bits, &key.number, sizeof bits);
+  }
+  bits ^= (unsigned)key.type;
+  bits ^= bits >> 33;
+  bits *= UINT64_C(0xff51afd7ed558ccd);
+  return (size_t)(bits ^ (bits >> 33));
+}
+
+static int same_key(ZxValue a, ZxValue b) {
+  return equal(a, b) || (a.type == ZX_NUMBER && b.type == ZX_NUMBER &&
+                         isnan(a.number) && isnan(b.number));
+}
+
+static CollectionEntry *collection_find(Collection *c, ZxValue key) {
+  if (!c->size) {
+    return NULL;
+  }
+  size_t at = c->buckets[collection_hash(key) & (c->capacity - 1)];
+  while (at) {
+    CollectionEntry *e = &c->entries[at - 1];
+    if (e->live && same_key(e->key, key)) {
+      return e;
+    }
+    at = e->next;
+  }
+  return NULL;
+}
+
+static void collection_delete(Collection *c, CollectionEntry *e) {
+  e->live = 0;
+  e->key = e->value = e->token = zx_void();
+  c->size--;
+}
+
+static void collection_append(Collection *c, ZxValue key, ZxValue value,
+                              ZxValue token) {
+  if (c->used == c->capacity) {
+    if (c->capacity > SIZE_MAX / 2 / sizeof(CollectionEntry)) {
+      zx_error("collection too large");
+    }
+    size_t capacity = c->capacity ? c->capacity * 2 : 8;
+    CollectionEntry *entries = realloc(c->entries, capacity * sizeof *entries);
+    if (!entries) {
+      zx_error("out of memory");
+    }
+    c->entries = entries;
+    size_t *buckets = allocate(capacity * sizeof *buckets);
+    for (size_t i = 0; i < c->used; i++) {
+      if (!entries[i].live) {
+        continue;
+      }
+      size_t slot = collection_hash(entries[i].key) & (capacity - 1);
+      entries[i].next = buckets[slot];
+      buckets[slot] = i + 1;
+    }
+    free(c->buckets);
+    c->buckets = buckets;
+    c->capacity = capacity;
+  }
+  size_t slot = collection_hash(key) & (c->capacity - 1);
+  c->entries[c->used] = (CollectionEntry){key, value, token, c->buckets[slot], 1};
+  c->buckets[slot] = ++c->used;
+  c->size++;
+}
+
+static int weak_key(ZxValue key) {
+  return key.type == ZX_OBJECT || key.type == ZX_ARRAY || key.type == ZX_FUNCTION ||
+         key.type == ZX_USERDATA;
+}
+
+void zx_collection_insert(ZxValue receiver, ZxValue key, ZxValue value) {
+  if (!zx_collection_kind(receiver)) {
+    zx_error("invalid collection receiver");
+  }
+  Collection *c = receiver.heap->data;
+  if (c->kind >= ZX_BUILTIN_WEAK_MAP && !weak_key(key)) {
+    zx_error("a weak reference requires an object");
+  }
+  if (key.type == ZX_NUMBER && key.number == 0) {
+    key = zx_number(0);
+  }
+  if (c->kind == ZX_BUILTIN_SET) {
+    value = key;
+  }
+  if (c->kind == ZX_BUILTIN_WEAK_SET || c->kind == ZX_BUILTIN_WEAK_REF) {
+    value = zx_void();
+  }
+  CollectionEntry *e = collection_find(c, key);
+  if (e) {
+    e->value = value;
+  } else {
+    collection_append(c, key, value, zx_void());
+  }
+}
+
+int zx_collection_next(ZxValue receiver, size_t *cursor, ZxValue *key, ZxValue *value) {
+  int kind = zx_collection_kind(receiver);
+  if (kind != ZX_BUILTIN_MAP && kind != ZX_BUILTIN_SET) {
+    return 0;
+  }
+  Collection *c = receiver.heap->data;
+  while (*cursor < c->used) {
+    CollectionEntry *e = &c->entries[(*cursor)++];
+    if (!e->live) {
+      continue;
+    }
+    *key = e->key;
+    *value = e->value;
+    return 1;
+  }
+  return 0;
+}
+
+static ZxValue collection_advance(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue *state = fn.heap->items;
+  size_t cursor = (size_t)state[1].number;
+  ZxValue key, value, item = zx_void();
+  int more = zx_collection_next(state[0], &cursor, &key, &value);
+  if (more) {
+    state[1] = zx_number(cursor);
+    ZxValue pair[] = {key, value};
+    item = named(state[2], "keys")     ? key
+           : named(state[2], "values") ? value
+                                       : zx_array(r, pair, 2);
+  } else {
+    state[0] = zx_void();
+  }
+  ZxValue keys[] = {zx_utf8(r, "done"), zx_utf8(r, "value")};
+  ZxValue values[] = {zx_boolean(!more), item};
+  return zx_object(r, keys, values, 2);
+}
+
+static ZxValue collection_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
+  ZxValue captures[] = {source, zx_number(0), mode};
+  ZxValue key = zx_utf8(r, "next"),
+          next = zx_native_closure(r, collection_advance, captures, 3);
+  ZxValue iterator = zx_object(r, &key, &next, 1);
+  iterator.heap->builtin = ZX_ARRAY_ITERATOR;
+  return iterator;
+}
+
+static ZxValue set_operation(ZxRuntime *r, ZxValue receiver, ZxValue mode,
+                             ZxValue other) {
+  int kind = zx_collection_kind(other);
+  if (kind != ZX_BUILTIN_SET && kind != ZX_BUILTIN_MAP) {
+    zx_error("expected a set-like collection");
+  }
+  Collection *a = receiver.heap->data, *b = other.heap->data;
+  int subset = named(mode, "isSubsetOf"), superset = named(mode, "isSupersetOf"),
+      disjoint = named(mode, "isDisjointFrom"),
+      intersection = named(mode, "intersection");
+  if ((subset && a->size > b->size) || (superset && b->size > a->size)) {
+    return zx_boolean(0);
+  }
+  if (superset || ((intersection || disjoint) && b->size < a->size)) {
+    Collection *swap = a;
+    a = b;
+    b = swap;
+  }
+  int test = subset || superset || disjoint;
+  int combine = named(mode, "union"), symmetric = named(mode, "symmetricDifference");
+  ZxValue out = test ? zx_void() : zx_collection_new(r, ZX_BUILTIN_SET);
+  for (size_t i = 0; i < a->used; i++) {
+    if (!a->entries[i].live) {
+      continue;
+    }
+    ZxValue key = a->entries[i].key;
+    int present = collection_find(b, key) != NULL;
+    if (test) {
+      if (disjoint ? present : !present) {
+        return zx_boolean(0);
+      }
+    } else if (combine || (intersection ? present : !present)) {
+      zx_collection_insert(out, key, key);
+    }
+  }
+  if (test) {
+    return zx_boolean(1);
+  }
+  if (combine || symmetric) {
+    for (size_t i = 0; i < b->used; i++) {
+      if (!b->entries[i].live) {
+        continue;
+      }
+      ZxValue key = b->entries[i].key;
+      if (!collection_find(a, key)) {
+        zx_collection_insert(out, key, key);
+      }
+    }
+  }
+  return out;
+}
+
+static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  ZxValue receiver = fn.heap->items[0], mode = fn.heap->items[1];
+  Collection *c = receiver.heap->data;
+  ZxValue key = count ? args[0] : zx_void(), value = count > 1 ? args[1] : zx_void();
+  if (named(mode, "register")) {
+    ZxValue token = count > 2 ? args[2] : zx_void();
+    if (!weak_key(key) || equal(key, value) ||
+        (token.type != ZX_VOID && !weak_key(token))) {
+      zx_error("invalid finalization registration");
+    }
+    collection_append(c, key, value, token);
+    return zx_void();
+  }
+  if (named(mode, "unregister")) {
+    if (!weak_key(key)) {
+      zx_error("invalid unregister token");
+    }
+    size_t before = c->size;
+    for (size_t i = 0; i < c->used; i++) {
+      CollectionEntry *e = &c->entries[i];
+      if (e->live && equal(e->token, key)) {
+        collection_delete(c, e);
+      }
+    }
+    return zx_boolean(before != c->size);
+  }
+  if (named(mode, "deref")) {
+    return c->size ? c->entries[0].key : zx_void();
+  }
+  if (named(mode, "entries") || named(mode, "keys") || named(mode, "values")) {
+    return collection_iterator(r, receiver, mode);
+  }
+  if (named(mode, "clear")) {
+    for (size_t i = 0; i < c->used; i++) {
+      if (c->entries[i].live) {
+        collection_delete(c, &c->entries[i]);
+      }
+    }
+    return zx_void();
+  }
+  if (named(mode, "forEach")) {
+    if (key.type != ZX_FUNCTION) {
+      zx_error("forEach requires a callback");
+    }
+    size_t cursor = 0;
+    ZxValue call[] = {zx_void(), zx_void(), receiver};
+    while (zx_collection_next(receiver, &cursor, &call[1], &call[0])) {
+      array_callback(r, key, call, 3);
+    }
+    return zx_void();
+  }
+  if (named(mode, "add") || named(mode, "set")) {
+    zx_collection_insert(receiver, key, value);
+    return receiver;
+  }
+  CollectionEntry *e = collection_find(c, key);
+  if (named(mode, "has")) {
+    return zx_boolean(e != NULL);
+  }
+  if (named(mode, "delete")) {
+    if (e) {
+      collection_delete(c, e);
+    }
+    return zx_boolean(e != NULL);
+  }
+  if (named(mode, "get")) {
+    return e ? e->value : zx_void();
+  }
+  if (named(mode, "getOrInsert") || named(mode, "getOrInsertComputed")) {
+    if (e) {
+      return e->value;
+    }
+    if (named(mode, "getOrInsertComputed")) {
+      value = zx_call(r, value, &key, 1);
+    }
+    zx_collection_insert(receiver, key, value);
+    return value;
+  }
+  return set_operation(r, receiver, mode, key);
+}
+
+static ZxValue collection_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  (void)fn;
+  if (count != 2 || args[1].type != ZX_STRING) {
+    return zx_void();
+  }
+  Collection *c = args[0].heap->data;
+  ZxValue key = args[1];
+  int map = c->kind == ZX_BUILTIN_MAP || c->kind == ZX_BUILTIN_WEAK_MAP;
+  int set = c->kind == ZX_BUILTIN_SET || c->kind == ZX_BUILTIN_WEAK_SET;
+  int iterable = c->kind == ZX_BUILTIN_MAP || c->kind == ZX_BUILTIN_SET;
+  if (iterable && named(key, "size")) {
+    return zx_number(c->size);
+  }
+  if ((iterable &&
+       (named(key, "keys") || named(key, "values") || named(key, "entries") ||
+        named(key, "clear") || named(key, "forEach"))) ||
+      ((map || set) && (named(key, "has") || named(key, "delete"))) ||
+      (map && (named(key, "set") || named(key, "get") || named(key, "getOrInsert") ||
+               named(key, "getOrInsertComputed"))) ||
+      (set && named(key, "add")) ||
+      (c->kind == ZX_BUILTIN_SET &&
+       (named(key, "union") || named(key, "difference") || named(key, "intersection") ||
+        named(key, "symmetricDifference") || named(key, "isDisjointFrom") ||
+        named(key, "isSubsetOf") || named(key, "isSupersetOf"))) ||
+      (c->kind == ZX_BUILTIN_WEAK_REF && named(key, "deref")) ||
+      (c->kind == ZX_BUILTIN_FINALIZATION_REGISTRY &&
+       (named(key, "register") || named(key, "unregister")))) {
+    return zx_native_closure(r, collection_method, args, 2);
+  }
+  return zx_void();
+}
+
+static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  ZxValue input = n ? args[0] : zx_void();
+  int group = id == ZX_BUILTIN_MAP_GROUP_BY;
+  ZxValue out = zx_collection_new(r, group ? ZX_BUILTIN_MAP : id);
+  Collection *c = out.heap->data;
+  if (id == ZX_BUILTIN_FINALIZATION_REGISTRY) {
+    if (input.type != ZX_FUNCTION) {
+      zx_error("expected a finalizer");
+    }
+    c->cleanup = input;
+    return out;
+  }
+  if (id == ZX_BUILTIN_WEAK_REF) {
+    zx_collection_insert(out, input, zx_void());
+    return out;
+  }
+  if (!group && (input.type == ZX_NULL || input.type == ZX_VOID)) {
+    return out;
+  }
+  if (group && (n < 2 || args[1].type != ZX_FUNCTION)) {
+    zx_error("Map.groupBy requires a callback");
+  }
+  ZxValue live[] = {out, input};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  if (input.type != ZX_ARRAY) {
+    live[1] = array_from(r, &input, 1);
+  }
+  for (size_t i = 0; i < live[1].heap->length; i++) {
+    ZxValue item = live[1].heap->items[i];
+    if (group) {
+      ZxValue call[] = {item, zx_number(i)};
+      ZxValue key = array_callback(r, args[1], call, 2);
+      CollectionEntry *entry = collection_find(c, key);
+      ZxValue bucket = entry ? entry->value : zx_array(r, NULL, 0);
+      if (!entry) {
+        zx_collection_insert(out, key, bucket);
+      }
+      zx_set(r, bucket, zx_number(bucket.heap->length), item);
+    } else if (id == ZX_BUILTIN_MAP || id == ZX_BUILTIN_WEAK_MAP) {
+      if (item.type != ZX_ARRAY) {
+        zx_error("expected a key-value pair");
+      }
+      zx_collection_insert(out, zx_get(r, item, zx_number(0)),
+                           zx_get(r, item, zx_number(1)));
+    } else {
+      zx_collection_insert(out, item, item);
+    }
+  }
+  r->roots = roots.parent;
+  return out;
+}
+
+/* Iterate ephemerons to a fixed point: a weak map's value is reachable only
+ * while its key is independently reachable. Finalizer targets and tokens are
+ * weak, but the held value remains strong until cleanup runs. */
+static void collection_mark_values(Collection *list, void (*mark)(ZxValue)) {
+  for (Collection *c = list; c; c = c->weak_next) {
+    if (c->kind != ZX_BUILTIN_WEAK_MAP) {
+      continue;
+    }
+    for (size_t i = 0; i < c->used; i++) {
+      CollectionEntry *e = &c->entries[i];
+      if (e->live && e->key.heap->mark) {
+        mark(e->value);
+      }
+    }
+  }
+}
+
+static void collection_clear_weak(ZxRuntime *r, Collection *list, ZxValue *queue) {
+  for (Collection *c = list; c; c = c->weak_next) {
+    for (size_t i = 0; i < c->used; i++) {
+      CollectionEntry *e = &c->entries[i];
+      if (!e->live) {
+        continue;
+      }
+      if (e->token.heap && !e->token.heap->mark) {
+        e->token = zx_void();
+      }
+      if (e->key.heap->mark) {
+        continue;
+      }
+      if (c->kind == ZX_BUILTIN_FINALIZATION_REGISTRY) {
+        if (queue->type == ZX_VOID) {
+          *queue = zx_array(r, NULL, 0);
+        }
+        zx_set(r, *queue, zx_number(queue->heap->length), c->cleanup);
+        zx_set(r, *queue, zx_number(queue->heap->length), e->value);
+      }
+      collection_delete(c, e);
+    }
+  }
+}
+
+static void collection_cleanup(ZxRuntime *r, ZxValue queue) {
+  if (queue.type == ZX_VOID) {
+    return;
+  }
+  ZxRoots roots = {r->roots, &queue, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < queue.heap->length; i += 2) {
+    ZxValue *pair = queue.heap->items + i;
+#ifndef ZX_NO_ASYNC
+    zx_async_call(r, pair[0], pair + 1, 1);
+#else
+    ZxValue result;
+    zx_protected_call(r, pair[0], pair + 1, 1, &result);
+#endif
+  }
+  r->roots = roots.parent;
+}

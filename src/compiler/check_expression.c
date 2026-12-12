@@ -498,10 +498,12 @@ static Type *promise_call(Check *c, Node *n, int id, Type *expected) {
   return frontend_promise(f, element);
 }
 
+#include "collection_check.h"
+
 static Type *array_factory(Check *c, Node *n, int id) {
   Frontend *f = c->frontend;
   Node *arg = n->items, *annotation = n->a->annotation;
-  if (n->flags & F_CONSTRUCT) {
+  if (id != ZX_BUILTIN_ARRAY && (n->flags & F_CONSTRUCT)) {
     source_error(n->source, n->start, "TS2350: array factory is not a constructor");
   }
   Type *element = annotation ? frontend_type(f, c->scope, annotation) : NULL;
@@ -509,7 +511,12 @@ static Type *array_factory(Check *c, Node *n, int id) {
       (id == ZX_BUILTIN_ARRAY_OF || !arg || !arg->next || annotation->next->next)) {
     source_error(n->source, n->start, "TS2558: invalid array factory type arguments");
   }
-  if (id == ZX_BUILTIN_ARRAY_OF) {
+  if (id == ZX_BUILTIN_ARRAY && arg && !arg->next &&
+      frontend_kind(check_expression(c, arg, NULL)) == ZX_NUMBER) {
+    if (!element) {
+      element = primitive(c, TYPE_ANY);
+    }
+  } else if (id == ZX_BUILTIN_ARRAY_OF || id == ZX_BUILTIN_ARRAY) {
     for (; arg; arg = arg->next) {
       Type *value = check_expression(c, arg, element);
       require_type(arg, value, element);
@@ -526,6 +533,9 @@ static Type *array_factory(Check *c, Node *n, int id) {
     if (!item) {
       source_error(arg->source, arg->start,
                    "TS2769: expected an iterable or array-like source");
+    }
+    if (id == ZX_BUILTIN_ARRAY_FROM_ASYNC && item->kind == TYPE_PROMISE) {
+      item = item->element;
     }
     require_type(arg, item, element);
     if (!element) {
@@ -550,6 +560,12 @@ static Type *array_factory(Check *c, Node *n, int id) {
   }
   Type *result = primitive(c, ZX_ARRAY);
   result->element = element ? element : primitive(c, TYPE_UNKNOWN);
+  if (id == ZX_BUILTIN_ARRAY_FROM_ASYNC) {
+    if (result->element->kind == TYPE_PROMISE) {
+      result->element = result->element->element;
+    }
+    return frontend_promise(f, result);
+  }
   return result;
 }
 
@@ -560,7 +576,11 @@ static Type *call(Check *c, Node *n, Type *context) {
     return view_constructor(c, n, view, op);
   }
   int id = frontend_builtin(n->a);
-  if (id == ZX_BUILTIN_ARRAY_FROM || id == ZX_BUILTIN_ARRAY_OF) {
+  if (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_MAP_GROUP_BY) {
+    return collection_call(c, n, id);
+  }
+  if (id == ZX_BUILTIN_ARRAY_FROM || id == ZX_BUILTIN_ARRAY_OF ||
+      id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_ARRAY_FROM_ASYNC) {
     return array_factory(c, n, id);
   }
   if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {

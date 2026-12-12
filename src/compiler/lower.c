@@ -1068,6 +1068,15 @@ static uint32_t expression(Function *f, Node *n) {
     if (!strcmp(op, "instanceof")) {
       /* Host constructors provide an identity check for their native receivers. */
       uint32_t value = expression(f, n->a);
+      int id = frontend_builtin(n->b);
+      if ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
+          id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_PROMISE) {
+        uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_GET_PROTOTYPE_OF);
+        uint32_t expected = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+        uint32_t proto = TEMP(f, CALL, get, value);
+        uint32_t target = TEMP(f, CALL, expected, string(f, n->b->text));
+        return TEMP(f, BINARY, 6, proto, target);
+      }
       uint32_t constructor = expression(f, n->b);
       uint32_t check = TEMP(f, GET, constructor, string(f, "@@hasInstance"));
       return TEMP(f, CALL, check, value);

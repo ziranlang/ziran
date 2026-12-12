@@ -62,6 +62,9 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
   char *text = remove ? NULL : zx_to_utf8(r, input);
   int ok = update_attribute(node, key, text);
   free(text);
+  if (ok) {
+    image_attribute_changed(r, node, key);
+  }
   if (ok && element_in(node, "canvas") &&
       (!strcasecmp(key, "width") || !strcasecmp(key, "height"))) {
     canvas_attribute_changed(r, node);

@@ -1,27 +1,72 @@
 :root {
   --zx: #08715c;
-  --love: #4558ae;
+  --other: #4558ae;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --zx: #76dcbd;
-    --love: #aab9ff;
+    --other: #aab9ff;
   }
 }
 .zx {
   color: var(--zx);
 }
-.love {
-  color: var(--love);
+.love,
+.react,
+.wasm4 {
+  color: var(--other);
 }
 main,
 .topbar {
   max-width: 1220px;
 }
+.comparisons {
+  display: flex;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--panel);
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.comparisons button {
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.91rem;
+  line-height: 1.3;
+  font-weight: 650;
+  padding: 0.65rem 1rem;
+}
+.comparisons button:hover {
+  background: var(--bg);
+}
+.comparisons [aria-selected="true"],
+.comparisons [aria-selected="true"]:hover {
+  color: var(--panel);
+  background: var(--accent);
+}
+#comparison[aria-labelledby="react-native"] {
+  --bar-label: 5.8rem;
+}
+#comparison[aria-labelledby="wasm4"] {
+  --bar-label: 3.7rem;
+}
+#comparison:not([aria-labelledby="love"]) h1 {
+  font-size: clamp(2rem, 4vw, 3.45rem);
+  line-height: 1.1;
+}
+#opponent {
+  white-space: nowrap;
+}
+#method pre {
+  overflow: auto;
+}
 .hero,
 .notes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 2rem 4rem;
 }
@@ -138,7 +183,7 @@ h1 {
 }
 .bar {
   display: grid;
-  grid-template-columns: 2.5rem 1fr 6.4rem;
+  grid-template-columns: var(--bar-label, 2.5rem) 1fr 5.8rem;
   align-items: center;
   gap: 0.5rem;
   font-weight: 650;
@@ -192,7 +237,7 @@ dd {
 @media (max-width: 880px) {
   .hero,
   .notes {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
   }
   .hero {
@@ -215,6 +260,18 @@ dd {
   }
 }
 @media (max-width: 540px) {
+  .comparisons {
+    width: 100%;
+  }
+  .comparisons button {
+    flex: 1 1 auto;
+    padding: 0.5rem 0.3rem;
+    font-size: 0.8rem;
+    text-wrap: balance;
+  }
+  .totals {
+    font-size: clamp(1rem, 5vw, 1.3rem);
+  }
   .toolbar {
     gap: 0.5rem;
   }

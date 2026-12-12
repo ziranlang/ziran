@@ -6,13 +6,13 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare stock LÖVE 11.5 and Ziran ZX on the same Lua workloads. Explore measured times, results and raw samples."
+      content="Compare Ziran .zx with LÖVE, React Native and WASM-4. Explore verified workloads, median timings and raw samples."
     />
     <link rel="canonical" href="https://ziran-lang.org/benchmarks" />
-    <title>Ziran · LÖVE benchmarks</title>
+    <title>Ziran · Benchmarks</title>
     <link rel="stylesheet" href="assets/coverage.css?v=3227b38711c4" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=41722f71aa1a" />
-    <script defer src="assets/benchmarks.js?v=ff7997b37311"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=61356dfca8e8" />
+    <script defer src="assets/benchmarks.js?v=9d4119790e81"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -28,111 +28,232 @@
       </div>
     </header>
     <main id="main">
-      <div class="hero">
-        <div>
-          <p class="eyebrow">LÖVE 11.5 benchmarks</p>
-          <h1><span class="zx">.zx</span> vs <span class="love">.love</span></h1>
-          <p>
-            One Lua game, two packages. The goal is for Ziran to beat stock LÖVE on
-            every workload while returning the correct result.
-          </p>
-          <p class="links">
-            <a href="#method">How we measure</a>
-            <a href="assets/love-benchmarks.json" id="raw" download
-              >Download samples ↓</a
-            >
-          </p>
-        </div>
-        <div id="score" hidden>
-          <p class="eyebrow">Lower median time</p>
-          <div class="totals">
-            <strong class="zx" id="zx-total"></strong
-            ><strong class="love" id="love-total"></strong>
-          </div>
-          <div id="strip" aria-hidden="true"></div>
-          <p class="muted" id="summary"></p>
-        </div>
+      <div role="tablist" aria-label="Benchmark comparison" class="comparisons" hidden>
+        <button
+          type="button"
+          role="tab"
+          id="love"
+          aria-controls="comparison"
+          aria-selected="true"
+        >
+          .zx vs .love
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="react-native"
+          aria-controls="comparison"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          .zx vs React Native
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="wasm4"
+          aria-controls="comparison"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          .zx vs WASM-4
+        </button>
       </div>
-      <p id="status" role="status">Loading measurements…</p>
-      <noscript
-        >Enable JavaScript to compare results or download the samples above.</noscript
-      >
-      <section aria-labelledby="results-title" id="results" hidden>
-        <div class="section-head">
-          <h2 id="results-title">Workload timings</h2>
-          <p id="run-date"></p>
-        </div>
-        <p class="muted">
-          Shorter bars are faster. Each row uses its own scale. Open a workload to see
-          how the results varied.
-        </p>
-        <div class="toolbar">
-          <label
-            >Workload group<select id="group">
-              <option value="all">All groups</option>
-            </select></label
-          >
-          <label
-            >Result<select id="result">
-              <option value="all">All results</option>
-              <option value="love">.love faster</option>
-              <option value="zx">.zx faster</option>
-              <option value="mixed">Lead changed between runs</option>
-              <option value="tie">Equal medians</option>
-              <option value="error">Failed checks</option>
-            </select></label
-          >
-          <label
-            >Order<select id="order">
-              <option value="group">By group</option>
-              <option value="gap">Largest .zx slowdown</option>
-              <option value="gain">Largest .zx speedup</option>
-            </select></label
-          >
-          <output id="count" for="group result order"></output>
-        </div>
-        <div id="rows"></div>
-      </section>
-      <section id="method" aria-labelledby="method-title">
-        <h2 id="method-title">How we measure</h2>
-        <div class="notes">
+      <div id="comparison" role="tabpanel" aria-labelledby="love" tabindex="0">
+        <div class="hero">
           <div>
-            <h3>Same game, same machine</h3>
-            <p>
-              We zip an unchanged <code>main.lua</code> for stock LÖVE and compile it
-              into a ZX image for Ziran. Both run on Linux in a private display with two
-              software rendering threads. Each process uses a fresh save folder.
+            <p class="eyebrow" id="suite">LÖVE 11.5 benchmarks</p>
+            <h1>
+              <span class="zx">.zx</span> vs
+              <span class="love" id="opponent">.love</span>
+            </h1>
+            <p id="intro">
+              One Lua game, two packages. The goal is for Ziran to beat stock LÖVE on
+              every workload while returning the correct result.
             </p>
-            <p>
-              Every batch verifies its output. A failed check excludes the workload from
-              both win counts and shows the error in its row.
+            <p class="links">
+              <a href="#method">How we measure</a>
+              <a href="assets/love-benchmarks.json" id="raw" download
+                >Download samples ↓</a
+              >
             </p>
           </div>
-          <div>
-            <h3>Four pairs of runs</h3>
-            <p>
-              We alternate which runtime starts first. Each process runs two warmups and
-              five timed batches per workload. The shorter median of 20 samples wins. A
-              change of lead across pairs flags results that may be sensitive to machine
-              load.
-            </p>
-            <p>
-              Timings include object creation and graphics readback. They exclude
-              compilation, startup, display refresh and audio playback. This shared host
-              uses software rendering. Hardware GPU performance may differ.
-            </p>
+          <div id="score" hidden>
+            <p class="eyebrow">Lower median time</p>
+            <div class="totals">
+              <strong class="zx" id="zx-total"></strong
+              ><strong class="love" id="other-total"></strong>
+            </div>
+            <div id="strip" aria-hidden="true"></div>
+            <p class="muted" id="summary"></p>
           </div>
         </div>
-        <dl id="machine"></dl>
-        <h3>Run it locally</h3>
-        <pre><code>tests/benchmarks/love/run --output /tmp/love-benchmarks.json</code></pre>
-        <div class="links">
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/commit/a9b66309b2d3dcb0f1b295c599b021d3f4f315c0/tests/benchmarks/love"
-            >Source and prerequisites ↗</a
-          ><a href="coverage.html#love">LÖVE API coverage</a>
-        </div>
-      </section>
+        <p id="status" role="status">Loading measurements…</p>
+        <noscript
+          >Enable JavaScript to compare results or download the samples above.</noscript
+        >
+        <section aria-labelledby="results-title" id="results" hidden>
+          <div class="section-head">
+            <h2 id="results-title">Workload timings</h2>
+            <p id="run-date"></p>
+          </div>
+          <p class="muted">
+            Shorter bars are faster. Each row uses its own scale. Open a workload to see
+            how the results varied.
+          </p>
+          <div class="toolbar">
+            <label
+              >Workload group<select id="group">
+                <option value="all">All groups</option>
+              </select></label
+            >
+            <label
+              >Result<select id="result">
+                <option value="all">All results</option>
+                <option id="other-faster" value="love">.love faster</option>
+                <option value="zx">.zx faster</option>
+                <option value="mixed">Lead changed between runs</option>
+                <option value="tie">Equal medians</option>
+                <option value="error">Failed checks</option>
+              </select></label
+            >
+            <label
+              >Order<select id="order">
+                <option value="group">By group</option>
+                <option value="gap">Largest .zx slowdown</option>
+                <option value="gain">Largest .zx speedup</option>
+              </select></label
+            >
+            <output id="count" for="group result order"></output>
+          </div>
+          <div id="rows"></div>
+        </section>
+        <section id="method" aria-labelledby="method-title">
+          <h2 id="method-title">How we measure</h2>
+          <div class="notes" data-suite="love">
+            <div>
+              <h3>Same game, same machine</h3>
+              <p>
+                We zip an unchanged <code>main.lua</code> for stock LÖVE and compile it
+                into a ZX image for Ziran. Both run on Linux in a private display with
+                two software rendering threads. Each process uses a fresh save folder.
+              </p>
+              <p>
+                Every batch verifies its output. A failed check excludes the workload
+                from both win counts and shows the error in its row.
+              </p>
+            </div>
+            <div>
+              <h3>Four pairs of runs</h3>
+              <p>
+                We alternate which runtime starts first. Each process runs two warmups
+                and five timed batches per workload. The shorter median of 20 samples
+                wins. A change of lead across pairs flags results that may be sensitive
+                to machine load.
+              </p>
+              <p>
+                Timings include object creation and graphics readback. They exclude
+                compilation, startup, display refresh and audio playback. This shared
+                host uses software rendering. Hardware GPU performance may differ.
+              </p>
+            </div>
+          </div>
+          <div class="notes" data-suite="react-native" hidden>
+            <div>
+              <h3>One phone, two Android apps</h3>
+              <p>
+                The same TypeScript function chooses the colors of 144 cells. We build a
+                React Native release with Hermes and package a ZX image with Ziran’s
+                Android compiler. Both apps run on the same phone.
+              </p>
+              <p>
+                Each sample starts just before Android dispatches a synthetic tap. It
+                ends when PixelCopy returns the expected color at every cell center.
+                This includes scheduling, drawing and readback. It excludes launch and
+                physical touchscreen latency.
+              </p>
+            </div>
+            <div>
+              <h3>Four pairs of runs</h3>
+              <p>
+                Each fresh app process gets two warmups and five measured taps per
+                pattern. A separate tap resets the grid between samples. We check every
+                reset and discard the whole run if a grid fails to match.
+              </p>
+              <p>
+                We alternate which app runs first and compare the median of 20 samples.
+                Display timing, device load and temperature can affect the result. These
+                workloads measure grid updates on one device.
+              </p>
+            </div>
+          </div>
+          <div class="notes" data-suite="wasm4" hidden>
+            <div>
+              <h3>One C cartridge in Chromium</h3>
+              <p>
+                Clang builds the cartridge with the stock WASM-4 header. Ziran compiles
+                the same C file with the ZX cartridge module. Both draw into a 160 × 160
+                framebuffer with two bits per pixel.
+              </p>
+              <p>
+                We time 96 drawing calls per batch in the browser. Clearing the buffer,
+                checking its contents, startup and displaying the frame are outside the
+                timer.
+              </p>
+            </div>
+            <div>
+              <h3>Four pairs of runs</h3>
+              <p>
+                Each fresh browser runs two warmups and five timed batches per workload.
+                We vary the coordinates and compare checksums over all 6,400 bytes after
+                every batch. A mismatch stops the run.
+              </p>
+              <p>
+                We alternate the starting runtime and compare the median of 20 samples.
+                The results describe the two browser runtimes. They don’t measure native
+                desktop builds or frame rates.
+              </p>
+            </div>
+          </div>
+          <dl id="machine"></dl>
+          <h3>Run it locally</h3>
+          <div data-suite="love">
+            <pre><code>tests/benchmarks/love/run --output /tmp/love-benchmarks.json</code></pre>
+            <div class="links">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/a9b66309b2d3dcb0f1b295c599b021d3f4f315c0/tests/benchmarks/love"
+                >Source and prerequisites ↗</a
+              ><a href="coverage.html#love">LÖVE API coverage</a>
+            </div>
+          </div>
+          <div data-suite="react-native" hidden>
+            <pre><code>ANDROID_SERIAL=DEVICE_ID python3 tests/benchmarks/react-native/run.py --output /tmp/react-native-benchmarks.json</code></pre>
+            <div class="links">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/acde5e13f18cbfcaf1ba19ab417b39a7611c1e6a/tests/benchmarks/react-native"
+                >Source and prerequisites ↗</a
+              ><a href="https://reactnative.dev/docs/hermes"
+                >React Native and Hermes ↗</a
+              >
+            </div>
+          </div>
+          <div data-suite="wasm4" hidden>
+            <pre><code>tests/benchmarks/wasm4/run --output /tmp/wasm4-benchmarks.json</code></pre>
+            <div class="links">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/acde5e13f18cbfcaf1ba19ab417b39a7611c1e6a/tests/benchmarks/wasm4"
+                >Source and prerequisites ↗</a
+              ><a
+                href="https://git.waozi.xyz/kryon/wasm4/src/commit/4b5799ecbf1aed48ee0e3e66ba0b079aa7053b4c"
+                >WASM-4 module ↗</a
+              ><a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/acde5e13f18cbfcaf1ba19ab417b39a7611c1e6a/examples/wasm4"
+                >Build a .zx cartridge ↗</a
+              >
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   </body>
 </html>

@@ -1967,6 +1967,12 @@ export function mount(runtime, container = document.body): MountedView {
     if (signal.aborted) {
       return;
     }
+    // Removing a focused node can synchronously dispatch blur. Finish the
+    // current patch before applying changes made by the event handler.
+    if (rendering) {
+      scheduleRefresh();
+      return;
+    }
     if (pendingRefresh !== undefined) {
       cancelAnimationFrame(pendingRefresh);
       pendingRefresh = undefined;

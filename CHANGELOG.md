@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Expose CUI widgets to assistive technology, support multiline text entry and
+  track the public CUI binding in the coverage report. Defer browser updates
+  triggered by blur until the current view finishes rendering.
+
 - Parse typed CSS feature queries and apply cascade, media, container and scope
   rules. Expand native HTML support for browsing contexts, reflection, storage,
   navigation, DOM events, canvas drawing, media, object URLs and form data.

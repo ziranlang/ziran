@@ -1,0 +1,88 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "cui",
+  "sources": [
+    {
+      "name": "ziran/cui public bindings",
+      "version": "28f933b6",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts",
+      "sha256": "d8783014aaf4759e0974cbda38dee6e6436329fbf29017894375839ac11597e5",
+      "license": "Upstream CUI (MIT)"
+    }
+  ],
+  "features": [
+    {
+      "id": "create",
+      "name": "create",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L8",
+      "category": "Surface"
+    },
+    {
+      "id": "view",
+      "name": "view",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L9",
+      "category": "Surface"
+    },
+    {
+      "id": "column",
+      "name": "column",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L14",
+      "category": "Layout"
+    },
+    {
+      "id": "row",
+      "name": "row",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L20",
+      "category": "Layout"
+    },
+    {
+      "id": "heading",
+      "name": "heading",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L26",
+      "category": "Content"
+    },
+    {
+      "id": "text",
+      "name": "text",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L27",
+      "category": "Content"
+    },
+    {
+      "id": "button",
+      "name": "button",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L28",
+      "category": "Controls"
+    },
+    {
+      "id": "input",
+      "name": "input",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L30",
+      "category": "Controls"
+    },
+    {
+      "id": "textarea",
+      "name": "textarea",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L36",
+      "category": "Controls"
+    },
+    {
+      "id": "slider",
+      "name": "slider",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L43",
+      "category": "Controls"
+    },
+    {
+      "id": "dialog",
+      "name": "dialog",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L51",
+      "category": "Controls"
+    },
+    {
+      "id": "lineChart",
+      "name": "lineChart",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts#L57",
+      "category": "Content"
+    }
+  ],
+  "excluded": []
+}

@@ -24,6 +24,7 @@ import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
 import { c } from "./c/run.ts";
 import { love } from "./love/run.ts";
+import { cui } from "./cui/run.ts";
 import { components } from "./components/run.ts";
 import {
   cases as numericCases,
@@ -76,8 +77,18 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
-const suiteNames = ["html", "css", "typescript", "lua", "c", "love", "react", "mui"];
-const uiSuites = ["react", "mui", "css"];
+const suiteNames = [
+  "html",
+  "css",
+  "typescript",
+  "lua",
+  "c",
+  "love",
+  "react",
+  "mui",
+  "cui"
+];
+const uiSuites = ["react", "mui", "cui", "css"];
 if (![...suiteNames, "ui", "all", "publish"].includes(selected)) {
   throw Error(`Use ${suiteNames.join(", ")}, ui, all or publish`);
 }
@@ -1027,6 +1038,7 @@ try {
     lua,
     c,
     love,
+    cui: (reference) => cui(reference, scratch, env),
     react: (reference) => components(reference, scratch, env),
     mui: (reference) => components(reference, scratch, env)
   };

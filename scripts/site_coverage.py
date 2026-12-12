@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/coverage.html"
 SUITES = {
     "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
+    "cui": ("CUI", "CUI widgets", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
     "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
@@ -50,12 +51,17 @@ def capture(name):
     if name == "css":
         directories += ["src/ui/css"]
         paths.update(["src/app.h", "src/bundle_format.h", "src/numeric_text.h"])
-    elif name in {"react", "mui"}:
-        paths.update({"tools/compiler-cache.py", "modules/ui/components.h"})
+    elif name in {"react", "mui", "cui"}:
+        paths.add("tools/compiler-cache.py")
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
-        directories += ["tests/coverage/components", "src/compiler", "src/zx",
+        directories += ["src/compiler", "src/zx",
                         "src/platform/web", "src/ui/html", "tools/web",
-                        "modules/host", "modules/react"]
+                        "modules/host"]
+        if name == "cui":
+            directories.append("modules/cui")
+        else:
+            paths.add("modules/ui/components.h")
+            directories += ["tests/coverage/components", "modules/react"]
         if name == "mui":
             directories.append("modules/mui")
     elif name == "love":

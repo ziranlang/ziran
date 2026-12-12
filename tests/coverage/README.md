@@ -12,6 +12,7 @@ npm run coverage:lua
 npm run coverage:c
 npm run coverage:react
 npm run coverage:mui
+npm run coverage:cui
 npm run coverage:ui
 npm run coverage -- --output ~/.local/share/ziran/coverage/current.json
 npm run coverage:publish
@@ -27,11 +28,23 @@ the checkout. `--require-complete` exits unsuccessfully while any inventory
 feature is failing or untested. Normal measurement succeeds when the runner
 works, even when it reports unsupported features.
 
-`npm run coverage:ui` runs React, Material UI and native CSS sequentially and
+`npm run coverage:ui` runs React, Material UI, CUI and native CSS sequentially and
 requires every inventory feature to have passing cases. Use `-- --output
-/absolute/path/ui.json` for one report outside the checkout. The browser cases
+/absolute/path/ui.json` for one report outside the checkout. React and MUI cases
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.
+
+## CUI binding
+
+`npm run coverage:cui` checks the hash and public function list of the pinned
+`modules/cui/cui.ts` entry. It builds `cui/console.tsx` with the Ziran web
+toolchain and Emscripten. Each case loads a fresh document in headless Chromium.
+Cases check the rendered pixels, layout, accessibility roles and names, control
+values and actions, focus, and text edits. A second surface displays the length
+of the text received by the application. The denominator is the Ziran API,
+excluding the type-only `Surface` interface and unbound upstream C functions.
+When changing the binding, update `cui/inventory.json` with its commit, digest
+and export links, and add behavior cases for new functions.
 
 ## Component behavior
 

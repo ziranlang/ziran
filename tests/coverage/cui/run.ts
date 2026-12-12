@@ -1,0 +1,380 @@
+import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium, type Locator, type Page } from "playwright-core";
+
+const root = path.resolve(import.meta.dirname, "../../..");
+const target = "http://127.0.0.1/";
+
+async function bounds(element: Locator) {
+  const box = await element.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0);
+  return box;
+}
+
+async function pointer(page: Page, element: Locator, fraction = 0.5) {
+  // The painted surface owns pointer capture. Click through the control's
+  // reported bounds to check that semantics and CUI hit testing agree.
+  const box = await bounds(element);
+  await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
+}
+
+async function activate(element: Locator) {
+  await element.evaluate((node: HTMLElement) => node.click());
+}
+
+async function focused(element: Locator) {
+  await element
+    .page()
+    .waitForFunction(
+      (node) => document.activeElement === node,
+      await element.elementHandle()
+    );
+}
+
+function cases(page: Page) {
+  const surface = page.locator("#console");
+  const title = surface.getByRole("heading", { name: "Recording", level: 1 });
+  const name = surface.getByRole("textbox", { name: "Series name" });
+  const notes = surface.getByRole("textbox", { name: "Notes" });
+  const gain = surface.getByRole("slider", { name: "Gain" });
+  const button = (name: string) => surface.getByRole("button", { name, exact: true });
+  const history = surface.getByRole("img", { name: "History" });
+  const dialog = surface.getByRole("dialog", { name: "Clear samples?" });
+  const ready = (label: string) => page.getByText(label, { exact: true }).waitFor();
+  const probes: [string, string, () => Promise<void>][] = [
+    [
+      "create",
+      "independent-surfaces",
+      async () => {
+        assert.equal(await surface.locator("canvas").count(), 1);
+        assert.equal(await page.locator("#monitor canvas").count(), 1);
+        await notes.fill("abc");
+        await ready("Notes 3");
+        assert.equal(await name.inputValue(), "");
+      }
+    ],
+    [
+      "view",
+      "rgba-resize",
+      async () => {
+        await page.setViewportSize({ width: 480, height: 640 });
+        await page.waitForFunction(
+          () =>
+            document.querySelector<HTMLCanvasElement>("#console canvas")?.width === 480
+        );
+        assert.equal((await bounds(notes)).width, 448);
+        assert.equal(await surface.getByRole("img").count(), 1);
+      }
+    ],
+    [
+      "view",
+      "theme-repaints-surface",
+      async () => {
+        const background = () =>
+          page.evaluate(
+            () =>
+              document
+                .querySelector<HTMLCanvasElement>("#console canvas")!
+                .getContext("2d")!
+                .getImageData(1, 1, 1, 1).data[0]
+          );
+        const light = await background();
+        await activate(button("Theme"));
+        await page.waitForFunction(
+          (light) =>
+            document
+              .querySelector<HTMLCanvasElement>("#console canvas")!
+              .getContext("2d")!
+              .getImageData(1, 1, 1, 1).data[0] <
+            light - 80,
+          light
+        );
+      }
+    ],
+    [
+      "column",
+      "padding-and-vertical-gap",
+      async () => {
+        const first = await bounds(name),
+          second = await bounds(notes);
+        assert.equal(first.x, 16);
+        assert.equal(second.x, first.x);
+        assert.equal(second.y - first.y - first.height, 8);
+      }
+    ],
+    [
+      "row",
+      "horizontal-button-gap",
+      async () => {
+        const first = await bounds(button("Record")),
+          second = await bounds(button("Clear"));
+        assert.equal(first.y, second.y);
+        assert.equal(second.x - first.x - first.width, 10);
+      }
+    ],
+    [
+      "heading",
+      "level-one-heading",
+      async () => {
+        assert.equal(await title.count(), 1);
+        assert.equal((await bounds(title)).y, 16);
+      }
+    ],
+    [
+      "text",
+      "live-sample-count",
+      async () => {
+        await ready("Samples 3 at 25");
+        await activate(button("Record"));
+        await ready("Samples 4 at 25");
+        assert.equal(await page.getByText("Samples 3 at 25").count(), 0);
+      }
+    ],
+    [
+      "button",
+      "pointer-hit-and-release",
+      async () => {
+        await pointer(page, button("Record"));
+        await ready("Samples 4 at 25");
+      }
+    ],
+    [
+      "button",
+      "keyboard-activation",
+      async () => {
+        await button("Record").focus();
+        await page.keyboard.press("Enter");
+        await ready("Samples 4 at 25");
+      }
+    ],
+    [
+      "input",
+      "single-line-rename",
+      async () => {
+        await pointer(page, name);
+        await focused(name);
+        await page.keyboard.insertText("Árbol");
+        await page.keyboard.press("Enter");
+        await surface.getByRole("img", { name: "Árbol" }).waitFor();
+        assert.equal(await name.inputValue(), "Árbol");
+      }
+    ],
+    [
+      "textarea",
+      "multiline-keyboard-and-selection",
+      async () => {
+        await pointer(page, notes);
+        await focused(notes);
+        await page.keyboard.insertText("🥥á");
+        await page.keyboard.press("Enter");
+        await page.keyboard.insertText("next");
+        await ready("Notes 8");
+        await page.keyboard.press("Shift+ArrowLeft");
+        await page.keyboard.insertText("w!");
+        await ready("Notes 9");
+        assert.equal(await notes.inputValue(), "🥥á\nnexw!");
+        assert.equal((await bounds(notes)).height, 90);
+      }
+    ],
+    [
+      "textarea",
+      "long-utf8-value",
+      async () => {
+        const value = "café\n".repeat(900);
+        // Chromium may emit a separate edit for each pasted line.
+        await notes.fill(value, { timeout: 30000 });
+        await ready(`Notes ${value.length}`);
+        assert.equal(await notes.inputValue(), value);
+      }
+    ],
+    [
+      "input",
+      "tab-between-fields",
+      async () => {
+        await pointer(page, name);
+        await focused(name);
+        await page.keyboard.press("Tab");
+        await focused(notes);
+        await page.keyboard.press("Shift+Tab");
+        await focused(name);
+      }
+    ],
+    [
+      "slider",
+      "pointer-updates-range",
+      async () => {
+        await pointer(page, gain, 0.5);
+        await ready("Samples 3 at 50");
+        assert.equal(await gain.inputValue(), "50");
+      }
+    ],
+    [
+      "slider",
+      "range-and-keyboard",
+      async () => {
+        assert.equal(await gain.getAttribute("min"), "0");
+        assert.equal(await gain.getAttribute("max"), "100");
+        await gain.focus();
+        await page.keyboard.press("ArrowRight");
+        await ready("Samples 3 at 26");
+        assert.equal(await gain.inputValue(), "26");
+      }
+    ],
+    [
+      "slider",
+      "assistive-range-change",
+      async () => {
+        await gain.evaluate((node: HTMLInputElement) => {
+          node.value = "70";
+          node.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await ready("Samples 3 at 70");
+      }
+    ],
+    [
+      "dialog",
+      "modal-action-and-return-focus",
+      async () => {
+        await name.focus();
+        await activate(button("Clear"));
+        await dialog.waitFor();
+        assert.equal(await dialog.getAttribute("aria-modal"), "true");
+        assert.equal(await button("Record").count(), 0);
+        await focused(button("Close"));
+        await activate(button("Confirm"));
+        await ready("Samples 0 at 25");
+        await focused(button("Clear"));
+      }
+    ],
+    [
+      "dialog",
+      "close-preserves-values",
+      async () => {
+        await pointer(page, button("Clear"));
+        await dialog.waitFor();
+        await activate(button("Close"));
+        await ready("Samples 3 at 25");
+        assert.equal(await dialog.count(), 0);
+      }
+    ],
+    [
+      "dialog",
+      "keyboard-dismissal",
+      async () => {
+        await activate(button("Clear"));
+        await focused(button("Close"));
+        await page.keyboard.press("Tab");
+        await focused(button("Confirm"));
+        await page.keyboard.press("Escape");
+        await ready("Samples 3 at 25");
+        await focused(button("Clear"));
+      }
+    ],
+    [
+      "lineChart",
+      "named-plot-with-painted-series",
+      async () => {
+        const box = await bounds(history);
+        assert.equal(box.height, 120);
+        await page.waitForFunction(({ x, y, width, height }) => {
+          const canvas = document.querySelector<HTMLCanvasElement>("#console canvas")!;
+          const data = canvas.getContext("2d")!.getImageData(x, y, width, height).data;
+          let colored = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (
+              Math.max(data[i], data[i + 1], data[i + 2]) -
+                Math.min(data[i], data[i + 1], data[i + 2]) >
+                45 &&
+              data[i + 3] > 0
+            ) {
+              colored++;
+            }
+          }
+          return colored > 100;
+        }, box);
+      }
+    ]
+  ];
+  return probes;
+}
+
+export async function cui(
+  reference: { sources: { sha256: string }[]; features: { id: string }[] },
+  scratch: string,
+  env: NodeJS.ProcessEnv
+) {
+  const bindings = fs.readFileSync(path.join(root, "modules/cui/cui.ts"), "utf8");
+  assert.equal(
+    createHash("sha256").update(bindings).digest("hex"),
+    reference.sources[0].sha256
+  );
+  assert.deepEqual(
+    [...bindings.matchAll(/^export const (\w+):/gm)].map((match) => match[1]).sort(),
+    reference.features.map((feature) => feature.id).sort()
+  );
+  const dir = fs.mkdtempSync(path.join(scratch, "cui-"));
+  execFileSync(
+    path.join(root, "ziran"),
+    [
+      "build",
+      "tests/coverage/cui/console.tsx",
+      "--target",
+      "web",
+      "-o",
+      path.join(dir, "console")
+    ],
+    { cwd: root, env, timeout: 180000 }
+  );
+  const browser = await chromium.launch({
+    executablePath:
+      env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
+    env
+  });
+  const results = [];
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route(target + "**", (route) => {
+      const file = path.join(
+        dir,
+        path.basename(new URL(route.request().url()).pathname)
+      );
+      return fs.existsSync(file)
+        ? route.fulfill({ path: file })
+        : route.fulfill({ status: 404 });
+    });
+    for (const [feature, id, probe] of cases(page)) {
+      errors.length = 0;
+      await page.setViewportSize({ width: 640, height: 640 });
+      await page.goto(target + "console.html");
+      try {
+        await page.locator("#console canvas").waitFor();
+        await probe();
+        assert.deepEqual(errors, []);
+        results.push({
+          feature,
+          id,
+          status: "pass" as const,
+          backends: { browser: "pass" }
+        });
+      } catch (error) {
+        const detail = [...errors, String(error)].join("\n").slice(0, 800);
+        results.push({
+          feature,
+          id,
+          status: "fail" as const,
+          backends: { browser: "fail" },
+          detail
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

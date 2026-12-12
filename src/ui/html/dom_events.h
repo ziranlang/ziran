@@ -122,6 +122,10 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (checkbox) {
       node->checked = previous;
     }
+  } else if (element_in(node, "a area") && attribute(node, "href") &&
+             attribute(node, "href")[0] == '#' &&
+             tree_root(node)->window.type == ZX_USERDATA) {
+    navigate_fragment(r, tree_root(node), link_part(r, node, "href"));
   } else if (checkbox && tree_root(node)->html.type == HTML_DOCUMENT) {
     fire_event(r, node, "oninput", 1, 0);
     fire_event(r, node, "onchange", 1, 0);

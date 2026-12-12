@@ -21,8 +21,25 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   Node *doc = unwrap(fn.heap->items[0]);
   ZxValue fields = fn.heap->items[1];
+  if (args[1].type == ZX_NUMBER && count == 2) {
+    return args[1].number >= 0 ? named_frame(r, doc, NULL, args[1].number) : zx_void();
+  }
   char name[64];
   member_name(args[1], name);
+  if (doc->isolated &&
+      (count == 3 ||
+       !token_in("self window frames parent top closed length then", name))) {
+    dom_exception(r, "SecurityError", "sandboxed frame has an opaque origin");
+  }
+  if (!strcmp(name, "closed")) {
+    return zx_boolean(doc->closed);
+  }
+  if (!strcmp(name, "length")) {
+    return named_frame(r, doc, NULL, -1);
+  }
+  if (doc->isolated && !strcmp(name, "then")) {
+    return zx_void();
+  }
   if (count == 3) {
     zx_set(r, fields, args[1], args[2]);
     return zx_void();
@@ -52,16 +69,41 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (result.type != ZX_VOID) {
     return result;
   }
+  ZxValue frame = named_frame(r, doc, name, -1);
+  if (frame.type != ZX_VOID) {
+    return frame;
+  }
   ZxValue named = query(r, doc, name, 1, 0);
   return named.type == ZX_NULL ? zx_void() : named;
 }
 
-static void create_window(ZxRuntime *r, Node *doc) {
+static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
   ZxValue captures[] = {doc->self, fields};
-  doc->window =
-      zx_userdata(r, &cls, NULL, zx_native_closure(r, window_access, captures, 2));
+  ZxValue accessor = zx_native_closure(r, window_access, captures, 2);
+  if (proxy.type == ZX_USERDATA) {
+    doc->window = proxy;
+    proxy.heap->items[0] = accessor;
+  } else {
+    doc->window = zx_userdata(r, &cls, NULL, accessor);
+  }
+  init_history(r, doc, fields);
+  const char *ops[] = {"open", "stop", "confirm"};
+  for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
+    ZxValue pair[] = {doc->self, zx_utf8(r, ops[i])};
+    put(r, fields, ops[i], zx_native_closure(r, window_action, pair, 2));
+  }
+  /* This host has no browser chrome. Each bar has a stable BarProp object. */
+  const char *bars[] = {"locationbar", "menubar",   "personalbar",
+                        "scrollbars",  "statusbar", "toolbar"};
+  for (size_t i = 0; i < sizeof bars / sizeof *bars; i++) {
+    ZxValue bar = zx_object(r, NULL, NULL, 0);
+    put(r, bar, "visible", zx_boolean(0));
+    put(r, fields, bars[i], bar);
+  }
+  put(r, fields, "isSecureContext", zx_boolean(0));
+  put(r, fields, "crossOriginIsolated", zx_boolean(0));
   put(r, fields, "getComputedStyle", zx_native_closure(r, computed_style, NULL, 0));
   put(r, fields, "matchMedia", zx_native_closure(r, match_media, &doc->self, 1));
   put(r, fields, "Option", zx_native_closure(r, option_constructor, NULL, 0));

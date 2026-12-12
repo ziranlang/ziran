@@ -696,9 +696,15 @@ static Type *object_fields(Frontend *f, const char *const *names, int kind) {
 /* The host owns DOM nodes and resolves their tag-specific IDL members. Keep
  * the document entry points typed independently of the host node interface. */
 void frontend_web_globals(Frontend *f, Scope *scope) {
-  static const char *const globals[] = {"window",           "self",       "globalThis",
-                                        "getComputedStyle", "matchMedia", "CSS"};
-  static const char *const constructors[] = {"Option"};
+  static const char *const globals[] = {"window",          "self",
+                                        "globalThis",      "getComputedStyle",
+                                        "matchMedia",      "CSS",
+                                        "history",         "navigation",
+                                        "location",        "structuredClone",
+                                        "isSecureContext", "crossOriginIsolated",
+                                        "origin",          "frames",
+                                        "parent",          "top"};
+  static const char *const constructors[] = {"Option", "URL"};
   static Source source = {"ziran", "", 0, NULL};
   for (int ctor = 0; ctor <= 1; ctor++) {
     const char *const *names = ctor ? constructors : globals;
@@ -716,14 +722,19 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
 static Type *document_type(Frontend *f) {
   Type *document = frontend_primitive(f, ZX_OBJECT);
   Type *node = frontend_primitive(f, TYPE_ANY);
+  node->name = "WebIDL";
+  property(f, document, "hidden", frontend_primitive(f, ZX_BOOLEAN), 0);
+  property(f, document, "location", node, 0);
   property(f, document, "defaultView", node, 0);
   property(f, document, "body", node, 0);
   property(f, document, "documentElement", node, 0);
   property(f, document, "head", node, 0);
   property(f, document, "activeElement", node, 0);
   property(f, document, "implementation", node, 0);
-  const char *metadata[] = {"title",   "designMode",    "readyState", "characterSet",
-                            "charset", "inputEncoding", "contentType"};
+  const char *metadata[] = {
+      "title",       "designMode",    "readyState",     "characterSet",
+      "charset",     "inputEncoding", "contentType",    "URL",
+      "documentURI", "baseURI",       "visibilityState"};
   for (size_t i = 0; i < sizeof metadata / sizeof *metadata; i++) {
     property(f, document, metadata[i], frontend_primitive(f, ZX_STRING), 0);
   }
@@ -1265,6 +1276,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     } else if (s->builtin == FRONTEND_WINDOW_MEMBER ||
                s->builtin == FRONTEND_WINDOW_CONSTRUCTOR) {
       t = frontend_primitive(f, TYPE_ANY);
+      t->name = "WebIDL";
       if (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR) {
         Type *fn = frontend_primitive(f, ZX_FUNCTION);
         fn->constructor = fn->arity = fn->rest = 1;

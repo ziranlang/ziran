@@ -16,6 +16,9 @@ struct Node {
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style;
+  ZxValue address, inherited_base, history, navigation, entries;
+  size_t index;
+  int closed, isolated;
   int sheet_disabled;
   HtmlDocument *attr_store;
   int clicking, resetting, design_mode;
@@ -42,6 +45,11 @@ static ZxValue handle(Node *node) {
 static void trace_node(void *data, void (*mark)(ZxValue)) {
   Node *node = data;
   mark(node->window);
+  mark(node->address);
+  mark(node->inherited_base);
+  mark(node->history);
+  mark(node->navigation);
+  mark(node->entries);
   mark(node->frame);
   mark(node->style);
   mark(node->storage);
@@ -429,8 +437,21 @@ static void put(ZxRuntime *r, ZxValue object, const char *name, ZxValue value) {
 #include "dom_attributes.h"
 #include "dom_markup.h"
 #include "dom_controls.h"
+
+static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
+                                    const char *message) {
+  ZxValue error = zx_object(r, NULL, NULL, 0);
+  put(r, error, "name", zx_utf8(r, name));
+  put(r, error, "message", zx_utf8(r, message));
+  zx_throw(r, error);
+}
+
+static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
+#include "dom_url.h"
 #include "dom_events.h"
 #include "dom_style.h"
+#include "dom_history.h"
+#include "dom_frames.h"
 #include "dom_window.h"
 
 static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -471,18 +492,31 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       zx_error("invalid attribute name");
     }
     write_attribute(r, node, key, remove ? zx_void() : args[1], remove);
+    int reload = element_in(node, "iframe") && !strcasecmp(key, "srcdoc");
     free(key);
+    if (reload) {
+      frame_load(r, node, 1);
+    }
   } else if (!strcmp(method, "append")) {
     for (size_t i = 0; i < count; i++) {
-      append(node,
-             args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]));
+      Node *child =
+          args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]);
+      append(node, child);
+      if (element_in(child, "iframe")) {
+        frame_load(r, child, 1);
+      }
     }
   } else if (!strcmp(method, "remove")) {
     detach(node);
+    frame_removed(r, node);
   } else if (count != 1) {
     zx_error("DOM method requires one argument");
   } else if (!strcmp(method, "appendChild")) {
-    append(node, unwrap(args[0]));
+    Node *child = unwrap(args[0]);
+    append(node, child);
+    if (element_in(child, "iframe")) {
+      frame_load(r, child, 1);
+    }
     result = args[0];
   } else if (!strcmp(method, "removeChild")) {
     Node *child = unwrap(args[0]);
@@ -490,6 +524,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       zx_error("node is not a child of this parent");
     }
     detach(child);
+    frame_removed(r, child);
     result = args[0];
   } else if (!strcmp(method, "contains")) {
     Node *other = zx_userdata_data(args[0], &node_class);
@@ -540,7 +575,22 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
   }
   HtmlNode *html = &node->html;
+  if (!strcmp(name, "baseURI")) {
+    return document_base(r, tree_root(node));
+  }
   if (html->type == HTML_DOCUMENT) {
+    if (token_in("URL documentURI", name)) {
+      return document_url(r, node);
+    }
+    if (!strcmp(name, "location")) {
+      return node->window.type == ZX_VOID ? zx_null()
+                                          : field(r, node->window, "location");
+    }
+    if (token_in("hidden visibilityState", name)) {
+      int hidden = node->window.type == ZX_VOID || node->closed;
+      return !strcmp(name, "hidden") ? zx_boolean(hidden)
+                                     : zx_utf8(r, hidden ? "hidden" : "visible");
+    }
     if (token_in("createDocumentFragment createRange open close write writeln", name)) {
       return method(r, node, key);
     }
@@ -647,6 +697,20 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return value;
   }
   if (html->type == HTML_ELEMENT) {
+    if (element_in(node, "iframe") && token_in("contentWindow contentDocument", name)) {
+      ZxValue window = frame_window(r, node);
+      if (!strcmp(name, "contentWindow")) {
+        return window;
+      }
+      return window.type == ZX_NULL || unwrap(node->content)->isolated ? zx_null()
+                                                                       : node->content;
+    }
+    if ((element_in(node, "a area") &&
+         token_in("href origin hash search pathname host hostname port protocol",
+                  name)) ||
+        (element_in(node, "base link") && !strcmp(name, "href"))) {
+      return link_part(r, node, name);
+    }
     if (token_in("insertAdjacentHTML setAttribute removeAttribute focus blur click",
                  name)) {
       return method(r, node, key);
@@ -787,6 +851,11 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     free(mode);
   } else if (!strcmp(name, "disabled") && element_in(node, "style")) {
     node->sheet_disabled = zx_truth(args[2]);
+  } else if (element_in(node, "iframe") && token_in("sandbox srcdoc", name)) {
+    write_attribute(r, node, name, args[2], 0);
+    if (!strcmp(name, "srcdoc")) {
+      frame_load(r, node, 1);
+    }
   } else if (!strcmp(name, "ariaLabel")) {
     write_attribute(r, node, "aria-label", args[2], args[2].type == ZX_NULL);
   } else if (!strcmp(name, "outerHTML")) {
@@ -823,7 +892,7 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (document.type == ZX_VOID) {
     document = new_html_document(r)->self;
     state.heap->items[0] = document;
-    create_window(r, unwrap(document));
+    create_window(r, unwrap(document), zx_void());
   }
   if (fn.heap->items[1].type == ZX_VOID) {
     return document;

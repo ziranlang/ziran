@@ -115,6 +115,10 @@ static Type *function(Check *c, Node *n, Type *expected) {
         (i < expected->arity || expected->rest)) {
       value = t->parameters[i] =
           expected->parameters[i < expected->arity ? i : expected->arity - 1];
+    } else if (value->kind == TYPE_UNKNOWN && !p->annotation && expected &&
+               expected->kind == TYPE_ANY && expected->name &&
+               !strcmp(expected->name, "WebIDL")) {
+      value = t->parameters[i] = expected;
     } else if (value->kind == TYPE_UNKNOWN && !p->annotation) {
       source_error(p->source, p->start,
                    "TS7006: parameter requires a type or a contextual function type");
@@ -780,7 +784,7 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   if (fn->kind == TYPE_ANY) {
     for (Node *a = n->items; a; a = a->next) {
-      check_expression(c, a, NULL);
+      check_expression(c, a, a->kind == N_FUNCTION ? fn : NULL);
     }
     return fn;
   }

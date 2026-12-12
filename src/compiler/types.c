@@ -880,6 +880,7 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
 
 #include "temporal_types.h"
 #include "intl_types.h"
+#include "atomic_types.h"
 
 static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *value) {
   if (pattern->kind == N_NAME) {
@@ -2062,6 +2063,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         s->type = document_type(f);
       }
       t = s->type;
+    } else if (s->builtin == -2 && !strcmp(s->name, "Atomics")) {
+      if (!s->type) {
+        s->type = atomics_namespace(f);
+      }
+      t = s->type;
     } else if (s->builtin == -2 && !strcmp(s->name, "Intl")) {
       if (!s->type) {
         s->type = intl_namespace(f);
@@ -2203,6 +2209,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     if (n->a->kind == N_GET) {
       Type *receiver = frontend_infer(f, scope, n->a->a);
       const char *method = n->a->text;
+      Type *atomic = frontend_atomic_overload(f, scope, n, receiver);
+      if (atomic) {
+        t = atomic->result;
+        break;
+      }
       if ((frontend_kind(receiver) == ZX_ARRAY ||
            frontend_kind(receiver) == ZX_NUMBER) &&
           !strcmp(method, "toLocaleString")) {

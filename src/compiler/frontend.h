@@ -48,6 +48,7 @@ Type *frontend_from_element(Frontend *, Type *);
 Type *frontend_iterator(Frontend *, Type *);
 Type *frontend_error_options(Frontend *);
 int frontend_readonly_array(Type *);
+Type *frontend_atomic_overload(Frontend *, Scope *, Node *, Type *);
 Type *frontend_buffer_options(Frontend *);
 extern const char *const frontend_view_names[ZX_TA_COUNT];
 int frontend_view_call(Node *, int *);

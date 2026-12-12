@@ -904,6 +904,10 @@ static uint32_t expression(Function *f, Node *n) {
     return expression(f, n->a);
   case N_NAME: {
     Symbol *s = frontend_resolve(n->symbol);
+    if (s && s->builtin == -2 && !strcmp(s->name, "Atomics")) {
+      uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_ATOMICS);
+      return TEMP(f, CALL, ns);
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Intl")) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_INTL);
       return TEMP(f, CALL, ns);

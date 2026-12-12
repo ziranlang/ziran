@@ -35,13 +35,14 @@
         </p>
         <p class="muted">
           Inspected 2026-12-11. React, MUI, UI and Counter updated 2026-12-12 03:30 UTC.
+          CUI updated 2026-12-12 14:32 UTC.
           <a href="coverage.html">View language and API coverage</a>.
         </p>
       </div>
       <div class="metrics" aria-label="Module totals">
         <div class="metric"><strong>63</strong><span>module packages</span></div>
-        <div class="metric"><strong>54</strong><span>implemented</span></div>
-        <div class="metric"><strong>9</strong><span>in progress</span></div>
+        <div class="metric"><strong>55</strong><span>implemented</span></div>
+        <div class="metric"><strong>8</strong><span>in progress</span></div>
       </div>
       <section id="modules" aria-labelledby="modules-title">
         <div class="section-head">
@@ -1657,43 +1658,45 @@
                   </details>
                 </td>
               </tr>
-              <tr data-state="in progress" data-module="cui">
+              <tr id="cui" data-state="implemented" data-module="cui">
                 <th scope="row">
                   <a
-                    href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/zx-package.json"
+                    href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/zx-package.json"
                     >ziran/cui</a
                   ><small>modules/cui</small>
                 </th>
                 <td class="module-category">UI</td>
                 <td>
-                  <span class="badge in-progress">In progress</span>
+                  <span class="badge implemented">Implemented</span>
                   <p>
-                    Widgets render to a surface; individual accessibility nodes are
-                    absent and text entry is single line (README).
+                    Widgets expose individual accessibility nodes. Text fields support
+                    single-line and multiline editing.
                   </p>
+                  <a href="coverage.html#cui"
+                    >12 of 12 public functions covered · 20 passing cases</a
+                  >
                 </td>
                 <td>
                   CUI widgets hosted by the Ziran window and input lifecycle.
                   <details>
-                    <summary>Source evidence · 1 entries / 3 C files</summary>
+                    <summary>Source evidence · 1 entry / 4 C files</summary>
                     <p>
-                      <code>e09245f855f568c80ccb76fa9cd5eb17443f63b1</code><br />clean
-                      module checkout. Links show the base revision; hashes identify the
-                      inspected local bytes, including changes.
+                      Verified against the clean module checkout at
+                      <code>28f933b65ae08399d3dadfb3a6df0437a5aca3f0</code>.
                     </p>
                     <ul class="evidence">
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/cui.ts"
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts"
                           >modules/cui/cui.ts</a
                         ><code class="digest"
                           >SHA-256
-                          01a68b8c951ed73b821c39169866b7c74973a231f9910b26e7d8d5319c327100</code
+                          d8783014aaf4759e0974cbda38dee6e6436329fbf29017894375839ac11597e5</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/engine.c"
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/engine.c"
                           >modules/cui/engine.c</a
                         ><code class="digest"
                           >SHA-256
@@ -1702,34 +1705,61 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/native.json"
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/engine.h"
+                          >modules/cui/engine.h</a
+                        ><code class="digest"
+                          >SHA-256
+                          94efd95d792f32ceed069d9f43d99911f85594e9ffd1fa56583285a651689371</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/native.json"
                           >modules/cui/native.json</a
                         ><code class="digest"
                           >SHA-256
-                          aaf744fb670aaaebcbf3831c426caded8d274d8c990fc5a4ad47af05798b6a57</code
+                          c8880e081cff450db62b11481cfd29501db8e83dfb8fbdaaecb202ca396ff5c8</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/surface.c"
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/semantics.c"
+                          >modules/cui/semantics.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          15f7ee139c1465a983d3822ab5a087586102e603dfe9dbf476b9baaff367bab6</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/surface.c"
                           >modules/cui/surface.c</a
                         ><code class="digest"
                           >SHA-256
-                          eeafcbc469851a907fd43afee755e3012587af38d6330e9e3a64c289793f786a</code
+                          2b8d1fe53c354cd753513733d53043f92dbb4c42fd051c17dae1b37932a6d4b4</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/widgets.c"
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/surface.h"
+                          >modules/cui/surface.h</a
+                        ><code class="digest"
+                          >SHA-256
+                          51d86480a4ed01ce7ef04be407b539ec38a8d4a5443e657c81615c503bb459b8</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/widgets.c"
                           >modules/cui/widgets.c</a
                         ><code class="digest"
                           >SHA-256
-                          b805320043fd50a83200e27001d931b26892c6689d28ce8665cb9c5d4341986b</code
+                          b56b0da5381165778f95292db792a7a071328ddd51cbb94e34f5c080ac1b5454</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/zx-package.json"
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/zx-package.json"
                           >modules/cui/zx-package.json</a
                         ><code class="digest"
                           >SHA-256
@@ -1738,11 +1768,11 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/cui/src/commit/e09245f855f568c80ccb76fa9cd5eb17443f63b1/README.md"
+                          href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/README.md"
                           >modules/cui/README.md</a
                         ><code class="digest"
                           >SHA-256
-                          f41d1bc72f08ff7e0f4dac7a4aebd645bcaccd15d5cd22c82fad96398782fd1b</code
+                          6e9cc498a9998ddcd371485bb2c8f564f6bdd5287eeabebf57cbe248872b8a82</code
                         >
                       </li>
                     </ul>

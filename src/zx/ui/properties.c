@@ -154,16 +154,6 @@ void css_font_family(Style *style, const char *value) {
   style->flags |= STYLE_FONT;
 }
 
-void zx_ui_append(char **to, const char *part) {
-  size_t a = strlen(*to), n = strlen(part);
-  char *p = realloc(*to, a + n + 1);
-  if (!p) {
-    zx_error("out of memory");
-  }
-  memcpy(p + a, part, n + 1);
-  *to = p;
-}
-
 void zx_ui_sem(Node *node, int key, ZxValue value) {
   if (value.type == ZX_VOID) {
     return;

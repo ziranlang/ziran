@@ -8,24 +8,22 @@
 enum {
   TEXT_CACHE_SLOTS = 128,
   TEXT_CACHE_BYTES = 128,
-  WIDTH_CACHE_SETS = 8192,
+  WIDTH_CACHE_SETS = 4096,
+  WIDTH_CACHE_WAYS = 4,
   WIDTH_CACHE_BYTES = 256
 };
 
 typedef struct {
   uint64_t hash, font_id;
-  size_t length;
   float spacing;
   int width, ink_top, ink_bottom;
+  unsigned short length, capacity;
   unsigned char width_valid, ink_valid;
-  char text[WIDTH_CACHE_BYTES];
+  char text[];
 } TextMetrics;
 
-static struct {
-  TextMetrics entries[2];
-  unsigned next;
-} widths[WIDTH_CACHE_SETS];
-
+static TextMetrics *widths[WIDTH_CACHE_SETS][WIDTH_CACHE_WAYS];
+static size_t font_count;
 static uint64_t next_font_id;
 
 struct X11TextCache {
@@ -54,6 +52,7 @@ X11TextFont *x11_text_font_open(const char *families, int size, int weight,
   pango_context_set_font_description(context, description);
   PangoFontMetrics *metrics = pango_context_get_metrics(
       context, description, pango_context_get_language(context));
+  font_count++;
   font->cache_id = ++next_font_id;
   font->ascent = PANGO_PIXELS_CEIL(pango_font_metrics_get_ascent(metrics));
   font->descent = PANGO_PIXELS_CEIL(pango_font_metrics_get_descent(metrics));
@@ -78,6 +77,14 @@ void x11_text_font_close(X11TextFont *font) {
     }
     g_object_unref(font->layout);
     free(font);
+    if (!--font_count) {
+      for (size_t i = 0; i < WIDTH_CACHE_SETS; i++) {
+        for (size_t j = 0; j < WIDTH_CACHE_WAYS && widths[i][j]; j++) {
+          free(widths[i][j]);
+          widths[i][j] = NULL;
+        }
+      }
+    }
   }
 }
 
@@ -154,25 +161,46 @@ static TextMetrics *text_metrics(X11TextFont *font, const char *text, size_t len
   uint64_t tail = 0;
   memcpy(&tail, text + at, length - at);
   hash = (hash ^ tail) * UINT64_C(0x9e3779b185ebca87);
+  /* Mix the high bytes of the tail too. Numbered labels often differ only
+   * there, so selecting the low bits directly thrashes a single set. */
   hash ^= hash >> 33;
-  size_t set = hash % WIDTH_CACHE_SETS;
-  for (unsigned i = 0; i < 2; i++) {
-    TextMetrics *entry = &widths[set].entries[i];
+  hash *= UINT64_C(0xff51afd7ed558ccd);
+  hash ^= hash >> 33;
+  TextMetrics **set = widths[hash % WIDTH_CACHE_SETS];
+  size_t i = 0;
+  while (i < WIDTH_CACHE_WAYS && set[i]) {
+    TextMetrics *entry = set[i];
     if (entry->hash == hash && entry->font_id == font->cache_id &&
         entry->length == length && entry->spacing == spacing &&
         !memcmp(entry->text, text, length)) {
-      widths[set].next = 1 - i;
+      if (i) {
+        memmove(set + 1, set, i * sizeof *set);
+        set[0] = entry;
+      }
       return entry;
     }
+    i++;
   }
-  TextMetrics *entry = &widths[set].entries[widths[set].next];
+  /* Reuse the least recently used allocation when the set is full. */
+  if (i == WIDTH_CACHE_WAYS) {
+    i--;
+  }
+  TextMetrics *entry = set[i];
+  if (!entry || entry->capacity < length) {
+    entry = realloc(entry, sizeof *entry + length);
+    if (!entry) {
+      abort();
+    }
+    entry->capacity = length;
+  }
+  memmove(set + 1, set, i * sizeof *set);
+  set[0] = entry;
   entry->hash = hash;
   entry->font_id = font->cache_id;
   entry->length = length;
   entry->spacing = spacing;
   entry->width_valid = entry->ink_valid = 0;
   memcpy(entry->text, text, length);
-  widths[set].next = 1 - widths[set].next;
   return entry;
 }
 

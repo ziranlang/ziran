@@ -188,4 +188,10 @@ typedef struct App {
   AppScrollPaint scrollport;
 } App;
 
+/* Each append initializes its slot. Discard the sequence without touching
+ * the unused storage for a maximum-size scene. */
+static inline void app_clear_paint(App *a) {
+  a->ntext = a->nbutton = a->nrect = a->nimage = a->npaint = 0;
+}
+
 #endif

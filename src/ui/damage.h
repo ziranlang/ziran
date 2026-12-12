@@ -14,11 +14,15 @@ typedef struct {
   AppClip editor;
   unsigned long background;
   uint64_t fonts;
-  UiPaintState paints[MAX_PAINT];
+  int capacity;
+  UiPaintState *paints, *pending;
+  /* Reuse the opacity stack as a lookup table when paint order changes. */
+  int16_t positions[MAX_PAINT_ITEMS + 1];
 } UiDamage;
 
 /* Updates retained paint state and returns the exact enclosing damage box. */
 int ui_damage_update(UiDamage *, const App *, AppClip *);
 void ui_damage_scroll(UiDamage *, int dy);
+void ui_damage_dispose(UiDamage *);
 int ui_paint_intersects(const UiDamage *, int, const AppClip *);
 #endif

@@ -120,8 +120,8 @@ static struct {
   int nfontstacks;
   int fontstack_len[64];
   char fontstacks[64][8][64];
-  unsigned long font_sig;
-  int font_sig_valid;
+  char *title;
+  unsigned long background;
   ColorEntry colors[MAX_COLORS];
   int ncolors;
 } x11;
@@ -331,20 +331,30 @@ static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
   return slot->font;
 }
 
-/* Layout measures text before the first apply, so the font table can change
- * after fonts were cached; a signature change clears the cache. */
-static unsigned long font_table_sig(const App *a) {
-  unsigned long h = 2166136261ul;
-
+static int fonts_changed(const App *a) {
+  if (x11.nfontstacks != a->nfontstacks) {
+    return 1;
+  }
   for (int i = 0; i < a->nfontstacks; i++) {
-    h = (h * 16777619ul) ^ (unsigned long)a->fontstack_len[i];
-    for (int j = 0; j < a->fontstack_len[i]; j++) {
-      for (const char *s = a->fontstacks[i][j]; *s; s++) {
-        h = (h * 16777619ul) ^ (unsigned char)*s;
-      }
+    if (x11.fontstack_len[i] != a->fontstack_len[i] ||
+        memcmp(x11.fontstacks[i], a->fontstacks[i],
+               (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i])) {
+      return 1;
     }
   }
-  return h;
+  return 0;
+}
+
+static void set_title(const char *title) {
+  if (x11.title && !strcmp(x11.title, title)) {
+    return;
+  }
+  free(x11.title);
+  x11.title = strdup(title);
+  if (!x11.title) {
+    die_x11("out of memory");
+  }
+  XStoreName(x11.d, x11.win, title);
 }
 
 static XRenderColor render_color(unsigned long rgb) {
@@ -442,6 +452,7 @@ int platform_open(const App *a) {
     }
   }
 
+  x11.background = a->bg;
   swa.background_pixel = get_pixel(a->bg);
   swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask |
                    ButtonReleaseMask | PointerMotionMask | LeaveWindowMask |
@@ -463,7 +474,7 @@ int platform_open(const App *a) {
     die_x11("cannot create text input context");
   }
   XSetICFocus(x11.ic);
-  XStoreName(x11.d, x11.win, a->title);
+  set_title(a->title);
   x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
   {
@@ -545,22 +556,19 @@ int platform_apply(const App *a) {
     return -1;
   }
 
-  x11.nfontstacks = a->nfontstacks;
-  memcpy(x11.fontstack_len, a->fontstack_len, sizeof x11.fontstack_len);
-  memcpy(x11.fontstacks, a->fontstacks, sizeof x11.fontstacks);
-  {
-    unsigned long sig = font_table_sig(a);
-    if (!x11.font_sig_valid || sig != x11.font_sig) {
-      text_layout_clear_cache();
-      for (int i = 0; i < MAX_FONTS; i++) {
-        if (x11.fonts[i].font) {
-          x11_text_font_close(x11.fonts[i].font);
-        }
-      }
-      memset(x11.fonts, 0, sizeof x11.fonts);
-      x11.font_sig = sig;
-      x11.font_sig_valid = 1;
+  /* Layout can measure text before the corresponding table is applied. */
+  if (fonts_changed(a)) {
+    x11.nfontstacks = a->nfontstacks;
+    for (int i = 0; i < a->nfontstacks; i++) {
+      x11.fontstack_len[i] = a->fontstack_len[i];
+      memcpy(x11.fontstacks[i], a->fontstacks[i],
+             (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i]);
     }
+    text_layout_clear_cache();
+    for (int i = 0; i < MAX_FONTS; i++) {
+      x11_text_font_close(x11.fonts[i].font);
+    }
+    memset(x11.fonts, 0, sizeof x11.fonts);
   }
   if (a->cursor >= 0 && a->cursor <= CURSOR_NONE && a->cursor != x11.cursor) {
     static const unsigned shapes[] = {XC_left_ptr, XC_hand2, XC_xterm,
@@ -580,7 +588,7 @@ int platform_apply(const App *a) {
     XDefineCursor(x11.d, x11.win, x11.cursors[a->cursor]);
     x11.cursor = a->cursor;
   }
-  XStoreName(x11.d, x11.win, a->title);
+  set_title(a->title);
   if (a->w != x11.w || a->h != x11.h) {
     if (embed_parent == None) {
       XResizeWindow(x11.d, x11.win, (unsigned)a->w, (unsigned)a->h);
@@ -588,7 +596,10 @@ int platform_apply(const App *a) {
     x11.w = a->w;
     x11.h = a->h;
   }
-  XSetWindowBackground(x11.d, x11.win, get_pixel(a->bg));
+  if (x11.background != a->bg) {
+    x11.background = a->bg;
+    XSetWindowBackground(x11.d, x11.win, get_pixel(a->bg));
+  }
   x11_frame_size(&x11.frame, x11.d, x11.win, a->w, a->h);
   x11.draw = x11.frame.draw;
   return 0;
@@ -1660,10 +1671,9 @@ void platform_close(void) {
   }
   round_mask_clock = 0;
   free(x11.committed_text);
+  free(x11.title);
   for (int i = 0; i < MAX_FONTS; i++) {
-    if (x11.fonts[i].font) {
-      x11_text_font_close(x11.fonts[i].font);
-    }
+    x11_text_font_close(x11.fonts[i].font);
   }
   x11_frame_close(&x11.frame, x11.d);
   if (x11.ic) {

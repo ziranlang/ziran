@@ -406,6 +406,16 @@ static void build_children(ZxValue element, Node *parent, int depth,
   }
 }
 
+static void append_text(Node *node, const char *part, size_t length) {
+  char *text = realloc(node->text, node->text_length + length + 1);
+  if (!text) {
+    zx_error("out of memory");
+  }
+  memcpy(text + node->text_length, part, length + 1);
+  node->text = text;
+  node->text_length += length;
+}
+
 static void build_inner(ZxValue *root, Node *parent, int depth,
                         const CssNode *css_parent) {
   ZxValue value = *root;
@@ -424,10 +434,17 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     return;
   }
   if (value.type != ZX_OBJECT) {
+    if (!parent) {
+      zx_error("root UI element must be window");
+    }
     char *s = zx_ui_text_value(value);
-    zx_ui_append(&parent->text, s);
-    parent->text_length += strlen(s);
-    free(s);
+    if (!parent->text) {
+      parent->text = s;
+      parent->text_length = strlen(s);
+    } else {
+      append_text(parent, s, strlen(s));
+      free(s);
+    }
     return;
   }
   ZxValue props = zx_ui_get(value, "props"), tag = zx_ui_get(value, "tag");
@@ -509,7 +526,6 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   int id = zx_ui.bundle->nnode++;
   Node *node = &zx_ui.bundle->node[id];
   memset(node, 0, sizeof *node);
-  node->text = strdup("");
   node->event = node->drag_event = node->drop_event = node->input_event =
       node->change_event = node->selection_event = node->key_event =
           node->cancel_event = node->submit_event = 0xffff;
@@ -529,10 +545,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                            ? ""
                            : zx_css_text(zx_ui.runtime, zx_ui_evaluate(id_prop));
   ZxValue key = zx_ui_evaluate(zx_ui_get(props, "key"));
-  node->key = key.type != ZX_VOID && key.type != ZX_NULL ? zx_ui_text_value(key)
-                                                         : strdup(css_id);
-  if (!node->key) {
-    zx_error("cannot allocate element key");
+  if (key.type != ZX_VOID && key.type != ZX_NULL) {
+    node->key = zx_ui_text_value(key);
+  } else if (*css_id) {
+    node->key = strdup(css_id);
+    if (!node->key) {
+      zx_error("cannot allocate element key");
+    }
   }
   ZxValue class_prop = zx_ui_evaluate(zx_ui_get(props, "className"));
   const char *classes = class_prop.type == ZX_VOID
@@ -669,14 +688,19 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   parent->kids[parent->nkids++] = id;
   build_children(value, node, depth, css_node);
+  if (!node->text) {
+    node->text = strdup("");
+    if (!node->text) {
+      zx_error("cannot allocate element text");
+    }
+  }
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
   int flex_item = css_parent && css_parent->computed &&
                   (css_parent->computed->flags & STYLE_DISPLAY) &&
                   css_parent->computed->display == STYLE_DISPLAY_FLEX;
   if (!flex_item && flattens_text(node, css_node->computed)) {
     node->inline_offset = parent->text_length + 1;
-    parent->text_length += node->text_length;
-    zx_ui_append(&parent->text, node->text);
+    append_text(parent, node->text, node->text_length);
   }
 }
 
@@ -767,14 +791,20 @@ static void clear_tree(int keep) {
     region_count = 0;
   }
   region_depth = 0;
-  Bundle *bundle = zx_ui.bundle;
-  free(bundle->scene.title);
-  memset(&bundle->scene, 0, sizeof bundle->scene);
+  App *scene = &b->scene;
+  free(scene->title);
+  scene->title = NULL;
+  scene->w = scene->h = scene->cursor = scene->nfontstacks = 0;
+  scene->bg = 0;
+  scene->editor = (AppEditor){0};
+  scene->scroll_dy = 0;
+  scene->scrollport = (AppScrollPaint){0};
+  app_clear_paint(scene);
   /* Font IDs in cached computed styles remain valid for the UI lifetime. */
-  bundle->has_window = bundle->modal_root = bundle->overlay_root = 0;
-  bundle->nnode = bundle->nrootkids = bundle->nstyle = bundle->nlines = 0;
-  if (!bundle->nfontstacks) {
-    bundle->nfontstacks = 1;
+  b->has_window = b->modal_root = b->overlay_root = 0;
+  b->nnode = b->nrootkids = b->nstyle = b->nlines = 0;
+  if (!b->nfontstacks) {
+    b->nfontstacks = 1;
   }
 }
 
@@ -790,7 +820,7 @@ void zx_ui_tree_clear(void) {
 
 /* Count each canonical tag within one sibling list for :nth-of-type and
  * :nth-last-of-type. No sibling walk or per-node scratch space is needed. */
-static void sibling_info(const Bundle *b, const int *kids, int count) {
+static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
   unsigned short totals[UI_TAG_LIMIT] = {0};
   for (int i = 0; i < count; i++) {
     const Node *node = &b->node[kids[i]];

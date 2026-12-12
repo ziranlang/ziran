@@ -16,7 +16,7 @@ static char *identity(const Bundle *b, int index) {
   const char *key = n->key ? n->key : "";
   int ordinal = 0;
   if (!*key) {
-    const int *siblings = n->parent < 0 ? b->rootkids : b->node[n->parent].kids;
+    const uint16_t *siblings = n->parent < 0 ? b->rootkids : b->node[n->parent].kids;
     int count = n->parent < 0 ? b->nrootkids : b->node[n->parent].nkids;
     for (int i = 0; i < count && siblings[i] != index; i++) {
       const Node *s = &b->node[siblings[i]];

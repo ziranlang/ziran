@@ -70,17 +70,10 @@ static uint32_t lower_point(uint32_t point) {
   return point;
 }
 
-/* CSS text-transform on a UTF-8 buffer. The buffer must have headroom for
- * uppercase expansion, which can grow up to three bytes per code point. */
-static void transform_text(char *text, int mode) {
-  if (mode == TEXT_TRANSFORM_NONE) {
-    return;
-  }
-  /* Mappings can expand one input code point into several output bytes, so
-   * the source is snapshotted and the result written to a separate buffer
-   * region instead of overwriting unread input. */
-  char *source = strdup(text);
-  if (!source) {
+/* Case mapping can expand one input code point into several output bytes. */
+static char *transform_text(const char *source, int mode) {
+  char *text = malloc(strlen(source) * 3 + 4);
+  if (!text) {
     bundle_fatal("cannot allocate transformed text");
   }
   size_t used = 0;
@@ -112,7 +105,7 @@ static void transform_text(char *text, int mode) {
     }
   }
   text[used] = 0;
-  free(source);
+  return text;
 }
 
 char *layout_copy_text(const Node *node) {
@@ -316,26 +309,20 @@ static void paint_run(Bundle *b, int x, int y, int height, const char *text,
 }
 
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
-  char *text = layout_copy_text(node);
   int y = box->content_y;
-  if (!*text) {
-    free(text);
+  if (!node->text || !*node->text) {
     return y;
   }
   const Style *style = &b->style[node->style_id];
   TextFont font = {box->font, box->size, box->weight, box->italic,
                    style->letter_spacing};
-  /* Case mapping before measuring so wrapping sees the rendered widths.
-   * Uppercase can expand three UTF-16 units per code point; the copy grows
-   * before the in-place rewrite. */
+  /* Ordinary paragraphs can borrow node text until paint_run copies the lines. */
+  char *text = node->text;
   if (style->text_transform != TEXT_TRANSFORM_NONE) {
-    size_t room = strlen(text) * 3 + 4;
-    char *grown = realloc(text, room);
-    if (!grown) {
-      bundle_fatal("cannot allocate transformed text");
-    }
-    text = grown;
-    transform_text(text, style->text_transform);
+    text = transform_text(text, style->text_transform);
+  } else if (style->white_space == WHITE_SPACE_PRE_LINE ||
+             style->white_space == WHITE_SPACE_NOWRAP) {
+    text = layout_copy_text(node);
   }
   InlineRuns runs = {0};
   for (int i = 0; i < node->nkids; i++) {
@@ -414,6 +401,8 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
   }
   text_layout_dispose(&layout);
   free(runs.items);
-  free(text);
+  if (text != node->text) {
+    free(text);
+  }
   return y;
 }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Match browser UI siblings in order and index only reordered lists. Skip
+  unchanged DOM writes and share editing listeners across each mounted view.
+
 - Remove unused code, strings and resources when linking applications across
   ZX modules. Libraries built with `--external-packages` can share the host's
   package implementations.

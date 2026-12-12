@@ -1261,8 +1261,8 @@ export function mount(runtime, container = document.body): MountedView {
   runtime.viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
   type Box = ReturnType<NonNullable<Runtime["bounds"]>>;
   const measurements = new Map<string, Box>();
-  let measuredLayout = new Map<string, Box>(),
-    rendering = false;
+  const measuredLayout = new Map<string, Box>();
+  let rendering = false;
   const measure = (id: string) => {
     const element = document.getElementById(id);
     if (!element || !container.contains(element)) {
@@ -1410,7 +1410,7 @@ export function mount(runtime, container = document.body): MountedView {
             : value.tag === "img"
               ? "ziran-img"
               : value.tag
-      : "";
+      : "#text";
   const svgTags = new Set([
     "svg",
     "g",
@@ -1421,10 +1421,9 @@ export function mount(runtime, container = document.body): MountedView {
     "polygon",
     "path"
   ]);
-  const compatible = (node, value) =>
-    typeof value === "object"
-      ? node instanceof Element && node.localName === tag(value)
-      : node.nodeType === Node.TEXT_NODE;
+  const nodeTag = (node: Node) =>
+    node instanceof Element ? node.localName : node.nodeName;
+  const ownedByHost = (node: Node) => Reflect.get(node, hostNode) === true;
   const refresh = () => {
     const focused = document.activeElement as HTMLInputElement;
     const start = focused?.selectionStart,
@@ -1432,9 +1431,10 @@ export function mount(runtime, container = document.body): MountedView {
     for (let pass = 0; ; pass++) {
       // Guest bounds must observe a completed layout, never a half-patched
       // dialog or popover. A newly requested ID settles on the next pass.
-      measuredLayout = new Map(
-        Array.from(measurements.keys(), (id) => [id, measure(id)])
-      );
+      measuredLayout.clear();
+      for (const id of measurements.keys()) {
+        measuredLayout.set(id, measure(id));
+      }
       measurements.clear();
       wantedDialogs = [];
       wantedPopovers = [];
@@ -1535,49 +1535,154 @@ export function mount(runtime, container = document.body): MountedView {
   const painter = () =>
     imagePainter(runtime.program, refresh, runtime.image, runtime.rgbaImage);
   let paintImage = painter();
-  const patchChildren = (parent, children) => {
-    // Native services may keep a browser-owned surface beside the app view.
-    const previous = (Array.from(parent.childNodes) as Node[]).filter(
-        (node) => parent !== container || Reflect.get(node, hostNode) !== true
-      ),
-      used = new Set<Node>();
-    const wanted = normalize(children).map((value) => {
-      const id = key(value);
-      let node = previous.find(
-        (n) => !used.has(n) && (keys.get(n) ?? "") === id && compatible(n, value)
-      );
+  function svgKeyDown(event: KeyboardEvent) {
+    const element = event.currentTarget as SVGElement;
+    if (
+      !handlers.get(element)?.has("onKeyDown") &&
+      element.getAttribute("role") === "button" &&
+      (event.key === "Enter" || event.key === " ")
+    ) {
+      event.preventDefault();
+      element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    }
+  }
+  function patchText(node: Node, value: unknown) {
+    const text = primitiveText(value);
+    if (node.nodeValue !== text) {
+      node.nodeValue = text;
+    }
+  }
+  function patchChildren(parent: Element, children: unknown) {
+    const values = normalize(children);
+    let next = parent.firstChild;
+    if (!values.length && !next) {
+      return;
+    }
+    if (
+      values.length === 1 &&
+      typeof values[0] !== "object" &&
+      next?.nodeType === Node.TEXT_NODE &&
+      !next.nextSibling &&
+      (parent !== container || !ownedByHost(next))
+    ) {
+      return patchText(next, values[0]);
+    }
+    const nodes: ChildNode[] = [];
+    let remaining: Map<string, ChildNode[]> | undefined;
+    for (const value of values) {
+      const id = key(value),
+        name = tag(value);
+      // Most refreshes preserve sibling order and need no lookup table.
+      if (
+        next &&
+        (parent !== container || !ownedByHost(next)) &&
+        (keys.get(next) ?? "") === id &&
+        nodeTag(next) === name
+      ) {
+        nodes.push(next);
+        next = next.nextSibling;
+        continue;
+      }
+      if (next) {
+        // Index only the unmatched suffix. Popping from the back preserves
+        // encounter order for duplicate keys, including unkeyed text nodes.
+        remaining = new Map();
+        const stop = next.previousSibling;
+        for (let old = parent.lastChild; old !== stop; old = old.previousSibling) {
+          if (parent === container && ownedByHost(old)) {
+            continue;
+          }
+          const match = nodeTag(old) + "\0" + (keys.get(old) ?? "");
+          const group = remaining.get(match);
+          if (group) {
+            group.push(old);
+          } else {
+            remaining.set(match, [old]);
+          }
+        }
+        next = null;
+      }
+      let node = remaining?.get(name + "\0" + id)?.pop();
       if (!node) {
         node =
-          typeof value === "object"
-            ? svgTags.has(value.tag)
-              ? document.createElementNS("http://www.w3.org/2000/svg", tag(value))
-              : document.createElement(tag(value))
-            : document.createTextNode(primitiveText(value));
+          typeof value !== "object"
+            ? document.createTextNode("")
+            : svgTags.has(value.tag)
+              ? document.createElementNS("http://www.w3.org/2000/svg", name)
+              : document.createElement(name);
+        if (node instanceof SVGElement) {
+          node.addEventListener("keydown", svgKeyDown);
+        }
+        if (id) {
+          keys.set(node, id);
+        }
       }
-      used.add(node);
-      keys.set(node, id);
-      return { node, value };
-    });
-    // Remove obsolete siblings first. Moving a retained top-layer element
-    // past one that will be deleted would dismiss it and lose its focus.
-    for (const node of previous) {
-      if (!used.has(node)) {
-        parent.removeChild(node);
+      nodes.push(node);
+    }
+    // Delete stale siblings before moving any retained dialog or popover.
+    if (remaining) {
+      for (const group of remaining.values()) {
+        for (const node of group) {
+          node.remove();
+        }
       }
     }
-    let position = 0;
-    for (const { node, value } of wanted) {
+    while (next) {
+      const old = next;
+      next = old.nextSibling;
+      if (parent !== container || !ownedByHost(old)) {
+        old.remove();
+      }
+    }
+    let at = parent.firstChild;
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i],
+        value = values[i];
       if (typeof value === "object") {
         patchElement(node as HTMLElement | SVGElement, value);
-      } else if (node.nodeValue !== primitiveText(value)) {
-        node.nodeValue = primitiveText(value);
+      } else {
+        patchText(node, value);
       }
-      const at = parent.childNodes[position++];
-      if (at !== node) {
-        parent.insertBefore(node, at ?? null);
+      // A single item moving down the list need not move all its neighbors.
+      if (
+        at === node ||
+        (at?.nextSibling === node &&
+          nodes[i + 1] !== at &&
+          (parent !== container || !ownedByHost(at)))
+      ) {
+        at = node.nextSibling;
+      } else {
+        parent.insertBefore(node, at);
       }
     }
-  };
+  }
+  const css = new Set([
+    "bg",
+    "padding",
+    "margin",
+    "width",
+    "height",
+    "gap",
+    "color",
+    "font-size",
+    "display",
+    "flex-direction",
+    "justify-content",
+    "align-items",
+    "flex-grow",
+    "border-radius",
+    "border",
+    "border-color",
+    "font-weight",
+    "font-style",
+    "font-family",
+    "min-width",
+    "max-width",
+    "flex-shrink",
+    "cursor",
+    "outline",
+    "outline-offset"
+  ]);
   const patchElement = (element: HTMLElement | SVGElement, value) => {
     const props = value.props,
       attributes = new Set<string>(),
@@ -1599,126 +1704,27 @@ export function mount(runtime, container = document.body): MountedView {
     let inlineStyle = "";
     let inputIndeterminate: boolean | undefined;
     let inputValue: unknown;
-    const cssNames = {
-      bg: "background",
-      padding: "padding",
-      margin: "margin",
-      width: "width",
-      height: "height",
-      gap: "gap",
-      color: "color"
-    };
-    const css = new Set([
-      "font-size",
-      "display",
-      "flex-direction",
-      "justify-content",
-      "align-items",
-      "flex-grow",
-      "border-radius",
-      "border",
-      "border-color",
-      "font-weight",
-      "font-style",
-      "font-family",
-      "min-width",
-      "max-width",
-      "flex-shrink",
-      "cursor",
-      "outline",
-      "outline-offset"
-    ]);
     let listeners = handlers.get(element);
-    if (!listeners) {
-      listeners = new Map();
-      handlers.set(element, listeners);
-      if (svg) {
-        element.addEventListener("keydown", (event) => {
-          const key = (event as KeyboardEvent).key;
-          if (
-            !listeners.has("onKeyDown") &&
-            element.getAttribute("role") === "button" &&
-            (key === "Enter" || key === " ")
-          ) {
-            event.preventDefault();
-            element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-          }
-        });
-      }
-      element.addEventListener("beforeinput", (event) => {
-        const input = event as InputEvent;
-        if (
-          !(element as HTMLElement).isContentEditable ||
-          input.isComposing ||
-          !["insertParagraph", "insertLineBreak"].includes(input.inputType)
-        ) {
-          return;
+    if (listeners) {
+      for (const [name, registered] of listeners) {
+        if (props[name] === undefined) {
+          element.removeEventListener(name.slice(2).toLowerCase(), registered.listener);
+          listeners.delete(name);
         }
-        event.preventDefault();
-        const selection = document.getSelection();
-        if (!selection?.rangeCount) {
-          return;
-        }
-        const range = selection.getRangeAt(0);
-        range.deleteContents();
-        const text = document.createTextNode("\n");
-        range.insertNode(text);
-        range.setStartAfter(text);
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        element.dispatchEvent(
-          new InputEvent("input", {
-            bubbles: true,
-            inputType: "insertText",
-            data: "\n"
-          })
-        );
-      });
-      element.addEventListener("paste", (event) => {
-        if (!(element as HTMLElement).isContentEditable) {
-          return;
-        }
-        const clipboard = event as ClipboardEvent;
-        event.preventDefault();
-        const selection = document.getSelection();
-        if (!selection?.rangeCount) {
-          return;
-        }
-        const range = selection.getRangeAt(0);
-        range.deleteContents();
-        const text = document.createTextNode(
-          clipboard.clipboardData?.getData("text/plain") ?? ""
-        );
-        range.insertNode(text);
-        range.setStartAfter(text);
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        element.dispatchEvent(new InputEvent("input", { bubbles: true }));
-      });
-      element.addEventListener("compositionstart", () => composing.add(element));
-      element.addEventListener("compositionend", () => {
-        composing.delete(element);
-        listeners
-          .get("onInput")
-          ?.current(
-            (element as HTMLElement).isContentEditable
-              ? (element.textContent ?? "")
-              : (element as HTMLInputElement).value
-          );
-        refresh();
-      });
-    }
-    for (const [name, registered] of listeners) {
-      if (props[name] === undefined) {
-        element.removeEventListener(name.slice(2).toLowerCase(), registered.listener);
-        listeners.delete(name);
       }
     }
     dismissals.delete(element as HTMLElement);
-    element.toggleAttribute("data-ziran-pointer-middle", props.pointerMiddle === true);
-    for (const [name, raw] of Object.entries(props)) {
+    const attribute = (name: string, text: string) => {
+      if (element.getAttribute(name) !== text) {
+        element.setAttribute(name, text);
+      }
+      attributes.add(name);
+    };
+    if (props.pointerMiddle === true) {
+      attribute("data-ziran-pointer-middle", "");
+    }
+    for (const name of Object.keys(props)) {
+      const raw = props[name];
       if (
         [
           "when",
@@ -1774,6 +1780,10 @@ export function mount(runtime, container = document.body): MountedView {
       if (name.startsWith("on")) {
         if (typeof raw !== "function") {
           throw Error("event handler must be a function");
+        }
+        if (!listeners) {
+          listeners = new Map();
+          handlers.set(element, listeners);
         }
         const existing = listeners.get(name);
         if (existing) {
@@ -1960,21 +1970,14 @@ export function mount(runtime, container = document.body): MountedView {
       if (name === "style") {
         inlineStyle = v + ";";
       } else if ((name === "bg" || name === "color") && typeof v === "number") {
-        style += `${cssNames[name]}:#${((v >>> 0) & 0xffffff).toString(16).padStart(6, "0")};`;
-      } else if (
-        (!svg || !["width", "height"].includes(name)) &&
-        (name in cssNames || css.has(name))
-      ) {
-        style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow", "flex-shrink", "font-weight"].includes(name) ? `${v}px` : String(v)};`;
+        style += `${name === "bg" ? "background" : name}:#${((v >>> 0) & 0xffffff).toString(16).padStart(6, "0")};`;
+      } else if ((!svg || !["width", "height"].includes(name)) && css.has(name)) {
+        style += `${name === "bg" ? "background" : name}:${typeof v === "number" && !["flex-grow", "flex-shrink", "font-weight"].includes(name) ? `${v}px` : String(v)};`;
       } else if (name === "richText") {
-        element.setAttribute("contenteditable", "true");
-        attributes.add("contenteditable");
-        element.setAttribute("role", "textbox");
-        attributes.add("role");
-        element.setAttribute("tabindex", "0");
-        attributes.add("tabindex");
-        element.setAttribute("aria-multiline", "true");
-        attributes.add("aria-multiline");
+        attribute("contenteditable", "true");
+        attribute("role", "textbox");
+        attribute("tabindex", "0");
+        attribute("aria-multiline", "true");
       } else if (name === "defaultChecked") {
         const input = element as HTMLInputElement;
         if (!choiceDefaults.has(element)) {
@@ -2004,10 +2007,10 @@ export function mount(runtime, container = document.body): MountedView {
         ) {
           if (typeof v === "boolean" && value.tag !== "option") {
             element.toggleAttribute("value", v);
+            attributes.add("value");
           } else {
-            element.setAttribute("value", String(v));
+            attribute("value", String(v));
           }
-          attributes.add("value");
           continue;
         }
         // Apply after constraints and attribute removal, independent of JSX order.
@@ -2027,10 +2030,10 @@ export function mount(runtime, container = document.body): MountedView {
           name === "selected" && element.hasAttribute(attr) !== !!v;
         if (typeof v === "boolean" && !attr.startsWith("aria-")) {
           element.toggleAttribute(attr, v);
+          attributes.add(attr);
         } else {
-          element.setAttribute(attr, String(v));
+          attribute(attr, String(v));
         }
-        attributes.add(attr);
         if (name === "checked") {
           (element as HTMLInputElement).checked = !!v;
         }
@@ -2042,19 +2045,21 @@ export function mount(runtime, container = document.body): MountedView {
     style += inlineStyle;
     if (value.tag === "window") {
       windowElement = element as HTMLElement;
-      document.title = evaluate(props.title) ?? "Ziran";
+      const title = String(evaluate(props.title) ?? "Ziran");
+      if (document.title !== title) {
+        document.title = title;
+      }
       style += "min-height:100vh;";
     }
     if (style) {
-      if (element.style.cssText !== style) {
-        element.style.cssText = style;
-      }
-      attributes.add("style");
+      attribute("style", style);
     }
     if (value.tag === "img") {
-      for (const name of ["role", "aria-label"]) {
-        attributes.add(name);
-      }
+      attribute("role", "img");
+      attribute(
+        "aria-label",
+        String(evaluate(props["aria-label"]) ?? evaluate(props.alt) ?? "")
+      );
     }
     if (value.tag === "dialog") {
       attributes.add("open");
@@ -2065,11 +2070,6 @@ export function mount(runtime, container = document.body): MountedView {
       }
     }
     if (value.tag === "img") {
-      element.setAttribute("role", "img");
-      element.setAttribute(
-        "aria-label",
-        String(evaluate(props["aria-label"]) ?? evaluate(props.alt) ?? "")
-      );
       let surface = element.firstElementChild;
       if (!(surface instanceof HTMLCanvasElement) || element.childNodes.length !== 1) {
         surface = document.createElement("canvas");
@@ -2129,6 +2129,53 @@ export function mount(runtime, container = document.body): MountedView {
       }
     }
   };
+  // Editing events bubble from the active field. Keep one set per view so
+  // static nodes need no listeners and each composition commits only once.
+  function insertText(event: Event, text: string) {
+    const element = event.target as HTMLElement;
+    if (!element.isContentEditable) {
+      return;
+    }
+    event.preventDefault();
+    const selection = document.getSelection();
+    if (!selection?.rangeCount) {
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    range.deleteContents();
+    const node = document.createTextNode(text);
+    range.insertNode(node);
+    range.setStartAfter(node);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    element.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertText", data: text })
+    );
+  }
+  container.addEventListener("beforeinput", (event) => {
+    if (
+      !event.isComposing &&
+      ["insertParagraph", "insertLineBreak"].includes(event.inputType)
+    ) {
+      insertText(event, "\n");
+    }
+  });
+  container.addEventListener("paste", (event) =>
+    insertText(event, event.clipboardData?.getData("text/plain") ?? "")
+  );
+  container.addEventListener("compositionstart", (event) =>
+    composing.add(event.target as Element)
+  );
+  container.addEventListener("compositionend", (event) => {
+    const field = event.target as HTMLInputElement;
+    composing.delete(field);
+    handlers
+      .get(field)
+      ?.get("onInput")
+      ?.current(field.isContentEditable ? (field.textContent ?? "") : field.value);
+    refresh();
+  });
   document.addEventListener("selectionchange", () => {
     const element = document.activeElement;
     if (

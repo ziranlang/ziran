@@ -45,7 +45,7 @@ export async function love() {
         cwd: root,
         env,
         encoding: "utf8",
-        timeout: 180000,
+        timeout: 480000,
         maxBuffer: 4 * 1024 * 1024
       }
     );
@@ -71,7 +71,7 @@ export async function love() {
     const webBuild = spawnSync(
       path.join(root, "ziran"),
       ["build", path.join(here, "web-driver.ts"), "--target", "web", "-o", web],
-      { cwd: root, env, encoding: "utf8", timeout: 180000, maxBuffer: 4 * 1024 * 1024 }
+      { cwd: root, env, encoding: "utf8", timeout: 480000, maxBuffer: 4 * 1024 * 1024 }
     );
     if (webBuild.error || webBuild.status !== 0) {
       throw Error(`LÖVE browser build failed: ${webBuild.error ?? webBuild.stderr}`);

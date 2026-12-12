@@ -320,3 +320,16 @@ test("file-full-buffer", "BufferMode/full", function()
     assert(file:write("cd") and file:tell() == 5 and fs.read("full-buffer") == "ab\nc")
     assert(file:close() and fs.read("full-buffer") == "ab\ncd")
 end)
+
+test("filesystem-unfused-source", "love.filesystem.getSource", function()
+    local path = fs.getSource()
+    if COVERAGE_OS == "Web" then
+        assert(path == "/app", path)
+    else
+        assert(path:sub(-20) == "/tests/coverage/love", path)
+    end
+end)
+test("filesystem-unfused-base", "love.filesystem.getSourceBaseDirectory", function()
+    local base = fs.getSourceBaseDirectory()
+    assert(base == fs.getSource() and base ~= fs.getSaveDirectory(), base)
+end)

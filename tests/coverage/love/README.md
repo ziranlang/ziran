@@ -34,6 +34,22 @@ after errors. Samples away from shape edges avoid device-specific raster
 rounding. These cases cover 2D single-level textures, with no claim about
 other formats, multisampling, every argument variant or other hosts.
 
+Particle cases check individual controls, cloning, buffer limits, emitter states,
+quad lists and emission modes. Canvas samples check a moving emitter trail,
+acceleration, color interpolation and transforms. Font cases read back glyph
+pixels at left, center and right alignments and check wrapping and metrics
+without requiring the two hosts to use identical fonts. System limits describe
+the current graphics context. These queries do not exercise every texture type.
+
+Physics cases exercise standalone shapes in pixel and meter coordinates. They
+check convex hulls, chain adjacency, rotations, point tests, mass and inertia,
+ray fractions and normals. They do not exercise a rigid body simulation.
+
+Sound cases use in-memory interleaved PCM and a small WAV with a partial last
+block. They check channel numbering, binary samples, seeking and independent
+decoder cursors. Audio assertions cover static source metadata and controls.
+They do not require a physical audio device or establish audible playback.
+
 Compressed image cases build 2D KTX 1.1 files in both byte orders and check
 all 36 [LÖVE compressed format names](https://github.com/love2d/love/blob/11.5/src/common/pixelformat.cpp).
 They check block sizes, metadata, level boundaries, binary copies, truncated

@@ -17,6 +17,16 @@ typedef struct {
 } ZxImageLayout;
 
 struct ZxRuntime;
+
+/* Called for native, service and builtin references during validation. The
+ * host may record requirements here and bind them after loading succeeds. */
+typedef struct {
+  void *host;
+  void (*visit)(void *, const struct ZxRuntime *, uint32_t opcode, uint32_t id);
+} ZxImageBindings;
+
+void zx_load_image(struct ZxRuntime *, const unsigned char *, size_t, ZxImageLayout *,
+                   const ZxImageBindings *);
 void zx_load_with_layout(struct ZxRuntime *, const unsigned char *, size_t,
                          ZxImageLayout *);
 

@@ -1,10 +1,4 @@
-import {
-  decode,
-  hasMountedService,
-  OP,
-  serviceNames,
-  type ZxProgram
-} from "../../zx/format.ts";
+import { decode, hasMountedService, type ZxProgram } from "../../zx/format.ts";
 import type { MountedView, Runtime } from "./runtime.ts";
 
 type Update =
@@ -18,22 +12,18 @@ type App = {
 
 // A ZX edit can change which providers the browser package needs. Never start
 // it against a host built with a different set of bindings.
-function bindings(program: ZxProgram) {
-  const natives = new Set<string>();
-  for (const fn of program.functions) {
-    for (const op of fn.code) {
-      if (op[0] === OP.NATIVE) {
-        natives.add(program.strings[op[2]]);
-      }
-    }
-  }
-  return JSON.stringify([
+function previewImage(bytes: Uint8Array) {
+  const natives = new Set<string>(),
+    services = new Set<string>();
+  const program = decode(bytes, { natives, services });
+  const host = JSON.stringify([
     program.view >= 0,
     hasMountedService(program),
     program.strings.includes("threeCanvas"),
     [...natives].sort(),
-    serviceNames(program)
+    [...services].sort()
   ]);
+  return { program, host, services };
 }
 
 type Signal = { initial: unknown; cell: { value: unknown } };
@@ -74,8 +64,7 @@ export async function launchPreview(
   mount?: (runtime: Runtime) => MountedView,
   attach?: (runtime: Runtime, bytes: Uint8Array, view: MountedView) => Promise<void>
 ) {
-  const initial = decode(bytes);
-  const host = bindings(initial);
+  const { program: initial, host } = previewImage(bytes);
   let active = await prepare(bytes, initial);
   let signals: Map<string, Signal[]>;
   let view: MountedView | undefined;
@@ -117,11 +106,11 @@ export async function launchPreview(
       reloadLua(update.source, "@" + update.path);
       return;
     }
-    const program = decode(update.image);
+    const { program, host: nextHost, services } = previewImage(update.image);
     if (
-      bindings(program) !== host ||
+      nextHost !== host ||
       attach ||
-      serviceNames(program).includes("apps") ||
+      services.has("apps") ||
       program.resources?.some((r) => r.mime === "application/vnd.ziran.zx")
     ) {
       throw Object.assign(Error("The browser host needs to be rebuilt."), {

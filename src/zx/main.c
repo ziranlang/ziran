@@ -76,7 +76,7 @@ int main(int argc, char **argv) {
   zx_load(&runtime, image, length);
   UnmapViewOfFile(image);
 #else
-  zx_posix_load_image(&runtime, open(argv[1], O_RDONLY), argv[1]);
+  zx_posix_load_image(&runtime, open(argv[1], O_RDONLY), argv[1], NULL);
 #endif
 #endif
   ZxProgram *program = &runtime.program;

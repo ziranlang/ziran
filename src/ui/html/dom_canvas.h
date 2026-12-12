@@ -189,10 +189,14 @@ static void canvas_attribute_changed(ZxRuntime *r, Node *node) {
   }
 }
 
+static ZxValue image_bitmap(ZxRuntime *, Node *);
+
 static Canvas *canvas_source(ZxRuntime *r, ZxValue value) {
   Node *node = zx_userdata_data(value, &node_class);
   if (element_in(node, "canvas")) {
     value = canvas_element(r, node);
+  } else if (element_in(node, "img")) {
+    value = image_bitmap(r, node);
   }
   Canvas *c = zx_userdata_data(value, &canvas_class);
   return c && c->kind != CANVAS_PATH && !c->closed ? c : NULL;

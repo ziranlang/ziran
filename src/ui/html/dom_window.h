@@ -96,6 +96,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "Sanitizer", zx_native_closure(r, sanitizer, NULL, 0));
   put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, NULL, 0));
   put(r, fields, "navigator", navigator_object(r));
+  put(r, fields, "Image", zx_native_closure(r, image_constructor, NULL, 0));
   put(r, fields, "find", zx_native_closure(r, find_in_page, &doc->self, 1));
   put(r, fields, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
   resource_constructors(r, doc, fields);

@@ -18,7 +18,9 @@ struct Node {
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
-  ZxValue media;
+  ZxValue media, image_url;
+  double image_density;
+  int image_pending;
   double media_time;
   size_t index;
   int closed, isolated, plain_text, windows_1252;
@@ -54,6 +56,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->navigation);
   mark(node->entries);
   mark(node->media);
+  mark(node->image_url);
   mark(node->frame);
   mark(node->style);
   mark(node->canvas);
@@ -441,6 +444,7 @@ static void put(ZxRuntime *r, ZxValue object, const char *name, ZxValue value) {
 }
 
 static void canvas_attribute_changed(ZxRuntime *, Node *);
+static void image_attribute_changed(ZxRuntime *, Node *, const char *);
 #include "dom_attributes.h"
 #include "dom_markup.h"
 #include "dom_controls.h"
@@ -467,6 +471,7 @@ static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_transfer.h"
 #include "dom_navigator.h"
 #include "dom_media.h"
+#include "dom_image.h"
 #include "dom_sanitize.h"
 #include "dom_frames.h"
 #include "dom_window.h"
@@ -523,6 +528,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       Node *child =
           args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]);
       append(node, child);
+      update_images(r, element_in(node, "picture") ? node : child);
       if (element_in(child, "iframe")) {
         frame_load(r, child, 1);
       }
@@ -535,6 +541,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(method, "appendChild")) {
     Node *child = unwrap(args[0]);
     append(node, child);
+    update_images(r, element_in(node, "picture") ? node : child);
     if (element_in(child, "iframe")) {
       frame_load(r, child, 1);
     }
@@ -744,6 +751,11 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (token_in("setHTML setHTMLUnsafe", name)) {
       return method(r, node, key);
     }
+    if (element_in(node, "img") &&
+        token_in("decode width height naturalWidth naturalHeight currentSrc complete",
+                 name)) {
+      return read_image(r, node, name);
+    }
     if (element_in(node, "audio video") &&
         token_in("currentTime buffered seekable played audioTracks videoTracks "
                  "textTracks addTextTrack networkState readyState duration currentSrc "
@@ -938,6 +950,9 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     node->checked = zx_boolean(zx_truth(args[2]));
   } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent")) {
     replace_content(r, node, args[2], !strcmp(name, "innerHTML"));
+    if (!strcmp(name, "innerHTML")) {
+      update_images(r, node);
+    }
   } else if (!strcmp(name, "value") && element_in(node, "input textarea")) {
     set_control_value(r, node, args[2]);
   } else {

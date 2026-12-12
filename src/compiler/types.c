@@ -754,6 +754,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "DataTransfer",
                                              "ImageData",
                                              "Path2D",
+                                             "Image",
                                              "OffscreenCanvas",
                                              "Sanitizer",
                                              "VTTCue",

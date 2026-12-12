@@ -1,8 +1,18 @@
+import { valueQueries } from "./value_queries.ts";
+import { ruleCases } from "./rule_cases.ts";
+import { functionQueries } from "./function_queries.ts";
+import { mediaQueries } from "./media_queries.ts";
+import { selectorQueries } from "./selector_queries.ts";
 import { propertyQueries } from "./property_queries.ts";
 import { cases as mediaCases } from "./media.ts";
 
 export const cases = [
   ...mediaCases,
+  ...ruleCases,
+  ...mediaQueries,
+  ...functionQueries,
+  ...selectorQueries,
+  ...valueQueries,
   ...propertyQueries,
   ["width-px", "properties/width", "width:123px", { width: 123, width_mode: 1 }],
   ["width-percent", "properties/width", "width:50%", { width: 50, width_mode: 2 }],

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Exercise 1,502 of 1,786 CSS features, including every property in Webref
+  8.8.2. Check selector and declaration support, media conditions and the
+  cascade for nesting, layers, registered properties and containers.
+
 - Speed up Base64, LZ4 and deflate data processing, stream SHA-2 blocks, and
   reduce copying when ZX programs sort numbers or join Lua byte strings.
 

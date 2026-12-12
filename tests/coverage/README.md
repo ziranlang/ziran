@@ -269,11 +269,18 @@ limits. Matrix conversion assertions allow one 8-bit channel step. Native
 output clips to 8-bit sRGB; this does not certify perceptual gamut mapping,
 relative colors, all interpolation spaces, or alpha text rendering.
 
-The property query cases pair a declaration from the pinned Webref grammar with
-an invalid value in separate `@supports` rules. The native cascade must select
-only the valid rule. Widths of 3, 37 and 91 pixels distinguish rejection,
-acceptance and a false positive. This measures advertised declaration support.
-It does not establish layout or paint behavior.
+The declaration and selector cases pair a valid Webref example with an invalid
+control in separate `@supports` rules. A width of 37 pixels means only the
+valid rule applied. A width of 3 means neither applied and 91 means the invalid
+control matched. Functions and value types are queried in a property that
+accepts them. These cases test advertised support, leaving rendering unverified.
+
+Media recognition cases use [three-valued logic](https://www.w3.org/TR/mediaqueries-4/#evaluating)
+to avoid assumptions about host preferences. Exactly one of a valid query and
+its negation must match. Neither polarity of a query with an invalid value may
+match. Width and height controls exercise both outcomes on the fixed viewport.
+Separate cascade cases check computed widths for nesting, child positions,
+layers, scope boundaries, registered properties, functions and containers.
 
 Conditional-rule fixtures exercise native `@supports` declarations, `not`,
 `and`/`or`, parenthesized conditions, general-enclosed expressions and nested

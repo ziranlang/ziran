@@ -1,3 +1,5 @@
+import { declaration } from "./queries.ts";
+
 // Positive declaration samples from the Webref 8.8.2 value grammars. Each
 // stylesheet also checks that an invalid extra component is rejected. A
 // successful query establishes support reporting, not rendered appearance.
@@ -419,16 +421,121 @@ const samples: Record<string, string[]> = {
   alpha: ["mask-mode"]
 };
 
-export const propertyQueries = Object.entries(samples).flatMap(([value, names]) =>
-  names.map((name) => {
-    const declaration = `${name}:${value}`;
-    return [
-      `supports-${name}-${value}`,
-      `properties/${name}`,
-      `#target{width:3px}@supports (${declaration}){#target{width:37px}}` +
-        `@supports (${declaration} !invalid){#target{width:91px}}`,
-      { width: 37 },
-      "sheet"
-    ] as const;
-  })
-);
+// Values that need a property-specific control. In particular, scroll margins
+// accept lengths but not percentages, and SVG coordinates allow percentages.
+const pairs: [string, string, string][] = [
+  ["background-tbd", "url(tile.png) repeat", "repeat repeat repeat"],
+  ["bookmark-label", '"Chapter " counter(chapter)', "12px"],
+  ["column-rule", "2px solid red", "2px solid dashed"],
+  ["fill-image", "url(#texture)", "3deg"],
+  ["initial-letter-align", "border-box hanging", "hanging leading"],
+  ["perspective-origin", "left top", "left right"],
+  ["place-content", "center space-between", "center center center"],
+  ["pointer-timeline", "--cursor x", "--cursor z"],
+  ["position-try", "most-height flip-block", "most-height"],
+  ["r", "25%", "-1px"],
+  ["reading-order", "-2", "1.5"],
+  ["rest", "250ms strong", "weak strong medium"],
+  ["rest-after", "0.3s", "-1s"],
+  ["rest-before", "x-weak", "2px"],
+  ["row-rule", "thin dotted navy", "thin thick"],
+  ["row-rule-color", "teal, gold", "teal gold"],
+  ["row-rule-style", "dashed, double", "solid dotted"],
+  ["row-rule-width", "3px, medium", "3%"],
+  ["rule", "4px double blue", "4px blue red"],
+  ["rule-break", "intersection", "between"],
+  ["rule-color", "royalblue", "12px"],
+  ["rule-style", "dashed", "hairline"],
+  ["rule-visibility-items", "between", "intersection"],
+  ["rule-width", "thick", "4deg"],
+  ["rx", "12px", "-3%"],
+  ["ry", "40%", "-3px"],
+  ["scroll-margin", "2px 4px 6px 8px", "1px 2px 3px 4px 5px"],
+  ["scroll-margin-block", "6px 1em", "1px 2px 3px"],
+  ["scroll-margin-inline", "-1em 8px", "0 5%"],
+  ["scroll-timeline", "--page block", "--page top"],
+  ["shape-image-threshold", "0.4", "4px"],
+  ["shape-margin", "2em", "-1em"],
+  ["shape-padding", "10%", "-10%"],
+  ["size", "8em 12px", "1px 2px 3px"],
+  ["stop-color", "#0af", "#0ag"],
+  ["stop-opacity", "40%", "40deg"],
+  ["stroke", "url(#ink)", "2px"],
+  ["stroke-color", "#0f0, red", "#0f0 red"],
+  ["stroke-dashoffset", "-2.5", "3s"],
+  ["stroke-image", "url(#pattern)", "1em"],
+  ["stroke-miterlimit", "4", "4px"],
+  ["stroke-opacity", ".75", "45deg"],
+  ["stroke-position", "right bottom", "right left"],
+  ["stroke-repeat", "repeat-x", "repeat-z"],
+  ["stroke-size", "contain", "contain auto"],
+  ["stroke-width", "2.5px", "5deg"],
+  ["tab-size", "4", "-1"],
+  ["text-autospace-size", "0.25", "-0.1"],
+  ["text-decoration-inset", "2px 5%", "2px 5% 0"],
+  ["text-emphasis", "filled circle blue", "circle triangle"],
+  ["text-emphasis-color", "currentColor", "10%"],
+  ["text-indent", "1.5em hanging", "1em 2em"],
+  ["text-spacing-trim", "trim-both", "trim-both space-all"],
+  ["text-wrap", "balance", "balance pretty"],
+  ["timeline-trigger-activation-range", "10% 80%", "10% 80% 90%"],
+  ["timeline-trigger-active-range", "auto 85%", "1s 2s"],
+  ["timeline-trigger-range", "15% 75% / 0% 90%", "10% / / 20%"],
+  ["transition-behavior", "allow-discrete", "allow-discrete normal"],
+  ["view-timeline", "--reveal inline", "--reveal diagonal"],
+  ["view-timeline-inset", "auto 10%", "auto 10% auto"],
+  ["voice-balance", "leftwards", "10px"],
+  ["voice-family", '"Ari", female', "4px"],
+  ["voice-pitch", "220Hz absolute", "220px absolute"],
+  ["voice-range", "high 15%", "low high"],
+  ["widows", "3", "0"],
+  ["x", "-20%", "1s"],
+  ["y", "1em", "1deg"],
+  ["z-align-items", "safe front", "safe unsafe front"],
+  ["zoom", "125%", "-10%"]
+];
+
+for (const axis of ["column-rule", "row-rule", "rule"]) {
+  const inset = `${axis}-inset`;
+  pairs.push([inset, "2px 5% / 4px", "2px / 4px / 6px"]);
+  for (const edge of ["start", "end"]) {
+    pairs.push([`${inset}-${edge}`, "3px", "3px 4px"]);
+  }
+  for (const joint of ["cap", "junction"]) {
+    pairs.push([`${inset}-${joint}`, "2px 3%", "2px 3% 4px"]);
+    if (axis !== "rule") {
+      for (const edge of ["start", "end"]) {
+        pairs.push([`${inset}-${joint}-${edge}`, "overlap-join", "2deg"]);
+      }
+    }
+  }
+}
+for (const side of [
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "block-start",
+  "block-end",
+  "inline-start",
+  "inline-end"
+]) {
+  pairs.push([`scroll-margin-${side}`, "12px", "12%"]);
+}
+
+export const propertyQueries = [
+  ...Object.entries(samples).flatMap(([value, names]) =>
+    names.map((name) =>
+      declaration(
+        `properties/${name}`,
+        name,
+        value,
+        `${value} !invalid`,
+        `supports-${name}-${value}`
+      )
+    )
+  ),
+  ...pairs.map(([name, valid, invalid]) =>
+    declaration(`properties/${name}`, name, valid, invalid)
+  )
+];

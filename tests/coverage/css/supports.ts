@@ -83,7 +83,7 @@ query("selector-invalid-class", "selector(.123)", false);
 query("selector-invalid-attribute", "selector([role==button])", false);
 query("selector-invalid-nth", "selector(:nth-child(2n +))", false);
 query("selector-nested-pseudo-element", "selector(:is(::backdrop))", false);
-query("selector-unsupported-pseudo-element", "selector(::before)", false);
+query("selector-unsupported-pseudo-element", "selector(::unknown-element)", false);
 
 cases.push(
   [

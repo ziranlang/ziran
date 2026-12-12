@@ -341,8 +341,11 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
           ui_capture_name(zx_ui.bundle, (int)(node - zx_ui.bundle->node));
       ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, (int)(node - zx_ui.bundle->node),
                       0);
-      pointer_call(node, 0, x, y);
-      zx_ui_update();
+      if (pointer_call(node, 0, x, y) || invoked) {
+        zx_ui_update();
+      } else {
+        zx_ui_update_pointer();
+      }
       return 1;
     }
     if (b->kind == 3 && !click_disabled(b) &&
@@ -440,6 +443,15 @@ void zx_ui_pointer_move(int x, int y) {
       zx_ui_update();
     } else {
       zx_ui_update_pointer();
+    }
+  } else if (invoked) {
+    /* A move handler returning false needs no new tree, but may have moved a
+     * scrollport. Publish the new geometry, including clips and hit targets. */
+    for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+      if (box->x != box->layout_x || box->y != box->layout_y) {
+        zx_ui_update_frame(zx_frame_clock(), 0);
+        break;
+      }
     }
   }
 }

@@ -921,10 +921,84 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
   return NULL;
 }
 
+/* Canvas can record a uniform CSS box directly. Avoid rasterizing and
+ * uploading tiles on every frame for solid cards, round buttons and dots. */
+static int canvas_box(const AppRect *rect) {
+  const CssBorderPaint *css = &rect->css_box;
+  if (!css->active || rect->background_gradient) {
+    return 0;
+  }
+  float radius = css->radius[0], width = css->width[0];
+  if (radius != floorf(radius) || width != floorf(width) || 2 * width > rect->w ||
+      2 * width > rect->h) {
+    return 0;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (css->background.clip[i] || css->shape[i] != 1 || css->radius[2 * i] != radius ||
+        css->radius[2 * i + 1] != radius || css->width[i] != width ||
+        (width && (css->style[i] != CSS_BORDER_SOLID ||
+                   css->color[i] != css->color[0] || (css->color[i] >> 24) != 255))) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* A single straight rule needs a fill and one strip, independent of the
+ * size of the container. Leave joins and complex edges to the CSS painter. */
+static int canvas_rule(const AppRect *rect) {
+  const CssBorderPaint *css = &rect->css_box;
+  if (!css->active || rect->background_gradient) {
+    return -1;
+  }
+  int side = -1;
+  for (int i = 0; i < 4; i++) {
+    if (css->background.clip[i] || css->radius[2 * i] || css->radius[2 * i + 1]) {
+      return -1;
+    }
+    float width = css->width[i];
+    if (width) {
+      if (side >= 0 || css->style[i] != CSS_BORDER_SOLID ||
+          (css->color[i] >> 24) != 255 || width != floorf(width) ||
+          width > (i % 2 ? rect->w : rect->h)) {
+        return -1;
+      }
+      side = i;
+    }
+  }
+  return side;
+}
+
 static int draw_gradient(JNIEnv *env, jobject canvas, const AppRect *rect,
                          AppClip clip) {
   if (rect->w <= 0 || rect->h <= 0) {
     return 1;
+  }
+  if (canvas_box(rect)) {
+    const CssBorderPaint *css = &rect->css_box;
+    if (rect->color != STYLE_TRANSPARENT || css->width[0]) {
+      (*env)->CallVoidMethod(env, activity, box, canvas, rect->x, rect->y, rect->w,
+                             rect->h, (jint)rect->color, (jint)css->radius[0],
+                             (jint)css->width[0], (jint)css->color[0]);
+    }
+    return !(*env)->ExceptionCheck(env);
+  }
+  int side = canvas_rule(rect);
+  if (side >= 0) {
+    if (rect->color != STYLE_TRANSPARENT) {
+      (*env)->CallVoidMethod(env, activity, box, canvas, rect->x, rect->y, rect->w,
+                             rect->h, (jint)rect->color, 0, 0, 0);
+      if ((*env)->ExceptionCheck(env)) {
+        return 0;
+      }
+    }
+    int width = (int)rect->css_box.width[side];
+    int x = rect->x + (side == 1 ? rect->w - width : 0);
+    int y = rect->y + (side == 2 ? rect->h - width : 0);
+    (*env)->CallVoidMethod(env, activity, box, canvas, x, y, side % 2 ? width : rect->w,
+                           side % 2 ? rect->h : width,
+                           (jint)(rect->css_box.color[side] & 0xffffff), 0, 0, 0);
+    return !(*env)->ExceptionCheck(env);
   }
   CssGradientPaint paint;
   if (!rect->css_box.active &&

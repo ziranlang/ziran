@@ -602,7 +602,9 @@ public class ZxActivity extends ResultActivity {
             paint.setStrokeWidth(border);
             float inset = border / 2f;
             bounds.inset(inset, inset);
-            canvas.drawRoundRect(bounds, radius, radius, paint);
+            // The CSS radius is measured at the outer edge of the stroke.
+            float strokeRadius = Math.max(0, radius - inset);
+            canvas.drawRoundRect(bounds, strokeRadius, strokeRadius, paint);
             paint.setStyle(Paint.Style.FILL);
         }
     }
@@ -1040,7 +1042,7 @@ public class ZxActivity extends ResultActivity {
         private final SceneFrame.Renderer renderer =
             (canvas, fresh) -> nativeDraw(canvas, fresh);
         private final Runnable frameCallback = this::dispatchFrame;
-        private boolean attached, callbackPending;
+        private boolean attached, callbackPending, presentTap;
 
         SceneView() {
             super(ZxActivity.this);
@@ -1068,6 +1070,13 @@ public class ZxActivity extends ResultActivity {
             callbackPending = false;
             long now = SystemClock.uptimeMillis();
             if (!canDispatchFrame()) {
+                return;
+            }
+            // Let a completed tap reach the display before polling services. Defer
+            // once only, even when the platform skips this frame's draw.
+            if (presentTap) {
+                presentTap = false;
+                scheduleFrameCallback();
                 return;
             }
             // Frame handlers can poll services without changing the scene.
@@ -1244,6 +1253,7 @@ public class ZxActivity extends ResultActivity {
         }
         @Override
         protected void onDraw(Canvas canvas) {
+            presentTap = false;
             if (started)
                 frame.draw(canvas, getWidth(), getHeight(), scale, renderer);
         }
@@ -1292,6 +1302,12 @@ public class ZxActivity extends ResultActivity {
                 if (!captured && !dragging)
                     nativeClick(x, y, modifiers);
                 nativePointer(2, x, y, modifiers, event.getToolType(0));
+                presentTap = framePending;
+                // A posted requestFrame can miss the current traversal when input
+                // arrives during vsync. The native scene is already up to date.
+                if (presentTap) {
+                    invalidate();
+                }
                 captured = false;
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 nativePointer(3, x, y, modifiers, event.getToolType(0));

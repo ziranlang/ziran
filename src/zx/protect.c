@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 /* Protected calls catch runtime errors and thrown values. The runtime state
    that calls push (frames, depth, value stack and roots) is restored to the
@@ -98,6 +101,9 @@ static void report(const char *message, int with_location) {
   } else {
     snprintf(located, sizeof located, "%s", message);
   }
+#ifdef __ANDROID__
+  __android_log_write(ANDROID_LOG_ERROR, "Ziran", located);
+#endif
   fprintf(stderr, "ziran: %s\n", located);
   if (!current || !current->frame) {
     return;

@@ -6,14 +6,21 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 ZxUiState zx_ui = {.editor_preferred_x = -1};
 
 void bundle_fatal(const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
+#ifdef __ANDROID__
+  __android_log_vprint(ANDROID_LOG_ERROR, "Ziran UI", fmt, ap);
+#else
   fputs("ziran UI: ", stderr);
   vfprintf(stderr, fmt, ap);
+#endif
   va_end(ap);
   fputc('\n', stderr);
   exit(1);

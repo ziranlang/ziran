@@ -56,6 +56,10 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     source_error(node->source, node->start, "public type nesting too deep");
   }
   seen[depth++] = t;
+  if (t->library_name || t->kind == TYPE_BIGINT) {
+    append(out, t->library_name ? t->library_name : "bigint");
+    return;
+  }
   if (t->kind == TYPE_ANY) {
     append(out, "any");
     return;

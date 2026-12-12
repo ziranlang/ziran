@@ -49,8 +49,9 @@ concurrency:
 jobs:
   package:
     if: github.ref == 'refs/heads/master'
-    # Both shared native runners can publish the pinned cohort.
-    runs-on: build-native
+    # Use the native runner registered to this SDK repository for explicit
+    # package requests. Keep automatic cohort builds on the shared queue.
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'build-native-ziran' || 'build-native' }}
     env:
       PACKAGE_GROUP: ${{ github.event.inputs.package_group || 'cohort' }}
     steps:

@@ -1013,7 +1013,10 @@ static void record_copy(Emit *e, uint32_t dst, uint32_t src, CType *type) {
     patch(e, done, 0, here(e));
     return;
   }
-  if (c99_align(type) < 4 || bytes % 4 || bytes > 32) {
+
+  enum { INLINE_SLOTS = 16 };
+
+  if (c99_align(type) < 4 || bytes % 4 || bytes / 4 > INLINE_SLOTS) {
     block_copy(e, dst, src, bytes);
     return;
   }
@@ -1021,7 +1024,7 @@ static void record_copy(Emit *e, uint32_t dst, uint32_t src, CType *type) {
   uint32_t to = block_data(e, pointer_block(e, dst));
   uint32_t first = slot_of(e, pointer_offset(e, src));
   uint32_t target = slot_of(e, pointer_offset(e, dst));
-  uint32_t values[8];
+  uint32_t values[INLINE_SLOTS];
   for (size_t i = 0; i < bytes / 4; i++) {
     uint32_t index = i ? TEMP(e, BINARY, BIN_ADD, first, const32(e, (double)i)) : first;
     values[i] = TEMP(e, GET, from, index);
@@ -3407,75 +3410,59 @@ static void copy_step(Helper *h, uint32_t dst, uint32_t src, uint32_t i, uint32_
   patch(e, done, 0, here(e));
 }
 
-/* __c_memcpy(dst, src, n): byte loop, returns dst. */
-static void emit_memcpy(Helper *h) {
+/* Copy tagged slots directly when the span is word-aligned. Both C helpers
+ * can use the same overlap-safe operation for copies within a block. */
+static void emit_memory_copy(Helper *h) {
   Emit *e = &h->e;
   uint32_t dst = h_local(h, 0), src = h_local(h, 1), n = h_local(h, 2);
-  uint32_t nonempty = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_EQ, n, const32(e, 0.0)), 0);
+  uint32_t zero = const32(e, 0.0);
+  uint32_t nonempty = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_EQ, n, zero), 0);
   EMIT(e, RETURN, dst);
   patch(e, nonempty, 1, here(e));
-  uint32_t dst_base = h_get_field(h, dst, "b");
-  uint32_t src_base = h_get_field(h, src, "b");
-  uint32_t dst_offset = h_get_field(h, dst, "o");
-  uint32_t src_offset = h_get_field(h, src, "o");
-  uint32_t data = block_data(e, dst_base);
-  uint32_t length = TEMP(e, GET, data, TEMP(e, STRING, name_index(e, "length")));
-  uint32_t four = const32(e, 4.0);
-  uint32_t whole = TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_MUL, length, four), n);
-  uint32_t start = TEMP(e, BINARY, BIN_EQ, dst_offset, const32(e, 0.0));
-  uint32_t aligned =
-      TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_BAND, src_offset, const32(e, 3.0)),
-           const32(e, 0.0));
-  uint32_t bulk =
-      TEMP(e, BINARY, BIN_BAND, branch_select(e, whole), branch_select(e, start));
-  uint32_t partial =
-      EMIT(e, BRANCH, TEMP(e, BINARY, BIN_BAND, bulk, branch_select(e, aligned)), 0);
-  uint32_t first = TEMP(e, BINARY, BIN_DIV, src_offset, four);
-  uint32_t end = TEMP(e, BINARY, BIN_ADD, first, length);
-  uint32_t replacement = tagged_slice(e, block_data(e, src_base), first, end);
-  EMIT(e, SET, dst_base, const32(e, 0.0), replacement);
-  EMIT(e, RETURN, dst);
-  patch(e, partial, 1, here(e));
-  uint32_t i = fresh(e);
-  move(e, i, const32(e, 0.0));
-  uint32_t top = here(e);
-  uint32_t again = TEMP(e, BINARY, BIN_LT, i, n);
-  uint32_t at = EMIT(e, BRANCH, again, 0);
-  copy_step(h, dst, src, i, n, 0);
-  EMIT(e, JUMP, top);
-  patch(e, at, 1, here(e));
-  EMIT(e, RETURN, dst);
-}
 
-/* __c_memmove(dst, src, n): same-block overlap copies backward. */
-static void emit_memmove(Helper *h) {
-  Emit *e = &h->e;
-  uint32_t dst = h_local(h, 0), src = h_local(h, 1), n = h_local(h, 2);
   uint32_t dst_base = h_get_field(h, dst, "b");
-  uint32_t dst_offset = h_get_field(h, dst, "o");
   uint32_t src_base = h_get_field(h, src, "b");
+  uint32_t dst_offset = h_get_field(h, dst, "o");
   uint32_t src_offset = h_get_field(h, src, "o");
   uint32_t same = branch_select(e, TEMP(e, BINARY, BIN_EQ, dst_base, src_base));
-  /* Full aligned slots already hold canonical C values. copyWithin preserves
-   * their tags and overlap semantics without interpreting one loop per slot. */
-  uint32_t four = const32(e, 4.0);
   uint32_t offsets = TEMP(e, BINARY, BIN_BOR, dst_offset, src_offset);
   uint32_t span = TEMP(e, BINARY, BIN_BOR, offsets, n);
-  uint32_t aligned =
-      TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_BAND, span, const32(e, 3.0)),
-           const32(e, 0.0));
-  uint32_t bulk = TEMP(e, BINARY, BIN_BAND, same, branch_select(e, aligned));
-  uint32_t nonempty = branch_select(e, TEMP(e, BINARY, BIN_GT, n, const32(e, 0.0)));
-  uint32_t small = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_BAND, bulk, nonempty), 0);
+  uint32_t aligned = TEMP(e, BINARY, BIN_EQ, lane_of(e, span), zero);
+  uint32_t unaligned = EMIT(e, BRANCH, aligned, 0);
   uint32_t data = block_data(e, dst_base);
-  uint32_t target = TEMP(e, BINARY, BIN_DIV, dst_offset, four);
-  uint32_t first = TEMP(e, BINARY, BIN_DIV, src_offset, four);
-  uint32_t end =
-      TEMP(e, BINARY, BIN_DIV, TEMP(e, BINARY, BIN_ADD, src_offset, n), four);
+  uint32_t target = slot_of(e, dst_offset);
+  uint32_t first = slot_of(e, src_offset);
+  uint32_t count = slot_of(e, n);
+  uint32_t end = TEMP(e, BINARY, BIN_ADD, first, count);
+  uint32_t distinct = EMIT(e, BRANCH, same, 0);
   uint32_t ignored = fresh(e);
   EMIT(e, METHOD, ignored, data, name_index(e, "copyWithin"), target, first, end);
   EMIT(e, RETURN, dst);
-  patch(e, small, 1, here(e));
+  patch(e, distinct, 1, here(e));
+
+  /* Replace a complete destination in one operation. Preserve surrounding
+   * slots in a partial destination, including any pointer or function tags. */
+  uint32_t source = block_data(e, src_base);
+  uint32_t length = TEMP(e, GET, data, TEMP(e, STRING, name_index(e, "length")));
+  uint32_t whole = branch_select(e, TEMP(e, BINARY, BIN_EQ, count, length));
+  uint32_t start = branch_select(e, TEMP(e, BINARY, BIN_EQ, target, zero));
+  uint32_t partial = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_BAND, whole, start), 0);
+  uint32_t replacement = tagged_slice(e, source, first, end);
+  EMIT(e, SET, dst_base, zero, replacement);
+  EMIT(e, RETURN, dst);
+  patch(e, partial, 1, here(e));
+  uint32_t one = const32(e, 1.0);
+  uint32_t slot_top = here(e);
+  uint32_t more = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_LT, first, end), 0);
+  uint32_t value = TEMP(e, GET, source, first);
+  EMIT(e, SET, data, target, value);
+  move(e, first, TEMP(e, BINARY, BIN_ADD, first, one));
+  move(e, target, TEMP(e, BINARY, BIN_ADD, target, one));
+  EMIT(e, JUMP, slot_top);
+  patch(e, more, 1, here(e));
+  EMIT(e, RETURN, dst);
+
+  patch(e, unaligned, 1, here(e));
   uint32_t higher = branch_select(e, TEMP(e, BINARY, BIN_GT, dst_offset, src_offset));
   uint32_t backward = TEMP(e, BINARY, BIN_BAND, same, higher);
   uint32_t branch_forward = EMIT(e, BRANCH, backward, 0);
@@ -3747,12 +3734,9 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
     emit_byte_set(&h);
     break;
   case HELPER_MEMCPY:
-    helper_begin(&h, m, index, helper, 3, object_object_number);
-    emit_memcpy(&h);
-    break;
   case HELPER_MEMMOVE:
     helper_begin(&h, m, index, helper, 3, object_object_number);
-    emit_memmove(&h);
+    emit_memory_copy(&h);
     break;
   case HELPER_MEMSET:
     helper_begin(&h, m, index, helper, 3, object_number_number);

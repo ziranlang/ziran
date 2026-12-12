@@ -87,6 +87,7 @@ typedef enum { ZX_RESTYLE_REBUILD, ZX_RESTYLE_SAME, ZX_RESTYLE_CHANGED } ZxResty
 
 ZxRestyle zx_ui_tree_restyle(int keep_scene);
 void zx_ui_update_pointer(void);
+void zx_ui_update_pan(void);
 void zx_ui_update_frame(double time, int refresh);
 void zx_ui_motion_refresh(double time);
 int zx_ui_motion_sample(double time);

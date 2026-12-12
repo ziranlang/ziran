@@ -174,12 +174,38 @@ void layout_shift_nodes(Bundle *b, int index, int dx, int dy) {
   }
 }
 
-static void clip_node(Bundle *b, int index, AppClip clip) {
+/* Save only nested clips, before intersection with the stationary viewport.
+ * Keep them relative to the content origin so a row clipped out at either edge
+ * can become visible again without measuring or rebuilding the layout. */
+static void remember_clip(Bundle *b, ScrollBox *port, int index, AppClip clip) {
+  if (port->clip_count == port->clip_capacity) {
+    int capacity = port->clip_capacity ? port->clip_capacity * 2 : 16;
+    ScrollClip *items = realloc(port->clips, (size_t)capacity * sizeof *items);
+    if (!items) {
+      bundle_fatal("cannot retain scroll clips");
+    }
+    port->clips = items;
+    port->clip_capacity = capacity;
+  }
+  Node *n = &b->node[port->index];
+  clip.x -= n->x - port->layout_x;
+  clip.y -= n->y - port->layout_y;
+  port->clips[port->clip_count++] = (ScrollClip){index, clip};
+}
+
+static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port) {
   Node *n = &b->node[index];
+  if (port) {
+    if (layout_out_of_flow(&b->style[n->style_id])) {
+      port->retained = SCROLL_STATIC;
+    } else if (n->clipped) {
+      remember_clip(b, port, index, n->clip);
+    }
+  }
   n->clip = n->clipped ? app_clip_intersect(n->clip, clip) : clip;
   n->clipped = 1;
   for (int i = 0; i < n->nkids; i++) {
-    clip_node(b, n->kids[i], clip);
+    clip_node(b, n->kids[i], clip, port);
   }
 }
 
@@ -191,9 +217,9 @@ void layout_clear_clips(Bundle *b, int index) {
   }
 }
 
-void layout_clip_contents(Bundle *b, int index, int first_paint) {
-  Node *n = &b->node[index];
-  Style *s = &b->style[n->style_id];
+AppClip layout_content_clip(const Bundle *b, int index) {
+  const Node *n = &b->node[index];
+  const Style *s = &b->style[n->style_id];
   int border = (s->flags & STYLE_BORDER) ? s->border : 0;
   AppClip clip = {n->x + border, n->y + border, n->w - 2 * border, n->h - 2 * border};
   if (clip.w < 0) {
@@ -210,12 +236,36 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
     clip.y = INT_MIN / 4;
     clip.h = INT_MAX / 2;
   }
+  return clip;
+}
+
+void layout_clip_contents(Bundle *b, int index, int first_paint) {
+  Node *n = &b->node[index];
+  AppClip clip = layout_content_clip(b, index);
+  ScrollBox *port = n->scroll;
+  if (port && port->retained == SCROLL_PAN) {
+    if (first_paint > port->content.from.paint ||
+        port->content.to.paint != b->scene.npaint) {
+      port->retained = SCROLL_STATIC;
+      port = NULL;
+    } else {
+      port->clip_count = 0;
+    }
+  } else {
+    port = NULL;
+  }
   for (int i = first_paint; i < b->scene.npaint; i++) {
     AppPaint *p = &b->scene.paint[i];
+    if (port && i >= port->content.from.paint && p->clipped) {
+      remember_clip(b, port, i, p->clip);
+    }
     p->clip = p->clipped ? app_clip_intersect(p->clip, clip) : clip;
     p->clipped = 1;
   }
+  if (port) {
+    port->paint_clips = port->clip_count;
+  }
   for (int i = 0; i < n->nkids; i++) {
-    clip_node(b, n->kids[i], clip);
+    clip_node(b, n->kids[i], clip, port);
   }
 }

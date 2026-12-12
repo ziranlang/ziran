@@ -2,6 +2,13 @@
 #define ZIRAN_UI_SCROLL_H
 #include "../bundle_internal.h"
 
+typedef struct {
+  int index;
+  AppClip clip;
+} ScrollClip;
+
+enum { SCROLL_STATIC, SCROLL_SIMPLE, SCROLL_PAN };
+
 /* Optional UI state. Element keys and structural ancestry survive tree refreshes;
  * removed elements release their offsets, as they do in the browser host. */
 typedef struct ScrollBox {
@@ -9,6 +16,8 @@ typedef struct ScrollBox {
   int index, seen, x, y, max_x, max_y;
   LayoutContents content;
   int retained;
+  ScrollClip *clips;
+  int clip_count, paint_clips, clip_capacity;
   int layout_x, layout_y;
   struct ScrollBox *next;
 } ScrollBox;
@@ -20,6 +29,7 @@ typedef struct {
 void ui_scroll_sync(UiScroll *, Bundle *);
 void ui_scroll_commit(UiScroll *);
 void ui_scroll_wheel(Bundle *, int index, int *x, int *y);
+int ui_scroll_pan(Bundle *, UiScroll *);
 int ui_scroll_reposition(Bundle *, UiScroll *, AppScrollPaint *);
 void ui_scroll_dispose(UiScroll *);
 #endif

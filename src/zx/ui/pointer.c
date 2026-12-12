@@ -449,7 +449,7 @@ void zx_ui_pointer_move(int x, int y) {
      * scrollport. Publish the new geometry, including clips and hit targets. */
     for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
       if (box->x != box->layout_x || box->y != box->layout_y) {
-        zx_ui_update_frame(zx_frame_clock(), 0);
+        zx_ui_update_pan();
         break;
       }
     }

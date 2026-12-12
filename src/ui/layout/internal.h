@@ -39,6 +39,7 @@ LayoutMark layout_scene_mark(const Bundle *b);
 void layout_scene_restore(Bundle *, LayoutMark);
 void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy);
 void layout_shift_nodes(Bundle *b, int index, int dx, int dy);
+AppClip layout_content_clip(const Bundle *, int index);
 void layout_clip_contents(Bundle *b, int index, int first_paint);
 void layout_clear_clips(Bundle *b, int index);
 void layout_scroll_contents(Bundle *, int index, LayoutContents);

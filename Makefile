@@ -61,7 +61,8 @@ COMPILER_SRCS += src/zx/execute.c
 COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/link.c src/compiler/bind.c src/compiler/types.c src/compiler/library.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
 COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/lower.c
 COMPILER_SRCS += src/compiler/c99/lexer.c src/compiler/c99/preproc.c src/compiler/c99/parser.c src/compiler/c99/types.c src/compiler/c99/lower.c
-COMPILER_SRCS += src/compiler/inspect_html.c src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
+HTML_DOCUMENT_SRCS := src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
+COMPILER_SRCS += src/compiler/inspect_html.c $(HTML_DOCUMENT_SRCS)
 HTML_DOCUMENT_HEADERS := src/ui/html/foreign.h src/ui/html/reflected_strings.h src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
@@ -95,8 +96,8 @@ ziran-compiler-inputs:
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE)
-ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c modules/host/services.c modules/host/c_service.c
-ZX_RUN_HEADERS := src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
+ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS) modules/host/services.c modules/host/c_service.c
+ZX_RUN_HEADERS := $(HTML_DOCUMENT_HEADERS) src/ui/html/dom.h src/ui/html/dom_selectors.h src/ui/html/dom_controls.h src/ui/html/dom_input.h src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host -Wl,--export-dynamic
 
 $(BUILD_DIR)/ziran-run: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile

@@ -2,6 +2,7 @@
 #include "run_config.h"
 #include "json.h"
 #include "runner.h"
+#include "ui/html/dom.h"
 #include "opcodes.h"
 #include "c_service.h"
 
@@ -299,6 +300,7 @@ static void load_library(RunLibrary *library) {
 }
 
 void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
+  html_dom_install(r);
   /* Headless apps can supply a platform for UI-dependent host services. */
   for (size_t i = 0; i < providers.count; i++) {
     if (providers.libraries[i].ui) {

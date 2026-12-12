@@ -40,6 +40,7 @@ enum {
   ZX_BUILTIN_HOST_LOCALE,
   ZX_BUILTIN_QUERY_SELECTOR,
   ZX_BUILTIN_ELEMENT_BY_ID,
+  ZX_BUILTIN_DOCUMENT,
   ZX_BUILTIN_COUNT
 };
 
@@ -55,7 +56,7 @@ static inline unsigned zx_builtin_arity(unsigned id) {
   if (id == 3 || id == 18 || id == 26 || id == 27 || id == ZX_BUILTIN_DROPPED ||
       id == ZX_BUILTIN_MONITOR_BOUNDS || id == ZX_BUILTIN_REQUEST_CLOSE ||
       id == ZX_BUILTIN_CLOSE || id == ZX_BUILTIN_UI_CAPABILITIES ||
-      id == ZX_BUILTIN_HOST_LOCALE) {
+      id == ZX_BUILTIN_HOST_LOCALE || id == ZX_BUILTIN_DOCUMENT) {
     return 0;
   }
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
@@ -354,6 +355,11 @@ int zx_link_guest_grant(ZxRuntime *child, ZxRuntime *parent, const char *grant);
 ZxValue zx_native(ZxRuntime *, ZxValue name);
 ZxValue zx_native_closure(ZxRuntime *, ZxNative function, const ZxValue *captures,
                           size_t count);
+
+/* A function in place of a method table handles (receiver, key) reads and
+ * (receiver, key, value) writes. Other userdata retain the method-table ABI. */
+enum { ZX_USERDATA_ACCESSOR = 1 };
+
 ZxValue zx_userdata(ZxRuntime *, const ZxClass *, void *data, ZxValue methods);
 void *zx_userdata_data(ZxValue, const ZxClass *);
 const char *zx_type_name(ZxValue);

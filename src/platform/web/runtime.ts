@@ -256,7 +256,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 56 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 57 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -452,6 +452,11 @@ export class Runtime {
           }
           this.focus(args[0], args[1]);
           return undefined;
+        case 56:
+          if (!this.documentLookup) {
+            throw Error("document access requires a mounted DOM host");
+          }
+          return document;
         case 54:
         case 55:
           if (args.length !== 1 || typeof args[0] !== "string") {
@@ -507,7 +512,7 @@ export class Runtime {
       }
     };
     fn.builtin = id;
-    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53].includes(id)
+    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56].includes(id)
       ? 0
       : id === 49
         ? 4
@@ -867,8 +872,8 @@ export class Runtime {
           write(
             a[1],
             typeof member === "function" &&
-              typeof Element !== "undefined" &&
-              obj instanceof Element
+              typeof Node !== "undefined" &&
+              obj instanceof Node
               ? member.bind(obj)
               : member
           );

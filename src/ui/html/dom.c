@@ -1,0 +1,653 @@
+#include "dom.h"
+#include "document.h"
+#include <ctype.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+/* The HTML parser owns immutable strings and attributes. Each live DOM node
+ * holds a traced reference to that storage, even after removal or adoption.
+ * The first member also lets the HTML serializer follow the live tree. */
+typedef struct Node Node;
+
+struct Node {
+  HtmlNode html;
+  ZxValue self, storage, content, value, custom_error, collections;
+  Node *last, *previous;
+  char *name, *data;
+};
+
+static Node *first(Node *node) {
+  return (Node *)node->html.first_child;
+}
+
+static Node *next(Node *node) {
+  return (Node *)node->html.next_sibling;
+}
+
+static Node *parent(Node *node) {
+  return (Node *)node->html.parent;
+}
+
+static ZxValue handle(Node *node) {
+  return node ? node->self : zx_null();
+}
+
+static void trace_node(void *data, void (*mark)(ZxValue)) {
+  Node *node = data;
+  mark(node->storage);
+  mark(node->content);
+  mark(node->value);
+  mark(node->custom_error);
+  mark(node->collections);
+  mark(handle(parent(node)));
+  mark(handle(first(node)));
+  mark(handle(next(node)));
+}
+
+static void free_node(void *data) {
+  Node *node = data;
+  free(node->name);
+  free(node->data);
+  free(node);
+}
+
+static void free_storage(void *data) {
+  html_document_free(data);
+}
+
+static const ZxClass storage_class = {"HTML source", free_storage, NULL};
+static const ZxClass node_class = {"Node", free_node, trace_node};
+static ZxValue access_node(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static Node *unwrap(ZxValue value) {
+  Node *node = zx_userdata_data(value, &node_class);
+  if (!node) {
+    zx_error("expected a DOM node");
+  }
+  return node;
+}
+
+static Node *allocate_node(ZxRuntime *r, HtmlNodeType type) {
+  Node *node = calloc(1, sizeof *node);
+  if (!node) {
+    zx_error("out of memory");
+  }
+  node->html.type = type;
+  node->self =
+      zx_userdata(r, &node_class, node, zx_native_closure(r, access_node, NULL, 0));
+  return node;
+}
+
+static void detach(Node *node) {
+  Node *owner = parent(node), *after = next(node);
+  if (!owner) {
+    return;
+  }
+  if (node->previous) {
+    node->previous->html.next_sibling = node->html.next_sibling;
+  } else {
+    owner->html.first_child = node->html.next_sibling;
+  }
+  if (after) {
+    after->previous = node->previous;
+  } else {
+    owner->last = node->previous;
+  }
+  node->html.parent = node->html.next_sibling = NULL;
+  node->previous = NULL;
+}
+
+static void append(Node *owner, Node *node) {
+  if (owner->html.type != HTML_ELEMENT && owner->html.type != HTML_DOCUMENT_FRAGMENT &&
+      owner->html.type != HTML_DOCUMENT) {
+    zx_error("this node cannot contain children");
+  }
+  for (Node *ancestor = owner; ancestor; ancestor = parent(ancestor)) {
+    if (ancestor == node) {
+      zx_error("cannot append an ancestor");
+    }
+  }
+  if (node->html.type == HTML_DOCUMENT_FRAGMENT) {
+    while (first(node)) {
+      append(owner, first(node));
+    }
+    return;
+  }
+  detach(node);
+  node->previous = owner->last;
+  node->html.parent = &owner->html;
+  if (owner->last) {
+    owner->last->html.next_sibling = &node->html;
+  } else {
+    owner->html.first_child = &node->html;
+  }
+  owner->last = node;
+}
+
+static Node *import_node(ZxRuntime *r, const HtmlNode *source, ZxValue storage,
+                         unsigned depth) {
+  if (depth > 1024) {
+    zx_error("DOM tree nesting limit exceeded");
+  }
+  Node *node = allocate_node(r, source->type);
+  node->storage = storage;
+  node->html = *source;
+  node->html.parent = node->html.next_sibling = node->html.first_child = NULL;
+  for (const HtmlNode *child = source->first_child; child;
+       child = child->next_sibling) {
+    append(node, import_node(r, child, storage, depth + 1));
+  }
+  if (source->template_content) {
+    Node *content = import_node(r, source->template_content, storage, depth + 1);
+    node->content = content->self;
+    node->html.template_content = &content->html;
+  }
+  return node;
+}
+
+static Node *import_tree(ZxRuntime *r, HtmlDocument *document) {
+  if (!document) {
+    zx_error("cannot allocate HTML document");
+  }
+  ZxValue storage = zx_userdata(r, &storage_class, document, zx_void());
+  return import_node(r, html_document_root(document), storage, 0);
+}
+
+static Node *text_node(ZxRuntime *r, ZxValue value) {
+  Node *node = allocate_node(r, HTML_TEXT);
+  node->data = zx_to_utf8_bytes(r, value, &node->html.data_length);
+  node->html.data = node->data;
+  return node;
+}
+
+/* Walk only this subtree. Templates have a separate fragment and are absent
+ * from the containing document's text and selector results. */
+static Node *following(Node *root, Node *node) {
+  if (first(node)) {
+    return first(node);
+  }
+  while (node != root && !next(node)) {
+    node = parent(node);
+  }
+  return node == root ? NULL : next(node);
+}
+
+static ZxValue text_content(ZxRuntime *r, Node *root) {
+  if (root->html.type == HTML_TEXT || root->html.type == HTML_COMMENT) {
+    return zx_utf8_bytes(r, root->html.data, root->html.data_length);
+  }
+  size_t length = 0;
+  for (Node *node = first(root); node; node = following(root, node)) {
+    if (node->html.type == HTML_TEXT) {
+      if (node->html.data_length > SIZE_MAX - length) {
+        zx_error("text content too large");
+      }
+      length += node->html.data_length;
+    }
+  }
+  if (!length) {
+    return zx_utf8(r, "");
+  }
+  char *bytes = malloc(length);
+  if (!bytes) {
+    zx_error("out of memory");
+  }
+  size_t at = 0;
+  for (Node *node = first(root); node; node = following(root, node)) {
+    if (node->html.type == HTML_TEXT) {
+      memcpy(bytes + at, node->html.data, node->html.data_length);
+      at += node->html.data_length;
+    }
+  }
+  ZxValue result = zx_utf8_bytes(r, bytes, length);
+  free(bytes);
+  return result;
+}
+
+static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup) {
+  if (value.type == ZX_NULL) {
+    value = zx_utf8(r, "");
+  }
+  Node *child = NULL;
+  if (markup) {
+    if (node->html.type != HTML_ELEMENT) {
+      zx_error("innerHTML requires an element");
+    }
+    size_t length;
+    char *bytes = zx_to_utf8_bytes(r, value, &length);
+    HtmlDocument *parsed = html_fragment_parse(&node->html, bytes, length);
+    free(bytes);
+    child = import_tree(r, parsed);
+    if (node->html.template_content) {
+      node = unwrap(node->content);
+    }
+  } else if (node->html.type == HTML_TEXT || node->html.type == HTML_COMMENT) {
+    free(node->data);
+    node->data = zx_to_utf8_bytes(r, value, &node->html.data_length);
+    node->html.data = node->data;
+    return;
+  } else if (value.type != ZX_STRING || value.heap->length) {
+    child = text_node(r, value);
+  }
+  while (first(node)) {
+    detach(first(node));
+  }
+  if (child) {
+    append(node, child);
+  }
+}
+
+static int token_in(const char *list, const char *token) {
+  const char *space = " \t\n\r\f";
+  size_t length = strlen(token);
+  while (list && *list) {
+    list += strspn(list, space);
+    size_t size = strcspn(list, space);
+    if (size && size == length && !memcmp(list, token, size)) {
+      return 1;
+    }
+    list += size;
+  }
+  return 0;
+}
+
+#include "dom_selectors.h"
+
+static int matches(Node *node, const char *selector, int by_id) {
+  if (node->html.type != HTML_ELEMENT) {
+    return 0;
+  }
+  if (by_id || *selector == '#') {
+    const char *id = html_element_attribute(&node->html, "id");
+    return id && *id && !strcmp(id, selector + !by_id);
+  }
+  if (*selector == '.') {
+    return token_in(html_element_attribute(&node->html, "class"), selector + 1);
+  }
+  size_t length =
+      *selector == '*'
+          ? 1
+          : strspn(selector,
+                   "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_");
+  if (length && *selector != '*' &&
+      (strlen(node->html.name) != length ||
+       strncasecmp(node->html.name, selector, length))) {
+    return 0;
+  }
+  selector += length;
+  if (*selector == '[') {
+    return attribute_matches(node, selector + 1);
+  }
+  if (*selector == ':') {
+    return pseudo_matches(node, selector);
+  }
+  if (!length || *selector) {
+    zx_error("unsupported DOM selector");
+  }
+  return 1;
+}
+
+static void push(ZxRuntime *r, ZxValue array, ZxValue value) {
+  zx_set(r, array, zx_number((double)array.heap->length), value);
+}
+
+static ZxValue query(ZxRuntime *r, Node *root, const char *selector, int by_id,
+                     int all) {
+  ZxValue result = all ? zx_array(r, NULL, 0) : zx_null();
+  for (Node *node = first(root); node; node = following(root, node)) {
+    if (matches(node, selector, by_id)) {
+      if (!all) {
+        return node->self;
+      }
+      push(r, result, node->self);
+    }
+  }
+  return result;
+}
+
+static ZxValue token_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  if (count != 1) {
+    zx_error("token lookup needs one argument");
+  }
+  ZxValue list = fn.heap->items[0];
+  if (zx_truth(fn.heap->items[1])) {
+    for (size_t i = 0; i < list.heap->length; i++) {
+      if (zx_truth(zx_binary(r, 6, list.heap->items[i], args[0]))) {
+        return zx_boolean(1);
+      }
+    }
+    return zx_boolean(0);
+  }
+  if (args[0].type != ZX_NUMBER) {
+    zx_error("item requires a numeric index");
+  }
+  double at = args[0].number;
+  return at >= 0 && at < (double)list.heap->length ? list.heap->items[(size_t)at]
+                                                   : zx_null();
+}
+
+static ZxValue token_list(ZxRuntime *r, const char *text) {
+  ZxValue list = zx_array(r, NULL, 0);
+  const char *space = " \t\n\r\f";
+  while (text && *text) {
+    text += strspn(text, space);
+    size_t size = strcspn(text, space);
+    if (!size) {
+      break;
+    }
+    ZxValue token = zx_utf8_bytes(r, text, size);
+    int seen = 0;
+    for (size_t i = 0; i < list.heap->length; i++) {
+      if (zx_truth(zx_binary(r, 6, list.heap->items[i], token))) {
+        seen = 1;
+        break;
+      }
+    }
+    if (!seen) {
+      push(r, list, token);
+    }
+    text += size;
+  }
+  ZxValue item[] = {list, zx_boolean(0)}, contains[] = {list, zx_boolean(1)};
+  ZxValue keys[] = {zx_utf8(r, "length"), zx_utf8(r, "item"), zx_utf8(r, "contains")};
+  ZxValue values[] = {zx_number((double)list.heap->length),
+                      zx_native_closure(r, token_method, item, 2),
+                      zx_native_closure(r, token_method, contains, 2)};
+  return zx_object(r, keys, values, 3);
+}
+
+static Node *create_element(ZxRuntime *r, ZxValue value) {
+  Node *node = allocate_node(r, HTML_ELEMENT);
+  node->name = zx_to_utf8(r, value);
+  if (!*node->name || strpbrk(node->name, " \t\n\r\f/>") != NULL) {
+    zx_error("invalid element name");
+  }
+  for (char *c = node->name; *c; c++) {
+    *c = (char)tolower((unsigned char)*c);
+  }
+  node->html.name = node->name;
+  if (!strcmp(node->name, "template")) {
+    Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
+    node->content = fragment->self;
+    node->html.template_content = &fragment->html;
+  }
+  return node;
+}
+
+/* IDL members implemented here are ASCII. Keep the spelling on the stack,
+ * including when a property getter or method raises an exception. */
+static void member_name(ZxValue key, char name[64]) {
+  if (key.type != ZX_STRING || key.heap->length >= 64) {
+    zx_error("unsupported DOM member name");
+  }
+  for (size_t i = 0; i < key.heap->length; i++) {
+    unsigned c = key.heap->text[i];
+    if (!c || c > 127) {
+      zx_error("unsupported DOM member name");
+    }
+    name[i] = (char)c;
+  }
+  name[key.heap->length] = 0;
+}
+
+static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  Node *node = unwrap(fn.heap->items[0]);
+  char method[64];
+  member_name(fn.heap->items[1], method);
+  ZxValue result = zx_void();
+  if (!strcmp(method, "append")) {
+    for (size_t i = 0; i < count; i++) {
+      append(node,
+             args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]));
+    }
+  } else if (!strcmp(method, "remove")) {
+    detach(node);
+  } else if (count != 1) {
+    zx_error("DOM method requires one argument");
+  } else if (!strcmp(method, "appendChild")) {
+    append(node, unwrap(args[0]));
+    result = args[0];
+  } else if (!strcmp(method, "removeChild")) {
+    Node *child = unwrap(args[0]);
+    if (parent(child) != node) {
+      zx_error("node is not a child of this parent");
+    }
+    detach(child);
+    result = args[0];
+  } else if (!strcmp(method, "contains")) {
+    Node *other = zx_userdata_data(args[0], &node_class);
+    while (other && other != node) {
+      other = parent(other);
+    }
+    result = zx_boolean(other == node);
+  } else if (!strcmp(method, "createElement")) {
+    result = create_element(r, args[0])->self;
+  } else if (!strcmp(method, "createTextNode")) {
+    result = text_node(r, args[0])->self;
+  } else {
+    char *text = zx_to_utf8(r, args[0]);
+    if (!strcmp(method, "getAttribute") || !strcmp(method, "hasAttribute")) {
+      const char *value = html_element_attribute(&node->html, text);
+      result = !strcmp(method, "hasAttribute") ? zx_boolean(value != NULL)
+               : value                         ? zx_utf8(r, value)
+                                               : zx_null();
+    } else if (!strcmp(method, "matches")) {
+      result = zx_boolean(matches(node, text, 0));
+    } else if (!strcmp(method, "closest")) {
+      while (node && !matches(node, text, 0)) {
+        node = parent(node);
+      }
+      result = handle(node);
+    } else {
+      result = query(r, node, text, !strcmp(method, "getElementById"),
+                     !strcmp(method, "querySelectorAll"));
+    }
+    free(text);
+  }
+  return result;
+}
+
+static ZxValue method(ZxRuntime *r, Node *node, ZxValue key) {
+  ZxValue captures[] = {node->self, key};
+  return zx_native_closure(r, node_method, captures, 2);
+}
+
+#include "dom_controls.h"
+
+static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
+  static const char *const methods[] = {
+      "append",           "appendChild",  "remove",      "removeChild",
+      "contains",         "matches",      "closest",     "querySelector",
+      "querySelectorAll", "getAttribute", "hasAttribute"};
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    if (!strcmp(name, methods[i])) {
+      return method(r, node, key);
+    }
+  }
+  HtmlNode *html = &node->html;
+  if (html->type == HTML_DOCUMENT) {
+    if (!strcmp(name, "createElement") || !strcmp(name, "createTextNode") ||
+        !strcmp(name, "getElementById")) {
+      return method(r, node, key);
+    }
+    if (!strcmp(name, "body") || !strcmp(name, "head") ||
+        !strcmp(name, "documentElement")) {
+      return query(r, node, !strcmp(name, "documentElement") ? "html" : name, 0, 0);
+    }
+  }
+  if (!strcmp(name, "isConnected")) {
+    while (parent(node)) {
+      node = parent(node);
+    }
+    return zx_boolean(node->html.type == HTML_DOCUMENT);
+  }
+  if (!strcmp(name, "parentNode") || !strcmp(name, "parentElement")) {
+    Node *owner = parent(node);
+    if (!strcmp(name, "parentElement") && owner && owner->html.type != HTML_ELEMENT) {
+      return zx_null();
+    }
+    return handle(owner);
+  }
+  if (!strcmp(name, "firstChild") || !strcmp(name, "lastChild") ||
+      !strcmp(name, "firstElementChild") || !strcmp(name, "lastElementChild") ||
+      !strcmp(name, "nextSibling") || !strcmp(name, "previousSibling") ||
+      !strcmp(name, "nextElementSibling") || !strcmp(name, "previousElementSibling")) {
+    int back = name[0] == 'l' || name[0] == 'p';
+    Node *child = name[0] == 'l'   ? node->last
+                  : name[0] == 'p' ? node->previous
+                  : name[0] == 'n' ? next(node)
+                                   : first(node);
+    if (strstr(name, "Element")) {
+      while (child && child->html.type != HTML_ELEMENT) {
+        child = back ? child->previous : next(child);
+      }
+    }
+    return handle(child);
+  }
+  if (!strcmp(name, "childNodes") || !strcmp(name, "children") ||
+      !strcmp(name, "childElementCount")) {
+    ZxValue children = zx_array(r, NULL, 0);
+    for (Node *child = first(node); child; child = next(child)) {
+      if (!strcmp(name, "childNodes") || child->html.type == HTML_ELEMENT) {
+        push(r, children, child->self);
+      }
+    }
+    return !strcmp(name, "childElementCount") ? zx_number((double)children.heap->length)
+                                              : children;
+  }
+  if (!strcmp(name, "nodeType")) {
+    static const int types[] = {9, 10, 1, 3, 8, 7, 11};
+    return zx_number(types[html->type]);
+  }
+  if (!strcmp(name, "textContent")) {
+    return html->type == HTML_DOCUMENT || html->type == HTML_DOCTYPE
+               ? zx_null()
+               : text_content(r, node);
+  }
+  if (!strcmp(name, "innerHTML")) {
+    size_t length;
+    char *text = html_serialize_children(html, &length);
+    if (!text) {
+      zx_error("cannot serialize HTML");
+    }
+    ZxValue value = zx_utf8_bytes(r, text, length);
+    free(text);
+    return value;
+  }
+  if (html->type == HTML_ELEMENT) {
+    if (!strcmp(name, "namespaceURI")) {
+      return zx_utf8(r, html->ns == HTML_NS_SVG ? "http://www.w3.org/2000/svg"
+                        : html->ns == HTML_NS_MATH
+                            ? "http://www.w3.org/1998/Math/MathML"
+                            : "http://www.w3.org/1999/xhtml");
+    }
+    if (!strcmp(name, "isContentEditable")) {
+      return zx_boolean(editable(node));
+    }
+    if (!strcmp(name, "localName")) {
+      return zx_utf8(r, html->name);
+    }
+    if (!strcmp(name, "tagName") || !strcmp(name, "nodeName")) {
+      ZxValue tag = zx_utf8(r, html->name);
+      return html->ns == HTML_NS_HTML
+                 ? zx_method(r, tag, zx_utf8(r, "toUpperCase"), NULL, 0)
+                 : tag;
+    }
+    if (!strcmp(name, "content") && html->template_content) {
+      return node->content;
+    }
+
+    static const struct {
+      const char *property, *tags, *attribute;
+    } lists[] = {
+        {"classList", NULL, "class"}, {"relList", "a area link form", "rel"},
+        {"htmlFor", "output", "for"}, {"sandbox", "iframe", "sandbox"},
+        {"sizes", "link", "sizes"},   {"blocking", "link style script", "blocking"}};
+
+    for (size_t i = 0; i < sizeof lists / sizeof *lists; i++) {
+      if (!strcmp(name, lists[i].property) &&
+          (!lists[i].tags || element_in(node, lists[i].tags))) {
+        return token_list(r, attribute(node, lists[i].attribute));
+      }
+    }
+    ZxValue control = read_control(r, node, name);
+    if (control.type != ZX_VOID) {
+      return control;
+    }
+    HtmlProperty value = html_reflected_property(html, name);
+    switch (value.type) {
+    case HTML_PROPERTY_STRING:
+      return zx_utf8(r, value.text);
+    case HTML_PROPERTY_INTEGER:
+      return zx_number((double)value.number);
+    case HTML_PROPERTY_BOOLEAN:
+      return zx_boolean(value.number != 0);
+    case HTML_PROPERTY_NULL:
+      return zx_null();
+    default:
+      break;
+    }
+  }
+  zx_error("unsupported DOM property %s", name);
+}
+
+static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  if ((count != 2 && count != 3) || args[1].type != ZX_STRING) {
+    zx_error("invalid DOM access");
+  }
+  Node *node = unwrap(args[0]);
+  char name[64];
+  member_name(args[1], name);
+  ZxValue result = zx_void();
+  if (count == 2) {
+    result = read_node(r, node, name, args[1]);
+  } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent")) {
+    replace_content(r, node, args[2], !strcmp(name, "innerHTML"));
+  } else if (!strcmp(name, "value") && element_in(node, "input textarea")) {
+    set_control_value(r, node, args[2]);
+  } else {
+    zx_error("unsupported DOM assignment %s", name);
+  }
+  return result;
+}
+
+/* Share the same live document between property reads and the two existing
+ * query builtins. Only programs touching document allocate a parser tree. */
+static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  ZxValue state = fn.heap->items[0], document = state.heap->items[0];
+  if (document.type == ZX_VOID) {
+    static const char empty[] =
+        "<!doctype html><html><head></head><body></body></html>";
+    document = import_tree(r, html_document_parse(empty, sizeof empty - 1))->self;
+    state.heap->items[0] = document;
+  }
+  if (fn.heap->items[1].type == ZX_VOID) {
+    return document;
+  }
+  if (count != 1) {
+    zx_error("document lookup requires a string");
+  }
+  char *selector = zx_to_utf8(r, args[0]);
+  ZxValue result = query(r, unwrap(document), selector, zx_truth(fn.heap->items[1]), 0);
+  free(selector);
+  return result;
+}
+
+void html_dom_install(ZxRuntime *r) {
+  ZxValue initial = zx_void();
+  ZxValue captured[] = {zx_array(r, &initial, 1), zx_void()};
+  r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);
+  captured[1] = zx_boolean(0);
+  r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =
+      zx_native_closure(r, document_call, captured, 2);
+  captured[1] = zx_boolean(1);
+  r->builtins[ZX_BUILTIN_ELEMENT_BY_ID] =
+      zx_native_closure(r, document_call, captured, 2);
+}

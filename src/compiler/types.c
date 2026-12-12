@@ -519,6 +519,27 @@ static Type *object_fields(Frontend *f, const char *const *names, int kind) {
   return t;
 }
 
+/* The host owns DOM nodes and resolves their tag-specific IDL members. Keep
+ * the document entry points typed independently of the host node interface. */
+static Type *document_type(Frontend *f) {
+  Type *document = frontend_primitive(f, ZX_OBJECT);
+  Type *node = frontend_primitive(f, TYPE_ANY);
+  property(f, document, "body", node, 0);
+  property(f, document, "documentElement", node, 0);
+  property(f, document, "head", node, 0);
+  const char *methods[] = {"createElement", "createTextNode", "querySelector",
+                           "getElementById", "querySelectorAll"};
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    Type *fn = frontend_primitive(f, ZX_FUNCTION);
+    fn->arity = fn->required = 1;
+    fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
+    fn->parameters[0] = frontend_primitive(f, ZX_STRING);
+    fn->result = !strcmp(methods[i], "querySelectorAll") ? array(f, node) : node;
+    property(f, document, methods[i], fn, 0);
+  }
+  return document;
+}
+
 static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   switch (id) {
   case 0:
@@ -832,6 +853,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     if (s->builtin >= 0) {
       t = frontend_primitive(f, ZX_FUNCTION);
       t->result = builtin_result(f, s->builtin, NULL, scope);
+    } else if (s->builtin == -2 && !strcmp(s->name, "document")) {
+      if (!s->type) {
+        s->type = document_type(f);
+      }
+      t = s->type;
     } else if (s->builtin == -3) {
       t = frontend_primitive(f, ZX_NUMBER);
     } else {

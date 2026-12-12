@@ -739,82 +739,6 @@ static Type *function_result(Frontend *f, Scope *scope, Type *t, Node *parameter
                result->text);
 }
 
-Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
-  if (!n) {
-    return frontend_primitive(f, TYPE_UNKNOWN);
-  }
-  if (n->type) {
-    return n->type;
-  }
-  Type *t = NULL;
-  switch (n->kind) {
-  case N_TYPE_NAME: {
-    const char *name = n->text;
-    static const char *const primitives[] = {"void", "number", "boolean", "string",
-                                             NULL};
-    for (int i = 0; primitives[i]; i++) {
-      if (!strcmp(name, primitives[i])) {
-        return n->type = frontend_primitive(f, i);
-      }
-    }
-    if (!strcmp(name, "symbol") || !strcmp(name, "Symbol")) {
-      return n->type = symbol_type(f);
-    }
-    if (!strcmp(name, "object")) {
-      return n->type = frontend_primitive(f, TYPE_NON_PRIMITIVE);
-    }
-    if (!strcmp(name, "bigint")) {
-      return n->type = frontend_bigint(f);
-    }
-    if (!strcmp(name, "undefined")) {
-      return n->type = frontend_undefined(f);
-    }
-    if (!strcmp(name, "never")) {
-      return n->type = frontend_primitive(f, TYPE_NEVER);
-    }
-    if (!strcmp(name, "null")) {
-      return n->type = frontend_primitive(f, ZX_NULL);
-    }
-    if (!strcmp(name, "any")) {
-      return n->type = frontend_primitive(f, TYPE_ANY);
-    }
-    if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
-      return n->type = frontend_primitive(f, TYPE_UNKNOWN);
-    }
-    if (!strcmp(name, "IteratorReturnResult") || !strcmp(name, "IteratorYieldResult")) {
-      if (!n->items || n->items->next) {
-        source_error(n->source, n->start, "TS2314: expected one iterator result type");
-      }
-      int done = !strcmp(name, "IteratorReturnResult");
-      return n->type = iterator_record(f, frontend_type(f, scope, n->items), done);
-    }
-    if (!strcmp(name, "ErrorOptions")) {
-      return n->type = frontend_error_options(f);
-    }
-    for (size_t i = 0; i < sizeof error_names / sizeof *error_names; i++) {
-      if (!strcmp(name, error_names[i])) {
-        return n->type = error_type(f, ZX_BUILTIN_ERROR + (int)i);
-      }
-    }
-    if (collection_id(name)) {
-      return n->type = frontend_collection(
-                 f, name, n->items ? frontend_type(f, scope, n->items) : NULL,
-                 n->items && n->items->next ? frontend_type(f, scope, n->items->next)
-                                            : NULL);
-    }
-    if (!strcmp(name, "PromiseWithResolvers")) {
-      return n->type = frontend_resolvers(f, frontend_type(f, scope, n->items));
-    }
-    if (!strcmp(name, "Date")) {
-      return n->type = date_type(f);
-    }
-    if (!strcmp(name, "Promise") || !strcmp(name, "PromiseLike")) {
-      return n->type = frontend_promise(f, n->items ? frontend_type(f, scope, n->items)
-                                                    : NULL);
-    }
-    if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray")) {
-      t = array(f, frontend_type(f, scope, n->items));
-      t->readonly_array = !strcmp(name, "ReadonlyArray");
 static Node *copy_type_syntax(Frontend *f, Node *source) {
   if (!source) {
     return NULL;
@@ -901,6 +825,82 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   return out;
 }
 
+Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
+  if (!n) {
+    return frontend_primitive(f, TYPE_UNKNOWN);
+  }
+  if (n->type) {
+    return n->type;
+  }
+  Type *t = NULL;
+  switch (n->kind) {
+  case N_TYPE_NAME: {
+    const char *name = n->text;
+    static const char *const primitives[] = {"void", "number", "boolean", "string",
+                                             NULL};
+    for (int i = 0; primitives[i]; i++) {
+      if (!strcmp(name, primitives[i])) {
+        return n->type = frontend_primitive(f, i);
+      }
+    }
+    if (!strcmp(name, "symbol") || !strcmp(name, "Symbol")) {
+      return n->type = symbol_type(f);
+    }
+    if (!strcmp(name, "object")) {
+      return n->type = frontend_primitive(f, TYPE_NON_PRIMITIVE);
+    }
+    if (!strcmp(name, "bigint")) {
+      return n->type = frontend_bigint(f);
+    }
+    if (!strcmp(name, "undefined")) {
+      return n->type = frontend_undefined(f);
+    }
+    if (!strcmp(name, "never")) {
+      return n->type = frontend_primitive(f, TYPE_NEVER);
+    }
+    if (!strcmp(name, "null")) {
+      return n->type = frontend_primitive(f, ZX_NULL);
+    }
+    if (!strcmp(name, "any")) {
+      return n->type = frontend_primitive(f, TYPE_ANY);
+    }
+    if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
+      return n->type = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    if (!strcmp(name, "IteratorReturnResult") || !strcmp(name, "IteratorYieldResult")) {
+      if (!n->items || n->items->next) {
+        source_error(n->source, n->start, "TS2314: expected one iterator result type");
+      }
+      int done = !strcmp(name, "IteratorReturnResult");
+      return n->type = iterator_record(f, frontend_type(f, scope, n->items), done);
+    }
+    if (!strcmp(name, "ErrorOptions")) {
+      return n->type = frontend_error_options(f);
+    }
+    for (size_t i = 0; i < sizeof error_names / sizeof *error_names; i++) {
+      if (!strcmp(name, error_names[i])) {
+        return n->type = error_type(f, ZX_BUILTIN_ERROR + (int)i);
+      }
+    }
+    if (collection_id(name)) {
+      return n->type = frontend_collection(
+                 f, name, n->items ? frontend_type(f, scope, n->items) : NULL,
+                 n->items && n->items->next ? frontend_type(f, scope, n->items->next)
+                                            : NULL);
+    }
+    if (!strcmp(name, "PromiseWithResolvers")) {
+      return n->type = frontend_resolvers(f, frontend_type(f, scope, n->items));
+    }
+    if (!strcmp(name, "Date")) {
+      return n->type = date_type(f);
+    }
+    if (!strcmp(name, "Promise") || !strcmp(name, "PromiseLike")) {
+      return n->type = frontend_promise(f, n->items ? frontend_type(f, scope, n->items)
+                                                    : NULL);
+    }
+    if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray")) {
+      t = array(f, frontend_type(f, scope, n->items));
+      t->readonly_array = !strcmp(name, "ReadonlyArray");
       return n->type = t;
     }
     if (!strcmp(name, "Record")) {
@@ -1004,6 +1004,36 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     }
     return n->type = frontend_symbol_type(f, s);
   }
+  case N_TYPE_QUERY: {
+    if (n->a) {
+      t = check_property(f, frontend_type(f, scope, n->a), n->text);
+    } else {
+      Symbol *s = frontend_find(scope, n->text, 0);
+      if (s) {
+        t = frontend_symbol_type(f, s);
+      }
+    }
+    if (!t) {
+      source_error(n->source, n->start, "TS2304: unknown name %s", n->text);
+    }
+    break;
+  }
+  case N_TYPE_INTERSECTION:
+    t = intersect_types(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b),
+                        0);
+    break;
+  case N_TYPE_TUPLE_ITEM:
+    t = frontend_type(f, scope, n->a);
+    if (n->flags & F_REST) {
+      if (t->kind != ZX_ARRAY) {
+        source_error(n->source, n->start,
+                     "TS2574: a rest element must be an array type");
+      }
+      t = t->element;
+    } else {
+      t = frontend_union(f, t, frontend_undefined(f));
+    }
+    break;
   case N_TYPE_KEYOF: {
     Type *object = frontend_type(f, scope, n->a);
     Type *first = object;
@@ -1067,6 +1097,10 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     t->syntax = n;
     size_t i = 0;
     for (Node *item = n->items; item; item = item->next) {
+      if (item->kind == N_TYPE_TUPLE_ITEM && (item->flags & F_REST)) {
+        t->rest = 1;
+        t->result = frontend_type(f, scope, item);
+      }
       char key[32];
       snprintf(key, sizeof key, "%zu", i++);
       property(f, t, source_text(&f->arena, key, strlen(key)),
@@ -1081,6 +1115,10 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     }
     n->type = t;
     for (Node *prop = n->items; prop; prop = prop->next) {
+      if (prop->flags & F_MAPPED) {
+        map_type_keys(f, scope, t, prop, frontend_type(f, scope, prop->a));
+        continue;
+      }
       Type *pt = prop->b && !prop->annotation
                      ? frontend_infer(f, scope, prop->b)
                      : frontend_type(f, scope, prop->annotation);
@@ -1088,41 +1126,12 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
         t->element = pt;
       } else {
         property(f, t, prop->text, pt, !!(prop->flags & F_OPTIONAL));
-  case N_TYPE_QUERY: {
-    if (n->a) {
-      t = check_property(f, frontend_type(f, scope, n->a), n->text);
-    } else {
-      Symbol *s = frontend_find(scope, n->text, 0);
-      if (s) {
-        t = frontend_symbol_type(f, s);
-      }
-    }
-    if (!t) {
-      source_error(n->source, n->start, "TS2304: unknown name %s", n->text);
-    }
-    break;
-  }
-  case N_TYPE_INTERSECTION:
-    t = intersect_types(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b),
-                        0);
-    break;
-  case N_TYPE_TUPLE_ITEM:
-    t = frontend_type(f, scope, n->a);
-    if (n->flags & F_REST) {
-      if (t->kind != ZX_ARRAY) {
-        source_error(n->source, n->start,
-                     "TS2574: a rest element must be an array type");
-      }
-      t = t->element;
-    } else {
-      t = frontend_union(f, t, frontend_undefined(f));
-    }
-    break;
       }
     }
     break;
   case N_TYPE_FUNCTION: {
     t = frontend_primitive(f, ZX_FUNCTION);
+    t->constructor = !!(n->flags & F_CONSTRUCT);
     n->type = t;
     for (Node *p = n->items; p; p = p->next) {
       t->arity++;
@@ -1181,10 +1190,6 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
   }
   return frontend_primitive(f, TYPE_UNKNOWN);
 }
-      if (item->kind == N_TYPE_TUPLE_ITEM && (item->flags & F_REST)) {
-        t->rest = 1;
-        t->result = frontend_type(f, scope, item);
-      }
 
 #include "temporal_types.h"
 #include "intl_types.h"
@@ -1199,10 +1204,6 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
     if (b->kind != N_EMPTY) {
       Type *part = pattern->kind == N_ARRAY ? frontend_index_type(f, value, i)
                                             : get_property(f, value, b->text);
-      if (prop->flags & F_MAPPED) {
-        map_type_keys(f, scope, t, prop, frontend_type(f, scope, prop->a));
-        continue;
-      }
       if (!part) {
         part = frontend_primitive(f, TYPE_UNKNOWN);
       }
@@ -1215,7 +1216,6 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
   return NULL;
 }
 
-    t->constructor = !!(n->flags & F_CONSTRUCT);
 static Type *infer_returns(Frontend *f, Scope *scope, Node *n) {
   if (!n || n->kind == N_FUNCTION) {
     return NULL;

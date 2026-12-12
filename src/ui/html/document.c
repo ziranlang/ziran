@@ -822,7 +822,8 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
     push_formatting(tree, node);
   } else if (formatting_boundary(name)) {
     push_formatting(tree, NULL);
-  } else if (ONE_OF(name, "textarea", "iframe", "xmp", "noembed", "noframes",
+  } else if ((tree->parser->scripting && !strcmp(name, "noscript")) ||
+             ONE_OF(name, "textarea", "iframe", "xmp", "noembed", "noframes",
                     "plaintext")) {
     start_text_element(tree, node, named(node, "textarea"));
   } else if (ONE_OF(name, "pre", "listing")) {
@@ -1122,8 +1123,12 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
         return;
       }
       if (tree->mode == IN_HEAD && token_is(token, HTML_TOKEN_START, "noscript")) {
-        insert_element(tree, token, tree->head, NULL, 1);
-        tree->mode = IN_HEAD_NOSCRIPT;
+        HtmlTreeNode *node = insert_element(tree, token, tree->head, NULL, 1);
+        if (tree->parser->scripting) {
+          start_text_element(tree, node, 0);
+        } else {
+          tree->mode = IN_HEAD_NOSCRIPT;
+        }
         return;
       }
       if ((tree->mode == IN_HEAD || !token_is(token, HTML_TOKEN_START, "title")) &&
@@ -1414,8 +1419,9 @@ static void finalize_selects(HtmlTree *tree) {
 }
 
 static int parse_document(HtmlDocument *document, const HtmlNode *context,
-                          const char *bytes, size_t length) {
-  HtmlParser parser = {.document = document, .fragment = context != NULL};
+                          const char *bytes, size_t length, int scripting) {
+  HtmlParser parser = {
+      .document = document, .fragment = context != NULL, .scripting = scripting};
   if (setjmp(parser.allocation_failure)) {
     return 0;
   }
@@ -1437,7 +1443,8 @@ static int parse_document(HtmlDocument *document, const HtmlNode *context,
         break;
       }
     }
-    if (ONE_OF(context->name, "title", "textarea", "style", "xmp", "iframe", "noembed",
+    if ((scripting && !strcmp(context->name, "noscript")) ||
+        ONE_OF(context->name, "title", "textarea", "style", "xmp", "iframe", "noembed",
                "noframes", "script", "plaintext")) {
       parser.text_element = context->name;
       parser.text_references = ONE_OF(context->name, "title", "textarea");
@@ -1465,26 +1472,26 @@ static int parse_document(HtmlDocument *document, const HtmlNode *context,
   return 1;
 }
 
-HtmlDocument *html_document_parse(const char *bytes, size_t length) {
+HtmlDocument *html_parse_markup(const HtmlNode *context, const char *bytes,
+                                size_t length, int scripting) {
+  if (context && (context->type != HTML_ELEMENT || !context->name)) {
+    return NULL;
+  }
   HtmlDocument *document = calloc(1, sizeof *document);
-  if (document && !parse_document(document, NULL, bytes, length)) {
+  if (document && !parse_document(document, context, bytes, length, scripting)) {
     html_document_free(document);
     return NULL;
   }
   return document;
 }
 
+HtmlDocument *html_document_parse(const char *bytes, size_t length) {
+  return html_parse_markup(NULL, bytes, length, 0);
+}
+
 HtmlDocument *html_fragment_parse(const HtmlNode *context, const char *bytes,
                                   size_t length) {
-  if (!context || context->type != HTML_ELEMENT || !context->name) {
-    return NULL;
-  }
-  HtmlDocument *document = calloc(1, sizeof *document);
-  if (document && !parse_document(document, context, bytes, length)) {
-    html_document_free(document);
-    return NULL;
-  }
-  return document;
+  return context ? html_parse_markup(context, bytes, length, 0) : NULL;
 }
 
 typedef struct {

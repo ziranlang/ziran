@@ -6,7 +6,7 @@ static Node *parse_fragment(ZxRuntime *r, Node *context, ZxValue value) {
   }
   size_t length;
   char *bytes = zx_to_utf8_bytes(r, value, &length);
-  HtmlDocument *parsed = html_fragment_parse(&context->html, bytes, length);
+  HtmlDocument *parsed = html_parse_markup(&context->html, bytes, length, 1);
   free(bytes);
   return import_tree(r, parsed);
 }
@@ -210,13 +210,57 @@ static ZxValue create_html_document(ZxRuntime *r, ZxValue fn, const ZxValue *arg
   return doc->self;
 }
 
-/* The display-independent parser has scripting disabled. Retain the entire
- * stream until close so character references and tokens can span calls. */
+static ZxValue print_window(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static void script_connected(ZxRuntime *, Node *);
+
+/* A parser-inserted script writes at its own insertion point. Keep a strong
+ * reference across execution, including when the script removes itself. */
+static void run_parser_scripts(ZxRuntime *r, Node *doc) {
+  if (doc->window.type == ZX_VOID) {
+    return;
+  }
+  size_t scripts = 0;
+  for (Node *n = first(doc); n; n = following(doc, n)) {
+    if (!element_in(n, "script") || n->script_started) {
+      continue;
+    }
+    if (++scripts > 4096) {
+      dom_exception(r, "QuotaExceededError", "too many parser scripts");
+    }
+    ZxRoots roots = {r->roots, &n->self, 1};
+    r->roots = &roots;
+    doc->stream = zx_utf8(r, "");
+    doc->writing_script = 1;
+    script_connected(r, n);
+    doc->writing_script = 0;
+    ZxValue written = doc->stream;
+    doc->stream = zx_void();
+    if (tree_root(n) != doc) {
+      r->roots = roots.parent;
+      break;
+    }
+    if (written.type == ZX_STRING && written.heap->length) {
+      Node *owner = parent(n);
+      insert_fragment(owner, next(n), parse_fragment(r, owner, written));
+    }
+    r->roots = roots.parent;
+  }
+}
+
+/* Accumulate writes so character references and tokens can span calls. */
 static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
                                const ZxValue *args, size_t count) {
+  if (doc->writing_script && token_in("open close", method)) {
+    return !strcmp(method, "open") ? doc->self : zx_void();
+  }
   if (!strcmp(method, "close")) {
     if (doc->stream.type == ZX_STRING) {
-      Node *source = parse_html_document(r, doc->stream);
+      size_t length;
+      char *bytes = zx_to_utf8_bytes(r, doc->stream, &length);
+      HtmlDocument *parsed =
+          html_parse_markup(NULL, bytes, length, doc->window.type != ZX_VOID);
+      free(bytes);
+      Node *source = import_tree(r, parsed);
       while (first(doc)) {
         detach(first(doc));
       }
@@ -224,6 +268,11 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
         append(doc, first(source));
       }
       doc->stream = zx_void();
+      run_parser_scripts(r, doc);
+      if (doc->print_pending) {
+        doc->print_pending = 0;
+        zx_call(r, zx_native_closure(r, print_window, &doc->self, 1), NULL, 0);
+      }
     }
     return zx_void();
   }

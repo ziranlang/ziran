@@ -214,6 +214,10 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
     run_listeners(r, current, owner ? owner->listeners : listeners, event, i ? 3 : 2,
                   0);
     ZxValue handlers = owner ? owner->handlers : current;
+    if (handlers.type == ZX_USERDATA &&
+        !strcmp(handlers.heap->userdata_class->name, "Window")) {
+      handlers = handlers.heap->items[0].heap->items[1];
+    }
     if (handlers.type != ZX_OBJECT) {
       continue;
     }

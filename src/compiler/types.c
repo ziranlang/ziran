@@ -773,6 +773,8 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "history",
                                         "navigation",
                                         "location",
+                                        "scrollY",
+                                        "pageYOffset",
                                         "structuredClone",
                                         "isSecureContext",
                                         "crossOriginIsolated",
@@ -861,6 +863,13 @@ static Type *document_type(Frontend *f) {
   property(f, document, "documentElement", node, 0);
   property(f, document, "head", node, 0);
   property(f, document, "activeElement", node, 0);
+  property(f, document, "all", node, 0);
+  property(f, document, "featurePolicy", node, 0);
+  property(f, document, "fullscreenEnabled", frontend_primitive(f, ZX_BOOLEAN), 0);
+  property(f, document, "fullscreenElement", node, 0);
+  property(f, document, "exitFullscreen", node, 0);
+  property(f, document, "elementFromPoint", node, 0);
+  property(f, document, "cookie", frontend_primitive(f, ZX_STRING), 0);
   property(f, document, "implementation", node, 0);
   property(f, document, "getElementsByTagName", node, 0);
   property(f, document, "evaluate", node, 0);

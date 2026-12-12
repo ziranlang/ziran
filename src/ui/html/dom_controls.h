@@ -25,9 +25,9 @@ static Node *target_element(Node *node, const char *name) {
 }
 
 static int labelable(Node *node) {
-  return node->form_associated ||
-         element_in(node, "button meter output progress select textarea") ||
-         (element_in(node, "input") && strcmp(input_type(node), "hidden"));
+  return node && (node->form_associated ||
+                  element_in(node, "button meter output progress select textarea") ||
+                  (element_in(node, "input") && strcmp(input_type(node), "hidden")));
 }
 
 static Node *label_control(Node *node) {
@@ -63,6 +63,8 @@ typedef enum {
   FORM_ELEMENTS,
   FIELDSET_ELEMENTS,
   OPTIONS,
+  SELECTED_OPTIONS,
+  ALL_ELEMENTS,
   AREAS,
   ROWS,
   CELLS,
@@ -75,6 +77,9 @@ static int belongs(Node *node, Node *owner, CollectionKind kind) {
     return listed(node) && form_owner(node) == owner;
   case FIELDSET_ELEMENTS:
     return listed(node);
+  case ALL_ELEMENTS:
+    return node->html.type == HTML_ELEMENT;
+  case SELECTED_OPTIONS:
   case OPTIONS:
     return element_in(node, "option") &&
            (element_in(owner, "datalist") || parent(node) == owner ||
@@ -93,16 +98,68 @@ static int belongs(Node *node, Node *owner, CollectionKind kind) {
   return 0;
 }
 
+static int selected_option(Node *item) {
+  return item->checked.type == ZX_BOOLEAN ? zx_truth(item->checked)
+                                          : attribute(item, "selected") != NULL;
+}
+
+/* A single-line select defaults to its first enabled option. The last
+ * selected attribute wins when parsing a non-multiple select. */
+static Node *single_selection(Node *owner) {
+  Node *initial = NULL, *selected = NULL;
+  for (Node *n = first(owner); n; n = following(owner, n)) {
+    if (!belongs(n, owner, OPTIONS)) {
+      continue;
+    }
+    if (!initial && !disabled(n)) {
+      initial = n;
+    }
+    if (selected_option(n)) {
+      selected = n;
+    }
+  }
+  const char *size = attribute(owner, "size");
+  return selected || (size && atoi(size) > 1) ? selected : initial;
+}
+
+static int option_state(Node *node) {
+  Node *owner = ancestor(node, "select");
+  return !owner || attribute(owner, "multiple") ? selected_option(node)
+                                                : single_selection(owner) == node;
+}
+
+static void set_option_state(Node *node, int value) {
+  Node *owner = ancestor(node, "select");
+  if (owner && value && !attribute(owner, "multiple")) {
+    for (Node *n = first(owner); n; n = following(owner, n)) {
+      if (belongs(n, owner, OPTIONS)) {
+        n->checked = zx_boolean(n == node);
+      }
+    }
+  }
+  node->checked = zx_boolean(value);
+}
+
 static ZxValue collect(ZxRuntime *r, Node *owner, CollectionKind kind,
                        const char *name) {
   Node *root = kind == FORM_ELEMENTS || kind == LABELS ? tree_root(owner) : owner;
+  int single = kind == SELECTED_OPTIONS && !attribute(owner, "multiple");
+  Node *selected = single ? single_selection(owner) : NULL;
   ZxValue items = zx_array(r, NULL, 0);
   for (Node *n = root == owner ? first(root) : root; n; n = following(root, n)) {
     if (!belongs(n, owner, kind)) {
       continue;
     }
+    if (kind == SELECTED_OPTIONS && (single ? n != selected : !selected_option(n))) {
+      continue;
+    }
     if (name) {
       const char *key = attribute(n, "name");
+      if (kind == ALL_ELEMENTS &&
+          !element_in(n, "a button embed form frame frameset iframe img input map meta "
+                         "object select textarea")) {
+        key = NULL;
+      }
       if (!*name || (!matches(n, name, 1) && (!key || strcmp(key, name)))) {
         continue;
       }
@@ -126,7 +183,7 @@ static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     char *name = zx_to_utf8(r, args[0]);
     ZxValue list = collect(r, owner, kind, name);
     free(name);
-    if (kind == FORM_ELEMENTS && list.heap->length > 1) {
+    if ((kind == FORM_ELEMENTS || kind == ALL_ELEMENTS) && list.heap->length > 1) {
       return list;
     }
     return list.heap->length ? list.heap->items[0] : zx_null();
@@ -167,8 +224,9 @@ static ZxValue collection_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else {
     ZxValue list = collect(r, owner, kind, key);
     if (list.heap->length) {
-      result =
-          kind == FORM_ELEMENTS && list.heap->length > 1 ? list : list.heap->items[0];
+      result = (kind == FORM_ELEMENTS || kind == ALL_ELEMENTS) && list.heap->length > 1
+                   ? list
+                   : list.heap->items[0];
     }
   }
   free(key);
@@ -325,6 +383,13 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       if (op == 1) {
         item->value = zx_void();
         item->checked = zx_void();
+        if (element_in(item, "select")) {
+          for (Node *n = first(item); n; n = following(item, n)) {
+            if (belongs(n, item, OPTIONS)) {
+              n->checked = zx_void();
+            }
+          }
+        }
         item->selection_start = item->selection_end = 0;
         item->selection_direction = 0;
         if (item->form_associated) {
@@ -374,6 +439,18 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
   if (!strcmp(name, "elements") && element_in(node, "form fieldset")) {
     return collection(r, node,
                       element_in(node, "form") ? FORM_ELEMENTS : FIELDSET_ELEMENTS);
+  }
+  if (!strcmp(name, "selectedOptions") && element_in(node, "select")) {
+    return collection(r, node, SELECTED_OPTIONS);
+  }
+  if (element_in(node, "option")) {
+    if (!strcmp(name, "selected")) {
+      return zx_boolean(option_state(node));
+    }
+    if (!strcmp(name, "label") || !strcmp(name, "value")) {
+      const char *value = attribute(node, name);
+      return value ? zx_utf8(r, value) : collapsed_text(r, node);
+    }
   }
   if (!strcmp(name, "options") && element_in(node, "select datalist")) {
     return collection(r, node, OPTIONS);

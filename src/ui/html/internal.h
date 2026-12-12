@@ -54,10 +54,13 @@ typedef struct {
   const char *text_element;
   int text_references;
   int text_fragment;
+  int scripting;
   int fragment;
   int foreign;
 } HtmlParser;
 
+HtmlDocument *html_parse_markup(const HtmlNode *context, const char *bytes,
+                                size_t length, int scripting);
 void *html_allocate(HtmlParser *parser, size_t size);
 unsigned short html_windows_1252(unsigned char byte);
 char *html_url_normalize(const char *text);

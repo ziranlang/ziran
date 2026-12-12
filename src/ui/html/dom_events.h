@@ -1,6 +1,9 @@
 /* Event properties hold ZX callbacks. Mark the dispatch path before entering
  * application code, since a callback may detach a subtree or trigger GC. */
 static int supports_handler(Node *node, const char *name) {
+  if (token_in("onfullscreenchange onfullscreenerror", name)) {
+    return 1;
+  }
   HtmlAttribute attr = {.name = name};
   return html_event_handler(&node->html, &attr).target == HTML_ELEMENT_HANDLER;
 }
@@ -40,19 +43,23 @@ static int fire_event(ZxRuntime *r, Node *node, const char *handler, int bubbles
   return zx_truth(result);
 }
 
+static int outside_modal(Node *);
+static void activate_popover(ZxRuntime *, Node *);
+
 static int focusable(Node *node) {
-  if (disabled(node) ||
+  if (outside_modal(node) || disabled(node) ||
       (element_in(node, "input") && !strcmp(input_type(node), "hidden"))) {
     return 0;
   }
   for (Node *p = node; p; p = parent(p)) {
     if (attribute(p, "inert") || attribute(p, "hidden") ||
+        (attribute(p, "popover") && !p->popover_open) ||
         (element_in(p, "dialog") && !attribute(p, "open"))) {
       return 0;
     }
   }
   return attribute(node, "tabindex") || editable(node) ||
-         element_in(node, "input select textarea button iframe object") ||
+         element_in(node, "input select textarea button iframe object dialog") ||
          (element_in(node, "a area") && attribute(node, "href")) ||
          (element_in(node, "summary") && element_in(parent(node), "details"));
 }
@@ -131,6 +138,9 @@ static ZxValue dispatch_click(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       write_attribute(r, details, "open", zx_utf8(r, ""),
                       attribute(details, "open") != NULL);
     }
+  } else if (element_in(node, "input button") && attribute(node, "popovertarget") &&
+             !(submit_button(node) && form_owner(node))) {
+    activate_popover(r, node);
   } else if (submit_button(node) && form_owner(node)) {
     Node *form = form_owner(node);
     zx_call(r, zx_native_closure(r, request_submit, &form->self, 1), &node->self, 1);

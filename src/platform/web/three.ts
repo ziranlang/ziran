@@ -204,6 +204,9 @@ export function threeHost(runtime: Runtime, refresh: () => void) {
   }
   return {
     update(scenes: Scene[]) {
+      if (!scenes.length && !surfaces.size) {
+        return;
+      }
       const wanted = new Set(scenes.map(({ element }) => element));
       for (const [element, surface] of surfaces) {
         if (!wanted.has(element)) {

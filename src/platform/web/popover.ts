@@ -7,7 +7,10 @@ export interface PopoverSurface {
 }
 // Manual HTML popovers give controlled components a real browser top layer.
 // Placement and close requests follow the same policy as the native host.
-export function popoverHost(dismiss: (element: HTMLElement) => void) {
+export function popoverHost(
+  dismiss: (element: HTMLElement) => void,
+  signal: AbortSignal
+) {
   let opened: PopoverSurface[] = [];
   const restore = new WeakMap<HTMLElement, Element>();
   let modal: HTMLDialogElement | undefined;
@@ -28,7 +31,7 @@ export function popoverHost(dismiss: (element: HTMLElement) => void) {
         }
       }
     },
-    true
+    { capture: true, signal }
   );
   document.addEventListener(
     "keydown",
@@ -41,7 +44,7 @@ export function popoverHost(dismiss: (element: HTMLElement) => void) {
       event.stopImmediatePropagation();
       dismiss(current.element);
     },
-    true
+    { capture: true, signal }
   );
   function place({ element, anchor, placement, x, y }: PopoverSurface) {
     const target = document.getElementById(anchor);
@@ -100,12 +103,16 @@ export function popoverHost(dismiss: (element: HTMLElement) => void) {
     style.left = `${left}px`;
     style.top = `${top}px`;
   }
-  window.addEventListener("resize", () => opened.forEach(place));
+  window.addEventListener("resize", () => opened.forEach(place), { signal });
   window.addEventListener("scroll", () => opened.forEach(place), {
+    signal,
     passive: true,
     capture: true
   });
   return (wanted: PopoverSurface[], currentModal?: HTMLDialogElement) => {
+    if (!wanted.length && !opened.length) {
+      return;
+    }
     modal = currentModal;
     wanted = wanted.filter((surface) => !modal || modal.contains(surface.element));
     for (let i = opened.length - 1; i >= 0; i--) {

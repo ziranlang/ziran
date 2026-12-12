@@ -802,6 +802,10 @@ static int sequence_method_name(int type, ZxValue key) {
 }
 
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
+  if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_NATIVE &&
+      v.heap->function_properties) {
+    return zx_get(r, *v.heap->function_properties, key);
+  }
   if ((v.type == ZX_ARRAY || v.type == ZX_STRING) && named(key, "length")) {
     return zx_number((double)v.heap->length);
   }

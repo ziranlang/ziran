@@ -82,8 +82,8 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
   ZxValue captures[] = {doc->self, fields, zx_object(r, NULL, NULL, 0),
-                        zx_object(r, NULL, NULL, 0)};
-  ZxValue accessor = zx_native_closure(r, window_access, captures, 4);
+                        zx_object(r, NULL, NULL, 0), zx_object(r, NULL, NULL, 0)};
+  ZxValue accessor = zx_native_closure(r, window_access, captures, 5);
   if (proxy.type == ZX_USERDATA) {
     doc->window = proxy;
     proxy.heap->items[0] = accessor;
@@ -133,6 +133,10 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, scripts, "supports", zx_native_closure(r, script_supports, NULL, 0));
   put(r, fields, "HTMLScriptElement", scripts);
   put(r, fields, "opener", zx_null());
+  module_globals(r, doc, fields);
+  performance_globals(r, doc, fields);
+  put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));
+  put(r, fields, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
   put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));
   put(r, fields, "Function", zx_native_closure(r, function_constructor, &doc->self, 1));
   init_reflection(r, fields, doc->window);

@@ -159,6 +159,10 @@ static Node *primary(Parser *p) {
   Node *n = make(p, N_NAME);
   if (token_is(l, "import") && web_script(l->source) == 2) {
     lex_next(l);
+    if (token_is(l, "(")) {
+      n->text = "import";
+      return n;
+    }
     token_expect(l, ".");
     token_expect(l, "meta");
     n->text = "import.meta";
@@ -724,7 +728,11 @@ Node *parse_statement(Parser *p) {
     return parse_class(p, 1);
   }
   if (token_is(l, "import")) {
-    return import(p);
+    Lexer look = *l;
+    lex_next(&look);
+    if (!token_is(&look, "(")) {
+      return import(p);
+    }
   }
   if (token_is(l, "async")) {
     Lexer look = *l;
@@ -919,6 +927,41 @@ Node *parse_statement(Parser *p) {
   return n;
 }
 
+/* Web module specifiers belong to the document's module map, not the
+ * filesystem package resolver. Keep the bindings in the script's closure. */
+static Node *web_import(Node *item) {
+  Node *call = class_node(item, N_CALL, NULL);
+  call->a = class_node(item, N_NAME, "[[ImportSync]]");
+  call->items = class_node(item, N_STRING, item->text);
+  call->items->text_length = strlen(item->text);
+  return call;
+}
+
+static void web_module_statement(Node *item) {
+  if (item->kind == N_IMPORT) {
+    if (!item->items) {
+      item->kind = N_EXPR;
+      item->a = web_import(item);
+    } else {
+      item->kind = N_VARIABLES;
+      item->flags = F_CONST;
+      for (Node *b = item->items; b; b = b->next) {
+        b->flags = F_CONST;
+        b->b = class_node(b, N_GET, b->text);
+        b->b->a = web_import(item);
+      }
+    }
+  } else if (item->kind == N_EXPORT && (item->flags & F_DEFAULT)) {
+    Node *assignment = class_node(item, N_BINARY, "=");
+    assignment->a = class_node(item, N_GET, "default");
+    assignment->a->a = class_node(item, N_NAME, "[[ModuleExports]]");
+    assignment->b = item->a;
+    item->a = assignment;
+    item->kind = N_EXPR;
+    item->flags = 0;
+  }
+}
+
 Node *source_parse(Source *s) {
   Parser p = {.lex = {.source = s}};
   lex_next(&p.lex);
@@ -941,6 +984,9 @@ Node *source_parse(Source *s) {
     binding->next = body->items;
     body->items = binding;
     for (Node *item = body->items; item; item = item->next) {
+      if (web_script(s) == 2) {
+        web_module_statement(item);
+      }
       if (item->kind == N_IMPORT || item->kind == N_EXPORT ||
           (item->flags & F_EXPORT)) {
         source_error(s, item->start, "external script modules are unsupported");

@@ -74,7 +74,25 @@ double html_dom_pump(ZxRuntime *r) {
   if (zx_truth(task[TASK_FRAME])) {
     push(r, arguments, zx_number(now - state[3].number));
   }
-  zx_call(r, task[TASK_CALLBACK], arguments.heap->items, arguments.heap->length);
+  ZxValue error;
+  if (!zx_protected_call(r, task[TASK_CALLBACK], arguments.heap->items,
+                         arguments.heap->length, &error)) {
+    Node *doc = zx_userdata_data(state[0], &node_class);
+    ZxValue handler = doc && doc->window.type != ZX_VOID
+                          ? field(r, doc->window, "onerror")
+                          : zx_void();
+    if (handler.type != ZX_FUNCTION) {
+      zx_throw(r, error);
+    }
+    ZxValue message =
+        error.type == ZX_OBJECT ? field(r, error, "message") : zx_text(r, error);
+    ZxValue event[] = {message, field(r, doc->self, "URL"), zx_number(0), zx_number(0),
+                       error};
+    ZxValue prevent = zx_call(r, handler, event, 5);
+    if (prevent.type != ZX_BOOLEAN || !zx_truth(prevent)) {
+      zx_throw(r, error);
+    }
+  }
   r->roots = roots.parent;
   return 0;
 }
@@ -119,4 +137,49 @@ static void init_timers(ZxRuntime *r, ZxValue fields) {
     ZxValue key = zx_utf8(r, ops[i]);
     zx_set(r, fields, key, zx_native_closure(r, timer_call, &key, 1));
   }
+}
+
+/* The headless document starts with one navigation and one visibility entry.
+ * Both are relative to the creation of this realm. */
+static ZxValue performance_entries(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t count) {
+  ZxValue entries = zx_array(r, NULL, 0);
+  if (count && args[0].type == ZX_STRING) {
+    ZxValue entry = zx_get(r, fn.heap->items[0], args[0]);
+    if (entry.type == ZX_OBJECT) {
+      push(r, entries, entry);
+    }
+  }
+  return entries;
+}
+
+static ZxValue performance_now(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)r;
+  (void)args;
+  (void)count;
+  return zx_number(monotonic_ms() - fn.heap->items[0].number);
+}
+
+static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
+  ZxValue performance = zx_object(r, NULL, NULL, 0);
+  ZxValue timeline = zx_object(r, NULL, NULL, 0);
+  ZxValue start = zx_number(monotonic_ms());
+  for (int i = 0; i < 2; i++) {
+    const char *type = i ? "visibility-state" : "navigation";
+    ZxValue entry = zx_object(r, NULL, NULL, 0);
+    put(r, entry, "entryType", zx_utf8(r, type));
+    put(r, entry, "startTime", zx_number(0));
+    put(r, entry, "duration", zx_number(0));
+    put(r, entry, "name", field(r, doc->self, i ? "visibilityState" : "URL"));
+    if (!i) {
+      put(r, entry, "type", zx_utf8(r, "navigate"));
+      put(r, entry, "notRestoredReasons", zx_null());
+    }
+    put(r, timeline, type, entry);
+  }
+  put(r, performance, "getEntriesByType",
+      zx_native_closure(r, performance_entries, &timeline, 1));
+  put(r, performance, "now", zx_native_closure(r, performance_now, &start, 1));
+  put(r, fields, "performance", performance);
 }

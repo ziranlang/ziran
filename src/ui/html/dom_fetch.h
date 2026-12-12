@@ -455,6 +455,8 @@ static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int po
   return doc;
 }
 
+#include "dom_modules.h"
+
 static ZxValue script_supports(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
   (void)fn;
@@ -462,7 +464,7 @@ static ZxValue script_supports(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_boolean(0);
   }
   char *type = zx_to_utf8(r, args[0]);
-  int supported = token_in("classic module speculationrules", type);
+  int supported = token_in("classic module importmap speculationrules", type);
   free(type);
   return zx_boolean(supported);
 }
@@ -488,6 +490,14 @@ static void script_connected(ZxRuntime *r, Node *script) {
     speculation_rules(r, document_base(r, doc), text_content(r, script));
     return;
   }
+  if (type && !strcasecmp(type, "importmap")) {
+    script->script_started = 1;
+    if (attribute(script, "src") ||
+        !register_import_map(r, doc, text_content(r, script))) {
+      fire_event(r, script, "onerror", 0, 0);
+    }
+    return;
+  }
   int module = type && !strcasecmp(type, "module");
   if (type && *type && !module && !javascript_mime(type)) {
     return;
@@ -500,7 +510,10 @@ static void script_connected(ZxRuntime *r, Node *script) {
   script->script_started = 1;
   ZxValue result = zx_void();
   int ok = source.type == ZX_STRING &&
-           run_window_script(r, doc->window, source, module, &result);
+           (module ? run_document_module(r, doc,
+                                         src ? zx_utf8(r, src) : document_url(r, doc),
+                                         source, &result)
+                   : run_window_script(r, doc->window, source, 0, &result));
   if (src || !ok) {
     fire_event(r, script, ok ? "onload" : "onerror", 0, 0);
   }

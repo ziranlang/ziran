@@ -197,6 +197,8 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
                                           "dispatchEvent",
                                           "importScripts",
                                           "import.meta",
+                                          "[[ImportSync]]",
+                                          "[[ModuleExports]]",
                                           "name",
                                           "Error",
                                           "registerProcessor",

@@ -255,6 +255,136 @@ interface Task {
   next?: Task;
 }
 
+class ZxSuppressedError extends Error {
+  constructor(error: unknown, suppressed: unknown, message?: string) {
+    super(message);
+    Object.defineProperties(this, {
+      name: { value: "SuppressedError", writable: true, configurable: true },
+      error: { value: error, writable: true, configurable: true },
+      suppressed: { value: suppressed, writable: true, configurable: true }
+    });
+  }
+}
+
+// Cleanup callbacks return ZX promises. Consume each settlement before
+// starting the previous entry and retain every error in disposal order.
+class ZxResourceStack {
+  #entries: (() => unknown)[] = [];
+  #closed = false;
+  get disposed() {
+    return this.#closed;
+  }
+
+  #check() {
+    if (this.#closed) {
+      throw new ReferenceError("disposable stack is already disposed");
+    }
+  }
+  use(value: any) {
+    this.#check();
+    if (value == null) {
+      return value;
+    }
+    const async = this instanceof ZxAsyncDisposableStack;
+    const asyncMethod = async ? value[Symbol.asyncDispose] : undefined;
+    const method = asyncMethod ?? value[Symbol.dispose];
+    if (typeof method !== "function") {
+      throw new TypeError("expected a disposable resource");
+    }
+    this.#entries.push(() => {
+      const result = Reflect.apply(method, value, []);
+      return asyncMethod == null ? undefined : result;
+    });
+    return value;
+  }
+  adopt(value: unknown, callback: Function) {
+    this.#check();
+    if (typeof callback !== "function") {
+      throw new TypeError("expected a disposal callback");
+    }
+    this.#entries.push(() => callback(value));
+    return value;
+  }
+  defer(callback: () => unknown) {
+    this.#check();
+    if (typeof callback !== "function") {
+      throw new TypeError("expected a disposal callback");
+    }
+    this.#entries.push(callback);
+  }
+  move() {
+    this.#check();
+    const target =
+      this instanceof ZxAsyncDisposableStack
+        ? new ZxAsyncDisposableStack()
+        : new ZxDisposableStack();
+    target.#entries = this.takeEntries();
+    return target;
+  }
+  protected takeEntries() {
+    this.#closed = true;
+    const entries = this.#entries;
+    this.#entries = [];
+    return entries;
+  }
+}
+
+function cleanupFailure(prior: Settlement, value: unknown): Settlement {
+  return {
+    ok: false,
+    value: prior.ok ? value : new ZxSuppressedError(value, prior.value)
+  };
+}
+
+class ZxDisposableStack extends ZxResourceStack {
+  dispose() {
+    const entries = this.takeEntries();
+    let result: Settlement = { ok: true, value: undefined };
+    while (entries.length) {
+      try {
+        entries.pop()!();
+      } catch (error) {
+        result = cleanupFailure(result, error);
+      }
+    }
+    if (!result.ok) {
+      throw result.value;
+    }
+  }
+  [Symbol.dispose]() {
+    this.dispose();
+  }
+}
+
+class ZxAsyncDisposableStack extends ZxResourceStack {
+  disposeAsync() {
+    const entries = this.takeEntries();
+    const completion = new ZxPromise();
+    let result: Settlement = { ok: true, value: undefined };
+    const next = () => {
+      if (!entries.length) {
+        completion.settle(result);
+        return;
+      }
+      const current = new ZxPromise();
+      try {
+        current.settle({ ok: true, value: entries.pop()!() });
+      } catch (value) {
+        current.settle({ ok: false, value });
+      }
+      current.chain(next, (error: unknown) => {
+        result = cleanupFailure(result, error);
+        next();
+      });
+    };
+    queueMicrotask(next);
+    return completion;
+  }
+  [Symbol.asyncDispose]() {
+    return this.disposeAsync();
+  }
+}
+
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
@@ -380,7 +510,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 186 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 188 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -588,6 +718,10 @@ export class Runtime {
           return decodeURI(args[0]);
         case 183:
           return decodeURIComponent(args[0]);
+        case 186:
+          return new ZxDisposableStack();
+        case 187:
+          return new ZxAsyncDisposableStack();
         case 185: {
           const [body, receiver, captureArguments, length] = args;
           const publicArity = body.arity - receiver - captureArguments;
@@ -676,7 +810,9 @@ export class Runtime {
             TypeError,
             URIError,
             AggregateError,
-            SuppressedError: (globalThis as any).SuppressedError,
+            SuppressedError: ZxSuppressedError,
+            DisposableStack: ZxDisposableStack,
+            AsyncDisposableStack: ZxAsyncDisposableStack,
             Date,
             RegExp,
             BigInt,
@@ -1718,7 +1854,7 @@ const errorConstructors = [
   TypeError,
   URIError,
   AggregateError,
-  (globalThis as any).SuppressedError
+  ZxSuppressedError
 ];
 
 function primitiveText(value) {
@@ -1959,6 +2095,7 @@ function getProperty(obj, key) {
       obj instanceof WeakSet ||
       obj instanceof WeakRef ||
       obj instanceof FinalizationRegistry ||
+      obj instanceof ZxResourceStack ||
       (typeof obj.next === "function" && typeof obj[Symbol.iterator] === "function") ||
       obj instanceof Error ||
       obj instanceof RegExp ||

@@ -895,6 +895,8 @@ static Scope *core(Frontend *f) {
                {"parseFloat", ZX_BUILTIN_PARSE_FLOAT},
                {"parseInt", ZX_BUILTIN_PARSE_INT},
                {"RegExp", ZX_BUILTIN_REGEXP},
+               {"DisposableStack", ZX_BUILTIN_DISPOSABLE_STACK},
+               {"AsyncDisposableStack", ZX_BUILTIN_ASYNC_DISPOSABLE_STACK},
                {"Atomics", -2},
                {"Intl", -2},
                {"Proxy", -2},

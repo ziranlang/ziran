@@ -220,6 +220,12 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     }
     TypePair pair = {from, to, path};
     path = &pair;
+    for (int i = 0; i < 2; i++) {
+      if (to->disposal[i] &&
+          !assignable(from->disposal[i], to->disposal[i], depth + 1, path)) {
+        return 0;
+      }
+    }
     for (Symbol *p = to->properties; p; p = p->next) {
       Symbol *q = from->properties;
       for (; q; q = q->next) {

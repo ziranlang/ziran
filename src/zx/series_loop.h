@@ -90,6 +90,17 @@ typedef struct {
   int guarded;
 } ZxSeriesPlan;
 
+static ZxValue series_invariant(const ZxLoop *loop, ZxFrame *frame, ZxSeriesSlot *slots,
+                                uint32_t reg) {
+  if (reg >= loop->first_temp && reg < loop->end_temp) {
+    return slots[reg - loop->first_temp].invariant;
+  }
+  if (reg < loop->step && reg < loop->limit && reg < loop->counter) {
+    return frame->registers[reg];
+  }
+  return zx_void();
+}
+
 /* Resolve actual functions on the live object. No method name, module name,
  * or source-level binding is assumed to have its original implementation. */
 static int series_method(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
@@ -99,19 +110,17 @@ static int series_method(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
   if (op->count < 4 || op->count > 12) {
     return 0;
   }
-  uint32_t first = loop->first_temp, end = loop->end_temp;
   ZxValue object, fn;
   int plain = op->op == ZX_OP_LUA_CALL;
   if (plain) {
     /* A module function can take an invariant resource or key followed by
        numeric arguments. Its return must be discarded by the loop. */
     if (op != loop->end - 1 ||
-        (a[1] & (ZX_LUA_KEEP | ZX_LUA_EXPAND | ZX_LUA_RECEIVER)) || a[2] < first ||
-        a[2] >= end || a[3] < first || a[3] >= end || plan->method) {
+        (a[1] & (ZX_LUA_KEEP | ZX_LUA_EXPAND | ZX_LUA_RECEIVER)) || plan->method) {
       return 0;
     }
-    fn = slots[a[2] - first].invariant;
-    object = slots[a[3] - first].invariant;
+    fn = series_invariant(loop, frame, slots, a[2]);
+    object = series_invariant(loop, frame, slots, a[3]);
     if (object.type != ZX_USERDATA && object.type != ZX_STRING) {
       return 0;
     }
@@ -119,13 +128,7 @@ static int series_method(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
     if (a[1] > ZX_LUA_KEEP || a[3] >= r->program.string_count) {
       return 0;
     }
-    if (a[2] >= first && a[2] < end) {
-      object = slots[a[2] - first].invariant;
-    } else if (a[2] < loop->step && a[2] < loop->limit && a[2] < loop->counter) {
-      object = frame->registers[a[2]];
-    } else {
-      return 0;
-    }
+    object = series_invariant(loop, frame, slots, a[2]);
     if (object.type != ZX_USERDATA || object.heap->items[0].type != ZX_OBJECT) {
       return 0;
     }

@@ -10,7 +10,8 @@
 
 - Let C providers process counted runs of numeric method calls. LÖVE uses
   this for transforms, curve sampling, PCM data, image rows, drawing and
-  event queues.
+  event queues. Process fixed-width binary records in blocks and combine
+  adjacent pixel-aligned canvas tiles with the same tint into strips.
 
 - Reduce native ZX redraw and text layout work. Store smaller UI nodes, reuse
   single-line layouts, and size X11 text metrics and paint buffers to the scene.

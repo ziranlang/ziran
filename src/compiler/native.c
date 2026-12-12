@@ -65,40 +65,61 @@ static int uses_element(const ZxProgram *p, const char *tag) {
   return 0;
 }
 
-/* C99 module initializers retain the terminating zero of static string data.
-   A portable element factory with tag, props and children can receive its tag
-   at runtime, so retain the SVG renderer even when the tag is computed. */
+/* A C literal may be stored with its terminating zero in __c_init or
+   lowered directly to a ZX string at a call site. A computed element can
+   assemble the tag, props and children in different functions of one unit. */
+static int c_string_is(const ZxProgram *p, uint32_t index, const char *text) {
+  size_t n = strlen(text);
+  return string_matches(p, index, text, n) || string_matches(p, index, text, n + 1);
+}
+
 static unsigned c_element_features(const ZxProgram *p) {
-  unsigned flags = 0;
+  typedef struct {
+    unsigned char c, svg, image, three, tag, props, children;
+  } Elements;
+
+  Elements *units = calloc(p->module_count ? p->module_count : 1, sizeof *units);
+  if (!units) {
+    zx_error("out of memory");
+  }
   for (uint32_t i = 0; i < p->module_count; i++) {
     uint32_t init = p->modules[i].init;
-    if (init >= p->function_count ||
-        !string_is(p, p->functions[init].name, "__c_init")) {
+    units[i].c =
+        init < p->function_count && string_is(p, p->functions[init].name, "__c_init");
+  }
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *f = &p->functions[i];
+    if (f->module >= p->module_count || !units[f->module].c) {
       continue;
     }
-    const ZxFunction *f = &p->functions[init];
-    int svg = 0, image = 0, three = 0, tag = 0, props = 0, children = 0;
+    Elements *unit = &units[f->module];
     for (uint32_t j = 0; j < f->length; j++) {
       const ZxInstruction *op = &f->code[j];
       if (op->op == ZX_OP_STRING) {
-        svg |= string_matches(p, op->args[1], "svg", sizeof "svg");
-        image |= string_matches(p, op->args[1], "img", sizeof "img");
-        three |= string_matches(p, op->args[1], "threeCanvas", sizeof "threeCanvas");
-        tag |= string_matches(p, op->args[1], "tag", sizeof "tag");
-        props |= string_matches(p, op->args[1], "props", sizeof "props");
-        children |= string_matches(p, op->args[1], "children", sizeof "children");
+        uint32_t index = op->args[1];
+        unit->svg |= c_string_is(p, index, "svg");
+        unit->image |= c_string_is(p, index, "img");
+        unit->three |= c_string_is(p, index, "threeCanvas");
+        unit->tag |= c_string_is(p, index, "tag");
+        unit->props |= c_string_is(p, index, "props");
+        unit->children |= c_string_is(p, index, "children");
       }
     }
-    if (tag && (svg || (props && children))) {
+  }
+  unsigned flags = 0;
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    Elements unit = units[i];
+    if (unit.tag && (unit.svg || (unit.props && unit.children))) {
       flags |= COMPILER_UI_SVG;
     }
-    if (tag && image) {
+    if (unit.tag && unit.image) {
       flags |= COMPILER_UI_IMAGES;
     }
-    if (tag && three) {
+    if (unit.tag && unit.three) {
       flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
     }
   }
+  free(units);
   return flags;
 }
 

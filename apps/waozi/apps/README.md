@@ -13,9 +13,9 @@ storage, account lookup or network access.
   content renderer and an open callback. Optional actions sit beside the
   launch button so editing a tile cannot also launch it.
 - `launcher.tsx` provides `Apps` with a heading, list or grid, optional
-  search, grouping, detail, layout switching, controls and footer. The host
-  keeps its query and selected layout across visits. Supply a width in pixels
-  after subtracting host padding.
+  search, grouping, detail, layout switching, controls and slots above search
+  and below the catalog. The host keeps its query and selected layout across
+  visits. Supply a width in pixels after subtracting host padding.
 
 [Breeze](../breeze/launcher.tsx) uses the complete launcher and owns account
 preferences, app availability, pin editing and bottom navigation.

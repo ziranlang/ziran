@@ -32,6 +32,7 @@ export function Apps(props: {
   icon: (id: string) => Element;
   actions?: (item: AppEntry, pinned: boolean) => Element;
   toolbar?: Element;
+  header?: Element;
   footer?: Element;
   showDetail?: boolean;
 }) {
@@ -76,6 +77,7 @@ export function Apps(props: {
           </button>
         )}
       </header>
+      {props.header}
       {props.search === undefined ? undefined : (
         <div className="apps-row apps-search">
           <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden={true}>

@@ -37,12 +37,13 @@ on:
       package_group:
         description: Build a complete cohort or an independently versioned desktop group
         type: choice
-        options: [cohort, files, process, terminal]
+        options: [cohort, explorer, files, process, terminal]
         default: cohort
 
-# Finish the current publication and keep the newest pending cohort.
+# Keep scheduled SDK builds from superseding a requested partial publication.
+# The registry validates and atomically advances the full snapshot on each write.
 concurrency:
-  group: ziran-sdk-${{ github.ref }}
+  group: ziran-sdk-${{ github.ref }}-${{ github.event.inputs.package_group || 'cohort' }}
   cancel-in-progress: false
 
 jobs:
@@ -62,6 +63,25 @@ jobs:
       - name: Check out the recorded SDK module cohort
         run: |
           set -eu
+          case "$PACKAGE_GROUP" in
+            cohort) modules="" ;;
+            explorer) modules="namespace desktop clipboard process kanban" ;;
+            files) modules="namespace desktop clipboard" ;;
+            process) modules="process kanban" ;;
+            terminal) modules="terminal" ;;
+            *) exit 1 ;;
+          esac
+          if test -n "$modules"; then
+            # The contract fixtures use bytes and text. The selected entries also
+            # consume shared SDK headers from host, text and ui.
+            set -- modules/bytes modules/text modules/host modules/ui
+            for name in $modules; do
+              set -- "$@" "modules/$name"
+            done
+            printf 'DESKTOP_MODULES=%s\n' "$modules" >> "$GITHUB_ENV"
+          else
+            set -- modules
+          fi
           # Git starts a separate repository operation for each private module.
           auth_key="http.${GITHUB_SERVER_URL%/}/.extraheader"
           TAO_CHECKOUT_AUTH=$(git config --local --get "$auth_key")
@@ -69,7 +89,7 @@ jobs:
           # Publication proves each new package descends from the live version.
           # The root can recommend shallow checkouts for interactive development.
           git --config-env="$auth_key=TAO_CHECKOUT_AUTH" \
-            submodule update --init --recursive --no-recommend-shallow -- modules
+            submodule update --init --recursive --no-recommend-shallow -- "$@"
 
       - name: Use Node 22
         uses: actions/setup-node@v4
@@ -86,18 +106,12 @@ jobs:
         if: env.PACKAGE_GROUP != 'cohort'
         run: |
           set -eu
-          case "$PACKAGE_GROUP" in
-            files) modules="namespace desktop clipboard" ;;
-            process) modules="process kanban" ;;
-            terminal) modules="terminal" ;;
-            *) exit 1 ;;
-          esac
-          for name in $modules; do
+          test -n "$DESKTOP_MODULES"
+          for name in $DESKTOP_MODULES; do
             directory="modules/$name"
             test "$(git rev-parse HEAD:"$directory")" = "$(git -C "$directory" rev-parse HEAD)"
             python3 tools/packages/zxpm.py build --root "$directory"
           done
-          printf 'DESKTOP_MODULES=%s\n' "$modules" >> "$GITHUB_ENV"
 
       - name: Verify the complete projected registry and advance the selected group atomically
         if: env.PACKAGE_GROUP != 'cohort'

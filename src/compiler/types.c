@@ -696,15 +696,32 @@ static Type *object_fields(Frontend *f, const char *const *names, int kind) {
 /* The host owns DOM nodes and resolves their tag-specific IDL members. Keep
  * the document entry points typed independently of the host node interface. */
 void frontend_web_globals(Frontend *f, Scope *scope) {
-  static const char *const globals[] = {"window",          "self",
-                                        "globalThis",      "getComputedStyle",
-                                        "matchMedia",      "CSS",
-                                        "history",         "navigation",
-                                        "location",        "structuredClone",
-                                        "isSecureContext", "crossOriginIsolated",
-                                        "origin",          "frames",
-                                        "parent",          "top"};
-  static const char *const constructors[] = {"Option", "URL"};
+  static const char *const globals[] = {"window",
+                                        "self",
+                                        "globalThis",
+                                        "getComputedStyle",
+                                        "matchMedia",
+                                        "CSS",
+                                        "history",
+                                        "navigation",
+                                        "location",
+                                        "structuredClone",
+                                        "isSecureContext",
+                                        "crossOriginIsolated",
+                                        "origin",
+                                        "frames",
+                                        "parent",
+                                        "top",
+                                        "postMessage",
+                                        "setTimeout",
+                                        "clearTimeout",
+                                        "setInterval",
+                                        "clearInterval",
+                                        "queueMicrotask",
+                                        "requestAnimationFrame",
+                                        "cancelAnimationFrame"};
+  static const char *const constructors[] = {"Option", "URL", "MessageChannel",
+                                             "EventSource"};
   static Source source = {"ziran", "", 0, NULL};
   for (int ctor = 0; ctor <= 1; ctor++) {
     const char *const *names = ctor ? constructors : globals;
@@ -1056,6 +1073,16 @@ int frontend_math_constant(Node *n, double *value) {
     return 0;
   }
   Symbol *s = frontend_resolve(n->a->symbol);
+  if (s && s->builtin == FRONTEND_WINDOW_CONSTRUCTOR &&
+      !strcmp(s->name, "EventSource")) {
+    const char *states[] = {"CONNECTING", "OPEN", "CLOSED"};
+    for (size_t i = 0; i < sizeof states / sizeof *states; i++) {
+      if (!strcmp(n->text, states[i])) {
+        *value = (double)i;
+        return 1;
+      }
+    }
+  }
   if (s && s->builtin == ZX_BUILTIN_NUMBER) {
     static const struct {
       const char *name;

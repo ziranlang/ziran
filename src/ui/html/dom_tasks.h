@@ -1,0 +1,122 @@
+/* One event loop per runner. The document builtin retains the queue, including
+ * pending callback arguments, even when the originating frame is detached. */
+#include <time.h>
+
+enum { TASK_CALLBACK, TASK_ARGUMENTS, TASK_DUE, TASK_ID, TASK_INTERVAL, TASK_FRAME };
+
+static double monotonic_ms(void) {
+  struct timespec t;
+  if (clock_gettime(CLOCK_MONOTONIC, &t)) {
+    zx_error("cannot read clock");
+  }
+  return (double)t.tv_sec * 1000 + t.tv_nsec / 1e6;
+}
+
+static ZxValue host_state(ZxRuntime *r) {
+  return r->builtins[ZX_BUILTIN_DOCUMENT].heap->items[0];
+}
+
+static void remove_index(ZxValue list, size_t index) {
+  if (index >= list.heap->length) {
+    return;
+  }
+  size_t tail = --list.heap->length - index;
+  if (tail) {
+    memmove(list.heap->items + index, list.heap->items + index + 1,
+            tail * sizeof(ZxValue));
+  }
+}
+
+static ZxValue queue_task(ZxRuntime *r, ZxValue callback, ZxValue arguments,
+                          double delay, double interval, int frame) {
+  ZxValue *state = host_state(r).heap->items;
+  ZxValue identifier = zx_number(++state[2].number);
+  double due = delay < 0 ? -1 : monotonic_ms() + delay;
+  ZxValue record[] = {callback,   arguments,           zx_number(due),
+                      identifier, zx_number(interval), zx_boolean(frame)};
+  push(r, state[1], zx_array(r, record, 6));
+  return identifier;
+}
+
+/* A negative result means the queue is idle, zero means make another turn. */
+double html_dom_pump(ZxRuntime *r) {
+  if (r->builtins[ZX_BUILTIN_DOCUMENT].type != ZX_FUNCTION) {
+    return -1;
+  }
+  ZxValue *state = host_state(r).heap->items;
+  ZxValue queue = state[1];
+  if (!queue.heap->length) {
+    return -1;
+  }
+  size_t index = 0;
+  double first_due = queue.heap->items[0].heap->items[TASK_DUE].number;
+  for (size_t i = 1; i < queue.heap->length; i++) {
+    double due = queue.heap->items[i].heap->items[TASK_DUE].number;
+    if (due < first_due) {
+      index = i;
+      first_due = due;
+    }
+  }
+  double now = monotonic_ms();
+  if (now < first_due) {
+    return first_due - now;
+  }
+  ZxValue record = queue.heap->items[index];
+  ZxRoots roots = {r->roots, &record, 1};
+  r->roots = &roots;
+  ZxValue *task = record.heap->items;
+  remove_index(queue, index);
+  if (task[TASK_INTERVAL].number > 0) {
+    task[TASK_DUE] = zx_number(now + task[TASK_INTERVAL].number);
+    push(r, queue, record);
+  }
+  ZxValue arguments = task[TASK_ARGUMENTS];
+  if (zx_truth(task[TASK_FRAME])) {
+    push(r, arguments, zx_number(now - state[3].number));
+  }
+  zx_call(r, task[TASK_CALLBACK], arguments.heap->items, arguments.heap->length);
+  r->roots = roots.parent;
+  return 0;
+}
+
+static ZxValue timer_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  char op[64];
+  member_name(fn.heap->items[0], op);
+  if (token_in("clearTimeout clearInterval cancelAnimationFrame", op)) {
+    ZxValue queue = host_state(r).heap->items[1];
+    for (size_t i = 0; count && i < queue.heap->length; i++) {
+      ZxValue *task = queue.heap->items[i].heap->items;
+      if (task[TASK_ID].number == args[0].number &&
+          zx_truth(task[TASK_FRAME]) == !strcmp(op, "cancelAnimationFrame")) {
+        remove_index(queue, i);
+        break;
+      }
+    }
+    return zx_void();
+  }
+  if (!count || args[0].type != ZX_FUNCTION) {
+    dom_exception(r, "TypeError", "callback required");
+  }
+  int micro = !strcmp(op, "queueMicrotask"),
+      frame = !strcmp(op, "requestAnimationFrame");
+  double ms = count > 1 && args[1].type == ZX_NUMBER ? args[1].number : 0;
+  if (!(ms >= 0 && ms <= 2147483647)) {
+    ms = 0;
+  }
+  double delay = micro ? -1 : frame ? 1000.0 / 60 : trunc(ms);
+  double interval = !strcmp(op, "setInterval") ? fmax(1, delay) : 0;
+  ZxValue arguments = count > 2 && !micro && !frame ? zx_array(r, args + 2, count - 2)
+                                                    : zx_array(r, NULL, 0);
+  ZxValue id = queue_task(r, args[0], arguments, delay, interval, frame);
+  return micro ? zx_void() : id;
+}
+
+static void init_timers(ZxRuntime *r, ZxValue fields) {
+  const char *ops[] = {"clearTimeout",        "clearInterval",  "setTimeout",
+                       "setInterval",         "queueMicrotask", "requestAnimationFrame",
+                       "cancelAnimationFrame"};
+  for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
+    ZxValue key = zx_utf8(r, ops[i]);
+    zx_set(r, fields, key, zx_native_closure(r, timer_call, &key, 1));
+  }
+}

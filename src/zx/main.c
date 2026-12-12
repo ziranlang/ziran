@@ -4,6 +4,7 @@
 #include <string.h>
 #ifdef ZIRAN_POSIX_RUNNER
 #include "runner.h"
+#include "ui/html/dom.h"
 #endif
 #ifdef _WIN32
 #include "../platform/windows/host.h"
@@ -26,14 +27,28 @@ static void print_json(ZxRuntime *runtime, ZxValue value) {
 }
 
 static void drain(ZxRuntime *runtime) {
-  while (zx_async_pending(runtime)) {
-    if (!zx_async_pump(runtime)) {
-#ifdef _WIN32
-      Sleep(20);
-#else
-      usleep(20000);
-#endif
+  for (;;) {
+    if (zx_async_pending(runtime) && zx_async_pump(runtime)) {
+      continue;
     }
+#ifdef ZIRAN_POSIX_RUNNER
+    double delay = html_dom_pump(runtime);
+    if (delay == 0) {
+      continue;
+    }
+    if (delay > 0) {
+      usleep((unsigned)(1000 * (delay < 20 ? delay : 20)) + 1);
+      continue;
+    }
+#endif
+    if (!zx_async_pending(runtime)) {
+      break;
+    }
+#ifdef _WIN32
+    Sleep(20);
+#else
+    usleep(20000);
+#endif
   }
 }
 

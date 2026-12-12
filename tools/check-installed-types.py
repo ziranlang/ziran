@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run tsc with the declarations for the installed Ziran package snapshot."""
+"""Run tsc with the installed snapshot and the project’s linked source entries."""
 import hashlib
 import json
 import os
@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 
 def main():
@@ -27,6 +28,17 @@ def main():
         paths[name] = [str(snapshot / path.removeprefix('./modules/'))
                        if path.startswith('./modules/') else str((project / path).resolve())
                        for path in entries]
+    # Development builds resolve linked entries before consulting the snapshot.
+    # Use the package manifest, since public names can differ from source paths.
+    local = project / 'ziran.local.toml'
+    if local.is_file():
+        for package, root in tomllib.loads(local.read_text()).get('links', {}).items():
+            directory = (project / root).resolve()
+            manifest = json.loads((directory / 'zx-package.json').read_text())
+            for entry, descriptor in manifest['entries'].items():
+                source = directory / descriptor['source']
+                if source.suffix in ('.ts', '.tsx'):
+                    paths.setdefault(f'{package}/{entry}', [str(source)])
     with tempfile.TemporaryDirectory(prefix='ziran-types-') as temp:
         mapped = Path(temp) / 'tsconfig.json'
         mapped.write_text(json.dumps({'extends': str(config), 'compilerOptions': {'paths': paths}}))

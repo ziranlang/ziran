@@ -180,6 +180,54 @@ static size_t argument_count(Node *list) {
   return count;
 }
 
+static Type *string_call(Check *c, Node *node, const char *name, size_t count) {
+  Frontend *f = c->frontend;
+  const ZxStringMethod *method = frontend_string_method(name);
+  if (!method) {
+    source_error(node->source, node->start, "unsupported string method %s", name);
+  }
+  if (count < method->required || count > method->maximum) {
+    source_error(node->source, node->start, "TS2554: invalid argument count for %s",
+                 name);
+  }
+  size_t i = 0;
+  for (Node *arg = node->items; arg; arg = arg->next, i++) {
+    int kind = i ? method->second : method->first;
+    if (kind == ZX_REPLACEMENT) {
+      Type *callback = primitive(c, ZX_FUNCTION);
+      callback->arity = 3;
+      callback->parameters = source_alloc(&f->arena, 3 * sizeof *callback->parameters);
+      callback->parameters[0] = callback->parameters[2] = primitive(c, ZX_STRING);
+      callback->parameters[1] = primitive(c, ZX_NUMBER);
+      callback->result = primitive(c, ZX_STRING);
+      Type *actual =
+          check_expression(c, arg, arg->kind == N_FUNCTION ? callback : NULL);
+      require_type(arg, actual,
+                   actual->kind == ZX_FUNCTION ? callback : primitive(c, ZX_STRING));
+      continue;
+    }
+    Type *expected;
+    if (kind == ZX_LOCALES) {
+      Type *locales = primitive(c, ZX_ARRAY);
+      locales->element = primitive(c, ZX_STRING);
+      expected = check_union(f, locales->element, locales);
+    } else {
+      expected = primitive(c, kind);
+    }
+    if (i >= method->required && method->maximum != SIZE_MAX) {
+      expected = check_union(f, expected, frontend_undefined(f));
+    }
+    if ((arg->flags & F_SPREAD) && method->maximum == SIZE_MAX) {
+      Type *items = primitive(c, ZX_ARRAY);
+      items->element = expected;
+      require_type(arg, check_expression(c, arg->a, items), items);
+    } else {
+      require_type(arg, check_expression(c, arg, expected), expected);
+    }
+  }
+  return frontend_string_result(f, method);
+}
+
 static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *method,
                         size_t count) {
   Frontend *f = c->frontend;
@@ -531,7 +579,8 @@ static Type *call(Check *c, Node *n, Type *context) {
       Type *expected = NULL;
       if ((id >= 5 && id <= 11) || ZX_BUILTIN_MATH_UNARY(id) ||
           ZX_BUILTIN_MATH_BINARY(id) || id == ZX_BUILTIN_HYPOT || id == 22 ||
-          id == 25 || id == ZX_BUILTIN_WINDOW_BOUNDS) {
+          id == ZX_BUILTIN_FROM_CODE_POINT || id == 25 ||
+          id == ZX_BUILTIN_WINDOW_BOUNDS) {
         expected = primitive(c, ZX_NUMBER);
       }
       if (id == 15 || id == 17 || id == 28 || id == ZX_BUILTIN_FOCUS ||
@@ -605,48 +654,8 @@ static Type *call(Check *c, Node *n, Type *context) {
           source_error(n->source, n->start, "unsupported arguments for toString");
         }
         value = primitive(c, ZX_STRING);
-      } else if (kind == ZX_STRING &&
-                 (!strcmp(method, "split") || !strcmp(method, "trim") ||
-                  !strcmp(method, "trimStart") || !strcmp(method, "trimEnd") ||
-                  !strcmp(method, "toUpperCase") || !strcmp(method, "startsWith") ||
-                  !strcmp(method, "endsWith") || !strcmp(method, "substring"))) {
-        int split = !strcmp(method, "split");
-        int search = !strcmp(method, "startsWith") || !strcmp(method, "endsWith");
-        int substring = !strcmp(method, "substring");
-        if (count > (split || search || substring ? 2u : 0u) || (search && !count)) {
-          source_error(n->source, n->start, "unsupported arguments for %s", method);
-        }
-        size_t index = 0;
-        for (Node *a = n->items; a; a = a->next, index++) {
-          Type *expected =
-              primitive(c, !index && (split || search) ? ZX_STRING : ZX_NUMBER);
-          Type *optional = primitive(c, TYPE_UNION);
-          optional->element = expected;
-          optional->result = primitive(c, ZX_VOID);
-          Type *item = check_expression(c, a, optional);
-          require_type(a, item, optional);
-        }
-        value = primitive(c, search ? ZX_BOOLEAN : split ? ZX_ARRAY : ZX_STRING);
-        if (split) {
-          value->element = primitive(c, ZX_STRING);
-        }
-      } else if (kind == ZX_STRING &&
-                 (!strcmp(method, "charAt") || !strcmp(method, "charCodeAt") ||
-                  !strcmp(method, "slice") || !strcmp(method, "indexOf") ||
-                  !strcmp(method, "includes"))) {
-        size_t i = 0;
-        for (Node *a = n->items; a; a = a->next, i++) {
-          Type *expected =
-              i == 0 && (!strcmp(method, "indexOf") || !strcmp(method, "includes"))
-                  ? primitive(c, ZX_STRING)
-                  : primitive(c, ZX_NUMBER);
-          Type *item = check_expression(c, a, expected);
-          require_type(a, item, expected);
-        }
-        value = primitive(c, !strcmp(method, "charAt") || !strcmp(method, "slice")
-                                 ? ZX_STRING
-                             : !strcmp(method, "includes") ? ZX_BOOLEAN
-                                                           : ZX_NUMBER);
+      } else if (kind == ZX_STRING) {
+        value = string_call(c, n, method, count);
       } else {
         source_error(n->source, n->start, "unsupported method %s", method);
       }

@@ -257,7 +257,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 65 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 66 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -364,6 +364,11 @@ export class Runtime {
             throw Error("Object.keys requires a record object or array");
           }
           return Object.keys(args[0]);
+        case 65:
+          if (args.some((value) => typeof value !== "number")) {
+            throw Error("String.fromCodePoint requires numbers");
+          }
+          return String.fromCodePoint(...args);
         case 22:
           if (args.some((value) => typeof value !== "number")) {
             throw Error("String.fromCharCode requires numbers");
@@ -957,6 +962,15 @@ export class Runtime {
         case OP.GET: {
           const obj = read(a[2]),
             key = read(a[3]);
+          if (
+            (typeof obj === "string" && stringMethods.has(key)) ||
+            (Array.isArray(obj) &&
+              (arrayMethods.has(key) ||
+                ["join", "toString", "entries", "keys", "values"].includes(key)))
+          ) {
+            write(a[1], (...args: unknown[]) => method(obj, key, args));
+            break;
+          }
           checkProperty(obj, key);
           const member = obj[key];
           // DOM methods check their receiver, whereas ZX calls pass only arguments.
@@ -1312,6 +1326,38 @@ function spreadArguments(read, a, first) {
   return args;
 }
 
+const stringMethods = new Set([
+  "at",
+  "charAt",
+  "charCodeAt",
+  "codePointAt",
+  "concat",
+  "endsWith",
+  "includes",
+  "indexOf",
+  "isWellFormed",
+  "lastIndexOf",
+  "padEnd",
+  "padStart",
+  "repeat",
+  "replace",
+  "replaceAll",
+  "slice",
+  "split",
+  "startsWith",
+  "substring",
+  "toLocaleLowerCase",
+  "toLocaleUpperCase",
+  "toLowerCase",
+  "toString",
+  "toUpperCase",
+  "toWellFormed",
+  "trim",
+  "trimEnd",
+  "trimStart",
+  "valueOf"
+]);
+
 const arrayCallbacks = new Set([
   "map",
   "flatMap",
@@ -1391,41 +1437,16 @@ function method(value, name, args) {
   if (name === "toString" && !args.length) {
     return primitiveText(value);
   }
-  if (typeof value === "string") {
-    if (["charAt", "charCodeAt", "slice", "indexOf", "includes"].includes(name)) {
-      return (value as any)[name](...args);
-    }
+  if (typeof value === "string" && stringMethods.has(name)) {
     if (
-      !args.length &&
-      ["toUpperCase", "trim", "trimStart", "trimEnd"].includes(name)
+      (name === "replace" || name === "replaceAll") &&
+      typeof args[1] === "function" &&
+      args[1].builtin !== undefined
     ) {
-      return (value as any)[name]();
+      const callback = args[1];
+      args[1] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
     }
-    if (
-      name === "substring" &&
-      args.length <= 2 &&
-      args.every((arg) => arg === undefined || typeof arg === "number")
-    ) {
-      return value.substring(args[0], args[1]);
-    }
-    if (
-      (name === "startsWith" || name === "endsWith") &&
-      args.length <= 2 &&
-      typeof args[0] === "string" &&
-      (args[1] === undefined || typeof args[1] === "number")
-    ) {
-      return name === "startsWith"
-        ? value.startsWith(args[0], args[1])
-        : value.endsWith(args[0], args[1]);
-    }
-    if (
-      name === "split" &&
-      args.length <= 2 &&
-      (args[0] === undefined || typeof args[0] === "string") &&
-      (args[1] === undefined || typeof args[1] === "number")
-    ) {
-      return value.split(args[0], args[1]);
-    }
+    return (value as any)[name](...args);
   }
   if (Array.isArray(value) && arrayMethods.has(name)) {
     const callback = args[0];

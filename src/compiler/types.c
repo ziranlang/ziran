@@ -694,6 +694,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case 2:
   case 16:
   case 22:
+  case ZX_BUILTIN_FROM_CODE_POINT:
   case 26:
     return frontend_primitive(f, ZX_STRING);
   case 3:
@@ -850,6 +851,7 @@ int frontend_builtin(Node *n) {
                    {"document", "getElementById", ZX_BUILTIN_ELEMENT_BY_ID},
                    {"Array", "isArray", 20},
                    {"Object", "keys", 21},
+                   {"String", "fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
                    {"String", "fromCharCode", 22}};
 
     for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
@@ -959,6 +961,23 @@ const ArrayMethod *frontend_array_method(const char *name) {
     }
   }
   return NULL;
+}
+
+const ZxStringMethod *frontend_string_method(const char *name) {
+  for (size_t i = 0; i < sizeof zx_string_api / sizeof *zx_string_api; i++) {
+    if (!strcmp(zx_string_api[i].name, name)) {
+      return &zx_string_api[i];
+    }
+  }
+  return NULL;
+}
+
+Type *frontend_string_result(Frontend *f, const ZxStringMethod *method) {
+  Type *result = frontend_primitive(f, method->result);
+  if (method->result == ZX_ARRAY) {
+    result->element = frontend_primitive(f, ZX_STRING);
+  }
+  return method->optional ? frontend_union(f, result, frontend_undefined(f)) : result;
 }
 
 Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiver,
@@ -1183,22 +1202,16 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         }
         break;
       }
-      if (receiver->kind == ZX_STRING || receiver->kind == ZX_NUMBER) {
-        if (!strcmp(method, "toString") || !strcmp(method, "slice") ||
-            !strcmp(method, "charAt") || !strcmp(method, "substring") ||
-            !strcmp(method, "trim") || !strcmp(method, "trimStart") ||
-            !strcmp(method, "trimEnd") || !strcmp(method, "toUpperCase")) {
-          t = frontend_primitive(f, ZX_STRING);
-        } else if (!strcmp(method, "charCodeAt") || !strcmp(method, "indexOf")) {
-          t = frontend_primitive(f, ZX_NUMBER);
-        } else if (!strcmp(method, "split")) {
-          t = array(f, frontend_primitive(f, ZX_STRING));
-        } else if (!strcmp(method, "includes") || !strcmp(method, "startsWith") ||
-                   !strcmp(method, "endsWith")) {
-          t = frontend_primitive(f, ZX_BOOLEAN);
-        } else {
-          source_error(n->source, n->start, "unsupported method %s", method);
+      if (frontend_kind(receiver) == ZX_STRING) {
+        const ZxStringMethod *signature = frontend_string_method(method);
+        if (!signature) {
+          source_error(n->source, n->start, "unsupported string method %s", method);
         }
+        t = frontend_string_result(f, signature);
+        break;
+      }
+      if (frontend_kind(receiver) == ZX_NUMBER && !strcmp(method, "toString")) {
+        t = frontend_primitive(f, ZX_STRING);
         break;
       }
     }

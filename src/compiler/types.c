@@ -1,4 +1,4 @@
-#include "frontend.h"
+#include "check.h"
 #include "zx/date_methods.h"
 #include <float.h>
 #include <math.h>
@@ -98,6 +98,9 @@ Type *frontend_index_type(Frontend *f, Type *t, size_t index) {
         return p->type;
       }
     }
+  }
+  if (t && t->kind == ZX_ARRAY && t->rest && t->result) {
+    return t->result;
   }
   return frontend_element(f, t);
 }
@@ -812,6 +815,92 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray")) {
       t = array(f, frontend_type(f, scope, n->items));
       t->readonly_array = !strcmp(name, "ReadonlyArray");
+static Node *copy_type_syntax(Frontend *f, Node *source) {
+  if (!source) {
+    return NULL;
+  }
+  Node *copy = source_alloc(&f->arena, sizeof *copy);
+  *copy = *source;
+  copy->type = NULL;
+  copy->a = copy_type_syntax(f, source->a);
+  copy->b = copy_type_syntax(f, source->b);
+  copy->c = copy_type_syntax(f, source->c);
+  copy->d = copy_type_syntax(f, source->d);
+  copy->items = copy_type_syntax(f, source->items);
+  copy->annotation = copy_type_syntax(f, source->annotation);
+  copy->next = copy_type_syntax(f, source->next);
+  return copy;
+}
+
+static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
+                          Type *key) {
+  if (key->kind == TYPE_UNION) {
+    map_type_keys(f, scope, object, prop, key->element);
+    map_type_keys(f, scope, object, prop, key->result);
+    return;
+  }
+  if (key->kind == TYPE_NEVER) {
+    return;
+  }
+  Scope *local = frontend_scope(f, scope, prop);
+  frontend_declare(f, local, prop->text, prop, 1)->type = key;
+  Type *value = frontend_type(f, local, copy_type_syntax(f, prop->annotation));
+  if (key->kind == TYPE_LITERAL &&
+      (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER)) {
+    property(f, object, key->name, value, !!(prop->flags & F_OPTIONAL));
+  } else if (key->kind == ZX_STRING) {
+    object->element = value;
+  } else if (key->kind == ZX_NUMBER) {
+    object->number_index = value;
+  } else if (key->kind == TYPE_SYMBOL) {
+    object->symbol_index = value;
+  } else {
+    source_error(prop->source, prop->start, "TS2322: invalid mapped property key");
+  }
+}
+
+static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
+  if (depth > 64) {
+    return frontend_primitive(f, TYPE_NEVER);
+  }
+  if (a->kind == TYPE_UNION || b->kind == TYPE_UNION) {
+    if (a->kind != TYPE_UNION) {
+      return intersect_types(f, b, a, depth + 1);
+    }
+    Type *left = intersect_types(f, a->element, b, depth + 1);
+    Type *right = intersect_types(f, a->result, b, depth + 1);
+    return left->kind == TYPE_NEVER    ? right
+           : right->kind == TYPE_NEVER ? left
+                                       : frontend_union(f, left, right);
+  }
+  if (check_assignable(a, b, 0)) {
+    return a;
+  }
+  if (check_assignable(b, a, 0)) {
+    return b;
+  }
+  if (a->kind != ZX_OBJECT || b->kind != ZX_OBJECT) {
+    return frontend_primitive(f, TYPE_NEVER);
+  }
+  Type *out = frontend_primitive(f, ZX_OBJECT);
+  for (Symbol *p = a->properties; p; p = p->next) {
+    property(f, out, p->name, p->type, p->optional);
+  }
+  for (Symbol *p = b->properties; p; p = p->next) {
+    Symbol *q = out->properties;
+    while (q && strcmp(p->name, q->name)) {
+      q = q->next;
+    }
+    if (q) {
+      q->type = intersect_types(f, p->type, q->type, depth + 1);
+      q->optional &= p->optional;
+    } else {
+      property(f, out, p->name, p->type, p->optional);
+    }
+  }
+  return out;
+}
+
       return n->type = t;
     }
     if (!strcmp(name, "Record")) {
@@ -905,7 +994,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       source_error(n->source, n->start, "unknown type %s", name);
     }
-    if (s->type && f->library && s->scope->parent == f->library) {
+    if (s->type && ((s->declaration && (s->declaration->flags & F_MAPPED)) ||
+                    (f->library && s->scope->parent == f->library))) {
       return n->type = s->type;
     }
     if (!s->declaration->annotation) {
@@ -985,7 +1075,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     break;
   }
   case N_TYPE_OBJECT:
-    t = frontend_primitive(f, ZX_OBJECT);
+    t = n->a ? frontend_type(f, scope, n->a) : frontend_primitive(f, ZX_OBJECT);
     if (n->flags & F_CLASS) {
       t->syntax = n;
     }
@@ -998,6 +1088,36 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         t->element = pt;
       } else {
         property(f, t, prop->text, pt, !!(prop->flags & F_OPTIONAL));
+  case N_TYPE_QUERY: {
+    if (n->a) {
+      t = check_property(f, frontend_type(f, scope, n->a), n->text);
+    } else {
+      Symbol *s = frontend_find(scope, n->text, 0);
+      if (s) {
+        t = frontend_symbol_type(f, s);
+      }
+    }
+    if (!t) {
+      source_error(n->source, n->start, "TS2304: unknown name %s", n->text);
+    }
+    break;
+  }
+  case N_TYPE_INTERSECTION:
+    t = intersect_types(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b),
+                        0);
+    break;
+  case N_TYPE_TUPLE_ITEM:
+    t = frontend_type(f, scope, n->a);
+    if (n->flags & F_REST) {
+      if (t->kind != ZX_ARRAY) {
+        source_error(n->source, n->start,
+                     "TS2574: a rest element must be an array type");
+      }
+      t = t->element;
+    } else {
+      t = frontend_union(f, t, frontend_undefined(f));
+    }
+    break;
       }
     }
     break;
@@ -1061,6 +1181,10 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
   }
   return frontend_primitive(f, TYPE_UNKNOWN);
 }
+      if (item->kind == N_TYPE_TUPLE_ITEM && (item->flags & F_REST)) {
+        t->rest = 1;
+        t->result = frontend_type(f, scope, item);
+      }
 
 #include "temporal_types.h"
 #include "intl_types.h"
@@ -1075,6 +1199,10 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
     if (b->kind != N_EMPTY) {
       Type *part = pattern->kind == N_ARRAY ? frontend_index_type(f, value, i)
                                             : get_property(f, value, b->text);
+      if (prop->flags & F_MAPPED) {
+        map_type_keys(f, scope, t, prop, frontend_type(f, scope, prop->a));
+        continue;
+      }
       if (!part) {
         part = frontend_primitive(f, TYPE_UNKNOWN);
       }
@@ -1087,6 +1215,7 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
   return NULL;
 }
 
+    t->constructor = !!(n->flags & F_CONSTRUCT);
 static Type *infer_returns(Frontend *f, Scope *scope, Node *n) {
   if (!n || n->kind == N_FUNCTION) {
     return NULL;

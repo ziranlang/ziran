@@ -1130,7 +1130,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     source_error(n->source, n->start, "TS2554: invalid argument count");
   }
   size_t i = 0;
-  for (Node *a = n->items; a; a = a->next, i++) {
+  for (Node *a = n->items; a; a = a->next) {
     Type *expected = i < fn->arity ? fn->parameters[i]
                      : fn->rest    ? fn->parameters[fn->arity - 1]
                                    : NULL;
@@ -1144,8 +1144,26 @@ static Type *call(Check *c, Node *n, Type *context) {
     Type *value = check_expression(c, a, expected);
     require_type(a, value, expected);
   }
+      if (spread->syntax && spread->syntax->kind == N_TYPE_TUPLE) {
+        for (Node *element = spread->syntax->items; element;
+             element = element->next, i++) {
+          Type *target = i < fn->arity ? fn->parameters[i]
+                         : fn->rest    ? fn->parameters[fn->arity - 1]
+                                       : NULL;
+          if (!target) {
+            source_error(a->source, a->start, "TS2554: too many spread arguments");
+          }
+          if (!check_assignable(element->type, target, 0)) {
+            source_error(a->source, a->start,
+                         "TS2345: spread argument is not assignable to the parameter");
+          }
+        }
+      } else {
+        i++;
+      }
   if (optional_call) {
     return check_union(f, fn->result, frontend_undefined(f));
+    i++;
   }
   return fn->result;
 }

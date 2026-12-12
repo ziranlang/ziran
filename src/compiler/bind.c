@@ -181,6 +181,19 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     return;
   case N_NAME:
     n->symbol = frontend_find(scope, n->text, 0);
+    if (!strcmp(n->text, "arguments")) {
+      for (Scope *owner = scope; owner; owner = owner->parent) {
+        if (n->symbol && owner == n->symbol->scope) {
+          break;
+        }
+        if (owner->owner && owner->owner->kind == N_FUNCTION &&
+            !(owner->owner->flags & F_ARROW)) {
+          n->symbol = frontend_declare(f, owner, "arguments", owner->owner, 0);
+          n->symbol->type = frontend_arguments(f);
+          break;
+        }
+      }
+    }
     if ((m->tree->flags & F_WEB_SCRIPT) && (!n->symbol || n->symbol->builtin != -1)) {
       if (!strcmp(n->text, "[[HostGlobal]]")) {
         n->symbol = frontend_find(m->scope, "globalThis", 0);

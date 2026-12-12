@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 185 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 186 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -588,6 +588,29 @@ export class Runtime {
           return decodeURI(args[0]);
         case 183:
           return decodeURIComponent(args[0]);
+        case 185: {
+          const [body, receiver, captureArguments, length] = args;
+          const publicArity = body.arity - receiver - captureArguments;
+          const wrapped = function (this: unknown, ...values: unknown[]) {
+            const params = values.slice(0, publicArity);
+            while (params.length < publicArity) {
+              params.push(undefined);
+            }
+            if (receiver) {
+              params.unshift(this);
+            }
+            if (captureArguments) {
+              params.push(arguments);
+            }
+            return body(...params);
+          };
+          Object.defineProperties(wrapped, {
+            name: { value: body.name, configurable: true },
+            length: { value: length, configurable: true },
+            arity: { value: publicArity }
+          });
+          return wrapped;
+        }
         case 184:
           return (
             args[0] instanceof
@@ -1127,6 +1150,17 @@ export class Runtime {
       if (this.compiled && !captures.length) {
         this.functionIds.set(fn, id);
       }
+    }
+    const name = this.program.strings[target.name];
+    Object.defineProperties(fn, {
+      name: { value: name === "<lambda>" ? "" : name, configurable: true },
+      length: { value: target.arity, configurable: true }
+    });
+    if (name !== "<lambda>" && !async && !Object.hasOwn(fn, "prototype")) {
+      const prototype = Object.create(Object.prototype, {
+        constructor: { value: fn, writable: true, configurable: true }
+      });
+      Object.defineProperty(fn, "prototype", { value: prototype, writable: true });
     }
     fn.arity = target.arity;
     return fn;
@@ -1854,8 +1888,16 @@ function getProperty(obj, key) {
     }
     return member.bind(obj);
   }
-  if (typeof obj === "function" && key === "call") {
-    return obj.call.bind(obj);
+  if (typeof obj === "function") {
+    if (key === "call" || key === "apply" || key === "bind") {
+      return obj[key].bind(obj);
+    }
+    if (key === "toString") {
+      return () => `function ${obj.name}() { [native code] }`;
+    }
+    if (["length", "name", "prototype", "arguments", "caller"].includes(key)) {
+      return obj[key];
+    }
   }
   if (typeof obj === "symbol") {
     const member = obj[key];

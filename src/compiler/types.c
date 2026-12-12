@@ -264,12 +264,91 @@ static Type *generator_callable(Frontend *f, Scope *scope, Node *use, int async,
   return fn;
 }
 
+static Type *untyped_function(Frontend *f) {
+  Type *any = frontend_primitive(f, TYPE_ANY);
+  Type *fn = library_function(f, any, 0, any, NULL, NULL);
+  fn->name = "Function";
+  fn->rest = 1;
+  return fn;
+}
+
+Type *frontend_arguments(Frontend *f) {
+  Type *object = frontend_primitive(f, ZX_OBJECT);
+  object->number_index = frontend_primitive(f, TYPE_ANY);
+  property(f, object, "length", frontend_primitive(f, ZX_NUMBER), 0);
+  property(f, object, "callee", untyped_function(f), 0);
+  return object;
+}
+
+Type *frontend_bound_function(Frontend *f, Type *fn, size_t bound) {
+  Type *result = frontend_primitive(f, ZX_FUNCTION);
+  *result = *fn;
+  result->receiver = NULL;
+  size_t fixed = fn->arity - !!fn->rest;
+  if (bound > fixed) {
+    bound = fixed;
+  }
+  if (bound) {
+    result->parameters += bound;
+  }
+  result->arity -= bound;
+  result->required = bound >= fn->required ? 0 : fn->required - bound;
+  return result;
+}
+
+Type *frontend_function_member(Frontend *f, Type *fn, const char *name) {
+  if (!strcmp(name, "name")) {
+    return frontend_primitive(f, ZX_STRING);
+  }
+  if (!strcmp(name, "length")) {
+    return frontend_primitive(f, ZX_NUMBER);
+  }
+  if (!strcmp(name, "prototype") || !strcmp(name, "arguments")) {
+    return frontend_primitive(f, TYPE_ANY);
+  }
+  if (!strcmp(name, "caller")) {
+    return untyped_function(f);
+  }
+  if (!strcmp(name, "toString")) {
+    return library_function(f, frontend_primitive(f, ZX_STRING), 0, NULL, NULL, NULL);
+  }
+  int apply = !strcmp(name, "apply"), bind = !strcmp(name, "bind");
+  if (!apply && !bind && strcmp(name, "call")) {
+    return NULL;
+  }
+  Type *receiver = fn->receiver               ? fn->receiver
+                   : fn->constructor && !bind ? fn->result
+                                              : frontend_primitive(f, TYPE_UNKNOWN);
+  Type *result = fn->constructor ? frontend_primitive(f, ZX_VOID) : fn->result;
+  if (apply) {
+    Type *element = NULL;
+    for (size_t i = 0; i < fn->arity; i++) {
+      element = frontend_union(f, element, fn->parameters[i]);
+    }
+    Type *list = fn->name && !strcmp(fn->name, "Function")
+                     ? frontend_primitive(f, TYPE_ANY)
+                     : array(f, element ? element : frontend_primitive(f, TYPE_NEVER));
+    return library_function(f, result, fn->required ? 2 : 1, receiver, list, NULL);
+  }
+  Type *method = frontend_primitive(f, ZX_FUNCTION);
+  method->arity = fn->arity + 1;
+  method->required = bind ? 1 : fn->required + 1;
+  method->rest = fn->rest;
+  method->takes_arguments = 1;
+  method->parameters =
+      source_alloc(&f->arena, method->arity * sizeof *method->parameters);
+  method->parameters[0] = receiver;
+  for (size_t i = 0; i < fn->arity; i++) {
+    method->parameters[i + 1] = fn->parameters[i];
+  }
+  method->result = bind ? frontend_bound_function(f, fn, 0) : result;
+  return method;
+}
+
 static Type *accessor_function(Frontend *f, Type *receiver, Type *argument,
                                Type *result) {
   Type *fn = library_function(f, result, argument != NULL, argument, NULL, NULL);
-  property(
-      f, fn, "call",
-      library_function(f, result, 1 + (argument != NULL), receiver, argument, NULL), 0);
+  fn->receiver = receiver;
   return fn;
 }
 
@@ -910,6 +989,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
     if (!s || s->scope == f->library) {
+      if (!strcmp(name, "Function") || !strcmp(name, "CallableFunction") ||
+          !strcmp(name, "IArguments")) {
+        if (n->items) {
+          source_error(n->source, n->start, "TS2315: type %s is not generic", name);
+        }
+        return n->type = !strcmp(name, "IArguments") ? frontend_arguments(f)
+                                                     : untyped_function(f);
+      }
       if (!strcmp(name, "ArrayLike") || !strcmp(name, "ConcatArray")) {
         return n->type =
                    array_like_declaration(f, scope, n, !strcmp(name, "ConcatArray"));
@@ -1133,12 +1220,22 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     t = frontend_primitive(f, ZX_FUNCTION);
     t->constructor = !!(n->flags & F_CONSTRUCT);
     n->type = t;
-    for (Node *p = n->items; p; p = p->next) {
+    Node *first = n->items;
+    if (first && first->a && first->a->kind == N_NAME &&
+        !strcmp(first->a->text, "this")) {
+      if (!first->annotation || t->constructor ||
+          (first->flags & (F_OPTIONAL | F_REST))) {
+        source_error(first->source, first->start, "TS2681: invalid this parameter");
+      }
+      t->receiver = frontend_type(f, scope, first->annotation);
+      first = first->next;
+    }
+    for (Node *p = first; p; p = p->next) {
       t->arity++;
     }
     t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
     size_t i = 0;
-    for (Node *p = n->items; p; p = p->next) {
+    for (Node *p = first; p; p = p->next) {
       Type *pt = frontend_type(f, scope, p->annotation);
       if (p->flags & F_REST) {
         if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
@@ -1157,7 +1254,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       t->parameters[i++] = pt;
     }
-    t->result = function_result(f, scope, t, n->items, n->a);
+    t->result = function_result(f, scope, t, first, n->a);
     break;
   }
   default:
@@ -1184,6 +1281,12 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
   }
   if ((t->kind == ZX_STRING || t->kind == ZX_ARRAY) && !strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
+  }
+  if (t->kind == ZX_FUNCTION) {
+    Type *member = frontend_function_member(f, t, name);
+    if (member) {
+      return member;
+    }
   }
   if (t->element && t->kind == ZX_OBJECT) {
     return t->element;
@@ -1247,12 +1350,23 @@ static Type *function_type(Frontend *f, Node *n) {
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   t->constructor = !!(n->flags & F_CLASS);
   n->type = t;
-  for (Node *p = n->items; p; p = p->next) {
+  Symbol *arguments = frontend_find(n->scope, "arguments", 0);
+  t->takes_arguments =
+      arguments && arguments->declaration == n && arguments->scope == n->scope;
+  Node *first = n->items;
+  if (first && first->a->kind == N_NAME && !strcmp(first->a->text, "this")) {
+    if (!first->annotation || (n->flags & F_ARROW)) {
+      source_error(first->source, first->start, "TS2730: invalid this parameter");
+    }
+    first->type = t->receiver = frontend_type(f, n->scope, first->annotation);
+    first = first->next;
+  }
+  for (Node *p = first; p; p = p->next) {
     t->arity++;
   }
   t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
   size_t i = 0;
-  for (Node *p = n->items; p; p = p->next) {
+  for (Node *p = first; p; p = p->next) {
     Type *pt = p->annotation ? frontend_type(f, n->scope, p->annotation)
                : p->b        ? frontend_infer(f, n->scope, p->b)
                              : frontend_primitive(f, TYPE_UNKNOWN);
@@ -1264,7 +1378,7 @@ static Type *function_type(Frontend *f, Node *n) {
     t->parameters[i++] = pt;
     p->type = pt;
   }
-  t->result = n->annotation ? function_result(f, n->scope, t, n->items, n->annotation)
+  t->result = n->annotation ? function_result(f, n->scope, t, first, n->annotation)
                             : frontend_primitive(f, TYPE_UNKNOWN);
   if (!n->annotation) {
     Type *result = n->a->kind == N_BLOCK ? infer_returns(f, n->scope, n->a)

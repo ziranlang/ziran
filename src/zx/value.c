@@ -836,10 +836,15 @@ static ZxValue uri_builtin(ZxRuntime *, int, ZxValue);
 static ZxValue proxy_reflect(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
+static ZxValue function_member(ZxRuntime *, ZxValue, ZxValue);
+
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_NATIVE &&
       v.heap->function_properties) {
     return zx_get(r, *v.heap->function_properties, key);
+  }
+  if (v.type == ZX_FUNCTION && key.type == ZX_STRING) {
+    return function_member(r, v, key);
   }
   if (v.type == ZX_ARRAY && named(key, "constructor")) {
     return v.heap->array_prototype
@@ -1127,6 +1132,7 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
 }
 
 ZxValue zx_builtin_number(ZxRuntime *, const ZxValue *, size_t);
+#include "function_members.h"
 ZxValue zx_parse_number(ZxValue, int, uint32_t);
 ZxValue zx_radix_string(ZxRuntime *, double, double);
 ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
@@ -1438,6 +1444,15 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_GLOBAL_NAN || id == ZX_BUILTIN_GLOBAL_FINITE) {
     double x = n ? zx_builtin_number(r, args, n).number : NAN;
     return zx_boolean(id == ZX_BUILTIN_GLOBAL_NAN ? isnan(x) : isfinite(x));
+  }
+  if (id == ZX_BUILTIN_FUNCTION_WRAP) {
+    if (n != 4 || args[0].type != ZX_FUNCTION ||
+        args[0].heap->builtin != ZX_HEAP_CLOSURE || args[3].type != ZX_NUMBER ||
+        r->program.functions[args[0].heap->function].arity <
+            (unsigned)(zx_truth(args[1]) + zx_truth(args[2]))) {
+      zx_error("invalid function metadata");
+    }
+    return zx_native_closure(r, call_wrapped_function, args, n);
   }
   if (id == ZX_BUILTIN_BOXED_IS) {
     if (n != 2 || args[0].type != ZX_OBJECT || !args[0].heap->data) {
@@ -2371,6 +2386,9 @@ static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
           mark(info->prototype);
           mark(info->boxed);
         }
+      } else if (heap->type == ZX_FUNCTION && heap->builtin == ZX_HEAP_CLOSURE &&
+                 heap->closure_prototype) {
+        mark((ZxValue){ZX_OBJECT, 0, heap->closure_prototype});
       } else if (heap->type == ZX_ARRAY) {
         if (heap->array_prototype) {
           mark((ZxValue){ZX_OBJECT, 0, heap->array_prototype});

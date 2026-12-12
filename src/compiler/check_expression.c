@@ -109,7 +109,12 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   n->flags |= F_CHECKED;
   size_t i = 0;
-  for (Node *p = n->items; p; p = p->next, i++) {
+  Node *first = n->items;
+  if (t->receiver) {
+    pattern(c, first->a, t->receiver);
+    first = first->next;
+  }
+  for (Node *p = first; p; p = p->next, i++) {
     Type *value = t->parameters[i];
     if (!p->annotation && !p->b && expected && expected->kind == ZX_FUNCTION &&
         (i < expected->arity || expected->rest)) {
@@ -1162,10 +1167,32 @@ static Type *call(Check *c, Node *n, Type *context) {
     Type *value = check_expression(c, a, expected);
     require_type(a, value, expected);
   }
-  if (optional_call) {
-    return check_union(f, fn->result, frontend_undefined(f));
+  Type *result = fn->result;
+  if (n->a->kind == N_GET && n->a->a->type && n->a->a->type->kind == ZX_FUNCTION) {
+    Type *target = n->a->a->type;
+    if (!strcmp(n->a->text, "bind") && count) {
+      result = frontend_bound_function(f, target, count - 1);
+    } else if (!strcmp(n->a->text, "apply") && count == 2 &&
+               n->items->next->kind == N_ARRAY) {
+      Node *list = n->items->next;
+      size_t index = 0;
+      for (Node *item = list->items; item; item = item->next, index++) {
+        if (item->flags & F_SPREAD) {
+          break;
+        }
+        if (index >= target->arity && !target->rest) {
+          source_error(item->source, item->start, "TS2554: too many applied arguments");
+        }
+        require_type(
+            item, item->type,
+            target->parameters[index < target->arity ? index : target->arity - 1]);
+      }
+      if (index < target->required && index == argument_count(list->items)) {
+        source_error(list->source, list->start, "TS2554: missing applied arguments");
+      }
+    }
   }
-  return fn->result;
+  return optional_call ? check_union(f, result, frontend_undefined(f)) : result;
 }
 
 static Type *jsx(Check *c, Node *n) {

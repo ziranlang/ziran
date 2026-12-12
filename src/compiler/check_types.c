@@ -63,6 +63,9 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   if (t->kind == ZX_OBJECT && t->element) {
     return t->element;
   }
+  if (t->kind == ZX_FUNCTION) {
+    return frontend_function_member(f, t, name);
+  }
   return t->kind == ZX_OBJECT ? frontend_object_member(f, t, name) : NULL;
 }
 
@@ -169,6 +172,13 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     return assignable(from->element, to->element, depth + 1, path);
   }
   if (from->kind == ZX_FUNCTION) {
+    if (to->name && !strcmp(to->name, "Function")) {
+      return 1;
+    }
+    if (to->receiver && from->receiver &&
+        !assignable(to->receiver, from->receiver, depth + 1, path)) {
+      return 0;
+    }
     if (from->required > to->arity && !to->rest) {
       return 0;
     }

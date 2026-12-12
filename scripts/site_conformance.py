@@ -49,13 +49,14 @@ def validate(report):
                 or counts != recorded):
             raise ValueError(f'Inconsistent totals for {key}')
         for row in results:
+            if (key == 'test262' and row['status'] != 'unresolved'
+                    and not re.fullmatch(r'[1-9][0-9]*', str(row.get('expected', '')))):
+                raise ValueError(f'Missing reference assertions for {row["id"]}')
             if row['status'] != 'pass':
                 continue
             if key in ('random', 'interactions', 'test262'):
                 if row['backends'] != dict(zx='pass', portable='pass', native='pass'):
                     raise ValueError(f'Missing runtime evidence for {row["id"]}')
-                if key == 'test262' and int(row['expected']) < 1:
-                    raise ValueError('No assertions')
             if key in ('typescript', 'invalid') and row['expected'] != row['observed']:
                 raise ValueError(f'Diagnostic mismatch for {row["id"]}')
     if suites['random']['selected'] != report['iterations']:
@@ -103,6 +104,8 @@ def render(report, suites, digest):
     breakdown = ', '.join(f'{n:,} {label}' for label, n in mismatches.most_common())
     note = f'<p><strong>TypeScript mismatches</strong> · {breakdown}.</p>' if breakdown else ''
     js = suites['test262']
+    engine = report['sources']['test262']
+    core_cases = sum(r.get('reference') == 'core-js' for r in js['results'])
     rejected = sum('compiler' in r.get('backends', {}) for r in js['results'] if r['status'] == 'fail')
     if js['failed']:
         note += (f'<p><strong>Test262 failures</strong> · {rejected:,} during compilation, '
@@ -125,7 +128,7 @@ def render(report, suites, digest):
       <details class="conformance-method">
         <summary>Selection and scoring</summary>
         <ul>
-          <li>{link('test262', 'Test262')} · {profile('test262')} Strict function wrappers run SameValue assertions. A pass requires the same positive assertion count on all three Ziran targets as in the upstream harness running in Node.js.</li>
+          <li>{link('test262', 'Test262')} · {profile('test262')} The reference uses Node.js {engine['node']} and isolated realms for cross-realm tests. Cases using the core-js {engine['coreJs']} reference for <code>Math.sumPrecise</code> or <code>Iterator.prototype.chunks</code> are labeled in the explorer ({core_cases:,} selected). Each Ziran target must pass the same positive number of SameValue assertions in a strict function wrapper. Failures include unsupported syntax and missing host features.</li>
           <li>{link('typescript', 'TypeScript')} · {profile('typescript')} Standalone files are rechecked in strict ESNext mode. Ziran must agree with TypeScript {report['sources']['typescript']['version']} on acceptance or the first error code. The invalid input cases use the same rule.</li>
           <li>{link('wpt', 'Web Platform Tests (WPT)')} · Native parsers check decoded text for every named reference and validity in seven CSS color files. {channels} color cases also check RGBA channels with a tolerance of one step on the 0–255 scale. Browser layout and CSS serialization are outside this run.</li>
           <li>Randomized programs and fixed interactions compare output with Node.js {escape(report['node'])}. Compiler rejections count as failures. Executable cases must match on ZX, native and portable runtimes.</li>

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compare `.zx` with LÖVE, React Native and WASM-4 in separate benchmark tabs.
+  Build WASM-4 style C cartridges for ZX and try the Star Drift example.
+
 - Let C providers process counted runs of numeric method calls. LÖVE uses
   this for transforms, curve sampling, PCM data and image rows.
 

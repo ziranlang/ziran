@@ -201,6 +201,7 @@ declare namespace JSX {
     richText?: boolean;
     onInput?: (value: string) => void;
     onSelectionChange?: (event: import("ziran").SelectionEvent) => void;
+    onBlur?: () => void;
   }
   interface SelectAttributes extends TextControlAttributes {
     onChange?: (value: string) => void;

@@ -13,5 +13,6 @@ void x11_image_decoder(const char *mime, X11ImageDecoder decode);
 /* The X11 window host can link without any image decoder. */
 void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *,
                                  const AppClip *),
-                    void (*prune)(Display *, const App *), void (*close)(Display *));
+                    void (*prune)(Display *, const App *),
+                    int (*prepare)(Display *, Window), void (*close)(Display *));
 #endif

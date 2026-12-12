@@ -1,6 +1,7 @@
 #ifndef APP_H
 #define APP_H
 #include <stddef.h>
+#include <string.h>
 #include "ui/text_layout.h"
 #include "bundle_format.h"
 
@@ -94,13 +95,21 @@ typedef struct AppImage {
   int (*load)(void *, int, const unsigned char **, size_t *, const char **, int *);
   void (*result)(void *, int, int);
   void *source;
-  int tinted;
+  unsigned short tinted, paged;
   int owner_node; /* One-based source index for live image frames, or zero. */
   unsigned long tint;
   int sx, sy, sw, sh;
   int x, y, w, h;
   int radius;
 } AppImage;
+
+// Queued resources must outlive scene changes. Never retain provider handles
+// or call their loaders outside the frame that produced them.
+static inline int app_page_image(const AppImage *image) {
+  return image->paged && image->resource >= 0 && image->bytes && !image->load &&
+         !image->svg && !image->scene3d && image->length <= 1024 * 1024 &&
+         image->mime && !strcmp(image->mime, "image/webp");
+}
 
 static inline int app_load_image(AppImage *image) {
   return image->load ? image->load(image->source, -image->resource, &image->bytes,
@@ -187,7 +196,7 @@ typedef struct App {
   /* Nonzero only while presenting an identical scene translated vertically. */
   int scroll_dy;
   AppScrollPaint scrollport;
-  /* Borrowed only during redraw of a captured vertical pan. */
+  /* Borrowed only during redraw of a captured pan. */
   const struct ScrollBox *pan;
 } App;
 

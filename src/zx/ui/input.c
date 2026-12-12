@@ -30,7 +30,7 @@ Node *zx_ui_input_node(void) {
   return NULL;
 }
 
-void zx_ui_input_focus_at(int index, int caret) {
+static void input_focus(int index, int caret, int notify) {
   if (index >= 0 && index < zx_ui.bundle->nnode &&
       (choice_kind(&zx_ui.bundle->node[index]) ||
        range_kind(&zx_ui.bundle->node[index]) ||
@@ -41,10 +41,14 @@ void zx_ui_input_focus_at(int index, int caret) {
       zx_ui_node_flag(&zx_ui.bundle->node[index], SEM_DISABLED)) {
     index = -1;
   }
-  if (index >= 0 && index < zx_ui.bundle->nnode && zx_ui.focused_input &&
-      !strcmp(zx_ui_node_string(&zx_ui.bundle->node[index], SEM_ID),
-              zx_ui.focused_input)) {
+  Node *previous = zx_ui_input_node();
+  int same = previous && index >= 0 && index < zx_ui.bundle->nnode &&
+             previous == &zx_ui.bundle->node[index];
+  if (same && caret < 0) {
     return;
+  }
+  if (previous && !same && previous->blur_event != EVENT_ENTRY) {
+    zx_call(zx_ui.runtime, zx_ui.events.heap->items[previous->blur_event], NULL, 0);
   }
   free(zx_ui.focused_input);
   zx_ui.focused_input = NULL;
@@ -71,9 +75,13 @@ void zx_ui_input_focus_at(int index, int caret) {
       }
     }
   }
-  if (zx_ui.focused_input) {
+  if (notify && zx_ui.focused_input) {
     zx_ui_input_selection(zx_ui_input_node());
   }
+}
+
+void zx_ui_input_focus_at(int index, int caret) {
+  input_focus(index, caret, 1);
 }
 
 static void input_tab(int backwards) {
@@ -326,6 +334,11 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
 
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
                           int clicks) {
+  /* Hit-test the displayed text before publishing the selection. A selection
+   * handler can replace that text, for example by exposing Markdown source. */
+  if (clicks) {
+    input_focus(button->arg, -1, 0);
+  }
   if (!zx_ui.editor.value) {
     return;
   }

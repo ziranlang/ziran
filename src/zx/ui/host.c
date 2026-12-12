@@ -179,13 +179,20 @@ void zx_ui_open(ZxRuntime *r) {
 }
 
 int zx_ui_frames_pending(void) {
-  return zx_ui.bundle && (zx_async_ready(zx_ui.runtime) || zx_ui_motion_pending() ||
-                          zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
+  return zx_ui.bundle &&
+         (zx_ui.page.snapping || zx_async_ready(zx_ui.runtime) ||
+          zx_ui_motion_pending() || zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
 }
 
 int zx_ui_frame(double time) {
   if (!zx_ui.bundle) {
     return 0;
+  }
+  if (zx_ui.page.active) {
+    int result = zx_ui_page_frame(time);
+    if (result >= 0) {
+      return result;
+    }
   }
   int changed =
       zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time);
@@ -213,6 +220,7 @@ void zx_ui_close(void) {
   range_dispose(&zx_ui.ranges);
   ui_popover_dispose(&zx_ui.popovers);
   ui_dialog_dispose(&zx_ui.dialogs);
+  zx_ui.page = (PageGesture){0};
   ui_pointer_dispose(&zx_ui.pointer);
   ui_scroll_dispose(&zx_ui.scrolling);
   zx_frames_dispose(&zx_ui.frames);

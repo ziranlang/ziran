@@ -55,6 +55,11 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import java.util.Arrays;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /** Android drawing and native text editing for checked ZX applications. */
 public class ZxActivity extends ResultActivity {
@@ -87,6 +92,8 @@ public class ZxActivity extends ResultActivity {
     private final Paint imagePaint =
         new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final SparseArray<Bitmap> images = new SparseArray<>();
+    private final SparseArray<FutureTask<Bitmap>> preparing = new SparseArray<>();
+    private ThreadPoolExecutor imageWorker;
     private final SparseArray<PorterDuffColorFilter> imageColors = new SparseArray<>();
     private FrameLayout root;
     private SceneView view;
@@ -130,10 +137,21 @@ public class ZxActivity extends ResultActivity {
     private int configuredType = -1, maximumLength = -2, appliedCaretToken,
                 appliedSelectionToken;
     private int systemBarBackground = Integer.MIN_VALUE;
+    private Runnable unregisterBack;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        // Gesture navigation on newer targets can bypass Activity.onBackPressed.
+        // Keep IME handling ahead of the app and route both APIs through the same UI.
+        if (Build.VERSION.SDK_INT >= 33) {
+            android.window.OnBackInvokedDispatcher dispatcher =
+                getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback back = this::onBackPressed;
+            dispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
+            unregisterBack = () -> dispatcher.unregisterOnBackInvokedCallback(back);
+        }
         openProgram(state);
     }
 
@@ -394,6 +412,10 @@ public class ZxActivity extends ResultActivity {
 
     @Override
     protected void onDestroy() {
+        if (unregisterBack != null) {
+            unregisterBack.run();
+            unregisterBack = null;
+        }
         watchRecents(false);
         detachRuntime();
         if (view != null)
@@ -402,6 +424,9 @@ public class ZxActivity extends ResultActivity {
         for (int i = 0; i < images.size(); i++)
             images.valueAt(i).recycle();
         images.clear();
+        if (imageWorker != null)
+            imageWorker.shutdownNow();
+        preparing.clear();
         super.onDestroy();
     }
 
@@ -447,6 +472,15 @@ public class ZxActivity extends ResultActivity {
 
     void closeProgram() {
         super.onBackPressed();
+    }
+
+    // Page motion changes only a recorded layer's transform. Invalidate during
+    // input and leave editor and accessibility updates to the page change.
+    public void requestPageFrame() {
+        if (started && view != null) {
+            view.invalidate();
+            view.scheduleFrameCallback();
+        }
     }
 
     public void requestFrame() {
@@ -670,7 +704,15 @@ public class ZxActivity extends ResultActivity {
 
     public boolean registerImage(int id, byte[] bytes, int edge, boolean raw) {
         try {
-            return raw ? decodeRgba(id, bytes) : decodeImage(id, bytes, edge);
+            if (raw)
+                return decodeRgba(id, bytes);
+            if (images.get(id) == null) {
+                Bitmap image = decodeImage(id, bytes, edge);
+                if (image == null)
+                    return false;
+                images.put(id, image);
+            }
+            return true;
         } catch (OutOfMemoryError error) {
             if (id < 0)
                 return false;
@@ -705,9 +747,23 @@ public class ZxActivity extends ResultActivity {
         return true;
     }
 
-    private boolean decodeImage(int id, byte[] bytes, int edge) {
-        if (images.get(id) != null)
-            return true;
+    // Only immutable packaged bytes cross threads. The UI owns both maps.
+    public void prepareImage(int id, byte[] bytes, int edge) {
+        if (imageWorker == null) {
+            imageWorker = new ThreadPoolExecutor(
+                1, 1, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+            imageWorker.allowCoreThreadTimeOut(true);
+        }
+        FutureTask<Bitmap> task = new FutureTask<>(() -> {
+            Bitmap image = decodeImage(id, bytes, edge);
+            image.prepareToDraw();
+            return image;
+        });
+        preparing.put(id, task);
+        imageWorker.execute(task);
+    }
+
+    private static Bitmap decodeImage(int id, byte[] bytes, int edge) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
@@ -715,7 +771,7 @@ public class ZxActivity extends ResultActivity {
             || bounds.outHeight > 16384
             || (long) bounds.outWidth * bounds.outHeight > 16777216) {
             if (id < 0)
-                return false;
+                return null;
             throw new IllegalArgumentException(
                 "invalid image or decoded size exceeds 64 MiB");
         }
@@ -732,7 +788,7 @@ public class ZxActivity extends ResultActivity {
         Bitmap image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
         if (image == null) {
             if (id < 0)
-                return false;
+                return null;
             throw new IllegalArgumentException("cannot decode image resource");
         }
         int longest = Math.max(image.getWidth(), image.getHeight());
@@ -747,15 +803,39 @@ public class ZxActivity extends ResultActivity {
                 image = thumb;
             }
         }
-        images.put(id, image);
-        return true;
+        return image;
     }
     public void dropImage(int id) {
+        FutureTask<Bitmap> task = preparing.get(id);
+        if (task != null) {
+            preparing.remove(id);
+            imageWorker.remove(task);
+            task.cancel(false);
+        }
         images.remove(id);
     }
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,
         int y, int w, int h, int tinted, int color, int radius) {
         Bitmap image = images.get(id);
+        if (image == null && id >= 0) {
+            FutureTask<Bitmap> task = preparing.get(id);
+            if (task != null) {
+                // An immediate swipe can reach a page before its queued turn.
+                // Claim that task once instead of waiting behind other pages.
+                if (!task.isDone() && imageWorker.remove(task))
+                    task.run();
+                try {
+                    image = task.get();
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(error);
+                } catch (ExecutionException error) {
+                    throw new IllegalStateException(error.getCause());
+                }
+                preparing.remove(id);
+                images.put(id, image);
+            }
+        }
         if (image == null) {
             if (id < 0)
                 return;

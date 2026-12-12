@@ -130,7 +130,10 @@ static void update_frame(double time, enum Refresh refresh) {
         if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID), request) &&
             ui_dialog_focusable(zx_ui.bundle, i)) {
           ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, i, 1);
-          zx_ui_input_focus(-1);
+          // A caret request in the same field keeps focus throughout the edit.
+          if (zx_ui_input_node() != &zx_ui.bundle->node[i]) {
+            zx_ui_input_focus(-1);
+          }
           free(zx_ui.dropdown.id);
           zx_ui.dropdown.id = NULL;
           zx_ui.dropdown.open = 0;
@@ -308,6 +311,34 @@ static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
   scene->scroll_dy = 0;
   scene->scrollport = (AppScrollPaint){0};
   return 1;
+}
+
+// A pager contains presentation-only children. Prime its recorded strip on
+// press, then translate its existing paints without running hover selectors,
+// application callbacks, or layout on every motion sample.
+void zx_ui_present_page(Node *node) {
+  ScrollBox *box = node->scroll;
+  if (!box || box->retained != SCROLL_PAN) {
+    return;
+  }
+  Bundle *bundle = zx_ui.bundle;
+  if (box->x != box->layout_x) {
+    if (!ui_scroll_pan(bundle, &zx_ui.scrolling)) {
+      return;
+    }
+  } else {
+    box->viewport = layout_content_clip(bundle, box->index);
+    if (node->clipped) {
+      box->viewport = app_clip_intersect(box->viewport, node->clip);
+    }
+  }
+  App *scene = &bundle->scene;
+  scene->pan = box;
+  if (platform_apply(scene) < 0) {
+    zx_error("cannot apply UI scene");
+  }
+  platform_redraw(scene);
+  scene->pan = NULL;
 }
 
 void zx_ui_update_pan(void) {

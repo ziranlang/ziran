@@ -1298,7 +1298,7 @@ static Type *jsx(Check *c, Node *n) {
       Type *handler = primitive(c, ZX_FUNCTION);
       handler->arity = handler->required =
           (!strcmp(p->text, "onCancel") || !strcmp(p->text, "onDismiss") ||
-           !strcmp(p->text, "onCloseRequest"))
+           !strcmp(p->text, "onBlur") || !strcmp(p->text, "onCloseRequest"))
               ? 0
               : 1;
       handler->parameters =

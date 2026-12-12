@@ -10,7 +10,8 @@ typedef struct {
   unsigned unmapped;
   UiDamage damage;
   AppClip clip;
-  int scroll_dy;
+  int scroll_dx, scroll_dy;
+  int pan_index, pan_x, pan_y;
   AppClip scroll_area, scroll_repair;
 } X11Frame;
 

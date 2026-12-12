@@ -1654,6 +1654,7 @@ void platform_close(void) {
     close_images(x11.d);
   }
   x11_shadows_close(x11.d);
+  x11_gradient_close();
   for (int i = 0; i < ROUND_MASK_COUNT; i++) {
     round_mask_discard(&round_masks[i]);
   }

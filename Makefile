@@ -153,11 +153,13 @@ $(BUILD_DIR)/zx-data.so: src/platform/posix/zx_data.c src/platform/posix/data.c 
 ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
 ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/image.c $(ZX_HEADERS)
 
-ZX_SERVICE_NAMES := clipboard desktop namespace process scroll theme
+ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
 $(BUILD_DIR)/zx-clipboard.so: SERVICE_PACKAGES = glib-2.0
 $(BUILD_DIR)/zx-desktop.so: SERVICE_PACKAGES = gio-unix-2.0 gtk+-3.0
 $(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so: modules/namespace/path-codec.h
+$(BUILD_DIR)/zx-terminal.so: SERVICE_PACKAGES = pangocairo fontconfig gdk-pixbuf-2.0
+$(BUILD_DIR)/zx-terminal.so: $(wildcard modules/terminal/vendor/libvterm/include/*.h)
 $(BUILD_DIR)/zx-theme.so: SERVICE_PACKAGES = gtk+-3.0
 $(ZX_SERVICES): $(BUILD_DIR)/zx-%.so: modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
@@ -194,7 +196,8 @@ runner-portable: $(BUILD_DIR)/libzx.a
 runner-core: $(BUILD_DIR)/zx-core
 runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
 runner-windows: $(BUILD_DIR)/ziran-run.exe
-RUNNER_PROFILE ?= tools/runner/providers.tsx
+runner-web: RUNNER_PROFILE ?= tools/runner/web-providers.tsx
+runner-android: RUNNER_PROFILE ?= tools/runner/providers.tsx
 runner-web:
 	python3 tools/zx-opcodes.py --check
 	ZIRAN_WEB_RUNNER=1 ./ziran build $(RUNNER_PROFILE) --target web -o $(BUILD_DIR)/zx-runner

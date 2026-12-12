@@ -124,9 +124,14 @@ return from an app to the picker.
 Images carry bytecode and resources. Host services and native bindings must be
 available on the target. The standard profile includes Lua, math, JSON and host
 bindings. Linux, Android and the browser also provide scroll, clipboard and theme.
-Linux provides command arguments and loads SQLite for headless programs that
-use scalar storage. The browser fetches WebAssembly only for images that need
-it. The browser Lua executor cannot mix Lua and async functions. Android's
+Linux loads SQLite for headless programs that use scalar storage. The Linux
+and browser profiles include command arguments and the namespace service.
+Set `ZX_NAMESPACE_ROOT` for Linux file access. Linux also loads the desktop
+and terminal providers on demand. The browser runs the same folder model and
+VT engine, but reports unavailable desktop operations, watches, Trash and
+local PTYs through their capability queries. See the
+[desktop examples](docs/ui-components.md) for the TSX and CSS entry points.
+The browser fetches WebAssembly only for images that need it. The browser Lua executor cannot mix Lua and async functions. Android's
 document runner uses the Canvas host. LÖVE games requiring an Android
 `NativeActivity` need their dedicated host.
 

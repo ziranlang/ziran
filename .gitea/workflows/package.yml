@@ -33,6 +33,12 @@ on:
       - types/**
       - ziran
   workflow_dispatch:
+    inputs:
+      package_group:
+        description: Build a complete cohort or an independently versioned desktop group
+        type: choice
+        options: [cohort, files, terminal]
+        default: cohort
 
 # Finish the current publication and keep the newest pending cohort.
 concurrency:
@@ -44,6 +50,8 @@ jobs:
     if: github.ref == 'refs/heads/master'
     # Both shared native runners can publish the pinned cohort.
     runs-on: build-native
+    env:
+      PACKAGE_GROUP: ${{ github.event.inputs.package_group || 'cohort' }}
     steps:
       - name: Check out the core with full provenance history
         uses: actions/checkout@v4
@@ -74,10 +82,44 @@ jobs:
       - name: Run the package tooling contract fixtures
         run: python3 tools/packages/tests/e2e.py
 
+      - name: Build and verify the selected desktop packages at the recorded pins
+        if: env.PACKAGE_GROUP != 'cohort'
+        run: |
+          set -eu
+          case "$PACKAGE_GROUP" in
+            files) modules="namespace desktop clipboard" ;;
+            terminal) modules="terminal" ;;
+            *) exit 1 ;;
+          esac
+          for name in $modules; do
+            directory="modules/$name"
+            test "$(git rev-parse HEAD:"$directory")" = "$(git -C "$directory" rev-parse HEAD)"
+            python3 tools/packages/zxpm.py build --root "$directory"
+          done
+          printf 'DESKTOP_MODULES=%s\n' "$modules" >> "$GITHUB_ENV"
+
+      - name: Verify the complete projected registry and advance the selected group atomically
+        if: env.PACKAGE_GROUP != 'cohort'
+        env:
+          ZIRAN_GITEA_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
+        run: |
+          set -eu
+          test -n "$DESKTOP_MODULES"
+          set --
+          for name in $DESKTOP_MODULES; do
+            directory="modules/$name"
+            commit=$(git rev-parse HEAD:"$directory")
+            set -- "$@" --package "$directory" "$directory/build/packages/$commit"
+          done
+          python3 tools/packages/zxpm.py publish-group --dry-run "$@"
+          python3 tools/packages/zxpm.py publish-group "$@"
+
       - name: Build the whole module cohort (staging only, no publish)
+        if: env.PACKAGE_GROUP == 'cohort'
         run: python3 tools/packages/cohort.py build
 
       - name: Publish verified artifacts and advance the cohort index
+        if: env.PACKAGE_GROUP == 'cohort'
         env:
           ZIRAN_GITEA_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
         run: >-
@@ -89,6 +131,6 @@ jobs:
           --retire-latest ziran/oqs-module
 
       - name: Record cohort provenance
-        if: always()
+        if: always() && env.PACKAGE_GROUP == 'cohort'
         run: |
           python3 tools/packages/cohort.py provenance --markdown >> $GITHUB_STEP_SUMMARY

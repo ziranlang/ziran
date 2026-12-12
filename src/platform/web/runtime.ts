@@ -524,6 +524,9 @@ export class Runtime {
           if (kind === 3 && (operation === 4 || operation === 5)) {
             return decodeBytes(values[0], operation === 4, values[1]);
           }
+          if (kind === 12 && operation === 0) {
+            return Reflect.construct(DataView, values);
+          }
           const constructor = numericViews[kind - 2];
           if (!Number.isInteger(kind) || !constructor) {
             throw Error("invalid typed array format");
@@ -977,8 +980,8 @@ export class Runtime {
           write(
             a[1],
             typeof member === "function" &&
-              typeof Node !== "undefined" &&
-              obj instanceof Node
+              (obj instanceof DataView ||
+                (typeof Node !== "undefined" && obj instanceof Node))
               ? member.bind(obj)
               : member
           );
@@ -1264,7 +1267,7 @@ function binary(op, a, b) {
   }
 }
 
-// Numeric kinds 2 through 10 in zx/numeric_views.h. Kind 1 is ArrayBuffer.
+// Numeric kinds 2 through 11 in zx/numeric_views.h. DataView has kind 12.
 const numericViews = [
   Int8Array,
   Uint8Array,
@@ -1274,7 +1277,8 @@ const numericViews = [
   Int32Array,
   Uint32Array,
   Float32Array,
-  Float64Array
+  Float64Array,
+  (globalThis as any).Float16Array
 ];
 
 function checkProperty(value, key) {

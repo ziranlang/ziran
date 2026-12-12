@@ -135,9 +135,9 @@ Type *frontend_resolvers(Frontend *f, Type *value) {
 }
 
 const char *const frontend_view_names[ZX_TA_COUNT] = {
-    NULL,          "ArrayBuffer", "Int8Array",  "Uint8Array",  "Uint8ClampedArray",
-    "Int16Array",  "Uint16Array", "Int32Array", "Uint32Array", "Float32Array",
-    "Float64Array"};
+    NULL,           "ArrayBuffer",  "Int8Array",  "Uint8Array",  "Uint8ClampedArray",
+    "Int16Array",   "Uint16Array",  "Int32Array", "Uint32Array", "Float32Array",
+    "Float64Array", "Float16Array", "DataView"};
 
 static int view_kind(const char *name) {
   for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
@@ -166,9 +166,11 @@ int frontend_view_call(Node *callee, int *op) {
     *op = ZX_TA_FROM_BASE64;
   } else if (kind == ZX_TA_BUFFER && !strcmp(callee->text, "isView")) {
     *op = ZX_TA_IS_VIEW;
-  } else if (kind != ZX_TA_BUFFER && !strcmp(callee->text, "of")) {
+  } else if (kind != ZX_TA_BUFFER && kind != ZX_TA_DATA_VIEW &&
+             !strcmp(callee->text, "of")) {
     *op = ZX_TA_OF;
-  } else if (kind != ZX_TA_BUFFER && !strcmp(callee->text, "from")) {
+  } else if (kind != ZX_TA_BUFFER && kind != ZX_TA_DATA_VIEW &&
+             !strcmp(callee->text, "from")) {
     *op = ZX_TA_FROM;
   } else {
     return 0;
@@ -178,14 +180,28 @@ int frontend_view_call(Node *callee, int *op) {
 
 Type *frontend_view_type(Frontend *f, int kind) {
   Type *number = frontend_primitive(f, ZX_NUMBER);
-  Type *t = kind == ZX_TA_BUFFER ? frontend_primitive(f, ZX_OBJECT) : array(f, number);
+  Type *t = kind == ZX_TA_BUFFER || kind == ZX_TA_DATA_VIEW
+                ? frontend_primitive(f, ZX_OBJECT)
+                : array(f, number);
   t->numeric_view = kind;
   t->name = frontend_view_names[kind];
   property(f, t, "byteLength", number, 0);
   if (kind != ZX_TA_BUFFER) {
     property(f, t, "buffer", frontend_view_type(f, ZX_TA_BUFFER), 0);
     property(f, t, "byteOffset", number, 0);
-    property(f, t, "BYTES_PER_ELEMENT", number, 0);
+    if (kind == ZX_TA_DATA_VIEW) {
+      /* Use the pinned Microsoft signatures for numeric accessors. This host
+       * currently supplies ArrayBuffer and the number-valued element kinds. */
+      Node usage = {.text = "DataView"};
+      Type *declaration = frontend_library_type(f, f->library, &usage);
+      for (Symbol *p = declaration->properties; p; p = p->next) {
+        if (p->type->kind == ZX_FUNCTION && !strstr(p->name, "Big")) {
+          property(f, t, p->name, p->type, 0);
+        }
+      }
+    } else {
+      property(f, t, "BYTES_PER_ELEMENT", number, 0);
+    }
   }
   return t;
 }
@@ -331,6 +347,19 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
     if (!s || s->scope == f->library) {
+      if (!strcmp(name, "ArrayBufferView")) {
+        Type *buffer = n->items ? frontend_type(f, scope, n->items)
+                                : frontend_view_type(f, ZX_TA_BUFFER);
+        if (buffer->numeric_view != ZX_TA_BUFFER || (n->items && n->items->next)) {
+          source_error(n->source, n->start,
+                       "TS2344: invalid ArrayBufferView backing buffer");
+        }
+        Type *view = frontend_primitive(f, ZX_OBJECT);
+        property(f, view, "buffer", buffer, 0);
+        property(f, view, "byteOffset", frontend_primitive(f, ZX_NUMBER), 0);
+        property(f, view, "byteLength", frontend_primitive(f, ZX_NUMBER), 0);
+        return n->type = view;
+      }
       int kind = view_kind(name);
       if (kind) {
         if (n->items &&
@@ -871,7 +900,7 @@ int frontend_math_constant(Node *n, double *value) {
     }
     int op;
     int kind = owner->kind == N_NAME ? frontend_view_call(owner, &op) : 0;
-    if (kind > ZX_TA_BUFFER) {
+    if (kind > ZX_TA_BUFFER && kind != ZX_TA_DATA_VIEW) {
       *value = zx_typed_bytes(kind);
       return 1;
     }

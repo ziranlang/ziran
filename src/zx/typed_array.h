@@ -2,6 +2,7 @@
  * same buffer object. Use memcpy for scalar access so mixed views have no
  * alignment or C aliasing requirements. */
 #include "numeric_views.h"
+#include "float16.h"
 
 typedef struct {
   size_t size;
@@ -50,6 +51,11 @@ static ZxValue view_read(NumericView *view, size_t index) {
     uint32_t bits;
     memcpy(&bits, bytes, sizeof bits);
     return zx_number(view->kind == ZX_TA_I32 ? signed32(bits) : (double)bits);
+  }
+  case ZX_TA_F16: {
+    uint16_t bits;
+    memcpy(&bits, bytes, sizeof bits);
+    return zx_number(decode_half(bits));
   }
   case ZX_TA_F32: {
     float value;
@@ -104,6 +110,11 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
   case ZX_TA_I32:
   case ZX_TA_U32: {
     uint32_t bits = uint32(x);
+    memcpy(bytes, &bits, sizeof bits);
+    break;
+  }
+  case ZX_TA_F16: {
+    uint16_t bits = encode_half(x);
     memcpy(bytes, &bits, sizeof bits);
     break;
   }
@@ -263,6 +274,7 @@ static size_t buffer_index(ZxValue value) {
 static ZxValue array_callback(ZxRuntime *, ZxValue, ZxValue *, size_t);
 
 #include "typed_encoding.h"
+#include "data_view.h"
 
 static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t count) {
   if (count < 2 || args[0].type != ZX_NUMBER || args[1].type != ZX_NUMBER ||
@@ -279,8 +291,15 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
     if (count != 1 || (op != ZX_TA_NEW && op != ZX_TA_IS_VIEW)) {
       zx_error("invalid ArrayBuffer operation");
     }
-    return op == ZX_TA_IS_VIEW ? zx_boolean(as_view(args[0]) != NULL)
+    return op == ZX_TA_IS_VIEW ? zx_boolean(as_view(args[0]) ||
+                                            zx_userdata_data(args[0], &data_view_class))
                                : new_buffer(r, buffer_index(args[0]));
+  }
+  if (kind == ZX_TA_DATA_VIEW) {
+    if (op != ZX_TA_NEW) {
+      zx_error("invalid DataView operation");
+    }
+    return new_data_view(r, args, count);
   }
   if (op == ZX_TA_FROM_BASE64 || op == ZX_TA_FROM_HEX) {
     if (kind != ZX_TA_U8) {

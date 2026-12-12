@@ -374,11 +374,14 @@ static Node *parse_class(Parser *p, int declaration) {
     p->local_classes = local;
   }
   if (adapter) {
-    /* A ZX module can own instance construction and lifetime by exporting
-     * an extend(initializer) adapter. It supplies the receiver exactly once. */
+    /* extend(initializer) passes the host instance as a positional argument.
+     * A TypeScript `this` parameter would be erased from the argument list. */
     factory->items = class_node(base, N_PARAM, NULL);
-    factory->items->a = class_node(base, N_NAME, "this");
+    factory->items->a = class_node(base, N_NAME, "[[HostInstance]]");
     factory->items->annotation = class_node(base, N_TYPE_NAME, "any");
+    parse_append(&body->items, &tail,
+                 class_binding(class_node(base, N_NAME, "this"),
+                               class_node(base, N_NAME, "[[HostInstance]]")));
     value = class_node(base, N_CALL, NULL);
     value->a = class_node(base, N_GET, "extend");
     value->a->a = base;

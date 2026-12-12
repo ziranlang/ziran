@@ -181,7 +181,7 @@ static int read_escape(C99 *c, const char *at, size_t length, size_t *used) {
                    "\\x used with no hex digits");
     }
     *used = i;
-    return (int)(value & 0xff);
+    return (int)value;
   }
   if (at[i] >= '0' && at[i] <= '7') {
     unsigned value = 0;
@@ -192,45 +192,130 @@ static int read_escape(C99 *c, const char *at, size_t length, size_t *used) {
       digits++;
     }
     *used = i;
-    return (int)(value & 0xff);
+    return (int)value;
   }
   *used = 2;
   return escape(at[i]);
 }
 
-/* Reads an escaped string or character body into a byte buffer. */
-static void read_bytes(C99 *c, const char *at, size_t length, int quote, char **out,
+static unsigned universal(C99 *c, const char *text, size_t length, size_t *used) {
+  size_t n = text[1] == 'u' ? 6 : 10;
+  unsigned value = 0;
+  for (size_t i = 2; i < n; i++) {
+    if (i >= length || !isxdigit((unsigned char)text[i])) {
+      c99_error(c, c->line, c->file, "incomplete universal character name");
+    }
+    value = value * 16 + (text[i] <= '9' ? text[i] - '0' : (text[i] | 32) - 'a' + 10);
+  }
+  if (value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff) ||
+      (value < 0xa0 && value != '$' && value != '@' && value != '`')) {
+    c99_error(c, c->line, c->file, "invalid universal character name");
+  }
+  *used = n;
+  return value;
+}
+
+static size_t encode_scalar(C99 *c, char *dest, unsigned value) {
+  if (value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff)) {
+    c99_error(c, c->line, c->file, "invalid character code");
+  }
+  if (value < 128) {
+    dest[0] = (char)value;
+    return 1;
+  }
+  size_t n = value < 0x800 ? 2 : value < 0x10000 ? 3 : 4;
+  for (size_t j = n - 1; j > 0; --j) {
+    dest[j] = (char)(0x80 | (value & 63));
+    value >>= 6;
+  }
+  dest[0] = (char)((n == 2 ? 0xc0 : n == 3 ? 0xe0 : 0xf0) | value);
+  return n;
+}
+
+/* Preserve UTF-8 through adjacent literal concatenation, including embedded NULs. */
+static void read_bytes(C99 *c, const char *at, size_t length, int wide, char **out,
                        size_t *out_length) {
-  size_t capacity = 16, used = 0;
-  char *bytes = source_alloc(&c->frontend->arena, capacity);
-  size_t i = 0;
-  while (i < length) {
-    if (at[i] == '\\') {
-      size_t used_escape = 0;
-      int value = read_escape(c, at + i, length - i, &used_escape);
-      i += used_escape;
-      if (used == capacity) {
-        capacity *= 2;
-        char *grown = source_alloc(&c->frontend->arena, capacity);
-        memcpy(grown, bytes, used);
-        bytes = grown;
-      }
-      bytes[used++] = (char)value;
+  char *bytes = source_alloc(&c->frontend->arena, length * 2 + 1);
+  size_t used = 0;
+  for (size_t i = 0; i < length;) {
+    if (at[i] != '\\') {
+      bytes[used++] = at[i++];
       continue;
     }
-    if (at[i] == quote) {
-      break;
+    size_t n;
+    int ucn = at[i + 1] == 'u' || at[i + 1] == 'U';
+    unsigned value = ucn ? universal(c, at + i, length - i, &n)
+                         : (unsigned)read_escape(c, at + i, length - i, &n);
+    i += n;
+    if (ucn || wide) {
+      used += encode_scalar(c, bytes + used, value);
+    } else {
+      bytes[used++] = (char)value;
     }
-    if (used == capacity) {
-      capacity *= 2;
-      char *grown = source_alloc(&c->frontend->arena, capacity);
-      memcpy(grown, bytes, used);
-      bytes = grown;
-    }
-    bytes[used++] = at[i++];
   }
+  bytes[used] = 0;
   *out = bytes;
   *out_length = used;
+}
+
+unsigned c99_scalar(C99 *c, const char *bytes, size_t length, size_t *index) {
+  unsigned lead = (unsigned char)bytes[(*index)++];
+  if (lead < 128) {
+    return lead;
+  }
+  unsigned n = lead < 0xe0 ? 1 : lead < 0xf0 ? 2 : 3;
+  unsigned value = lead & (0x3f >> n);
+  if (lead < 0xc2 || lead > 0xf4 || length - *index < n) {
+    c99_error(c, c->line, c->file, "invalid UTF-8 in wide literal");
+  }
+  for (unsigned k = 0; k < n; k++) {
+    unsigned part = (unsigned char)bytes[(*index)++];
+    if ((part & 0xc0) != 0x80) {
+      c99_error(c, c->line, c->file, "invalid UTF-8 continuation");
+    }
+    value = value * 64 + (part & 63);
+  }
+  if ((n == 2 && value < 0x800) || (n == 3 && value < 0x10000) || value > 0x10ffff ||
+      (value >= 0xd800 && value <= 0xdfff)) {
+    c99_error(c, c->line, c->file, "invalid UTF-8 scalar");
+  }
+  return value;
+}
+
+/* Replace trigraphs before splicing. Keep the physical line count by moving
+ * removed newlines to the end of the logical line, outside all its tokens. */
+static const char *logical_lines(C99 *c, const char *text, size_t *length) {
+  const char *codes = "=/'()!<>-", *replacements = "#\\^[]|{}~";
+  char *result = source_alloc(&c->frontend->arena, *length + 1);
+  size_t out = 0, spliced = 0;
+  for (size_t i = 0; i < *length;) {
+    char ch = text[i++];
+    if (ch == '?' && i + 1 < *length && text[i] == '?' && text[i + 1]) {
+      const char *code = strchr(codes, text[i + 1]);
+      if (code) {
+        ch = replacements[code - codes];
+        i += 2;
+      }
+    }
+    if (ch == '\\' && i < *length) {
+      size_t next = i + (text[i] == '\r');
+      if (next < *length && text[next] == '\n') {
+        i = next + 1;
+        spliced++;
+        continue;
+      }
+    }
+    result[out++] = ch;
+    if (ch == '\n') {
+      while (spliced) {
+        result[out++] = '\n';
+        spliced--;
+      }
+    }
+  }
+  result[out] = 0;
+  *length = out;
+  return result;
 }
 
 void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
@@ -238,6 +323,7 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
   size_t saved_line = c->line;
   c->file = path;
   c->line = 1;
+  text = logical_lines(c, text, &length);
   size_t i = 0;
   while (i < length) {
     char ch = text[i];
@@ -248,12 +334,6 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
     }
     if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\v' || ch == '\f') {
       i++;
-      continue;
-    }
-    if (ch == '\\' && i + 1 < length && text[i + 1] == '\n') {
-      /* Line splicing joins the physical lines. */
-      i += 2;
-      c->line++;
       continue;
     }
     if (ch == '/' && i + 1 < length && text[i + 1] == '/') {
@@ -277,13 +357,36 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
       i += 2;
       continue;
     }
-    if (isalpha((unsigned char)ch) || ch == '_') {
+    int wide =
+        ch == 'L' && i + 1 < length && (text[i + 1] == '"' || text[i + 1] == '\'');
+    if (wide) {
+      ch = text[++i];
+    }
+    if (isalpha((unsigned char)ch) || ch == '_' || (unsigned char)ch >= 128 ||
+        (ch == '\\' && i + 1 < length && (text[i + 1] == 'u' || text[i + 1] == 'U'))) {
       size_t start = i;
-      while (i < length && (isalnum((unsigned char)text[i]) || text[i] == '_')) {
-        i++;
+      int escaped = 0;
+      while (i < length) {
+        if (isalnum((unsigned char)text[i]) || text[i] == '_' ||
+            (unsigned char)text[i] >= 128) {
+          i++;
+        } else if (text[i] == '\\' && i + 1 < length &&
+                   (text[i + 1] == 'u' || text[i + 1] == 'U')) {
+          size_t n;
+          universal(c, text + i, length - i, &n);
+          i += n;
+          escaped = 1;
+        } else {
+          break;
+        }
       }
       const char *name = text + start;
       size_t name_length = i - start;
+      if (escaped) {
+        char *decoded;
+        read_bytes(c, name, name_length, 0, &decoded, &name_length);
+        name = decoded;
+      }
       int kind = C_TOK_NAME;
       for (size_t k = 0; k < sizeof keywords / sizeof *keywords; k++) {
         if (strlen(keywords[k].name) == name_length &&
@@ -375,18 +478,27 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
       size_t body_length = i - start - 1;
       char *bytes = NULL;
       size_t bytes_length = 0;
-      read_bytes(c, body, body_length, quote, &bytes, &bytes_length);
+      read_bytes(c, body, body_length, wide, &bytes, &bytes_length);
       i++;
       if (quote == '\'') {
-        if (bytes_length != 1) {
+        size_t cursor = 0;
+        unsigned value = wide && bytes_length
+                             ? c99_scalar(c, bytes, bytes_length, &cursor)
+                             : (unsigned char)bytes[0];
+        if (!bytes_length || (wide ? cursor : 1) != bytes_length) {
           source_error(&(Source){path, "", 0, NULL}, c->line,
-                       "character constants hold one byte");
+                       "character constants hold one character");
         }
         token(c, C_TOK_CHAR, bytes, bytes_length, start);
-        c->tokens[c->count - 1].integer = (unsigned char)bytes[0];
+        c->tokens[c->count - 1].integer = value;
       } else {
         token(c, C_TOK_STRING, bytes, bytes_length, start);
       }
+      CTok *literal = &c->tokens[c->count - 1];
+      literal->literal_kind = wide ? C_INT : C_CHAR;
+      literal->column = start - wide;
+      literal->spelling = text + literal->column;
+      literal->spelling_length = i - literal->column;
       continue;
     }
 
@@ -394,7 +506,13 @@ void c99_lex(C99 *c, const char *path, const char *text, size_t length) {
     static const struct {
       const char *spelling;
       int kind;
-    } operators[] = {{"<<=", C_TOK_SHIFT_LEFT_ASSIGN},
+    } operators[] = {{"%:%:", C_TOK_HASH_HASH},
+                     {"<:", '['},
+                     {":>", ']'},
+                     {"<%", '{'},
+                     {"%>", '}'},
+                     {"%:", '#'},
+                     {"<<=", C_TOK_SHIFT_LEFT_ASSIGN},
                      {">>=", C_TOK_SHIFT_RIGHT_ASSIGN},
                      {"...", C_TOK_ELLIPSIS},
                      {"->", C_TOK_ARROW},

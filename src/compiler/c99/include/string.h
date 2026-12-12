@@ -1,5 +1,3 @@
-/* Portable byte and string operations. The compiler lowers these to real
- * in-image helper functions; other facilities are not provided yet. */
 #ifndef ZIRAN_STRING_H
 #define ZIRAN_STRING_H
 
@@ -33,4 +31,39 @@ static inline char *strchr(const char *text, int value) {
   return (char *)text;
 }
 
+static inline void *memchr(const void *p, int value, size_t n) {
+  const unsigned char *s = p;
+  for (size_t i = 0; i < n; i++) {
+    if (s[i] == (unsigned char)value) {
+      return (void *)(s + i);
+    }
+  }
+  return NULL;
+}
+
+#define __unit char
+#define __search int
+#define __str(name) str##name
+#include <__string_ops.h>
+
+static char *__str_state;
+
+static inline char *strtok(char *s, const char *sep) {
+  return str_split(s, sep, &__str_state);
+}
+
+static inline char *strerror(int code) {
+  switch (code) {
+  case 0:
+    return "Success";
+  case 33:
+    return "Numerical argument out of domain";
+  case 34:
+    return "Numerical result out of range";
+  case 84:
+    return "Invalid byte sequence";
+  default:
+    return "Unknown error";
+  }
+}
 #endif

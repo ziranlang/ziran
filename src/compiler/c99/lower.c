@@ -39,9 +39,9 @@ enum {
 
 enum { UNARY_NOT = 0, UNARY_NEG = 1, UNARY_POS = 2, UNARY_COMPLEMENT = 3 };
 
-/* Module slot 0 holds the shared static data block; the following slots hold
- * helper closures and then one closure per defined C function. */
-enum { SLOT_STATIC_BLOCK = 0, SLOT_HELPERS = 1 };
+/* Only images with escaped addresses or nonlocal jumps use the corresponding
+ * shared slots. The linker removes unused slots. */
+enum { SLOT_STATIC_BLOCK, SLOT_ADDRESSES, SLOT_JUMP, SLOT_HELPERS };
 
 enum {
   HELPER_BLOCK_NEW,
@@ -107,6 +107,7 @@ struct CStatic {
   size_t offset;
   const char *text;
   size_t length;
+  size_t unit;
   CStatic *next;
 };
 
@@ -120,6 +121,9 @@ typedef struct {
   StaticInit *initializing;
   size_t static_bytes;
   uint32_t slots; /* one static slot plus helpers plus functions */
+  uint32_t shared_module;
+  int nonlocal_jumps;
+  CFn *exit_handlers;
   CVar *deferred; /* static locals found while lowering bodies */
 } CModule;
 
@@ -158,6 +162,8 @@ struct Emit {
   CLoopCtx *loops;
   CLoopCtx *switch_ctx;
   CLabelNode *labels, *gotos;
+  uint32_t frame;
+  CWords unwind, continuations;
   int *parents;
   int block, blocks, block_capacity;
 };
@@ -272,14 +278,14 @@ static uint32_t name_index(Emit *e, const char *text) {
 }
 
 /* Keep C bytes distinct from UTF-8 decoding, including embedded zeroes. */
-static uint32_t byte_string(Emit *e, const char *bytes, size_t length, int terminated) {
-  size_t count = length + (terminated != 0);
+static uint32_t byte_string(Emit *e, const char *bytes, size_t length, size_t padding) {
+  size_t count = length + padding;
   uint16_t *units = resize_array(NULL, count, sizeof *units);
   for (size_t i = 0; i < length; i++) {
     units[i] = (unsigned char)bytes[i];
   }
-  if (terminated) {
-    units[length] = 0;
+  for (size_t i = length; i < count; i++) {
+    units[i] = 0;
   }
   uint32_t index = frontend_units(e->frontend, units, count);
   free(units);
@@ -695,18 +701,21 @@ static void store_integer(Emit *e, uint32_t block, uint32_t offset, uint32_t v,
 /* Static layout: one shared block holding initialized statics and string
  * literals with C alignment. */
 
-static CStatic *static_intern_string(CModule *m, const char *text, size_t length) {
+static CStatic *static_intern_string(CModule *m, CExpr *literal) {
+  const char *text = literal->text;
+  size_t length = literal->length, align = c99_width(literal->type->base);
   for (CStatic *s = m->statics; s; s = s->next) {
-    if (!s->var && s->length == length && !memcmp(s->text, text, length)) {
+    if (!s->var && s->unit == align && s->length == length &&
+        !memcmp(s->text, text, length)) {
       return s;
     }
   }
   CStatic *s = source_alloc(&m->frontend->arena, sizeof *s);
   s->text = text;
   s->length = length;
-  size_t align = 1;
+  s->unit = align;
   s->offset = (m->static_bytes + align - 1) / align * align;
-  m->static_bytes = s->offset + length + 1; /* trailing NUL */
+  m->static_bytes = s->offset + length + align; /* trailing NUL */
   if (m->statics_tail) {
     m->statics_tail->next = s;
   } else {
@@ -859,7 +868,7 @@ static void prescan_expr(CModule *m, CExpr *e) {
   }
   switch (e->kind) {
   case CX_STRING:
-    static_intern_string(m, e->text, e->length);
+    static_intern_string(m, e);
     return;
   case CX_INT:
   case CX_FLOAT:
@@ -983,7 +992,7 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
               "register class '%s' has no address in the portable target", var->name);
   }
   case CX_STRING: {
-    CStatic *s = static_intern_string(e->m, expr->text, expr->length);
+    CStatic *s = static_intern_string(e->m, expr);
     use_static(e, s);
     uint32_t block = static_block(e);
     return make_object(e, block, number(e, (double)s->offset));
@@ -1040,7 +1049,28 @@ static int function_pointer(CType *type) {
          (type->kind == C_POINTER && type->base->kind == C_FUNCTION);
 }
 
+/* Complex values are immutable register pairs. Addressable objects store
+ * the two components in the same layout as an array of two real values. */
+static uint32_t complex_value(Emit *e, CType *type, uint32_t real, uint32_t imag) {
+  if (type->kind == C_FLOAT_COMPLEX) {
+    real = float_round(e, real);
+    imag = float_round(e, imag);
+  }
+  uint32_t parts[] = {name_index(e, "real"), real, name_index(e, "imag"), imag};
+  return temporary(e, ZX_OP_OBJECT, parts, 4);
+}
+
+static uint32_t component(Emit *e, uint32_t value, const char *key) {
+  return TEMP(e, GET, value, TEMP(e, STRING, name_index(e, key)));
+}
+
 static uint32_t load_value(Emit *e, uint32_t addr, CType *type) {
+  if (c99_is_complex(type)) {
+    uint32_t block = pointer_block(e, addr), slot = slot_of(e, pointer_offset(e, addr));
+    uint32_t second = TEMP(e, BINARY, BIN_ADD, slot, const32(e, c99_width(type) / 8));
+    uint32_t real = array_get(e, block, slot), imag = array_get(e, block, second);
+    return complex_value(e, type, real, imag);
+  }
   switch (type->kind) {
   case C_RECORD:
   case C_ARRAY:
@@ -1078,6 +1108,13 @@ static uint32_t load_value(Emit *e, uint32_t addr, CType *type) {
 }
 
 static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
+  if (c99_is_complex(type)) {
+    uint32_t block = pointer_block(e, addr), slot = slot_of(e, pointer_offset(e, addr));
+    uint32_t second = TEMP(e, BINARY, BIN_ADD, slot, const32(e, c99_width(type) / 8));
+    array_set(e, block, slot, component(e, v, "real"));
+    array_set(e, block, second, component(e, v, "imag"));
+    return;
+  }
   switch (type->kind) {
   case C_RECORD: {
     size_t bytes = c99_sizeof(e->m->c, type);
@@ -1126,6 +1163,45 @@ static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
   }
 }
 
+/* The high word identifies a memory block, the low word is its byte offset.
+ * Only blocks explicitly converted to integers have to survive as handles.
+ * The table is shared across the C translation units of the image. */
+static uint32_t address_table(Emit *e) {
+  uint32_t owner = e->m->shared_module;
+  uint32_t table = TEMP(e, GLOBAL_GET, owner, SLOT_ADDRESSES);
+  uint32_t ready = EMIT(e, BRANCH, TEMP(e, UNARY, UNARY_NOT, table), 0);
+  move(e, table, TEMP(e, ARRAY, const32(e, 0)));
+  EMIT(e, GLOBAL_SET, owner, SLOT_ADDRESSES, table);
+  patch(e, ready, 1, here(e));
+  return table;
+}
+
+static uint32_t pointer_bits(Emit *e, uint32_t pointer) {
+  uint32_t block = pointer_block(e, pointer), table = address_table(e);
+  uint32_t i = const32(e, 0);
+  uint32_t length = component(e, table, "length");
+  uint32_t loop = here(e);
+  uint32_t append = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_LT, i, length), 0);
+  uint32_t same =
+      EMIT(e, BRANCH, TEMP(e, BINARY, BIN_NE, TEMP(e, GET, table, i), block), 0);
+  move(e, i, TEMP(e, BINARY, BIN_ADD, i, const32(e, 1)));
+  EMIT(e, JUMP, loop);
+  patch(e, append, 1, here(e));
+  EMIT(e, SET, table, i, block);
+  patch(e, same, 1, here(e));
+  return wide_value(e, (Wide){pointer_offset(e, pointer), i});
+}
+
+static uint32_t bits_pointer(Emit *e, uint32_t value) {
+  Wide words = wide_words(e, value);
+  uint32_t table = address_table(e);
+  uint32_t valid = EMIT(
+      e, BRANCH, TEMP(e, BINARY, BIN_GE, words.hi, component(e, table, "length")), 0);
+  EMIT(e, THROW, TEMP(e, STRING, name_index(e, "unknown C address")));
+  patch(e, valid, 1, here(e));
+  return make_object(e, TEMP(e, GET, table, words.hi), words.lo);
+}
+
 /* Assignment conversion with exact portable semantics. */
 static uint32_t convert(Emit *e, uint32_t v, CType *from, CType *to) {
   if (from->kind == C_VALUE && to->kind == C_VALUE) {
@@ -1133,6 +1209,29 @@ static uint32_t convert(Emit *e, uint32_t v, CType *from, CType *to) {
   }
   if (to->kind == C_BOOL) {
     return truth_of(e, v, from);
+  }
+  if (c99_is_wide_integer(to) && (from->kind == C_POINTER || from->kind == C_ARRAY)) {
+    return pointer_bits(e, v);
+  }
+  if (to->kind == C_POINTER && !function_pointer(to) && c99_is_wide_integer(from)) {
+    return bits_pointer(e, v);
+  }
+  if (c99_is_complex(to)) {
+    if (from->kind == to->kind) {
+      return v;
+    }
+    uint32_t real, imag;
+    if (c99_is_complex(from)) {
+      real = component(e, v, "real");
+      imag = component(e, v, "imag");
+    } else {
+      real = convert(e, v, from, c99_int_type(C_DOUBLE));
+      imag = const32(e, 0);
+    }
+    return complex_value(e, to, real, imag);
+  }
+  if (c99_is_complex(from)) {
+    return convert(e, component(e, v, "real"), c99_int_type(C_DOUBLE), to);
   }
   if (c99_is_wide_integer(to)) {
     if (c99_is_wide_integer(from)) {
@@ -1218,6 +1317,11 @@ static uint32_t pointer_truth(Emit *e, uint32_t p) {
 }
 
 static uint32_t truth_of(Emit *e, uint32_t v, CType *type) {
+  if (c99_is_complex(type)) {
+    uint32_t real = number_truth(e, component(e, v, "real"));
+    uint32_t imag = number_truth(e, component(e, v, "imag"));
+    return TEMP(e, BINARY, BIN_BOR, real, imag);
+  }
   if (type->kind == C_VALUE) {
     return branch_select(e, v);
   }
@@ -1535,10 +1639,47 @@ static uint32_t wide_binary(Emit *e, int op, uint32_t a, uint32_t b, CType *type
   }
 }
 
+static uint32_t complex_binary(Emit *e, int op, uint32_t a, uint32_t b, CType *type) {
+  uint32_t x = component(e, a, "real"), y = component(e, a, "imag");
+  uint32_t u = component(e, b, "real"), v = component(e, b, "imag");
+  uint32_t real, imag;
+  if (op == C_TOK_EQUAL || op == C_TOK_NOT_EQUAL) {
+    unsigned compare = op == C_TOK_EQUAL ? BIN_EQ : BIN_NE;
+    real = branch_select(e, TEMP(e, BINARY, compare, x, u));
+    imag = branch_select(e, TEMP(e, BINARY, compare, y, v));
+    return TEMP(e, BINARY, op == C_TOK_EQUAL ? BIN_BAND : BIN_BOR, real, imag);
+  }
+  if (op == '+' || op == '-') {
+    unsigned operation = op == '+' ? BIN_ADD : BIN_SUB;
+    real = TEMP(e, BINARY, operation, x, u);
+    imag = TEMP(e, BINARY, operation, y, v);
+  } else if (op == '*' || op == '/') {
+    if (op == '/') {
+      v = TEMP(e, UNARY, UNARY_NEG, v);
+    }
+    uint32_t xu = TEMP(e, BINARY, BIN_MUL, x, u), yv = TEMP(e, BINARY, BIN_MUL, y, v);
+    uint32_t xv = TEMP(e, BINARY, BIN_MUL, x, v), yu = TEMP(e, BINARY, BIN_MUL, y, u);
+    real = TEMP(e, BINARY, BIN_SUB, xu, yv);
+    imag = TEMP(e, BINARY, BIN_ADD, xv, yu);
+    if (op == '/') {
+      uint32_t uu = TEMP(e, BINARY, BIN_MUL, u, u), vv = TEMP(e, BINARY, BIN_MUL, v, v);
+      uint32_t norm = TEMP(e, BINARY, BIN_ADD, uu, vv);
+      real = TEMP(e, BINARY, BIN_DIV, real, norm);
+      imag = TEMP(e, BINARY, BIN_DIV, imag, norm);
+    }
+  } else {
+    c99_error(e->m->c, 0, e->m->module->path, "invalid complex operator");
+  }
+  return complex_value(e, type, real, imag);
+}
+
 /* One binary operation on evaluated operands with the parse-time result
  * type. Integer results renormalize to the canonical form of the result. */
 static uint32_t binary_value(Emit *e, int op, uint32_t a, uint32_t b, CType *left,
                              CType *right, CType *result) {
+  if (c99_is_complex(left)) {
+    return complex_binary(e, op, a, b, left);
+  }
   if (op == '-' && left->kind == C_POINTER && right->kind == C_POINTER) {
     uint32_t same = TEMP(e, BINARY, BIN_EQ, pointer_block(e, a), pointer_block(e, b));
     uint32_t invalid = EMIT(e, BRANCH, same, 0);
@@ -1660,6 +1801,11 @@ static uint32_t binary_value(Emit *e, int op, uint32_t a, uint32_t b, CType *lef
 
 /* Adds or subtracts one from a canonical scalar for ++/-. */
 static uint32_t increment_value(Emit *e, uint32_t v, CType *type, int up) {
+  if (c99_is_complex(type)) {
+    uint32_t real = component(e, v, "real"), imag = component(e, v, "imag");
+    real = TEMP(e, BINARY, up ? BIN_ADD : BIN_SUB, real, const32(e, 1));
+    return complex_value(e, type, real, imag);
+  }
   if (type->kind == C_POINTER) {
     size_t stride = c99_sizeof(e->m->c, type->base);
     return pointer_offset_adjust(e, v, const32(e, 1.0), stride, !up);
@@ -1681,8 +1827,7 @@ static uint32_t increment_value(Emit *e, uint32_t v, CType *type, int up) {
  * unknown externals fail with a precise diagnostic. */
 enum {
   SPECIAL_NONE = -1,
-  SPECIAL_SQRT = HELPER_COUNT,
-  SPECIAL_FABS,
+  SPECIAL_FABS = HELPER_COUNT,
   SPECIAL_FMOD,
   SPECIAL_ZX_PRINT,
   SPECIAL_ZX_SERVICE,
@@ -1698,8 +1843,7 @@ static int builtin_special(const char *name) {
   static const struct {
     const char *name;
     int special;
-  } table[] = {{"sqrt", SPECIAL_SQRT},
-               {"fabs", SPECIAL_FABS},
+  } table[] = {{"fabs", SPECIAL_FABS},
                {"fmod", SPECIAL_FMOD},
                {"memcpy", HELPER_MEMCPY},
                {"memmove", HELPER_MEMMOVE},
@@ -1741,7 +1885,17 @@ static int math_builtin(const char *name) {
                {"log", ZX_BUILTIN_LOG},
                {"log2", ZX_BUILTIN_LOG2},
                {"log10", ZX_BUILTIN_LOG10},
-               {"round", ZX_BUILTIN_ROUND},
+               {"trunc", 7},
+               {"sqrt", 9},
+               {"acosh", ZX_BUILTIN_ACOSH},
+               {"asinh", ZX_BUILTIN_ASINH},
+               {"atanh", ZX_BUILTIN_ATANH},
+               {"sinh", ZX_BUILTIN_SINH},
+               {"cosh", ZX_BUILTIN_COSH},
+               {"tanh", ZX_BUILTIN_TANH},
+               {"log1p", ZX_BUILTIN_LOG1P},
+               {"expm1", ZX_BUILTIN_EXPM1},
+
                {"cbrt", ZX_BUILTIN_CBRT},
                {"hypot", ZX_BUILTIN_HYPOT}};
 
@@ -1851,6 +2005,15 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"json_stringify", 1},
                     {"call", 2},
                     {"now", 0},
+                    {"c_stream", 2},
+                    {"c_clock", 0},
+                    {"c_terminate", 2},
+                    {"c_environment", 1},
+                    {"c_system", 1},
+                    {"c_setjmp", 1},
+                    {"c_longjmp", 2},
+                    {"complex", 2},
+                    {"imag", 1},
                     {"local_time", 1},
                     {"host_locale", 0},
                     {"ui_capabilities", 0},
@@ -1931,6 +2094,34 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   } else if (!strcmp(op, "json_parse_safe") || !strcmp(op, "json_stringify")) {
     result = call_closure(e, TEMP(e, BUILTIN, !strcmp(op, "json_parse_safe") ? 17 : 16),
                           &args);
+  } else if (!strcmp(op, "complex")) {
+    result = complex_value(e, expr->type, a, b);
+  } else if (!strcmp(op, "imag")) {
+    result = component(e, a, "imag");
+  } else if (!strcmp(op, "c_setjmp")) {
+    uint32_t site = const32(e, e->continuations.count / 2);
+    uint32_t saved = TEMP(e, ARRAY, e->frame, site);
+    array_set(e, pointer_block(e, a), slot_of(e, pointer_offset(e, a)), saved);
+    result = const32(e, 0);
+    words_push(&e->continuations, here(e));
+    words_push(&e->continuations, result);
+  } else if (!strcmp(op, "c_longjmp")) {
+    uint32_t saved =
+        array_get(e, pointer_block(e, a), slot_of(e, pointer_offset(e, a)));
+    uint32_t pending = TEMP(e, ARRAY, saved, b);
+    EMIT(e, GLOBAL_SET, e->m->shared_module, SLOT_JUMP, pending);
+    words_push(&e->unwind, jump(e));
+    result = undefined_value(e);
+  } else if (!strcmp(op, "c_terminate") || !strcmp(op, "c_environment") ||
+             !strcmp(op, "c_system")) {
+    unsigned id = !strcmp(op, "c_terminate")     ? ZX_BUILTIN_C_TERMINATE
+                  : !strcmp(op, "c_environment") ? ZX_BUILTIN_C_ENVIRONMENT
+                                                 : ZX_BUILTIN_C_SYSTEM;
+    result = call_closure(e, TEMP(e, BUILTIN, id), &args);
+  } else if (!strcmp(op, "c_clock")) {
+    result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_C_CLOCK), &args);
+  } else if (!strcmp(op, "c_stream")) {
+    result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_C_STREAM), &args);
   } else if (!strcmp(op, "now") || !strcmp(op, "local_time") ||
              !strcmp(op, "host_locale") || !strcmp(op, "ui_capabilities") ||
              !strcmp(op, "viewport") || !strcmp(op, "bounds") || !strcmp(op, "focus") ||
@@ -2000,7 +2191,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
 static uint32_t branch_condition(Emit *e, CExpr *expr) {
   if (expr->kind == CX_BINARY && c99_is_arithmetic(expr->a->type) &&
       c99_is_arithmetic(expr->b->type) && !c99_is_wide_integer(expr->a->type) &&
-      !c99_is_wide_integer(expr->b->type)) {
+      !c99_is_wide_integer(expr->b->type) && !c99_is_complex(expr->a->type) &&
+      !c99_is_complex(expr->b->type)) {
     int op = expr->op;
     int raw = op == C_TOK_EQUAL           ? BIN_EQ
               : op == C_TOK_NOT_EQUAL     ? BIN_NE
@@ -2032,14 +2224,14 @@ static uint32_t expression(Emit *e, CExpr *expr) {
   case CX_FLOAT:
     return number(e, expr->number);
   case CX_STRING: {
-    CStatic *s = static_intern_string(e->m, expr->text, expr->length);
+    CStatic *s = static_intern_string(e->m, expr);
     use_static(e, s);
     uint32_t block = static_block(e), offset = const32(e, (double)s->offset);
     /* Preserve the decoded value of common immutable UI keys through pointer
      * arguments. Arithmetic and loads from mutable memory construct ordinary
      * pointers. Non-ASCII C bytes still use the full UTF-8 decoder. */
     size_t length;
-    if (ascii_literal(s->text, s->length, &length)) {
+    if (s->unit == 1 && ascii_literal(s->text, s->length, &length)) {
       uint32_t text = TEMP(e, STRING, frontend_string(e->frontend, s->text, length));
       return temporary(e, ZX_OP_OBJECT,
                        (uint32_t[]){name_index(e, "b"), block, name_index(e, "o"),
@@ -2094,6 +2286,11 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     }
     case '-': {
       uint32_t v = expression(e, expr->a);
+      if (c99_is_complex(expr->type)) {
+        uint32_t real = TEMP(e, UNARY, UNARY_NEG, component(e, v, "real"));
+        uint32_t imag = TEMP(e, UNARY, UNARY_NEG, component(e, v, "imag"));
+        return complex_value(e, expr->type, real, imag);
+      }
       if (c99_is_wide_integer(expr->type)) {
         return wide_value(e, wide_negate(e, wide_words(e, v)));
       }
@@ -2272,15 +2469,6 @@ static uint32_t expression(Emit *e, CExpr *expr) {
         case SPECIAL_NONE:
           c99_error(e->m->c, expr->line, expr->file,
                     "undefined reference to '%s' in portable ZX image", name);
-        case SPECIAL_SQRT: {
-          /* Documented deviation: sqrt(x) lowers to pow(x, 0.5). */
-          uint32_t a = expression(e, argument_at(expr->args, 0));
-          uint32_t pow_fn = TEMP(e, BUILTIN, ZX_BUILTIN_POW);
-          CWords args = {0};
-          words_push(&args, a);
-          words_push(&args, const32(e, 0.5));
-          return call_closure(e, pow_fn, &args);
-        }
         case SPECIAL_FABS:
           return absolute_value(e, expression(e, argument_at(expr->args, 0)));
         case SPECIAL_FMOD: {
@@ -2352,7 +2540,8 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     CType *signature =
         callee->type->kind == C_POINTER ? callee->type->base : callee->type;
     CWords args = {0};
-    for (CExpr *item = expr->args; item; item = item->next) {
+    CExpr *item = expr->args;
+    for (; item && args.count < signature->param_count; item = item->next) {
       uint32_t v = expression(e, item);
       CType *parameter = signature->params[args.count];
       if (item->type->kind == C_RECORD) {
@@ -2362,8 +2551,30 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       }
       words_push(&args, v);
     }
+    if (signature->variadic) {
+      /* Each argument starts at an eight-byte boundary, including records
+       * that occupy more than one slot. Keep this in sync with stdarg.h. */
+      size_t bytes = 0;
+      for (CExpr *arg = item; arg; arg = arg->next) {
+        bytes += (c99_sizeof(e->m->c, arg->type) + 7) & ~(size_t)7;
+      }
+      uint32_t block = new_block(e, bytes / 4);
+      size_t offset = 0;
+      for (; item; item = item->next) {
+        uint32_t addr = make_object(e, block, const32(e, (double)offset));
+        store_value(e, addr, expression(e, item), item->type);
+        offset += (c99_sizeof(e->m->c, item->type) + 7) & ~(size_t)7;
+      }
+      words_push(&args, make_object(e, block, const32(e, 0.0)));
+    }
     uint32_t value = call_closure(e, fn, &args);
     words_free(&args);
+    if (e->m->nonlocal_jumps && e->fn->body) {
+      uint32_t pending = TEMP(e, GLOBAL_GET, e->m->shared_module, SLOT_JUMP);
+      uint32_t normal = EMIT(e, BRANCH, pending, 0);
+      words_push(&e->unwind, jump(e));
+      patch(e, normal, 1, here(e));
+    }
     return value;
   }
   default:
@@ -2392,7 +2603,7 @@ static void declare_variable(Emit *e, CVar *var) {
   if (var->storage == 3) {
     return; /* typedef: no runtime object */
   }
-  if (var->storage == 1) {
+  if (var->storage == 1 || var->storage == 2) {
     return; /* static storage initializes in the module init function */
   }
   int aggregate = var->type->kind == C_RECORD || var->type->kind == C_ARRAY;
@@ -2471,6 +2682,14 @@ static void collect_cases(Emit *e, CStmt *stmt, CLoopCtx *ctx) {
     return;
   default:
     return;
+  }
+}
+
+static void normal_termination(Emit *e) {
+  if (e->m->exit_handlers && e->module == e->frontend->entry &&
+      !strcmp(e->fn->name, "main")) {
+    uint32_t callback = TEMP(e, CLOSURE, (uint32_t)e->m->exit_handlers->index);
+    TEMP(e, CALL, callback);
   }
 }
 
@@ -2681,6 +2900,7 @@ static void statement(Emit *e, CStmt *stmt) {
   case CS_RETURN: {
     CType *result = e->fn->type->base;
     if (!stmt->expr) {
+      normal_termination(e);
       if (c99_is_integer(result)) {
         EMIT(e, RETURN, integer_literal(e, 0, result));
       } else if (result->kind == C_POINTER || result->kind == C_ARRAY) {
@@ -2700,6 +2920,7 @@ static void statement(Emit *e, CStmt *stmt) {
     } else if (result->kind != C_VOID) {
       v = convert(e, v, stmt->expr->type, result);
     }
+    normal_termination(e);
     EMIT(e, RETURN, v);
     break;
   }
@@ -2738,10 +2959,46 @@ static unsigned char parameter_byte(CType *type) {
     /* C callbacks may be a ZX function or the numeric null pointer. */
     return 255;
   }
-  if (c99_is_arithmetic(type) && !c99_is_wide_integer(type)) {
+  if (c99_is_arithmetic(type) && !c99_is_wide_integer(type) && !c99_is_complex(type)) {
     return ZX_NUMBER;
   }
   return ZX_OBJECT;
+}
+
+/* Unwind ordinary C calls by returning through their dispatchers. No native
+ * stack address escapes. A unique frame token distinguishes recursive calls
+ * to the same setjmp site, and only the matching frame resumes execution. */
+static void emit_unwind(Emit *e) {
+  if (e->unwind.count) {
+    for (size_t i = 0; i < e->unwind.count; i++) {
+      patch(e, e->unwind.data[i], 0, here(e));
+    }
+    e->registers = e->peak;
+    if (e->continuations.count) {
+      uint32_t pending = TEMP(e, GLOBAL_GET, e->m->shared_module, SLOT_JUMP);
+      uint32_t saved = TEMP(e, GET, pending, const32(e, 0));
+      uint32_t owner = TEMP(e, GET, saved, const32(e, 0));
+      uint32_t outer = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_EQ, owner, e->frame), 0);
+      uint32_t site = TEMP(e, GET, saved, const32(e, 1));
+      uint32_t value = TEMP(e, GET, pending, const32(e, 1));
+      EMIT(e, GLOBAL_SET, e->m->shared_module, SLOT_JUMP, undefined_value(e));
+      for (size_t i = 0; i < e->continuations.count; i += 2) {
+        uint32_t next =
+            EMIT(e, BRANCH, TEMP(e, BINARY, BIN_EQ, site, const32(e, i / 2)), 0);
+        move(e, e->continuations.data[i + 1], value);
+        EMIT(e, JUMP, e->continuations.data[i]);
+        patch(e, next, 1, here(e));
+      }
+      patch(e, outer, 1, here(e));
+    }
+    if (!strcmp(e->fn->name, "main")) {
+      EMIT(e, THROW, TEMP(e, STRING, name_index(e, "invalid longjmp target")));
+    } else {
+      EMIT(e, RETURN, undefined_value(e));
+    }
+  }
+  words_free(&e->unwind);
+  words_free(&e->continuations);
 }
 
 static void emit_function(CModule *m, CFn *fn, uint32_t index) {
@@ -2759,7 +3016,7 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
                       .source_line = (uint32_t)fn->line,
                       .result = 255,
                       .captures = 0};
-  size_t arity = fn->type->param_count;
+  size_t arity = fn->type->param_count + fn->type->variadic;
   out->arity = (uint32_t)arity;
   out->locals = (uint32_t)arity;
   out->parameters = resize_array(NULL, arity ? arity : 1, 1);
@@ -2783,6 +3040,9 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
       move(&e, v->reg, incoming);
     }
   }
+  if (m->nonlocal_jumps) {
+    e.frame = TEMP(&e, ARRAY);
+  }
   e.reserved = e.registers;
   statement(&e, fn->body);
   CType *result = fn->type->base;
@@ -2796,7 +3056,9 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
   } else {
     fallback = const32(&e, 0.0);
   }
+  normal_termination(&e);
   EMIT(&e, RETURN, fallback);
+  emit_unwind(&e);
   resolve_gotos(&e);
   out->registers = e.peak;
   free(e.parents);
@@ -3447,11 +3709,13 @@ static void init_scalar(Emit *e, uint32_t base, CType *type, CExpr *init) {
 }
 
 static void init_char_string(Emit *e, uint32_t base, CType *type, CExpr *init) {
-  if (init->length > type->count) {
+  size_t unit = c99_width(type->base);
+  size_t bytes = type->count * unit;
+  if (init->length > bytes) {
     c99_error(e->m->c, init->line, init->file, "string initializer exceeds the array");
   }
   uint32_t arguments[] = {
-      base, byte_string(e, init->text, init->length, init->length < type->count)};
+      base, byte_string(e, init->text, init->length, init->length < bytes ? unit : 0)};
   helper_call(e, HELPER_STRING_COPY, arguments, 2);
 }
 
@@ -3600,6 +3864,9 @@ Type *c99_host_type(Frontend *f, CType *t) {
   if (t->kind == C_VALUE) {
     return frontend_primitive(f, TYPE_UNKNOWN);
   }
+  if (c99_is_complex(t)) {
+    return frontend_primitive(f, ZX_OBJECT);
+  }
   if (c99_is_wide_integer(t)) {
     Type *host = frontend_primitive(f, ZX_OBJECT);
     Symbol *lo = source_alloc(&f->arena, sizeof *lo);
@@ -3645,7 +3912,9 @@ Type *c99_host_type(Frontend *f, CType *t) {
 }
 
 static void declaration_type(C99 *c, FILE *out, CType *type) {
-  if (c99_is_wide_integer(type)) {
+  if (c99_is_complex(type)) {
+    fputs("{ real: number; imag: number }", out);
+  } else if (c99_is_wide_integer(type)) {
     fputs("{ lo: number; hi: number }", out);
   } else if (c99_is_arithmetic(type) || type->kind == C_ENUM) {
     fputs("number", out);
@@ -3674,7 +3943,7 @@ void c99_declarations(C99 *c, FILE *out) {
     }
     fprintf(out, "export declare function %s(", fn->name);
     CVar *param = fn->params;
-    for (size_t i = 0; param; param = param->next, i++) {
+    for (size_t i = 0; param && i < fn->type->param_count; param = param->next, i++) {
       if (i) {
         fprintf(out, ", ");
       }
@@ -3701,7 +3970,7 @@ static void emit_static_strings(Emit *e) {
       begin_static(e, s);
       uint32_t block = static_block(e);
       uint32_t base = make_object(e, block, const32(e, (double)s->offset));
-      uint32_t arguments[] = {base, byte_string(e, s->text, s->length, 1)};
+      uint32_t arguments[] = {base, byte_string(e, s->text, s->length, s->unit)};
       helper_call(e, HELPER_STRING_COPY, arguments, 2);
       clear_above(e, watermark);
       end_static(e);
@@ -3750,6 +4019,24 @@ void c99_lower(C99 *c) {
                 .zm = zm,
                 .static_bytes = c->file_static_bytes};
   CModule *mod = &cm;
+  mod->shared_module = (uint32_t)m->index;
+  for (SourceModule *unit = f->modules; unit; unit = unit->next) {
+    if (!unit->c99) {
+      continue;
+    }
+    if ((uint32_t)unit->index < mod->shared_module) {
+      mod->shared_module = (uint32_t)unit->index;
+    }
+    C99 *parsed = unit->c99;
+    for (CVar *v = parsed->file_scope->vars; v; v = v->next) {
+      if (!strcmp(v->name, "__c_run_exit_handlers") && v->function) {
+        mod->exit_handlers = v->function;
+      }
+      if (!strcmp(v->name, "__zxv_c_setjmp")) {
+        mod->nonlocal_jumps = 1;
+      }
+    }
+  }
   /* Statics first: file-scope storage and every string literal in bodies. */
   for (CVar *var = c->file_scope->vars; var; var = var->next) {
     if (var->slot >= 0) {

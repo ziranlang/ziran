@@ -271,8 +271,44 @@ export class Runtime {
   createChild(bytes: Uint8Array, host: ConstructorParameters<typeof Runtime>[1]) {
     return new Runtime(decode(bytes), host);
   }
+  private streamDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
+
+  // Stream byte I/O is separate from print(), which formats a line of text.
+  private standardStream(stream: number, byte: number) {
+    if (stream === 0) {
+      if (typeof process === "undefined" || !process.getBuiltinModule) {
+        throw Error("standard input requires a command-line host");
+      }
+      const buffer = new Uint8Array(1);
+      const fs = process.getBuiltinModule("node:fs");
+      return fs.readSync(0, buffer, 0, 1, null) ? buffer[0] : -1;
+    }
+    if (
+      (stream !== 1 && stream !== 2) ||
+      !Number.isInteger(byte) ||
+      byte < -1 ||
+      byte > 255
+    ) {
+      throw Error("invalid C stream or byte");
+    }
+    if (stream === 2) {
+      if (typeof process === "undefined") {
+        throw Error("standard error requires a command-line host");
+      }
+      if (byte !== -1) {
+        process.stderr.write(Uint8Array.of(byte));
+      }
+    } else if (byte !== -1) {
+      const text = this.streamDecoder.decode(Uint8Array.of(byte), { stream: true });
+      if (text) {
+        this.write(text);
+      }
+    }
+    return byte === -1 ? 0 : byte;
+  }
+
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 89 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 94 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -562,6 +598,49 @@ export class Runtime {
           }
           throw Error("invalid typed array operation");
         }
+        case 91: {
+          if (typeof process === "undefined" || !process.exit) {
+            throw Error("C process termination requires a command-line host");
+          }
+          if (args[1] === 2) {
+            process.abort();
+          }
+          process.exit(args[0]);
+        }
+        case 92:
+          return typeof process !== "undefined" && Object.hasOwn(process.env, args[0])
+            ? process.env[args[0]]
+            : undefined;
+        case 93: {
+          const query = args[0] === null;
+          if (typeof process === "undefined" || !process.getBuiltinModule) {
+            return query ? 0 : -1;
+          }
+          const child = process.getBuiltinModule("node:child_process");
+          const windows = process.platform === "win32";
+          const shell = windows ? (process.env.ComSpec ?? "cmd.exe") : "/bin/sh";
+          const result = child.spawnSync(
+            shell,
+            [windows ? "/c" : "-c", query ? "exit 0" : args[0]],
+            { stdio: "inherit" }
+          );
+          if (query) {
+            return result.status === 0 ? 1 : 0;
+          }
+          if (result.status === null) {
+            return -1;
+          }
+          return windows ? result.status : result.status << 8;
+        }
+        case 90: {
+          if (typeof process === "undefined" || !process.cpuUsage) {
+            return -1;
+          }
+          const usage = process.cpuUsage();
+          return usage.user + usage.system;
+        }
+        case 89:
+          return this.standardStream(args[0], args[1]);
         case 87:
           return new DOMParser();
         case 88:
@@ -647,15 +726,22 @@ export class Runtime {
       }
     };
     fn.builtin = id;
-    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87].includes(
-      id
-    )
+    fn.arity = [
+      3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90
+    ].includes(id)
       ? 0
       : id === 49
         ? 4
         : id === 4 || id === 12 || id === 13 || id === 24
           ? 3
-          : id === 23 || id === 37 || id === 38 || id === 46 || id === 77 || id === 84
+          : id === 23 ||
+              id === 37 ||
+              id === 38 ||
+              id === 46 ||
+              id === 77 ||
+              id === 84 ||
+              id === 89 ||
+              id === 91
             ? 2
             : 1;
     return (this.builtins[id] = fn);

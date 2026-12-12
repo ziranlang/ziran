@@ -67,6 +67,8 @@ enum {
   C_ULLONG,
   C_FLOAT,
   C_DOUBLE,
+  C_FLOAT_COMPLEX,
+  C_DOUBLE_COMPLEX,
   C_POINTER,
   C_ARRAY,
   C_FUNCTION,
@@ -167,6 +169,8 @@ typedef struct {
   size_t length;
   unsigned long long integer;
   int literal_kind;
+  const char *spelling; /* Preserve quotes and escapes for # expansion. */
+  size_t spelling_length;
   double number;
   size_t line;
   size_t column; /* byte offset in the source line: NO_MARK separates */
@@ -302,6 +306,7 @@ struct C99 {
   size_t count, capacity_tokens, at;
   CScope *scope;
   CFn *functions;
+  const char *function_name;
   size_t file_static_bytes;
   uint32_t function_base, function_count;
   int storage_hint; /* parse_type_name records the storage class here */
@@ -314,12 +319,14 @@ struct C99 {
 };
 
 void c99_frontend(C99 *c);
+unsigned c99_scalar(C99 *, const char *, size_t, size_t *);
 void c99_lex(C99 *c, const char *path, const char *text, size_t length);
 _Noreturn void c99_error(C99 *c, size_t line, const char *file, const char *format,
                          ...);
 void c99_preprocess(C99 *c);
 CType *c99_new_type(C99 *c, int kind);
 CType *c99_int_type(int kind);
+int c99_is_complex(CType *);
 int c99_is_integer(CType *t);
 int c99_is_wide_integer(CType *t);
 int c99_number_token(CTok *t);

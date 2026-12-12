@@ -132,6 +132,7 @@ static int is_type_kind(C99 *c) {
   case C_KW_DOUBLE:
   case C_KW_SIGNED:
   case C_KW_UNSIGNED:
+  case C_KW_COMPLEX:
   case C_KW_BOOL:
   case C_KW_VALUE:
   case C_KW_STRUCT:
@@ -492,7 +493,7 @@ static CType *qualified_type(C99 *c, CType *type, unsigned qualifiers) {
 
 /* Parses declaration-specifiers into a base type; NULL when absent. */
 static CType *parse_type_name(C99 *c) {
-  int storage = 0, longs = 0;
+  int storage = 0, longs = 0, saw_complex = 0;
   unsigned qualifiers = 0;
   int saw_void = 0, saw_char = 0, saw_short = 0, saw_int = 0, saw_float = 0;
   int saw_double = 0, saw_signed = 0, saw_unsigned = 0, saw_bool = 0;
@@ -501,6 +502,11 @@ static CType *parse_type_name(C99 *c) {
   CType *enum_type = NULL;
   for (;;) {
     int k = kind(c);
+    if (k == C_KW_COMPLEX) {
+      saw_complex = 1;
+      c->at++;
+      continue;
+    }
     if (k == C_KW_VALUE) {
       from_typedef = c99_new_type(c, C_VALUE);
       c->at++;
@@ -597,6 +603,16 @@ static CType *parse_type_name(C99 *c) {
     break;
   }
   c->storage_hint = storage_of(storage);
+  if (saw_complex && ((!saw_float && !saw_double) || saw_unsigned || saw_signed)) {
+    c99_error(c, c->line, c->file, "_Complex needs a floating type");
+  }
+  if (saw_int && (longs || saw_short)) {
+    saw_int = 0;
+  }
+  /* The portable ABI represents long double with binary64. */
+  if (saw_double && longs == 1 && !saw_unsigned && !saw_signed) {
+    longs = 0;
+  }
   int combos = (saw_void != 0) + (saw_char != 0) + (saw_short != 0) + (saw_int != 0) +
                (saw_float != 0) + (saw_double != 0) + (saw_bool != 0) +
                (from_typedef != 0) + (record_type != 0) + (enum_type != 0) +
@@ -624,9 +640,9 @@ static CType *parse_type_name(C99 *c) {
     } else if (longs == 1) {
       primitive = saw_unsigned ? C_ULONG : C_LONG;
     } else if (saw_float) {
-      primitive = C_FLOAT;
+      primitive = saw_complex ? C_FLOAT_COMPLEX : C_FLOAT;
     } else if (saw_double) {
-      primitive = C_DOUBLE;
+      primitive = saw_complex ? C_DOUBLE_COMPLEX : C_DOUBLE;
     } else if (saw_int || saw_signed || saw_unsigned) {
       primitive = saw_unsigned ? C_UINT : C_INT;
     } else {
@@ -650,6 +666,55 @@ static int storage_of(int keyword) {
   }
 }
 
+/* C99 still permits identifier-list definitions. Keep the order of the
+ * identifiers, independent of the order of the following declarations. */
+static void identifier_parameters(C99 *c, CType *fn) {
+  do {
+    if (kind(c) != C_TOK_NAME) {
+      c99_error(c, c->line, c->file, "expected parameter name");
+    }
+    declare(c, c->tokens[c->at++].text, NULL, 0);
+    add_param(c, fn, NULL);
+  } while (accept(c, ','));
+  expect(c, ')', "')' after parameter names");
+  while (is_type_kind(c)) {
+    CType *base = parse_type_name(c);
+    c->storage_hint = 0;
+    do {
+      const char *name = NULL;
+      CType *type = NULL;
+      declarator(c, base, &name, &type);
+      CVar *v = c->scope->vars;
+      while (v && name && strcmp(v->name, name)) {
+        v = v->next;
+      }
+      if (!name || !v || v->type || !type || type->kind == C_VOID) {
+        c99_error(c, c->line, c->file, "invalid parameter declaration");
+      }
+      if (type->kind == C_ARRAY) {
+        type = pointer_to(c, type->base);
+      } else if (type->kind == C_FUNCTION) {
+        type = pointer_to(c, type);
+      }
+      v->type = type;
+    } while (accept(c, ','));
+    expect(c, ';', "';' after parameter declaration");
+  }
+  size_t i = fn->param_count;
+  for (CVar *v = c->scope->vars; v; v = v->next) {
+    if (v->storage != 0) {
+      continue;
+    }
+    if (!v->type) {
+      c99_error(c, c->line, c->file, "missing parameter type for %s", v->name);
+    }
+    fn->params[--i] = v->type;
+  }
+  if (kind(c) != '{') {
+    c99_error(c, c->line, c->file, "identifier list requires a function body");
+  }
+}
+
 /* Parameter list shared by function declarators. */
 static void parameter_list(C99 *c, CType *fn) {
   if (accept(c, ')')) {
@@ -660,13 +725,24 @@ static void parameter_list(C99 *c, CType *fn) {
     return;
   }
   push_scope(c);
+  if (kind(c) == C_TOK_NAME && !is_type_kind(c)) {
+    identifier_parameters(c, fn);
+    return;
+  }
   for (;;) {
     if (accept(c, ')')) {
       break;
     }
     if (accept(c, C_TOK_ELLIPSIS)) {
-      c99_error(c, c->line, c->file,
-                "variadic functions are not supported yet (documented limitation)");
+      if (!fn->param_count) {
+        c99_error(c, c->line, c->file, "ellipsis requires a named parameter");
+      }
+      expect(c, ')', "')' after ellipsis");
+      fn->variadic = 1;
+      /* The named signature stays unchanged. C callers supply one additional
+       * argument pointing to the promoted values in declaration order. */
+      declare(c, "__c_va_base", pointer_to(c, c99_int_type(C_UCHAR)), 0);
+      break;
     }
     CType *param_base = parse_type_name(c);
     if (!param_base) {
@@ -821,27 +897,65 @@ static CExpr *primary_expression(C99 *c) {
     CTok *t = &c->tokens[c->at++];
     CExpr *e = new_expr(c, CX_STRING);
     e->text = t->text;
+    int wide = t->literal_kind == C_INT;
     size_t total = t->length;
     while (kind(c) == C_TOK_STRING) {
       CTok *more = &c->tokens[c->at++];
+      wide |= more->literal_kind == C_INT;
       char *joined = node_memory(c, total + more->length);
       memcpy(joined, e->text, total);
       memcpy(joined + total, more->text, more->length);
       e->text = joined;
       total += more->length;
     }
+    if (wide) {
+      char *data = node_memory(c, 4 * total + 4);
+      size_t written = 0;
+      for (size_t at = 0; at < total;) {
+        unsigned value = c99_scalar(c, e->text, total, &at);
+        for (unsigned byte = 0; byte < 4; byte++) {
+          data[written++] = (char)(value >> (8 * byte));
+        }
+      }
+      e->text = data;
+      total = written;
+    }
     e->length = total;
-    e->type = array_of(c, c99_int_type(C_CHAR), total + 1);
+    e->type =
+        array_of(c, c99_int_type(wide ? C_INT : C_CHAR), total / (wide ? 4 : 1) + 1);
     return e;
   }
   if (k == C_TOK_NAME) {
     const char *name = c->tokens[c->at].text;
     c->at++;
-    if (!strcmp(name, "__FILE__")) {
+    const CTok *location = &c->tokens[c->at - 1];
+    if (!strcmp(name, "__c_tgmath")) {
+      /* Select an overload from the unevaluated argument's type. Only the
+       * selected call is emitted, even when its argument has side effects. */
+      expect(c, '(', "'(' after __c_tgmath");
+      CType *input = assignment_expression(c)->type;
+      expect(c, ',', "',' before real expression");
+      CExpr *real = assignment_expression(c);
+      expect(c, ',', "',' before complex expression");
+      CExpr *imaginary = assignment_expression(c);
+      expect(c, ')', "')' after type-generic expression");
+      CExpr *chosen = c99_is_complex(input) ? imaginary : real;
+      if (!c99_is_arithmetic(input)) {
+        c99_error(c, c->line, c->file, "expected arithmetic argument");
+      }
+      if (input->kind == C_FLOAT || input->kind == C_FLOAT_COMPLEX) {
+        return cast_expr(
+            c, chosen,
+            c99_int_type(c99_is_complex(chosen->type) ? C_FLOAT_COMPLEX : C_FLOAT));
+      }
+      return chosen;
+    }
+    if (!strcmp(name, "__FILE__") || (c->function_name && !strcmp(name, "__func__"))) {
       CExpr *e = new_expr(c, CX_STRING);
-      size_t length = strlen(c->file);
+      const char *value = !strcmp(name, "__FILE__") ? location->file : c->function_name;
+      size_t length = strlen(value);
       char *text = node_memory(c, length);
-      memcpy(text, c->file, length);
+      memcpy(text, value, length);
       e->text = text;
       e->length = length;
       e->type = array_of(c, c99_int_type(C_CHAR), length + 1);
@@ -849,7 +963,7 @@ static CExpr *primary_expression(C99 *c) {
     }
     if (!strcmp(name, "__LINE__")) {
       CExpr *e = new_expr(c, CX_INT);
-      e->integer = (unsigned long long)c->line;
+      e->integer = location->line;
       e->type = c99_int_type(C_INT);
       return e;
     }
@@ -908,10 +1022,16 @@ static CExpr *postfix_expression(C99 *c) {
       if (!accept(c, ')')) {
         for (;;) {
           CExpr *argument = assignment_expression(c);
-          if (position >= fn->param_count) {
+          CType *target;
+          if (position < fn->param_count) {
+            target = fn->params[position];
+          } else if (fn->variadic) {
+            CType *actual = decay(c, argument);
+            target = actual->kind == C_FLOAT ? c99_int_type(C_DOUBLE)
+                                             : c99_promote(c, actual);
+          } else {
             c99_error(c, argument->line, argument->file, "too many arguments");
           }
-          CType *target = fn->params[position];
           CType *source = argument->type;
           if (target->kind == C_ARRAY || target->kind == C_FUNCTION) {
             decay(c, argument);
@@ -1195,6 +1315,14 @@ static CExpr *cast_expression(C99 *c) {
         e->a = operand;
         return e;
       }
+      if ((c99_is_wide_integer(target) &&
+           (source->kind == C_ARRAY ||
+            (source->kind == C_POINTER && source->base->kind != C_FUNCTION))) ||
+          (target->kind == C_POINTER && target->base->kind != C_FUNCTION &&
+           c99_is_wide_integer(source))) {
+        e->a = operand;
+        return e;
+      }
       if (target->kind == C_POINTER && operand->kind == CX_INT &&
           operand->integer == 0) {
         /* Null pointer constant: lowering emits the canonical {0, 0}. */
@@ -1292,6 +1420,10 @@ static CExpr *binary_expression(C99 *c, int min_precedence) {
     CType *result = NULL;
     int compare = k == '<' || k == '>' || k == C_TOK_LESS_EQUAL ||
                   k == C_TOK_GREATER_EQUAL || k == C_TOK_EQUAL || k == C_TOK_NOT_EQUAL;
+    if ((c99_is_complex(lt) || c99_is_complex(rt)) && k != '+' && k != '-' &&
+        k != '*' && k != '/' && k != C_TOK_EQUAL && k != C_TOK_NOT_EQUAL) {
+      c99_error(c, left->line, left->file, "invalid operator on complex values");
+    }
     if (k == C_TOK_SHIFT_LEFT || k == C_TOK_SHIFT_RIGHT) {
       if (!c99_is_integer(lt) || !c99_is_integer(rt)) {
         c99_error(c, left->line, left->file, "shift requires integers");
@@ -1808,15 +1940,24 @@ static void declaration(C99 *c, CStmt *block) {
     if (!name) {
       c99_error(c, line, file, "declaration name expected");
     }
+    CVar *visible = storage == 2 ? lookup(c, name) : NULL;
     CVar *var = declare(c, name, type, storage);
     var->is_global = c->scope->parent == NULL;
+    if (visible && visible->is_global) {
+      if (!c99_compatible_type(visible->type, type, 1) || kind(c) == '=') {
+        c99_error(c, line, file, "incompatible extern declaration of '%s'", name);
+      }
+      var->is_global = 1;
+      var->definition = visible->definition ? visible->definition : visible;
+      var->function = visible->function;
+    }
     if (accept(c, '=')) {
       var->init = initializer(c);
       if (type->kind == C_ARRAY && type->count == 0) {
         /* Incomplete array declarator: the element count comes from the
          * brace list, or from a char-array string literal plus terminator. */
         CExpr *string = c99_string_initializer(type, var->init);
-        type->count = string ? string->length + 1 : initializer_count(var->init);
+        type->count = string ? string->type->count : initializer_count(var->init);
         if (!type->count) {
           c99_error(c, line, file,
                     "array size cannot be determined from the initializer");
@@ -1892,7 +2033,9 @@ static void function_definition(C99 *c, CScope *file_scope, CVar *var, CType *ty
               .next = c->functions};
   c->functions = fn;
   var->function = fn;
+  c->function_name = fn->name;
   fn->body = compound_statement(c);
+  c->function_name = NULL;
   if (c->scope != file_scope) {
     CVar *reversed = NULL;
     for (CVar *v = c->scope->vars; v;) {
@@ -1924,7 +2067,7 @@ static void object_declaration(C99 *c, CVar *var, CType *type, int storage, size
       if (var->type->count) {
         type->count = var->type->count;
       } else {
-        type->count = string ? string->length + 1 : initializer_count(var->init);
+        type->count = string ? string->type->count : initializer_count(var->init);
       }
       if (!type->count) {
         c99_error(c, line, file,
@@ -2003,6 +2146,8 @@ static void external_declaration(C99 *c) {
     CVar *var = file_declare(c, scope, name, type, storage, line, file);
     if (type->kind == C_FUNCTION) {
       if (kind(c) == '{') {
+        /* A definition supplies the parameters omitted by an earlier f(). */
+        var->type = type;
         function_definition(c, scope, var, type, line, file);
         return;
       }
@@ -2030,6 +2175,50 @@ void c99_frontend(C99 *c) {
   c->return_slot = NULL;
 }
 
+/* The ZX launcher supplies no application arguments. Adapt the two-argument
+ * hosted form with an ordinary call to the original function. Its C signature
+ * and any calls made from C stay intact. argv[0] is the required null sentinel. */
+static void adapt_main(C99 *c) {
+  CVar *var = lookup(c, "main");
+  if (!var || !var->function || var->storage == 1) {
+    return;
+  }
+  CType *type = var->type;
+  if (type->param_count != 2 || type->variadic || type->base->kind != C_INT ||
+      type->params[0]->kind != C_INT || type->params[1]->kind != C_POINTER ||
+      type->params[1]->base->kind != C_POINTER ||
+      type->params[1]->base->base->kind != C_CHAR) {
+    return;
+  }
+  CExpr *callee = new_expr(c, CX_NAME);
+  callee->text = var->name;
+  callee->type = type;
+  callee->cast = (CType *)var;
+  CExpr *call = new_expr(c, CX_CALL);
+  call->a = callee;
+  call->type = type->base;
+  call->args = new_expr(c, CX_INT);
+  call->args->type = type->params[0];
+  CExpr *argv = new_expr(c, CX_COMPOUND);
+  argv->type = argv->cast = array_of(c, type->params[1]->base, 1);
+  argv->b = new_expr(c, CX_INITIALIZER);
+  call->args->next = argv;
+  CStmt *body = new_stmt(c, CS_RETURN);
+  body->expr = call;
+  CFn *entry = node_memory(c, sizeof *entry);
+  *entry = (CFn){.name = "main",
+                 .type = function_type(c, type->base),
+                 .line = var->line,
+                 .file = var->file,
+                 .slot = -1,
+                 .defined = 1,
+                 .body = body,
+                 .next = c->functions};
+  var->function->is_static = 1;
+  var->function->name = "__c_main";
+  c->functions = entry;
+}
+
 /* The compiler calls this after c99_lex + c99_preprocess. */
 void c99_parse(C99 *c) {
   push_scope(c);
@@ -2037,6 +2226,7 @@ void c99_parse(C99 *c) {
   while (kind(c) != C_TOK_END) {
     external_declaration(c);
   }
+  adapt_main(c);
   for (CVar *var = c->file_scope->vars; var; var = var->next) {
     if (var->tentative && !var->defined) {
       var->defined = 1;

@@ -73,6 +73,11 @@ enum {
   ZX_BUILTIN_ARRAY_OF,
   ZX_BUILTIN_DOM_PARSER,
   ZX_BUILTIN_PARSE_HTML_UNSAFE,
+  ZX_BUILTIN_C_STREAM,
+  ZX_BUILTIN_C_CLOCK,
+  ZX_BUILTIN_C_TERMINATE,
+  ZX_BUILTIN_C_ENVIRONMENT,
+  ZX_BUILTIN_C_SYSTEM,
   ZX_BUILTIN_COUNT
 };
 
@@ -93,7 +98,7 @@ static inline unsigned zx_builtin_arity(unsigned id) {
       id == ZX_BUILTIN_HOST_LOCALE || id == ZX_BUILTIN_DOCUMENT ||
       id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS || id == ZX_BUILTIN_TASK_PROMISE ||
       id == ZX_BUILTIN_RANDOM || id == ZX_BUILTIN_ARRAY_OF ||
-      id == ZX_BUILTIN_DOM_PARSER) {
+      id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_C_CLOCK) {
     return 0;
   }
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
@@ -102,7 +107,8 @@ static inline unsigned zx_builtin_arity(unsigned id) {
   if (id == 4 || id == 12 || id == 13 || id == 24) {
     return 3;
   }
-  return id == 23 || id == ZX_BUILTIN_PARSE_INT || ZX_BUILTIN_MATH_BINARY(id) ||
+  return id == 23 || id == ZX_BUILTIN_C_TERMINATE || id == ZX_BUILTIN_C_STREAM ||
+                 id == ZX_BUILTIN_PARSE_INT || ZX_BUILTIN_MATH_BINARY(id) ||
                  id == ZX_BUILTIN_HYPOT
              ? 2
              : 1;

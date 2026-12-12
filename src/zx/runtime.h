@@ -94,6 +94,9 @@ typedef struct {
 
 typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+typedef struct ZxNumberBatch ZxNumberBatch;
+typedef int (*ZxBatchMethod)(const ZxNumberBatch *);
+
 /* Describes the C data behind userdata values. The finalizer runs once when
    the collector frees an unreachable value or the runtime is disposed. */
 typedef struct {
@@ -106,6 +109,8 @@ typedef struct {
   const char *name;
   ZxNative function;
   ZxValue value;
+  ZxBatchMethod batch;
+  int writes;
 } ZxNativeEntry;
 
 typedef struct {
@@ -251,6 +256,7 @@ struct ZxRuntime {
   void *live_app;
   ZxImageProvider image_providers[ZX_IMAGE_PROVIDERS];
   int interpreted;
+  ZxNative lua_absolute;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
   /* Named binding sets this host can admit for one embedded guest. */
@@ -304,6 +310,8 @@ void zx_local_time(double seconds, struct tm *local);
 ZxValue zx_service(ZxRuntime *, ZxValue name);
 ZxValue zx_value_service(ZxRuntime *, ZxValue name);
 void zx_register_native(ZxRuntime *, const char *name, ZxNative function);
+void zx_register_batch_method(ZxRuntime *, ZxNative function, ZxBatchMethod batch,
+                              int writes);
 void zx_register_native_with_captures(ZxRuntime *, const char *name, ZxNative function,
                                       const ZxValue *captures, size_t count);
 int zx_guest_native_allowed(ZxValue name);

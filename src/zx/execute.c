@@ -6,6 +6,7 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
   ZxFrame frame = zx_frame(r, closure, args, argc);
   r->frame = &frame;
   uint64_t declined_loops = 0;
+  uint32_t final_iteration = UINT32_MAX;
 #define R(i) (*zx_frame_register(&frame, (i)))
 #define S(i)                                                                           \
   ((i) < r->program.string_count ? r->program.strings[(i)]                             \
@@ -29,9 +30,14 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
     if (instruction->op == ZX_OP_JUMP && a[0] < pc) {
       /* A collision only declines an optimization in this call. */
       uint64_t bit = UINT64_C(1) << (pc & 63);
-      if (!(declined_loops & bit) &&
-          !zx_loop_batch(r, &frame, r->program.functions[index].code, a[0], pc)) {
-        declined_loops |= bit;
+      if (pc == final_iteration) {
+        final_iteration = UINT32_MAX;
+      } else if (!(declined_loops & bit)) {
+        if (zx_loop_batch(r, &frame, r->program.functions[index].code, a[0], pc)) {
+          final_iteration = pc;
+        } else {
+          declined_loops |= bit;
+        }
       }
     }
     switch (instruction->op) {

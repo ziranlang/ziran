@@ -55,8 +55,18 @@ static ZxNativeEntry *add_entry(ZxRuntime *r, const char *name, ZxNative functio
     r->native_capacity = capacity;
   }
   ZxNativeEntry *entry = &r->natives[r->native_count++];
-  *entry = (ZxNativeEntry){name, function, zx_void()};
+  *entry = (ZxNativeEntry){name, function, zx_void(), NULL, 0};
   return entry;
+}
+
+void zx_register_batch_method(ZxRuntime *r, ZxNative function, ZxBatchMethod batch,
+                              int writes) {
+  ZxNativeEntry *entry = entry_for_function(r, function);
+  if (!entry) {
+    entry = add_entry(r, NULL, function);
+  }
+  entry->batch = batch;
+  entry->writes = writes;
 }
 
 static ZxValue function_value(ZxRuntime *r, size_t index, const ZxValue *captures,

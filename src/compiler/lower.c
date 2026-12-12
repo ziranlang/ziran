@@ -843,6 +843,10 @@ static uint32_t expression(Function *f, Node *n) {
     return undefined(f);
   case N_NUMBER:
     return number(f, n->number);
+  case N_BIGINT: {
+    uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_BIGINT);
+    return TEMP(f, CALL, fn, string(f, n->text));
+  }
   case N_STRING:
     return TEMP(f, STRING, frontend_string(f->frontend, n->text, n->text_length));
   case N_BOOL:
@@ -1137,8 +1141,12 @@ static uint32_t expression(Function *f, Node *n) {
   case N_POSTFIX: {
     if (!strcmp(n->text, "++") || !strcmp(n->text, "--")) {
       Reference ref = reference(f, n->a);
-      uint32_t before = read_reference(f, ref), one = number(f, 1),
-               next = TEMP(f, BINARY, !strcmp(n->text, "++") ? 0 : 1, before, one);
+      uint32_t before = read_reference(f, ref), one = number(f, 1);
+      if (n->a->type && n->a->type->kind == TYPE_BIGINT) {
+        uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_BIGINT);
+        one = TEMP(f, CALL, fn, one);
+      }
+      uint32_t next = TEMP(f, BINARY, !strcmp(n->text, "++") ? 0 : 1, before, one);
       write_reference(f, ref, next);
       return n->kind == N_POSTFIX ? before : next;
     }

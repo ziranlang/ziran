@@ -46,6 +46,7 @@ Type *frontend_from_element(Frontend *, Type *);
 int frontend_readonly_array(Type *);
 extern const char *const frontend_view_names[ZX_TA_COUNT];
 int frontend_view_call(Node *, int *);
+Type *frontend_bigint(Frontend *);
 Type *frontend_view_type(Frontend *, int);
 Type *frontend_byte_codec(Frontend *, Node *, const char *);
 

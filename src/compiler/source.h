@@ -28,7 +28,7 @@ struct Source {
 
 _Noreturn void source_error(Source *, size_t, const char *, ...);
 
-enum { TOK_END = 256, TOK_NAME, TOK_NUMBER, TOK_STRING, TOK_OPERATOR };
+enum { TOK_END = 256, TOK_NAME, TOK_NUMBER, TOK_STRING, TOK_OPERATOR, TOK_BIGINT };
 
 typedef struct {
   int kind;
@@ -73,6 +73,7 @@ enum {
   N_EMPTY,
   N_NAME,
   N_NUMBER,
+  N_BIGINT,
   N_STRING,
   N_BOOL,
   N_NULL,
@@ -248,6 +249,7 @@ struct Frontend {
   ZxRuntime *runtime;
   const char *compiler_root;
   Scope *builtins, *library;
+  Type *bigint;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
   SourceAsset *assets;

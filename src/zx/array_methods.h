@@ -115,6 +115,9 @@ static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare,
     return result.number > 0;
   }
   if (numeric) {
+    if (big_data(a) && big_data(b)) {
+      return big_compare(big_data(a), big_data(b)) > 0;
+    }
     if (isnan(a.number) || isnan(b.number)) {
       return isnan(a.number) && !isnan(b.number);
     }

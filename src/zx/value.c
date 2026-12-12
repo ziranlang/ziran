@@ -273,8 +273,13 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
   return zx_utf8_bytes(r, s, strlen(s));
 }
 
+#include "bigint.h"
+
 ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   char buf[128];
+  if (big_data(v)) {
+    return big_text(r, big_data(v), 10);
+  }
   if (v.type == ZX_STRING) {
     return v;
   }
@@ -600,6 +605,9 @@ ZxValue zx_value_service(ZxRuntime *r, ZxValue name) {
 }
 
 int zx_truth(ZxValue v) {
+  if (big_data(v)) {
+    return big_data(v)->n != 0;
+  }
   if (v.type == ZX_VOID || v.type == ZX_NULL) {
     return 0;
   }
@@ -625,6 +633,9 @@ static int equal(ZxValue a, ZxValue b) {
   if (a.type == ZX_STRING) {
     return a.heap->length == b.heap->length &&
            !memcmp(a.heap->text, b.heap->text, a.heap->length * 2);
+  }
+  if (big_data(a)) {
+    return big_data(b) && !big_compare(big_data(a), big_data(b));
   }
   return a.heap == b.heap;
 }
@@ -952,6 +963,9 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
     memcpy(v.heap->text + a.heap->length, b.heap->text, b.heap->length * 2);
     return v;
   }
+  if (big_data(a) || big_data(b)) {
+    return big_binary(r, op, a, b);
+  }
   if (a.type == ZX_STRING && b.type == ZX_STRING && op >= 8 && op <= 11) {
     size_t n = a.heap->length < b.heap->length ? a.heap->length : b.heap->length;
     int c = 0;
@@ -1023,6 +1037,17 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
   (void)r;
   if (op == 0) {
     return zx_boolean(!zx_truth(v));
+  }
+  if (big_data(v)) {
+    if (op == 1) {
+      BigInt *result = big_copy(big_data(v));
+      result->negative ^= 1;
+      return big_value(r, result);
+    }
+    if (op == 3) {
+      return big_binary(r, 14, v, zx_bigint_i64(r, -1));
+    }
+    zx_error("invalid unary operator on BigInt");
   }
   if (v.type != ZX_NUMBER) {
     zx_error("numeric unary operator requires a number");
@@ -1237,7 +1262,25 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     }
     return zx_text(r, args[0]);
   }
+  if (id == ZX_BUILTIN_BIGINT) {
+    if (n != 1) {
+      zx_error("BigInt requires one argument");
+    }
+    return big_convert(r, args[0]);
+  }
+  if (id == ZX_BUILTIN_BIGINT_AS_INT_N || id == ZX_BUILTIN_BIGINT_AS_UINT_N) {
+    if (n != 2) {
+      zx_error("expected width and BigInt value");
+    }
+    return big_truncate(r, args[0], args[1], id == ZX_BUILTIN_BIGINT_AS_INT_N);
+  }
   if (id == ZX_BUILTIN_NUMBER) {
+    if (n && big_data(args[0])) {
+      char *s = big_digits(big_data(args[0]), 10);
+      double value = strtod(s, NULL);
+      free(s);
+      return zx_number(value);
+    }
     return zx_builtin_number(r, args, n);
   }
   if (id >= ZX_BUILTIN_IS_FINITE && id <= ZX_BUILTIN_IS_SAFE_INTEGER) {
@@ -1411,6 +1454,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == 19) {
     if (n != 1) {
       zx_error("typeof requires one value");
+    }
+    if (big_data(args[0])) {
+      return zx_utf8(r, "bigint");
     }
     if (args[0].type == ZX_USERDATA || args[0].type == ZX_TABLE ||
         args[0].type == ZX_PROMISE) {
@@ -1950,6 +1996,11 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 #include "array_methods.h"
 #include "collections.h"
 #include "locale_number.h"
+
+static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size_t n) {
+  DecimalFormat format = decimal_format(r, args, n);
+  return localized_text(r, value, &format, NULL);
+}
 
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {

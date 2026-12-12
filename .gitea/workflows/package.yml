@@ -83,6 +83,8 @@ jobs:
         run: >-
           python3 tools/packages/cohort.py publish
           --retire-latest ziran/crypto-module
+          --retire-latest ziran/ed25519
+          --retire-latest ziran/x25519
           --retire-latest ziran/mesh-module
           --retire-latest ziran/oqs-module
 

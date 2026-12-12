@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Browse 63 Ziran modules by category and implementation status, with source evidence for each package."
+      content="Browse 61 Ziran modules by category and implementation status, with source evidence for each package."
     />
     <link rel="canonical" href="https://ziran-lang.org/modules" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -31,24 +31,24 @@
         <p class="eyebrow">Module inventory</p>
         <h1>What each module provides.</h1>
         <p>
-          Browse 63 packages by category, check their implementation status and inspect
+          Browse 61 packages by category, check their implementation status and inspect
           the source behind each label.
         </p>
         <p class="muted">
           Inspected 2026-12-11. React, MUI, UI and Counter updated 2026-12-12 03:30 UTC.
-          CUI updated 2026-12-12 14:32 UTC.
+          CUI and Mesh updated 2026-12-12.
           <a href="coverage.html">View language and API coverage</a>.
         </p>
       </div>
       <div class="metrics" aria-label="Module totals">
-        <div class="metric"><strong>63</strong><span>module packages</span></div>
-        <div class="metric"><strong>55</strong><span>implemented</span></div>
+        <div class="metric"><strong>61</strong><span>module packages</span></div>
+        <div class="metric"><strong>53</strong><span>implemented</span></div>
         <div class="metric"><strong>8</strong><span>in progress</span></div>
       </div>
       <section id="modules" aria-labelledby="modules-title">
         <div class="section-head">
           <h2 id="modules-title">Module inventory</h2>
-          <p>Source inspection · 63 package manifests</p>
+          <p>Source inspection · 61 package manifests</p>
         </div>
         <p>
           Implemented means declared entries and C source are present. In progress means
@@ -78,7 +78,7 @@
             </select></label
           >
           <button type="button" id="module-reset">Reset</button
-          ><output id="module-count" aria-live="polite">63 / 63 modules</output>
+          ><output id="module-count" aria-live="polite">61 / 61 modules</output>
         </div>
         <details id="post-quantum">
           <summary>
@@ -185,41 +185,6 @@
                   the key separately. OS credential storage is unavailable on the web.
                 </td>
               </tr>
-              <tr id="pq-ed25519">
-                <th scope="row">ed25519</th>
-                <td>
-                  <span class="badge vulnerable">Quantum-vulnerable</span
-                  ><small>Signature forgery</small>
-                </td>
-                <td>
-                  <a href="https://www.rfc-editor.org/rfc/rfc8032.html#section-5.1"
-                    >Ed25519</a
-                  >
-                  uses a 32-byte public key, a 32-byte private seed and a 64-byte
-                  signature.
-                </td>
-                <td>
-                  Plan the transition to ML-DSA-44 for long-lived identities and signed
-                  records. Upgrade verifiers before switching signers.
-                </td>
-              </tr>
-              <tr id="pq-x25519">
-                <th scope="row">x25519</th>
-                <td>
-                  <span class="badge vulnerable">Quantum-vulnerable</span
-                  ><small>Decryption of recorded traffic</small>
-                </td>
-                <td>
-                  <a href="https://www.rfc-editor.org/rfc/rfc7748.html#section-6.1"
-                    >X25519</a
-                  >
-                  uses 32 bytes each for the public key, private key and shared secret.
-                </td>
-                <td>
-                  For long-term confidentiality, use an authenticated protocol that
-                  includes ML-KEM-768. X25519 alone leaves recorded traffic at risk.
-                </td>
-              </tr>
             </tbody>
           </table>
           <div class="assessment-notes">
@@ -227,11 +192,19 @@
               <strong
                 >In
                 <a
-                  href="https://git.waozi.xyz/ziran/mesh/src/commit/51a60eb55faf8f263645edac9aba341502861477/README.md"
+                  href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/README.md"
                   >Mesh</a
                 ></strong
-              >, ML-KEM-768 protects collection keys, ML-DSA-44 signs for accounts and
-              Ed25519 signs for devices.
+              >, ML-KEM-768 protects collection keys. Updated clients use separate
+              ML-DSA-44 keys for account and device signatures.
+            </p>
+            <p>
+              <strong>Archived modules.</strong>
+              <a href="https://git.waozi.xyz/ziran/ed25519">Ed25519</a> and
+              <a href="https://git.waozi.xyz/ziran/x25519">X25519</a> remain available
+              to pinned builds. The updated Mesh server accepts Ed25519 proofs from
+              older Inbe and Breeze clients through December 12, 2027 UTC. Upgrade
+              servers before clients.
             </p>
             <p class="muted">
               Sizes describe raw bytes before encoding. NIST categories describe
@@ -1848,80 +1821,6 @@
                         ><code class="digest"
                           >SHA-256
                           95261b54c7d5330035eea004c4753c28b17b9e9c002f6755210b5d4e851849ff</code
-                        >
-                      </li>
-                    </ul>
-                  </details>
-                </td>
-              </tr>
-              <tr data-state="implemented" data-module="ed25519">
-                <th scope="row">
-                  <a
-                    href="https://git.waozi.xyz/ziran/ed25519/src/commit/1208c143527ee303b139cedd4e4ec1708944af97/zx-package.json"
-                    >ziran/ed25519</a
-                  ><small>modules/ed25519</small>
-                </th>
-                <td class="module-category">Cryptography</td>
-                <td>
-                  <span class="badge implemented">Implemented</span>
-                  <p>
-                    Declared entries and C implementation are present; behavior and
-                    platform parity were not tested.
-                  </p>
-                </td>
-                <td>
-                  Ed25519 keys, signatures and verification.
-                  <details>
-                    <summary>Source evidence · 1 entries / 1 C files</summary>
-                    <p>
-                      <code>1208c143527ee303b139cedd4e4ec1708944af97</code><br />clean
-                      module checkout. Links show the base revision; hashes identify the
-                      inspected local bytes, including changes.
-                    </p>
-                    <ul class="evidence">
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/1208c143527ee303b139cedd4e4ec1708944af97/keys.ts"
-                          >modules/ed25519/keys.ts</a
-                        ><code class="digest"
-                          >SHA-256
-                          dace4ba4cc51f2d9542edccea96c825119b2c6a7b98e3b6f55ef3208f348bb0d</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/1208c143527ee303b139cedd4e4ec1708944af97/native.json"
-                          >modules/ed25519/native.json</a
-                        ><code class="digest"
-                          >SHA-256
-                          6df2f46d94381d07e9730aae0b20fc3918467ecc650033a85f076f28ef6b21fa</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/1208c143527ee303b139cedd4e4ec1708944af97/openssl.c"
-                          >modules/ed25519/openssl.c</a
-                        ><code class="digest"
-                          >SHA-256
-                          0ddce1f99e96b7adf150c652271c98cee261853e3818733b11b0cce5c98ac523</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/1208c143527ee303b139cedd4e4ec1708944af97/zx-package.json"
-                          >modules/ed25519/zx-package.json</a
-                        ><code class="digest"
-                          >SHA-256
-                          f52a2b3ce34efb2fe8953b79e6dd10f401c8f24983e9e4d1a52ebeb2c305731e</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/1208c143527ee303b139cedd4e4ec1708944af97/README.md"
-                          >modules/ed25519/README.md</a
-                        ><code class="digest"
-                          >SHA-256
-                          f923f5d7d9364f00bb970139a24dd7f40b61a2c5fcb1942342f483c7022d982a</code
                         >
                       </li>
                     </ul>
@@ -3580,7 +3479,7 @@
               <tr data-state="implemented" data-module="mesh">
                 <th scope="row">
                   <a
-                    href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/zx-package.json"
+                    href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/zx-package.json"
                     >ziran/mesh</a
                   ><small>modules/mesh</small>
                 </th>
@@ -3597,14 +3496,14 @@
                   <details>
                     <summary>Source evidence · 38 entries / 24 C files</summary>
                     <p>
-                      <code>1a14b3025ede214c606349f4d94ba633890424c0</code><br />clean
+                      <code>fa13aa821f67e1c9963825eacb9cec81d3584415</code><br />clean
                       module checkout. Links show the base revision; hashes identify the
                       inspected local bytes, including changes.
                     </p>
                     <ul class="evidence">
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/account-http.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/account-http.ts"
                           >modules/mesh/account-http.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3613,16 +3512,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/account-request.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/account-request.ts"
                           >modules/mesh/account-request.ts</a
                         ><code class="digest"
                           >SHA-256
-                          15b4fc08d020db85b22b96dfbc16bc521af043b6e84891e02eaaddfb7b3f93c3</code
+                          6fe2d9c7dca80506fcdf66f2378c77d1d993a4f957a773942e94b7fc5ef7b6ca</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/account.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/account.c"
                           >modules/mesh/account.c</a
                         ><code class="digest"
                           >SHA-256
@@ -3631,7 +3530,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/account.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/account.ts"
                           >modules/mesh/account.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3640,16 +3539,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/account_request.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/account_request.c"
                           >modules/mesh/account_request.c</a
                         ><code class="digest"
                           >SHA-256
-                          31224a629763c16b1613dd00d82547a1aa94dcc0fa4938fb956d5677fe3dba9c</code
+                          252c685b2b9b143fc3502eaf2c2ae193ed77febd207d60b5cd59f39815f3d356</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/auth.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/auth.ts"
                           >modules/mesh/auth.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3658,16 +3557,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/authorization.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/authorization.c"
                           >modules/mesh/authorization.c</a
                         ><code class="digest"
                           >SHA-256
-                          b607042de2954e24d228fed40768629139d43295a63547a24cadb92c46b89264</code
+                          79ee40544de5050dd9c7876aace528c3a17544c0ebfa05a03f0b3b9a8283d407</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/authorization.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/authorization.ts"
                           >modules/mesh/authorization.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3676,7 +3575,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/backup-online.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/backup-online.ts"
                           >modules/mesh/backup-online.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3685,7 +3584,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/backup-operation.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/backup-operation.ts"
                           >modules/mesh/backup-operation.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3694,16 +3593,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/backup.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/backup.c"
                           >modules/mesh/backup.c</a
                         ><code class="digest"
                           >SHA-256
-                          b699b9a2243f0b572a291b703e723cae3d6fb5455cd491389a4c8f102469dd2c</code
+                          2a345635f49e4442e653546a8a2d8cdf9481c74ce9595c54ca9af61807978310</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/backup.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/backup.ts"
                           >modules/mesh/backup.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3712,7 +3611,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/backup_operation.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/backup_operation.c"
                           >modules/mesh/backup_operation.c</a
                         ><code class="digest"
                           >SHA-256
@@ -3721,7 +3620,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/backup_wire.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/backup_wire.c"
                           >modules/mesh/backup_wire.c</a
                         ><code class="digest"
                           >SHA-256
@@ -3730,7 +3629,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/client-id.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/client-id.ts"
                           >modules/mesh/client-id.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3739,7 +3638,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/client_id.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/client_id.c"
                           >modules/mesh/client_id.c</a
                         ><code class="digest"
                           >SHA-256
@@ -3748,34 +3647,34 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/device.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/device.c"
                           >modules/mesh/device.c</a
                         ><code class="digest"
                           >SHA-256
-                          052f169304de18b2dc6b12964c0723def3805600f4c8ed0109845d288b24f1a8</code
+                          1553a6cd40125a2be1f805201478059afde212eb5bee1beb7d726799a6bc6d7f</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/device.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/device.ts"
                           >modules/mesh/device.ts</a
                         ><code class="digest"
                           >SHA-256
-                          ed296a1760a6cd6a14bb5dc8ef68a4b65344649f71e561a4bc11f7870123e29d</code
+                          c80f5efc624ccd7f7952b34175e35ccec5de38094162bca1999319495d170f7c</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/entity.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/entity.c"
                           >modules/mesh/entity.c</a
                         ><code class="digest"
                           >SHA-256
-                          d399e8e19e5ae1bda89a985175d6791484aee904e742b9f65c790cc230d379f8</code
+                          a7dda006d565afc5c70afe6290e5ef6093f40975621ee69743a03dd434681ffc</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/entity.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/entity.ts"
                           >modules/mesh/entity.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3784,16 +3683,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/envelope.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/envelope.c"
                           >modules/mesh/envelope.c</a
                         ><code class="digest"
                           >SHA-256
-                          a7a7c696705c722da9e3e9784c3c104f9cb5ee349e2ce4e3129d68c891580ce6</code
+                          0c76a3633aa5f382450ae9665cc10b389ca1a07d51a571de22bbeaa75069bddd</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/envelope.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/envelope.ts"
                           >modules/mesh/envelope.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3802,7 +3701,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/events.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/events.c"
                           >modules/mesh/events.c</a
                         ><code class="digest"
                           >SHA-256
@@ -3811,7 +3710,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/events.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/events.ts"
                           >modules/mesh/events.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3820,7 +3719,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/http.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/http.ts"
                           >modules/mesh/http.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3829,7 +3728,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/inbe-cursor.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/inbe-cursor.ts"
                           >modules/mesh/inbe-cursor.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3838,61 +3737,61 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/inbe-record.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/inbe-record.ts"
                           >modules/mesh/inbe-record.ts</a
                         ><code class="digest"
                           >SHA-256
-                          66beb3f3e1b214dc507ffaeb80b51b64d8383d8200064cfbc7456f17fdb6a5c0</code
+                          cbb56bbe18f4a1a7e8a948de345c9ba73ae9c8201efd87de99477b206d870371</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/inbe-sync.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/inbe-sync.ts"
                           >modules/mesh/inbe-sync.ts</a
                         ><code class="digest"
                           >SHA-256
-                          57fd8182c6942760b659194af60097b453b73f369f6823caf63020b3c9da3b2c</code
+                          e09b78a6eaf20c119db4d32b407a5b331b8d5542a80e9e5f48a1802c31dfab6e</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/inbe-wire.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/inbe-wire.ts"
                           >modules/mesh/inbe-wire.ts</a
                         ><code class="digest"
                           >SHA-256
-                          877c296ff52af0fbfdc191cae843633a2a116aeb25ad687a74765ac50fb5bbe3</code
+                          d69c274cdf6ecd5535ba43e8be01ff0ac8e5ac30292fd86e3ffd7ab29215c68d</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/inbe.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/inbe.c"
                           >modules/mesh/inbe.c</a
                         ><code class="digest"
                           >SHA-256
-                          87e57c5aea36107635e8c7e5e5635ce1d92e6add34c23a4ca222a6d62302df09</code
+                          25c31bac44400092c86407dde49de94ea3d1fad6886e2f0f14094aad9bbd455d</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/inbe_sync.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/inbe_sync.c"
                           >modules/mesh/inbe_sync.c</a
                         ><code class="digest"
                           >SHA-256
-                          6be75a57f2e62bb2c70af5ffb0f43ec8bf3b9e026f721920f14a4492954d4039</code
+                          89a6dd32c36086bf82541336a774af15ac4bf995f8d84fcabf8ee794ec90e45f</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/keys.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/keys.c"
                           >modules/mesh/keys.c</a
                         ><code class="digest"
                           >SHA-256
-                          9a0139b61a35fbc56803517f518aa8211f56f048e9f08b089383cfa9b9de18f6</code
+                          61945a3c934075a1f99a5330cc3ffbb88b09cf9b2107c8d83ee4582eeddc7b2c</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/keys.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/keys.ts"
                           >modules/mesh/keys.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3901,7 +3800,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/login.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/login.ts"
                           >modules/mesh/login.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3910,7 +3809,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/login_wire.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/login_wire.c"
                           >modules/mesh/login_wire.c</a
                         ><code class="digest"
                           >SHA-256
@@ -3919,16 +3818,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/native.json"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/native.json"
                           >modules/mesh/native.json</a
                         ><code class="digest"
                           >SHA-256
-                          54838e7008d7aadbe2d43fd137aa9a2a9d8e2be3165ef8981c2f9aceb85e00fa</code
+                          348659bba29018b015d5ab666abd7454161c070f13c2d8837d8e469dadf371df</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/oqs.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/oqs.ts"
                           >modules/mesh/oqs.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3937,25 +3836,25 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/origin.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/origin.c"
                           >modules/mesh/origin.c</a
                         ><code class="digest"
                           >SHA-256
-                          7640fb085dfe334077cbc19f59a869cbd07cc86406f1e7aa7fe03883b98b2ab2</code
+                          1d3899a1006e1cfbdea4a4bbade2798db4914529f6cfcac9a8242e815437ed76</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/origin.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/origin.ts"
                           >modules/mesh/origin.ts</a
                         ><code class="digest"
                           >SHA-256
-                          ac068400d4225f44f18516039dbecf0e3b85d0c0f1fed263fff14041e2b2570e</code
+                          66ebd871cc99925536803354782241efec785012bbe636fd9c7bdf5d81b97341</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/passphrase.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/passphrase.ts"
                           >modules/mesh/passphrase.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3964,7 +3863,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/policy.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/policy.c"
                           >modules/mesh/policy.c</a
                         ><code class="digest"
                           >SHA-256
@@ -3973,16 +3872,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/record.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/record.c"
                           >modules/mesh/record.c</a
                         ><code class="digest"
                           >SHA-256
-                          e23e6e691abc19d17f910c8bc8e553315c6d474865c9c28b7b33e80dabddd93b</code
+                          39809e1b83e93f6eb0c9ea7e42eb0f6b478afd3da97755051f81e800a341bb93</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/record.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/record.ts"
                           >modules/mesh/record.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -3991,7 +3890,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/records-http.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/records-http.ts"
                           >modules/mesh/records-http.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4000,16 +3899,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/records.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/records.c"
                           >modules/mesh/records.c</a
                         ><code class="digest"
                           >SHA-256
-                          9d40914b3f3cb478dce84edd2d47fc47b2180d10fbe48ac5a9233e90b39b4aa6</code
+                          8ead2feff25385d8ae54340421d5bf33d2852862f5f13c04e9e0134acfa067ce</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/records.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/records.ts"
                           >modules/mesh/records.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4018,7 +3917,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/recovery.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/recovery.ts"
                           >modules/mesh/recovery.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4027,16 +3926,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/release.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/release.c"
                           >modules/mesh/release.c</a
                         ><code class="digest"
                           >SHA-256
-                          83db1bf0517e8b50cbd189d8f393b45bd453e756b343a2a370a823555d449ccc</code
+                          f88bdefc770a2aee22ba2ba963b1b6d600866a9006f206e24c9b48fa9f2b1301</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/release.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/release.ts"
                           >modules/mesh/release.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4045,7 +3944,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/rewards-http.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/rewards-http.ts"
                           >modules/mesh/rewards-http.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4054,7 +3953,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/rewards.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/rewards.c"
                           >modules/mesh/rewards.c</a
                         ><code class="digest"
                           >SHA-256
@@ -4063,7 +3962,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/rewards.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/rewards.ts"
                           >modules/mesh/rewards.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4072,7 +3971,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/seed.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/seed.ts"
                           >modules/mesh/seed.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4081,7 +3980,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/session.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/session.ts"
                           >modules/mesh/session.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4090,7 +3989,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/social-http.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/social-http.ts"
                           >modules/mesh/social-http.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4099,7 +3998,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/social.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/social.c"
                           >modules/mesh/social.c</a
                         ><code class="digest"
                           >SHA-256
@@ -4108,7 +4007,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/social.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/social.ts"
                           >modules/mesh/social.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4117,16 +4016,16 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/storage.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/storage.c"
                           >modules/mesh/storage.c</a
                         ><code class="digest"
                           >SHA-256
-                          39405d5c934c3b0ccebe8c899596a35c4c4fadf4a81dafc91b36f3ec900b78d9</code
+                          4d21b171ffd5b274c79bd8b458194ed9dd5adc3e13a71d77a02b2189622546e8</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/storage.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/storage.ts"
                           >modules/mesh/storage.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4135,7 +4034,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/sync-http.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/sync-http.ts"
                           >modules/mesh/sync-http.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4144,7 +4043,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/sync.c"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/sync.c"
                           >modules/mesh/sync.c</a
                         ><code class="digest"
                           >SHA-256
@@ -4153,7 +4052,7 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/sync.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/sync.ts"
                           >modules/mesh/sync.ts</a
                         ><code class="digest"
                           >SHA-256
@@ -4162,29 +4061,29 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/url.ts"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/url.ts"
                           >modules/mesh/url.ts</a
                         ><code class="digest"
                           >SHA-256
-                          40877997fb375936ad7357a4a48d1f2a07aadaaa8acff3e6ca33279334cc7fe3</code
+                          e7ae80e7e3485ce203ef71e980184e5c5cfe234392e7273ef665e8bb656ee82d</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/zx-package.json"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/zx-package.json"
                           >modules/mesh/zx-package.json</a
                         ><code class="digest"
                           >SHA-256
-                          8e740be7cab25e52eff819356cce923e99154522e0d97a651e93d94c10aabbd1</code
+                          b740682ee0d2fa5eb8883e73bab08422b6cf4ff3eaf2fcab0895b8aed6af5de7</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/mesh/src/commit/1a14b3025ede214c606349f4d94ba633890424c0/README.md"
+                          href="https://git.waozi.xyz/ziran/mesh/src/commit/fa13aa821f67e1c9963825eacb9cec81d3584415/README.md"
                           >modules/mesh/README.md</a
                         ><code class="digest"
                           >SHA-256
-                          1a39d46fddd998103c5a75f51200428400a4a109d52671a0bab4d28f8f2cce8d</code
+                          2517460223cacdb5026c25b8ffceb8538b26fa13747849fdc8fc09fab9ac65a0</code
                         >
                       </li>
                     </ul>
@@ -7690,80 +7589,6 @@
                   </details>
                 </td>
               </tr>
-              <tr data-state="implemented" data-module="x25519">
-                <th scope="row">
-                  <a
-                    href="https://git.waozi.xyz/ziran/x25519/src/commit/5ebd348b53343ef1d99761c8b47a8ca5f8cc96db/zx-package.json"
-                    >ziran/x25519</a
-                  ><small>modules/x25519</small>
-                </th>
-                <td class="module-category">Cryptography</td>
-                <td>
-                  <span class="badge implemented">Implemented</span>
-                  <p>
-                    Declared entries and C implementation are present; behavior and
-                    platform parity were not tested.
-                  </p>
-                </td>
-                <td>
-                  X25519 key agreement.
-                  <details>
-                    <summary>Source evidence · 1 entries / 1 C files</summary>
-                    <p>
-                      <code>5ebd348b53343ef1d99761c8b47a8ca5f8cc96db</code><br />clean
-                      module checkout. Links show the base revision; hashes identify the
-                      inspected local bytes, including changes.
-                    </p>
-                    <ul class="evidence">
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/5ebd348b53343ef1d99761c8b47a8ca5f8cc96db/keys.ts"
-                          >modules/x25519/keys.ts</a
-                        ><code class="digest"
-                          >SHA-256
-                          c95a2e9a77bab60f962b87f2ed32fe795ca42706e1e9c9204915a71ad78b6105</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/5ebd348b53343ef1d99761c8b47a8ca5f8cc96db/native.json"
-                          >modules/x25519/native.json</a
-                        ><code class="digest"
-                          >SHA-256
-                          c03d892c32235a130245c10a9844bb4360ec8536dfb38bc60c2f1ec3d0a05e4f</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/5ebd348b53343ef1d99761c8b47a8ca5f8cc96db/openssl.c"
-                          >modules/x25519/openssl.c</a
-                        ><code class="digest"
-                          >SHA-256
-                          a7c716919b7a80b8a2016eb760235ef33c746c8fbb3dae45bc37d4a68e27ec8e</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/5ebd348b53343ef1d99761c8b47a8ca5f8cc96db/zx-package.json"
-                          >modules/x25519/zx-package.json</a
-                        ><code class="digest"
-                          >SHA-256
-                          f282d7f967864d37129679991a1c2b88989fdb8641ef485e9fcfebd24289137d</code
-                        >
-                      </li>
-                      <li>
-                        <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/5ebd348b53343ef1d99761c8b47a8ca5f8cc96db/README.md"
-                          >modules/x25519/README.md</a
-                        ><code class="digest"
-                          >SHA-256
-                          5d99639d294c7998238cc64a0e9b28141631a60bdea5704b0aeb55c6ff7670e6</code
-                        >
-                      </li>
-                    </ul>
-                  </details>
-                </td>
-              </tr>
               <tr data-state="implemented" data-module="zip">
                 <th scope="row">
                   <a
@@ -7876,7 +7701,8 @@
           <code>46bc84174adc9359c915b5ff70961eb60f036c35</code>. The
           <a href="coverage.html#cui">CUI measurement</a> used SDK revision
           <code>b33b23076219fa921e3fbfb2c7c8e114de7c865f</code> with the local changes
-          listed in its source evidence. Other rows use base
+          listed in its source evidence. Mesh uses revision
+          <code>fa13aa821f67e1c9963825eacb9cec81d3584415</code>. Other rows use base
           <code>316449f6338758b5296ea339ad0fd4c172e8dec5</code>, with existing local
           changes included. This page is a saved inspection and does not query the live
           registry.
@@ -7962,11 +7788,6 @@
           },
           {
             "name": "device-secret",
-            "status": "implemented",
-            "styles": []
-          },
-          {
-            "name": "ed25519",
             "status": "implemented",
             "styles": []
           },
@@ -8216,11 +8037,6 @@
           },
           {
             "name": "websocket",
-            "status": "implemented",
-            "styles": []
-          },
-          {
-            "name": "x25519",
             "status": "implemented",
             "styles": []
           },

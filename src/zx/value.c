@@ -47,8 +47,9 @@ static size_t item_width(int type) {
 
 static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string) {
   const bool string = type == ZX_STRING;
-  /* An empty array still supplies a valid zero-length span to native calls. */
-  const bool fixed = fixed_items(type) || (type == ZX_ARRAY && !n);
+  /* Keep small arrays, including Lua multiple returns, in a single block.
+     A growing array moves its payload out of the header on first growth. */
+  const bool fixed = fixed_items(type) || (type == ZX_ARRAY && n <= 8);
   size_t header = fixed ? sizeof(FixedHeap) : sizeof(ZxHeap);
   size_t width = string ? sizeof(uint16_t) : item_width(type);
   if (n > (SIZE_MAX - header) / width - string) {
@@ -58,7 +59,12 @@ static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string)
   ZxHeap *h;
   if (string && fill_string) {
     /* The caller writes every unit. Avoid clearing the whole buffer first. */
-    h = malloc(header + bytes);
+    if (r->spare_string && r->spare_string->capacity == n) {
+      h = r->spare_string;
+      r->spare_string = NULL;
+    } else {
+      h = malloc(header + bytes);
+    }
     if (!h) {
       zx_error("out of memory");
     }
@@ -117,8 +123,22 @@ void zx_object_clear_index(ZxHeap *object) {
   object->data = NULL;
 }
 
-static void release(ZxHeap *h) {
-  if (h->type == ZX_TABLE) {
+static bool inline_array(const ZxHeap *h) {
+  return h->type == ZX_ARRAY && h->items == ((const FixedHeap *)h)->items;
+}
+
+static void release(ZxRuntime *r, ZxHeap *h) {
+  if (h->type == ZX_STRING) {
+    free(h->byte_view);
+    /* Retain at most one large payload between collections. Its entire
+       contents are overwritten before reuse, including the string header. */
+    if (r && h->capacity >= 65536 && h->capacity <= 1048576 &&
+        (!r->spare_string || h->capacity > r->spare_string->capacity)) {
+      free(r->spare_string);
+      r->spare_string = h;
+      return;
+    }
+  } else if (h->type == ZX_TABLE) {
     zx_table_release(h);
   } else if (h->type == ZX_USERDATA) {
     if (h->userdata_class->finalize && h->data) {
@@ -127,7 +147,7 @@ static void release(ZxHeap *h) {
   } else if (h->type == ZX_OBJECT) {
     zx_object_clear_index(h);
   }
-  if (h->capacity && !fixed_items(h->type)) {
+  if (h->capacity && !fixed_items(h->type) && !inline_array(h)) {
     free(h->items);
   }
   free(h);
@@ -291,6 +311,18 @@ size_t zx_encode_utf8(const ZxHeap *string, char *s) {
   }
   s[at] = 0;
   return at;
+}
+
+const char *zx_byte_view(ZxRuntime *r, ZxValue value) {
+  if (value.type != ZX_STRING || value.heap->builtin != ZX_HEAP_BYTES) {
+    return NULL;
+  }
+  ZxHeap *h = value.heap;
+  if (!h->byte_view) {
+    h->byte_view = zx_to_utf8_bytes(r, value, NULL);
+    r->allocation_bytes += h->length + 1;
+  }
+  return h->byte_view;
 }
 
 char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {
@@ -644,9 +676,13 @@ void zx_reserve_values(ZxRuntime *r, ZxHeap *heap, size_t needed) {
   if (capacity < needed || capacity > limit) {
     capacity = needed;
   }
-  ZxValue *items = realloc(old ? heap->items : NULL, capacity * width);
+  bool move = old && inline_array(heap);
+  ZxValue *items = realloc(old && !move ? heap->items : NULL, capacity * width);
   if (!items) {
     zx_error("out of memory");
+  }
+  if (move) {
+    memcpy(items, heap->items, heap->length * sizeof *items);
   }
   if (heap->type == ZX_OBJECT) {
     heap->keys = items + capacity;
@@ -1720,6 +1756,7 @@ void zx_collect(ZxRuntime *r) {
   mark_values(r->builtins, ZX_BUILTIN_COUNT);
   zx_natives_mark(r, mark);
   mark(r->lua);
+  mark(r->empty_pack);
 #ifndef ZX_NO_ASYNC
   if (r->async) {
     zx_async_mark(r, mark);
@@ -1749,7 +1786,7 @@ void zx_collect(ZxRuntime *r) {
     } else {
       *p = h->next;
       r->heap_count--;
-      release(h);
+      release(r, h);
     }
   }
   r->next_collection = r->heap_count * 2 + 1024;
@@ -1809,9 +1846,10 @@ void zx_dispose(ZxRuntime *r) {
   ZxHeap *h = r->heap;
   while (h) {
     ZxHeap *next = h->next;
-    release(h);
+    release(NULL, h);
     h = next;
   }
+  free(r->spare_string);
   zx_natives_dispose(r);
   zx_stack_dispose(r->stack_base);
   memset(r, 0, sizeof *r);

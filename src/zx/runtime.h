@@ -154,6 +154,7 @@ struct ZxHeap {
     ZxValue *keys;
     const ZxClass *userdata_class;
     ZxHeap *next_weak;
+    char *byte_view;
   };
 
   /* NULL when unmarked. Doubles as a worklist link during collection. */
@@ -220,6 +221,8 @@ struct ZxRoots {
 struct ZxRuntime {
   ZxProgram program;
   ZxHeap *heap;
+  ZxHeap *spare_string;
+  ZxValue empty_pack;
   ZxFrame *frame;
   ZxStackChunk *stack, *stack_base;
   ZxRoots *roots;
@@ -299,6 +302,8 @@ ZxValue zx_utf8(ZxRuntime *, const char *);
 ZxValue zx_utf8_bytes(ZxRuntime *, const char *, size_t);
 char *zx_to_utf8(ZxRuntime *, ZxValue);
 char *zx_to_utf8_bytes(ZxRuntime *, ZxValue, size_t *);
+/* Borrowed for the lifetime of a rooted Lua byte string. */
+const char *zx_byte_view(ZxRuntime *, ZxValue);
 ZxValue zx_text(ZxRuntime *, ZxValue);
 ZxValue zx_array(ZxRuntime *, const ZxValue *, size_t);
 ZxValue zx_object(ZxRuntime *, const ZxValue *, const ZxValue *, size_t);

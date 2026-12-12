@@ -67,7 +67,7 @@ static int pan_eligible;
 static jmethodID measure, height, invalidate, invalidate_page, box, label,
     clipped_label;
 static jmethodID register_image, prepare_image, draw_image, drop_image, draw_svg;
-static jmethodID backdrop, gradient_tile;
+static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
 static jmethodID paint_opacity;
@@ -608,6 +608,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
                             "(Landroid/graphics/Canvas;IIIIIIII)V");
   gradient_tile = (*env)->GetMethodID(env, activity_class, "drawGradientTile",
                                       "(Landroid/graphics/Canvas;[IIIIIIIIII)V");
+  gradient_strip = (*env)->GetMethodID(env, activity_class, "drawGradientStrip",
+                                       "(Landroid/graphics/Canvas;[IIIIIZ)V");
   label = (*env)->GetMethodID(env, activity_class, "drawLabel",
                               "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIF)V");
   clipped_label = (*env)->GetMethodID(
@@ -629,7 +631,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
                                    "(Landroid/graphics/Canvas;IIIIZ)V");
   paint_opacity = (*env)->GetMethodID(env, activity_class, "paintOpacity",
                                       "(Landroid/graphics/Canvas;I)V");
-  if (!begin_frame || !paint_clip || !paint_opacity || !gradient_tile) {
+  if (!begin_frame || !paint_clip || !paint_opacity || !gradient_tile ||
+      !gradient_strip) {
     return;
   }
   input_modifiers = 0;
@@ -1091,6 +1094,37 @@ static int canvas_rule(const AppRect *rect) {
   return side;
 }
 
+// Rectangular, axis-aligned fades are identical along one dimension. Sample
+// the original CSS painter down one column or across one row, including its
+// alpha composition, and let Canvas replicate it over the clipped rectangle.
+static int gradient_strip_axis(const AppRect *rect) {
+  const CssGradient *g = rect->background_gradient;
+  const CssBorderPaint *css = &rect->css_box;
+  if (!g || g->kind || !css->active || (g->direction_x && g->direction_y)) {
+    return -1;
+  }
+  int vertical = g->direction_y != 0;
+  // A numeric angle uses sin/cos in the CSS painter. Even multiples of
+  // 90 degrees can have a nonzero cross-axis component after rounding.
+  if (!vertical && !g->direction_x) {
+    return -1;
+  }
+  for (int i = 0; i < 4; i++) {
+    if (css->width[i] || css->radius[2 * i] || css->radius[2 * i + 1] ||
+        css->background.clip[i]) {
+      return -1;
+    }
+  }
+  const CssBackgroundPaint *bg = &css->background;
+  int cross = !vertical;
+  if (bg->origin[cross] || bg->offset[cross] ||
+      bg->size[cross] != (vertical ? rect->w : rect->h) ||
+      bg->area[cross] != bg->size[cross]) {
+    return -1;
+  }
+  return vertical;
+}
+
 static int draw_gradient(JNIEnv *env, jobject canvas, const AppRect *rect,
                          AppClip clip) {
   if (rect->w <= 0 || rect->h <= 0) {
@@ -1139,11 +1173,30 @@ static int draw_gradient(JNIEnv *env, jobject canvas, const AppRect *rect,
   if (right <= left || bottom <= top) {
     return 1;
   }
+  uint32_t pixels[64 * 64];
+  int axis = gradient_strip_axis(rect);
+  int samples = axis ? bottom - top : right - left;
+  if (axis >= 0 && samples <= 64 * 64) {
+    int w = axis ? 1 : samples, h = axis ? samples : 1;
+    if (!css_border_raster(rect, left - rect->x, top - rect->y, w, h, pixels, w, 0)) {
+      return 0;
+    }
+    jintArray strip = (*env)->NewIntArray(env, samples);
+    if (!strip) {
+      return 0;
+    }
+    (*env)->SetIntArrayRegion(env, strip, 0, samples, (const jint *)pixels);
+    if (!(*env)->ExceptionCheck(env)) {
+      (*env)->CallVoidMethod(env, activity, gradient_strip, canvas, strip, left, top,
+                             right - left, bottom - top, (jboolean)axis);
+    }
+    (*env)->DeleteLocalRef(env, strip);
+    return !(*env)->ExceptionCheck(env);
+  }
   jintArray data = (*env)->NewIntArray(env, 64 * 64);
   if (!data) {
     return 0;
   }
-  uint32_t pixels[64 * 64];
   for (int y = top; y < bottom; y += 64) {
     for (int x = left; x < right; x += 64) {
       unsigned w = right - x < 64 ? right - x : 64;
@@ -1237,8 +1290,8 @@ static int *image_slot(int resource) {
   return free_slot;
 }
 
-// Packaged pager images live only as long as their mounted slides. Dynamic
-// frame providers stay on the UI thread and retain their usual lifetime.
+// Register only mounted pages. Android may retain their decoded artwork in
+// its bounded cache. Dynamic frame providers stay on the UI thread.
 static void prepare_pages(JNIEnv *env) {
   for (int i = 0; i < scene->nimage; i++) {
     const AppImage *image = &scene->image[i];

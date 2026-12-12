@@ -37,6 +37,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.text.style.UnderlineSpan;
+import android.util.LruCache;
 import android.util.Rational;
 import android.util.SparseArray;
 import android.view.InputDevice;
@@ -92,6 +93,16 @@ public class ZxActivity extends ResultActivity {
     private final Paint imagePaint =
         new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final SparseArray<Bitmap> images = new SparseArray<>();
+    // A tab change unmounts its pager. Bound the inactive artwork separately
+    // from live slides. A 1536x768 page with three layers needs 13.5 MiB.
+    // Provider images have negative IDs and never enter here.
+    private final LruCache<Integer, Bitmap> recentPages = new LruCache<Integer, Bitmap>(
+        (int) Math.min(16L << 20, Runtime.getRuntime().maxMemory() / 16)) {
+        @Override
+        protected int sizeOf(Integer id, Bitmap image) {
+            return image.getAllocationByteCount();
+        }
+    };
     private final SparseArray<FutureTask<Bitmap>> preparing = new SparseArray<>();
     private ThreadPoolExecutor imageWorker;
     private final SparseArray<PorterDuffColorFilter> imageColors = new SparseArray<>();
@@ -411,6 +422,12 @@ public class ZxActivity extends ResultActivity {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        recentPages.evictAll();
+    }
+
+    @Override
     protected void onDestroy() {
         if (unregisterBack != null) {
             unregisterBack.run();
@@ -424,6 +441,7 @@ public class ZxActivity extends ResultActivity {
         for (int i = 0; i < images.size(); i++)
             images.valueAt(i).recycle();
         images.clear();
+        recentPages.evictAll();
         if (imageWorker != null)
             imageWorker.shutdownNow();
         preparing.clear();
@@ -650,6 +668,22 @@ public class ZxActivity extends ResultActivity {
             paint.setStyle(Paint.Style.FILL);
         }
     }
+    // Never mutate a bitmap that may still be referenced by a display list.
+    // Retain just the last strip so identical adjacent pages share its texture.
+    private int[] stripColors;
+    private Bitmap stripTexture;
+    public void drawGradientStrip(
+        Canvas canvas, int[] colors, int x, int y, int w, int h, boolean vertical) {
+        int width = vertical ? 1 : w;
+        if (stripTexture == null || stripTexture.getWidth() != width
+            || !Arrays.equals(stripColors, colors)) {
+            stripTexture = Bitmap.createBitmap(
+                colors, width, vertical ? h : 1, Bitmap.Config.ARGB_8888);
+            stripColors = colors;
+        }
+        boxBounds.set(x, y, x + w, y + h);
+        canvas.drawBitmap(stripTexture, null, boxBounds, null);
+    }
     public void drawGradientTile(Canvas canvas, int[] pixels, int x, int y, int w,
         int h, int bx, int by, int bw, int bh, int radius) {
         Bitmap tile = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888);
@@ -707,7 +741,9 @@ public class ZxActivity extends ResultActivity {
             if (raw)
                 return decodeRgba(id, bytes);
             if (images.get(id) == null) {
-                Bitmap image = decodeImage(id, bytes, edge);
+                Bitmap image = id >= 0 ? recentPages.remove(id) : null;
+                if (image == null)
+                    image = decodeImage(id, bytes, edge);
                 if (image == null)
                     return false;
                 images.put(id, image);
@@ -749,6 +785,11 @@ public class ZxActivity extends ResultActivity {
 
     // Only immutable packaged bytes cross threads. The UI owns both maps.
     public void prepareImage(int id, byte[] bytes, int edge) {
+        Bitmap ready = recentPages.remove(id);
+        if (ready != null) {
+            images.put(id, ready);
+            return;
+        }
         if (imageWorker == null) {
             imageWorker = new ThreadPoolExecutor(
                 1, 1, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
@@ -812,6 +853,10 @@ public class ZxActivity extends ResultActivity {
             imageWorker.remove(task);
             task.cancel(false);
         }
+        Bitmap image = images.get(id);
+        if (id >= 0 && image != null
+            && image.getAllocationByteCount() <= recentPages.maxSize())
+            recentPages.put(id, image);
         images.remove(id);
     }
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,

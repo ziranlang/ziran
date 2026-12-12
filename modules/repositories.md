@@ -53,6 +53,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/storage` | [ziran/storage](https://git.waozi.xyz/ziran/storage) |
 | `modules/sync` | [ziran/sync](https://git.waozi.xyz/ziran/sync) |
 | `modules/tasks` | [ziran/tasks](https://git.waozi.xyz/ziran/tasks) |
+| `modules/terminal` | [ziran/terminal](https://git.waozi.xyz/ziran/terminal) |
 | `modules/text` | [ziran/text](https://git.waozi.xyz/ziran/text) |
 | `modules/theme` | [ziran/theme](https://git.waozi.xyz/ziran/theme) |
 | `modules/three` | [ziran/three](https://git.waozi.xyz/ziran/three) |

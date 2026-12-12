@@ -1,0 +1,29 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--mui-surface);
+  color: var(--mui-text);
+}
+.shell .search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.shell .search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  color: var(--mui-text);
+  background: var(--mui-surface);
+  border: 1px solid var(--mui-text-secondary);
+  border-radius: 6px;
+}
+.shell .search button {
+  color: var(--mui-text);
+  border-color: var(--mui-text-secondary);
+}
+.shell p {
+  margin: 0;
+}

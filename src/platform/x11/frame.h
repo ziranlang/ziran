@@ -7,6 +7,7 @@ typedef struct {
   Pixmap pixels;
   XftDraw *draw;
   int width, height, exposed;
+  unsigned unmapped;
   UiDamage damage;
   AppClip clip;
   int scroll_dy;

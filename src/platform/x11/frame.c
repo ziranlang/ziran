@@ -212,8 +212,10 @@ void x11_frame_present(X11Frame *frame, Display *display, Window window, GC gc,
                  : frame->scroll_dy ? frame->scroll_area
                                     : frame->clip;
   frame->exposed = 0;
-  /* Restore the completed frame on map, before the client handles Expose. */
-  XSetWindowBackgroundPixmap(display, window, frame->pixels);
+  /* A hidden window may receive a new frame or backing store before remap. */
+  if (frame->unmapped) {
+    XSetWindowBackgroundPixmap(display, window, frame->pixels);
+  }
   XSetClipMask(display, gc, None);
   XCopyArea(display, frame->pixels, window, gc, clip.x, clip.y, (unsigned)clip.w,
             (unsigned)clip.h, clip.x, clip.y);

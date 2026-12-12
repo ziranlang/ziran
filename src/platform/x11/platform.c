@@ -1686,6 +1686,23 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         if (e.xexpose.count == 0) {
           ev |= PlatformExpose;
         }
+      } else if (e.type == UnmapNotify || e.type == MapNotify) {
+        /* X tiles a background pixmap into any exposed space as a window grows.
+         * Retain it only while hidden, for an immediate repaint on remap. An
+         * embedded window can be hidden by either it or its parent unmapping. */
+        Window target = e.type == UnmapNotify ? e.xunmap.window : e.xmap.window;
+        unsigned bit = target == x11.win ? 1 : target == embed_parent ? 2 : 0;
+        if (bit && e.type == UnmapNotify) {
+          x11.frame.unmapped |= bit;
+          if (x11.frame.damage.valid) {
+            XSetWindowBackgroundPixmap(x11.d, x11.win, x11.frame.pixels);
+          }
+        } else if (x11.frame.unmapped & bit) {
+          x11.frame.unmapped &= ~bit;
+          if (!x11.frame.unmapped) {
+            XSetWindowBackground(x11.d, x11.win, get_pixel(x11.background));
+          }
+        }
       } else if (e.type == ConfigureNotify) {
         if (embed_parent != None && e.xconfigure.window == embed_parent) {
           /* Queued events can describe an earlier size. Use the host's current

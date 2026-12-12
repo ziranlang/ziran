@@ -21,6 +21,8 @@ typedef struct HtmlAttribute {
   const char *reflected;
 } HtmlAttribute;
 
+typedef enum { HTML_NS_HTML, HTML_NS_SVG, HTML_NS_MATH } HtmlNamespace;
+
 typedef struct HtmlNode {
   HtmlNodeType type;
   const char *name;
@@ -37,6 +39,7 @@ typedef struct HtmlNode {
   const struct HtmlNode *template_content;
   /* The whitespace-normalized text of an option without a value attribute. */
   const char *option_text;
+  HtmlNamespace ns;
 } HtmlNode;
 
 typedef struct HtmlDocument HtmlDocument;

@@ -11,6 +11,7 @@ typedef struct HtmlTreeNode {
   struct HtmlTreeNode *last_child;
   struct HtmlTreeNode *previous_sibling;
   struct HtmlTreeNode *open_parent;
+  int inside_foreign;
   size_t text_capacity;
 } HtmlTreeNode;
 
@@ -38,6 +39,7 @@ typedef struct {
   const char *data;
   size_t data_length;
   HtmlAttribute *attributes;
+  int self_closing;
 } HtmlToken;
 
 typedef struct {
@@ -53,6 +55,7 @@ typedef struct {
   int text_references;
   int text_fragment;
   int fragment;
+  int foreign;
 } HtmlParser;
 
 void *html_allocate(HtmlParser *parser, size_t size);

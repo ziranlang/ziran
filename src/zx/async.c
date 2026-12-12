@@ -205,9 +205,12 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
   if (!record || record->state != PROMISE_PENDING) {
     return;
   }
-  Promise *source = promise_record(value);
+  /* Only fulfillment adopts another promise. Rejection preserves its reason. */
+  Promise *source = ok ? promise_record(value) : NULL;
   if (source && value.heap == promise.heap) {
-    zx_error("a promise cannot settle to itself");
+    ok = 0;
+    value = zx_utf8(r, "a promise cannot settle to itself");
+    source = NULL;
   }
   if (source && source->state >= PROMISE_FULFILLED) {
     ok = source->state == PROMISE_FULFILLED;
@@ -279,6 +282,62 @@ void zx_promise_then(ZxRuntime *r, ZxValue promise,
   waiter->next = record->waiters;
   record->waiters = waiter;
   retain(r, promise, record);
+}
+
+static ZxValue resolve_callback(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  settle(r, fn.heap->items[0], count ? args[0] : zx_void(),
+         zx_truth(fn.heap->items[1]));
+  return zx_void();
+}
+
+ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t count) {
+  ZxValue input = count ? args[0] : zx_void();
+  if (id == ZX_BUILTIN_TASK_PROMISE) {
+    return task_current && task_current->runtime == r ? task_current->promise
+                                                      : zx_void();
+  }
+  if (id == ZX_BUILTIN_PROMISE_INFO) {
+    if (!promise_record(input)) {
+      return zx_void();
+    }
+    const char *status = !zx_promise_settled(input)   ? "pending"
+                         : zx_promise_rejected(input) ? "rejected"
+                                                      : "fulfilled";
+    ZxValue result[] = {zx_utf8(r, status), promise_value(input)};
+    return zx_array(r, result, 2);
+  }
+  if (id == ZX_BUILTIN_PROMISE_RESOLVE && promise_record(input)) {
+    return input;
+  }
+  ZxValue promise = zx_promise_new(r);
+  if (id == ZX_BUILTIN_PROMISE_RESOLVE || id == ZX_BUILTIN_PROMISE_REJECT) {
+    settle(r, promise, input, id == ZX_BUILTIN_PROMISE_RESOLVE);
+    return promise;
+  }
+  ZxValue captures[] = {promise, zx_boolean(1)};
+  ZxValue callbacks[2];
+  callbacks[0] = zx_native_closure(r, resolve_callback, captures, 2);
+  captures[1] = zx_boolean(0);
+  callbacks[1] = zx_native_closure(r, resolve_callback, captures, 2);
+  if (id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
+    ZxValue keys[] = {zx_utf8(r, "promise"), zx_utf8(r, "resolve"),
+                      zx_utf8(r, "reject")};
+    ZxValue values[] = {promise, callbacks[0], callbacks[1]};
+    return zx_object(r, keys, values, 3);
+  }
+  if (input.type != ZX_FUNCTION || count != 1) {
+    zx_error("Promise needs an executor");
+  }
+  /* The executor runs now and may collect, throw, or retain either callback. */
+  ZxRoots roots = {r->roots, callbacks, 2};
+  r->roots = &roots;
+  ZxValue result;
+  if (!zx_protected_call(r, input, callbacks, 2, &result)) {
+    zx_promise_reject(r, promise, result);
+  }
+  r->roots = roots.parent;
+  return promise;
 }
 
 ZxValue zx_async_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {

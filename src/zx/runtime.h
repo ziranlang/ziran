@@ -42,6 +42,13 @@ enum {
   ZX_BUILTIN_ELEMENT_BY_ID,
   ZX_BUILTIN_DOCUMENT,
   ZX_BUILTIN_NUMERIC_ARRAY,
+  ZX_BUILTIN_PROMISE,
+  ZX_BUILTIN_PROMISE_RESOLVE,
+  ZX_BUILTIN_PROMISE_REJECT,
+  ZX_BUILTIN_PROMISE_WITH_RESOLVERS,
+  ZX_BUILTIN_PROMISE_INFO,
+  ZX_BUILTIN_TASK_PROMISE,
+  ZX_BUILTIN_PROTECT,
   ZX_BUILTIN_COUNT
 };
 
@@ -57,7 +64,8 @@ static inline unsigned zx_builtin_arity(unsigned id) {
   if (id == 3 || id == 18 || id == 26 || id == 27 || id == ZX_BUILTIN_DROPPED ||
       id == ZX_BUILTIN_MONITOR_BOUNDS || id == ZX_BUILTIN_REQUEST_CLOSE ||
       id == ZX_BUILTIN_CLOSE || id == ZX_BUILTIN_UI_CAPABILITIES ||
-      id == ZX_BUILTIN_HOST_LOCALE || id == ZX_BUILTIN_DOCUMENT) {
+      id == ZX_BUILTIN_HOST_LOCALE || id == ZX_BUILTIN_DOCUMENT ||
+      id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS || id == ZX_BUILTIN_TASK_PROMISE) {
     return 0;
   }
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
@@ -506,6 +514,7 @@ int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
 /* Async functions, promises and awaited values. Calls to functions whose
    result byte is ZX_RESULT_ASYNC return a promise; AWAIT suspends the
    calling fiber until its promise settles or yields the plain value. */
+ZxValue zx_promise_builtin(ZxRuntime *, int id, const ZxValue *, size_t);
 ZxValue zx_promise_new(ZxRuntime *);
 ZxValue zx_promise_resolve(ZxRuntime *, ZxValue promise, ZxValue value);
 ZxValue zx_promise_reject(ZxRuntime *, ZxValue promise, ZxValue error);

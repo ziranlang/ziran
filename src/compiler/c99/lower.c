@@ -1764,6 +1764,9 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"is_array", 1},
                     {"char", 1},
                     {"char_code", 2},
+                    {"protect", 1},
+                    {"promise_info", 1},
+                    {"task_promise", 0},
                     {"throw", 1},
                     {"print", 1},
                     {"call0", 1},
@@ -1854,6 +1857,12 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = branch_select(e, TEMP(e, BINARY, BIN_EQ, kind, expected));
   } else if (!strcmp(op, "to_string") || !strcmp(op, "keys")) {
     result = call_closure(e, TEMP(e, BUILTIN, !strcmp(op, "keys") ? 21 : 2), &args);
+  } else if (!strcmp(op, "protect") || !strcmp(op, "promise_info") ||
+             !strcmp(op, "task_promise")) {
+    unsigned id = !strcmp(op, "protect")        ? ZX_BUILTIN_PROTECT
+                  : !strcmp(op, "promise_info") ? ZX_BUILTIN_PROMISE_INFO
+                                                : ZX_BUILTIN_TASK_PROMISE;
+    result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "bind")) {
     result = helper_call(e, HELPER_VALUE_BIND, args.data, args.count);
   } else if (!strcmp(op, "json_parse_safe") || !strcmp(op, "json_stringify")) {

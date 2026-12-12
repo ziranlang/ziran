@@ -103,6 +103,37 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   return s;
 }
 
+/* Model callbacks independently. A void resolver can be called with no
+ * argument and a rejection may carry an arbitrary reason. */
+static Type *promise_callback(Frontend *f, Type *value, int reject) {
+  Type *fn = frontend_primitive(f, ZX_FUNCTION);
+  fn->arity = 1;
+  fn->required = !reject && value->kind != ZX_VOID;
+  fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
+  fn->parameters[0] = reject ? frontend_primitive(f, TYPE_ANY)
+                             : frontend_union(f, value, frontend_promise(f, value));
+  fn->result = frontend_primitive(f, ZX_VOID);
+  return fn;
+}
+
+Type *frontend_promise_executor(Frontend *f, Type *value) {
+  Type *fn = frontend_primitive(f, ZX_FUNCTION);
+  fn->required = fn->arity = 2;
+  fn->parameters = source_alloc(&f->arena, 2 * sizeof *fn->parameters);
+  fn->parameters[0] = promise_callback(f, value, 0);
+  fn->parameters[1] = promise_callback(f, value, 1);
+  fn->result = frontend_primitive(f, ZX_VOID);
+  return fn;
+}
+
+Type *frontend_resolvers(Frontend *f, Type *value) {
+  Type *pair = frontend_primitive(f, ZX_OBJECT);
+  property(f, pair, "promise", frontend_promise(f, value), 0);
+  property(f, pair, "resolve", promise_callback(f, value, 0), 0);
+  property(f, pair, "reject", promise_callback(f, value, 1), 0);
+  return pair;
+}
+
 const char *const frontend_view_names[ZX_TA_COUNT] = {
     NULL,          "ArrayBuffer", "Int8Array",  "Uint8Array",  "Uint8ClampedArray",
     "Int16Array",  "Uint16Array", "Int32Array", "Uint32Array", "Float32Array",
@@ -280,6 +311,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
       return n->type = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    if (!strcmp(name, "PromiseWithResolvers")) {
+      return n->type = frontend_resolvers(f, frontend_type(f, scope, n->items));
     }
     if (!strcmp(name, "Promise")) {
       return n->type = frontend_promise(f, n->items ? frontend_type(f, scope, n->items)
@@ -687,6 +721,16 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_primitive(f, ZX_BOOLEAN);
   case 21:
     return array(f, frontend_primitive(f, ZX_STRING));
+  case ZX_BUILTIN_PROMISE_RESOLVE: {
+    Type *value = frontend_infer(f, scope, args);
+    return value->kind == TYPE_PROMISE ? value : frontend_promise(f, value);
+  }
+  case ZX_BUILTIN_PROMISE_REJECT:
+    return frontend_promise(f, frontend_primitive(f, TYPE_NEVER));
+  case ZX_BUILTIN_PROMISE:
+    return frontend_promise(f, NULL);
+  case ZX_BUILTIN_PROMISE_WITH_RESOLVERS:
+    return frontend_resolvers(f, frontend_primitive(f, TYPE_UNKNOWN));
   case ZX_BUILTIN_QUERY_SELECTOR:
   case ZX_BUILTIN_ELEMENT_BY_ID: {
     static const char *names[] = {"id", "tagName", "localName", "className", NULL};
@@ -739,6 +783,9 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
+    if (s && s->builtin == -2 && !strcmp(s->name, "Promise")) {
+      return ZX_BUILTIN_PROMISE;
+    }
     return s && s->builtin >= 0 ? s->builtin : -1;
   }
   if (n->kind == N_GET && n->a->kind == N_NAME) {
@@ -776,6 +823,9 @@ int frontend_builtin(Node *n) {
                    {"JSON", "parse", 15},
                    {"JSON", "stringify", 16},
                    {"Date", "now", 18},
+                   {"Promise", "resolve", ZX_BUILTIN_PROMISE_RESOLVE},
+                   {"Promise", "reject", ZX_BUILTIN_PROMISE_REJECT},
+                   {"Promise", "withResolvers", ZX_BUILTIN_PROMISE_WITH_RESOLVERS},
                    {"document", "querySelector", ZX_BUILTIN_QUERY_SELECTOR},
                    {"document", "getElementById", ZX_BUILTIN_ELEMENT_BY_ID},
                    {"Array", "isArray", 20},
@@ -1058,6 +1108,12 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       t = builtin_result(f, id, n->items, scope);
       if (n->a->annotation) {
         Type *argument = frontend_type(f, scope, n->a->annotation);
+        if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_REJECT) {
+          t = frontend_promise(f, argument);
+        }
+        if (id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
+          t = frontend_resolvers(f, argument);
+        }
         if (id == 1) {
           t = core_type(f, "Signal", argument);
         }

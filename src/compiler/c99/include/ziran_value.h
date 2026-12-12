@@ -41,6 +41,12 @@ zx_value __zxv_char(unsigned int unit);
 zx_value __zxv_empty_string(void);
 zx_value __zxv_literal_string(const char *text);
 double __zxv_char_code(zx_value string, double index);
+/* protect returns [ok, value or thrown reason]. Promise inspection returns
+ * [status, value] or undefined for non-promises. task_promise identifies the
+ * async call currently executing, including its continuations after await. */
+zx_value __zxv_protect(zx_value callback);
+zx_value __zxv_promise_info(zx_value promise);
+zx_value __zxv_task_promise(void);
 void __zxv_throw(zx_value value);
 void __zxv_print(zx_value value);
 zx_value __zxv_call0(zx_value function);
@@ -90,6 +96,9 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_focus_caret __zxv_focus_caret
 #define zxv_char __zxv_char
 #define zxv_char_code __zxv_char_code
+#define zxv_protect __zxv_protect
+#define zxv_promise_info __zxv_promise_info
+#define zxv_task_promise __zxv_task_promise
 #define zxv_throw __zxv_throw
 #define zxv_print __zxv_print
 #define zxv_call0 __zxv_call0

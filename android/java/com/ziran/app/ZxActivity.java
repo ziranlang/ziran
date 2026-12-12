@@ -1018,9 +1018,15 @@ public class ZxActivity extends ResultActivity {
             editor.setAutofillHints(input[13].split(" "));
         int caretToken = Integer.parseInt(input[33]);
         int caretValue = Integer.parseInt(input[34]);
-        boolean placeCaret = caretToken != appliedCaretToken;
+        // The native layout can consume focus before this view synchronizes.
+        // In that case -1 means the mapped position is already in the selection,
+        // including any newly exposed Markdown delimiters.
+        boolean newCaret = caretToken != appliedCaretToken;
+        boolean placeCaret = newCaret && caretValue >= 0;
+        appliedCaretToken = caretToken;
         int selectionToken = Integer.parseInt(input[35]);
-        boolean placeSelection = selectionToken != appliedSelectionToken;
+        boolean placeSelection =
+            selectionToken != appliedSelectionToken || (newCaret && !placeCaret);
         if (!editor.getText().toString().equals(input[1])) {
             int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
             editor.setText(input[1]);
@@ -1041,7 +1047,6 @@ public class ZxActivity extends ResultActivity {
         }
         int caretAt = -1;
         if (placeCaret) {
-            appliedCaretToken = caretToken;
             caretAt = Math.max(0, Math.min(caretValue, editor.getText().length()));
             editor.setSelection(caretAt, caretAt);
         }

@@ -1543,6 +1543,14 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
   }
   if (s->checking) {
     Node *decl = s->declaration;
+    /* Object members can refer back to the interface being built, including
+     * through another interface's array. Keep that object's identity so the
+     * element type sees all members once the declaration is complete. */
+    if (s->is_type && decl->kind == N_INTERFACE && !decl->type_parameters &&
+        decl->annotation && decl->annotation->kind == N_TYPE_OBJECT &&
+        decl->annotation->type) {
+      return decl->annotation->type;
+    }
     if ((decl->flags & F_VAR) && !decl->annotation && decl->b) {
       source_error(decl->source, decl->start,
                    "TS7022: %s is referenced in its own initializer and needs a type",

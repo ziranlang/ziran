@@ -138,6 +138,31 @@ static ZxValue temporal_from(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return result;
 }
 
+static ZxValue temporal_instant(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  struct timespec now;
+  if (clock_gettime(CLOCK_REALTIME, &now)) {
+    zx_error("cannot read the UTC clock");
+  }
+  /* Keep both components integral until the BigInt is constructed. A
+   * double cannot represent individual nanoseconds at current Unix dates. */
+  const int64_t billion = INT64_C(1000000000);
+  int64_t seconds = (int64_t)now.tv_sec;
+  if (seconds < INT64_MIN / billion || seconds > (INT64_MAX - now.tv_nsec) / billion) {
+    dom_exception(r, "RangeError",
+                  "system clock is outside the supported instant range");
+  }
+  ZxValue instant = zx_object(r, NULL, NULL, 0);
+  put(r, instant, "epochNanoseconds",
+      zx_bigint_i64(r, seconds * billion + now.tv_nsec));
+  put(r, instant, "epochMilliseconds",
+      zx_number((double)(seconds * 1000 + now.tv_nsec / 1000000)));
+  return instant;
+}
+
 static void temporal_globals(ZxRuntime *r, ZxValue fields) {
   ZxValue temporal = zx_object(r, NULL, NULL, 0);
   const char *names[] = {"Duration", "PlainMonthDay", "PlainYearMonth"};
@@ -146,5 +171,8 @@ static void temporal_globals(ZxRuntime *r, ZxValue fields) {
     put(r, methods, "from", zx_native_closure(r, temporal_from, &kind, 1));
     put(r, temporal, names[i], methods);
   }
+  ZxValue now = zx_object(r, NULL, NULL, 0);
+  put(r, now, "instant", zx_native_closure(r, temporal_instant, NULL, 0));
+  put(r, temporal, "Now", now);
   put(r, fields, "Temporal", temporal);
 }

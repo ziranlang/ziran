@@ -476,6 +476,13 @@ Node *parse_expression(Parser *p, int minimum) {
       continue;
     }
     if (token_take(l, ".")) {
+      if (token_take(l, "#")) {
+        if (left->kind != N_NAME || strcmp(left->text, "this")) {
+          source_error(l->source, left->start, "private field access requires this");
+        }
+        left = class_node(left, N_NAME, private_name(p));
+        continue;
+      }
       Node *get = source_node(l->source, N_GET, left->start);
       get->a = left;
       get->text = parse_name(p);
@@ -666,6 +673,7 @@ Node *parse_statement(Parser *p) {
   }
   if (token_take(l, "{")) {
     n->kind = N_BLOCK;
+    Node *outer_classes = p->local_classes;
     Node *tail = NULL;
     while (!token_take(l, "}")) {
       if (l->token.kind == TOK_END) {
@@ -673,6 +681,7 @@ Node *parse_statement(Parser *p) {
       }
       parse_append(&n->items, &tail, parse_statement(p));
     }
+    p->local_classes = outer_classes;
     return n;
   }
   if (token_take(l, "export")) {

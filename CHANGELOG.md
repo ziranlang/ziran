@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Write Lua string operations and multiple results directly into their final
+  buffers. Avoid temporary keys for registry and metamethod lookups. Keep
+  `unpack` results alive when a lookup triggers collection.
+
 - Share buffer growth across arrays, records, Lua tables and the browser
   bridge. Keep record keys and values together and reuse storage on updates.
 

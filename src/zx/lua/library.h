@@ -12,6 +12,18 @@ typedef struct {
   ZxNative function;
 } LuaFunctionEntry;
 
+/* pcall, xpcall and resume prepend status and expand successful results. */
+static inline ZxValue lua_status_result(ZxRuntime *r, int ok, ZxValue result) {
+  ZxValue values[] = {zx_boolean(ok), result};
+  return zx_lua_values(r, ok ? ZX_LUA_EXPAND : 0, values, 2);
+}
+
+static inline ZxValue lua_result_pack(ZxRuntime *r, size_t count) {
+  ZxValue pack = zx_heap_value(r, ZX_ARRAY, count);
+  pack.heap->builtin = ZX_HEAP_PACK;
+  return pack;
+}
+
 ZxValue lua_text(ZxRuntime *, const char *text);
 ZxValue lua_library(ZxRuntime *, ZxValue globals, const char *name,
                     const LuaFunctionEntry *functions);

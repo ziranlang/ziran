@@ -249,19 +249,21 @@ static ZxValue lua_unpack(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   if (first > last) {
     return zx_lua_pack(r, NULL, 0);
   }
-  if (last - first >= 8000000) {
+  unsigned long long span = (unsigned long long)last - (unsigned long long)first;
+  if (span >= 8000000) {
     zx_error("too many results to unpack");
   }
-  size_t count = (size_t)(last - first + 1);
-  ZxValue *values = malloc(count * sizeof *values);
-  if (!values) {
-    zx_error("out of memory");
-  }
+  size_t count = (size_t)span + 1;
+  ZxValue pack = lua_result_pack(r, count);
+  /* An __index callback can collect the results of earlier lookups. */
+  ZxRoots roots = {r->roots, &pack, 1};
+  r->roots = &roots;
+  pack.heap->length = 0;
   for (size_t i = 0; i < count; i++) {
-    values[i] = zx_lua_index(r, table, zx_number((double)(first + (long long)i)));
+    ZxValue value = zx_lua_index(r, table, zx_number((double)(first + (long long)i)));
+    pack.heap->items[pack.heap->length++] = value;
   }
-  ZxValue pack = zx_lua_pack(r, values, count);
-  free(values);
+  r->roots = roots.parent;
   return pack;
 }
 
@@ -303,28 +305,6 @@ static ZxValue lua_assert(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   return zx_lua_pack(r, args, n);
 }
 
-static ZxValue protected_result(ZxRuntime *r, int ok, ZxValue result) {
-  if (!ok) {
-    ZxValue failure[] = {zx_boolean(0), result};
-    return zx_lua_pack(r, failure, 2);
-  }
-  const ZxValue *items;
-  size_t count = zx_lua_unpack(result, &items);
-  if (!zx_lua_is_pack(result)) {
-    items = &result;
-    count = 1;
-  }
-  ZxValue *all = malloc((count + 1) * sizeof *all);
-  if (!all) {
-    zx_error("out of memory");
-  }
-  all[0] = zx_boolean(1);
-  memcpy(all + 1, items, count * sizeof *items);
-  ZxValue pack = zx_lua_pack(r, all, count + 1);
-  free(all);
-  return pack;
-}
-
 static ZxValue lua_pcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   if (!n) {
@@ -336,7 +316,7 @@ static ZxValue lua_pcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t
       args[0].type == ZX_FUNCTION && args[0].heap->builtin != -1 ? r->frame : NULL;
   int ok = zx_protected_call(r, args[0], args + 1, n - 1, &result);
   native_call_frame = previous;
-  return protected_result(r, ok, result);
+  return lua_status_result(r, ok, result);
 }
 
 static ZxValue lua_xpcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -353,7 +333,7 @@ static ZxValue lua_xpcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   int ok = zx_protected_call_handler(r, args[0], args + 2, n - 2, args[1], &result);
   native_call_frame = previous;
   r->roots = roots.parent;
-  return protected_result(r, ok, result);
+  return lua_status_result(r, ok, result);
 }
 
 static ZxValue lua_collectgarbage(ZxRuntime *r, ZxValue self, const ZxValue *args,

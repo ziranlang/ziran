@@ -166,23 +166,17 @@ static ZxValue lua_sort(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   if (count < 2) {
     return zx_lua_pack(r, NULL, 0);
   }
-  ZxValue *items = malloc(count * 2 * sizeof *items);
-  if (!items) {
-    zx_error("out of memory");
-  }
+  ZxScratch scratch;
+  ZxValue *items = zx_scratch_begin(r, &scratch, count * 2);
   for (size_t i = 0; i < count; i++) {
     items[i] = item(table, (long long)i + 1);
-    items[count + i] = zx_void();
   }
-  ZxRoots roots = {r->roots, items, count * 2};
-  r->roots = &roots;
   Sort sort = {r, lua_is_nil(compare) ? zx_void() : compare};
   merge_sort(&sort, items, items + count, count);
   for (size_t i = 0; i < count; i++) {
     set_item(r, table, (long long)i + 1, items[i]);
   }
-  r->roots = roots.parent;
-  free(items);
+  zx_scratch_end(r, &scratch);
   return zx_lua_pack(r, NULL, 0);
 }
 

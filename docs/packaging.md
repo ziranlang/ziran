@@ -75,9 +75,11 @@ and `modules/ziran/love/ui.zx`. Imports keep their published names, including
 `ziran/audio` and `ziran/love/ui`.
 Declarations, manifests, assets and platform provider inputs live in the
 lock-addressed project cache. The compiler links the installed ZX images
-directly; it resolves types and host build inputs from that cache. A source
-filename shown by `ziran inspect`, such as `audio.ts`, identifies a compiled
-module; the image does not contain that TypeScript source file.
+directly; it resolves frontend declarations and host build inputs from that
+cache. The inspector presents language-agnostic ZX identities such as
+`modules/ziran/audio.zx`, with C source origins or C host bindings when recorded.
+Stored linker IDs and frontend declarations are compatibility metadata, not
+module implementation labels.
 A `modules/` installed with another
 layout reads as out of date until `ziran install` replaces it. Build and run use
 the installed files offline.

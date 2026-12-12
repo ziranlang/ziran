@@ -38,6 +38,14 @@ layout, module initializers, export slots and kinds, a `functionTable` and
 Each module record covers its header and exports, and each function record
 includes its instructions. Resource ranges cover just the payload bytes.
 
+Module inspection includes a language-agnostic `identity` ending in `.zx`,
+`cSource` when the module records a C source, and `nativeBindings` collected
+from its own compiled instructions. Export `slot` and ZX value `kind` are
+included with or without `--details`. The existing `id` and `type` fields
+remain for linker and frontend compatibility. Inspector interfaces use the ZX
+identity and value kinds, without rendering frontend declaration signatures.
+The opened image's actual path identifies its root module.
+
 Rebuild old scene executables from their TypeScript or TSX sources. Keep the
 application identity and durable data keys when replacing an existing app.
 The scalar store migrates the earlier integer-only SQLite table transactionally,

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Inspect language-agnostic ZX module identities, C source origins and native
+  bindings independently of frontend interface IDs and declaration signatures.
+
 - Read compressed 2D KTX images with LÖVE. Query the available texture formats
   and upload supported mip chains on native and browser graphics hosts.
 

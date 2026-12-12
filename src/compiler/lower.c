@@ -974,7 +974,7 @@ static uint32_t expression(Function *f, Node *n) {
     int spreads = 0, integers = n->kind == N_ARRAY;
     size_t count = 0;
     for (Node *item = n->items; item; item = item->next) {
-      if ((item->flags & F_SPREAD) || (n->kind == N_OBJECT && item->b)) {
+      if ((item->flags & (F_SPREAD | F_OMITTED)) || (n->kind == N_OBJECT && item->b)) {
         spreads = 1;
       }
       if (item->kind != N_NUMBER || signbit(item->number) ||
@@ -994,7 +994,7 @@ static uint32_t expression(Function *f, Node *n) {
           push(&entries, TEMP(f, BOOLEAN, 1));
         } else {
           push(&entries, expression(f, item));
-          push(&entries, TEMP(f, BOOLEAN, 0));
+          push(&entries, item->flags & F_OMITTED ? undefined(f) : TEMP(f, BOOLEAN, 0));
         }
       }
       uint32_t result = temporary(f, ZX_OP_SPREAD_ARRAY, entries.data, entries.count);

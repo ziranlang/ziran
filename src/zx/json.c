@@ -548,7 +548,9 @@ ZxValue zx_object_names(ZxRuntime *r, ZxValue value, int include_hidden) {
     ZxValue result = zx_array(r, NULL, 0);
     for (size_t i = 0; i < value.heap->length; i++) {
       ZxValue index = zx_number((double)i);
-      zx_set(r, result, index, zx_text(r, index));
+      if (zx_has(r, value, index)) {
+        zx_set(r, result, zx_number(result.heap->length), zx_text(r, index));
+      }
     }
     return result;
   }

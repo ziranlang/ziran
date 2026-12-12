@@ -356,7 +356,11 @@ static Node *primary(Parser *p) {
     Node *tail = NULL;
     while (!token_take(l, "]")) {
       if (token_is(l, ",")) {
-        source_error(l->source, l->token.start, "sparse arrays are unsupported");
+        Node *hole = make(p, N_UNDEFINED);
+        hole->flags |= F_OMITTED;
+        parse_append(&n->items, &tail, hole);
+        lex_next(l);
+        continue;
       }
       Node *item = parse_expression(p, 2);
       if (token_take(l, "=")) {

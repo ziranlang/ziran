@@ -34,6 +34,9 @@ static ZxValue object_list(ZxRuntime *r, ZxValue source, int id) {
     length = live[1].heap->length;
   }
   for (size_t i = 0; i < length; i++) {
+    if (source.type == ZX_ARRAY && is_hole(source.heap->items[i])) {
+      continue;
+    }
     ZxValue index = zx_number(i);
     ZxValue key = indexed ? zx_text(r, index) : live[1].heap->items[i];
     live[2] = key;
@@ -42,10 +45,10 @@ static ZxValue object_list(ZxRuntime *r, ZxValue source, int id) {
       ZxValue fields[] = {key, value};
       live[2] = id == ZX_BUILTIN_OBJECT_ENTRIES ? zx_array(r, fields, 2) : value;
     }
-    zx_set(r, live[0], index, live[2]);
+    zx_set(r, live[0], zx_number(live[0].heap->length), live[2]);
   }
   if (names && (source.type == ZX_ARRAY || source.type == ZX_STRING)) {
-    zx_set(r, live[0], zx_number(length), zx_utf8(r, "length"));
+    zx_set(r, live[0], zx_number(live[0].heap->length), zx_utf8(r, "length"));
   }
   r->roots = roots.parent;
   return live[0];
@@ -117,12 +120,13 @@ static ZxValue object_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t 
       if (named(key, "length")) {
         return zx_boolean(1);
       }
-      if (key.type != ZX_STRING) {
-        return zx_boolean(0);
+      size_t i;
+      if (array_key(key, &i)) {
+        return zx_boolean(i < source.heap->length && (source.type == ZX_STRING ||
+                                                      !is_hole(source.heap->items[i])));
       }
-      double i = zx_builtin_number(r, &key, 1).number;
-      return zx_boolean(i >= 0 && i < source.heap->length && trunc(i) == i &&
-                        equal(key, zx_text(r, zx_number(i))));
+      ZxHeap *fields = source.type == ZX_ARRAY ? source.heap->data : NULL;
+      return zx_boolean(fields && object_key(r, fields, key, NULL) < fields->length);
     }
     if (source.type == ZX_NULL || source.type == ZX_VOID) {
       zx_error("cannot convert null or undefined to object");

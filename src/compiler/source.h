@@ -139,6 +139,7 @@ enum {
   F_PARAMETER_PROPERTY = 1 << 22,
   F_NEW_TARGET = 1 << 21,
   F_DECORATOR = 1 << 20,
+  F_OMITTED = 1 << 19,
   F_PRIVATE_RECEIVER = 65536
 };
 

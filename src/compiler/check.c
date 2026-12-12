@@ -66,6 +66,19 @@ int check_statement(Check *c, Node *n) {
       c->flow = no.flow;
     } else if (b && !a) {
       c->flow = yes.flow;
+    } else if (!a && !b && n->c) {
+      // A hoisted var assigned on both paths is initialized at the join.
+      Narrow *base = c->flow;
+      for (Narrow *v = yes.flow; v && v != base; v = v->next) {
+        Node *name = v->expression;
+        if (name->kind == N_NAME && name->symbol &&
+            (name->symbol->declaration->flags & F_VAR) && !check_known(c, name)) {
+          Type *other = check_known(&no, name);
+          if (other) {
+            check_remember(c, name, check_union(c->frontend, v->type, other));
+          }
+        }
+      }
     }
     terminal = a && b;
     break;

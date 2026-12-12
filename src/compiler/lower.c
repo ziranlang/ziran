@@ -480,9 +480,9 @@ static uint32_t thunk(Function *f, Node *node) {
   return close_child(f, &child, node);
 }
 
-static void bind_pattern(Function *f, Node *p, uint32_t value, int global) {
+static void bind_pattern(Function *f, Node *p, uint32_t value, int allocated) {
   if (p->kind == N_NAME) {
-    if (!global) {
+    if (!allocated) {
       local(f, p->symbol);
     }
     write_symbol(f, p->symbol, value, p);
@@ -500,7 +500,7 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, int global) {
         EMIT(f, MOVE, item, initial);
         output(f)->code[skip].args[1] = output(f)->length;
       }
-      bind_pattern(f, b->a, item, global);
+      bind_pattern(f, b->a, item, allocated);
     }
   }
 }
@@ -552,6 +552,14 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     output(&child)->parameters[arity - 1] = ZX_OBJECT;
   }
   if (node->a->kind == N_BLOCK) {
+    /* Allocate each hoisted cell before creating any nested closures. A
+     * redeclared parameter already owns a cell in the parameter list. */
+    for (Symbol *s = node->scope->symbols; s; s = s->next) {
+      if (!s->is_type && (s->declaration->flags & F_VAR)) {
+        uint32_t slot = local(&child, s), value = undefined(&child);
+        EMIT(&child, LOCAL_NEW, slot, value);
+      }
+    }
     block(&child, node->a, 0);
   } else {
     uint32_t value = expression(&child, node->a);
@@ -1341,7 +1349,7 @@ static void block_declarations(Function *f, Node *node, int global) {
         uint32_t slot = local(f, n->symbol), value = undefined(f);
         EMIT(f, LOCAL_NEW, slot, value);
       }
-      if (n->kind == N_VARIABLES) {
+      if (n->kind == N_VARIABLES && !(n->flags & F_VAR)) {
         for (Node *b = n->items; b; b = b->next) {
           allocate_pattern(f, b->a, 0);
         }
@@ -1472,8 +1480,11 @@ static void statement(Function *f, Node *n, int global) {
     return;
   case N_VARIABLES:
     for (Node *b = n->items; b; b = b->next) {
+      if ((n->flags & F_VAR) && !b->b) {
+        continue;
+      }
       uint32_t value = expression(f, b->b);
-      bind_pattern(f, b->a, value, global);
+      bind_pattern(f, b->a, value, global || (n->flags & F_VAR));
     }
     return;
   case N_EXPR: {
@@ -1602,8 +1613,10 @@ static void statement(Function *f, Node *n, int global) {
       output(f)->code[too_low].args[1] = output(f)->length;
       output(f)->code[too_high].args[1] = output(f)->length;
     }
-    allocate_pattern(f, pattern, 0);
-    bind_pattern(f, pattern, item, 0);
+    if (!(n->a->flags & F_VAR)) {
+      allocate_pattern(f, pattern, 0);
+    }
+    bind_pattern(f, pattern, item, n->a->flags & F_VAR);
     statement(f, n->d, 0);
     uint32_t step = output(f)->length;
     uint32_t next = TEMP(f, BINARY, 0, index, one);
@@ -1620,8 +1633,10 @@ static void statement(Function *f, Node *n, int global) {
     f->loop = &loop;
     if (n->kind == N_FOR && n->a) {
       if (n->a->kind == N_VARIABLES) {
-        for (Node *b = n->a->items; b; b = b->next) {
-          allocate_pattern(f, b->a, 0);
+        if (!(n->a->flags & F_VAR)) {
+          for (Node *b = n->a->items; b; b = b->next) {
+            allocate_pattern(f, b->a, 0);
+          }
         }
         statement(f, n->a, 0);
       } else {
@@ -1642,7 +1657,7 @@ static void statement(Function *f, Node *n, int global) {
       skip = EMIT(f, BRANCH, value, 0);
     } else if (n->kind == N_FOR) {
       step = output(f)->length;
-      if (n->a && n->a->kind == N_VARIABLES) {
+      if (n->a && n->a->kind == N_VARIABLES && !(n->a->flags & F_VAR)) {
         for (Node *b = n->a->items; b; b = b->next) {
           allocate_pattern(f, b->a, 1);
         }

@@ -772,7 +772,7 @@ static Node *variables(Parser *p, int terminator) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_VARIABLES);
   if (token_is(l, "var")) {
-    source_error(l->source, n->start, "use const or let; var is unsupported");
+    n->flags |= F_VAR;
   }
   if (token_is(l, "const")) {
     n->flags |= F_CONST;
@@ -788,6 +788,11 @@ static Node *variables(Parser *p, int terminator) {
     }
     if (token_take(l, "=")) {
       b->b = parse_expression(p, 2);
+    }
+    if ((n->flags & F_VAR) && !b->b && b->a->kind != N_NAME &&
+        (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
+      source_error(b->source, b->start,
+                   "TS1182: a destructuring declaration must have an initializer");
     }
     parse_append(&n->items, &tail, b);
   } while (token_take(l, ","));
@@ -1139,7 +1144,7 @@ Node *parse_statement(Parser *p) {
       if (!n->a || n->a->kind != N_VARIABLES || n->a->items->next || n->a->items->b ||
           n->a->items->annotation) {
         source_error(l->source, n->start,
-                     "iteration requires a single uninitialized let or const binding");
+                     "iteration requires a single uninitialized binding");
       }
       lex_next(l);
       n->b = parse_expression(p, 1);

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Support function-scoped `var` declarations, including hoisting, repeated
+  declarations and shared loop bindings. Report type conflicts and reads of
+  unassigned variables in the declaring function.
+
 - Use Temporal without a browser window. ZX and native programs support ISO
   dates, times, durations and nanosecond instants in UTC and fixed offsets.
 

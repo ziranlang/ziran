@@ -180,6 +180,77 @@ static size_t argument_count(Node *list) {
   return count;
 }
 
+static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *method,
+                        size_t count) {
+  Frontend *f = c->frontend;
+  if (method->mutates && frontend_readonly_array(receiver)) {
+    source_error(n->source, n->start, "TS2339: %s is unavailable on a readonly array",
+                 method->name);
+  }
+  if (count < method->min || count > method->max) {
+    source_error(n->source, n->start, "TS2554: invalid argument count for %s",
+                 method->name);
+  }
+  Type *item = frontend_element(f, receiver);
+  Type *mapped = NULL, *accumulator = item;
+  int kind = method->arguments;
+  if (kind == ARRAY_REDUCER && count == 2) {
+    accumulator = widen(check_expression(c, n->items->next, NULL));
+  }
+  size_t i = 0;
+  for (Node *arg = n->items; arg; arg = arg->next, i++) {
+    if (kind == ARRAY_VISITOR || kind == ARRAY_REDUCER || kind == ARRAY_COMPARATOR) {
+      Type *callback = primitive(c, ZX_FUNCTION);
+      callback->arity = kind == ARRAY_REDUCER ? 4 : kind == ARRAY_COMPARATOR ? 2 : 3;
+      callback->parameters =
+          source_alloc(&f->arena, callback->arity * sizeof *callback->parameters);
+      size_t start = 0;
+      if (kind == ARRAY_REDUCER) {
+        callback->parameters[start++] = accumulator;
+      }
+      callback->parameters[start++] = item;
+      if (kind == ARRAY_COMPARATOR) {
+        callback->parameters[start] = item;
+        callback->result = primitive(c, ZX_NUMBER);
+      } else {
+        callback->parameters[start++] = primitive(c, ZX_NUMBER);
+        callback->parameters[start] = receiver;
+        callback->result =
+            kind == ARRAY_REDUCER ? accumulator : primitive(c, TYPE_UNKNOWN);
+      }
+      Type *fn = check_expression(c, arg, callback);
+      if (kind == ARRAY_COMPARATOR && fn->kind == ZX_VOID) {
+        break;
+      }
+      if (fn->kind != ZX_FUNCTION || !check_assignable(fn, callback, 0)) {
+        source_error(arg->source, arg->start, "TS2345: incompatible callback for %s",
+                     method->name);
+      }
+      mapped = fn->result;
+      break;
+    }
+    if (kind == ARRAY_CONCAT) {
+      Type *value = check_expression(c, arg, NULL);
+      if (!check_assignable(value, item, 0)) {
+        Type *element = frontend_element(f, value);
+        if (!element || !check_assignable(element, item, 0)) {
+          source_error(arg->source, arg->start, "TS2345: invalid concat element");
+        }
+      }
+    } else if (kind == ARRAY_ITEMS || (kind == ARRAY_SEARCH && i == 0) ||
+               (kind == ARRAY_REPLACE && i == 1) || (kind == ARRAY_SPLICE && i >= 2)) {
+      require_array_item(arg, check_expression(c, arg, item), receiver);
+    } else {
+      Type *index = primitive(c, ZX_NUMBER);
+      if (i >= method->min) {
+        index = frontend_union(f, index, frontend_undefined(f));
+      }
+      require_type(arg, check_expression(c, arg, index), index);
+    }
+  }
+  return frontend_array_result(f, method, receiver, mapped, accumulator, n->items);
+}
+
 static Type *call(Check *c, Node *n) {
   int id = frontend_builtin(n->a);
   Frontend *f = c->frontend;
@@ -303,30 +374,10 @@ static Type *call(Check *c, Node *n) {
     if (kind == ZX_ARRAY || kind == ZX_STRING || kind == ZX_NUMBER) {
       size_t count = argument_count(n->items);
       Type *value = NULL;
-      if (kind == ZX_ARRAY && !strcmp(method, "map")) {
-        if (count != 1) {
-          source_error(n->source, n->start, "unsupported arguments for map");
-        }
-        Type *callback = primitive(c, ZX_FUNCTION);
-        callback->arity = 3;
-        callback->parameters =
-            source_alloc(&f->arena, 3 * sizeof *callback->parameters);
-        Type *element = frontend_element(f, receiver);
-        callback->parameters[0] = element ? element : primitive(c, TYPE_UNKNOWN);
-        callback->parameters[1] = primitive(c, ZX_NUMBER);
-        callback->parameters[2] = receiver;
-        callback->result = primitive(c, TYPE_UNKNOWN);
-        Type *fn = check_expression(c, n->items, callback);
-        if (fn->kind != ZX_FUNCTION || fn->required > 3) {
-          source_error(n->source, n->start,
-                       "map requires a function taking at most three parameters");
-        }
-        if (!check_assignable(fn, callback, 0)) {
-          source_error(n->items->source, n->items->start,
-                       "TS2345: callback is not assignable to the array item type");
-        }
-        value = primitive(c, ZX_ARRAY);
-        value->element = fn->result;
+      const ArrayMethod *signature =
+          kind == ZX_ARRAY ? frontend_array_method(method) : NULL;
+      if (signature) {
+        value = array_call(c, n, receiver, signature, count);
       } else if (kind == ZX_ARRAY && !strcmp(method, "join")) {
         if (count > 1) {
           source_error(n->source, n->start, "join accepts one optional separator");
@@ -338,12 +389,6 @@ static Type *call(Check *c, Node *n) {
           require_type(n->items, check_expression(c, n->items, separator), separator);
         }
         value = primitive(c, ZX_STRING);
-      } else if (kind == ZX_ARRAY && !strcmp(method, "push")) {
-        for (Node *a = n->items; a; a = a->next) {
-          Type *item = check_expression(c, a, frontend_element(f, receiver));
-          require_array_item(a, item, receiver);
-        }
-        value = primitive(c, ZX_NUMBER);
       } else if (!strcmp(method, "toString")) {
         if (count) {
           source_error(n->source, n->start, "unsupported arguments for toString");
@@ -729,6 +774,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         // A remembered access can skip its children. Resolve the receiver
         // before looking up the writable field, rather than using its cache.
         Type *object = check_expression(c, n->a->a, NULL);
+        if (frontend_readonly_array(object)) {
+          source_error(n->source, n->start, "TS2542: cannot write to a readonly array");
+        }
         if (n->a->kind == N_GET) {
           a = check_property(c->frontend, object, n->a->text);
         } else if (object->element) {
@@ -782,6 +830,11 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   case N_UNARY:
   case N_POSTFIX: {
     Type *value = check_expression(c, n->a, NULL);
+    if ((!strcmp(n->text, "++") || !strcmp(n->text, "--")) &&
+        (n->a->kind == N_INDEX || n->a->kind == N_GET) &&
+        frontend_readonly_array(check_expression(c, n->a->a, NULL))) {
+      source_error(n->source, n->start, "TS2542: cannot write to a readonly array");
+    }
     if (!strcmp(n->text, "!")) {
       t = primitive(c, ZX_BOOLEAN);
     } else if (!strcmp(n->text, "typeof")) {

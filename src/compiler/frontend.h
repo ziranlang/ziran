@@ -30,6 +30,40 @@ Type *frontend_symbol_type(Frontend *, Symbol *);
 Type *frontend_builtin_function(Frontend *, Node *);
 int frontend_kind(Type *);
 Type *frontend_element(Frontend *, Type *);
+int frontend_readonly_array(Type *);
+
+enum ArrayArguments {
+  ARRAY_INDICES,
+  ARRAY_SEARCH,
+  ARRAY_VISITOR,
+  ARRAY_REDUCER,
+  ARRAY_COMPARATOR,
+  ARRAY_REPLACE,
+  ARRAY_ITEMS,
+  ARRAY_CONCAT,
+  ARRAY_SPLICE
+};
+
+enum ArrayResult {
+  ARRAY_COPY = 100,
+  ARRAY_SELF,
+  ARRAY_OPTIONAL,
+  ARRAY_MAPPED,
+  ARRAY_ACCUMULATOR,
+  ARRAY_FLAT_MAPPED,
+  ARRAY_FLAT
+};
+
+typedef struct {
+  const char *name;
+  size_t min, max;
+  enum ArrayArguments arguments;
+  int result, mutates;
+} ArrayMethod;
+
+const ArrayMethod *frontend_array_method(const char *name);
+Type *frontend_array_result(Frontend *, const ArrayMethod *, Type *, Type *, Type *,
+                            Node *);
 Type *frontend_union(Frontend *, Type *, Type *);
 Type *frontend_indexed(Frontend *, Type *, Type *);
 Type *frontend_logical(Frontend *, Type *, Type *, const char *);

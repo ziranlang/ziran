@@ -1584,6 +1584,8 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
   return result;
 }
 
+#include "array_methods.h"
+
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {
   if (v.type == ZX_ARRAY &&
@@ -1653,37 +1655,7 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
     }
   }
   if (v.type == ZX_ARRAY) {
-    if (named(name, "push")) {
-      for (size_t i = 0; i < n; i++) {
-        zx_set(r, v, zx_number((double)v.heap->length), args[i]);
-      }
-      return zx_number((double)v.heap->length);
-    }
-    if (named(name, "map") && n == 1) {
-      if (args[0].type != ZX_FUNCTION) {
-        zx_error("map needs a function");
-      }
-      size_t len = v.heap->length;
-      ZxValue callback = args[0];
-      int builtin = callback.heap->builtin;
-      size_t arity = builtin >= 0 ? zx_builtin_arity(builtin) : 3;
-      if (len &&
-          (arity > 3 || (builtin == ZX_HEAP_CLOSURE &&
-                         r->program.functions[callback.heap->function].arity > 3))) {
-        zx_error("map callback has too many parameters");
-      }
-      ZxValue out = heap(r, ZX_ARRAY, len);
-      out.heap->length = 0;
-      ZxRoots roots = {r->roots, &out, 1};
-      r->roots = &roots;
-      for (size_t i = 0; i < len; i++) {
-        ZxValue a[3] = {v.heap->items[i], zx_number((double)i), v};
-        ZxValue value = zx_call(r, callback, a, arity);
-        out.heap->items[out.heap->length++] = value;
-      }
-      r->roots = roots.parent;
-      return out;
-    }
+    return array_method(r, v, name, args, n);
   }
   zx_error("unsupported method");
 }

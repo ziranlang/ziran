@@ -1,0 +1,329 @@
+/* Dense arrays in the ZX runtimes. Keep callback output and sort buffers in the
+ * root set because a guest callback can trigger collection or resize its input. */
+static long array_offset(const ZxValue *args, size_t n, size_t index, long fallback) {
+  return index < n && args[index].type != ZX_VOID ? integer(args[index]) : fallback;
+}
+
+static size_t array_bound(long i, size_t length) {
+  if (i < 0) {
+    size_t distance = (size_t)(-(i + 1)) + 1;
+    return distance > length ? 0 : length - distance;
+  }
+  return (size_t)i > length ? length : (size_t)i;
+}
+
+static void append_flat(ZxRuntime *r, ZxValue out, ZxValue item, long depth,
+                        unsigned nesting) {
+  if (depth <= 0 || item.type != ZX_ARRAY) {
+    zx_set(r, out, zx_number((double)out.heap->length), item);
+    return;
+  }
+  if (nesting >= 512) {
+    zx_error("array nesting limit exceeded");
+  }
+  for (size_t i = 0; i < item.heap->length; i++) {
+    append_flat(r, out, item.heap->items[i], depth - 1, nesting + 1);
+  }
+}
+
+static ZxValue array_callback(ZxRuntime *r, ZxValue callback, ZxValue *args,
+                              size_t count) {
+  if (callback.heap->builtin >= 0) {
+    size_t arity = zx_builtin_arity(callback.heap->builtin);
+    if (arity > count) {
+      zx_error("array callback requires too many arguments");
+    }
+    count = arity;
+  }
+  return zx_call(r, callback, args, count);
+}
+
+static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
+                           size_t n) {
+  if (args[0].type != ZX_FUNCTION) {
+    zx_error("array callback must be a function");
+  }
+  bool right = named(name, "reduceRight") || named(name, "findLast") ||
+               named(name, "findLastIndex");
+  bool reduce = named(name, "reduce") || named(name, "reduceRight");
+  bool find = named(name, "find") || named(name, "findLast");
+  bool index = named(name, "findIndex") || named(name, "findLastIndex");
+  bool every = named(name, "every"), some = named(name, "some");
+  bool map = named(name, "map"), flat = named(name, "flatMap"),
+       filter = named(name, "filter");
+  size_t length = v.heap->length, start = 0;
+  ZxValue output = zx_void();
+  if (reduce) {
+    if (n == 2) {
+      output = args[1];
+    } else if (length) {
+      output = v.heap->items[right ? length - 1 : 0];
+      start = 1;
+    } else {
+      zx_error("Reduce of empty array with no initial value");
+    }
+  } else if (map || filter || flat) {
+    output = heap(r, ZX_ARRAY, length);
+    output.heap->length = map ? length : 0;
+  } else if (every || some) {
+    output = zx_boolean(every);
+  } else if (index) {
+    output = zx_number(-1);
+  }
+  ZxValue live[] = {output, zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  for (size_t step = start; step < length; step++) {
+    size_t i = right ? length - 1 - step : step;
+    if (i >= v.heap->length && !find && !index) {
+      continue;
+    }
+    live[1] = i < v.heap->length ? v.heap->items[i] : zx_void();
+    ZxValue call[] = {live[0], live[1], zx_number((double)i), v};
+    ZxValue result = array_callback(r, args[0], call + !reduce, reduce ? 4 : 3);
+    if (reduce) {
+      live[0] = result;
+    } else if (map) {
+      output.heap->items[i] = result;
+    } else if (flat) {
+      append_flat(r, output, result, 1, 0);
+    } else if (filter && zx_truth(result)) {
+      output.heap->items[output.heap->length++] = live[1];
+    } else if ((find || index) && zx_truth(result)) {
+      live[0] = index ? zx_number((double)i) : live[1];
+      break;
+    } else if ((every && !zx_truth(result)) || (some && zx_truth(result))) {
+      live[0] = zx_boolean(some);
+      break;
+    }
+  }
+  r->roots = roots.parent;
+  return live[0];
+}
+
+static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare) {
+  if (a.type == ZX_VOID || b.type == ZX_VOID) {
+    return a.type == ZX_VOID && b.type != ZX_VOID;
+  }
+  if (compare.type == ZX_FUNCTION) {
+    ZxValue pair[] = {a, b};
+    ZxValue result = array_callback(r, compare, pair, 2);
+    if (result.type != ZX_NUMBER) {
+      zx_error("sort comparator must return a number");
+    }
+    return result.number > 0;
+  }
+  ZxValue left = a.type == ZX_ARRAY ? array_join(r, a, zx_void(), NULL) : zx_text(r, a);
+  ZxValue right =
+      b.type == ZX_ARRAY ? array_join(r, b, zx_void(), NULL) : zx_text(r, b);
+  return zx_truth(zx_binary(r, 10, left, right));
+}
+
+/* A stable merge compares a snapshot. Writes by the comparator cannot move or
+ * invalidate pending input. Only the original prefix is written back. */
+static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy) {
+  if (compare.type != ZX_VOID && compare.type != ZX_FUNCTION) {
+    zx_error("sort comparator must be a function");
+  }
+  size_t length = v.heap->length;
+  ZxValue live[] = {zx_array(r, v.heap->items, length), heap(r, ZX_ARRAY, length)};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  for (size_t width = 1; width < length; width *= 2) {
+    ZxValue *src = live[0].heap->items, *dest = live[1].heap->items;
+    for (size_t first = 0; first < length; first += 2 * width) {
+      size_t middle = first + width < length ? first + width : length;
+      size_t end = middle + width < length ? middle + width : length;
+      size_t left = first, right = middle;
+      for (size_t at = first; at < end; at++) {
+        if (right < end &&
+            (left == middle || array_after(r, src[left], src[right], compare))) {
+          dest[at] = src[right++];
+        } else {
+          dest[at] = src[left++];
+        }
+      }
+    }
+    ZxValue swap = live[0];
+    live[0] = live[1];
+    live[1] = swap;
+  }
+  if (!copy && length) {
+    memcpy(v.heap->items, live[0].heap->items, length * sizeof(ZxValue));
+    if (v.heap->length < length) {
+      v.heap->length = length;
+    }
+  }
+  r->roots = roots.parent;
+  return copy ? live[0] : v;
+}
+
+static ZxValue array_splice(ZxRuntime *r, ZxValue v, size_t first, size_t remove,
+                            const ZxValue *insert, size_t count, bool copy) {
+  size_t length = v.heap->length, tail = length - first - remove;
+  if (count > UINT32_MAX - (length - remove)) {
+    zx_error("invalid array length");
+  }
+  size_t size = length - remove + count;
+  ZxValue result = heap(r, ZX_ARRAY, copy ? size : remove);
+  if (remove && !copy) {
+    memcpy(result.heap->items, v.heap->items + first, remove * sizeof(ZxValue));
+  }
+  ZxHeap *target = copy ? result.heap : v.heap;
+  zx_reserve_values(r, target, size);
+  if (copy && first) {
+    memcpy(target->items, v.heap->items, first * sizeof(ZxValue));
+  }
+  if (tail) {
+    memmove(target->items + first + count, v.heap->items + first + remove,
+            tail * sizeof(ZxValue));
+  }
+  if (count) {
+    memcpy(target->items + first, insert, count * sizeof(ZxValue));
+  }
+  target->length = size;
+  return result;
+}
+
+static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
+                            size_t n) {
+  size_t length = v.heap->length;
+  if (named(name, "push") || named(name, "unshift")) {
+    if (n > UINT32_MAX - length) {
+      zx_error("invalid array length");
+    }
+    if (n) {
+      zx_reserve_values(r, v.heap, length + n);
+      size_t offset = named(name, "push") ? length : 0;
+      if (!offset && length) {
+        memmove(v.heap->items + n, v.heap->items, length * sizeof(ZxValue));
+      }
+      memcpy(v.heap->items + offset, args, n * sizeof(ZxValue));
+      v.heap->length += n;
+    }
+    return zx_number((double)v.heap->length);
+  }
+  if (!n && (named(name, "pop") || named(name, "shift"))) {
+    if (!length) {
+      return zx_void();
+    }
+    bool shift = named(name, "shift");
+    ZxValue result = v.heap->items[shift ? 0 : length - 1];
+    if (shift && length > 1) {
+      memmove(v.heap->items, v.heap->items + 1, (length - 1) * sizeof(ZxValue));
+    }
+    v.heap->length--;
+    return result;
+  }
+  if (n && (named(name, "splice") || named(name, "toSpliced"))) {
+    size_t first = array_bound(integer(args[0]), length);
+    long requested = n > 1 ? array_offset(args, n, 1, 0) : (long)(length - first);
+    size_t remove = requested > 0 ? array_bound(requested, length - first) : 0;
+    return array_splice(r, v, first, remove, n > 2 ? args + 2 : NULL, n > 2 ? n - 2 : 0,
+                        named(name, "toSpliced"));
+  }
+  if ((n == 1 && named(name, "at")) || (n == 2 && named(name, "with"))) {
+    long i = integer(args[0]);
+    if (i < 0) {
+      i += (long)length;
+    }
+    if (i < 0 || (size_t)i >= length) {
+      if (n == 1) {
+        return zx_void();
+      }
+      zx_error("array replacement index out of range");
+    }
+    if (n == 1) {
+      return v.heap->items[i];
+    }
+    ZxValue out = zx_array(r, v.heap->items, length);
+    out.heap->items[i] = args[1];
+    return out;
+  }
+  if (n && n <= 2 &&
+      (named(name, "includes") || named(name, "indexOf") ||
+       named(name, "lastIndexOf"))) {
+    bool last = named(name, "lastIndexOf"), includes = named(name, "includes");
+    long from = n == 1 && last ? (long)length - 1 : array_offset(args, n, 1, 0);
+    if (from < 0) {
+      from += (long)length;
+    }
+    if (!last && from < 0) {
+      from = 0;
+    } else if (last && from >= (long)length) {
+      from = (long)length - 1;
+    }
+    for (long i = from; i >= 0 && (size_t)i < length; i += last ? -1 : 1) {
+      ZxValue item = v.heap->items[i];
+      if (equal(item, args[0]) ||
+          (includes && item.type == ZX_NUMBER && args[0].type == ZX_NUMBER &&
+           isnan(item.number) && isnan(args[0].number))) {
+        return includes ? zx_boolean(1) : zx_number((double)i);
+      }
+    }
+    return includes ? zx_boolean(0) : zx_number(-1);
+  }
+  if (named(name, "slice") && n <= 2) {
+    size_t start = array_bound(array_offset(args, n, 0, 0), length);
+    size_t end = array_bound(array_offset(args, n, 1, (long)length), length);
+    return end > start ? zx_array(r, v.heap->items + start, end - start)
+                       : heap(r, ZX_ARRAY, 0);
+  }
+  if (named(name, "fill") && n && n <= 3) {
+    size_t start = array_bound(array_offset(args, n, 1, 0), length);
+    size_t end = array_bound(array_offset(args, n, 2, (long)length), length);
+    for (size_t i = start; i < end; i++) {
+      v.heap->items[i] = args[0];
+    }
+    return v;
+  }
+  if (named(name, "copyWithin") && n >= 2 && n <= 3) {
+    size_t to = array_bound(integer(args[0]), length),
+           start = array_bound(integer(args[1]), length);
+    size_t end = array_bound(array_offset(args, n, 2, (long)length), length);
+    size_t count = end > start ? end - start : 0;
+    if (count > length - to) {
+      count = length - to;
+    }
+    if (count) {
+      memmove(v.heap->items + to, v.heap->items + start, count * sizeof(ZxValue));
+    }
+    return v;
+  }
+  if (!n && (named(name, "reverse") || named(name, "toReversed"))) {
+    ZxValue out = named(name, "reverse") ? v : zx_array(r, v.heap->items, length);
+    for (size_t i = 0; i < length / 2; i++) {
+      ZxValue item = out.heap->items[i];
+      out.heap->items[i] = out.heap->items[length - 1 - i];
+      out.heap->items[length - 1 - i] = item;
+    }
+    return out;
+  }
+  if (n <= 1 && (named(name, "sort") || named(name, "toSorted"))) {
+    return sort_array(r, v, n ? args[0] : zx_void(), named(name, "toSorted"));
+  }
+  if (named(name, "concat") || (named(name, "flat") && n <= 1)) {
+    ZxValue out = heap(r, ZX_ARRAY, 0);
+    if (named(name, "concat")) {
+      append_flat(r, out, v, 1, 0);
+      for (size_t i = 0; i < n; i++) {
+        append_flat(r, out, args[i], 1, 0);
+      }
+    } else {
+      long depth = array_offset(args, n, 0, 1);
+      for (size_t i = 0; i < length; i++) {
+        append_flat(r, out, v.heap->items[i], depth, 0);
+      }
+    }
+    return out;
+  }
+  if ((n == 1 &&
+       (named(name, "map") || named(name, "filter") || named(name, "flatMap") ||
+        named(name, "some") || named(name, "every") || named(name, "forEach") ||
+        named(name, "find") || named(name, "findLast") || named(name, "findIndex") ||
+        named(name, "findLastIndex"))) ||
+      (n && n <= 2 && (named(name, "reduce") || named(name, "reduceRight")))) {
+    return visit_array(r, v, name, args, n);
+  }
+  zx_error("unsupported array method");
+}

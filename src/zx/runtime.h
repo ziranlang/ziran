@@ -163,6 +163,7 @@ enum {
   ZX_BUILTIN_REFLECT_CONSTRUCT,
   ZX_BUILTIN_PROXY,
   ZX_BUILTIN_REVOCABLE,
+  ZX_BUILTIN_INTL,
   ZX_BUILTIN_COUNT
 };
 
@@ -378,7 +379,7 @@ struct ZxRuntime {
   ZxRoots *roots;
   size_t heap_count, next_collection, allocation_bytes, next_collection_bytes;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
-  ZxValue prototypes, symbol_registry, well_known_symbols;
+  ZxValue prototypes, symbol_registry, well_known_symbols, intl;
   void (*promise_rejection)(ZxRuntime *, ZxValue, int handled);
   unsigned depth;
   int initialized;

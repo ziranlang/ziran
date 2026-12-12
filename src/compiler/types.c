@@ -837,6 +837,7 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
 }
 
 #include "temporal_types.h"
+#include "intl_types.h"
 
 static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *value) {
   if (pattern->kind == N_NAME) {
@@ -2017,6 +2018,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     } else if (s->builtin == -2 && !strcmp(s->name, "document")) {
       if (!s->type) {
         s->type = document_type(f);
+      }
+      t = s->type;
+    } else if (s->builtin == -2 && !strcmp(s->name, "Intl")) {
+      if (!s->type) {
+        s->type = intl_namespace(f);
       }
       t = s->type;
     } else if (s->builtin == -2 && !strcmp(s->name, "Object")) {

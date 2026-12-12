@@ -817,6 +817,8 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
             }
           }
           t = array(f, fn->result);
+        } else if (!strcmp(method, "join") || !strcmp(method, "toString")) {
+          t = frontend_primitive(f, ZX_STRING);
         } else if (!strcmp(method, "push")) {
           t = frontend_primitive(f, ZX_NUMBER);
         } else {

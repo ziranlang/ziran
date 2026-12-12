@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Link each standards coverage card to its pinned reference. Add cases for
+  every C99, HTML and TypeScript inventory entry and 426 CSS properties.
+  Report failures separately from the number of features exercised.
+
 - Grow web interpreter locals and closure storage as they are used. Release
   the original local reference once its value moves into a captured cell.
 

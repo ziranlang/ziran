@@ -4,6 +4,8 @@ import os from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
+import { once } from "node:events";
+import { Worker } from "node:worker_threads";
 import { buildSync } from "esbuild";
 import { compileImage, buildCompiler } from "./compiler.ts";
 import { decode } from "../../src/zx/format.ts";
@@ -13,8 +15,6 @@ import { cases as cssCases } from "./css/cases.ts";
 import { cases as htmlCases } from "./html/cases.ts";
 import { documents as htmlDocuments } from "./html/documents.ts";
 import { markup as htmlMarkup } from "./html/markup.ts";
-import { once } from "node:events";
-import { Worker } from "node:worker_threads";
 import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
@@ -641,6 +641,8 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   const describe = (error: unknown) =>
     String(error)
       .replaceAll(directory + "/", "")
+      .replaceAll(root + "/", "")
+      .replace(/[ \t]+\n/g, "\n")
       .trim()
       .slice(0, 700);
   for (const { id, feature, tsx } of probes.programs) {

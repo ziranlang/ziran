@@ -10,7 +10,9 @@ Pages project `ziran` from this directory.
   with this checkout's `./ziran`.
 - `coverage.html`: CSS, TypeScript, HTML, Lua, LÖVE and C coverage statistics and diagrams,
   followed by source evidence and searchable feature matrices. Each suite keeps
-  its own measurement time; embedded reports are saved local results.
+  its own measurement time. Each version links to the pinned source used for
+  that inventory. The embedded reports are saved local results. A feature counts
+  as exercised whether its cases pass or fail.
   Update a suite's chart, cases, source hashes and searchable matrix together:
 
       python3 scripts/site_coverage.py capture css --output /tmp/ziran-css-inputs.json

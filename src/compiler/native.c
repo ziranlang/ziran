@@ -561,6 +561,17 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
     }
   }
   source_comment(out, p, f);
+  /* Expanding C lookup tables and large switches can produce tens of thousands
+     of frame accesses in a single function. Bound the optimizer's work on
+     those functions without changing the rest of the native translation unit. */
+  if (f->length >= 8192) {
+    fputs("#if defined(__clang__)\n"
+          "__attribute__((optnone, noinline))\n"
+          "#elif defined(__GNUC__) && !defined(__TINYC__)\n"
+          "__attribute__((optimize(\"O0\"), noinline))\n"
+          "#endif\n",
+          out);
+  }
   fputs("static ZxValue ", out);
   function_name(out, p, index);
   fprintf(out,

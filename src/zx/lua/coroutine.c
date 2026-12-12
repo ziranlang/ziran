@@ -9,8 +9,6 @@
    resumer's state is saved in the coroutine while it runs, so the collector
    can still reach every suspended or waiting frame. */
 
-enum { STACK_SIZE = 2 << 20, GUARD = 1 << 14 };
-
 enum { SUSPENDED, RUNNING, NORMAL, DEAD };
 
 static const char *const status_names[] = {"suspended", "running", "normal", "dead"};
@@ -20,49 +18,20 @@ typedef struct Coroutine Coroutine;
 struct Coroutine {
   ZxRuntime *runtime;
   ZxValue function, transfer;
-  int status, failed, started;
-  ZxContext context;
-  void *caller_sp;
-  ZxFrame *frame, *resumer_frame;
-  unsigned depth, resumer_depth;
-  ZxStackChunk *value_stack, *value_base, *resumer_stack, *resumer_base;
-  ZxRoots *roots, *resumer_roots;
-  void *protection, *resumer_protection;
+  int status, failed;
+  ZxFiber fiber;
   Coroutine *resumer;
   ZxHeap *self;
 };
 
 static _Thread_local Coroutine *current;
 
-void *zx_protection_swap(void *next);
-
-static void mark_frames(ZxFrame *frame, void (*mark)(ZxValue)) {
-  for (; frame; frame = frame->parent) {
-    mark(frame->closure);
-    for (uint32_t i = 0; i < frame->nlocals; i++) {
-      mark(frame->locals[i]);
-    }
-    for (uint32_t i = 0; i < frame->nregisters; i++) {
-      mark(frame->registers[i]);
-    }
-  }
-}
-
-static void mark_roots(ZxRoots *roots, void (*mark)(ZxValue)) {
-  for (; roots; roots = roots->parent) {
-    for (size_t i = 0; i < roots->count; i++) {
-      mark(roots->values[i]);
-    }
-  }
-}
-
 static void trace(void *data, void (*mark)(ZxValue)) {
   Coroutine *co = data;
   mark(co->function);
   mark(co->transfer);
   if (co->status == SUSPENDED) {
-    mark_frames(co->frame, mark);
-    mark_roots(co->roots, mark);
+    zx_fiber_mark(&co->fiber, mark);
   }
 }
 
@@ -85,16 +54,7 @@ static void mark_waiting(ZxRuntime *r, void (*mark)(ZxValue)) {
     }
     mark(co->function);
     mark(co->transfer);
-    mark_frames(co->resumer_frame, mark);
-    mark_roots(co->resumer_roots, mark);
-  }
-}
-
-static void free_chunks(ZxStackChunk *chunk) {
-  while (chunk) {
-    ZxStackChunk *next = chunk->next;
-    free(chunk);
-    chunk = next;
+    zx_fiber_mark(&co->fiber, mark);
   }
 }
 
@@ -103,9 +63,7 @@ static void finalize(void *data) {
   if (co->status == RUNNING || co->status == NORMAL) {
     return;
   }
-  zx_context_dispose(&co->context, STACK_SIZE);
-  zx_context_dispose_caller(co->caller_sp);
-  free_chunks(co->value_base);
+  zx_fiber_dispose(&co->fiber);
   free(co);
 }
 
@@ -121,7 +79,7 @@ static void entry(void) {
   co->failed = !ok;
   co->transfer = ok && !zx_lua_is_pack(result) ? zx_lua_pack(r, &result, 1) : result;
   co->status = DEAD;
-  zx_context_switch(&co->context.saved, co->caller_sp);
+  zx_fiber_yield(&co->fiber);
 }
 
 static Coroutine *check(const ZxValue *args, size_t n, const char *function) {
@@ -160,45 +118,23 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
                                           : "cannot resume non-suspended coroutine");
   }
   co->transfer = zx_lua_pack(r, args, n);
-  if (!co->started) {
-    zx_context_create(&co->context, STACK_SIZE, GUARD, entry);
-    co->started = 1;
-  }
   co->resumer = current;
   if (current) {
     current->status = NORMAL;
   }
-  co->resumer_frame = r->frame;
-  co->resumer_depth = r->depth;
-  co->resumer_stack = r->stack;
-  co->resumer_base = r->stack_base;
-  co->resumer_roots = r->roots;
-  co->resumer_protection = zx_protection_swap(co->protection);
-  r->frame = co->frame;
-  r->depth = co->depth;
-  r->stack = co->value_stack;
-  r->stack_base = co->value_base;
-  r->roots = co->roots;
   co->status = RUNNING;
   current = co;
-  zx_context_switch(&co->caller_sp, co->context.saved);
-  co->frame = r->frame;
-  co->depth = r->depth;
-  co->value_stack = r->stack;
-  co->value_base = r->stack_base;
-  co->roots = r->roots;
-  co->protection = zx_protection_swap(co->resumer_protection);
-  r->frame = co->resumer_frame;
-  r->depth = co->resumer_depth;
-  r->stack = co->resumer_stack;
-  r->stack_base = co->resumer_base;
-  r->roots = co->resumer_roots;
+  zx_fiber_resume(r, &co->fiber, entry);
   current = co->resumer;
+  co->resumer = NULL;
   if (current) {
     current->status = RUNNING;
   }
   if (co->status == RUNNING) {
     co->status = SUSPENDED;
+  } else {
+    zx_fiber_dispose(&co->fiber);
+    co->function = zx_void();
   }
   *ok = !co->failed;
   return co->transfer;
@@ -238,7 +174,7 @@ static ZxValue lua_yield(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t
     zx_error("attempt to yield from outside a coroutine");
   }
   co->transfer = zx_lua_pack(r, args, n);
-  zx_context_switch(&co->context.saved, co->caller_sp);
+  zx_fiber_yield(&co->fiber);
   return co->transfer;
 }
 
@@ -263,12 +199,12 @@ int lua_debug_thread_frame(ZxRuntime *r, ZxValue thread, ZxFrame **frame) {
     *frame = NULL;
     for (Coroutine *active = current; active; active = active->resumer) {
       if (active->resumer == co) {
-        *frame = active->resumer_frame;
+        *frame = active->fiber.frame;
         break;
       }
     }
   } else {
-    *frame = co->status == SUSPENDED ? co->frame : NULL;
+    *frame = co->status == SUSPENDED ? co->fiber.frame : NULL;
   }
   return 1;
 }

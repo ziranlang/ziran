@@ -22,7 +22,8 @@ enum { PROMISE_PENDING, PROMISE_FULFILLED, PROMISE_REJECTED };
 
 enum { TASK_RUNNABLE, TASK_SUSPENDED, TASK_DONE };
 
-enum { STACK_SIZE = 2 << 20, GUARD = 1 << 14 };
+/* Reuse a parent/child pair only within one pump. */
+enum { IDLE_FIBERS = 2 };
 
 typedef struct Task Task;
 typedef struct Waiter Waiter;
@@ -46,14 +47,11 @@ struct Promise {
 struct Task {
   struct Task *next, *previous;
   ZxRuntime *runtime;
-  ZxValue promise, function, arguments, awaiting;
-  int state, started;
-  ZxContext context;
-  void *caller_sp, *protection;
-  ZxFrame *frame, *caller_frame;
-  unsigned depth, caller_depth;
-  ZxStackChunk *value_stack, *value_base, *caller_stack, *caller_base;
-  ZxRoots *roots, *caller_roots;
+  ZxValue promise, function, awaiting;
+  int state;
+  ZxFiber fiber;
+  size_t count;
+  ZxValue arguments[];
 };
 
 struct Hook {
@@ -64,7 +62,9 @@ struct Hook {
 };
 
 struct Async {
-  Task *tasks;
+  Task *tasks, *cursor;
+  ZxFiber idle[IDLE_FIBERS];
+  unsigned idle_count;
   Hook *hooks;
   ZxValue *retained;
   size_t retained_count, retained_capacity;
@@ -72,9 +72,6 @@ struct Async {
 };
 
 static _Thread_local Task *task_current;
-void *zx_protection_swap(void *next);
-static void mark_frames(ZxFrame *frame, void (*mark)(ZxValue));
-static void mark_roots(ZxRoots *roots, void (*mark)(ZxValue));
 static void async_mark(ZxRuntime *r, void (*mark)(ZxValue));
 static void async_mark_hook(ZxRuntime *r, void (*mark)(ZxValue));
 
@@ -109,15 +106,11 @@ static void async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
   for (Task *task = async->tasks; task; task = task->next) {
     mark(task->promise);
     mark(task->function);
-    mark(task->arguments);
-    mark(task->awaiting);
-    if (task->state == TASK_SUSPENDED) {
-      mark_frames(task->frame, mark);
-      mark_roots(task->roots, mark);
-    } else if (task == task_current) {
-      mark_frames(task->caller_frame, mark);
-      mark_roots(task->caller_roots, mark);
+    for (size_t i = 0; i < task->count; i++) {
+      mark(task->arguments[i]);
     }
+    mark(task->awaiting);
+    zx_fiber_mark(&task->fiber, mark);
   }
   for (size_t i = 0; i < async->retained_count; i++) {
     mark(async->retained[i]);
@@ -201,18 +194,22 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
   if (!record || record->state != PROMISE_PENDING) {
     return;
   }
-  if (promise_record(value) && value.heap == promise.heap) {
+  Promise *source = promise_record(value);
+  if (source && value.heap == promise.heap) {
     zx_error("a promise cannot settle to itself");
   }
-  if (promise_record(value)) {
+  if (source && source->state != PROMISE_PENDING) {
+    ok = source->state == PROMISE_FULFILLED;
+    value = promise_value(value);
+  } else if (source) {
     /* Adopt: this promise mirrors the settlement of a pending promise. */
     Waiter *waiter = calloc(1, sizeof *waiter);
     if (!waiter) {
       zx_error("out of memory");
     }
     waiter->adopted = promise;
-    waiter->next = promise_record(value)->waiters;
-    promise_record(value)->waiters = waiter;
+    waiter->next = source->waiters;
+    source->waiters = waiter;
     retain(r, promise);
     retain(r, value);
     return;
@@ -226,6 +223,8 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
     Waiter *next = waiters->next;
     if (waiters->task) {
       waiters->task->state = TASK_RUNNABLE;
+      Async *async = r->async;
+      async->cursor = async->tasks;
     } else if (waiters->adopted.type == ZX_USERDATA) {
       settle(r, waiters->adopted, value, ok);
       release_retained(r, waiters->adopted);
@@ -273,110 +272,71 @@ void zx_promise_then(ZxRuntime *r, ZxValue promise,
   retain(r, promise);
 }
 
-static void mark_frames(ZxFrame *frame, void (*mark)(ZxValue)) {
-  for (; frame; frame = frame->parent) {
-    mark(frame->closure);
-    for (uint32_t i = 0; i < frame->nlocals; i++) {
-      mark(frame->locals[i]);
-    }
-    for (uint32_t i = 0; i < frame->nregisters; i++) {
-      mark(frame->registers[i]);
-    }
-  }
-}
-
-static void mark_roots(ZxRoots *roots, void (*mark)(ZxValue)) {
-  for (; roots; roots = roots->parent) {
-    for (size_t i = 0; i < roots->count; i++) {
-      mark(roots->values[i]);
-    }
-  }
-}
-
 ZxValue zx_async_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   Async *async = state(r);
-  Task *task = calloc(1, sizeof *task);
+  if (n > (SIZE_MAX - sizeof(Task)) / sizeof(ZxValue)) {
+    zx_error("out of memory");
+  }
+  Task *task = calloc(1, sizeof *task + n * sizeof *args);
   if (!task) {
     zx_error("out of memory");
   }
   task->runtime = r;
   task->function = fn;
-  task->arguments = zx_array(r, args, n);
+  task->count = n;
+  if (n) {
+    memcpy(task->arguments, args, n * sizeof *args);
+  }
   task->promise = zx_promise_new(r);
   task->state = TASK_RUNNABLE;
   task->next = async->tasks;
   if (task->next) {
     task->next->previous = task;
   }
-  async->tasks = task;
+  async->cursor = async->tasks = task;
   return task->promise;
 }
 
 static void task_entry(void) {
-  Task *task = task_current;
-  ZxRuntime *r = task->runtime;
-  const ZxValue *args = NULL;
-  size_t count = 0;
-  if (task->arguments.type == ZX_ARRAY) {
-    args = task->arguments.heap->items;
-    count = task->arguments.heap->length;
+  for (;;) {
+    Task *task = task_current;
+    ZxValue result;
+    /* Enter the body without scheduling the async function again. */
+    int ok = zx_protected_body_call(task->runtime, task->function, task->arguments,
+                                    task->count, &result);
+    settle(task->runtime, task->promise, result, ok);
+    task->state = TASK_DONE;
+    zx_fiber_yield(&task->fiber);
+    /* The previous task has been freed. Read the new owner on each pass. */
   }
-  ZxValue result;
-  /* The body starts through the raw call so its ZX_RESULT_ASYNC byte does
-     not schedule another task. */
-  int ok = zx_protected_body_call(r, task->function, args, count, &result);
-  if (ok) {
-    zx_promise_resolve(r, task->promise, result);
-  } else {
-    zx_promise_reject(r, task->promise, result);
-  }
-  task->state = TASK_DONE;
-  zx_context_switch(&task->context.saved, task->caller_sp);
 }
 
 static void resume_task(ZxRuntime *r, Task *task) {
-  if (!task->started) {
-    zx_context_create(&task->context, STACK_SIZE, GUARD, task_entry);
-    task->started = 1;
+  Async *async = r->async;
+  if (!task->fiber.context.saved && async->idle_count) {
+    task->fiber = async->idle[--async->idle_count];
   }
-  task->caller_frame = r->frame;
-  task->caller_depth = r->depth;
-  task->caller_stack = r->stack;
-  task->caller_base = r->stack_base;
-  task->caller_roots = r->roots;
-  r->frame = task->frame;
-  r->depth = task->depth;
-  r->stack = task->value_stack;
-  r->stack_base = task->value_base;
-  r->roots = task->roots;
+  Task *previous = task_current;
   task_current = task;
-  void *saved_protection = zx_protection_swap(task->protection);
-  /* The scheduler frame stays live while the task runs, and the switch
-     saves its context straight into caller_sp so suspends jump back into
-     it. */
-  zx_context_switch(&task->caller_sp, task->context.saved);
-  task->protection = zx_protection_swap(saved_protection);
-  task->frame = r->frame;
-  task->depth = r->depth;
-  task->value_stack = r->stack;
-  task->value_base = r->stack_base;
-  task->roots = r->roots;
-  r->frame = task->caller_frame;
-  r->depth = task->caller_depth;
-  r->stack = task->caller_stack;
-  r->stack_base = task->caller_base;
-  r->roots = task->caller_roots;
-  task_current = NULL;
+  zx_fiber_resume(r, &task->fiber, task_entry);
+  task_current = previous;
   if (task->state == TASK_DONE) {
+    if (async->cursor == task) {
+      async->cursor = task->next;
+    }
     if (task->previous) {
       task->previous->next = task->next;
     } else {
-      state(r)->tasks = task->next;
+      async->tasks = task->next;
     }
     if (task->next) {
       task->next->previous = task->previous;
     }
-    zx_context_dispose(&task->context, STACK_SIZE);
+    if (async->idle_count < IDLE_FIBERS) {
+      async->idle[async->idle_count++] = task->fiber;
+    } else {
+      zx_fiber_dispose(&task->fiber);
+    }
     free(task);
   }
 }
@@ -404,13 +364,8 @@ ZxValue zx_await(ZxRuntime *r, ZxValue value) {
   waiter->next = record->waiters;
   record->waiters = waiter;
   task->awaiting = value;
-  task->frame = r->frame;
-  task->depth = r->depth;
-  task->value_stack = r->stack;
-  task->value_base = r->stack_base;
-  task->roots = r->roots;
   task->state = TASK_SUSPENDED;
-  zx_context_switch(&task->context.saved, task->caller_sp);
+  zx_fiber_yield(&task->fiber);
   task->awaiting = zx_void();
   if (record->state == PROMISE_REJECTED) {
     zx_throw(r, promise_value(value));
@@ -437,8 +392,8 @@ void zx_async_advance(ZxRuntime *r, void (*advance)(void *), void *host,
 }
 
 int zx_async_pump(ZxRuntime *r) {
-  Async *async = state(r);
-  if (async->pumping) {
+  Async *async = r->async;
+  if (!async || async->pumping) {
     return 0;
   }
   async->pumping = 1;
@@ -447,18 +402,20 @@ int zx_async_pump(ZxRuntime *r) {
     for (Hook *hook = async->hooks; hook; hook = hook->next) {
       hook->advance(hook->host);
     }
-    Task *runnable = NULL;
-    for (Task *task = async->tasks; task; task = task->next) {
-      if (task->state == TASK_RUNNABLE) {
-        runnable = task;
-        break;
-      }
+    /* New calls and wakeups reset the cursor to preserve newest-first order. */
+    Task *runnable = async->cursor;
+    while (runnable && runnable->state != TASK_RUNNABLE) {
+      runnable = runnable->next;
     }
+    async->cursor = runnable ? runnable->next : NULL;
     if (!runnable) {
       break;
     }
     progress = 1;
     resume_task(r, runnable);
+  }
+  while (async->idle_count) {
+    zx_fiber_dispose(&async->idle[--async->idle_count]);
   }
   async->pumping = 0;
   return progress;
@@ -480,7 +437,7 @@ void zx_async_dispose(ZxRuntime *r) {
   while (async->tasks) {
     Task *task = async->tasks;
     async->tasks = task->next;
-    zx_context_dispose(&task->context, STACK_SIZE);
+    zx_fiber_dispose(&task->fiber);
     free(task);
   }
   free(async->retained);

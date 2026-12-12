@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reuse stacks within an async batch, release completed task and coroutine
+  stacks promptly, and keep suspended values alive across garbage collection.
+
 - Open ZX apps and libraries in reusable Linux, browser and Android runners.
   Call exports from the console on Linux and Windows. Map images while loading,
   defer optional providers and combine browser updates before each paint.

@@ -517,103 +517,295 @@ static int find_var(const char *name) {
   return -1;
 }
 
-static void resolve_vars(const char *value, char *out, int cap, int depth);
+static int resolve_vars(const char *value, char *out, size_t cap, int depth);
 
-static void resolve_vars(const char *value, char *out, int cap, int depth) {
-  int o = 0;
+typedef struct CustomDefinition {
+  struct CustomDefinition *next;
+  char name[64], type[48], value[512];
+  int inherits, function;
+  char parameters[512];
+} CustomDefinition;
 
-  if (depth > 8) {
-    fprintf(stderr, "css: variable expansion too deep\n");
-    exit(1);
+static CustomDefinition *definitions;
+
+void css_definitions_reset(void) {
+  while (definitions) {
+    CustomDefinition *next = definitions->next;
+    free(definitions);
+    definitions = next;
   }
-  while (*value) {
-    if (strncmp(value, "var(", 4) == 0) {
-      const char *start = value + 4;
-      const char *end = start;
-      int par = 1;
-      char name[64];
-      char fallback[256];
-      char *comma = NULL;
-      int vi;
-      const char *use;
-      char expanded[512];
+}
 
-      while (*end && par) {
-        if (*end == '(') {
-          par++;
-        } else if (*end == ')') {
-          par--;
-        }
-        if (par) {
-          end++;
-        }
-      }
-      if (par) {
-        fprintf(stderr, "css: unterminated var()\n");
-        exit(1);
-      }
-      for (const char *q = start; q < end; q++) {
-        if (*q == ',') {
-          comma = (char *)q;
-          break;
-        }
-      }
-      {
-        size_t n = comma ? (size_t)(comma - start) : (size_t)(end - start);
-        while (n && isspace((unsigned char)*start)) {
-          start++;
-          n--;
-        }
-        while (n && isspace((unsigned char)start[n - 1])) {
-          n--;
-        }
-        if (n >= sizeof name) {
-          fprintf(stderr, "css: variable name too long\n");
-          exit(1);
-        }
-        memcpy(name, start, n);
-        name[n] = 0;
-      }
-      vi = find_var(name);
-      if (vi >= 0) {
-        use = vars[vi].value;
-      } else if (comma) {
-        size_t n = (size_t)(end - comma - 1);
-        while (n && isspace((unsigned char)comma[1])) {
-          comma++;
-          n--;
-        }
-        while (n && isspace((unsigned char)comma[n])) {
-          n--;
-        }
-        if (n >= sizeof fallback) {
-          n = sizeof fallback - 1;
-        }
-        memcpy(fallback, comma + 1, n);
-        fallback[n] = 0;
-        use = fallback;
-      } else {
-        fprintf(stderr, "css: undefined variable %s\n", name);
-        exit(1);
-      }
-      resolve_vars(use, expanded, sizeof expanded, depth + 1);
-      for (const char *q = expanded; *q; q++) {
-        if (o >= cap - 1) {
-          fprintf(stderr, "css: value too long\n");
-          exit(1);
-        }
-        out[o++] = *q;
-      }
-      value = end + 1;
-    } else {
-      if (o >= cap - 1) {
-        fprintf(stderr, "css: value too long\n");
-        exit(1);
-      }
-      out[o++] = *value++;
+static CustomDefinition *definition(const char *name, int function) {
+  for (CustomDefinition *d = definitions; d; d = d->next) {
+    if (d->function == function && !strcmp(d->name, name)) {
+      return d;
     }
   }
-  out[o] = 0;
+  return NULL;
+}
+
+/* Never interpret an author-provided type as an internal grammar program. */
+static int supported_type(const char *type) {
+  static const char *const types[] = {"*",
+                                      "<number>",
+                                      "<integer>",
+                                      "<angle>",
+                                      "<length>",
+                                      "<length-percentage>",
+                                      "<percentage>",
+                                      "<time>",
+                                      "<color>",
+                                      "<image>",
+                                      "<resolution>",
+                                      "<custom-ident>",
+                                      "<string>"};
+  for (size_t i = 0; i < sizeof types / sizeof *types; i++) {
+    if (!strcmp(type, types[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int conforms(const char *value, const char *type) {
+  return !strcmp(type, "*") || (supported_type(type) && css_value_matches(value, type));
+}
+
+void css_define(char *header, const char *descriptors, int function) {
+  CustomDefinition d = {.function = function, .inherits = -1};
+  const char *rest = header;
+  if (!css_ident_read(&rest, d.name, sizeof d.name) || strncmp(d.name, "--", 2) ||
+      !d.name[2]) {
+    return;
+  }
+  if (function) {
+    if (*rest != '(') {
+      return;
+    }
+    const char *end = css_component_end(++rest, ")");
+    if (!*end || end - rest >= (int)sizeof d.parameters) {
+      return;
+    }
+    memcpy(d.parameters, rest, (size_t)(end - rest));
+    rest = end + 1;
+    while (isspace((unsigned char)*rest)) {
+      rest++;
+    }
+    if (*rest) {
+      if (strncasecmp(rest, "returns", 7) || !isspace((unsigned char)rest[7])) {
+        return;
+      }
+      rest += 7;
+      while (isspace((unsigned char)*rest)) {
+        rest++;
+      }
+      if (!supported_type(rest)) {
+        return;
+      }
+      strcpy(d.type, rest);
+    } else {
+      strcpy(d.type, "*");
+    }
+  } else if (*rest) {
+    return;
+  }
+  CssDeclaration desc;
+  while (css_declaration(&descriptors, &desc)) {
+    if (desc.important) {
+      continue;
+    }
+    if (!strcasecmp(desc.name, function ? "result" : "initial-value")) {
+      strcpy(d.value, desc.value);
+    } else if (!function && !strcasecmp(desc.name, "inherits")) {
+      if (!strcasecmp(desc.value, "true")) {
+        d.inherits = 1;
+      }
+      if (!strcasecmp(desc.value, "false")) {
+        d.inherits = 0;
+      }
+    } else if (!function && !strcasecmp(desc.name, "syntax")) {
+      const char *p = desc.value;
+      CssLexeme t;
+      css_token_next(&p, &t);
+      if (t.kind == CSS_TOKEN_STRING && !*p && supported_type(t.text)) {
+        strcpy(d.type, t.text);
+      }
+    }
+  }
+  if (!*d.value || (!function && (d.inherits < 0 || !conforms(d.value, d.type)))) {
+    return;
+  }
+  CustomDefinition *entry = definition(d.name, function);
+  if (!entry) {
+    entry = malloc(sizeof *entry);
+    if (!entry) {
+      return;
+    }
+    d.next = definitions;
+    definitions = entry;
+  } else {
+    d.next = entry->next;
+  }
+  *entry = d;
+}
+
+void css_registered_initials(int root) {
+  for (CustomDefinition *d = definitions; d; d = d->next) {
+    if (!d->function && (root || !d->inherits)) {
+      css_variable(d->name, d->value);
+    }
+  }
+}
+
+void css_cascade_variable(const char *name, const char *value) {
+  CustomDefinition *d = definition(name, 0);
+  if (d && !strstr(value, "var(") && !conforms(value, d->type)) {
+    if (!d->inherits || !strcasecmp(value, "initial")) {
+      css_variable(name, d->value);
+    }
+    return;
+  }
+  css_variable(name, value);
+}
+
+const char *css_variable_at(const char *name, int mark) {
+  int index = find_var(name);
+  if (index < 0) {
+    return NULL;
+  }
+  const char *value = vars[index].value;
+  for (int i = nchanges - 1; i >= mark; i--) {
+    if (changes[i].index == index) {
+      value = changes[i].added ? NULL : changes[i].value;
+    }
+  }
+  return value;
+}
+
+static char *split_argument(char **list, const char *delimiter) {
+  if (!*list) {
+    return NULL;
+  }
+  char *part = *list;
+  char *end = (char *)css_component_end(part, delimiter);
+  *list = *end ? end + 1 : NULL;
+  *end = 0;
+  return trim(part);
+}
+
+static int evaluate_function(const CustomDefinition *d, char *arguments,
+                             char result[512], int depth) {
+  char parameters[512];
+  strcpy(parameters, d->parameters);
+  char *params = trim(parameters), *args = trim(arguments);
+  if (!*args) {
+    args = NULL;
+  }
+  if (!*params) {
+    params = NULL;
+  }
+  while (params) {
+    char *parameter = split_argument(&params, ",");
+    const char *tail = parameter;
+    char name[64];
+    if (!css_ident_read(&tail, name, sizeof name) || strncmp(name, "--", 2) ||
+        !name[2]) {
+      return 0;
+    }
+    char *initial = (char *)tail;
+    char *type = split_argument(&initial, ":");
+    char *arg = args ? split_argument(&args, ",") : initial;
+    if (!arg || !*arg) {
+      return 0;
+    }
+    char expanded[512];
+    if (!resolve_vars(arg, expanded, sizeof expanded, depth + 1) ||
+        (*type && !conforms(expanded, type))) {
+      return 0;
+    }
+    css_variable(name, expanded);
+  }
+  if (args) {
+    return 0;
+  }
+  return resolve_vars(d->value, result, 512, depth + 1) && conforms(result, d->type);
+}
+
+/* Substitute functions at token boundaries. Quoted text, URLs and nested
+ * commas remain opaque. Failure invalidates only the consuming declaration. */
+static int resolve_vars(const char *value, char *out, size_t cap, int depth) {
+  if (depth > 16) {
+    return 0;
+  }
+  if (!strchr(value, '(')) {
+    if (strlen(value) >= cap) {
+      return 0;
+    }
+    strcpy(out, value);
+    return 1;
+  }
+  size_t used = 0;
+  const char *cursor = value;
+  while (*cursor) {
+    CssLexeme token;
+    css_token_next(&cursor, &token);
+    if (token.kind != CSS_TOKEN_FUNCTION) {
+      continue;
+    }
+    int variable = !strcasecmp(token.text, "var");
+    if (!variable && strncmp(token.text, "--", 2)) {
+      continue;
+    }
+    const char *end = css_component_end(cursor, ")");
+    if (!*end || end - cursor >= 512 || token.truncated) {
+      return 0;
+    }
+    size_t prefix = (size_t)(token.start - value);
+    if (prefix >= cap - used) {
+      return 0;
+    }
+    memcpy(out + used, value, prefix);
+    used += prefix;
+    char args[512], result[512];
+    memcpy(args, cursor, (size_t)(end - cursor));
+    args[end - cursor] = 0;
+    if (variable) {
+      char *rest = args;
+      char *name = split_argument(&rest, ",");
+      if (strncmp(name, "--", 2) || !name[2]) {
+        return 0;
+      }
+      int index = find_var(name);
+      const char *source = index < 0 ? (rest ? trim(rest) : NULL) : vars[index].value;
+      if (!source || !resolve_vars(source, result, sizeof result, depth + 1)) {
+        return 0;
+      }
+    } else {
+      const CustomDefinition *d = definition(token.text, 1);
+      if (!d) {
+        return 0;
+      }
+      int mark = css_variables_mark();
+      int ok = evaluate_function(d, args, result, depth);
+      css_variables_rewind(mark);
+      if (!ok) {
+        return 0;
+      }
+    }
+    size_t n = strlen(result);
+    if (n >= cap - used) {
+      return 0;
+    }
+    memcpy(out + used, result, n);
+    used += n;
+    value = cursor = end + 1;
+  }
+  if (strlen(value) >= cap - used) {
+    return 0;
+  }
+  strcpy(out + used, value);
+  return 1;
 }
 
 static int parse_length(const char *s, int *mode, int *value, int allow_auto,
@@ -1171,7 +1363,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   if (p[0] == '-' && p[1] == '-') {
     return 1;
   }
-  resolve_vars(value, vbuf, sizeof vbuf, 0);
+  if (!resolve_vars(value, vbuf, sizeof vbuf, 0)) {
+    return 0;
+  }
   v = trim(vbuf);
 
   CssNumericContext image_context = {style->size > 0              ? style->size
@@ -1523,7 +1717,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
   } else if (strcasecmp(p, "flex-flow") == 0) {
     /* flex-flow = <flex-direction> || <flex-wrap>, in either order. */
-    char buf[256];
+    char buf[sizeof vbuf];
     CssToken tokens[4];
     snprintf(buf, sizeof buf, "%s", v);
     int count = split_value_tokens(buf, tokens, 4);
@@ -2068,7 +2262,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
   } else if (!strcasecmp(p, "grid-column") || !strcasecmp(p, "grid-row")) {
     /* <start> / <end>: 1-based line numbers; a plain number spans one cell. */
-    char buf[256];
+    char buf[sizeof vbuf];
     CssToken tokens[4];
     snprintf(buf, sizeof buf, "%s", v);
     int count = split_value_tokens(buf, tokens, 4);
@@ -2124,7 +2318,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->justify_self = value;
     return 1;
   } else if (!strcasecmp(p, "place-items")) {
-    char buf[256];
+    char buf[sizeof vbuf];
     CssToken tokens[4];
     snprintf(buf, sizeof buf, "%s", v);
     int count = split_value_tokens(buf, tokens, 4);
@@ -2187,6 +2381,10 @@ int css_supports_declaration(const char *name, const char *value) {
   em_base = 16;
   /* A syntactically valid var() is checked after substitution at computed-value
    * time. Query the property's initial value without resolving any variables. */
+  if (css_property_grammar(name, variable ? "initial" : declaration.value)) {
+    em_base = saved;
+    return 1;
+  }
   int result = apply_prop(name, variable ? "initial" : declaration.value, &style, NULL,
                           "supports", NULL);
   em_base = saved;
@@ -2229,7 +2427,9 @@ void css_writing_declarations(const char *text, Style *style, const Style *paren
       continue;
     }
     char value[512];
-    resolve_vars(declaration.value, value, sizeof value, 0);
+    if (!resolve_vars(declaration.value, value, sizeof value, 0)) {
+      continue;
+    }
     css_writing_value(declaration.name, trim(value), parent, style);
   }
 }

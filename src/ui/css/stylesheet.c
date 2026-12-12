@@ -17,13 +17,31 @@
 #include "logical.h"
 #include "color.h"
 #include "supports.h"
+#include "syntax.h"
 #include <math.h>
+
+typedef struct Layer {
+  struct Layer *parent, *next;
+  int order, depth;
+  char name[CSS_MAX_SELECTOR];
+} Layer;
+
+static Layer *layers;
+
+typedef struct Alias {
+  struct Alias *next;
+  int selector;
+  char name[64], value[CSS_MAX_SELECTOR];
+} Alias;
+
+static Alias *aliases;
 
 typedef struct MediaCondition {
   struct MediaCondition *next;
   const struct MediaCondition *parent;
   unsigned depth;
-  int supports, supported;
+  int supports, supported, container, scoped;
+  CssSelector *from, *to;
   char query[CSS_MAX_SELECTOR];
 } MediaCondition;
 
@@ -32,6 +50,9 @@ static int viewport_width = 1000, viewport_height = 760;
 
 static int media_active(const MediaCondition *condition) {
   for (; condition; condition = condition->parent) {
+    if (condition->scoped || condition->container) {
+      continue;
+    }
     if (!(condition->supports
               ? condition->supported
               : css_media_matches(condition->query, viewport_width, viewport_height))) {
@@ -48,6 +69,7 @@ typedef struct {
   int i;
   int line;
   const MediaCondition *media;
+  Layer *layer;
 } CP;
 
 typedef struct {
@@ -55,7 +77,8 @@ typedef struct {
   char decls[CSS_MAX_DECLS];
   int decl_len;
   int order;
-  int has_custom_properties;
+  Layer *layer;
+  int has_custom_properties, has_container;
   unsigned ancestor_states;
   const MediaCondition *media;
   char scope[64];
@@ -66,7 +89,8 @@ typedef struct {
 typedef struct {
   char *key;
   size_t length, capacity;
-  int mark;
+  int mark, end_mark, containment;
+  char names[512];
 } Scope;
 
 enum { CSS_MAX_DEPTH = 128 };
@@ -375,7 +399,7 @@ static int add_rule(CP *p, const char *selector) {
             !css_functional_pseudo(name, (size_t)(end - name)) &&
             !((end - name) == 4 && !strncmp(name, "root", 4)) &&
             !((end - name) == 5 && !strncmp(name, "where", 5)) &&
-            !(p->scope && (end - name) == 5 && !strncmp(name, "scope", 5))) {
+            !((end - name) == 5 && !strncmp(name, "scope", 5))) {
           if (!forgiving_argument(s, q)) {
             css_die(p, "unsupported pseudo-class in '%s'", s);
           }
@@ -402,6 +426,7 @@ static int add_rule(CP *p, const char *selector) {
   Rule *r = &rules[index];
   memset(r, 0, sizeof *r);
   r->order = index;
+  r->layer = p->layer;
   r->media = p->media;
   if (p->scope) {
     snprintf(r->scope, sizeof r->scope, "%s", p->scope);
@@ -433,6 +458,9 @@ static void append_decl(CP *p, Rule *r, const char *decl) {
   }
   if (*s == '@') {
     css_die(p, "unsupported at-rule");
+  }
+  if (!strncasecmp(s, "container", 9)) {
+    r->has_container = 1;
   }
   if (!strncasecmp(s, "transition", 10) &&
       (s[10] == '-' || s[10] == ':' || isspace((unsigned char)s[10]))) {
@@ -637,6 +665,201 @@ static int supports_test(const char *name, const char *value, void *context) {
                                      : css_supports_declaration(name, value);
 }
 
+static Layer *layer_path(CP *p, char *path) {
+  Layer *parent = p->layer;
+  do {
+    char *dot = strchr(path, '.');
+    if (dot) {
+      *dot = 0;
+    }
+    char *name = trim(path);
+    const char *end = name;
+    char decoded[CSS_MAX_SELECTOR] = {0};
+    if ((*name || dot) && (!css_ident_read(&end, decoded, sizeof decoded) || *end)) {
+      css_die(p, "invalid layer name");
+    }
+    Layer *found = NULL;
+    for (Layer *l = layers; l; l = l->next) {
+      if (*decoded && l->parent == parent && !strcmp(l->name, decoded)) {
+        found = l;
+        break;
+      }
+    }
+    if (!found) {
+      found = calloc(1, sizeof *found);
+      if (!found) {
+        css_die(p, "cannot allocate cascade layer");
+      }
+      strcpy(found->name, decoded);
+      found->parent = parent;
+      found->depth = parent ? parent->depth + 1 : 1;
+      found->order = layers ? layers->order + 1 : 1;
+      found->next = layers;
+      layers = found;
+    }
+    parent = found;
+    path = dot ? dot + 1 : NULL;
+  } while (path);
+  return parent;
+}
+
+/* Order siblings at the first differing layer. Direct declarations in a
+ * parent belong to its implicit final layer, including the sheet itself. */
+static int layer_compare(const Layer *a, const Layer *b) {
+  if (a == b) {
+    return 0;
+  }
+  if (!a || !b) {
+    return a ? -1 : 1;
+  }
+  while (a->depth > b->depth) {
+    a = a->parent;
+  }
+  if (a == b) {
+    return -1;
+  }
+  while (b->depth > a->depth) {
+    b = b->parent;
+  }
+  if (a == b) {
+    return 1;
+  }
+  while (a->parent != b->parent) {
+    a = a->parent;
+    b = b->parent;
+  }
+  return a->order - b->order;
+}
+
+static void define_alias(CP *p, char *text, int selector) {
+  const char *rest = text;
+  if (selector && *rest++ != ':') {
+    return;
+  }
+  char name[64];
+  if (!css_ident_read(&rest, name, sizeof name) || strncmp(name, "--", 2) || !name[2] ||
+      !isspace((unsigned char)*rest)) {
+    return;
+  }
+  while (isspace((unsigned char)*rest)) {
+    rest++;
+  }
+  if (!*rest) {
+    return;
+  }
+  Alias *entry = calloc(1, sizeof *entry);
+  if (!entry) {
+    css_die(p, "cannot allocate CSS alias");
+  }
+  strcpy(entry->name, name);
+  strcpy(entry->value, rest);
+  entry->selector = selector;
+  entry->next = aliases;
+  aliases = entry;
+}
+
+/* Expand at token boundaries only. :is() preserves selector-list grouping. */
+static void expand_aliases(CP *p, char *text, int selector) {
+  if (!aliases) {
+    return;
+  }
+  for (unsigned i = 0; i < 64; i++) {
+    const char *cursor = text;
+    CssLexeme token;
+    int changed = 0;
+    while (*cursor) {
+      css_token_next(&cursor, &token);
+      if ((int)token.kind != (selector ? ':' : '(')) {
+        continue;
+      }
+      const char *rest = cursor;
+      if (!selector) {
+        while (isspace((unsigned char)*rest)) {
+          rest++;
+        }
+      }
+      char name[64];
+      if (!css_ident_read(&rest, name, sizeof name) || strncmp(name, "--", 2)) {
+        continue;
+      }
+      if (!selector) {
+        while (isspace((unsigned char)*rest)) {
+          rest++;
+        }
+        if (*rest++ != ')') {
+          continue;
+        }
+      }
+      Alias *entry = aliases;
+      while (entry && (entry->selector != selector || strcmp(entry->name, name))) {
+        entry = entry->next;
+      }
+      if (!entry) {
+        continue;
+      }
+      char expanded[CSS_MAX_SELECTOR];
+      int length =
+          snprintf(expanded, sizeof expanded, "%.*s%s(%s)%s", (int)(token.start - text),
+                   text, selector ? ":is" : "", entry->value, rest);
+      if (length < 0 || (size_t)length >= sizeof expanded) {
+        css_die(p, "CSS alias expansion too large");
+      }
+      strcpy(text, expanded);
+      changed = 1;
+      break;
+    }
+    if (!changed) {
+      return;
+    }
+  }
+  css_die(p, "recursive CSS alias");
+}
+
+static CssSelector *scope_selector(CP *p, char **query) {
+  char *start = *query;
+  if (*start != '(') {
+    css_die(p, "expected scope boundary");
+  }
+  char *end = (char *)css_component_end(++start, ")");
+  if (!*end) {
+    css_die(p, "unterminated scope boundary");
+  }
+  *end = 0;
+  *query = trim(end + 1);
+  CssFilter filter;
+  CssSelector *selector = css_selector_compile(trim(start), &filter);
+  if (!selector) {
+    css_die(p, "invalid scope boundary");
+  }
+  return selector;
+}
+
+static void definition_block(CP *p, char *header, int function) {
+  char descriptors[CSS_MAX_DECLS] = {0};
+  size_t used = 0;
+  int kind;
+  do {
+    char chunk[CSS_MAX_DECLS];
+    read_chunk(p, chunk, sizeof chunk, &kind);
+    size_t n = strlen(chunk);
+    if ((kind != ';' && kind != '}') || used + n + 2 > sizeof descriptors) {
+      css_die(p, "invalid descriptor block");
+    }
+    memcpy(descriptors + used, chunk, n);
+    used += n;
+    descriptors[used++] = ';';
+  } while (kind != '}');
+  if (media_active(p->media)) {
+    css_define(header, descriptors, function);
+  }
+}
+
+static int at_rule(const char *text, const char *keyword) {
+  size_t n = strlen(keyword);
+  return !strncasecmp(text, keyword, n) &&
+         (!text[n] || text[n] == '(' || isspace((unsigned char)text[n]));
+}
+
 static void parse_sheet(CP *p, int nested) {
   for (;;) {
     char sel[CSS_MAX_SELECTOR];
@@ -662,6 +885,20 @@ static void parse_sheet(CP *p, int nested) {
       }
       css_die(p, "unexpected '%c'", kind);
     }
+    if (kind == ';' && at_rule(s, "@layer")) {
+      char *list = trim(s + 6), *save = NULL;
+      for (char *part = strtok_r(list, ",", &save); part;
+           part = strtok_r(NULL, ",", &save)) {
+        layer_path(p, part);
+      }
+      continue;
+    }
+    if (kind == ';' &&
+        (at_rule(s, "@custom-media") || at_rule(s, "@custom-selector"))) {
+      int selector = at_rule(s, "@custom-selector");
+      define_alias(p, trim(s + (selector ? 16 : 13)), selector);
+      continue;
+    }
     if (kind != '{') {
       css_die(p, "expected '{' after selector");
     }
@@ -670,13 +907,30 @@ static void parse_sheet(CP *p, int nested) {
         parse_keyframes(p, trim(s + 10));
         continue;
       }
-      int supports = !strncasecmp(s, "@supports", 9) &&
-                     (isspace((unsigned char)s[9]) || s[9] == '(');
-      if (!supports && (strncasecmp(s, "@media", 6) ||
-                        !(isspace((unsigned char)s[6]) || s[6] == '('))) {
+      if (at_rule(s, "@layer")) {
+        Layer *outer = p->layer;
+        p->layer = layer_path(p, trim(s + 6));
+        if (p->layer->depth > 32) {
+          css_die(p, "layers too deeply nested");
+        }
+        parse_sheet(p, 1);
+        p->layer = outer;
+        continue;
+      }
+      if (at_rule(s, "@property") || at_rule(s, "@function")) {
+        definition_block(p, trim(s + 9), at_rule(s, "@function"));
+        continue;
+      }
+      int supports = at_rule(s, "@supports"), scoped = at_rule(s, "@scope"),
+          container = at_rule(s, "@container");
+      if (!supports && !scoped && !container && !at_rule(s, "@media")) {
         css_die(p, "unsupported at-rule");
       }
-      const char *query = trim(s + (supports ? 9 : 6));
+      char *query = trim(s + (supports ? 9 : container ? 10 : 6));
+      if (!supports && !container && !scoped) {
+        expand_aliases(p, sel, 0);
+        query = trim(sel + 6);
+      }
       if (strlen(query) >= CSS_MAX_SELECTOR || (p->media && p->media->depth >= 32)) {
         css_die(p, "conditional rule too large or deeply nested");
       }
@@ -685,6 +939,20 @@ static void parse_sheet(CP *p, int nested) {
         css_die(p, "cannot allocate conditional rule");
       }
       strcpy(condition->query, query);
+      condition->container = container;
+      condition->scoped = scoped;
+      if (scoped) {
+        if (*query == '(') {
+          condition->from = scope_selector(p, &query);
+        }
+        if (at_rule(query, "to")) {
+          query = trim(query + 2);
+          condition->to = scope_selector(p, &query);
+        }
+        if (*query) {
+          css_die(p, "invalid scope boundaries");
+        }
+      }
       condition->supports = supports;
       condition->supported =
           supports && css_supports_matches(query, supports_test, NULL);
@@ -697,7 +965,8 @@ static void parse_sheet(CP *p, int nested) {
       p->media = condition->parent;
       continue;
     }
-    parse_block(p, s);
+    expand_aliases(p, sel, 1);
+    parse_block(p, trim(sel));
   }
 }
 
@@ -793,7 +1062,20 @@ void css_reset(void) {
   css_motion_reset();
   css_gradient_reset();
   css_grid_reset();
+  css_definitions_reset();
+  while (layers) {
+    Layer *next = layers->next;
+    free(layers);
+    layers = next;
+  }
+  while (aliases) {
+    Alias *next = aliases->next;
+    free(aliases);
+    aliases = next;
+  }
   while (media_conditions) {
+    css_selector_free(media_conditions->from);
+    css_selector_free(media_conditions->to);
     MediaCondition *next = media_conditions->next;
     free(media_conditions);
     media_conditions = next;
@@ -855,6 +1137,14 @@ int css_viewport_extent(int vertical) {
   return vertical ? viewport_height : viewport_width;
 }
 
+int css_media_feature(const char *name, const char *value) {
+  if (!css_media_configure(name, value)) {
+    return 0;
+  }
+  rules_changed();
+  return 1;
+}
+
 void css_viewport(int width, int height) {
   if (width == viewport_width && height == viewport_height) {
     return;
@@ -893,29 +1183,211 @@ static void variables(const char *text, int important) {
   CssDeclaration decl;
   while (css_declaration(&text, &decl)) {
     if (decl.important == important && custom_property(&decl)) {
-      css_variable(decl.name, decl.value);
-    }
-  }
-}
-
-static void collect_vars(void) {
-  css_variables_reset();
-  for (int important = 0; important <= 1; important++) {
-    for (int i = 0; i < nrules; i++) {
-      if (*rules[i].scope || !rules[i].has_custom_properties ||
-          strcmp(rules[i].selector, ":root") || !active_rule(&rules[i])) {
-        continue;
-      }
-      variables(rules[i].decls, important);
+      css_cascade_variable(decl.name, decl.value);
     }
   }
 }
 
 typedef struct {
-  int rule;
-  int spec;
-  int order;
+  int rule, spec, proximity, important_rule;
 } Match;
+
+static int compare_matches(const Match *a, const Match *b) {
+  int order = layer_compare(rules[a->rule].layer, rules[b->rule].layer);
+  if (order) {
+    return order;
+  }
+  if (a->spec != b->spec) {
+    return a->spec - b->spec;
+  }
+  if (a->proximity != b->proximity) {
+    return b->proximity - a->proximity;
+  }
+  return rules[a->rule].order - rules[b->rule].order;
+}
+
+static void order_matches(Match *matches, int count) {
+  for (int i = 1; i < count; i++) {
+    Match item = matches[i];
+    int j = i;
+    while (j && compare_matches(matches + j - 1, &item) > 0) {
+      matches[j] = matches[j - 1];
+      j--;
+    }
+    matches[j] = item;
+  }
+  /* Important declarations reverse the layers, retaining specificity,
+   * scoping proximity and source order inside each layer. */
+  int dest = 0;
+  for (int end = count; end;) {
+    int start = end - 1;
+    Layer *layer = rules[matches[start].rule].layer;
+    while (start && rules[matches[start - 1].rule].layer == layer) {
+      start--;
+    }
+    for (int i = start; i < end; i++) {
+      matches[dest++].important_rule = matches[i].rule;
+    }
+    end = start;
+  }
+}
+
+static Rule *matched_rule(const Match *matches, int i, int important) {
+  return &rules[important ? matches[i].important_rule : matches[i].rule];
+}
+
+static void collect_vars(void) {
+  css_variables_reset();
+  css_registered_initials(1);
+  Match matches[CSS_MAX_MATCH];
+  int count = 0;
+  for (int i = 0; i < nrules; i++) {
+    if (*rules[i].scope || !rules[i].has_custom_properties ||
+        strcmp(rules[i].selector, ":root") || !active_rule(&rules[i])) {
+      continue;
+    }
+    const MediaCondition *condition = rules[i].media;
+    while (condition && !condition->container && !condition->scoped) {
+      condition = condition->parent;
+    }
+    if (condition) {
+      continue;
+    }
+    if (count == CSS_MAX_MATCH) {
+      css_die(NULL, "too many root rules");
+    }
+    matches[count++] = (Match){.rule = i};
+  }
+  order_matches(matches, count);
+  for (int important = 0; important <= 1; important++) {
+    for (int i = 0; i < count; i++) {
+      variables(matched_rule(matches, i, important)->decls, important);
+    }
+  }
+}
+
+static int container_named(const char *names, const char *wanted) {
+  if (!*wanted) {
+    return 1;
+  }
+  while (*names) {
+    CssLexeme t;
+    css_token_next(&names, &t);
+    if (t.kind == CSS_TOKEN_IDENT && !strcmp(t.text, wanted)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int container_query(const CssNode *node, const char *query) {
+  char name[64] = {0};
+  const char *start = query;
+  if (css_ident_read(&query, name, sizeof name)) {
+    if (!strcasecmp(name, "not") || *query == '(') {
+      query = start;
+      name[0] = 0;
+    } else if (!isspace((unsigned char)*query)) {
+      return 0;
+    }
+  }
+  while (isspace((unsigned char)*query)) {
+    query++;
+  }
+  int style_query = !strncasecmp(query, "style(", 6);
+  int index = nscopes - 2;
+  for (const CssNode *ancestor = node->parent; ancestor && index >= 0;
+       ancestor = ancestor->parent, index--) {
+    const Scope *scope = scopes + index;
+    if (!container_named(scope->names, name)) {
+      continue;
+    }
+    if (style_query) {
+      const char *end = css_component_end(query + 6, ")");
+      if (!*end || end[1]) {
+        return 0;
+      }
+      char content[512];
+      size_t n = (size_t)(end - (query + 6));
+      memcpy(content, query + 6, n);
+      content[n] = 0;
+      char *property = trim(content), *value = strchr(property, ':');
+      if (value) {
+        *value++ = 0;
+      }
+      if (strncmp(property, "--", 2)) {
+        return 0;
+      }
+      const char *actual = css_variable_at(trim(property), scope->end_mark);
+      return actual && (!value || !strcmp(actual, trim(value)));
+    }
+    const Style *style = ancestor->computed;
+    if (!scope->containment || !style) {
+      continue;
+    }
+    int width = style->width_mode == STYLE_PX ? style->width : -1;
+    int height = style->height_mode == STYLE_PX ? style->height : -1;
+    if (scope->containment == 1) {
+      if (style->writing_mode) {
+        width = -1;
+      } else {
+        height = -1;
+      }
+    }
+    return css_container_size_matches(query, width, height, style->writing_mode != 0);
+  }
+  return 0;
+}
+
+static int container_list(const CssNode *node, const char *queries) {
+  while (*queries) {
+    const char *end = css_component_end(queries, ",");
+    char part[CSS_MAX_SELECTOR];
+    memcpy(part, queries, (size_t)(end - queries));
+    part[end - queries] = 0;
+    if (container_query(node, trim(part))) {
+      return 1;
+    }
+    queries = end + !!*end;
+  }
+  return 0;
+}
+
+static int rule_context(const MediaCondition *condition, const CssNode *node,
+                        const CssNode **scope, int *proximity) {
+  if (!condition) {
+    return 1;
+  }
+  if (!rule_context(condition->parent, node, scope, proximity)) {
+    return 0;
+  }
+  if (condition->container) {
+    return container_list(node, condition->query);
+  }
+  if (!condition->scoped) {
+    return 1;
+  }
+  int distance = 0;
+  for (const CssNode *root = node; root; root = root->parent, distance++) {
+    if (condition->from ? css_selector_match(condition->from, root, *scope, NULL)
+                        : root == *scope || !root->parent) {
+      if (condition->to) {
+        for (const CssNode *p = node; p != root; p = p->parent) {
+          if (css_selector_match(condition->to, p, root, NULL)) {
+            return 0;
+          }
+        }
+      }
+      *scope = root;
+      *proximity = distance;
+      return 1;
+    }
+    if (root == *scope) {
+      break;
+    }
+  }
+  return 0;
+}
 
 static const CssNode *scope_root(const CssNode *node, const char *scope) {
   for (const CssNode *p = node; p; p = p->parent) {
@@ -937,12 +1409,15 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
   for (int i = 0; i < nrules; i++) {
     int spec = 0;
     Rule *rule = &rules[i];
-    if ((custom_properties_only && !rule->has_custom_properties) ||
+    if ((custom_properties_only && !rule->has_custom_properties &&
+         !rule->has_container) ||
         !css_filter_allows(&rule->filter, &filter) || !active_rule(rule)) {
       continue;
     }
     const CssNode *scope = *rule->scope ? scope_root(node, rule->scope) : NULL;
+    int proximity = INT_MAX;
     if ((*rule->scope && !scope) ||
+        !rule_context(rule->media, node, &scope, &proximity) ||
         !css_selector_match(rule->compiled, node, scope, &spec)) {
       continue;
     }
@@ -952,33 +1427,67 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
     }
     matches[nm].rule = i;
     matches[nm].spec = spec;
-    matches[nm].order = rules[i].order;
+    matches[nm].proximity = proximity;
     nm++;
   }
-  for (int i = 1; i < nm; i++) {
-    Match m = matches[i];
-    int j = i - 1;
-    while (j >= 0 && (matches[j].spec > m.spec ||
-                      (matches[j].spec == m.spec && matches[j].order > m.order))) {
-      matches[j + 1] = matches[j];
-      j--;
-    }
-    matches[j + 1] = m;
-  }
+  order_matches(matches, nm);
   return nm;
 }
 
+static void container_declarations(Scope *scope, const char *text, int important) {
+  CssDeclaration decl;
+  while (text && css_declaration(&text, &decl)) {
+    if (decl.important != important || strncasecmp(decl.name, "container", 9) ||
+        !css_property_grammar(decl.name, decl.value)) {
+      continue;
+    }
+    char *names = NULL, *type = NULL;
+    if (!strcasecmp(decl.name, "container")) {
+      names = decl.value;
+      char *slash = strchr(names, '/');
+      if (slash) {
+        *slash = 0;
+        type = trim(slash + 1);
+      } else {
+        type = "normal";
+      }
+    } else if (!strcasecmp(decl.name, "container-name")) {
+      names = decl.value;
+    } else if (!strcasecmp(decl.name, "container-type")) {
+      type = decl.value;
+    }
+    if (names) {
+      strcpy(scope->names, !strcasecmp(trim(names), "none") ? "" : trim(names));
+    }
+    if (type) {
+      scope->containment = (!strncasecmp(type, "inline-size", 11)) ? 1
+                           : (!strncasecmp(type, "size", 4))       ? 2
+                                                                   : 0;
+    }
+  }
+}
+
 static void own_variables(const CssNode *node, const Match *matches, int count) {
+  Scope *scope = &scopes[nscopes - 1];
+  scope->names[0] = 0;
+  scope->containment = 0;
+  css_registered_initials(0);
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
-      if (rules[matches[i].rule].has_custom_properties) {
-        variables(rules[matches[i].rule].decls, important);
+      Rule *rule = matched_rule(matches, i, important);
+      if (rule->has_custom_properties) {
+        variables(rule->decls, important);
+      }
+      if (rule->has_container) {
+        container_declarations(scope, rule->decls, important);
       }
     }
     if (!node->pseudo_element) {
       variables(node->inline_style, important);
+      container_declarations(scope, node->inline_style, important);
     }
   }
+  scope->end_mark = css_variables_mark();
 }
 
 static void node_variables(const CssNode *node) {
@@ -1075,11 +1584,10 @@ static void enter_scope(void) {
   scope->mark = css_variables_mark();
 }
 
-static void scoped_variables(const CssNode **path, int count, const Match *own,
-                             int own_count) {
+static int scoped_variables(const CssNode **path, int count, Match *own) {
   root_scope();
   int depth = 0;
-  while (depth < nscopes && depth < count) {
+  while (depth < nscopes && depth < count - 1) {
     build_node_key(path[count - 1 - depth]);
     if (scopes[depth].length != node_key_length ||
         memcmp(scopes[depth].key, node_key, node_key_length)) {
@@ -1093,11 +1601,13 @@ static void scoped_variables(const CssNode **path, int count, const Match *own,
     build_node_key(node);
     enter_scope();
     if (depth == count - 1) {
+      int own_count = matching(node, own, 0);
       own_variables(node, own, own_count);
-    } else {
-      node_variables(node);
+      return own_count;
     }
+    node_variables(node);
   }
+  return 0;
 }
 
 static void overflow_compute(Style *style, unsigned char x, unsigned char y) {
@@ -1223,8 +1733,7 @@ void css_compute(const CssNode *node, Style *style) {
     path[depth++] = ancestor;
   }
   Match matches[CSS_MAX_MATCH];
-  int count = matching(node, matches, 0);
-  scoped_variables(path, depth, matches, count);
+  int count = scoped_variables(path, depth, matches);
   memset(style, 0, sizeof *style);
   style->pointer_events = 2;
   const Style *parent = node->pseudo_element ? node->computed
@@ -1252,8 +1761,10 @@ void css_compute(const CssNode *node, Style *style) {
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
-      css_writing_declarations(rules[matches[i].rule].decls, style, parent, important);
-      css_color_declarations(rules[matches[i].rule].decls, style, parent, important);
+      css_writing_declarations(matched_rule(matches, i, important)->decls, style,
+                               parent, important);
+      css_color_declarations(matched_rule(matches, i, important)->decls, style, parent,
+                             important);
     }
     if (!node->pseudo_element && node->inline_style) {
       css_writing_declarations(node->inline_style, style, parent, important);
@@ -1262,7 +1773,7 @@ void css_compute(const CssNode *node, Style *style) {
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
-      const Rule *rule = &rules[matches[i].rule];
+      const Rule *rule = matched_rule(matches, i, important);
       css_declarations(rule->decls, style, parent, rule->selector, important,
                        rule->scope);
     }

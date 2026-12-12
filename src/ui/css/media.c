@@ -1,4 +1,6 @@
 #include "internal.h"
+#include "syntax.h"
+#include "numeric.h"
 #include <strings.h>
 
 #include <math.h>
@@ -10,7 +12,7 @@ enum { MEDIA_FALSE, MEDIA_TRUE, MEDIA_UNKNOWN };
 typedef struct {
   const char *text;
   double width, height;
-  int depth;
+  int depth, container, vertical;
 } MediaParser;
 
 static void space(MediaParser *p) {
@@ -107,11 +109,156 @@ static int number(MediaParser *p, double *out) {
   return 1;
 }
 
+/* Screen defaults describe the engine's CSS pixel coordinate space, sRGB
+ * surface and standalone presentation. Hosts can supply their live device
+ * capabilities and user preferences independently of stylesheet lifetime. */
+typedef struct {
+  const char *name, *keywords, *initial;
+  char current[40];
+} MediaKeyword;
+
+#define DISCRETE(name, initial, allowed) {name, allowed, initial, {0}}
+static MediaKeyword discrete[] = {
+    DISCRETE("any-hover", "none", "none hover"),
+    DISCRETE("hover", "none", "none hover"),
+    DISCRETE("any-pointer", "none", "none fine coarse"),
+    DISCRETE("pointer", "none", "none fine coarse"),
+    DISCRETE("color-gamut", "srgb", "srgb p3 rec2020"),
+    DISCRETE("video-color-gamut", "srgb", "srgb p3 rec2020"),
+    DISCRETE("display-mode", "standalone",
+             "browser standalone fullscreen minimal-ui picture-in-picture "
+             "window-controls-overlay tabbed"),
+    DISCRETE("display-state", "normal", "normal minimized maximized fullscreen"),
+    DISCRETE("dynamic-range", "standard", "standard high"),
+    DISCRETE("video-dynamic-range", "standard", "standard high"),
+    DISCRETE("environment-blending", "opaque", "opaque additive subtractive"),
+    DISCRETE("forced-colors", "none", "none active"),
+    DISCRETE("inverted-colors", "none", "none inverted"),
+    DISCRETE("nav-controls", "none", "none back"),
+    DISCRETE("overflow-block", "scroll", "none scroll paged optional-paged"),
+    DISCRETE("overflow-inline", "scroll", "none scroll"),
+    DISCRETE("prefers-bold-text", "no-preference", "no-preference bold"),
+    DISCRETE("prefers-color-scheme", "light", "light dark"),
+    DISCRETE("ua-color-scheme", "light", "light dark"),
+    DISCRETE("prefers-contrast", "no-preference", "no-preference more less custom"),
+    DISCRETE("prefers-reduced-data", "no-preference", "no-preference reduce"),
+    DISCRETE("prefers-reduced-motion", "no-preference", "no-preference reduce"),
+    DISCRETE("prefers-reduced-transparency", "no-preference", "no-preference reduce"),
+    DISCRETE("resizable", "true", "true false"),
+    DISCRETE("scan", "progressive", "interlace progressive"),
+    DISCRETE("scripting", "enabled", "none initial-only enabled"),
+    DISCRETE("shape", "rect", "rect round"),
+    DISCRETE("update", "fast", "none slow fast")};
+#undef DISCRETE
+
+typedef enum { COUNT, BOOLEAN, RESOLUTION, RATIO, LENGTH } MediaUnit;
+
+typedef struct {
+  const char *name;
+  MediaUnit unit;
+  double initial, current;
+} MediaMetric;
+
+static MediaMetric metrics[] = {{"color", COUNT, 8, 8},
+                                {"color-index", COUNT, 0, 0},
+                                {"monochrome", COUNT, 0, 0},
+                                {"grid", BOOLEAN, 0, 0},
+                                {"-webkit-transform-3d", BOOLEAN, 0, 0},
+                                {"horizontal-viewport-segments", COUNT, 1, 1},
+                                {"vertical-viewport-segments", COUNT, 1, 1},
+                                {"resolution", RESOLUTION, 1, 1},
+                                {"-webkit-device-pixel-ratio", RATIO, 1, 1},
+                                {"front-limit", LENGTH, 0, 0}};
+
+static MediaMetric *metric(const char *key) {
+  for (size_t i = 0; i < sizeof metrics / sizeof *metrics; i++) {
+    if (!strcmp(metrics[i].name, key)) {
+      return metrics + i;
+    }
+  }
+  return NULL;
+}
+
+static int keyword_index(const char *choices, const char *key) {
+  for (int i = 0; *choices; i++) {
+    size_t n = strcspn(choices, " ");
+    if (n == strlen(key) && !strncasecmp(key, choices, n)) {
+      return i;
+    }
+    choices += n + !!choices[n];
+  }
+  return -1;
+}
+
+static int metric_value(MediaParser *p, MediaUnit unit, double *out) {
+  space(p);
+  CssLexeme t;
+  css_token_next(&p->text, &t);
+  if (t.truncated || !isfinite(t.number) || t.number < 0) {
+    return 0;
+  }
+  if (unit == RESOLUTION || unit == LENGTH) {
+    if (unit == LENGTH && t.kind == CSS_TOKEN_NUMBER && !t.number) {
+      *out = 0;
+      return 1;
+    }
+    if (t.kind != CSS_TOKEN_DIMENSION || t.length >= 64) {
+      return 0;
+    }
+    char raw[64];
+    memcpy(raw, t.start, t.length);
+    raw[t.length] = 0;
+    CssNumeric result;
+    CssNumericContext ctx = {16, 16, p->width, p->height};
+    if (!css_numeric_read(raw, &ctx, &result) ||
+        result.unit != (unit == LENGTH ? CSS_NUM_PX : CSS_NUM_DPPX)) {
+      return 0;
+    }
+    *out = result.value;
+    return 1;
+  }
+  *out = t.number;
+  return t.kind == CSS_TOKEN_NUMBER && (unit == RATIO || t.integer) &&
+         (unit != BOOLEAN || t.number <= 1);
+}
+
+int css_media_configure(const char *key, const char *setting) {
+  if (!key) {
+    return 0;
+  }
+  for (size_t i = 0; i < sizeof discrete / sizeof *discrete; i++) {
+    MediaKeyword *d = discrete + i;
+    if (strcmp(key, d->name)) {
+      continue;
+    }
+    if (setting && keyword_index(d->keywords, setting) < 0) {
+      return 0;
+    }
+    strcpy(d->current, setting ? setting : "");
+    return 1;
+  }
+  MediaMetric *m = metric(key);
+  if (!m) {
+    return 0;
+  }
+  MediaParser input = {.text = setting};
+  double v = m->initial;
+  if (setting && (!metric_value(&input, m->unit, &v) || *input.text)) {
+    return 0;
+  }
+  m->current = v;
+  return 1;
+}
+
 static int value(MediaParser *p, const char *feature, double *out) {
+  MediaMetric *m = metric(feature);
+  if (m) {
+    return metric_value(p, m->unit, out);
+  }
   if (!number(p, out)) {
     return 0;
   }
-  if (!strcmp(feature, "aspect-ratio")) {
+  if (!strcmp(feature, "aspect-ratio") || !strcmp(feature, "device-aspect-ratio")) {
     if (*out < 0) {
       return 0;
     }
@@ -178,16 +325,31 @@ static int compare(double left, int op, double right) {
 }
 
 static int actual(const MediaParser *p, const char *feature, double *out) {
-  if (!strcmp(feature, "width")) {
+  if (p->container && !strcmp(feature, "inline-size")) {
+    *out = p->vertical ? p->height : p->width;
+  } else if (p->container && !strcmp(feature, "block-size")) {
+    *out = p->vertical ? p->width : p->height;
+  } else if (!strcmp(feature, "width") ||
+             (!p->container && !strcmp(feature, "device-width"))) {
     *out = p->width;
-  } else if (!strcmp(feature, "height")) {
+  } else if (!strcmp(feature, "height") ||
+             (!p->container && !strcmp(feature, "device-height"))) {
     *out = p->height;
-  } else if (!strcmp(feature, "aspect-ratio")) {
+  } else if (!strcmp(feature, "aspect-ratio") ||
+             !strcmp(feature, "device-aspect-ratio")) {
+    if (p->container &&
+        (!strcmp(feature, "device-aspect-ratio") || p->height < 0 || p->width < 0)) {
+      return 0;
+    }
     *out = p->height ? p->width / p->height : INFINITY;
   } else {
-    return 0;
+    MediaMetric *m = metric(feature);
+    if (!m || p->container || m->unit == BOOLEAN) {
+      return 0;
+    }
+    *out = m->current;
   }
-  return 1;
+  return !p->container || *out >= 0;
 }
 
 static int feature(MediaParser *p) {
@@ -202,7 +364,45 @@ static int feature(MediaParser *p) {
       base += 4;
       op = key[1] == 'i' ? 5 : 3;
     }
+    if (!p->container && op == 1) {
+      for (size_t i = 0; i < sizeof discrete / sizeof *discrete; i++) {
+        const MediaKeyword *d = discrete + i;
+        if (strcmp(key, d->name)) {
+          continue;
+        }
+        const char *setting = *d->current ? d->current : d->initial;
+        if (!*p->text) {
+          return keyword_index("none no-preference false", setting) < 0;
+        }
+        char expected[64];
+        if (*p->text++ != ':' || !name(p, expected, sizeof expected)) {
+          return MEDIA_UNKNOWN;
+        }
+        space(p);
+        int rank = keyword_index(d->keywords, expected);
+        if (*p->text || rank < 0) {
+          return MEDIA_UNKNOWN;
+        }
+        int current = keyword_index(d->keywords, setting);
+        return strstr(key, "gamut") || strstr(key, "dynamic-range") ? rank <= current
+                                                                    : rank == current;
+      }
+      MediaMetric *m = metric(base);
+      if (m && m->unit == BOOLEAN) {
+        if (!*p->text) {
+          return m->current != 0;
+        }
+        if (*p->text++ != ':' || !metric_value(p, BOOLEAN, &endpoint)) {
+          return MEDIA_UNKNOWN;
+        }
+        space(p);
+        return *p->text ? MEDIA_UNKNOWN : endpoint == m->current;
+      }
+    }
     if (!strcmp(base, "orientation")) {
+      if (p->container && (p->height < 0 || p->width < 0)) {
+        return MEDIA_UNKNOWN;
+      }
       char direction[32];
       if (op != 1 || *p->text != ':') {
         return MEDIA_UNKNOWN;
@@ -297,8 +497,9 @@ static int group(MediaParser *p) {
   }
   memcpy(text, start, length);
   text[length] = 0;
-  MediaParser inner = {
-      .text = text, .width = p->width, .height = p->height, .depth = p->depth + 1};
+  MediaParser inner = *p;
+  inner.text = text;
+  inner.depth++;
   space(&inner);
   MediaParser look = inner;
   int result;
@@ -408,4 +609,15 @@ int css_media_matches(const char *text, int width, int height) {
       depth--;
     }
   }
+}
+
+int css_container_size_matches(const char *text, int width, int height, int vertical) {
+  MediaParser p = {.text = text,
+                   .width = width,
+                   .height = height,
+                   .vertical = vertical,
+                   .container = 1};
+  int result = condition(&p, 1);
+  space(&p);
+  return !*p.text && result == MEDIA_TRUE;
 }

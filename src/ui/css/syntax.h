@@ -34,6 +34,7 @@ typedef struct {
 } CssLexeme;
 
 void css_token_next(const char **, CssLexeme *);
+const char *css_component_end(const char *, const char *);
 int css_ident_read(const char **, char *, size_t);
 int css_number_read(const char **, double *);
 

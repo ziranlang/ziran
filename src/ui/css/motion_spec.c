@@ -341,13 +341,13 @@ int css_motion_declaration(const char *name, const char *text, const char *scope
     }
   } else if (transition || animation) {
     if (!shorthand(animation, text, scope, &spec)) {
-      return 1;
+      return 0;
     }
   } else {
     const MotionList *list =
         parse_list(field, text, field == ANIMATION_NAME ? scope : "");
     if (!list) {
-      return 1;
+      return 0;
     }
     spec.fields[field] = list;
   }

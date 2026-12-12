@@ -43,7 +43,14 @@ the current graphics context. These queries do not exercise every texture type.
 
 Physics cases exercise standalone shapes in pixel and meter coordinates. They
 check convex hulls, chain adjacency, rotations, point tests, mass and inertia,
-ray fractions and normals. They do not exercise a rigid body simulation.
+ray fractions and normals. Dynamics and joint cases cover integration, forces,
+contact filters and callbacks, world queries and the eleven joint types. These
+examples do not establish numerical equivalence to Box2D.
+
+Renderer cases sample depth and stencil tests, stencil actions, mesh edits,
+culling, winding, indexed draws and sprite batches. Raster cases check glyph
+metrics, LA8 pixel bytes and retained text layout. Controller cases exercise
+mapping round trips without requiring a connected gamepad.
 
 Sound cases use in-memory interleaved PCM and a small WAV with a partial last
 block. They check channel numbering, binary samples, seeking and independent

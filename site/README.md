@@ -28,6 +28,10 @@ Pages project `ziran` from this directory.
 - `coverage-modules.html`: the separate module inventory, source hashes and
   implementation filters. Both Coverage pages share `assets/coverage.css`; their
   page scripts are `assets/coverage.js` and `assets/coverage-modules.js`.
+- `benchmarks.html` compares the same Lua game packaged as `.love` and `.zx`.
+  Run [the benchmark suite](../tests/benchmarks/love/README.md) to refresh
+  `assets/love-benchmarks.json`. Update the pinned source link in the page if
+  the workload or runner changes. The charts use the saved individual samples.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.

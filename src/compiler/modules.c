@@ -665,7 +665,8 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     return m;
   }
   m->source.text = read_source(f, path, &m->source.length);
-  m->tree = source_parse(&m->source);
+  m->tree = ends(path, ".html") || ends(path, ".htm") ? frontend_html(&m->source)
+                                                      : source_parse(&m->source);
   m->tree->scope = m->scope;
   // Type declarations exist before traversing imports, including type cycles.
   for (Node *n = m->tree->items; n; n = n->next) {
@@ -676,7 +677,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   }
 imports:
   for (Node *n = m->tree->items; n; n = n->next) {
-    if (n->kind == N_IMPORT) {
+    if (n->kind == N_IMPORT && !n->b) {
       if (!strcmp(n->text, "ziran")) {
         for (Node *b = n->items; b; b = b->next) {
           if (b->a->symbol) {

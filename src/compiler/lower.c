@@ -1208,6 +1208,13 @@ static void patch_loop(Function *f, Loop *loop, uint32_t step) {
 }
 
 static void resource_import(Function *f, Node *n) {
+  /* An embedded HTML stylesheet has a literal body in place of a path. */
+  if (n->b) {
+    uint32_t value = expression(f, n->b);
+    uint32_t fn = TEMP(f, BUILTIN, 14);
+    TEMP(f, CALL, fn, value);
+    return;
+  }
   if (!n->a) {
     return;
   }

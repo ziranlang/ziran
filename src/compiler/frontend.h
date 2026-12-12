@@ -13,6 +13,7 @@
 enum { FRONTEND_WINDOW_MEMBER = -4, FRONTEND_WINDOW_CONSTRUCTOR = -5 };
 
 void frontend_web_globals(Frontend *, Scope *);
+Node *frontend_html(Source *);
 
 SourceModule **frontend_package_imports(Frontend *, ZxRuntime *input);
 void frontend_bind_package(Frontend *, uint32_t module, SourceModule *target);

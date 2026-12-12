@@ -153,8 +153,11 @@ $(BUILD_DIR)/zx-data.so: src/platform/posix/zx_data.c src/platform/posix/data.c 
 ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
 ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/image.c $(ZX_HEADERS)
 
-ZX_SERVICE_NAMES := clipboard process scroll theme
+ZX_SERVICE_NAMES := clipboard desktop namespace process scroll theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
+$(BUILD_DIR)/zx-clipboard.so: SERVICE_PACKAGES = glib-2.0
+$(BUILD_DIR)/zx-desktop.so: SERVICE_PACKAGES = gio-unix-2.0 gtk+-3.0
+$(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so: modules/namespace/path-codec.h
 $(BUILD_DIR)/zx-theme.so: SERVICE_PACKAGES = gtk+-3.0
 $(ZX_SERVICES): $(BUILD_DIR)/zx-%.so: modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)

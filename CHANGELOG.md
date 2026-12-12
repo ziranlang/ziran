@@ -11,6 +11,10 @@
   track the public CUI binding in the coverage report. Defer browser updates
   triggered by blur until the current view finishes rendering.
 
+- Expand TypeScript support for generic calls, classes, generators, function
+  receivers, disposal stacks, tagged templates and sparse arrays. Compile
+  literal `eval` and `Function` source into standalone programs.
+
 - Parse typed CSS feature queries and apply cascade, media, container and scope
   rules. Expand native HTML support for browsing contexts, reflection, storage,
   navigation, DOM events, canvas drawing, media, object URLs and form data.

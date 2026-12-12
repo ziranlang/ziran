@@ -113,14 +113,29 @@
             <li>
               Indexed property types such as <code>Records["habits"][number]</code>,
               optional fields, unions of literal property names, and numeric tuple
-              indices. This is a subset of TypeScript indexed access; mapped and
-              conditional types remain unsupported.
+              indices. The checker also handles generic calls and aliases, mapped types,
+              conditional types and template literal types within the supported subset.
             </li>
             <li>
-              Functions, closures, recursion, default/optional parameters, local
+              Functions, closures, recursion, default and optional parameters, local
               mutation, <code>if</code>, conditional expressions, <code>while</code>,
-              and <code>for</code> loops with unlabelled <code>break</code> and
-              <code>continue</code>.
+              and <code>for</code> loops with labelled or unlabelled
+              <code>break</code> and <code>continue</code>.
+            </li>
+            <li>
+              Classes with fields, accessors, static blocks and inherited constructors.
+              Functions support explicit receivers, <code>arguments</code>,
+              <code>call</code>, <code>apply</code> and <code>bind</code>.
+            </li>
+            <li>
+              Synchronous and asynchronous generators with <code>yield</code>,
+              <code>next</code>, <code>return</code> and <code>throw</code>. Each
+              iterator retains its own local variables between calls.
+            </li>
+            <li>
+              <code>DisposableStack</code> and <code>AsyncDisposableStack</code> run
+              registered cleanup actions in reverse order. Multiple cleanup failures use
+              <code>SuppressedError</code>.
             </li>
             <li>
               Type predicates preserve known object fields, including a following
@@ -139,13 +154,18 @@
             <li>
               String templates, indexing, <code>length</code>, <code>charAt</code>,
               <code>charCodeAt</code>, <code>slice</code>, <code>indexOf</code>,
-              <code>includes</code> and primitive <code>toString</code>.
+              <code>includes</code> and primitive <code>toString</code>. Tagged
+              templates receive a frozen <code>TemplateStringsArray</code> with a
+              <code>raw</code> property. <code>String.raw</code> keeps escape sequences
+              intact while substituting expressions.
             </li>
             <li>
-              Array indexing, <code>length</code>, <code>push</code>, <code>map</code>;
-              record field reads/writes. Array unions and conditional arrays preserve
-              the item type in map callbacks, indexing and destructuring. Push checks
-              each possible array branch.
+              Array indexing, <code>length</code>, <code>push</code>, <code>map</code>,
+              and record field reads and writes. In <code>[1, , 3]</code> the length is
+              three, <code>1 in array</code> is false and <code>map</code> skips the
+              empty slot. An explicit <code>undefined</code> occupies its slot. Array
+              unions and conditional arrays preserve the item type in map callbacks,
+              indexing and destructuring. Push checks each possible array branch.
             </li>
             <li>
               <code>Number</code> for primitive values: decimal/exponent and unsigned
@@ -286,10 +306,20 @@
             C executor used for Lua bindings still rejects async code.
           </p>
           <p>
-            Unsupported features include <code>var</code>, classes, generators, coercive
-            arithmetic, arbitrary standard-library methods, sparse arrays, user-defined
-            generic functions and value module re-exports. Declarations do not add
-            implementations.
+            Standalone programs can use <code>eval</code> and <code>Function</code> with
+            literal source strings. The compiler parses those strings when it builds the
+            program. It cannot compile source assembled at runtime. Other limits include
+            <code>var</code>, delegation through <code>yield*</code>, destructured
+            generator locals and some implicit type conversions. Declarations alone do
+            not supply runtime implementations.
+          </p>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage#typescript">coverage report</a>
+            measures a pinned set of syntax, library, execution and diagnostic cases. A
+            passing case establishes only the behavior exercised by that program. For a
+            local measurement, run
+            <code>npm run coverage:typescript -- --require-complete</code>.
           </p>
           <p>
             Native text editing supports Unicode typing, caret movement, selection, word

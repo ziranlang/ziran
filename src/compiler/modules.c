@@ -848,6 +848,7 @@ static Scope *core(Frontend *f) {
     Symbol *s = frontend_declare(f, scope, names[i].name, n, 0);
     s->builtin = names[i].id;
   }
+  frontend_web_globals(f, scope);
   for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
     Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_NAME, 0);
     n->source = &source;

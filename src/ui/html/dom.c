@@ -15,6 +15,8 @@ struct Node {
   HtmlNode html;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
+  ZxValue window, frame, style;
+  int sheet_disabled;
   HtmlDocument *attr_store;
   int clicking, resetting, design_mode;
   Node *last, *previous;
@@ -39,6 +41,9 @@ static ZxValue handle(Node *node) {
 
 static void trace_node(void *data, void (*mark)(ZxValue)) {
   Node *node = data;
+  mark(node->window);
+  mark(node->frame);
+  mark(node->style);
   mark(node->storage);
   mark(node->content);
   mark(node->value);
@@ -413,10 +418,20 @@ static void member_name(ZxValue key, char name[64]) {
   name[key.heap->length] = 0;
 }
 
+static ZxValue field(ZxRuntime *r, ZxValue object, const char *name) {
+  return zx_get(r, object, zx_utf8(r, name));
+}
+
+static void put(ZxRuntime *r, ZxValue object, const char *name, ZxValue value) {
+  zx_set(r, object, zx_utf8(r, name), value);
+}
+
 #include "dom_attributes.h"
 #include "dom_markup.h"
 #include "dom_controls.h"
 #include "dom_events.h"
+#include "dom_style.h"
+#include "dom_window.h"
 
 static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
@@ -528,6 +543,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
   if (html->type == HTML_DOCUMENT) {
     if (token_in("createDocumentFragment createRange open close write writeln", name)) {
       return method(r, node, key);
+    }
+    if (!strcmp(name, "defaultView")) {
+      return node->window.type == ZX_VOID ? zx_null() : node->window;
     }
     if (!strcmp(name, "implementation")) {
       if (node->implementation.type == ZX_VOID) {
@@ -646,6 +664,43 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       free(text);
       return value;
     }
+    if (!strcmp(name, "style")) {
+      if (node->style.type == ZX_VOID) {
+        node->style = style_object(r, node, 0, zx_void());
+      }
+      return node->style;
+    }
+    if (!strcmp(name, "ariaLabel")) {
+      const char *label = attribute(node, "aria-label");
+      return label ? zx_utf8(r, label) : zx_null();
+    }
+    if (!strcmp(name, "accessKeyLabel")) {
+      /* The headless host assigns no keyboard shortcuts. */
+      return zx_utf8(r, "");
+    }
+    if (!strcmp(name, "disabled") && element_in(node, "style")) {
+      return zx_boolean(node->sheet_disabled);
+    }
+    if (!strcmp(name, "sheet") && element_in(node, "style")) {
+      const char *type = attribute(node, "type");
+      if ((type && *type && strcasecmp(type, "text/css")) ||
+          tree_root(node)->html.type != HTML_DOCUMENT) {
+        return zx_null();
+      }
+    }
+    if (token_in("clientWidth clientHeight offsetWidth offsetHeight", name)) {
+      if (tree_root(node)->html.type != HTML_DOCUMENT) {
+        return zx_number(0);
+      }
+      for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+        char display[512];
+        author_style(r, p, NULL, "display", display);
+        if (!strcmp(*display ? display : default_display(p), "none")) {
+          return zx_number(0);
+        }
+      }
+      return zx_number(round(element_size(r, node, strstr(name, "Width") != NULL, 0)));
+    }
     if (!strcmp(name, "dataset")) {
       return dataset(r, node);
     }
@@ -730,6 +785,10 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       node->design_mode = !strcasecmp(mode, "on");
     }
     free(mode);
+  } else if (!strcmp(name, "disabled") && element_in(node, "style")) {
+    node->sheet_disabled = zx_truth(args[2]);
+  } else if (!strcmp(name, "ariaLabel")) {
+    write_attribute(r, node, "aria-label", args[2], args[2].type == ZX_NULL);
   } else if (!strcmp(name, "outerHTML")) {
     insert_markup(r, node, NULL, args[2]);
   } else if (supports_handler(node, name)) {
@@ -764,6 +823,7 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (document.type == ZX_VOID) {
     document = new_html_document(r)->self;
     state.heap->items[0] = document;
+    create_window(r, unwrap(document));
   }
   if (fn.heap->items[1].type == ZX_VOID) {
     return document;

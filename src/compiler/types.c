@@ -695,9 +695,28 @@ static Type *object_fields(Frontend *f, const char *const *names, int kind) {
 
 /* The host owns DOM nodes and resolves their tag-specific IDL members. Keep
  * the document entry points typed independently of the host node interface. */
+void frontend_web_globals(Frontend *f, Scope *scope) {
+  static const char *const globals[] = {"window",           "self",       "globalThis",
+                                        "getComputedStyle", "matchMedia", "CSS"};
+  static const char *const constructors[] = {"Option"};
+  static Source source = {"ziran", "", 0, NULL};
+  for (int ctor = 0; ctor <= 1; ctor++) {
+    const char *const *names = ctor ? constructors : globals;
+    size_t count = ctor ? sizeof constructors / sizeof *constructors
+                        : sizeof globals / sizeof *globals;
+    for (size_t i = 0; i < count; i++) {
+      Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_NAME, 0);
+      n->source = &source;
+      Symbol *symbol = frontend_declare(f, scope, names[i], n, 0);
+      symbol->builtin = ctor ? FRONTEND_WINDOW_CONSTRUCTOR : FRONTEND_WINDOW_MEMBER;
+    }
+  }
+}
+
 static Type *document_type(Frontend *f) {
   Type *document = frontend_primitive(f, ZX_OBJECT);
   Type *node = frontend_primitive(f, TYPE_ANY);
+  property(f, document, "defaultView", node, 0);
   property(f, document, "body", node, 0);
   property(f, document, "documentElement", node, 0);
   property(f, document, "head", node, 0);
@@ -1243,6 +1262,16 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         s->type = document_type(f);
       }
       t = s->type;
+    } else if (s->builtin == FRONTEND_WINDOW_MEMBER ||
+               s->builtin == FRONTEND_WINDOW_CONSTRUCTOR) {
+      t = frontend_primitive(f, TYPE_ANY);
+      if (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR) {
+        Type *fn = frontend_primitive(f, ZX_FUNCTION);
+        fn->constructor = fn->arity = fn->rest = 1;
+        fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
+        fn->parameters[0] = fn->result = t;
+        t = fn;
+      }
     } else if (s->builtin == -3) {
       t = frontend_primitive(f, ZX_NUMBER);
     } else {

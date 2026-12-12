@@ -8,6 +8,12 @@
 #define ZX_BUILTIN_NATIVE_BINDING (ZX_BUILTIN_COUNT + 1)
 #define ZX_BUILTIN_VALUE_SERVICE_BINDING (ZX_BUILTIN_COUNT + 2)
 
+/* Web globals are properties of the active document's Window. They share the
+ * existing document ABI and have ordinary lexical shadowing. */
+enum { FRONTEND_WINDOW_MEMBER = -4, FRONTEND_WINDOW_CONSTRUCTOR = -5 };
+
+void frontend_web_globals(Frontend *, Scope *);
+
 SourceModule **frontend_package_imports(Frontend *, ZxRuntime *input);
 void frontend_bind_package(Frontend *, uint32_t module, SourceModule *target);
 void frontend_link_strings(ZxInstruction, uint32_t *map, uint32_t count, int relocate);

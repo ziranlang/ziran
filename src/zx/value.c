@@ -1220,6 +1220,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
                         zx_boolean(r->focus != NULL)};
     return zx_object(r, keys, values, 3);
   }
+  if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID) {
+    zx_error("document lookup requires a mounted DOM host");
+  }
   if (id == ZX_BUILTIN_HOST_LOCALE) {
     if (n) {
       zx_error("hostLocale takes no arguments");

@@ -563,6 +563,13 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_primitive(f, ZX_BOOLEAN);
   case 21:
     return array(f, frontend_primitive(f, ZX_STRING));
+  case ZX_BUILTIN_QUERY_SELECTOR:
+  case ZX_BUILTIN_ELEMENT_BY_ID: {
+    static const char *names[] = {"id", "tagName", "localName", "className", NULL};
+    Type *element = object_fields(f, names, ZX_STRING);
+    property(f, element, "isConnected", frontend_primitive(f, ZX_BOOLEAN), 0);
+    return frontend_union(f, element, frontend_primitive(f, ZX_NULL));
+  }
   case ZX_BUILTIN_DROPPED:
     return array(f, frontend_primitive(f, ZX_STRING));
   case 25: {
@@ -645,6 +652,8 @@ int frontend_builtin(Node *n) {
                    {"JSON", "parse", 15},
                    {"JSON", "stringify", 16},
                    {"Date", "now", 18},
+                   {"document", "querySelector", ZX_BUILTIN_QUERY_SELECTOR},
+                   {"document", "getElementById", ZX_BUILTIN_ELEMENT_BY_ID},
                    {"Array", "isArray", 20},
                    {"Object", "keys", 21},
                    {"String", "fromCharCode", 22}};

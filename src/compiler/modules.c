@@ -831,6 +831,7 @@ static Scope *core(Frontend *f) {
                {"Math", -2},
                {"JSON", -2},
                {"Date", -2},
+               {"document", -2},
                {"Array", -2},
                {"Object", -2},
                {"NaN", -3},

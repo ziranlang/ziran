@@ -5,6 +5,7 @@
 
 typedef struct {
   size_t size;
+  int detached;
   unsigned char bytes[];
 } NumericBuffer;
 
@@ -24,7 +25,11 @@ static const ZxClass buffer_class = {"ArrayBuffer", free, NULL};
 static const ZxClass view_class = {"TypedArray", free, trace_view};
 
 static NumericView *as_view(ZxValue v) {
-  return zx_userdata_data(v, &view_class);
+  NumericView *view = zx_userdata_data(v, &view_class);
+  if (view && !zx_buffer_attached(view->buffer)) {
+    view->length = view->offset = 0;
+  }
+  return view;
 }
 
 static ZxValue view_read(NumericView *view, size_t index) {
@@ -214,8 +219,8 @@ static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
                         size_t length) {
   NumericBuffer *storage = zx_userdata_data(buffer, &buffer_class);
   unsigned width = zx_typed_bytes(kind);
-  if (!storage || !width || offset % width || offset > storage->size ||
-      length > (storage->size - offset) / width) {
+  if (!storage || storage->detached || !width || offset % width ||
+      offset > storage->size || length > (storage->size - offset) / width) {
     zx_error("invalid or misaligned typed array view");
   }
   NumericView *view = malloc(sizeof *view);
@@ -291,6 +296,54 @@ static ZxValue array_callback(ZxRuntime *, ZxValue, ZxValue *, size_t);
 
 #include "typed_encoding.h"
 #include "data_view.h"
+
+/* A detached buffer retains its allocation until all views die, but no
+ * existing view can read or modify those bytes after ownership changes. */
+int zx_buffer_attached(ZxValue value) {
+  NumericBuffer *buffer = zx_userdata_data(value, &buffer_class);
+  return buffer && !buffer->detached;
+}
+
+void zx_buffer_detach(ZxValue value) {
+  NumericBuffer *buffer = zx_userdata_data(value, &buffer_class);
+  if (!buffer || buffer->detached) {
+    zx_error("invalid buffer transfer");
+  }
+  buffer->size = 0;
+  buffer->detached = 1;
+}
+
+ZxValue zx_buffer_copy(ZxRuntime *r, ZxValue value) {
+  NumericBuffer *from = zx_userdata_data(value, &buffer_class);
+  if (!from || from->detached) {
+    return zx_void();
+  }
+  ZxValue copy = new_buffer(r, from->size);
+  NumericBuffer *to = zx_userdata_data(copy, &buffer_class);
+  memcpy(to->bytes, from->bytes, from->size);
+  return copy;
+}
+
+ZxValue zx_view_storage(ZxValue value) {
+  NumericView *view = as_view(value);
+  if (!view) {
+    view = zx_userdata_data(value, &data_view_class);
+  }
+  return view ? view->buffer : zx_void();
+}
+
+ZxValue zx_copy_view(ZxRuntime *r, ZxValue source, ZxValue buffer) {
+  NumericView *view = as_view(source);
+  if (view) {
+    return new_view(r, view->kind, buffer, view->offset, view->length);
+  }
+  view = zx_userdata_data(source, &data_view_class);
+  if (!view) {
+    zx_error("expected a numeric view");
+  }
+  ZxValue args[] = {buffer, zx_number(view->offset), zx_number(view->length)};
+  return new_data_view(r, args, 3);
+}
 
 static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t count) {
   if (count < 2 || args[0].type != ZX_NUMBER || args[1].type != ZX_NUMBER ||

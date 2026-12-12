@@ -1123,6 +1123,28 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         !strcmp(op, "=") ||
         (len > 1 && op[len - 1] == '=' && strcmp(op, "===") && strcmp(op, "!==") &&
          strcmp(op, "<=") && strcmp(op, ">=") && strcmp(op, "==") && strcmp(op, "!="));
+    /* Track fields introduced by direct initialization of an inferred empty
+     * object. Keep declared shapes, reads and compound writes strict. */
+    if (!strcmp(op, "=") && n->a->kind == N_GET && n->a->a->kind == N_NAME) {
+      Symbol *receiver = frontend_resolve(n->a->a->symbol);
+      Node *decl = receiver ? receiver->declaration : NULL;
+      if (decl && decl->kind == N_BIND && !decl->annotation && decl->b &&
+          decl->b->kind == N_OBJECT && !decl->b->items) {
+        Type *object = check_expression(c, n->a->a, NULL);
+        if (object->kind == ZX_OBJECT &&
+            !check_property(c->frontend, object, n->a->text)) {
+          Type *value = check_expression(c, n->b, NULL);
+          Symbol *field = source_alloc(&c->frontend->arena, sizeof *field);
+          field->name = n->a->text;
+          field->type = widen(value);
+          field->next = object->properties;
+          object->properties = field;
+          n->a->type = field->type;
+          t = value;
+          break;
+        }
+      }
+    }
     Type *a = check_expression(c, n->a, NULL);
     if (assign) {
       if (n->a->kind == N_NAME) {

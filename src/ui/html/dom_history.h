@@ -9,9 +9,6 @@ static ZxValue clone_item(ZxRuntime *r, ZxValue source, ZxValue seen, unsigned d
       source.type == ZX_BOOLEAN || source.type == ZX_NULL || source.type == ZX_VOID) {
     return source;
   }
-  if (source.type != ZX_ARRAY && source.type != ZX_OBJECT) {
-    dom_exception(r, "DataCloneError", "value is not serializable");
-  }
   for (size_t i = 0; i < seen.heap->length; i += 2) {
     if (seen.heap->items[i].heap == source.heap) {
       return seen.heap->items[i + 1];
@@ -19,6 +16,23 @@ static ZxValue clone_item(ZxRuntime *r, ZxValue source, ZxValue seen, unsigned d
   }
   if (depth > 512) {
     zx_error("structured data too deeply nested");
+  }
+  if (source.type == ZX_USERDATA) {
+    ZxValue storage = zx_view_storage(source);
+    ZxValue copy =
+        storage.type == ZX_VOID
+            ? zx_buffer_copy(r, source)
+            : zx_copy_view(r, source,
+                           clone_item(r, storage, seen, depth + 1, copy_strings));
+    if (copy.type == ZX_VOID) {
+      dom_exception(r, "DataCloneError", "unsupported or detached host object");
+    }
+    push(r, seen, source);
+    push(r, seen, copy);
+    return copy;
+  }
+  if (source.type != ZX_ARRAY && source.type != ZX_OBJECT) {
+    dom_exception(r, "DataCloneError", "value is not serializable");
   }
   ZxValue copy =
       source.type == ZX_ARRAY ? zx_array(r, NULL, 0) : zx_object(r, NULL, NULL, 0);
@@ -42,10 +56,34 @@ static ZxValue clone_value(ZxRuntime *r, ZxValue source) {
 static ZxValue structured_clone(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)fn;
-  if (!count || (count > 1 && args[1].type != ZX_VOID)) {
-    zx_error("structuredClone requires a value without transfers");
+  if (!count) {
+    dom_exception(r, "TypeError", "structuredClone requires a value");
   }
-  return clone_value(r, args[0]);
+  ZxValue list = count > 1 && args[1].type == ZX_OBJECT ? field(r, args[1], "transfer")
+                                                        : zx_void();
+  if (list.type == ZX_VOID) {
+    return clone_value(r, args[0]);
+  }
+  if (list.type != ZX_ARRAY) {
+    dom_exception(r, "TypeError", "transfer list must be an array");
+  }
+  for (size_t i = 0; i < list.heap->length; i++) {
+    ZxValue item = list.heap->items[i];
+    if (!zx_buffer_attached(item)) {
+      dom_exception(r, "DataCloneError", "expected an attached ArrayBuffer");
+    }
+    for (size_t j = 0; j < i; j++) {
+      if (list.heap->items[j].heap == item.heap) {
+        dom_exception(r, "DataCloneError", "duplicate transfer");
+      }
+    }
+  }
+  /* Serialize the whole graph successfully before detaching any input. */
+  ZxValue copy = clone_value(r, args[0]);
+  for (size_t i = 0; i < list.heap->length; i++) {
+    zx_buffer_detach(list.heap->items[i]);
+  }
+  return copy;
 }
 
 static ZxValue entry_state(ZxRuntime *r, ZxValue fn, const ZxValue *args,

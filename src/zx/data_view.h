@@ -11,7 +11,8 @@ static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   int writing = zx_truth(fn.heap->items[2]);
   size_t required = writing ? 2 : 1;
   unsigned width = zx_typed_bytes(kind);
-  if (!view || count < required || count > required + (width > 1)) {
+  if (!view || !zx_buffer_attached(view->buffer) || count < required ||
+      count > required + (width > 1)) {
     zx_error("invalid DataView arguments");
   }
   size_t offset = buffer_index(args[0]);
@@ -48,6 +49,9 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (named(key, "buffer")) {
     return view->buffer;
   }
+  if (!zx_buffer_attached(view->buffer)) {
+    zx_error("detached DataView buffer");
+  }
   if (named(key, "byteLength")) {
     return zx_number((double)view->length);
   }
@@ -77,7 +81,7 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
   NumericBuffer *buffer = count ? zx_userdata_data(args[0], &buffer_class) : NULL;
-  if (!buffer || count > 3) {
+  if (!buffer || buffer->detached || count > 3) {
     zx_error("DataView requires a buffer, optional offset and optional length");
   }
   size_t offset = count > 1 ? buffer_index(args[1]) : 0;

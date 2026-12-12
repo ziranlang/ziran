@@ -50,7 +50,7 @@ clean:
 
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c
-ZX_CORE += src/zx/async.c src/zx/lua/context.c
+ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/lua/context.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 
@@ -169,7 +169,20 @@ $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) s
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -Isrc $(LDFLAGS) -o $@ $(ZX_LAUNCH) $(ZX_POSIX_HOST) -lm
 
-.PHONY: runner runner-web runner-android runner-windows runner-core
+# A port supplies the context switches in zx/lua/context.h and its own host.
+# Keep the registry, OS mapping code, dynamic loader and UI out of the archive.
+ZX_PORTABLE := $(filter-out src/zx/main.c src/zx/apps.c src/zx/lua/context.c,$(ZX_LAUNCH))
+$(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR) "$(PROJECT_CACHE)"
+	@set -e; dir=$$(mktemp -d "$(PROJECT_CACHE)/portable.XXXXXXXX"); \
+	trap 'rm -rf "$$dir"' EXIT; \
+	for src in $(ZX_PORTABLE); do \
+	  $(CC) $(CFLAGS) -std=c11 -DZX_PORTABLE -Isrc -c "$$src" -o "$$dir/$${src##*/}.o"; \
+	done; \
+	$(AR) rcs "$$dir/libzx.a" "$$dir"/*.o; mv -f "$$dir/libzx.a" "$@"
+
+.PHONY: runner runner-web runner-android runner-windows runner-core runner-portable
+runner-portable: $(BUILD_DIR)/libzx.a
 runner-core: $(BUILD_DIR)/zx-core
 runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
 runner-windows: $(BUILD_DIR)/ziran-run.exe

@@ -30,32 +30,7 @@ static void trace(void *data, void (*mark)(ZxValue)) {
   Coroutine *co = data;
   mark(co->function);
   mark(co->transfer);
-  if (co->status == SUSPENDED) {
-    zx_fiber_mark(&co->fiber, mark);
-  }
-}
-
-/* Register each process-wide hook once: re-inserting a hook that is already
-   in the chain creates a cycle when another runtime installs the other hook.
-   The hooks stay registered and only mark the runtime being collected.
-   The collector hook chains to whichever mark function registered first, so
-   coroutines and async tasks can coexist in one runtime. */
-static void (*previous_mark)(ZxRuntime *, void (*mark)(ZxValue));
-static int mark_registered;
-
-/* While coroutines run, the frames of everything that resumed them wait. */
-static void mark_waiting(ZxRuntime *r, void (*mark)(ZxValue)) {
-  if (previous_mark) {
-    previous_mark(r, mark);
-  }
-  for (Coroutine *co = current; co; co = co->resumer) {
-    if (co->runtime != r) {
-      continue;
-    }
-    mark(co->function);
-    mark(co->transfer);
-    zx_fiber_mark(&co->fiber, mark);
-  }
+  zx_fiber_mark(&co->fiber, mark);
 }
 
 static void finalize(void *data) {
@@ -72,12 +47,18 @@ static const ZxClass thread_class = {"thread", finalize, trace};
 static void entry(void) {
   Coroutine *co = current;
   ZxRuntime *r = co->runtime;
+  /* Root this thread on its own stack. Its trace visits the caller while
+     running and the suspended frames after yield. */
+  ZxValue self = {ZX_USERDATA, 0, co->self};
+  ZxRoots roots = {r->roots, &self, 1};
+  r->roots = &roots;
   const ZxValue *args;
   size_t count = zx_lua_unpack(co->transfer, &args);
   ZxValue result;
   int ok = zx_protected_call(r, co->function, args, count, &result);
   co->failed = !ok;
   co->transfer = ok && !zx_lua_is_pack(result) ? zx_lua_pack(r, &result, 1) : result;
+  r->roots = roots.parent;
   co->status = DEAD;
   zx_fiber_yield(&co->fiber);
 }
@@ -89,11 +70,6 @@ static Coroutine *check(const ZxValue *args, size_t n, const char *function) {
 static ZxValue create(ZxRuntime *r, ZxValue fn) {
   if (fn.type != ZX_FUNCTION) {
     zx_error("bad argument #1 to 'create' (function expected)");
-  }
-  if (!mark_registered) {
-    previous_mark = zx_extra_mark;
-    zx_extra_mark = mark_waiting;
-    mark_registered = 1;
   }
   Coroutine *co = calloc(1, sizeof *co);
   if (!co) {
@@ -137,7 +113,9 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
     co->function = zx_void();
   }
   *ok = !co->failed;
-  return co->transfer;
+  ZxValue result = co->transfer;
+  co->transfer = zx_void();
+  return result;
 }
 
 static ZxValue lua_create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -156,14 +134,10 @@ static ZxValue lua_resume(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   }
   const ZxValue *items;
   size_t count = zx_lua_unpack(result, &items);
-  ZxValue *all = malloc((count + 1) * sizeof *all);
-  if (!all) {
-    zx_error("out of memory");
-  }
-  all[0] = zx_boolean(1);
-  memcpy(all + 1, items, count * sizeof *items);
-  ZxValue pack = zx_lua_pack(r, all, count + 1);
-  free(all);
+  ZxValue pack = zx_heap_value(r, ZX_ARRAY, count + 1);
+  pack.heap->builtin = ZX_HEAP_PACK;
+  pack.heap->items[0] = zx_boolean(1);
+  memcpy(pack.heap->items + 1, items, count * sizeof *items);
   return pack;
 }
 

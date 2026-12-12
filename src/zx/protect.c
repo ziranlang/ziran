@@ -82,7 +82,11 @@ void zx_raise_message(const char *message) {
     handle(zx_lua_string(current, located, strlen(located)));
   }
   free(pending.message);
-  pending.message = strdup(located);
+  size_t length = strlen(located) + 1;
+  pending.message = malloc(length);
+  if (pending.message) {
+    memcpy(pending.message, located, length);
+  }
   pending.has_value = 0;
   longjmp(protection->jump, 1);
 }
@@ -156,8 +160,8 @@ int zx_protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t coun
   return zx_protected_call_handler(r, fn, args, count, zx_void(), result);
 }
 
-int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                              size_t count, ZxValue handler, ZxValue *result) {
+static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count,
+                          ZxValue handler, int body, ZxValue *result) {
   ZxProtection frame = {.parent = protection, .handler = handler};
   ZxFrame *saved_frame = r->frame;
   unsigned saved_depth = r->depth;
@@ -168,7 +172,8 @@ int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   current = r;
   protection = &frame;
   if (!setjmp(frame.jump)) {
-    *result = zx_lua_call(r, ZX_LUA_KEEP, fn, args, count);
+    *result = body ? zx_closure_body_call(r, fn, args, count)
+                   : zx_lua_call(r, ZX_LUA_KEEP, fn, args, count);
     protection = frame.parent;
     return 1;
   }
@@ -191,6 +196,18 @@ int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     pending.message = NULL;
   }
   return 0;
+}
+
+int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count, ZxValue handler, ZxValue *result) {
+  return protected_call(r, fn, args, count, handler, 0, result);
+}
+
+/* Protects a raw closure-body call; async task bodies start here so their
+   result byte does not route the call back through the promise gate. */
+int zx_protected_body_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count,
+                           ZxValue *result) {
+  return protected_call(r, fn, args, count, zx_void(), 1, result);
 }
 
 int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
@@ -214,44 +231,5 @@ int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
   pending.message = NULL;
   pending.has_value = 0;
   pending.value = zx_void();
-  return 0;
-}
-
-/* Protects a raw closure-body call; async task bodies start here so their
-   result byte does not route the call back through the promise gate. */
-int zx_protected_body_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count,
-                           ZxValue *result) {
-  ZxProtection frame = {.parent = protection, .handler = zx_void()};
-  ZxFrame *saved_frame = r->frame;
-  unsigned saved_depth = r->depth;
-  ZxStackChunk *saved_stack = r->stack;
-  size_t saved_used = saved_stack ? saved_stack->used : 0;
-  ZxRoots *saved_roots = r->roots;
-  int saved_receiver = zx_native_has_receiver();
-  current = r;
-  protection = &frame;
-  if (!setjmp(frame.jump)) {
-    *result = zx_closure_body_call(r, fn, args, count);
-    protection = frame.parent;
-    return 1;
-  }
-  protection = frame.parent;
-  r->frame = saved_frame;
-  r->depth = saved_depth;
-  r->stack = saved_stack;
-  if (saved_stack) {
-    saved_stack->used = saved_used;
-  }
-  r->roots = saved_roots;
-  zx_native_set_receiver(saved_receiver);
-  if (pending.has_value) {
-    *result = pending.value;
-    pending.value = zx_void();
-  } else {
-    const char *message = pending.message ? pending.message : "error";
-    *result = zx_lua_string(r, message, strlen(message));
-    free(pending.message);
-    pending.message = NULL;
-  }
   return 0;
 }

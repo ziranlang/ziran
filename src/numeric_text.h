@@ -4,7 +4,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef _WIN32
+#ifdef ZX_PORTABLE
+/* The C host keeps LC_NUMERIC in the initial C locale. C99 has no
+   per-thread locale and a library must not mutate the process locale. */
+typedef int NumericLocale;
+
+static inline NumericLocale numeric_locale_enter(void) {
+  return 0;
+}
+
+static inline void numeric_locale_leave(NumericLocale locale) {
+  (void)locale;
+}
+#elif defined(_WIN32)
 #include <string.h>
 
 typedef struct {

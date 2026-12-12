@@ -109,6 +109,7 @@ accepts `[]`. Ordinary execution runs the application entry or opens its view.
 | --- | --- | --- |
 | `make runner` | `ziran-run` and its `zx-*.so` files | Linux console, libraries and X11 views. Keep the shared objects beside the executable. |
 | `make runner-core` | `zx-core` | Small POSIX console and library host for pure bytecode. No plugin loader or display dependency. |
+| `make runner-portable` | `libzx.a` | C11 interpreter and launch API for a host that supplies stack switching and services. |
 | `make runner-windows` | `ziran-run.exe` | Windows x64 console and libraries, cross-built with MinGW. |
 | `make runner-web` | `zx-runner.html`, `zx-runner.js`, `zx-runner-guest.js` and associated native module files | Serve the files together over HTTP. Open, drop or pass a file with `zx-runner.html?image=greetings.zx`. |
 | `make runner-android` | `zx-runner.apk` | Android document picker, console and Canvas views. The default APK targets 32-bit and 64-bit ARM. |
@@ -135,6 +136,34 @@ On Linux, use `build/ziran-run --config path/to/launch.json image.zx` with a
 matching [package](docs/packaging.md), or `./ziran run image.zx` with the SDK.
 Use trusted images and provider configurations. Runners execute program code
 with the capabilities of the selected host.
+
+### Embedding the interpreter
+
+`make runner-portable` builds a static library without an app registry, dynamic
+loader, file mapping or display server. Link it with the target's C and math
+libraries. Implement the four `zx_context_*` operations in
+[`context.h`](src/zx/lua/context.h) for that target. For example, to use the
+existing Linux stack switch and console host in a local build, run
+
+    cc -std=gnu11 -Os -Isrc -ffunction-sections -fdata-sections -Wl,--gc-sections \
+      -o build/zx-embedded src/zx/main.c src/platform/posix/host.c \
+      src/zx/lua/context.c build/libzx.a -lm
+    build/zx-embedded --call twice '[21]' build/functions.zx
+
+Keep `LC_NUMERIC` in the C locale and serialize access to the C library's
+`localtime` and `gmtime` on systems with shared time buffers. Start with a
+zeroed `ZxRuntime`. Use `zx_protected_load` for bytes or `zx_load_file` for a
+local file. Attach the program's required bindings and host callbacks before
+`zx_start` or [`zx_launch_call`](src/zx/launch.h). Run `zx_async_step` with a
+resumption budget when `zx_async_ready` is true. If tasks are waiting on an
+external event, wake the host when the event arrives. Read `zx_launch_result`
+after completion and finish with `zx_dispose`.
+
+The default fiber stack reservation is 2 MiB, allocated on first execution.
+For a smaller target, set `ZX_FIBER_STACK_BYTES` in `CFLAGS` when building the
+library. Allow for the 16 KiB guard and test the deepest native call path on
+that target. The VM value stack grows separately. A Plan 9 host still needs
+its own context switch and platform bindings.
 
 ## Counters
 

@@ -315,13 +315,12 @@ void driver_native(Driver *d, const char *target, const char *output) {
   driver_argument(d, "-I");
   driver_argument(d, driver_path(d, d->root, "src"));
   driver_argument(d, source);
-  static const char *const core[] = {"src/zx/value.c",       "src/zx/native.c",
-                                     "src/zx/table.c",       "src/zx/lua.c",
-                                     "src/zx/protect.c",     "src/zx/number.c",
-                                     "src/zx/load.c",        "src/zx/json.c",
-                                     "src/zx/resources.c",   "src/zx/execute.c",
-                                     "src/zx/apps.c",        "src/zx/async.c",
-                                     "src/zx/lua/context.c", NULL};
+  static const char *const core[] = {
+      "src/zx/value.c",   "src/zx/native.c",      "src/zx/table.c",
+      "src/zx/lua.c",     "src/zx/protect.c",     "src/zx/number.c",
+      "src/zx/load.c",    "src/zx/json.c",        "src/zx/resources.c",
+      "src/zx/execute.c", "src/zx/apps.c",        "src/zx/async.c",
+      "src/zx/fiber.c",   "src/zx/lua/context.c", NULL};
   for (size_t i = 0; core[i]; i++) {
     driver_argument(d, driver_path(d, d->root, core[i]));
   }

@@ -20,11 +20,16 @@ uint32_t zx_resource_append(ZxRuntime *r, const char *mime, unsigned char *bytes
                             size_t length) {
   ZxProgram *p = &r->program;
   ZxResource *grown = realloc(p->resources, (p->resource_count + 1) * sizeof *grown);
-  char *copy = strdup(mime);
-  if (!grown || !copy) {
+  if (!grown) {
     zx_error("cannot add a resource");
   }
   p->resources = grown;
+  size_t size = strlen(mime) + 1;
+  char *copy = malloc(size);
+  if (!copy) {
+    zx_error("cannot add a resource");
+  }
+  memcpy(copy, mime, size);
   p->resources[p->resource_count] =
       (ZxResource){.mime = copy, .bytes = bytes, .length = length, .value = zx_void()};
   return p->resource_count++;

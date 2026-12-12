@@ -518,16 +518,22 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     }
     arity++;
   }
+  if (type->takes_arguments) {
+    local(&child, frontend_find(node->scope, "arguments", 0));
+    arity++;
+  }
   ZxFunction *fn = output(&child);
   fn->arity = arity;
   fn->parameters = resize(NULL, arity ? arity : 1, 1);
   fn->result = node->flags & F_ASYNC ? ZX_RESULT_ASYNC : frontend_kind(type->result);
   size_t i = 0;
   for (Node *p = node->items; p; p = p->next, i++) {
-    output(&child)->parameters[i] = p->flags & F_OPTIONAL ? 255
-                                    : type->parameters[i]->numeric_view
-                                        ? ZX_OBJECT
-                                        : frontend_kind(type->parameters[i]);
+    Type *parameter =
+        type->receiver && !i ? type->receiver : type->parameters[i - !!type->receiver];
+    output(&child)->parameters[i] =
+        (p->flags & F_OPTIONAL) || (!i && type->receiver) ? 255
+        : parameter->numeric_view                         ? ZX_OBJECT
+                                                          : frontend_kind(parameter);
     uint32_t value = TEMP(&child, LOCAL_GET, i);
     if (p->b) {
       uint32_t absent = undefined(&child),
@@ -542,6 +548,9 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
       bind_pattern(&child, p->a, value, 0);
     }
   }
+  if (type->takes_arguments) {
+    output(&child)->parameters[arity - 1] = ZX_OBJECT;
+  }
   if (node->a->kind == N_BLOCK) {
     block(&child, node->a, 0);
   } else {
@@ -549,7 +558,19 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     EMIT(&child, RETURN, value);
   }
   finish(&child);
-  return close_child(f, &child, node);
+  uint32_t raw = close_child(f, &child, node);
+  if (!type->receiver && !type->takes_arguments) {
+    return raw;
+  }
+  size_t length = 0;
+  for (Node *p = type->receiver ? node->items->next : node->items;
+       p && !p->b && !(p->flags & F_REST); p = p->next) {
+    length++;
+  }
+  uint32_t wrapper = TEMP(f, BUILTIN, ZX_BUILTIN_FUNCTION_WRAP),
+           receiver = number(f, !!type->receiver),
+           arguments = number(f, type->takes_arguments), size = number(f, length);
+  return TEMP(f, CALL, wrapper, raw, receiver, arguments, size);
 }
 
 static int binary_id(const char *op) {
@@ -1129,7 +1150,7 @@ static uint32_t expression(Function *f, Node *n) {
           (!strcmp(n->a->a->type->name, "Date") ||
            !strcmp(n->a->a->type->name, "ArrayIterator")))) {
       Type *fn = frontend_infer(f->frontend, n->scope, n->a);
-      size_t fixed = fn->arity - (fn->rest ? 1 : 0);
+      size_t fixed = fn->takes_arguments ? 0 : fn->arity - (fn->rest ? 1 : 0);
       for (size_t i = args.count - 1; i < fixed; i++) {
         push(&args, undefined(f));
       }

@@ -175,6 +175,7 @@ enum {
   ZX_BUILTIN_DECODE_URI,
   ZX_BUILTIN_DECODE_COMPONENT,
   ZX_BUILTIN_BOXED_IS,
+  ZX_BUILTIN_FUNCTION_WRAP,
   ZX_BUILTIN_COUNT
 };
 
@@ -311,6 +312,8 @@ struct ZxHeap {
     ZxValue *keys;
     /* Optional static property object in a native function's traced captures. */
     ZxValue *function_properties;
+    /* Lazily created prototype of a compiled closure. */
+    ZxHeap *closure_prototype;
     /* Non-default Array prototype, owned by the allocating realm. */
     ZxHeap *array_prototype;
     const ZxClass *userdata_class;

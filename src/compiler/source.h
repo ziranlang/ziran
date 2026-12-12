@@ -189,7 +189,8 @@ struct Type {
   const char *library_name;
   Type *element, *result, *next;
   Type *symbol_index, *number_index;
-  int callable_constructor;
+  int callable_constructor, takes_arguments;
+  Type *receiver;
   Node *syntax;
   Symbol *properties;
   Type **parameters;

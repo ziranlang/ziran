@@ -70,9 +70,50 @@ int check_statement(Check *c, Node *n) {
     terminal = a && b;
     break;
   }
+  case N_SWITCH: {
+    Type *subject = check_expression(c, n->a, NULL);
+    int exits = 0, has_default = 0, terminated = 1;
+    Check branch = *c;
+    branch.scope = n->b->scope;
+    branch.switch_break = &exits;
+    Check declarations = branch;
+    for (Node *item = n->b->items; item; item = item->next) {
+      if (item->kind == N_CASE) {
+        branch.flow = c->flow;
+        if (item->a) {
+          Type *test = check_expression(&branch, item->a, NULL);
+          if (!check_assignable(subject, test, 0) &&
+              !check_assignable(test, subject, 0) && subject->kind != TYPE_UNION &&
+              test->kind != TYPE_UNION) {
+            source_error(item->source, item->start,
+                         "TS2678: case expression is not comparable to switch value");
+          }
+          /* A fall-through path need not satisfy this label's condition. */
+          if (terminated) {
+            Node match = {.kind = N_BINARY, .text = "===", .a = n->a, .b = item->a};
+            check_narrow(&branch, &match, 1);
+          }
+        } else {
+          has_default = 1;
+        }
+        terminated = 0;
+      } else if (item->kind != N_FUNCTION) {
+        terminated |= check_statement(&branch, item);
+      }
+    }
+    for (Node *item = n->b->items; item; item = item->next) {
+      if (item->kind == N_FUNCTION) {
+        check_expression(&declarations, item, NULL);
+      }
+    }
+    c->result = check_union(c->frontend, c->result, branch.result);
+    terminal = has_default && terminated && !exits;
+    break;
+  }
   case N_DO: {
     Check body = *c;
     body.in_loop++;
+    body.switch_break = NULL;
     check_statement(&body, n->b);
     check_expression(&body, n->a, NULL);
     c->result = check_union(c->frontend, c->result, body.result);
@@ -82,6 +123,7 @@ int check_statement(Check *c, Node *n) {
   case N_FOR_IN: {
     Check body = *c;
     body.in_loop++;
+    body.switch_break = NULL;
     check_iteration(&body, n);
     check_statement(&body, n->d);
     c->result = check_union(c->frontend, c->result, body.result);
@@ -91,6 +133,7 @@ int check_statement(Check *c, Node *n) {
   case N_FOR: {
     Check body = *c;
     body.in_loop++;
+    body.switch_break = NULL;
     if (n->kind == N_FOR && n->a) {
       if (n->a->kind == N_VARIABLES) {
         check_statement(&body, n->a);
@@ -130,7 +173,9 @@ int check_statement(Check *c, Node *n) {
   }
   case N_BREAK:
   case N_CONTINUE:
-    if (!c->in_loop) {
+    if (n->kind == N_BREAK && c->switch_break) {
+      *c->switch_break = 1;
+    } else if (!c->in_loop) {
       source_error(n->source, n->start, "loop control requires a loop");
     }
     terminal = 1;

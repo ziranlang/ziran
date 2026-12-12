@@ -15,6 +15,7 @@ typedef struct {
   Narrow *flow;
   Type *result, *expected_result;
   int in_loop, in_async;
+  int *switch_break;
 } Check;
 
 Type *check_expression(Check *, Node *, Type *);

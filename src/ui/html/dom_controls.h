@@ -1,12 +1,5 @@
 #include "dom_input.h"
 
-static Node *tree_root(Node *node) {
-  while (parent(node)) {
-    node = parent(node);
-  }
-  return node;
-}
-
 static Node *ancestor(Node *node, const char *names) {
   while ((node = parent(node))) {
     if (element_in(node, names)) {
@@ -238,7 +231,7 @@ static ZxValue validity(ZxRuntime *r, Node *node, int object) {
     char *text = zx_to_utf8(r, control_value(r, node));
     if (attribute(node, "required") &&
         !token_in("hidden button submit reset image range color", type)) {
-      missing = token_in("checkbox radio", type) ? !attribute(node, "checked") : !*text;
+      missing = token_in("checkbox radio", type) ? !is_checked(node) : !*text;
     }
     if (*text && !strcmp(type, "email")) {
       int multiple = attribute(node, "multiple") != NULL;
@@ -281,6 +274,8 @@ static ZxValue validity(ZxRuntime *r, Node *node, int object) {
   return zx_object(r, keys, values, sizeof values / sizeof *values);
 }
 
+static int fire_event(ZxRuntime *, Node *, const char *, int, int);
+
 static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   Node *node = unwrap(fn.heap->items[0]);
@@ -293,18 +288,31 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   if (element_in(node, "form")) {
+    if (op == 1 && (node->resetting || !fire_event(r, node, "onreset", 1, 1))) {
+      return zx_void();
+    }
     ZxValue controls = collect(r, node, FORM_ELEMENTS, NULL);
+    ZxRoots roots = {r->roots, &controls, 1};
+    r->roots = &roots;
+    int valid = 1;
     for (size_t i = 0; i < controls.heap->length; i++) {
       Node *item = unwrap(controls.heap->items[i]);
       if (op == 1) {
         item->value = zx_void();
+        item->checked = zx_void();
       } else if (will_validate(item) && !zx_truth(validity(r, item, 0))) {
-        return zx_boolean(0);
+        valid = 0;
+        fire_event(r, item, "oninvalid", 0, 1);
       }
     }
-    return op == 1 ? zx_void() : zx_boolean(1);
+    r->roots = roots.parent;
+    return op == 1 ? zx_void() : zx_boolean(valid);
   }
-  return will_validate(node) ? validity(r, node, 0) : zx_boolean(1);
+  int valid = !will_validate(node) || zx_truth(validity(r, node, 0));
+  if (!valid) {
+    fire_event(r, node, "oninvalid", 0, 1);
+  }
+  return zx_boolean(valid);
 }
 
 static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
@@ -348,6 +356,9 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
   }
   if (!strcmp(name, "cells") && element_in(node, "tr")) {
     return collection(r, node, CELLS);
+  }
+  if (!strcmp(name, "checked") && element_in(node, "input")) {
+    return zx_boolean(is_checked(node));
   }
   if (!strcmp(name, "type") && element_in(node, "input")) {
     return zx_utf8(r, input_type(node));

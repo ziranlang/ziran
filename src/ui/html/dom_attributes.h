@@ -1,0 +1,126 @@
+/* Parsed nodes initially borrow their attributes from the original document.
+ * A write replaces just this element's attribute arena, including normalized
+ * URL and autocomplete strings. Existing node references never change. */
+static HtmlAttribute *copy_attribute(HtmlParser *parser, const char *key,
+                                     const char *value, int fold) {
+  HtmlAttribute *item = html_allocate(parser, sizeof *item);
+  char *name = html_copy(parser, key, strlen(key));
+  for (char *c = name; fold && *c; c++) {
+    *c = (char)html_ascii_lower((unsigned char)*c);
+  }
+  *item =
+      (HtmlAttribute){.name = name, .value = html_copy(parser, value, strlen(value))};
+  return item;
+}
+
+static int update_attribute(Node *node, const char *name, const char *value) {
+  HtmlDocument *store = calloc(1, sizeof *store);
+  if (!store) {
+    return 0;
+  }
+  HtmlParser parser = {.document = store};
+  if (setjmp(parser.allocation_failure)) {
+    html_document_free(store);
+    return 0;
+  }
+  HtmlAttribute *head = NULL, *last = NULL;
+  int found = 0, fold = node->html.ns == HTML_NS_HTML;
+  for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
+    int match = fold ? html_ascii_equal(name, a->name) : !strcmp(name, a->name);
+    found |= match;
+    if (match && !value) {
+      continue;
+    }
+    HtmlAttribute *item =
+        copy_attribute(&parser, a->name, match ? value : a->value, fold);
+    if (last) {
+      last->next = item;
+    } else {
+      head = item;
+    }
+    last = item;
+  }
+  if (!found && value) {
+    HtmlAttribute *item = copy_attribute(&parser, name, value, fold);
+    if (last) {
+      last->next = item;
+    } else {
+      head = item;
+    }
+  }
+  if (fold) {
+    html_prepare_attributes(&parser, node->html.name, head);
+  }
+  html_document_free(node->attr_store);
+  node->attr_store = store;
+  node->html.attributes = head;
+  return 1;
+}
+
+static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue input,
+                            int remove) {
+  char *text = remove ? NULL : zx_to_utf8(r, input);
+  int ok = update_attribute(node, key, text);
+  free(text);
+  if (!ok) {
+    zx_error("cannot allocate DOM attributes");
+  }
+}
+
+static ZxValue dataset_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  Node *node = unwrap(fn.heap->items[0]);
+  if ((count != 2 && count != 3) || args[1].type != ZX_STRING) {
+    zx_error("dataset keys must be strings");
+  }
+  char *key = zx_to_utf8(r, args[1]);
+  size_t size = strlen(key);
+  char *name = size > (SIZE_MAX - 6) / 2 ? NULL : malloc(6 + size * 2);
+  if (!name) {
+    free(key);
+    zx_error("dataset key too large");
+  }
+  memcpy(name, "data-", 5);
+  size_t out = 5;
+  for (size_t i = 0; i < size; i++) {
+    unsigned char c = (unsigned char)key[i];
+    if (c == '-' && key[i + 1] >= 'a' && key[i + 1] <= 'z') {
+      free(key);
+      free(name);
+      if (count == 3) {
+        zx_error("invalid dataset key");
+      }
+      return zx_void();
+    }
+    if (c >= 'A' && c <= 'Z') {
+      name[out++] = '-';
+    }
+    name[out++] = (char)html_ascii_lower(c);
+  }
+  name[out] = 0;
+  free(key);
+  ZxValue result = zx_void();
+  if (count == 3) {
+    if (strpbrk(name, " \t\r\n\f/=>\"'")) {
+      free(name);
+      zx_error("invalid data attribute name");
+    }
+    write_attribute(r, node, name, args[2], 0);
+  } else {
+    const char *value = attribute(node, name);
+    if (value) {
+      result = zx_utf8(r, value);
+    }
+  }
+  free(name);
+  return result;
+}
+
+static ZxValue dataset(ZxRuntime *r, Node *node) {
+  static const ZxClass cls = {"DOMStringMap", NULL, NULL};
+  if (node->dataset.type == ZX_VOID) {
+    node->dataset = zx_userdata(r, &cls, NULL,
+                                zx_native_closure(r, dataset_access, &node->self, 1));
+  }
+  return node->dataset;
+}

@@ -318,6 +318,26 @@ static const Reflection *lookup(const Reflection *names, size_t count,
   return NULL;
 }
 
+const char *html_reflection_attribute(const HtmlNode *node, const char *property,
+                                      int *boolean) {
+  if (!node || node->type != HTML_ELEMENT || node->ns != HTML_NS_HTML) {
+    return NULL;
+  }
+  const Reflection *item =
+      lookup(booleans, sizeof booleans / sizeof *booleans, node, property);
+  *boolean = item != NULL;
+  if (!item) {
+    item = lookup(strings, sizeof strings / sizeof *strings, node, property);
+  }
+  if (!item) {
+    item = lookup(urls, sizeof urls / sizeof *urls, node, property);
+  }
+  if (!item) {
+    return NULL;
+  }
+  return item->attribute ? item->attribute : item->property;
+}
+
 static long default_tab_index(const HtmlNode *node) {
   if (applies("a area button frame iframe input object select textarea", node->name)) {
     return 0;

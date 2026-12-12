@@ -650,6 +650,26 @@ static Type *document_type(Frontend *f) {
   property(f, document, "body", node, 0);
   property(f, document, "documentElement", node, 0);
   property(f, document, "head", node, 0);
+  property(f, document, "activeElement", node, 0);
+  property(f, document, "implementation", node, 0);
+  const char *metadata[] = {"title",   "designMode",    "readyState", "characterSet",
+                            "charset", "inputEncoding", "contentType"};
+  for (size_t i = 0; i < sizeof metadata / sizeof *metadata; i++) {
+    property(f, document, metadata[i], frontend_primitive(f, ZX_STRING), 0);
+  }
+  const char *factories[] = {"createRange", "createDocumentFragment", "open", "close"};
+  for (size_t i = 0; i < sizeof factories / sizeof *factories; i++) {
+    Type *fn = frontend_primitive(f, ZX_FUNCTION);
+    fn->result = !strcmp(factories[i], "close") ? frontend_primitive(f, ZX_VOID) : node;
+    property(f, document, factories[i], fn, 0);
+  }
+  Type *write = frontend_primitive(f, ZX_FUNCTION);
+  write->arity = write->rest = 1;
+  write->parameters = source_alloc(&f->arena, sizeof *write->parameters);
+  write->parameters[0] = frontend_primitive(f, ZX_STRING);
+  write->result = frontend_primitive(f, ZX_VOID);
+  property(f, document, "write", write, 0);
+  property(f, document, "writeln", write, 0);
   const char *methods[] = {"createElement", "createTextNode", "querySelector",
                            "getElementById", "querySelectorAll"};
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {

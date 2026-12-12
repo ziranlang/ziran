@@ -20,9 +20,9 @@ static int loop_integer(double x) {
   return x >= 0 && x <= INT32_MAX && x == (uint32_t)x && !signbit(x);
 }
 
-static int loop_bounds(ZxLoop *loop, const ZxFrame *frame, const ZxInstruction *code,
-                       uint32_t top, uint32_t tail) {
-  if (tail - top < 12) {
+static int loop_shape(ZxLoop *loop, const ZxFrame *frame, const ZxInstruction *code,
+                      uint32_t top, uint32_t tail) {
+  if (tail <= top || tail - top < 12) {
     return 0;
   }
   const ZxInstruction *head = code + top, *end = code + tail;
@@ -53,6 +53,18 @@ static int loop_bounds(ZxLoop *loop, const ZxFrame *frame, const ZxInstruction *
       return 0;
     }
   }
+  *loop = (ZxLoop){counter, top, step, limit,    first,  first + width,
+                   0,       0,   0,    head + 8, end - 3};
+  return 1;
+}
+
+static int loop_bounds(ZxLoop *loop, const ZxFrame *frame, const ZxInstruction *code,
+                       uint32_t top, uint32_t tail) {
+  if (!loop_shape(loop, frame, code, top, tail)) {
+    return 0;
+  }
+  uint32_t counter = loop->counter, limit = loop->limit, step = loop->step,
+           asc = code[top].args[0];
   const ZxValue *v = frame->registers;
   if (v[asc].type != ZX_BOOLEAN || !v[asc].number || v[counter].type != ZX_NUMBER ||
       v[step].type != ZX_NUMBER || v[limit].type != ZX_NUMBER ||
@@ -66,8 +78,9 @@ static int loop_bounds(ZxLoop *loop, const ZxFrame *frame, const ZxInstruction *
   if (count < 16) {
     return 0;
   }
-  *loop = (ZxLoop){counter, top,    step,  limit,    first,  first + width,
-                   start,   stride, count, head + 8, end - 3};
+  loop->first = start;
+  loop->stride = stride;
+  loop->count = count;
   return 1;
 }
 
@@ -327,12 +340,14 @@ static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop) {
 }
 
 #include "series_loop.h"
+#include "record_loop.h"
 
 static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
                          uint32_t top, uint32_t tail) {
   ZxLoop loop;
   if (r->lua_debug_event || !loop_bounds(&loop, frame, code, top, tail) ||
-      (!loop_progression(r, frame, &loop) && !loop_series(r, frame, &loop))) {
+      (!loop_progression(r, frame, &loop) && !loop_series(r, frame, &loop) &&
+       !loop_records(r, frame, code, &loop))) {
     return 0;
   }
   frame->registers[loop.counter].number += loop.count * loop.stride;

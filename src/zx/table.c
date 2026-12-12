@@ -32,23 +32,26 @@ static ZxTable *table_of(ZxValue table) {
 ZxValue zx_table(ZxRuntime *r, size_t array, size_t hash) {
   ZxValue value = zx_heap_value(r, ZX_TABLE, array);
   value.heap->length = 0;
-  ZxTable *t = allocate(sizeof *t);
-  value.heap->data = t;
-  if (hash) {
-    size_t capacity = 4;
-    while (capacity < hash * 2) {
-      capacity *= 2;
+  size_t capacity = hash ? 4 : 0;
+  while (capacity / 2 < hash) {
+    if (capacity > (SIZE_MAX - sizeof(ZxTable)) / (2 * sizeof(ZxTableNode))) {
+      zx_error("table size overflow");
     }
-    t->nodes = allocate(capacity * sizeof *t->nodes);
-    t->capacity = capacity;
+    capacity *= 2;
   }
+  ZxTable *t = allocate(sizeof *t + capacity * sizeof *t->nodes);
+  value.heap->data = t;
+  t->nodes = capacity ? (ZxTableNode *)(t + 1) : NULL;
+  t->capacity = capacity;
   return value;
 }
 
 void zx_table_release(ZxHeap *heap) {
   ZxTable *t = heap->data;
   if (t) {
-    free(t->nodes);
+    if (t->nodes != (ZxTableNode *)(t + 1)) {
+      free(t->nodes);
+    }
     free(t);
   }
 }
@@ -200,6 +203,35 @@ static ZxTableNode *find_node(ZxTable *t, ZxValue key) {
   }
 }
 
+/* A hint is local to one pass over a collection. Compare the actual key in
+   every row so insertion order, collisions and rehashing cannot change the
+   result. The caller holds no slots across VM calls or table mutations. */
+ZxValue *zx_table_field_slot(ZxValue row, ZxValue key, size_t *hint) {
+  ZxTable *table = table_of(row);
+  if (*hint < table->capacity && table->nodes[*hint].key.heap == key.heap) {
+    return &table->nodes[*hint].value;
+  }
+  ZxTableNode *node = find_node(table, key);
+  if (!node) {
+    return NULL;
+  }
+  *hint = (size_t)(node - table->nodes);
+  return &node->value;
+}
+
+/* Only called with a fresh table of live string keys and numeric values. */
+ZxValue zx_table_duplicate_record(ZxRuntime *r, ZxValue row) {
+  ZxTable *src = table_of(row);
+  ZxValue result = zx_table(r, 0, src->used);
+  ZxTable *dst = table_of(result);
+  if (dst->capacity != src->capacity) {
+    zx_error("record shape changed");
+  }
+  dst->used = src->used;
+  memcpy(dst->nodes, src->nodes, src->capacity * sizeof *src->nodes);
+  return result;
+}
+
 static void insert_node(ZxTable *t, ZxValue key, ZxValue value);
 
 static void rehash(ZxTable *t, size_t live) {
@@ -217,7 +249,9 @@ static void rehash(ZxTable *t, size_t live) {
       insert_node(t, old[i].key, old[i].value);
     }
   }
-  free(old);
+  if (old != (ZxTableNode *)(t + 1)) {
+    free(old);
+  }
 }
 
 static void insert_node(ZxTable *t, ZxValue key, ZxValue value) {

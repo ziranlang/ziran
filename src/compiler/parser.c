@@ -22,6 +22,8 @@ static Node *scoped_expression(Node *declaration, const char *name) {
   return call;
 }
 
+#include "parse_generator.h"
+
 static Node *function(Parser *p, int declaration, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
@@ -29,9 +31,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
     n->flags |= F_ASYNC;
   }
   token_expect(l, "function");
-  if (token_is(l, "*")) {
-    source_error(l->source, l->token.start, "generator functions are unsupported");
-  }
+  int generator = token_take(l, "*");
   if (l->token.kind == TOK_NAME) {
     n->text = parse_name(p);
   }
@@ -40,9 +40,15 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);
   }
+  int outer_generator = p->in_generator;
+  p->in_generator = generator;
   n->a = parse_statement(p);
+  p->in_generator = outer_generator;
   if (n->a->kind != N_BLOCK) {
     source_error(l->source, n->start, "expected function body");
+  }
+  if (generator) {
+    generator_body(n);
   }
   return !declaration && n->text ? scoped_expression(n, n->text) : n;
 }
@@ -531,6 +537,17 @@ Node *parse_expression(Parser *p, int minimum) {
     lex_next(l);
     left->flags |= F_SPREAD;
     left->a = parse_expression(p, 2);
+    p->depth--;
+    left->end = l->token.start;
+    return left;
+  }
+  if (p->in_generator && token_is(l, "yield")) {
+    left = make(p, N_YIELD);
+    lex_next(l);
+    if (!token_is(l, ";") && !token_is(l, "}") && !token_is(l, ")") &&
+        !token_is(l, ",")) {
+      left->a = parse_expression(p, 2);
+    }
     p->depth--;
     left->end = l->token.start;
     return left;

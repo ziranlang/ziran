@@ -37,7 +37,7 @@ on:
       package_group:
         description: Build a complete cohort or an independently versioned desktop group
         type: choice
-        options: [cohort, explorer, files, process, terminal]
+        options: [cohort, desktop, explorer, files, process, terminal]
         default: cohort
 
 # Keep scheduled SDK builds from superseding a requested partial publication.
@@ -49,9 +49,7 @@ concurrency:
 jobs:
   package:
     if: github.ref == 'refs/heads/master'
-    # Use the native runner registered to this SDK repository for explicit
-    # package requests. Keep automatic cohort builds on the shared queue.
-    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'build-native-ziran' || 'build-native' }}
+    runs-on: build-native
     env:
       PACKAGE_GROUP: ${{ github.event.inputs.package_group || 'cohort' }}
     steps:
@@ -66,6 +64,7 @@ jobs:
           set -eu
           case "$PACKAGE_GROUP" in
             cohort) modules="" ;;
+            desktop) modules="namespace desktop clipboard process kanban terminal" ;;
             explorer) modules="namespace desktop clipboard process kanban" ;;
             files) modules="namespace desktop clipboard" ;;
             process) modules="process kanban" ;;

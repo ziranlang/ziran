@@ -380,8 +380,11 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 144 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 171 || id === 23 || id === 24) {
       throw Error("invalid builtin");
+    }
+    if (id === 144) {
+      return Object;
     }
     if (this.builtins[id]) {
       return this.builtins[id];
@@ -526,6 +529,60 @@ export class Runtime {
           return Object.groupBy(args[0], args[1]);
         case 143:
           return Object.assign(args[0], ...args.slice(1));
+        case 145:
+          return Reflect.apply(Object.getOwnPropertyDescriptor, Object, args);
+        case 146:
+          return Reflect.apply(Object.getOwnPropertyDescriptors, Object, args);
+        case 147:
+          return Reflect.apply(Object.create, Object, args);
+        case 148:
+          return Reflect.apply(Object.defineProperty, Object, args);
+        case 149:
+          return Reflect.apply(Object.defineProperties, Object, args);
+        case 150:
+          return Reflect.apply(Object.freeze, Object, args);
+        case 151:
+          return Reflect.apply(Object.seal, Object, args);
+        case 152:
+          return Reflect.apply(Object.preventExtensions, Object, args);
+        case 153:
+          return Reflect.apply(Object.isExtensible, Object, args);
+        case 154:
+          return Reflect.apply(Object.isFrozen, Object, args);
+        case 155:
+          return Reflect.apply(Object.isSealed, Object, args);
+        case 156:
+          return Reflect.apply(Object.setPrototypeOf, Object, args);
+        case 157:
+          return Reflect.apply(Reflect.get, Reflect, args);
+        case 158:
+          return Reflect.apply(Reflect.set, Reflect, args);
+        case 159:
+          return Reflect.apply(Reflect.has, Reflect, args);
+        case 160:
+          return Reflect.apply(Reflect.getOwnPropertyDescriptor, Reflect, args);
+        case 161:
+          return Reflect.apply(Reflect.ownKeys, Reflect, args);
+        case 162:
+          return Reflect.apply(Reflect.defineProperty, Reflect, args);
+        case 163:
+          return Reflect.apply(Reflect.deleteProperty, Reflect, args);
+        case 164:
+          return Reflect.apply(Reflect.getPrototypeOf, Reflect, args);
+        case 165:
+          return Reflect.apply(Reflect.setPrototypeOf, Reflect, args);
+        case 166:
+          return Reflect.apply(Reflect.isExtensible, Reflect, args);
+        case 167:
+          return Reflect.apply(Reflect.preventExtensions, Reflect, args);
+        case 168:
+          return Reflect.apply(Reflect.apply, Reflect, args);
+        case 170:
+          return this.thunks.has(args[0])
+            ? args[0](...args[1])
+            : Reflect.construct(args[0], args[1]);
+        case 169:
+          return delete args[0][args[1]];
         case 135:
           return args[0] instanceof (globalThis as any).Iterator;
         case 133: {
@@ -1351,9 +1408,9 @@ export class Runtime {
           write(a[1], operands(read, a, 2));
           break;
         case OP.OBJECT: {
-          const obj = Object.create(null);
+          const obj = {};
           for (let i = 2; i < a.length; i += 2) {
-            obj[this.program.strings[a[i]]] = read(a[i + 1]);
+            defineField(obj, this.program.strings[a[i]], read(a[i + 1]));
           }
           write(a[1], obj);
           break;
@@ -1401,7 +1458,7 @@ export class Runtime {
           write(a[1], spreadArguments(read, a, 2));
           break;
         case OP.SPREAD_OBJECT: {
-          const obj = Object.create(null);
+          const obj = {};
           for (let i = 2; i < a.length; i += 3) {
             const spread = read(a[i]),
               keyOrObject = read(a[i + 1]);
@@ -1417,10 +1474,10 @@ export class Runtime {
                 if (!Object.prototype.propertyIsEnumerable.call(keyOrObject, key)) {
                   continue;
                 }
-                obj[key] = keyOrObject[key];
+                defineField(obj, key, keyOrObject[key]);
               }
             } else {
-              obj[keyOrObject] = read(a[i + 2]);
+              defineField(obj, keyOrObject, read(a[i + 2]));
             }
           }
           write(a[1], obj);
@@ -1673,7 +1730,19 @@ const numericViews = [
   BigUint64Array
 ];
 
+function defineField(obj, key, value) {
+  Object.defineProperty(obj, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+}
+
 function getProperty(obj, key) {
+  if (typeof obj === "function" && key === "call") {
+    return obj.call.bind(obj);
+  }
   if (typeof obj === "symbol") {
     const member = obj[key];
     return typeof member === "function" ? member.bind(obj) : member;
@@ -1715,7 +1784,20 @@ function getProperty(obj, key) {
   const member = obj[key];
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
-    (obj instanceof Map ||
+    ((obj !== Object.prototype &&
+      [
+        "toString",
+        "toLocaleString",
+        "hasOwnProperty",
+        "isPrototypeOf",
+        "propertyIsEnumerable",
+        "valueOf"
+      ].includes(key) &&
+      member === Object.prototype[key]) ||
+      obj instanceof Number ||
+      obj instanceof String ||
+      obj instanceof Boolean ||
+      obj instanceof Map ||
       obj instanceof Set ||
       obj instanceof WeakMap ||
       obj instanceof WeakSet ||

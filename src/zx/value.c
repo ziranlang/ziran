@@ -670,6 +670,8 @@ enum { OBJECT_INDEX_MIN = 16 };
 /* Each occupied slot refers to the first matching key in insertion order. */
 typedef struct {
   size_t capacity;
+  ZxValue descriptors, prototype, boxed;
+  int fixed;
   size_t slots[];
 } ObjectIndex;
 
@@ -694,6 +696,9 @@ static ObjectIndex *rebuild_object_index(ZxRuntime *r, ZxHeap *object, size_t ne
   }
   size_t bytes = sizeof(ObjectIndex) + capacity * sizeof(size_t);
   ObjectIndex *index = allocate(bytes);
+  if (object->data) {
+    *index = *(ObjectIndex *)object->data;
+  }
   index->capacity = capacity;
   for (size_t i = 0; i < object->length; i++) {
     ZxValue key = object->keys[i];
@@ -732,7 +737,7 @@ static size_t indexed_object_key(ZxRuntime *r, ZxHeap *object, ZxValue key,
 
 static inline size_t object_key(ZxRuntime *r, ZxHeap *object, ZxValue key,
                                 size_t **insertion) {
-  if (object->length >= OBJECT_INDEX_MIN && key.type == ZX_STRING) {
+  if ((object->data || object->length >= OBJECT_INDEX_MIN) && key.type == ZX_STRING) {
     return indexed_object_key(r, object, key, insertion);
   }
   for (size_t i = 0; i < object->length; i++) {
@@ -822,6 +827,8 @@ enum { ZX_ARRAY_ITERATOR = 1, ZX_NULL_PROTOTYPE = 2 };
 static ZxValue iterator_from(ZxRuntime *, ZxValue);
 static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
 
+#include "properties.h"
+
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_NATIVE &&
       v.heap->function_properties) {
@@ -860,14 +867,7 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (key.type == ZX_NUMBER) {
     key = zx_text(r, key);
   }
-  size_t index = object_key(r, v.heap, key, NULL);
-  if (index == v.heap->length && v.heap->builtin == ZX_ARRAY_ITERATOR) {
-    return iterator_access(r, v, key);
-  }
-  if (index == v.heap->length && error_kind(v) && named(key, "toString")) {
-    return zx_native_closure(r, error_string_method, &v, 1);
-  }
-  return index < v.heap->length ? v.heap->items[index] : zx_void();
+  return read_record(r, v, key);
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
@@ -898,23 +898,33 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   if (v.type != ZX_OBJECT || (key.type != ZX_STRING && !zx_is_symbol(key))) {
     zx_error("property assignment requires an object");
   }
-  size_t *insertion = NULL;
-  size_t index = object_key(r, v.heap, key, &insertion);
-  if (index == v.heap->length) {
-    zx_reserve_values(r, v.heap, index + 1);
-    v.heap->keys[index] = key;
-    v.heap->length++;
-    if (insertion) {
-      *insertion = index + 1;
-    }
+  if (!v.heap->data) {
+    put_field(r, v, key, value);
+  } else if (!record_write(r, v, key, value, v)) {
+    property_error(r, "cannot assign property");
   }
-  v.heap->items[index] = value;
 }
 
 int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_OBJECT) {
-    return object_key(r, v.heap, zx_is_symbol(key) ? key : zx_text(r, key), NULL) <
-           v.heap->length;
+    key = property_key(r, key);
+    for (;;) {
+      if (object_key(r, v.heap, key, NULL) < v.heap->length) {
+        return 1;
+      }
+      ZxValue parent = parent_record(v);
+      if (parent.type == ZX_NULL ||
+          (parent.type == ZX_VOID && v.heap->builtin == ZX_NULL_PROTOTYPE)) {
+        return 0;
+      }
+      if (parent.type == ZX_VOID) {
+        return named(key, "constructor") || object_method_name(key);
+      }
+      if (parent.type != ZX_OBJECT) {
+        return zx_has(r, parent, key);
+      }
+      v = parent;
+    }
   }
   if (v.type == ZX_ARRAY) {
     if (named(key, "length") ||
@@ -957,9 +967,15 @@ void zx_object_delete(ZxRuntime *r, ZxValue v, ZxValue key) {
   size_t bytes = (--object->length - index) * sizeof(ZxValue);
   memmove(object->keys + index, object->keys + index + 1, bytes);
   memmove(object->items + index, object->items + index + 1, bytes);
-  /* The index stores positions in insertion order. Rebuild on next lookup. */
-  free(object->data);
-  object->data = NULL;
+  /* Moving dense slots invalidates the index, but descriptor and prototype
+   * metadata survive an index rebuild. */
+  ObjectIndex *info = object->data;
+  if (info) {
+    if (info->descriptors.type == ZX_OBJECT) {
+      zx_object_delete(r, info->descriptors, key);
+    }
+    rebuild_object_index(r, object, object->length);
+  }
 }
 
 static uint32_t uint32(double value) {
@@ -1087,6 +1103,7 @@ ZxValue zx_radix_string(ZxRuntime *, double, double);
 ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 
 #include "typed_array.h"
+static ZxValue reflection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue object_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
 #include "date.h"
@@ -1115,6 +1132,9 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
 static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     zx_error("cannot convert null or undefined to object");
+  }
+  if (value.type == ZX_OBJECT && parent_record(value).type != ZX_VOID) {
+    return parent_record(value);
   }
   if (value.type == ZX_OBJECT && value.heap->builtin == ZX_NULL_PROTOTYPE) {
     return zx_null();
@@ -1168,6 +1188,9 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id >= ZX_BUILTIN_OBJECT && id <= ZX_BUILTIN_REFLECT_CONSTRUCT) {
+    return reflection_builtin(r, id, args, n);
+  }
   if (id >= ZX_BUILTIN_OBJECT_VALUES && id <= ZX_BUILTIN_OBJECT_ASSIGN) {
     return object_builtin(r, id, args, n);
   }
@@ -2102,6 +2125,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 #include "collections.h"
 #include "iterators.h"
 #include "object_ops.h"
+#include "reflection.h"
 #include "locale_number.h"
 
 static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size_t n) {
@@ -2259,6 +2283,12 @@ static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
       mark_values(heap->items, heap->length);
       if (heap->type == ZX_OBJECT) {
         mark_values(heap->keys, heap->length);
+        ObjectIndex *info = heap->data;
+        if (info) {
+          mark(info->descriptors);
+          mark(info->prototype);
+          mark(info->boxed);
+        }
       } else if (heap->type == ZX_ARRAY && heap->array_prototype) {
         mark((ZxValue){ZX_OBJECT, 0, heap->array_prototype});
       }
@@ -2510,7 +2540,10 @@ ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
         zx_error("object spread requires an object");
       }
       for (size_t j = 0; j < entries[i + 1].heap->length; j++) {
-        zx_set(r, out, entries[i + 1].heap->keys[j], entries[i + 1].heap->items[j]);
+        ZxValue key = entries[i + 1].heap->keys[j];
+        if (zx_enumerable(r, entries[i + 1], key)) {
+          zx_set(r, out, key, zx_get(r, entries[i + 1], key));
+        }
       }
     } else {
       zx_set(r, out, entries[i + 1], entries[i + 2]);

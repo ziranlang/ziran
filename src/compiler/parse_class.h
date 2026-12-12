@@ -70,9 +70,6 @@ static Node *parse_class(Parser *p, int declaration) {
   if (declaration || (l->token.kind == TOK_NAME && !token_is(l, "extends"))) {
     name = make(p, N_NAME);
     name->text = parse_name(p);
-    if (!declaration) {
-      source_error(l->source, name->start, "named class expressions are unsupported");
-    }
   }
   Node *base = NULL;
   if (token_take(l, "extends")) {
@@ -268,5 +265,9 @@ static Node *parse_class(Parser *p, int declaration) {
     result->a = class_node(factory, N_NAME, "this");
     parse_append(&body->items, &tail, result);
   }
-  return declaration ? class_binding(name, value) : value;
+  if (!name) {
+    return value;
+  }
+  Node *binding = class_binding(name, value);
+  return declaration ? binding : scoped_expression(binding, name->text);
 }

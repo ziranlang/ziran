@@ -201,6 +201,50 @@ Type *frontend_iterator(Frontend *f, Type *item) {
 
 #include "collection_types.h"
 
+static Type *descriptor_type(Frontend *f, Type *value) {
+  Type *t = frontend_primitive(f, ZX_OBJECT),
+       *boolean = frontend_primitive(f, ZX_BOOLEAN);
+  property(f, t, "enumerable", boolean, 1);
+  property(f, t, "configurable", boolean, 1);
+  property(f, t, "writable", boolean, 1);
+  property(f, t, "value", value, 1);
+  property(f, t, "get", library_function(f, value, 0, NULL, NULL, NULL), 1);
+  property(f, t, "set",
+           library_function(f, frontend_primitive(f, ZX_VOID), 1, value, NULL, NULL),
+           1);
+  return t;
+}
+
+Type *frontend_object_member(Frontend *f, Type *receiver, const char *name) {
+  Type *result = NULL, *arg = NULL;
+  if (!strcmp(name, "constructor")) {
+    return library_function(f, frontend_primitive(f, ZX_OBJECT), 0,
+                            frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);
+  }
+  if (!strcmp(name, "valueOf")) {
+    result = receiver;
+  } else if (!strcmp(name, "toString") || !strcmp(name, "toLocaleString")) {
+    result = frontend_primitive(f, ZX_STRING);
+  } else if (!strcmp(name, "hasOwnProperty") || !strcmp(name, "propertyIsEnumerable") ||
+             !strcmp(name, "isPrototypeOf")) {
+    result = frontend_primitive(f, ZX_BOOLEAN);
+    arg = !strcmp(name, "isPrototypeOf")
+              ? frontend_primitive(f, TYPE_NON_PRIMITIVE)
+              : frontend_union(f,
+                               frontend_union(f, frontend_primitive(f, ZX_STRING),
+                                              frontend_primitive(f, ZX_NUMBER)),
+                               frontend_primitive(f, TYPE_SYMBOL));
+  } else {
+    return NULL;
+  }
+  Type *fn = library_function(f, result, arg != NULL, arg, NULL, NULL);
+  property(f, fn, "call",
+           library_function(f, result, 1 + (arg != NULL),
+                            frontend_primitive(f, TYPE_UNKNOWN), arg, NULL),
+           0);
+  return fn;
+}
+
 #define ZX_ERROR_NAME(id, name) #name,
 static const char *const error_names[] = {ZX_ERROR_CLASSES(ZX_ERROR_NAME)};
 #undef ZX_ERROR_NAME
@@ -538,6 +582,16 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                        "TS2314: ArrayIterator requires one type argument");
         }
         return n->type = frontend_iterator(f, frontend_type(f, scope, n->items));
+      }
+      if (!strcmp(name, "PropertyDescriptor") ||
+          !strcmp(name, "TypedPropertyDescriptor")) {
+        int typed = !strcmp(name, "TypedPropertyDescriptor");
+        if (typed ? (!n->items || n->items->next) : n->items != NULL) {
+          source_error(n->source, n->start,
+                       "TS2314: invalid descriptor type arguments");
+        }
+        return n->type = descriptor_type(f, typed ? frontend_type(f, scope, n->items)
+                                                  : frontend_primitive(f, TYPE_ANY));
       }
       if (!strcmp(name, "ArrayBufferView")) {
         Type *buffer = n->items ? frontend_type(f, scope, n->items)
@@ -1196,6 +1250,62 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     Type *item = source ? frontend_from_element(f, source) : NULL;
     return frontend_iterator(f, item ? item : frontend_primitive(f, TYPE_UNKNOWN));
   }
+  case ZX_BUILTIN_OBJECT: {
+    Type *value = args ? frontend_infer(f, scope, args) : NULL;
+    if (value && (value->kind == ZX_OBJECT || value->kind == ZX_ARRAY ||
+                  value->kind == ZX_FUNCTION)) {
+      return value;
+    }
+    Type *obj = frontend_primitive(f, ZX_OBJECT);
+    if (value && value->kind != ZX_VOID && value->kind != ZX_NULL) {
+      property(f, obj, "valueOf", library_function(f, value, 0, NULL, NULL, NULL), 0);
+    }
+    return obj;
+  }
+  case ZX_BUILTIN_OBJECT_CREATE:
+  case ZX_BUILTIN_OBJECT_SET_PROTOTYPE:
+    return frontend_primitive(f, TYPE_ANY);
+  case ZX_BUILTIN_OBJECT_DEFINE:
+  case ZX_BUILTIN_OBJECT_DEFINE_MANY:
+  case ZX_BUILTIN_OBJECT_FREEZE:
+  case ZX_BUILTIN_OBJECT_SEAL:
+  case ZX_BUILTIN_OBJECT_PREVENT:
+    return args ? frontend_infer(f, scope, args) : frontend_primitive(f, ZX_OBJECT);
+  case ZX_BUILTIN_OBJECT_DESCRIPTOR:
+  case ZX_BUILTIN_REFLECT_DESCRIPTOR: {
+    Type *source = args ? frontend_infer(f, scope, args) : NULL;
+    if (source && source->kind == TYPE_ANY) {
+      return source;
+    }
+    Type *desc = descriptor_type(f, frontend_primitive(f, TYPE_ANY));
+    return frontend_union(f, desc, frontend_undefined(f));
+  }
+  case ZX_BUILTIN_OBJECT_DESCRIPTORS: {
+    Type *record = frontend_primitive(f, ZX_OBJECT);
+    record->element = descriptor_type(f, frontend_primitive(f, TYPE_ANY));
+    return record;
+  }
+  case ZX_BUILTIN_REFLECT_KEYS:
+    return array(f,
+                 frontend_union(f, frontend_primitive(f, ZX_STRING), symbol_type(f)));
+  case ZX_BUILTIN_REFLECT_PROTOTYPE:
+  case ZX_BUILTIN_REFLECT_CONSTRUCT: {
+    Type *ctor = args ? frontend_infer(f, scope, args) : NULL;
+    return ctor && ctor->result ? ctor->result : frontend_primitive(f, TYPE_UNKNOWN);
+  }
+  case ZX_BUILTIN_REFLECT_APPLY:
+  case ZX_BUILTIN_REFLECT_GET:
+    return frontend_primitive(f, TYPE_ANY);
+  case ZX_BUILTIN_OBJECT_EXTENSIBLE:
+  case ZX_BUILTIN_OBJECT_FROZEN:
+  case ZX_BUILTIN_OBJECT_SEALED:
+  case ZX_BUILTIN_REFLECT_DEFINE:
+  case ZX_BUILTIN_REFLECT_SET:
+  case ZX_BUILTIN_REFLECT_HAS:
+  case ZX_BUILTIN_REFLECT_SET_PROTOTYPE:
+  case ZX_BUILTIN_REFLECT_DELETE:
+  case ZX_BUILTIN_REFLECT_PREVENT:
+  case ZX_BUILTIN_REFLECT_EXTENSIBLE:
   case ZX_BUILTIN_OBJECT_IS:
   case ZX_BUILTIN_OBJECT_HAS_OWN:
     return frontend_primitive(f, ZX_BOOLEAN);
@@ -1369,6 +1479,9 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
+    if (s && s->builtin == -2 && !strcmp(s->name, "Object")) {
+      return ZX_BUILTIN_OBJECT;
+    }
     if (s && s->builtin == -2 && collection_id(s->name)) {
       return collection_id(s->name);
     }
@@ -1430,94 +1543,121 @@ int frontend_builtin(Node *n) {
       return ZX_BUILTIN_IS_ERROR;
     }
     if (!s ||
-        (s->builtin != -2 && s->builtin != 2 && s->builtin != ZX_BUILTIN_NUMBER)) {
+        (s->builtin != -2 && s->builtin != 2 && s->builtin != ZX_BUILTIN_NUMBER &&
+         !(s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Reflect")))) {
       return -1;
     }
 
     static const struct {
       const char *object, *name;
       int id;
-    } methods[] = {{"Math", "floor", 5},
-                   {"Math", "ceil", 6},
-                   {"Math", "sin", ZX_BUILTIN_SIN},
-                   {"Math", "cos", ZX_BUILTIN_COS},
-                   {"Math", "tan", ZX_BUILTIN_TAN},
-                   {"Math", "asin", ZX_BUILTIN_ASIN},
-                   {"Math", "acos", ZX_BUILTIN_ACOS},
-                   {"Math", "atan", ZX_BUILTIN_ATAN},
-                   {"Math", "atan2", ZX_BUILTIN_ATAN2},
-                   {"Math", "pow", ZX_BUILTIN_POW},
-                   {"Math", "exp", ZX_BUILTIN_EXP},
-                   {"Math", "log", ZX_BUILTIN_LOG},
-                   {"Math", "log2", ZX_BUILTIN_LOG2},
-                   {"Math", "log10", ZX_BUILTIN_LOG10},
-                   {"Math", "round", ZX_BUILTIN_ROUND},
-                   {"Math", "sign", ZX_BUILTIN_SIGN},
-                   {"Math", "cbrt", ZX_BUILTIN_CBRT},
-                   {"Math", "hypot", ZX_BUILTIN_HYPOT},
-                   {"Math", "acosh", ZX_BUILTIN_ACOSH},
-                   {"Math", "asinh", ZX_BUILTIN_ASINH},
-                   {"Math", "atanh", ZX_BUILTIN_ATANH},
-                   {"Math", "clz32", ZX_BUILTIN_CLZ32},
-                   {"Math", "cosh", ZX_BUILTIN_COSH},
-                   {"Math", "expm1", ZX_BUILTIN_EXPM1},
-                   {"Math", "fround", ZX_BUILTIN_FROUND},
-                   {"Math", "f16round", ZX_BUILTIN_F16ROUND},
-                   {"Math", "log1p", ZX_BUILTIN_LOG1P},
-                   {"Math", "sinh", ZX_BUILTIN_SINH},
-                   {"Math", "tanh", ZX_BUILTIN_TANH},
-                   {"Math", "imul", ZX_BUILTIN_IMUL},
-                   {"Math", "random", ZX_BUILTIN_RANDOM},
-                   {"Number", "isFinite", ZX_BUILTIN_IS_FINITE},
-                   {"Number", "isInteger", ZX_BUILTIN_IS_INTEGER},
-                   {"Number", "isNaN", ZX_BUILTIN_IS_NAN},
-                   {"Number", "isSafeInteger", ZX_BUILTIN_IS_SAFE_INTEGER},
-                   {"Number", "parseFloat", ZX_BUILTIN_PARSE_FLOAT},
-                   {"Number", "parseInt", ZX_BUILTIN_PARSE_INT},
-                   {"Math", "trunc", 7},
-                   {"Math", "abs", 8},
-                   {"Math", "sqrt", 9},
-                   {"Math", "min", 10},
-                   {"Math", "max", 11},
-                   {"JSON", "parse", 15},
-                   {"JSON", "stringify", 16},
-                   {"BigInt", "asIntN", ZX_BUILTIN_BIGINT_AS_INT_N},
-                   {"BigInt", "asUintN", ZX_BUILTIN_BIGINT_AS_UINT_N},
-                   {"Date", "now", 18},
-                   {"Map", "groupBy", ZX_BUILTIN_MAP_GROUP_BY},
-                   {"Array", "fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
-                   {"Date", "parse", ZX_BUILTIN_DATE_PARSE},
-                   {"Date", "UTC", ZX_BUILTIN_DATE_UTC},
-                   {"Iterator", "from", ZX_BUILTIN_ITERATOR_FROM},
-                   {"Symbol", "for", ZX_BUILTIN_SYMBOL_FOR},
-                   {"Symbol", "keyFor", ZX_BUILTIN_SYMBOL_KEY_FOR},
-                   {"Object", "getOwnPropertySymbols", ZX_BUILTIN_OBJECT_SYMBOLS},
-                   {"Object", "getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
-                   {"Promise", "all", ZX_BUILTIN_PROMISE_ALL},
-                   {"Promise", "allSettled", ZX_BUILTIN_PROMISE_ALL_SETTLED},
-                   {"Promise", "any", ZX_BUILTIN_PROMISE_ANY},
-                   {"Promise", "race", ZX_BUILTIN_PROMISE_RACE},
-                   {"Promise", "try", ZX_BUILTIN_PROMISE_TRY},
-                   {"Promise", "resolve", ZX_BUILTIN_PROMISE_RESOLVE},
-                   {"Promise", "reject", ZX_BUILTIN_PROMISE_REJECT},
-                   {"Promise", "withResolvers", ZX_BUILTIN_PROMISE_WITH_RESOLVERS},
-                   {"Document", "parseHTMLUnsafe", ZX_BUILTIN_PARSE_HTML_UNSAFE},
-                   {"document", "querySelector", ZX_BUILTIN_QUERY_SELECTOR},
-                   {"document", "getElementById", ZX_BUILTIN_ELEMENT_BY_ID},
-                   {"Array", "isArray", 20},
-                   {"Array", "from", ZX_BUILTIN_ARRAY_FROM},
-                   {"Array", "of", ZX_BUILTIN_ARRAY_OF},
-                   {"Object", "values", ZX_BUILTIN_OBJECT_VALUES},
-                   {"Object", "getOwnPropertyNames", ZX_BUILTIN_OBJECT_NAMES},
-                   {"Object", "entries", ZX_BUILTIN_OBJECT_ENTRIES},
-                   {"Object", "fromEntries", ZX_BUILTIN_OBJECT_FROM_ENTRIES},
-                   {"Object", "is", ZX_BUILTIN_OBJECT_IS},
-                   {"Object", "hasOwn", ZX_BUILTIN_OBJECT_HAS_OWN},
-                   {"Object", "groupBy", ZX_BUILTIN_OBJECT_GROUP_BY},
-                   {"Object", "assign", ZX_BUILTIN_OBJECT_ASSIGN},
-                   {"Object", "keys", 21},
-                   {"String", "fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
-                   {"String", "fromCharCode", 22}};
+    } methods[] = {
+        {"Math", "floor", 5},
+        {"Math", "ceil", 6},
+        {"Math", "sin", ZX_BUILTIN_SIN},
+        {"Math", "cos", ZX_BUILTIN_COS},
+        {"Math", "tan", ZX_BUILTIN_TAN},
+        {"Math", "asin", ZX_BUILTIN_ASIN},
+        {"Math", "acos", ZX_BUILTIN_ACOS},
+        {"Math", "atan", ZX_BUILTIN_ATAN},
+        {"Math", "atan2", ZX_BUILTIN_ATAN2},
+        {"Math", "pow", ZX_BUILTIN_POW},
+        {"Math", "exp", ZX_BUILTIN_EXP},
+        {"Math", "log", ZX_BUILTIN_LOG},
+        {"Math", "log2", ZX_BUILTIN_LOG2},
+        {"Math", "log10", ZX_BUILTIN_LOG10},
+        {"Math", "round", ZX_BUILTIN_ROUND},
+        {"Math", "sign", ZX_BUILTIN_SIGN},
+        {"Math", "cbrt", ZX_BUILTIN_CBRT},
+        {"Math", "hypot", ZX_BUILTIN_HYPOT},
+        {"Math", "acosh", ZX_BUILTIN_ACOSH},
+        {"Math", "asinh", ZX_BUILTIN_ASINH},
+        {"Math", "atanh", ZX_BUILTIN_ATANH},
+        {"Math", "clz32", ZX_BUILTIN_CLZ32},
+        {"Math", "cosh", ZX_BUILTIN_COSH},
+        {"Math", "expm1", ZX_BUILTIN_EXPM1},
+        {"Math", "fround", ZX_BUILTIN_FROUND},
+        {"Math", "f16round", ZX_BUILTIN_F16ROUND},
+        {"Math", "log1p", ZX_BUILTIN_LOG1P},
+        {"Math", "sinh", ZX_BUILTIN_SINH},
+        {"Math", "tanh", ZX_BUILTIN_TANH},
+        {"Math", "imul", ZX_BUILTIN_IMUL},
+        {"Math", "random", ZX_BUILTIN_RANDOM},
+        {"Number", "isFinite", ZX_BUILTIN_IS_FINITE},
+        {"Number", "isInteger", ZX_BUILTIN_IS_INTEGER},
+        {"Number", "isNaN", ZX_BUILTIN_IS_NAN},
+        {"Number", "isSafeInteger", ZX_BUILTIN_IS_SAFE_INTEGER},
+        {"Number", "parseFloat", ZX_BUILTIN_PARSE_FLOAT},
+        {"Number", "parseInt", ZX_BUILTIN_PARSE_INT},
+        {"Math", "trunc", 7},
+        {"Math", "abs", 8},
+        {"Math", "sqrt", 9},
+        {"Math", "min", 10},
+        {"Math", "max", 11},
+        {"JSON", "parse", 15},
+        {"JSON", "stringify", 16},
+        {"BigInt", "asIntN", ZX_BUILTIN_BIGINT_AS_INT_N},
+        {"BigInt", "asUintN", ZX_BUILTIN_BIGINT_AS_UINT_N},
+        {"Date", "now", 18},
+        {"Map", "groupBy", ZX_BUILTIN_MAP_GROUP_BY},
+        {"Array", "fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
+        {"Date", "parse", ZX_BUILTIN_DATE_PARSE},
+        {"Date", "UTC", ZX_BUILTIN_DATE_UTC},
+        {"Iterator", "from", ZX_BUILTIN_ITERATOR_FROM},
+        {"Symbol", "for", ZX_BUILTIN_SYMBOL_FOR},
+        {"Symbol", "keyFor", ZX_BUILTIN_SYMBOL_KEY_FOR},
+        {"Object", "getOwnPropertySymbols", ZX_BUILTIN_OBJECT_SYMBOLS},
+        {"Object", "getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
+        {"Promise", "all", ZX_BUILTIN_PROMISE_ALL},
+        {"Promise", "allSettled", ZX_BUILTIN_PROMISE_ALL_SETTLED},
+        {"Promise", "any", ZX_BUILTIN_PROMISE_ANY},
+        {"Promise", "race", ZX_BUILTIN_PROMISE_RACE},
+        {"Promise", "try", ZX_BUILTIN_PROMISE_TRY},
+        {"Promise", "resolve", ZX_BUILTIN_PROMISE_RESOLVE},
+        {"Promise", "reject", ZX_BUILTIN_PROMISE_REJECT},
+        {"Promise", "withResolvers", ZX_BUILTIN_PROMISE_WITH_RESOLVERS},
+        {"Document", "parseHTMLUnsafe", ZX_BUILTIN_PARSE_HTML_UNSAFE},
+        {"document", "querySelector", ZX_BUILTIN_QUERY_SELECTOR},
+        {"document", "getElementById", ZX_BUILTIN_ELEMENT_BY_ID},
+        {"Array", "isArray", 20},
+        {"Array", "from", ZX_BUILTIN_ARRAY_FROM},
+        {"Array", "of", ZX_BUILTIN_ARRAY_OF},
+        {"Object", "values", ZX_BUILTIN_OBJECT_VALUES},
+        {"Object", "getOwnPropertyNames", ZX_BUILTIN_OBJECT_NAMES},
+        {"Object", "entries", ZX_BUILTIN_OBJECT_ENTRIES},
+        {"Object", "fromEntries", ZX_BUILTIN_OBJECT_FROM_ENTRIES},
+        {"Object", "is", ZX_BUILTIN_OBJECT_IS},
+        {"Object", "hasOwn", ZX_BUILTIN_OBJECT_HAS_OWN},
+        {"Object", "groupBy", ZX_BUILTIN_OBJECT_GROUP_BY},
+        {"Object", "assign", ZX_BUILTIN_OBJECT_ASSIGN},
+        {"Object", "getOwnPropertyDescriptor", ZX_BUILTIN_OBJECT_DESCRIPTOR},
+        {"Object", "getOwnPropertyDescriptors", ZX_BUILTIN_OBJECT_DESCRIPTORS},
+        {"Object", "create", ZX_BUILTIN_OBJECT_CREATE},
+        {"Object", "defineProperty", ZX_BUILTIN_OBJECT_DEFINE},
+        {"Object", "defineProperties", ZX_BUILTIN_OBJECT_DEFINE_MANY},
+        {"Object", "freeze", ZX_BUILTIN_OBJECT_FREEZE},
+        {"Object", "seal", ZX_BUILTIN_OBJECT_SEAL},
+        {"Object", "preventExtensions", ZX_BUILTIN_OBJECT_PREVENT},
+        {"Object", "isExtensible", ZX_BUILTIN_OBJECT_EXTENSIBLE},
+        {"Object", "isFrozen", ZX_BUILTIN_OBJECT_FROZEN},
+        {"Object", "isSealed", ZX_BUILTIN_OBJECT_SEALED},
+        {"Object", "setPrototypeOf", ZX_BUILTIN_OBJECT_SET_PROTOTYPE},
+        {"Reflect", "get", ZX_BUILTIN_REFLECT_GET},
+        {"Reflect", "set", ZX_BUILTIN_REFLECT_SET},
+        {"Reflect", "has", ZX_BUILTIN_REFLECT_HAS},
+        {"Reflect", "getOwnPropertyDescriptor", ZX_BUILTIN_REFLECT_DESCRIPTOR},
+        {"Reflect", "ownKeys", ZX_BUILTIN_REFLECT_KEYS},
+        {"Reflect", "defineProperty", ZX_BUILTIN_REFLECT_DEFINE},
+        {"Reflect", "deleteProperty", ZX_BUILTIN_REFLECT_DELETE},
+        {"Reflect", "getPrototypeOf", ZX_BUILTIN_REFLECT_PROTOTYPE},
+        {"Reflect", "setPrototypeOf", ZX_BUILTIN_REFLECT_SET_PROTOTYPE},
+        {"Reflect", "isExtensible", ZX_BUILTIN_REFLECT_EXTENSIBLE},
+        {"Reflect", "preventExtensions", ZX_BUILTIN_REFLECT_PREVENT},
+        {"Reflect", "apply", ZX_BUILTIN_REFLECT_APPLY},
+        {"Reflect", "construct", ZX_BUILTIN_REFLECT_CONSTRUCT},
+        {"Object", "keys", 21},
+        {"String", "fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
+        {"String", "fromCharCode", 22}};
 
     for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
       if (!strcmp(s->name, methods[i].object) && !strcmp(n->text, methods[i].name)) {
@@ -1805,8 +1945,8 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       }
       t = s->type;
     } else if (s->builtin == -2 && !strcmp(s->name, "Object")) {
-      t = frontend_primitive(f, ZX_OBJECT);
-      property(f, t, "getOwnPropertyDescriptor", frontend_primitive(f, TYPE_ANY), 0);
+      t = library_function(f, frontend_primitive(f, ZX_OBJECT), 0,
+                           frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);
     } else if (s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Temporal")) {
       if (!s->type) {
         s->type = temporal_namespace(f);
@@ -2025,6 +2165,10 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   }
   case N_UNARY:
   case N_POSTFIX:
+    if (!strcmp(n->text, "delete")) {
+      t = frontend_primitive(f, ZX_BOOLEAN);
+      break;
+    }
     if (!strcmp(n->text, "void")) {
       t = frontend_undefined(f);
       break;

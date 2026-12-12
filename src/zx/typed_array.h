@@ -2,7 +2,6 @@
  * same buffer object. Use memcpy for scalar access so mixed views have no
  * alignment or C aliasing requirements. */
 #include "numeric_views.h"
-#include "float16.h"
 
 typedef struct {
   size_t size;

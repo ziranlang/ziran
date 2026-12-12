@@ -1,4 +1,6 @@
 #include "frontend.h"
+#include <float.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -770,6 +772,21 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case ZX_BUILTIN_SIGN:
   case ZX_BUILTIN_CBRT:
   case ZX_BUILTIN_HYPOT:
+  case ZX_BUILTIN_ACOSH:
+  case ZX_BUILTIN_ASINH:
+  case ZX_BUILTIN_ATANH:
+  case ZX_BUILTIN_CLZ32:
+  case ZX_BUILTIN_COSH:
+  case ZX_BUILTIN_EXPM1:
+  case ZX_BUILTIN_FROUND:
+  case ZX_BUILTIN_F16ROUND:
+  case ZX_BUILTIN_LOG1P:
+  case ZX_BUILTIN_SINH:
+  case ZX_BUILTIN_TANH:
+  case ZX_BUILTIN_IMUL:
+  case ZX_BUILTIN_RANDOM:
+  case ZX_BUILTIN_PARSE_FLOAT:
+  case ZX_BUILTIN_PARSE_INT:
     return frontend_primitive(f, ZX_NUMBER);
   case 12: {
     Node *initial = args && args->next ? args->next->next : NULL;
@@ -785,6 +802,10 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     property(f, t, "error", frontend_primitive(f, ZX_STRING), 0);
     return t;
   }
+  case ZX_BUILTIN_IS_FINITE:
+  case ZX_BUILTIN_IS_INTEGER:
+  case ZX_BUILTIN_IS_NAN:
+  case ZX_BUILTIN_IS_SAFE_INTEGER:
   case 20:
     return frontend_primitive(f, ZX_BOOLEAN);
   case 21:
@@ -858,7 +879,8 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_GET && n->a->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->a->symbol);
-    if (!s || (s->builtin != -2 && s->builtin != 2)) {
+    if (!s ||
+        (s->builtin != -2 && s->builtin != 2 && s->builtin != ZX_BUILTIN_NUMBER)) {
       return -1;
     }
 
@@ -883,6 +905,25 @@ int frontend_builtin(Node *n) {
                    {"Math", "sign", ZX_BUILTIN_SIGN},
                    {"Math", "cbrt", ZX_BUILTIN_CBRT},
                    {"Math", "hypot", ZX_BUILTIN_HYPOT},
+                   {"Math", "acosh", ZX_BUILTIN_ACOSH},
+                   {"Math", "asinh", ZX_BUILTIN_ASINH},
+                   {"Math", "atanh", ZX_BUILTIN_ATANH},
+                   {"Math", "clz32", ZX_BUILTIN_CLZ32},
+                   {"Math", "cosh", ZX_BUILTIN_COSH},
+                   {"Math", "expm1", ZX_BUILTIN_EXPM1},
+                   {"Math", "fround", ZX_BUILTIN_FROUND},
+                   {"Math", "f16round", ZX_BUILTIN_F16ROUND},
+                   {"Math", "log1p", ZX_BUILTIN_LOG1P},
+                   {"Math", "sinh", ZX_BUILTIN_SINH},
+                   {"Math", "tanh", ZX_BUILTIN_TANH},
+                   {"Math", "imul", ZX_BUILTIN_IMUL},
+                   {"Math", "random", ZX_BUILTIN_RANDOM},
+                   {"Number", "isFinite", ZX_BUILTIN_IS_FINITE},
+                   {"Number", "isInteger", ZX_BUILTIN_IS_INTEGER},
+                   {"Number", "isNaN", ZX_BUILTIN_IS_NAN},
+                   {"Number", "isSafeInteger", ZX_BUILTIN_IS_SAFE_INTEGER},
+                   {"Number", "parseFloat", ZX_BUILTIN_PARSE_FLOAT},
+                   {"Number", "parseInt", ZX_BUILTIN_PARSE_INT},
                    {"Math", "trunc", 7},
                    {"Math", "abs", 8},
                    {"Math", "sqrt", 9},
@@ -927,6 +968,24 @@ int frontend_math_constant(Node *n, double *value) {
     return 0;
   }
   Symbol *s = frontend_resolve(n->a->symbol);
+  if (s && s->builtin == ZX_BUILTIN_NUMBER) {
+    static const struct {
+      const char *name;
+      double value;
+    } numbers[] = {
+        {"EPSILON", DBL_EPSILON},         {"MAX_SAFE_INTEGER", 9007199254740991.0},
+        {"MAX_VALUE", DBL_MAX},           {"MIN_SAFE_INTEGER", -9007199254740991.0},
+        {"MIN_VALUE", 0x1p-1074},         {"NaN", NAN},
+        {"NEGATIVE_INFINITY", -INFINITY}, {"POSITIVE_INFINITY", INFINITY}};
+
+    for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++) {
+      if (!strcmp(n->text, numbers[i].name)) {
+        *value = numbers[i].value;
+        return 1;
+      }
+    }
+    return 0;
+  }
   if (!s || s->builtin != -2 || strcmp(s->name, "Math")) {
     return 0;
   }
@@ -950,15 +1009,27 @@ int frontend_math_constant(Node *n, double *value) {
 
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
-  if (!ZX_BUILTIN_MATH_UNARY(id) && !ZX_BUILTIN_MATH_BINARY(id)) {
+  int predicate = id >= ZX_BUILTIN_IS_FINITE && id <= ZX_BUILTIN_IS_SAFE_INTEGER;
+  int parse = id == ZX_BUILTIN_PARSE_INT || id == ZX_BUILTIN_PARSE_FLOAT;
+  if (!ZX_BUILTIN_MATH_UNARY(id) && !ZX_BUILTIN_MATH_BINARY(id) &&
+      id != ZX_BUILTIN_RANDOM && !predicate && !parse) {
     return NULL;
   }
   Type *t = frontend_primitive(f, ZX_FUNCTION);
-  t->required = t->arity = ZX_BUILTIN_MATH_BINARY(id) ? 2 : 1;
+  t->result = frontend_primitive(f, predicate ? ZX_BOOLEAN : ZX_NUMBER);
+  if (id == ZX_BUILTIN_RANDOM) {
+    return t;
+  }
+  t->required = ZX_BUILTIN_MATH_BINARY(id) ? 2 : 1;
+  t->arity = id == ZX_BUILTIN_PARSE_INT ? 2 : t->required;
   t->parameters = source_alloc(&f->arena, (size_t)t->arity * sizeof *t->parameters);
-  t->result = frontend_primitive(f, ZX_NUMBER);
-  for (size_t i = 0; i < (size_t)t->arity; i++) {
-    t->parameters[i] = t->result;
+  t->parameters[0] = frontend_primitive(f, predicate ? TYPE_UNKNOWN
+                                           : parse   ? ZX_STRING
+                                                     : ZX_NUMBER);
+  if (t->arity == 2) {
+    t->parameters[1] = id == ZX_BUILTIN_PARSE_INT
+                           ? frontend_union(f, t->result, frontend_undefined(f))
+                           : t->result;
   }
   return t;
 }
@@ -1256,7 +1327,13 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         t = frontend_string_result(f, signature);
         break;
       }
-      if (frontend_kind(receiver) == ZX_NUMBER && !strcmp(method, "toString")) {
+      if (frontend_kind(receiver) == ZX_NUMBER && !strcmp(method, "valueOf")) {
+        t = frontend_primitive(f, ZX_NUMBER);
+        break;
+      }
+      if (frontend_kind(receiver) == ZX_NUMBER &&
+          (!strcmp(method, "toString") || !strcmp(method, "toFixed") ||
+           !strcmp(method, "toPrecision") || !strcmp(method, "toExponential"))) {
         t = frontend_primitive(f, ZX_STRING);
         break;
       }

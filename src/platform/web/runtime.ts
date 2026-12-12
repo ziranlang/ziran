@@ -34,7 +34,20 @@ const mathBuiltins: Record<number, (...args: number[]) => number> = {
   43: Math.round,
   44: Math.sign,
   45: Math.cbrt,
-  46: Math.hypot
+  46: Math.hypot,
+  66: Math.acosh,
+  67: Math.asinh,
+  68: Math.atanh,
+  69: Math.clz32,
+  70: Math.cosh,
+  71: Math.expm1,
+  72: Math.fround,
+  73: (x: number) => (Math as any).f16round(x),
+  74: Math.log1p,
+  75: Math.sinh,
+  76: Math.tanh,
+  77: Math.imul,
+  78: Math.random
 };
 
 type Settlement = { ok: boolean; value: unknown };
@@ -257,7 +270,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 66 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 85 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -586,6 +599,18 @@ export class Runtime {
             throw Error("Number requires a primitive value");
           }
           return Number(args[0]);
+        case 79:
+          return Number.isFinite(args[0]);
+        case 80:
+          return Number.isInteger(args[0]);
+        case 81:
+          return Number.isNaN(args[0]);
+        case 82:
+          return Number.isSafeInteger(args[0]);
+        case 83:
+          return Number.parseFloat(args[0]);
+        case 84:
+          return Number.parseInt(args[0], args[1]);
         case 30:
         case 31:
           if (args.length !== 1 || typeof args[0] !== "number") {
@@ -597,7 +622,7 @@ export class Runtime {
           if (
             !math ||
             (id < 10 && !args.length) ||
-            (id >= 33 && id < 46 && args.length !== math.length) ||
+            (((id >= 33 && id < 46) || id >= 66) && args.length !== math.length) ||
             args.some((a) => typeof a !== "number")
           ) {
             throw Error("Math requires numbers");
@@ -607,13 +632,13 @@ export class Runtime {
       }
     };
     fn.builtin = id;
-    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63].includes(id)
+    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78].includes(id)
       ? 0
       : id === 49
         ? 4
         : id === 4 || id === 12 || id === 13 || id === 24
           ? 3
-          : id === 23 || id === 37 || id === 38 || id === 46
+          : id === 23 || id === 37 || id === 38 || id === 46 || id === 77 || id === 84
             ? 2
             : 1;
     return (this.builtins[id] = fn);
@@ -966,6 +991,7 @@ export class Runtime {
           const obj = read(a[2]),
             key = read(a[3]);
           if (
+            (typeof obj === "number" && numberMethods.has(key)) ||
             (typeof obj === "string" && stringMethods.has(key)) ||
             (Array.isArray(obj) &&
               (arrayMethods.has(key) ||
@@ -1407,11 +1433,23 @@ const arrayMethods = new Set([
   "pop"
 ]);
 
+const numberMethods = new Set([
+  "toString",
+  "toLocaleString",
+  "toFixed",
+  "toPrecision",
+  "toExponential",
+  "valueOf"
+]);
+
 function method(value, name, args) {
+  if (typeof value === "number" && numberMethods.has(name)) {
+    return (value as any)[name](...args);
+  }
   if (
     name === "toLocaleString" &&
     args.length <= 2 &&
-    (typeof value === "number" || Array.isArray(value) || ArrayBuffer.isView(value))
+    (Array.isArray(value) || ArrayBuffer.isView(value))
   ) {
     return (value as any).toLocaleString(...args);
   }

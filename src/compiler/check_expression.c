@@ -513,24 +513,11 @@ static Type *call(Check *c, Node *n, Type *context) {
     switch (id) {
     case 1:
     case 2:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case ZX_BUILTIN_SIN:
-    case ZX_BUILTIN_COS:
-    case ZX_BUILTIN_TAN:
-    case ZX_BUILTIN_ASIN:
-    case ZX_BUILTIN_ACOS:
-    case ZX_BUILTIN_ATAN:
-    case ZX_BUILTIN_EXP:
-    case ZX_BUILTIN_LOG:
-    case ZX_BUILTIN_LOG2:
-    case ZX_BUILTIN_LOG10:
-    case ZX_BUILTIN_ROUND:
-    case ZX_BUILTIN_SIGN:
-    case ZX_BUILTIN_CBRT:
+    case ZX_BUILTIN_IS_FINITE:
+    case ZX_BUILTIN_IS_INTEGER:
+    case ZX_BUILTIN_IS_NAN:
+    case ZX_BUILTIN_IS_SAFE_INTEGER:
+    case ZX_BUILTIN_PARSE_FLOAT:
     case 15:
     case 16:
     case 17:
@@ -543,6 +530,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     case ZX_BUILTIN_NATIVE_BINDING:
       min = max = 1;
       break;
+    case ZX_BUILTIN_RANDOM:
     case 3:
     case 18:
     case 26:
@@ -557,9 +545,9 @@ static Type *call(Check *c, Node *n, Type *context) {
     case 13:
       min = max = 3;
       break;
-    case ZX_BUILTIN_ATAN2:
-    case ZX_BUILTIN_POW:
-      min = max = 2;
+    case ZX_BUILTIN_PARSE_INT:
+      min = 1;
+      max = 2;
       break;
     case ZX_BUILTIN_WINDOW_BOUNDS:
       min = max = 4;
@@ -567,10 +555,9 @@ static Type *call(Check *c, Node *n, Type *context) {
     case 25:
       min = max = 1;
       break;
-    case 10:
-    case 11:
-      min = 2;
-      break;
+    }
+    if (ZX_BUILTIN_MATH_UNARY(id) || ZX_BUILTIN_MATH_BINARY(id)) {
+      min = max = zx_builtin_arity(id);
     }
     if (id == ZX_BUILTIN_FOCUS) {
       min = 1;
@@ -593,6 +580,11 @@ static Type *call(Check *c, Node *n, Type *context) {
           id == ZX_BUILTIN_COUNT || id == ZX_BUILTIN_NATIVE_BINDING ||
           (id == 12 && index < 2) || (id == 13 && index < 2)) {
         expected = primitive(c, ZX_STRING);
+      }
+      if (id == ZX_BUILTIN_PARSE_INT || id == ZX_BUILTIN_PARSE_FLOAT) {
+        expected = index
+                       ? check_union(f, primitive(c, ZX_NUMBER), frontend_undefined(f))
+                       : primitive(c, ZX_STRING);
       }
       if (id == ZX_BUILTIN_FOCUS && index == 1) {
         expected = primitive(c, ZX_NUMBER);
@@ -662,6 +654,23 @@ static Type *call(Check *c, Node *n, Type *context) {
           Type *options = check_union(f, format, frontend_undefined(f));
           require_type(n->items->next, check_expression(c, n->items->next, options),
                        options);
+        }
+        value = primitive(c, ZX_STRING);
+      } else if (kind == ZX_NUMBER && !strcmp(method, "valueOf")) {
+        if (count) {
+          source_error(n->source, n->start, "TS2554: valueOf takes no arguments");
+        }
+        value = primitive(c, ZX_NUMBER);
+      } else if (kind == ZX_NUMBER &&
+                 (!strcmp(method, "toString") || !strcmp(method, "toFixed") ||
+                  !strcmp(method, "toPrecision") || !strcmp(method, "toExponential"))) {
+        if (count > 1) {
+          source_error(n->source, n->start, "TS2554: %s accepts one optional number",
+                       method);
+        }
+        if (count) {
+          Type *digits = check_union(f, primitive(c, ZX_NUMBER), frontend_undefined(f));
+          require_type(n->items, check_expression(c, n->items, digits), digits);
         }
         value = primitive(c, ZX_STRING);
       } else if (signature) {

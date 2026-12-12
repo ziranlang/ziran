@@ -28,7 +28,8 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   member_name(args[1], name);
   if (doc->isolated &&
       (count == 3 ||
-       !token_in("self window frames parent top closed length then", name))) {
+       !token_in("self window frames parent top closed length then postMessage",
+                 name))) {
     dom_exception(r, "SecurityError", "sandboxed frame has an opaque origin");
   }
   if (!strcmp(name, "closed")) {
@@ -89,6 +90,10 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
     doc->window = zx_userdata(r, &cls, NULL, accessor);
   }
   init_history(r, doc, fields);
+  init_timers(r, fields);
+  put(r, fields, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
+  put(r, fields, "EventSource", zx_native_closure(r, event_source, &doc->self, 1));
+  put(r, fields, "postMessage", zx_native_closure(r, post_message, &doc->self, 1));
   const char *ops[] = {"open", "stop", "confirm"};
   for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
     ZxValue pair[] = {doc->self, zx_utf8(r, ops[i])};

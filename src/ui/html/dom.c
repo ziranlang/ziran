@@ -447,10 +447,13 @@ static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
 }
 
 static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
+#include "dom_tasks.h"
 #include "dom_url.h"
 #include "dom_events.h"
 #include "dom_style.h"
 #include "dom_history.h"
+#include "dom_messages.h"
+#include "dom_stream.h"
 #include "dom_frames.h"
 #include "dom_window.h"
 
@@ -910,8 +913,9 @@ void html_dom_install(ZxRuntime *r) {
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);
   r->builtins[ZX_BUILTIN_PARSE_HTML_UNSAFE] =
       zx_native_closure(r, parse_html_unsafe, NULL, 0);
-  ZxValue initial = zx_void();
-  ZxValue captured[] = {zx_array(r, &initial, 1), zx_void()};
+  ZxValue initial[] = {zx_void(), zx_array(r, NULL, 0), zx_number(0),
+                       zx_number(monotonic_ms())};
+  ZxValue captured[] = {zx_array(r, initial, 4), zx_void()};
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, document_call, captured, 2);
   captured[1] = zx_boolean(0);
   r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =

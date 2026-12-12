@@ -4,5 +4,7 @@
 
 /* Install a lazy, display-independent document on a native runner. */
 void html_dom_install(ZxRuntime *runtime);
+/* Run one ready task, or return the delay in ms (-1 for an empty queue). */
+double html_dom_pump(ZxRuntime *runtime);
 
 #endif

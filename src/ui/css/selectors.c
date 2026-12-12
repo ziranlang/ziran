@@ -509,7 +509,8 @@ static int parse_selector(const char *s, Compound *c, int *count) {
         continue;
       }
       if (!depth && !brackets &&
-          (isspace((unsigned char)*s) || *s == '>' || *s == '+' || *s == '~')) {
+          (isspace((unsigned char)*s) || *s == '>' || *s == '+' || *s == '~' ||
+           (s[0] == '|' && s[1] == '|'))) {
         break;
       }
       if (*s == '(') {
@@ -548,7 +549,10 @@ static int parse_selector(const char *s, Compound *c, int *count) {
     while (isspace((unsigned char)*s)) {
       s++;
     }
-    if (*s == '>' || *s == '+' || *s == '~') {
+    if (*s == '|' && s[1] == '|') {
+      child = 4;
+      s += 2;
+    } else if (*s == '>' || *s == '+' || *s == '~') {
       child = *s == '>' ? 1 : *s == '+' ? 2 : 3;
       s++;
     }
@@ -597,6 +601,15 @@ static int supported_attribute(const char **cursor) {
   do {
     css_token_next(&s, &token);
   } while (token.kind == CSS_TOKEN_WHITESPACE);
+  if (token.kind == CSS_TOKEN_DELIM && !strcmp(token.text, "*")) {
+    css_token_next(&s, &token);
+    if (token.kind != CSS_TOKEN_DELIM || strcmp(token.text, "|")) {
+      return 0;
+    }
+  }
+  if (token.kind == CSS_TOKEN_DELIM && !strcmp(token.text, "|")) {
+    css_token_next(&s, &token);
+  }
   if (token.kind != CSS_TOKEN_IDENT || token.truncated) {
     return 0;
   }
@@ -640,13 +653,104 @@ static int supported_attribute(const char **cursor) {
   return 1;
 }
 
-static int supported_compound(const char *text, unsigned depth, int pseudo) {
+enum {
+  SINGLE_SELECTOR = 1,
+  FORGIVING = 2,
+  RELATIVE = 4,
+  IN_HAS = 8,
+  COMPOUND_ONLY = 16
+};
+
+static int transition_selector(const char *s) {
+  int name = 0;
+  if (*s == '*') {
+    s++;
+    name = 1;
+  } else if (*s != '.') {
+    name = supported_ident(&s);
+  }
+  while (*s == '.') {
+    s++;
+    if (!supported_ident(&s)) {
+      return 0;
+    }
+    name = 1;
+  }
+  return name && !*s;
+}
+
+static int pseudo_element(const char *name, const char *args, unsigned depth,
+                          int flags) {
+  if (!(flags & SINGLE_SELECTOR)) {
+    return 0;
+  }
+  if (!args) {
+    return css_value_matches(
+        name,
+        "after|before|first-letter|first-line|backdrop|marker|column|selection|"
+        "placeholder|"
+        "spelling-error|grammar-error|target-text|search-text|view-transition|cue|cue-"
+        "region|"
+        "details-content|file-selector-button|picker-icon|checkmark|clear-icon|color-"
+        "swatch|"
+        "field-component|field-content|field-separator|reveal-icon|interest-button|"
+        "scroll-marker|scroll-marker-group|slider-fill|slider-thumb|slider-track|step-"
+        "control|step-down|step-up");
+  }
+  if (!strcasecmp(name, "cue") || !strcasecmp(name, "cue-region") ||
+      !strcasecmp(name, "slotted")) {
+    return supported_selector(args, depth + 1, COMPOUND_ONLY);
+  }
+  if (!strcasecmp(name, "highlight")) {
+    return !strcmp(args, "*") || css_value_matches(args, "<custom-ident>");
+  }
+  if (!strcasecmp(name, "part")) {
+    return css_value_matches(args, "<ident>+");
+  }
+  if (!strcasecmp(name, "picker")) {
+    return css_value_matches(args, "select");
+  }
+  if (!strcasecmp(name, "scroll-button")) {
+    return css_value_matches(
+        args,
+        "up|down|left|right|block-start|block-end|inline-start|inline-end|next|prev");
+  }
+  return css_value_matches(
+             name, "view-transition-group|view-transition-group-children|view-"
+                   "transition-image-pair|view-transition-new|view-transition-old") &&
+         transition_selector(args);
+}
+
+static int simple_state(const char *name) {
+  return css_value_matches(name, "root|scope|any-link|link|visited|local-link|target|"
+                                 "target-before|target-after|target-current|"
+                                 "blank|default|defined|autofill|read-only|read-write|"
+                                 "in-range|out-of-range|optional|required|"
+                                 "valid|invalid|user-valid|user-invalid|unchecked|"
+                                 "placeholder-shown|high-value|low-value|optimal-value|"
+                                 "modal|fullscreen|open|popover-open|picture-in-"
+                                 "picture|xr-overlay|active-view-transition|"
+                                 "host|has-slotted|heading|first-of-page|last-of-page|"
+                                 "start-of-page|current|past|future|"
+                                 "playing|paused|seeking|buffering|stalled|muted|"
+                                 "volume-locked|animated-image|navigation-source|"
+                                 "interest-source|interest-target|overscroll-closed|"
+                                 "overscroll-open|snapped|snapped-block|"
+                                 "snapped-inline|snapped-x|snapped-y");
+}
+
+static int supported_compound(const char *text, unsigned depth, int flags) {
   const char *s = text;
   int parts = 0;
+  if (*s == '*' && s[1] == '|') {
+    s += 2;
+  } else if (*s == '|') {
+    s++;
+  }
   if (*s == '*') {
     s++;
     parts++;
-  } else if (*s != '#' && *s != '.' && *s != ':' && *s != '[') {
+  } else if (s != text || (*s != '#' && *s != '.' && *s != ':' && *s != '[')) {
     if (!supported_ident(&s)) {
       return 0;
     }
@@ -670,33 +774,65 @@ static int supported_compound(const char *text, unsigned depth, int pseudo) {
     if (kind != ':') {
       return 0;
     }
-    if (*s == ':') {
-      return (pseudo & 1) && !strcmp(s + 1, "backdrop");
-    }
-    const char *name = s;
-    if (!supported_ident(&s)) {
+    int element = *s == ':';
+    s += element;
+    char name[128], arguments[CSS_MAX_SELECTOR];
+    if (!css_ident_read(&s, name, sizeof name)) {
       return 0;
     }
-    size_t n = (size_t)(s - name);
-    if (*s != '(') {
+    size_t n = strlen(name);
+    char *args = NULL;
+    if (*s == '(') {
+      s = supported_argument(s + 1, arguments, sizeof arguments);
+      if (!s) {
+        return 0;
+      }
+      args = trim(arguments);
+      if (!*args) {
+        return 0;
+      }
+    }
+    if (element || !strcasecmp(name, "before") || !strcasecmp(name, "after") ||
+        !strcasecmp(name, "first-line") || !strcasecmp(name, "first-letter")) {
+      return !*s && pseudo_element(name, args, depth, flags);
+    }
+    if (!args) {
       if (!css_pseudo(name, n) && !css_tree_pseudo_valid(name, n, NULL) &&
-          !(n == 4 && !strncmp(name, "root", n)) &&
-          !(n == 5 && !strncmp(name, "scope", n))) {
+          !simple_state(name)) {
         return 0;
       }
       continue;
     }
-    char args[CSS_MAX_SELECTOR];
-    s = supported_argument(s + 1, args, sizeof args);
-    if (!s) {
-      return 0;
-    }
-    if ((n == 5 && !strncmp(name, "where", n)) || (n == 2 && !strncmp(name, "is", n)) ||
-        (n == 3 && !strncmp(name, "not", n))) {
-      int forgiving =
-          (n == 5 && !strncmp(name, "where", n)) || (n == 2 && !strncmp(name, "is", n));
-      if (!(forgiving && (pseudo & 2)) &&
-          !supported_selector(args, depth + 1, pseudo & 2)) {
+    int nested = flags & (FORGIVING | IN_HAS);
+    if (!strcasecmp(name, "is") || !strcasecmp(name, "where") ||
+        !strcasecmp(name, "matches") || !strcasecmp(name, "not")) {
+      if (!(flags & FORGIVING && strcasecmp(name, "not")) &&
+          !supported_selector(args, depth + 1, nested)) {
+        return 0;
+      }
+    } else if (!strcasecmp(name, "has")) {
+      if ((flags & IN_HAS) || !supported_selector(args, depth + 1, RELATIVE | IN_HAS)) {
+        return 0;
+      }
+    } else if (!strcasecmp(name, "host") || !strcasecmp(name, "host-context") ||
+               !strcasecmp(name, "current")) {
+      if (!supported_selector(args, depth + 1, nested | COMPOUND_ONLY)) {
+        return 0;
+      }
+    } else if (!strcasecmp(name, "heading")) {
+      if (!css_value_matches(args, "<positive>#")) {
+        return 0;
+      }
+    } else if (!strcasecmp(name, "active-view-transition-type") ||
+               !strcasecmp(name, "state")) {
+      if (!css_value_matches(args, !strcasecmp(name, "state") ? "<ident>"
+                                                              : "<custom-ident>#")) {
+        return 0;
+      }
+    } else if (!strcasecmp(name, "nth-col") || !strcasecmp(name, "nth-last-col") ||
+               !strcasecmp(name, "nth-of-page")) {
+      int a, b;
+      if (!css_nth_parse(args, &a, &b)) {
         return 0;
       }
     } else if (!css_tree_pseudo_valid(name, n, args)) {
@@ -718,6 +854,9 @@ static int supported_selector(const char *text, unsigned depth, int pseudo) {
       return 0;
     }
     char *trimmed = trim(part);
+    if ((pseudo & RELATIVE) && *trimmed && strchr(">+~", *trimmed)) {
+      trimmed = trim(trimmed + 1);
+    }
     if (trimmed != part) {
       memmove(part, trimmed, strlen(trimmed) + 1);
     }
@@ -725,11 +864,12 @@ static int supported_selector(const char *text, unsigned depth, int pseudo) {
     int n;
     size_t length = strlen(part);
     if (!length || strchr(">+~", part[0]) || strchr(">+~", part[length - 1]) ||
-        !parse_selector(part, compounds, &n)) {
+        !parse_selector(part, compounds, &n) || ((pseudo & COMPOUND_ONLY) && n != 1)) {
       return 0;
     }
     for (int i = 0; i < n; i++) {
-      if (!supported_compound(compounds[i].text, depth, pseudo)) {
+      if (!supported_compound(compounds[i].text, depth,
+                              i + 1 == n ? pseudo : pseudo & ~SINGLE_SELECTOR)) {
         return 0;
       }
     }
@@ -756,7 +896,7 @@ static int supported_selector(const char *text, unsigned depth, int pseudo) {
       }
     }
     count++;
-    if ((pseudo & 1) && count > 1) {
+    if ((pseudo & (SINGLE_SELECTOR | COMPOUND_ONLY)) && count > 1) {
       return 0; /* selector() takes one complex selector, not a selector list. */
     }
   }
@@ -777,6 +917,9 @@ static int match_at(const CssNode *node, const Compound *c, int i, const CssNode
 
   if (!match_compound(node, &c[i], scope, &own)) {
     return 0;
+  }
+  if (i && c[i].child == 4) {
+    return 0; /* Column matching requires table layout. */
   }
   if (i == 0) {
     if (spec) {

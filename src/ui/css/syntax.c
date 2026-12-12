@@ -384,3 +384,23 @@ int css_value_parts(const char *text, char out[][512], unsigned limit, int slash
     end = t.start + t.length;
   }
 }
+
+/* Find a delimiter in a list of component values. The returned pointer is
+ * borrowed and still points at the delimiter (or the terminating NUL). */
+const char *css_component_end(const char *s, const char *delimiters) {
+  int depth = 0;
+  for (;;) {
+    CssLexeme t;
+    css_token_next(&s, &t);
+    if (!t.kind || (!depth && t.length == 1 && strchr(delimiters, *t.start))) {
+      return t.start;
+    }
+    if (t.kind == CSS_TOKEN_FUNCTION || (int)t.kind == '(' || (int)t.kind == '[' ||
+        (int)t.kind == '{') {
+      depth++;
+    } else if (depth &&
+               ((int)t.kind == ')' || (int)t.kind == ']' || (int)t.kind == '}')) {
+      depth--;
+    }
+  }
+}

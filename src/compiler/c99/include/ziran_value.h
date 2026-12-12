@@ -12,6 +12,9 @@ zx_value __zxv_undefined(void);
 zx_value __zxv_null(void);
 zx_value __zxv_array(void);
 zx_value __zxv_object(void);
+/* Copy aligned integer storage into a packed array of 32-bit words. The
+ * independent snapshot must only hold integers. Release it with free(). */
+void *__zxv_copy_words(const void *source, unsigned int words);
 zx_value __zxv_get(zx_value object, zx_value key);
 void __zxv_set(zx_value object, zx_value key, zx_value value);
 double __zxv_length(zx_value value);
@@ -69,6 +72,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_null __zxv_null
 #define zxv_array __zxv_array
 #define zxv_object __zxv_object
+#define zxv_copy_words __zxv_copy_words
 #define zxv_get __zxv_get
 #define zxv_set __zxv_set
 #define zxv_length __zxv_length

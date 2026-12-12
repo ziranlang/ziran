@@ -2614,13 +2614,26 @@ void zx_collect(ZxRuntime *r) {
   }
   pending = outer;
   memset(r->interned_bytes, 0, sizeof r->interned_bytes);
-  size_t array_slots = 0;
+  /* Keep the allocation budget proportional to live storage. Count each
+   * backing buffer once, independently of how many views share its bytes.
+   * A fixed ceiling bounds the extra space between collections. */
+  const size_t limit = 16 * 1024 * 1024;
+  size_t allowance = 0;
   ZxHeap **p = &r->heap;
   while (*p) {
     ZxHeap *h = *p;
     if (h->mark) {
-      if (h->type == ZX_ARRAY) {
-        array_slots += h->length;
+      if (allowance < limit) {
+        size_t extra = 0;
+        if (h->type == ZX_ARRAY) {
+          extra = h->length * sizeof(ZxValue) / 4;
+        } else if (h->type == ZX_USERDATA && h->userdata_class == &buffer_class) {
+          NumericBuffer *buffer = h->data;
+          if (!buffer->detached && !buffer->linear) {
+            extra = buffer->size / 2;
+          }
+        }
+        allowance += extra < limit - allowance ? extra : limit - allowance;
       }
       if (h->type == ZX_STRING && h->builtin == ZX_HEAP_BYTES &&
           intern_length(h->length)) {
@@ -2633,13 +2646,6 @@ void zx_collect(ZxRuntime *r) {
       r->heap_count--;
       release(r, h);
     }
-  }
-  /* Tracing an array visits every live slot, even if the whole array counts
-   * as just one object. Amortize that scan over new allocations, subject to
-   * a fixed cap so a large retained grid cannot defer collection indefinitely. */
-  size_t allowance = array_slots * sizeof(ZxValue) / 4;
-  if (allowance > 16 * 1024 * 1024) {
-    allowance = 16 * 1024 * 1024;
   }
   r->next_collection = r->heap_count * 2 + 1024 + allowance / sizeof(ZxHeap);
   r->next_collection_bytes = 256 * 1024 + r->heap_count * sizeof(ZxHeap) + allowance;

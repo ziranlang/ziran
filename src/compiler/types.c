@@ -113,6 +113,8 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   return s;
 }
 
+static Type *temporal_interface(Frontend *, const char *);
+
 static Type *date_type(Frontend *f) {
   Type *t = frontend_primitive(f, ZX_OBJECT);
   t->name = "Date";
@@ -121,7 +123,9 @@ static Type *date_type(Frontend *f) {
     Type *fn = frontend_primitive(f, ZX_FUNCTION);
     fn->required = method->required;
     fn->arity = method->arity;
-    fn->result = frontend_primitive(f, method->result);
+    fn->result = !strcmp(method->name, "toTemporalInstant")
+                     ? temporal_interface(f, "Temporal.Instant")
+                     : frontend_primitive(f, method->result);
     if (fn->arity) {
       fn->parameters = source_alloc(&f->arena, fn->arity * sizeof *fn->parameters);
       for (size_t j = 0; j < fn->arity; j++) {
@@ -629,6 +633,8 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
   }
   return frontend_primitive(f, TYPE_UNKNOWN);
 }
+
+#include "temporal_types.h"
 
 static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *value) {
   if (pattern->kind == N_NAME) {
@@ -1363,6 +1369,10 @@ int frontend_math_constant(Node *n, double *value) {
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
   if (id == ZX_BUILTIN_PROTOTYPE) {
+    int kind = view_kind(n->a->text);
+    if (kind) {
+      return frontend_view_type(f, kind);
+    }
     if (!strcmp(n->a->text, "Array")) {
       return array(f, frontend_primitive(f, TYPE_ANY));
     }
@@ -1550,6 +1560,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     } else if (s->builtin == -2 && !strcmp(s->name, "Object")) {
       t = frontend_primitive(f, ZX_OBJECT);
       property(f, t, "getOwnPropertyDescriptor", frontend_primitive(f, TYPE_ANY), 0);
+    } else if (s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Temporal")) {
+      if (!s->type) {
+        s->type = temporal_namespace(f);
+      }
+      t = s->type;
     } else if (s->builtin == FRONTEND_WINDOW_MEMBER ||
                s->builtin == FRONTEND_WINDOW_CONSTRUCTOR) {
       t = frontend_primitive(f, TYPE_ANY);

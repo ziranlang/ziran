@@ -9,6 +9,7 @@ from the root checkout with `./ziran run examples/NAME/main.tsx`.
 | [Field guide](../examples/trails/main.tsx) | Swipe, save a route, change theme or reduce motion | The parent owns selection. The carousel owns gesture and transition timing. |
 | [Account forms](../examples/account-forms/README.md) | Edit an invalid value, submit, then correct it | Controlled fields, semantic submit, validation and focus. |
 | [Material controls](../examples/mui/main.tsx) | Change density, open a menu and compare disabled states | Signals, theme tokens and separately imported widgets. Run `../../ziran install` in `examples/mui` first. |
+| [Folder](../examples/desktop/main.tsx) | Show hidden files, refresh and change a file outside the window | A hook owns a paged directory, polls changes and releases it on unmount. Set `ZX_NAMESPACE_ROOT` before running on Linux. |
 
 ## Compose the screen
 
@@ -80,6 +81,58 @@ resources as shown in the Material controls example. `ziran/mui/carousel`
 includes its own component styles. Its `render` callback may be called for two
 slides during a fade. Keep interactive controls outside it. Package dependencies
 and local links are described in [Packaging](packaging.md).
+
+## Use a desktop service
+
+The [Folder example](../examples/desktop/main.tsx) is a complete screen with a
+[small stylesheet](../examples/desktop/screen.css). `createRoot(App)` returns a
+function. Call it inside `<window>` to mount the screen. Use `useState` for the
+hidden-files choice, `useRef` for the live directory and `useEffect` for its
+lifetime. A changed path or hidden-files choice closes the old subscription
+before opening the new one. Unmount releases the last subscription.
+
+In a packaged app, import `openDirectory`, `tickDirectory`, `refreshDirectory`
+and `closeDirectory` from `ziran/namespace/directory`. Add `ziran/namespace`
+to `ziran.toml` and run `ziran update`. The source example uses relative SDK
+imports so it can be built directly in the checkout.
+
+```tsx
+const [hidden, setHidden] = useState(false);
+const folder = useDirectory("/", hidden);
+return (
+  <main onFrame={folder.advance}>
+    <Button onClick={() => setHidden(!hidden)}>
+      {hidden ? "Hide hidden" : "Show hidden"}
+    </Button>
+    <p role="status">{folder.status}</p>
+  </main>
+);
+```
+
+`useDirectory` is the example's adapter. `onFrame` passes a monotonic time in
+milliseconds. Advance the model once and return whether the view changed.
+`loading` describes the remaining pages. `error` and `watchError` distinguish
+an unreadable directory from a failed subscription. File jobs can run across
+frames in the same way. Call `stepFileJob` with a small budget and read
+`results` when `status` leaves `running`. Cancel remaining work on disposal.
+The [namespace API](https://git.waozi.xyz/ziran/namespace/src/branch/master/README.md)
+explains revisions, paths, limits and partial completion.
+
+### Host support
+
+| Public entry | Linux | Browser using the same ZX image |
+| --- | --- | --- |
+| `ziran/namespace/filesystem`, `directory`, `operations` | Explicit `ZX_NAMESPACE_ROOT`, paged scans, byte streams, inotify and Trash | Browser filesystem, paged scans and streams. No inotify or desktop Trash. |
+| `ziran/desktop/desktop` | GIO file handlers and volumes, GTK 3 chooser, icons and thumbnails. Independent windows require a standalone GUI executable. | `desktopCapabilities()` reports false flags. An operation returns `unsupported`. |
+| `ziran/clipboard/clipboard` | File offers and drops on X11. Use `fileCapabilities()` to query each direction. | No desktop file offers or drops. |
+| `ziran/process/command` | Argument words and environment of the invocation | URL argument words and an environment supplied by the embedding page |
+
+Probe a capability before enabling its control. Handle a failed request even
+when a capability is present. A user can cancel a chooser, a file can change,
+and a mount can go away. Keep launch arguments separate. A name in a listing
+is a reversible namespace spelling and must survive the round trip unchanged.
+The [desktop contract](https://git.waozi.xyz/ziran/desktop/src/branch/master/README.md)
+includes error codes, artwork ownership and the operations that need a display.
 
 ## Check the result
 

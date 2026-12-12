@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Remove unused code, strings and resources when linking applications across
+  ZX modules. Libraries built with `--external-packages` can share the host's
+  package implementations.
+
 - Link each standards coverage card to its pinned reference. Add cases for
   every C99, HTML and TypeScript inventory entry and 426 CSS properties.
   Report failures separately from the number of features exercised.

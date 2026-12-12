@@ -1646,6 +1646,18 @@ void zx_safepoint(ZxRuntime *r) {
   zx_heap_safepoint(r);
 }
 
+void zx_release_operands(ZxFunction *f, uint32_t first, uint32_t end) {
+  for (uint32_t j = first; j < end; j++) {
+    free(f->code[j].args);
+  }
+}
+
+void zx_dispose_function(ZxFunction *f) {
+  zx_release_operands(f, 0, f->length);
+  free(f->code);
+  free(f->parameters);
+}
+
 void zx_dispose(ZxRuntime *r) {
 #ifndef ZX_NO_ASYNC
   zx_async_dispose(r);
@@ -1663,12 +1675,7 @@ void zx_dispose(ZxRuntime *r) {
   }
 #endif
   for (uint32_t i = 0; i < r->program.function_count; i++) {
-    ZxFunction *f = &r->program.functions[i];
-    for (uint32_t j = 0; j < f->length; j++) {
-      free(f->code[j].args);
-    }
-    free(f->code);
-    free(f->parameters);
+    zx_dispose_function(&r->program.functions[i]);
   }
   free(r->program.functions);
   for (uint32_t i = 0; i < r->program.module_count; i++) {

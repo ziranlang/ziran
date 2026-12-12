@@ -99,6 +99,19 @@ Compiled entries share dependencies by their module paths within the installed
 package layout. A shared module initializes once, preserving its exported state,
 function and resource identities. Linking conflicting compiled copies fails.
 
+When building an application, the linker follows its entry exports, initializer
+side effects and live references through source and compiled modules. It drops
+unused declarations and compacts the module, function, string and resource
+tables. A regular library keeps its public interfaces for future importers.
+
+Build a library with `./ziran build feature.tsx --external-packages -o feature.zx`
+to leave package implementations to the importing app. Distribute `feature.zx`
+with `feature.zx.d.ts`. The library retains relative imports and resources and
+records the names and types of the package exports it needs. The host resolves
+those entries using its own package configuration at link time. Missing or
+incompatible exports fail the build. This form requires a source entry with
+named exports and cannot run independently.
+
 Import a published entry as `ziran/mui/checkbox`. A package name by itself
 selects its `index` entry, an entry named after the package slug, or its only
 entry. A published resource keeps its path and extension, for example

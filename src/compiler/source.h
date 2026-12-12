@@ -206,6 +206,7 @@ struct SourceOverlay {
 };
 
 struct Frontend {
+  struct PackageBinding *bindings;
   SourceOverlay *overlays;
   Arena arena;
   ZxRuntime *runtime;
@@ -220,5 +221,6 @@ struct Frontend {
 
 FILE *frontend_open(Frontend *, const char *path);
 void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
-                     FILE *declarations, SourceOverlay *overlays);
+                     FILE *declarations, SourceOverlay *overlays,
+                     int external_packages);
 #endif

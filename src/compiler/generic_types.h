@@ -1,0 +1,139 @@
+static void declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
+  for (Node *param = n->type_parameters; param; param = param->next) {
+    Type *type = frontend_primitive(f, TYPE_UNKNOWN);
+    type->syntax = param;
+    type->element = frontend_type(f, scope, param->annotation);
+    frontend_declare(f, scope, param->text, param, 1)->type = type;
+  }
+}
+
+/* A use of a generic declaration has its own type environment. Resolve fresh
+ * syntax so the first application's cached types cannot leak into later uses. */
+static void bind_type_argument(Frontend *f, Scope *scope, Node *param, Type *value,
+                               Node *use) {
+  Type *bound = param->annotation
+                    ? frontend_type(f, scope, copy_type_syntax(f, param->annotation))
+                    : NULL;
+  if (!value && param->a) {
+    value = frontend_type(f, scope, copy_type_syntax(f, param->a));
+  }
+  if (!value) {
+    source_error(use->source, use->start, "TS2314: missing type argument for %s",
+                 param->text);
+  }
+  if (bound && !check_assignable(value, bound, 0)) {
+    source_error(use->source, use->start,
+                 "TS2344: type argument violates the constraint on %s", param->text);
+  }
+  frontend_declare(f, scope, param->text, param, 1)->type = value;
+}
+
+static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) {
+  Node *decl = s->declaration;
+  Scope *local = frontend_scope(f, s->scope, decl);
+  Node *arg = use->items;
+  for (Node *param = decl->type_parameters; param; param = param->next) {
+    bind_type_argument(f, local, param, arg ? frontend_type(f, scope, arg) : NULL, use);
+    if (arg) {
+      arg = arg->next;
+    }
+  }
+  if (arg) {
+    source_error(use->source, use->start, "TS2314: too many type arguments");
+  }
+  if (s->checking) {
+    source_error(use->source, use->start, "TS2589: recursive generic instantiation");
+  }
+  s->checking = 1;
+  Type *result = frontend_type(f, local, copy_type_syntax(f, decl->annotation));
+  if (decl->kind == N_INTERFACE && decl->a) {
+    Type *base = frontend_type(f, local, copy_type_syntax(f, decl->a));
+    result = intersect_types(f, base, result, 0);
+  }
+  s->checking = 0;
+  return result;
+}
+
+static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *value) {
+  if (pattern->kind == N_TYPE_INFER) {
+    frontend_declare(f, scope, pattern->text, pattern, 1)->type = value;
+    return 1;
+  }
+  if (pattern->kind == N_TYPE_ARRAY) {
+    return value->kind == ZX_ARRAY &&
+           match_constraint(f, scope, pattern->a, value->element);
+  }
+  return check_assignable(value, frontend_type(f, scope, pattern), 0);
+}
+
+static Type *infer_argument(Node *pattern, const char *param, Type *value) {
+  if (!pattern || !value) {
+    return NULL;
+  }
+  if (pattern->kind == N_TYPE_ARRAY && value->kind == ZX_ARRAY) {
+    return infer_argument(pattern->a, param, value->element);
+  }
+  if (pattern->kind == N_TYPE_NAME && !strcmp(pattern->text, param)) {
+    return value;
+  }
+  return NULL;
+}
+
+Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn) {
+  if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax || fn->syntax->kind != N_FUNCTION ||
+      !fn->syntax->type_parameters) {
+    return fn;
+  }
+  Node *decl = fn->syntax;
+  Scope *local = frontend_scope(f, decl->scope, decl);
+  Node *argument = call->a->annotation;
+  for (Node *param = decl->type_parameters; param; param = param->next) {
+    Type *value = NULL;
+    if (argument) {
+      value = frontend_type(f, scope, argument);
+      argument = argument->next;
+    } else {
+      Node *actual = call->items;
+      for (Node *p = decl->items; p && actual; p = p->next, actual = actual->next) {
+        value = infer_argument(p->annotation, param->text,
+                               frontend_infer(f, scope, actual));
+        if (value) {
+          break;
+        }
+      }
+      if (!value && !param->a) {
+        value = frontend_type(f, local, copy_type_syntax(f, param->annotation));
+      }
+    }
+    bind_type_argument(f, local, param, value, call);
+  }
+  if (argument) {
+    source_error(call->source, call->start, "TS2558: too many type arguments");
+  }
+  Type *t = frontend_primitive(f, ZX_FUNCTION);
+  *t = *fn;
+  t->syntax = NULL;
+  t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
+  size_t index = 0;
+  for (Node *p = decl->items; p && index < t->arity; p = p->next) {
+    if (fn->receiver && p == decl->items) {
+      continue;
+    }
+    t->parameters[index] =
+        p->annotation ? frontend_type(f, local, copy_type_syntax(f, p->annotation))
+                      : fn->parameters[index];
+    if (p->flags & F_OPTIONAL) {
+      t->parameters[index] =
+          frontend_union(f, t->parameters[index], frontend_undefined(f));
+    }
+    index++;
+  }
+  if (decl->annotation) {
+    t->result = frontend_type(f, local, copy_type_syntax(f, decl->annotation));
+  } else if (fn->result && fn->result->syntax &&
+             fn->result->syntax->kind == N_TYPE_PARAMETER) {
+    Symbol *s = frontend_find(local, fn->result->syntax->text, 1);
+    t->result = s->type;
+  }
+  return t;
+}

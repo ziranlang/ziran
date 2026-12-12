@@ -48,7 +48,7 @@ static Node *parse_namespace(Parser *p) {
       snprintf(qualified, size, "%s.%s", name->text, member->text);
       Node *alias = class_node(member, member->kind, qualified);
       alias->annotation = member->annotation;
-      alias->items = member->items;
+      alias->type_parameters = member->type_parameters;
       alias->a = member->a;
       parse_append(&types, &type_tail, alias);
     } else {

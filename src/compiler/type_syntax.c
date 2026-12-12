@@ -36,9 +36,72 @@ static Node *signature(Parser *p, int constructor, const char *separator) {
   return fn;
 }
 
+Node *parse_type_parameters(Parser *p) {
+  Lexer *l = &p->lex;
+  if (!token_take(l, "<")) {
+    return NULL;
+  }
+  Node *head = NULL, *tail = NULL;
+  do {
+    Node *param = source_node(l->source, N_TYPE_PARAMETER, l->token.start);
+    param->text = parse_name(p);
+    if (token_take(l, "extends")) {
+      param->annotation = parse_type(p);
+    }
+    if (token_take(l, "=")) {
+      param->a = parse_type(p);
+    }
+    parse_append(&head, &tail, param);
+  } while (token_take(l, ",") && !token_is(l, ">"));
+  token_expect(l, ">");
+  return head;
+}
+
+static Node *template_type(Parser *p) {
+  Lexer *l = &p->lex;
+  Source *s = l->source;
+  Node *n = source_node(s, N_TYPE_TEMPLATE, l->token.start), *tail = NULL;
+  for (;;) {
+    size_t start = l->at, at = start;
+    while (at < s->length && s->text[at] != '`' &&
+           !(s->text[at] == '$' && at + 1 < s->length && s->text[at + 1] == '{')) {
+      if (s->text[at] == '\\' && at + 1 < s->length) {
+        at++;
+      }
+      at++;
+    }
+    if (at == s->length) {
+      source_error(s, start, "unterminated template literal type");
+    }
+    Node *span = source_node(s, N_STRING, start);
+    span->text = source_unescape(s, start, at, &span->text_length);
+    parse_append(&n->items, &tail, span);
+    if (s->text[at] == '`') {
+      l->at = at + 1;
+      lex_next(l);
+      return n;
+    }
+    l->at = at + 2;
+    lex_next(l);
+    span->a = parse_type(p);
+    if (!token_is(l, "}")) {
+      source_error(s, l->token.start,
+                   "expected end of template literal type placeholder");
+    }
+  }
+}
+
 static Node *type_atom(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = source_node(l->source, N_TYPE_NAME, l->token.start);
+  if (token_is(l, "`")) {
+    return template_type(p);
+  }
+  if (token_take(l, "infer")) {
+    n->kind = N_TYPE_INFER;
+    n->text = parse_name(p);
+    return n;
+  }
   if (token_take(l, "typeof")) {
     n->kind = N_TYPE_QUERY;
     n->text = parse_name(p);
@@ -285,6 +348,16 @@ Node *parse_type(Parser *p) {
     un->a = n;
     un->b = intersection(p);
     n = un;
+  }
+  if (token_take(l, "extends")) {
+    Node *test = source_node(l->source, N_TYPE_CONDITIONAL, n->start);
+    test->a = n;
+    test->b = parse_type(p);
+    token_expect(l, "?");
+    test->c = parse_type(p);
+    token_expect(l, ":");
+    test->d = parse_type(p);
+    return test;
   }
   return n;
 }

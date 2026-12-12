@@ -35,9 +35,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (l->token.kind == TOK_NAME) {
     n->text = parse_name(p);
   }
-  if (token_is(l, "<")) {
-    source_error(l->source, n->start, "user-defined generic functions are unsupported");
-  }
+  n->type_parameters = parse_type_parameters(p);
   n->items = parse_parameters(p, 0);
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);
@@ -926,6 +924,7 @@ Node *parse_statement(Parser *p) {
     lex_next(l);
     n->kind = N_TYPE;
     n->text = parse_name(p);
+    n->type_parameters = parse_type_parameters(p);
     token_expect(l, "=");
     n->annotation = parse_type(p);
     parse_semicolon(p);
@@ -934,6 +933,7 @@ Node *parse_statement(Parser *p) {
   if (token_take(l, "interface")) {
     n->kind = N_INTERFACE;
     n->text = parse_name(p);
+    n->type_parameters = parse_type_parameters(p);
     if (token_take(l, "extends")) {
       n->a = parse_type(p);
       while (token_take(l, ",")) {

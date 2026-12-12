@@ -162,6 +162,11 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     return 1;
   }
   if ((named(name, "replace") || named(name, "replaceAll")) && n == 2 &&
+      args[0].type == ZX_USERDATA &&
+      regexp_replace(r, value, args[0], args[1], named(name, "replaceAll"), result)) {
+    return 1;
+  }
+  if ((named(name, "replace") || named(name, "replaceAll")) && n == 2 &&
       args[0].type == ZX_STRING &&
       (args[1].type == ZX_STRING || args[1].type == ZX_FUNCTION)) {
     *result = string_replace(r, value, args[0], args[1], named(name, "replaceAll"));

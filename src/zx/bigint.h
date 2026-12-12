@@ -247,9 +247,6 @@ static BigInt *big_product(const BigInt *a, const BigInt *b) {
 }
 
 static BigInt *big_divide(const BigInt *a, const BigInt *b, int remainder) {
-  if (!b->n) {
-    zx_error("BigInt division by zero");
-  }
   BigInt *q = big_new(a->n), *rem = big_new(b->n + 1);
   rem->n = 0;
   for (size_t bit = a->n * 32; bit--;) {
@@ -422,7 +419,8 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
                                  : cmp >= 0);
   }
   if (!a || !b) {
-    zx_error("cannot mix BigInt and other numeric types");
+    ZxValue message = zx_utf8(r, "cannot mix BigInt and other numeric types");
+    zx_throw(r, zx_call(r, zx_builtin(r, ZX_BUILTIN_TYPE_ERROR), &message, 1));
   }
   switch (op) {
   case 0:
@@ -432,6 +430,10 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
     return big_value(r, big_product(a, b));
   case 3:
   case 4:
+    if (!b->n) {
+      ZxValue message = zx_utf8(r, "BigInt division by zero");
+      zx_throw(r, zx_call(r, zx_builtin(r, ZX_BUILTIN_RANGE_ERROR), &message, 1));
+    }
     return big_value(r, big_divide(a, b, op == 4));
   case 5:
     return big_value(r, big_power(a, b));

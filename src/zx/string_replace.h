@@ -15,8 +15,10 @@ static void emit_units(Replacement *out, const uint16_t *text, size_t size) {
   out->length += size;
 }
 
+static int regexp_replace(ZxRuntime *, ZxValue, ZxValue, ZxValue, int, ZxValue *);
+
 static void substitute(Replacement *out, ZxValue replacement, ZxValue input, size_t at,
-                       size_t end) {
+                       size_t end, ZxValue captures, ZxValue groups) {
   const uint16_t *pattern = replacement.heap->text;
   const uint16_t *source = input.heap->text;
   size_t length = replacement.heap->length, start = 0;
@@ -25,6 +27,49 @@ static void substitute(Replacement *out, ZxValue replacement, ZxValue input, siz
       continue;
     }
     uint16_t token = pattern[i + 1];
+    if (captures.type == ZX_ARRAY && token >= '0' && token <= '9') {
+      size_t index = token - '0', last = i + 1;
+      if (i + 2 < length && pattern[i + 2] >= '0' && pattern[i + 2] <= '9') {
+        size_t pair = index * 10 + pattern[i + 2] - '0';
+        if (pair < captures.heap->length) {
+          index = pair;
+          last++;
+        }
+      }
+      if (!index || index >= captures.heap->length) {
+        continue;
+      }
+      emit_units(out, pattern + start, i - start);
+      ZxValue group = captures.heap->items[index];
+      if (group.type == ZX_STRING) {
+        emit_units(out, group.heap->text, group.heap->length);
+      }
+      i = last;
+      start = i + 1;
+      continue;
+    }
+    if (groups.type == ZX_OBJECT && token == '<') {
+      size_t last = i + 2;
+      while (last < length && pattern[last] != '>') {
+        last++;
+      }
+      if (last == length) {
+        continue;
+      }
+      emit_units(out, pattern + start, i - start);
+      size_t size = last - i - 2;
+      for (size_t j = 0; j < groups.heap->length; j++) {
+        ZxValue key = groups.heap->keys[j], group = groups.heap->items[j];
+        if (group.type == ZX_STRING && key.heap->length == size &&
+            !memcmp(key.heap->text, pattern + i + 2, size * sizeof *pattern)) {
+          emit_units(out, group.heap->text, group.heap->length);
+          break;
+        }
+      }
+      i = last;
+      start = i + 1;
+      continue;
+    }
     if (token != '$' && token != '&' && token != '`' && token != '\'') {
       continue;
     }
@@ -78,7 +123,7 @@ static ZxValue string_replace(ZxRuntime *r, ZxValue input, ZxValue match,
         ZxValue part = live[3].heap->items[index++];
         emit_units(&out, part.heap->text, part.heap->length);
       } else {
-        substitute(&out, replacement, input, at, copied);
+        substitute(&out, replacement, input, at, copied, zx_void(), zx_void());
       }
       if (!all) {
         break;

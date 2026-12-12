@@ -50,11 +50,11 @@ static ZxValue storage_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static void init_storage(ZxRuntime *r, Node *doc, ZxValue fields, const char *name) {
   static const ZxClass cls = {"Storage", NULL, NULL};
-  if (doc->isolated) {
+  if (doc->opaque_origin) {
     return;
   }
   ZxValue shared = zx_void();
-  if (doc->frame.type == ZX_USERDATA) {
+  if (!doc->isolated && doc->frame.type == ZX_USERDATA) {
     Node *owner = tree_root(unwrap(doc->frame));
     if (!owner->isolated) {
       ZxValue parent_store = field(r, owner->window, name);

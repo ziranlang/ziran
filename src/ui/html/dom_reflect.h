@@ -1,6 +1,11 @@
 /* WindowProxy and Location have immutable prototypes. Each accessor captures
  * its owner, ordinary properties, descriptor flags and per-realm prototype.
  * Reflected access still goes through the original receiver and origin checks. */
+static int cross_origin_window(ZxRuntime *r, Node *doc) {
+  Node *active = zx_userdata_data(host_state(r).heap->items[0], &node_class);
+  return active != doc && (doc->isolated || (active && active->isolated));
+}
+
 static const char window_members[] =
     "window self globalThis frames document frameElement parent top closed length "
     "innerWidth innerHeight";
@@ -111,7 +116,7 @@ static ZxValue reflect_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ZxValue accessor = window || location ? target.heap->items[0] : zx_void();
   ZxValue fields = window || location ? accessor.heap->items[1] : target;
-  int isolated = window && unwrap(accessor.heap->items[0])->isolated;
+  int isolated = window && cross_origin_window(r, unwrap(accessor.heap->items[0]));
   const char *members = isolated   ? cross_members
                         : window   ? window_members
                         : location ? location_members

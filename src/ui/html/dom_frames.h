@@ -1,6 +1,8 @@
 /* Retain the proxy while replacing its active document and global properties. */
 static void create_window(ZxRuntime *, Node *, ZxValue);
 
+#include "dom_fetch.h"
+
 static int isolated_frame(Node *frame) {
   const char *sandbox = attribute(frame, "sandbox");
   return sandbox && !token_in(sandbox, "allow-same-origin");
@@ -29,7 +31,9 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     free(body);
     child = parse_html_document(r, text);
     child->address = zx_utf8(r, src);
-    child->isolated = 1;
+    child->opaque_origin = child->isolated = 1;
+  } else if (!strncasecmp(src, "http://", 7) || !strncasecmp(src, "https://", 8)) {
+    child = network_document(r, owner, src, 0);
   } else if (!strncmp(src, "blob:", 5)) {
     child = blob_document(r, lookup_blob(r, src));
     child->address = zx_utf8(r, src);
@@ -41,7 +45,8 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   if (srcdoc || !src || !*src || !strcmp(src, "about:blank")) {
     child->inherited_base = document_base(r, owner);
   }
-  child->isolated |= isolated_frame(frame);
+  child->opaque_origin |= isolated_frame(frame);
+  child->isolated |= child->opaque_origin;
   frame->content = child->self;
   ZxValue proxy = zx_void();
   if (previous.type == ZX_USERDATA) {
@@ -50,6 +55,10 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     old->window = zx_void();
   }
   create_window(r, child, proxy);
+  scan_resources(r, child);
+  if (!child->isolated) {
+    notify_handler(r, child->window, "onpageshow", zx_object(r, NULL, NULL, 0));
+  }
   if (notify) {
     fire_event(r, frame, "onload", 0, 0);
   }
@@ -111,6 +120,24 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       }
     }
     zx_error("no dialog host available");
+  }
+  if (count && args[0].type == ZX_STRING && zx_truth(args[0])) {
+    char *url = zx_to_utf8(r, args[0]);
+    Node *popup = network_document(r, doc, url, 1);
+    free(url);
+    create_window(r, popup, zx_void());
+    ZxValue fields = popup->window.heap->items[0].heap->items[1];
+    if (!popup->separate_group) {
+      put(r, fields, "opener", doc->window);
+    } else {
+      /* The caller's proxy is severed by the browsing context group switch. */
+      popup->closed = 1;
+    }
+    ZxRoots root = {r->roots, &popup->self, 1};
+    r->roots = &root;
+    scan_resources(r, popup);
+    r->roots = root.parent;
+    return popup->window;
   }
   if (count < 2 || zx_truth(args[0])) {
     zx_error("opening a new browsing context is unsupported");

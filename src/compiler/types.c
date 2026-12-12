@@ -33,9 +33,15 @@ int frontend_kind(Type *t) {
   return t->kind > ZX_NULL ? TYPE_UNKNOWN : t->kind;
 }
 
+static Symbol *property(Frontend *, Type *, const char *, Type *, int);
+
 Type *frontend_promise(Frontend *f, Type *element) {
   Type *t = frontend_primitive(f, TYPE_PROMISE);
   t->element = element ? element : frontend_primitive(f, TYPE_UNKNOWN);
+  Type *reaction = frontend_primitive(f, TYPE_ANY);
+  reaction->name = "WebIDL";
+  property(f, t, "then", reaction, 0);
+  property(f, t, "catch", reaction, 0);
   return t;
 }
 
@@ -703,6 +709,9 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
   static const char *const globals[] = {"window",
                                         "localStorage",
                                         "sessionStorage",
+                                        "eval",
+                                        "fetch",
+                                        "HTMLScriptElement",
                                         "Reflect",
                                         "Window",
                                         "Location",
@@ -732,6 +741,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "navigator",
                                         "createImageBitmap"};
   static const char *const constructors[] = {"Option",
+                                             "Function",
                                              "URL",
                                              "MessageChannel",
                                              "EventSource",

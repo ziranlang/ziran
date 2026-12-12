@@ -313,6 +313,15 @@ static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
   return 1;
 }
 
+void zx_ui_update_pan(void) {
+  if (zx_ui.pointer.capture && can_keep_scene() &&
+      ui_scroll_pan(zx_ui.bundle, &zx_ui.scrolling) &&
+      present_retained_scroll(0, (AppScrollPaint){0})) {
+    return;
+  }
+  zx_ui_update_frame(zx_frame_clock(), 0);
+}
+
 static int retain_document_scroll(int previous) {
   if (!can_retain_scroll() || !ui_bounds_scroll(&zx_ui.measurements, zx_ui.scroll_y)) {
     return 0;

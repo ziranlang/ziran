@@ -73,6 +73,10 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   scroll->max_y = s->overflow_y >= OVERFLOW_HIDDEN
                       ? clamp(bottom + pb - (n->y + n->h - border), INT_MAX)
                       : 0;
+  if (scroll->max_y > 0 && s->overflow_y >= OVERFLOW_AUTO &&
+      s->overflow_x != OVERFLOW_VISIBLE && content.from.paint < content.to.paint) {
+    retained = SCROLL_PAN;
+  }
   scroll->retained = retained;
   if (retained) {
     scroll->content = content;
@@ -102,20 +106,70 @@ static int nested_clip(const Bundle *b, const Node *n) {
   return 0;
 }
 
-static void reposition_nodes(Bundle *b, Node *n, int dx, int dy) {
+static void reposition_nodes(Bundle *b, Node *n, int dx, int dy, const AppClip *clip) {
   for (int i = 0; i < n->nkids; i++) {
     Node *child = &b->node[n->kids[i]];
     child->x += dx;
     child->y += dy;
-    reposition_nodes(b, child, dx, dy);
+    if (clip) {
+      child->clip = *clip;
+    }
+    reposition_nodes(b, child, dx, dy, clip);
   }
+}
+
+/* A captured gesture already moved its measured bounds and confirmed that
+ * the current children cover the viewport. Shift geometry and restore the
+ * inner clips against the port and its fixed ancestors, including hit boxes. */
+int ui_scroll_pan(Bundle *b, UiScroll *state) {
+  ScrollBox *move = NULL;
+  for (ScrollBox *s = state->first; s; s = s->next) {
+    if (s->x != s->layout_x) {
+      return 0;
+    }
+    if (s->y != s->layout_y) {
+      if (move || s->retained != SCROLL_PAN) {
+        return 0;
+      }
+      move = s;
+    }
+  }
+  if (!move) {
+    return 0;
+  }
+  Node *n = &b->node[move->index];
+  AppClip port = layout_content_clip(b, move->index);
+  if (n->clipped) {
+    port = app_clip_intersect(port, n->clip);
+  }
+  int dy = move->layout_y - move->y;
+  LayoutContents content = move->content;
+  layout_scene_shift(b, content.from, content.to, 0, dy);
+  for (int i = content.from.paint; i < content.to.paint; i++) {
+    b->scene.paint[i].clip = port;
+  }
+  reposition_nodes(b, n, 0, dy, &port);
+  for (int i = 0; i < move->clip_count; i++) {
+    ScrollClip item = move->clips[i];
+    item.clip.x += n->x - move->x;
+    item.clip.y += n->y - move->y;
+    AppClip clip = app_clip_intersect(item.clip, port);
+    if (i < move->paint_clips) {
+      b->scene.paint[item.index].clip = clip;
+    } else {
+      b->node[item.index].clip = clip;
+    }
+  }
+  move->layout_y = move->y;
+  return 1;
 }
 
 int ui_scroll_reposition(Bundle *b, UiScroll *state, AppScrollPaint *paint) {
   ScrollBox *move = NULL;
   for (ScrollBox *scroll = state->first; scroll; scroll = scroll->next) {
     if (scroll->x != scroll->layout_x || scroll->y != scroll->layout_y) {
-      if (move || !scroll->retained) {
+      if (move || !scroll->retained ||
+          (scroll->retained == SCROLL_PAN && scroll->clip_count)) {
         return 0;
       }
       move = scroll;
@@ -143,7 +197,7 @@ int ui_scroll_reposition(Bundle *b, UiScroll *state, AppScrollPaint *paint) {
       paint->clip.y -= dy;
     }
   }
-  reposition_nodes(b, n, dx, dy);
+  reposition_nodes(b, n, dx, dy, NULL);
   if (!dx) {
     *paint = (AppScrollPaint){content.from.paint, content.to.paint, dy};
   }

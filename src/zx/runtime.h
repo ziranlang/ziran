@@ -356,6 +356,7 @@ int zx_truth(ZxValue);
 ZxValue zx_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_call_values(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+void zx_stack_dispose(ZxStackChunk *);
 ZxValue *zx_stack_values(ZxRuntime *, size_t count);
 ZxFrame zx_frame(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxFrame zx_native_frame(ZxRuntime *, ZxValue, const ZxValue *, size_t, uint32_t);

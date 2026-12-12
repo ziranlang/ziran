@@ -1075,7 +1075,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
 }
 
 static ZxStackChunk *stack_chunk(size_t count) {
-  size_t capacity = count > 4096 ? count : 4096;
+  size_t capacity = count > 128 ? count : 128;
   if (capacity > (SIZE_MAX - sizeof(ZxStackChunk)) / sizeof(ZxValue)) {
     zx_error("out of memory");
   }
@@ -1088,7 +1088,8 @@ static ZxValue *stack_take(ZxRuntime *r, size_t count) {
   ZxStackChunk *chunk = r->stack;
   if (chunk->capacity - chunk->used < count) {
     if (!chunk->next || chunk->next->capacity < count) {
-      ZxStackChunk *fresh = stack_chunk(count);
+      size_t growth = chunk->capacity < 2048 ? chunk->capacity * 2 : 4096;
+      ZxStackChunk *fresh = stack_chunk(count > growth ? count : growth);
       fresh->next = chunk->next;
       chunk->next = fresh;
     }
@@ -1102,14 +1103,26 @@ static ZxValue *stack_take(ZxRuntime *r, size_t count) {
   return values;
 }
 
-ZxValue *zx_stack_values(ZxRuntime *r, size_t count) {
+void zx_stack_dispose(ZxStackChunk *chunk) {
+  while (chunk) {
+    ZxStackChunk *next = chunk->next;
+    free(chunk);
+    chunk = next;
+  }
+}
+
+static void ensure_stack(ZxRuntime *r, size_t count) {
   if (!r->stack) {
     if (!r->stack_base) {
-      r->stack_base = stack_chunk(0);
+      r->stack_base = stack_chunk(count);
     }
     r->stack = r->stack_base;
     r->stack->used = 0;
   }
+}
+
+ZxValue *zx_stack_values(ZxRuntime *r, size_t count) {
+  ensure_stack(r, count);
   return stack_take(r, count);
 }
 
@@ -1127,9 +1140,7 @@ ZxFrame zx_native_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size
   if (++r->depth > 512) {
     zx_error("stack overflow (function call depth exceeded)");
   }
-  if (!r->stack) {
-    r->stack = r->stack_base = stack_chunk(0);
-  }
+  ensure_stack(r, (size_t)registers + f->locals);
   zx_raise_runtime(r);
   ZxFrame frame = {.parent = r->frame,
                    .closure = closure,
@@ -1609,12 +1620,7 @@ void zx_dispose(ZxRuntime *r) {
     h = next;
   }
   zx_natives_dispose(r);
-  ZxStackChunk *chunk = r->stack_base;
-  while (chunk) {
-    ZxStackChunk *next = chunk->next;
-    free(chunk);
-    chunk = next;
-  }
+  zx_stack_dispose(r->stack_base);
   memset(r, 0, sizeof *r);
 }
 

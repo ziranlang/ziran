@@ -29,8 +29,73 @@ static int native_function_is(ZxRuntime *r, ZxValue fn, ZxNative entry) {
          r->natives[fn.heap->function].function == entry;
 }
 
-static ZxValue invoke_with_receiver(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
-                                    size_t);
+static void builtin_field(ZxRuntime *r, ZxValue obj, const char *name, ZxValue value,
+                          int flags) {
+  ZxValue key = zx_utf8(r, name);
+  put_field(r, obj, key, value);
+  save_state(r, obj, key, (PropertyState){.flags = flags});
+}
+
+static const struct {
+  const char *name;
+  int id;
+} object_statics[] = {{"assign", ZX_BUILTIN_OBJECT_ASSIGN},
+                      {"create", ZX_BUILTIN_OBJECT_CREATE},
+                      {"defineProperties", ZX_BUILTIN_OBJECT_DEFINE_MANY},
+                      {"defineProperty", ZX_BUILTIN_OBJECT_DEFINE},
+                      {"entries", ZX_BUILTIN_OBJECT_ENTRIES},
+                      {"freeze", ZX_BUILTIN_OBJECT_FREEZE},
+                      {"fromEntries", ZX_BUILTIN_OBJECT_FROM_ENTRIES},
+                      {"getOwnPropertyDescriptor", ZX_BUILTIN_OBJECT_DESCRIPTOR},
+                      {"getOwnPropertyDescriptors", ZX_BUILTIN_OBJECT_DESCRIPTORS},
+                      {"getOwnPropertyNames", ZX_BUILTIN_OBJECT_NAMES},
+                      {"getOwnPropertySymbols", ZX_BUILTIN_OBJECT_SYMBOLS},
+                      {"getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
+                      {"groupBy", ZX_BUILTIN_OBJECT_GROUP_BY},
+                      {"hasOwn", ZX_BUILTIN_OBJECT_HAS_OWN},
+                      {"is", ZX_BUILTIN_OBJECT_IS},
+                      {"isExtensible", ZX_BUILTIN_OBJECT_EXTENSIBLE},
+                      {"isFrozen", ZX_BUILTIN_OBJECT_FROZEN},
+                      {"isSealed", ZX_BUILTIN_OBJECT_SEALED},
+                      {"keys", 21},
+                      {"preventExtensions", ZX_BUILTIN_OBJECT_PREVENT},
+                      {"seal", ZX_BUILTIN_OBJECT_SEAL},
+                      {"setPrototypeOf", ZX_BUILTIN_OBJECT_SET_PROTOTYPE},
+                      {"values", ZX_BUILTIN_OBJECT_VALUES}};
+
+static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
+  ZxHeap *h = fn.heap;
+  if (h->builtin == ZX_HEAP_NATIVE && h->function_properties) {
+    return *h->function_properties;
+  }
+  if (!h->data && (create || h->builtin == ZX_BUILTIN_OBJECT)) {
+    ZxValue fields = zx_object(r, NULL, NULL, 0);
+    h->data = fields.heap;
+    if (h->builtin == ZX_BUILTIN_OBJECT) {
+      builtin_field(r, fields, "prototype",
+                    intrinsic_prototype(r, zx_utf8(r, "Object")), 0);
+      for (size_t i = 0; i < sizeof object_statics / sizeof *object_statics; i++) {
+        builtin_field(r, fields, object_statics[i].name,
+                      zx_builtin(r, object_statics[i].id), PROP_CONFIG | PROP_WRITE);
+      }
+    }
+  }
+  return h->data ? (ZxValue){ZX_OBJECT, 0, h->data} : zx_void();
+}
+
+static const struct {
+  int id;
+  const char *name;
+} constructors[] = {{ZX_BUILTIN_OBJECT, "Object"}, {ZX_BUILTIN_BOOLEAN, "Boolean"},
+                    {ZX_BUILTIN_NUMBER, "Number"}, {2, "String"},
+                    {ZX_BUILTIN_ARRAY, "Array"},   {ZX_BUILTIN_DATE, "Date"},
+                    {ZX_BUILTIN_REGEXP, "RegExp"}, {ZX_BUILTIN_BIGINT, "BigInt"},
+                    {ZX_BUILTIN_SYMBOL, "Symbol"},
+
+#define ERROR_CTOR(id, name) {id, #name},
+                    ZX_ERROR_CLASSES(ERROR_CTOR)
+#undef ERROR_CTOR
+};
 
 static ZxValue call_wrapped_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                      size_t n) {
@@ -62,6 +127,18 @@ static ZxValue call_bound_function(ZxRuntime *r, ZxValue fn, const ZxValue *args
 
 static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                     const ZxValue *args, size_t n) {
+  if (native_function_is(r, fn, object_method_call) &&
+      fn.heap->items[2].type != ZX_BOOLEAN) {
+    ZxValue method = object_member(r, receiver, fn.heap->items[1]);
+    return zx_call(r, method, args, n);
+  }
+  if (native_function_is(r, fn, bound_sequence_call)) {
+    return call_sequence_method(r, receiver, fn.heap->items[1], args, n);
+  }
+  if (native_function_is(r, fn, date_method)) {
+    ZxValue captured[] = {receiver, fn.heap->items[1]};
+    return zx_call(r, zx_native_closure(r, date_method, captured, 2), args, n);
+  }
   if (!native_function_is(r, fn, call_wrapped_function)) {
     return zx_call(r, fn, args, n);
   }
@@ -131,6 +208,14 @@ static ZxValue function_method(ZxRuntime *r, ZxValue method, const ZxValue *args
 }
 
 static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
+  if (zx_is_symbol(key) && equal(key, well_known_key(r, "toStringTag"))) {
+    ZxValue raw =
+        native_function_is(r, fn, call_wrapped_function) ? fn.heap->items[0] : fn;
+    if (raw.heap->builtin == ZX_HEAP_CLOSURE &&
+        r->program.functions[raw.heap->function].result == ZX_RESULT_ASYNC) {
+      return zx_utf8(r, "AsyncFunction");
+    }
+  }
   if (named(key, "arguments") || named(key, "caller")) {
     return restricted_function_property(r, fn, NULL, 0);
   }
@@ -141,6 +226,27 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
   }
   if (object_method_name(key)) {
     return object_member(r, fn, key);
+  }
+  if (named(key, "prototype") || named(key, "name")) {
+    for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
+      if (fn.heap->builtin == constructors[i].id) {
+        ZxValue name = zx_utf8(r, constructors[i].name);
+        return named(key, "name") ? name : intrinsic_prototype(r, name);
+      }
+    }
+  }
+  if (native_function_is(r, fn, bound_sequence_call)) {
+    ZxValue method = fn.heap->items[1];
+    if (named(key, "name")) {
+      return method;
+    }
+    if (named(key, "length") && fn.heap->items[0].type == ZX_STRING) {
+      for (size_t i = 0; i < sizeof zx_string_api / sizeof *zx_string_api; i++) {
+        if (named(method, zx_string_api[i].name)) {
+          return zx_number(zx_string_api[i].required);
+        }
+      }
+    }
   }
   if (native_function_is(r, fn, call_bound_function)) {
     if (named(key, "name")) {

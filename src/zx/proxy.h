@@ -20,12 +20,6 @@ static ProxyData *proxy_data(ZxValue proxy) {
   return zx_userdata_data(proxy, &proxy_class);
 }
 
-static int proxy_object(ZxValue value) {
-  return value.type == ZX_OBJECT || value.type == ZX_FUNCTION ||
-         value.type == ZX_ARRAY ||
-         (value.type == ZX_USERDATA && !zx_is_symbol(value) && !big_data(value));
-}
-
 static ZxValue revoke_proxy(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   (void)r;
   (void)args;
@@ -154,25 +148,31 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
     if (id == ZX_BUILTIN_REFLECT_DEFINE && !success) {
       return zx_boolean(0);
     }
-    ZxValue spec = id == ZX_BUILTIN_REFLECT_DEFINE ? params[2] : result;
-    ZxValue check = zx_object(r, NULL, NULL, 0);
-    if (exists) {
-      define_field(r, check, key, desc);
+    /* Read a trap's descriptor only once. Complete missing attributes before
+     * checking the reported property against the actual target. */
+    ZxValue live[] = {desc, params[2], zx_object(r, NULL, NULL, 0), zx_void()};
+    ZxRoots roots = {r->roots, live, 4};
+    r->roots = &roots;
+    if (id == ZX_BUILTIN_REFLECT_DESCRIPTOR) {
+      live[1] = convert_descriptor(r, result);
+      live[3] = zx_object(r, NULL, NULL, 0);
+      apply_descriptor(r, live[3], key, live[1]);
+      live[3] = get_descriptor(r, live[3], key);
+      live[1] = live[3];
     }
-    if ((!exists && !extensible(target)) || !define_field(r, check, key, spec)) {
+    if (exists) {
+      apply_descriptor(r, live[2], key, live[0]);
+    }
+    if ((!exists && !extensible(target)) ||
+        !apply_descriptor(r, live[2], key, live[1])) {
       property_error(r, "incompatible proxy descriptor");
     }
-    if (!fixed &&
-        (id == ZX_BUILTIN_REFLECT_DESCRIPTOR || has_field(r, spec, "configurable")) &&
-        !zx_truth(read_field(r, spec, "configurable"))) {
+    if (!fixed && own_field(r, live[1], zx_utf8(r, "configurable")) &&
+        !zx_truth(read_field(r, live[1], "configurable"))) {
       property_error(r, "cannot report a new non-configurable property");
     }
-    if (id == ZX_BUILTIN_REFLECT_DEFINE) {
-      return zx_boolean(1);
-    }
-    ZxValue snapshot = zx_object(r, NULL, NULL, 0);
-    define_field(r, snapshot, key, result);
-    return get_descriptor(r, snapshot, key);
+    r->roots = roots.parent;
+    return id == ZX_BUILTIN_REFLECT_DEFINE ? zx_boolean(1) : live[3];
   }
   if ((id == ZX_BUILTIN_REFLECT_HAS && !success) ||
       (id == ZX_BUILTIN_REFLECT_DELETE && success)) {
@@ -223,7 +223,9 @@ static ZxValue proxy_reflect(ZxRuntime *r, int id, const ZxValue *args, size_t n
                          : reflect_names[id - ZX_BUILTIN_REFLECT_GET];
   live[5] = read_field(r, live[4], name);
   if (live[5].type == ZX_VOID || live[5].type == ZX_NULL) {
-    live[6] = reflection_builtin(r, id, live, n);
+    live[6] = id == ZX_BUILTIN_REFLECT_DEFINE
+                  ? zx_boolean(apply_descriptor(r, live[0], live[1], live[2]))
+                  : reflection_builtin(r, id, live, n);
   } else {
     if (live[5].type != ZX_FUNCTION) {
       property_error(r, "non-callable proxy trap");
@@ -232,7 +234,15 @@ static ZxValue proxy_reflect(ZxRuntime *r, int id, const ZxValue *args, size_t n
                        ? 3
                    : id == ZX_BUILTIN_REFLECT_SET ? 4
                                                   : n;
-    live[6] = zx_call(r, live[5], live, arity);
+    if (id == ZX_BUILTIN_REFLECT_DEFINE) {
+      /* Keep the internal descriptor separate from the trap's mutable copy. */
+      ZxValue spec = live[2];
+      live[2] = zx_object(r, spec.heap->keys, spec.heap->items, spec.heap->length);
+      live[6] = invoke_with_receiver(r, live[5], live[4], live, arity);
+      live[2] = spec;
+    } else {
+      live[6] = invoke_with_receiver(r, live[5], live[4], live, arity);
+    }
     live[6] = check_trap_result(r, id, live, live[6]);
   }
   r->roots = roots.parent;

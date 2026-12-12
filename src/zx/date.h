@@ -300,6 +300,9 @@ static ZxValue temporal_from_milliseconds(ZxRuntime *, int64_t);
 
 static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   double *time = zx_userdata_data(fn.heap->items[0], &date_class);
+  if (!time) {
+    property_error(r, "expected a Date receiver");
+  }
   const DateMethod *method = &date_methods[(int)fn.heap->items[1].number];
   const char *name = method->name;
   if (method->result == ZX_STRING) {
@@ -363,15 +366,18 @@ static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
 static ZxValue date_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
-  if (count == 2) {
-    for (size_t i = 0; i < sizeof date_methods / sizeof *date_methods; i++) {
-      if (named(args[1], date_methods[i].name)) {
-        ZxValue capture[] = {args[0], zx_number(i)};
-        return zx_native_closure(r, date_method, capture, 2);
-      }
+  ZxValue fields = property_storage(r, args[0], count == 3);
+  ZxValue key = property_key(r, args[1]);
+  if (count == 3) {
+    if (!record_write(r, fields, key, args[2], args[0])) {
+      property_error(r, "cannot assign Date property");
     }
+    return zx_void();
   }
-  return zx_void();
+  if (fields.type == ZX_VOID) {
+    fields = intrinsic_prototype(r, zx_utf8(r, "Date"));
+  }
+  return read_record_as(r, fields, key, args[0]);
 }
 
 static ZxValue date_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t count) {
@@ -408,5 +414,7 @@ static ZxValue date_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t co
   }
   double *data = allocate(sizeof *data);
   *data = time;
-  return zx_userdata(r, &date_class, data, zx_native_closure(r, date_access, NULL, 0));
+  ZxValue fields = zx_void();
+  return zx_userdata(r, &date_class, data,
+                     zx_native_closure(r, date_access, &fields, 1));
 }

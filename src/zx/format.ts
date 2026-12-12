@@ -89,12 +89,12 @@ export interface ZxBindings {
 }
 
 export function validate(p: ZxProgram): ZxProgram {
-  return checkProgram(p, false);
+  return checkProgram(p);
 }
 
 function checkProgram(
   p: ZxProgram,
-  decoded: boolean,
+  bodies?: DataView[],
   bindings?: ZxBindings
 ): ZxProgram {
   const uint = (x) => Number.isInteger(x) && x >= 0 && x <= 0xffffffff;
@@ -124,56 +124,76 @@ function checkProgram(
       }
     }
   }
-  for (const f of p.functions) {
+  function checkOp(length: number, op: number, n: number, a: number, b: number) {
+    const count = operandCounts[op];
+    if (!count) {
+      throw Error("invalid instruction");
+    }
+    if (count > 0 ? n !== count : n < -count) {
+      throw Error("invalid operand count");
+    }
+    if (op === OP.OBJECT && !(n & 1)) {
+      throw Error("invalid object");
+    }
+    if (op === OP.RESOURCE && b >= (p.resources?.length ?? 0)) {
+      throw Error("invalid resource reference");
+    }
+    if (op === OP.SERVICE || op === OP.VALUE_SERVICE) {
+      if (b >= p.strings.length || !/^[a-z][a-z0-9-]{0,62}$/.test(p.strings[b])) {
+        throw Error("invalid service reference");
+      }
+      bindings?.services.add(p.strings[b]);
+    } else if (op === OP.NATIVE) {
+      if (b >= p.strings.length) {
+        throw Error("invalid native reference");
+      }
+      bindings?.natives.add(p.strings[b]);
+    }
+    if ((op === OP.JUMP && a >= length) || (op === OP.BRANCH && b >= length)) {
+      throw Error("invalid branch target");
+    }
+    if (
+      op === OP.CLOSURE &&
+      (b >= p.functions.length || n - 2 !== p.functions[b].captures)
+    ) {
+      throw Error("invalid closure");
+    }
+  }
+  for (let i = 0; i < p.functions.length; i++) {
+    const f = p.functions[i];
+    const body = bodies?.[i];
+    const length = body ? body.getUint32(0, true) : f.code.length;
     if (
       f.module >= p.modules.length ||
       f.locals < f.arity ||
       f.parameters.length !== f.arity ||
-      !f.code.length
+      !length
     ) {
       throw Error("invalid function");
     }
-    for (const op of f.code) {
-      const count = operandCounts[op[0]];
-      // All serialized operands have already passed through getUint32.
-      if (!count || (!decoded && !op.every(uint))) {
-        throw Error("invalid instruction");
+    if (body) {
+      // The image reader checked record boundaries. Only these two operands
+      // can reference another table or a branch destination during validation.
+      let at = 4;
+      for (let k = 0; k < length; k++) {
+        const op = body.getUint32(at, true),
+          n = body.getUint32(at + 4, true);
+        checkOp(
+          length,
+          op,
+          n,
+          n ? body.getUint32(at + 8, true) : 0,
+          n > 1 ? body.getUint32(at + 12, true) : 0
+        );
+        at += 8 + n * 4;
       }
-      const n = op.length - 1;
-      if (count > 0 ? n !== count : n < -count) {
-        throw Error("invalid operand count");
-      }
-      if (op[0] === OP.OBJECT && !(n & 1)) {
-        throw Error("invalid object");
-      }
-      if (op[0] === OP.RESOURCE && op[2] >= (p.resources?.length ?? 0)) {
-        throw Error("invalid resource reference");
-      }
-      if (op[0] === OP.SERVICE || op[0] === OP.VALUE_SERVICE) {
-        if (
-          op[2] >= p.strings.length ||
-          !/^[a-z][a-z0-9-]{0,62}$/.test(p.strings[op[2]])
-        ) {
-          throw Error("invalid service reference");
+      deferCode(f, body);
+    } else {
+      for (const op of f.code) {
+        if (!op.every(uint)) {
+          throw Error("invalid instruction");
         }
-        bindings?.services.add(p.strings[op[2]]);
-      } else if (op[0] === OP.NATIVE) {
-        if (op[2] >= p.strings.length) {
-          throw Error("invalid native reference");
-        }
-        bindings?.natives.add(p.strings[op[2]]);
-      }
-      if (
-        (op[0] === OP.JUMP && op[1] >= f.code.length) ||
-        (op[0] === OP.BRANCH && op[2] >= f.code.length)
-      ) {
-        throw Error("invalid branch target");
-      }
-      if (
-        op[0] === OP.CLOSURE &&
-        (op[2] >= p.functions.length || n - 2 !== p.functions[op[2]].captures)
-      ) {
-        throw Error("invalid closure");
+        checkOp(length, op[0], op.length - 1, op[1], op[2]);
       }
     }
   }
@@ -254,6 +274,34 @@ export function encode(p: ZxProgram) {
   return out;
 }
 
+// Keep cold functions packed. On first use replace the accessor with the
+// ordinary mutable instruction array, releasing that function's byte buffer.
+function deferCode(fn: ZxFunction, body: DataView) {
+  function set(code: number[][]) {
+    Object.defineProperty(fn, "code", { value: code, writable: true });
+  }
+  Object.defineProperty(fn, "code", {
+    set,
+    get() {
+      const code = new Array<number[]>(body.getUint32(0, true));
+      let at = 4;
+      for (let k = 0; k < code.length; k++) {
+        const size = body.getUint32(at + 4, true);
+        const op = new Array<number>(size + 1);
+        op[0] = body.getUint32(at, true);
+        at += 8;
+        for (let j = 1; j <= size; j++) {
+          op[j] = body.getUint32(at, true);
+          at += 4;
+        }
+        code[k] = op;
+      }
+      set(code);
+      return code;
+    }
+  });
+}
+
 export function decode(
   buffer: ArrayBuffer | Uint8Array,
   bindings?: ZxBindings
@@ -283,14 +331,23 @@ export function decode(
   if (word() !== imageVersion) {
     throw Error("unsupported ZX version");
   }
-  const strings = [];
-  // Bounded batches preserve every UTF-16 code unit, including lone surrogates.
-  // DataView also handles unaligned slices and big-endian hosts.
+  const strings: string[] = [];
+  // TextDecoder handles unaligned little-endian input. Preserve raw code units
+  // whenever decoding may have substituted a lone surrogate with U+FFFD.
+  const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
   const units: number[] = [];
   for (let n = count(); n; n--) {
     const size = count();
     if (size > (bytes.length - at) / 2) {
       throw Error("truncated string");
+    }
+    if (size >= 64) {
+      const decoded = utf16.decode(bytes.subarray(at, at + size * 2));
+      if (!decoded.includes("\ufffd")) {
+        strings.push(decoded);
+        at += size * 2;
+        continue;
+      }
     }
     let text = "";
     for (let left = size; left > 0; left -= units.length) {
@@ -316,7 +373,8 @@ export function decode(
     }
     modules.push(m);
   }
-  const functions = [];
+  const functions: ZxFunction[] = [],
+    bodies: DataView[] = [];
   for (let n = count(); n; n--) {
     const f: ZxFunction = {
       name: word(),
@@ -337,25 +395,31 @@ export function decode(
     f.captures = word();
     f.locals = word();
     f.registers = word();
-    f.code = [];
-    for (let k = count(); k; k--) {
-      const op = [word()];
-      for (let size = count(); size; size--) {
-        op.push(word());
-      }
-      f.code.push(op);
+    const start = at;
+    const length = count();
+    if (length > (bytes.length - at) / 8) {
+      throw Error("truncated ZX image");
     }
+    for (let k = 0; k < length; k++) {
+      word(); // opcode
+      const size = count();
+      if (size > (bytes.length - at) / 4) {
+        throw Error("truncated ZX image");
+      }
+      at += size * 4;
+    }
+    // Do not retain the entire image or depend on the caller's mutable bytes.
+    bodies.push(new DataView(Uint8Array.from(bytes.subarray(start, at)).buffer));
     functions.push(f);
   }
   const root = word(),
     entry = word() | 0,
     viewSlot = word() | 0;
   const resources: NonNullable<ZxProgram["resources"]> = [];
+  const utf8 = new TextDecoder("utf-8", { fatal: true });
   for (let n = count(); n; n--) {
     const size = count(),
-      mime = new TextDecoder("utf-8", { fatal: true }).decode(
-        bytes.subarray(at, at + size)
-      );
+      mime = utf8.decode(bytes.subarray(at, at + size));
     at += size;
     const length = count();
     resources.push({ mime, bytes: Uint8Array.from(bytes.subarray(at, at + length)) });
@@ -374,7 +438,7 @@ export function decode(
       entry,
       view: viewSlot
     },
-    true,
+    bodies,
     bindings
   );
 }

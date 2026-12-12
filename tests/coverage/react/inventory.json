@@ -1,0 +1,285 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "react",
+  "sources": [
+    {
+      "name": "react cjs/react.production.js",
+      "version": "19.3.1",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "sha256": "0b5529981841afa1b58c76ba85c29bb681ff5f07cd8cde6a10b967d3915b8e1c",
+      "license": "MIT"
+    }
+  ],
+  "features": [
+    {
+      "id": "Activity",
+      "name": "Activity",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "Children",
+      "name": "Children",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "Component",
+      "name": "Component",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "Fragment",
+      "name": "Fragment",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "Profiler",
+      "name": "Profiler",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "PureComponent",
+      "name": "PureComponent",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "StrictMode",
+      "name": "StrictMode",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "Suspense",
+      "name": "Suspense",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "ViewTransition",
+      "name": "ViewTransition",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Components and namespaces"
+    },
+    {
+      "id": "addTransitionType",
+      "name": "addTransitionType",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "cache",
+      "name": "cache",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "cacheSignal",
+      "name": "cacheSignal",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "cloneElement",
+      "name": "cloneElement",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "createContext",
+      "name": "createContext",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "createElement",
+      "name": "createElement",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "createRef",
+      "name": "createRef",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "forwardRef",
+      "name": "forwardRef",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "isValidElement",
+      "name": "isValidElement",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "lazy",
+      "name": "lazy",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "memo",
+      "name": "memo",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "startTransition",
+      "name": "startTransition",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs"
+    },
+    {
+      "id": "use",
+      "name": "use",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useActionState",
+      "name": "useActionState",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useCallback",
+      "name": "useCallback",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useContext",
+      "name": "useContext",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useDebugValue",
+      "name": "useDebugValue",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useDeferredValue",
+      "name": "useDeferredValue",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useEffect",
+      "name": "useEffect",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useEffectEvent",
+      "name": "useEffectEvent",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useId",
+      "name": "useId",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useImperativeHandle",
+      "name": "useImperativeHandle",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useInsertionEffect",
+      "name": "useInsertionEffect",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useLayoutEffect",
+      "name": "useLayoutEffect",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useMemo",
+      "name": "useMemo",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useOptimistic",
+      "name": "useOptimistic",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useReducer",
+      "name": "useReducer",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useRef",
+      "name": "useRef",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useState",
+      "name": "useState",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useSyncExternalStore",
+      "name": "useSyncExternalStore",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    },
+    {
+      "id": "useTransition",
+      "name": "useTransition",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "Hooks"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+      "name": "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs",
+      "reason": "Internal, unstable or version metadata export."
+    },
+    {
+      "id": "__COMPILER_RUNTIME",
+      "name": "__COMPILER_RUNTIME",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs",
+      "reason": "Internal, unstable or version metadata export."
+    },
+    {
+      "id": "unstable_useCacheRefresh",
+      "name": "unstable_useCacheRefresh",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs",
+      "reason": "Internal, unstable or version metadata export."
+    },
+    {
+      "id": "version",
+      "name": "version",
+      "url": "https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js",
+      "category": "APIs",
+      "reason": "Internal, unstable or version metadata export."
+    }
+  ]
+}

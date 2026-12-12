@@ -1,7 +1,7 @@
 # Standards coverage
 
 These suites measure progress toward current HTML, CSS and TypeScript support,
-and toward the Lua and C versions Ziran's frontends compile.
+the Lua and C versions Ziran's frontends compile, and selected library APIs.
 Run them explicitly; `npm run check`, the default build and CI do not invoke them.
 
 ```sh
@@ -10,6 +10,8 @@ npm run coverage:css
 npm run coverage:typescript
 npm run coverage:lua
 npm run coverage:c
+npm run coverage:react
+npm run coverage:mui
 npm run coverage -- --output ~/.local/share/ziran/coverage/current.json
 npm run coverage:publish
 ```
@@ -23,6 +25,27 @@ to stdout; `--json` produces the full matrix. `--output` writes a report outside
 the checkout. `--require-complete` exits unsuccessfully while any inventory
 feature is failing or untested. Normal measurement succeeds when the runner
 works, even when it reports unsupported features.
+
+## Component behavior
+
+`npm ci` installs the reference packages and Playwright Core. Install Chromium
+on PATH or set `CHROMIUM` to the executable. Each case uses a fresh headless
+browser context. The runner bundles the reference component with React DOM,
+performs its clicks or input changes and checks the observations against the
+case's expectations. A broken reference aborts measurement. The same component
+body then compiles to ZX and runs with Ziran's web renderer. The mounting code,
+imports and wrapper for stateful ZX children are specific to each renderer.
+Compile failures and mismatches appear in the report. Browser counts include
+only cases that compiled. Native UI behavior and full visual parity are outside
+these measurements.
+
+`node tests/coverage/components/refresh.ts` extracts the stable production
+exports of [React 19.3.1](https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js)
+and the PascalCase default re-exports of the [Material UI 9.6.0 entry](https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs).
+The inventories record excluded internal, unstable and version exports.
+Each suite verifies its installed entry's hash and package version. The lockfile
+pins the renderer, styling dependencies and bundler. Ziran apps use the C99
+implementations in `modules/react` and `modules/mui/material`.
 
 ## Pinned definitions
 

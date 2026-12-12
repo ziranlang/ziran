@@ -56,6 +56,10 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     source_error(node->source, node->start, "public type nesting too deep");
   }
   seen[depth++] = t;
+  if (t->kind == TYPE_ANY) {
+    append(out, "any");
+    return;
+  }
   if (t->kind == TYPE_ELEMENT) {
     append(out, "import(\"ziran\").Element");
     return;
@@ -83,6 +87,17 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
         append(out, ")");
       }
     }
+    return;
+  }
+  if (t->kind == ZX_ARRAY && t->syntax && t->syntax->kind == N_TYPE_TUPLE) {
+    append(out, "[");
+    for (Node *item = t->syntax->items; item; item = item->next) {
+      if (item != t->syntax->items) {
+        append(out, ", ");
+      }
+      signature(out, item->type, node, seen, depth);
+    }
+    append(out, "]");
     return;
   }
   if (t->kind == ZX_ARRAY) {

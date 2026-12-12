@@ -1,8 +1,9 @@
 # Repository boundaries
 
 Tao keeps the C compiler, execution engine, native UI and platform adapters in
-`ziran/ziran`. Every generic SDK module is maintained in its own repository in
-the Ziran organization and mounted under `modules/` as a pinned Git submodule.
+`ziran/ziran`. Every generic SDK module is maintained in its own repository and mounted
+under `modules/` as a pinned Git submodule. New generic visual modules live in
+`kryon`. The SDK package names still share the `ziran` registry namespace.
 Released Waozi applications have separate repositories in `waozi-apps` and are
 mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 
@@ -44,6 +45,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/print` | [ziran/print](https://git.waozi.xyz/ziran/print) |
 | `modules/process` | [ziran/process](https://git.waozi.xyz/ziran/process) |
 | `modules/raster` | [ziran/raster](https://git.waozi.xyz/ziran/raster) |
+| `modules/react` | [kryon/react](https://git.waozi.xyz/kryon/react) |
 | `modules/records` | [ziran/records](https://git.waozi.xyz/ziran/records) |
 | `modules/rpc` | [ziran/rpc](https://git.waozi.xyz/ziran/rpc) |
 | `modules/scroll` | [ziran/scroll](https://git.waozi.xyz/ziran/scroll) |

@@ -1,7 +1,7 @@
 # Shared modules
 
-`mesh/` and `mui/` are independently versioned Git repositories, recorded here
-as submodules. Small shared helpers and host contracts stay in this repository.
+Each SDK module has its own Git history. This checkout pins the versions that
+work together, including the shared UI helpers and the host contracts.
 See [repository boundaries](repositories.md) for checkout and update commands.
 
 Modules are written in C99, so every frontend (TS/TSX, Lua and C) shares one
@@ -41,12 +41,13 @@ Habits, and UI components use the optional UI host.
 | `kanban/` | Folder-of-cards kanban boards in C: human-readable card files, atomic no-replace moves, race-safe pick-up, inotify watching and the `kanban` command-line tool |
 | `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
-| `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
+| `mui/` | Material components for TSX, configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
 | `migrate/` | Optional one-time reading of an app's earlier, pre-Tao data folder, for carrying saves over |
 | `paint/` | Optional coloring pages: fills that stop at the lines, stencil layers, pencil, undo, documents, sharp vector outlines and PNG/PDF export |
 | `place/` | Optional time zone and its city from the system zone table, for weather or daylight without a location request |
 | `print/` | Optional printing of an app-made PDF to the system printer |
 | `raster/` | Optional pixel canvases with text drawn by the platform fonts, shown through runtime image providers |
+| `react/` | React-style function components, keyed children, hooks and element helpers compiled to ZX. See the [Material UI example](../examples/react/main.tsx). |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |
 | `storage/` | Optional atomic document read/write/removal and immutable account/server scopes |

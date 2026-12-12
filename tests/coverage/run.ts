@@ -24,6 +24,7 @@ import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
 import { c } from "./c/run.ts";
 import { love } from "./love/run.ts";
+import { components } from "./components/run.ts";
 import {
   cases as numericCases,
   styleCases as numericStyleCases
@@ -75,9 +76,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
-const suiteNames = ["html", "css", "typescript", "lua", "c", "love"];
+const suiteNames = ["html", "css", "typescript", "lua", "c", "love", "react", "mui"];
 if (![...suiteNames, "all", "publish"].includes(selected)) {
-  throw Error("Use html, css, typescript, lua, c, love, all or publish");
+  throw Error(`Use ${suiteNames.join(", ")}, all or publish`);
 }
 let output: string | undefined;
 for (let i = 0; i < args.length; i++) {
@@ -1024,7 +1025,9 @@ try {
     typescript,
     lua,
     c,
-    love
+    love,
+    react: (reference) => components(reference, scratch, env),
+    mui: (reference) => components(reference, scratch, env)
   };
   for (const name of suiteNames.includes(selected) ? [selected] : suiteNames) {
     const reference = inventory(name);

@@ -1,0 +1,143 @@
+/* Small, display-independent subset of Selectors used by the DOM host. */
+static const char *attribute(Node *node, const char *name) {
+  return html_element_attribute(&node->html, name);
+}
+
+static int element_in(Node *node, const char *names) {
+  return node && node->html.type == HTML_ELEMENT && node->html.ns == HTML_NS_HTML &&
+         token_in(names, node->html.name);
+}
+
+static const char *input_type(Node *node) {
+  static const char *const types[] = {
+      "hidden",   "text",  "search", "tel",      "url",   "email",
+      "password", "date",  "month",  "week",     "time",  "datetime-local",
+      "number",   "range", "color",  "checkbox", "radio", "file",
+      "submit",   "image", "reset",  "button"};
+  const char *type = attribute(node, "type");
+  for (size_t i = 0; type && i < sizeof types / sizeof *types; i++) {
+    if (!strcasecmp(type, types[i])) {
+      return types[i];
+    }
+  }
+  return "text";
+}
+
+static int disabled(Node *node) {
+  if (attribute(node, "disabled")) {
+    return 1;
+  }
+  if (element_in(node, "option optgroup")) {
+    return element_in(node, "option") && element_in(parent(node), "optgroup") &&
+           attribute(parent(node), "disabled");
+  }
+  for (Node *p = parent(node); p; node = p, p = parent(p)) {
+    if (element_in(p, "fieldset") && attribute(p, "disabled")) {
+      /* The subtree of the first legend is exempt from this fieldset. */
+      Node *legend = first(p);
+      while (legend && !element_in(legend, "legend")) {
+        legend = next(legend);
+      }
+      if (node != legend) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+static int editable(Node *node) {
+  for (; node; node = parent(node)) {
+    const char *value = attribute(node, "contenteditable");
+    if (value && (!*value || !strcasecmp(value, "true") ||
+                  !strcasecmp(value, "plaintext-only"))) {
+      return 1;
+    }
+    if (value && !strcasecmp(value, "false")) {
+      return 0;
+    }
+  }
+  return 0;
+}
+
+static int accepts_readonly(Node *node) {
+  return element_in(node, "textarea") ||
+         (element_in(node, "input") &&
+          token_in("text search url tel email password date month week time "
+                   "datetime-local number",
+                   input_type(node)));
+}
+
+static int pseudo_matches(Node *node, const char *selector) {
+  if (!strcmp(selector, ":enabled") || !strcmp(selector, ":disabled")) {
+    return element_in(node, "button fieldset input optgroup option select textarea") &&
+           disabled(node) == !strcmp(selector, ":disabled");
+  }
+  if (!strcmp(selector, ":read-only") || !strcmp(selector, ":read-write")) {
+    int writable = accepts_readonly(node)
+                       ? !disabled(node) && !attribute(node, "readonly")
+                       : editable(node);
+    return writable == !strcmp(selector, ":read-write");
+  }
+  zx_error("unsupported DOM pseudo-class %s", selector);
+}
+
+static int attribute_matches(Node *node, const char *p) {
+  const char *space = " \t\r\n\f";
+  p += strspn(p, space);
+  size_t size = strcspn(p, " \t\r\n\f=~]");
+  const char *value = NULL;
+  if (!size) {
+    zx_error("missing selector attribute");
+  }
+  for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
+    if (strlen(a->name) == size && !strncasecmp(a->name, p, size)) {
+      value = a->value;
+      break;
+    }
+  }
+  int fold =
+      size == 4 && !strncasecmp(p, "type", 4) && element_in(node, "input button");
+  p += size;
+  p += strspn(p, space);
+  if (!strcmp(p, "]")) {
+    return value != NULL;
+  }
+  int tokens = *p == '~';
+  p += tokens;
+  if (*p != '=') {
+    zx_error("unsupported DOM attribute operator");
+  }
+  p++;
+  p += strspn(p, space);
+  char quote = *p == '\'' || *p == '"' ? *p++ : 0;
+  const char *end = quote ? strchr(p, quote) : p + strcspn(p, " \t\r\n\f]");
+  if (!end || (!quote && p == end)) {
+    zx_error("invalid attribute selector value");
+  }
+  const char *tail = end + !!quote;
+  tail += strspn(tail, space);
+  if ((*tail == 's' || *tail == 'i') && tail != end + !!quote) {
+    fold = *tail++ == 'i';
+    tail += strspn(tail, space);
+  }
+  if (strcmp(tail, "]")) {
+    zx_error("unsupported attribute selector suffix");
+  }
+  size = (size_t)(end - p);
+  if (!value) {
+    return 0;
+  }
+  do {
+    if (tokens) {
+      value += strspn(value, space);
+    }
+    size_t n = tokens ? strcspn(value, space) : strlen(value);
+    if (n == size && (n || !tokens) &&
+        !(fold ? strncasecmp(value, p, n) : memcmp(value, p, n))) {
+      return 1;
+    }
+    value += n;
+  } while (tokens && *value);
+  return 0;
+}

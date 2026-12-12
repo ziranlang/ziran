@@ -751,6 +751,11 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
+  if (v.type == ZX_USERDATA && v.heap->builtin == ZX_USERDATA_ACCESSOR) {
+    ZxValue args[] = {v, key, value};
+    zx_call(r, v.heap->items[0], args, 3);
+    return;
+  }
   if (v.type == ZX_TABLE) {
     zx_table_write(r, v, key, value);
     return;
@@ -1220,8 +1225,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
                         zx_boolean(r->focus != NULL)};
     return zx_object(r, keys, values, 3);
   }
-  if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID) {
-    zx_error("document lookup requires a mounted DOM host");
+  if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
+      id == ZX_BUILTIN_DOCUMENT) {
+    zx_error("document access requires a DOM host");
   }
   if (id == ZX_BUILTIN_HOST_LOCALE) {
     if (n) {

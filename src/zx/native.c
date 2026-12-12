@@ -379,6 +379,7 @@ ZxValue zx_userdata(ZxRuntime *r, const ZxClass *class_info, void *data,
   ZxValue value = zx_heap_value(r, ZX_USERDATA, 1);
   value.heap->data = data;
   value.heap->userdata_class = class_info;
+  value.heap->builtin = methods.type == ZX_FUNCTION ? ZX_USERDATA_ACCESSOR : 0;
   value.heap->items[0] = methods;
   return value;
 }
@@ -410,6 +411,10 @@ static ZxValue bound_method(ZxRuntime *r, ZxValue self, const ZxValue *args,
    receiver, so `image.getWidth()` passes the image as the first argument. */
 ZxValue zx_userdata_get(ZxRuntime *r, ZxValue userdata, ZxValue key) {
   ZxValue methods = userdata.heap->items[0];
+  if (userdata.heap->builtin == ZX_USERDATA_ACCESSOR) {
+    ZxValue args[] = {userdata, key};
+    return zx_call(r, methods, args, 2);
+  }
   if (methods.type != ZX_OBJECT) {
     return zx_void();
   }

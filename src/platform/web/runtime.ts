@@ -380,13 +380,22 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 118 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 128 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
       return this.builtins[id];
     }
     const fn: any = (...args) => {
+      if (id >= 118 && id <= 126) {
+        return Reflect.construct(errorConstructors[id - 118], args);
+      }
+      if (id === 127) {
+        if (args.length > 1) {
+          return args[0] instanceof errorConstructors[args[1].builtin - 118];
+        }
+        return args[0] instanceof Error;
+      }
       switch (id) {
         case 0:
           this.write(args.map(primitiveText).join(" "));
@@ -495,6 +504,15 @@ export class Runtime {
           return Object.getPrototypeOf(args[0]);
         case 104: {
           const constructors = {
+            Error,
+            EvalError,
+            RangeError,
+            ReferenceError,
+            SyntaxError,
+            TypeError,
+            URIError,
+            AggregateError,
+            SuppressedError: (globalThis as any).SuppressedError,
             Date,
             BigInt,
             Promise: ZxPromise,
@@ -1375,11 +1393,7 @@ export class Runtime {
                 throw error;
               }
               tag = 5;
-              result = yield* this.callTryThunk(
-                catcher,
-                [error instanceof Error ? error.message : error],
-                suspend
-              );
+              result = yield* this.callTryThunk(catcher, [error], suspend);
             }
           } finally {
             if (typeof finisher === "function") {
@@ -1510,7 +1524,22 @@ function valueType(value) {
   return 5;
 }
 
+const errorConstructors = [
+  Error,
+  EvalError,
+  RangeError,
+  ReferenceError,
+  SyntaxError,
+  TypeError,
+  URIError,
+  AggregateError,
+  (globalThis as any).SuppressedError
+];
+
 function primitiveText(value) {
+  if (value instanceof Error) {
+    return String(value);
+  }
   if (value !== null && ["object", "function"].includes(typeof value)) {
     throw Error("conversion to string requires a primitive value");
   }
@@ -1639,6 +1668,7 @@ function getProperty(obj, key) {
       obj instanceof WeakRef ||
       obj instanceof FinalizationRegistry ||
       (key === "next" && typeof obj[Symbol.iterator] === "function") ||
+      obj instanceof Error ||
       obj instanceof Date ||
       obj instanceof DataView ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||

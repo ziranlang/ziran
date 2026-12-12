@@ -659,6 +659,35 @@ static Type *call(Check *c, Node *n, Type *context) {
     n->type = NULL;
     return frontend_infer(c->frontend, c->scope, n);
   }
+  if (ZX_ERROR_CONSTRUCTOR(id)) {
+    size_t required = id == ZX_BUILTIN_AGGREGATE_ERROR    ? 1
+                      : id == ZX_BUILTIN_SUPPRESSED_ERROR ? 2
+                                                          : 0;
+    size_t count = argument_count(n->items);
+    if (n->a->annotation || count < required ||
+        count > required + (id == ZX_BUILTIN_SUPPRESSED_ERROR ? 1 : 2)) {
+      source_error(n->source, n->start, "TS2554: invalid error constructor arguments");
+    }
+    size_t index = 0;
+    for (Node *arg = n->items; arg; arg = arg->next, index++) {
+      if (index < required) {
+        Type *value = check_expression(c, arg, NULL);
+        if (id == ZX_BUILTIN_AGGREGATE_ERROR && value->kind != TYPE_ANY &&
+            !frontend_from_element(c->frontend, value)) {
+          source_error(arg->source, arg->start,
+                       "TS2345: expected an iterable of errors");
+        }
+      } else {
+        Type *target = index == required ? primitive(c, ZX_STRING)
+                                         : frontend_error_options(c->frontend);
+        Type *actual = check_expression(c, arg, target);
+        require_type(
+            arg, actual,
+            frontend_union(c->frontend, target, frontend_undefined(c->frontend)));
+      }
+    }
+    return frontend_infer(c->frontend, c->scope, n);
+  }
   if (id == ZX_BUILTIN_DOM_PARSER) {
     if (!(n->flags & F_CONSTRUCT) || n->items || n->a->annotation) {
       source_error(n->source, n->start, "DOMParser requires new and no arguments");
@@ -689,6 +718,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     case 20:
     case 21:
     case 28:
+    case ZX_BUILTIN_IS_ERROR:
     case ZX_BUILTIN_GET_PROTOTYPE_OF:
     case ZX_BUILTIN_PARSE_HTML_UNSAFE:
     case ZX_BUILTIN_QUERY_SELECTOR:

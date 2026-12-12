@@ -171,6 +171,36 @@ static Type *array_iterator_type(Frontend *f, Type *item) {
 
 #include "collection_types.h"
 
+#define ZX_ERROR_NAME(id, name) #name,
+static const char *const error_names[] = {ZX_ERROR_CLASSES(ZX_ERROR_NAME)};
+#undef ZX_ERROR_NAME
+
+Type *frontend_error_options(Frontend *f) {
+  Type *options = frontend_primitive(f, ZX_OBJECT);
+  options->name = "ErrorOptions";
+  property(f, options, "cause", frontend_primitive(f, TYPE_UNKNOWN), 1);
+  return options;
+}
+
+static Type *error_type(Frontend *f, int id) {
+  Type *type = frontend_primitive(f, ZX_OBJECT),
+       *string = frontend_primitive(f, ZX_STRING);
+  type->name = error_names[id - ZX_BUILTIN_ERROR];
+  property(f, type, "name", string, 0);
+  property(f, type, "message", string, 0);
+  property(f, type, "stack", string, 1);
+  property(f, type, "cause", frontend_primitive(f, TYPE_UNKNOWN), 1);
+  property(f, type, "toString", library_function(f, string, 0, NULL, NULL, NULL), 0);
+  if (id == ZX_BUILTIN_AGGREGATE_ERROR) {
+    property(f, type, "errors", array(f, frontend_primitive(f, TYPE_ANY)), 0);
+  }
+  if (id == ZX_BUILTIN_SUPPRESSED_ERROR) {
+    property(f, type, "error", frontend_primitive(f, TYPE_ANY), 0);
+    property(f, type, "suppressed", frontend_primitive(f, TYPE_ANY), 0);
+  }
+  return type;
+}
+
 Type *frontend_bigint(Frontend *f) {
   if (f->bigint) {
     return f->bigint;
@@ -412,6 +442,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
       return n->type = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    if (!strcmp(name, "ErrorOptions")) {
+      return n->type = frontend_error_options(f);
+    }
+    for (size_t i = 0; i < sizeof error_names / sizeof *error_names; i++) {
+      if (!strcmp(name, error_names[i])) {
+        return n->type = error_type(f, ZX_BUILTIN_ERROR + (int)i);
+      }
     }
     if (collection_id(name)) {
       return n->type = frontend_collection(
@@ -786,7 +824,6 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "sessionStorage",
                                         "eval",
                                         "import",
-                                        "Error",
                                         "performance",
                                         "XPathResult",
                                         "WebAssembly",
@@ -978,6 +1015,12 @@ Type *frontend_from_element(Frontend *f, Type *source) {
 }
 
 static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
+  if (ZX_ERROR_CONSTRUCTOR(id)) {
+    return error_type(f, id);
+  }
+  if (id == ZX_BUILTIN_IS_ERROR) {
+    return frontend_primitive(f, ZX_BOOLEAN);
+  }
   switch (id) {
   case 0:
   case 13:
@@ -1219,9 +1262,13 @@ int frontend_builtin(Node *n) {
           (collection_id(s->name) || view_kind(s->name) || !strcmp(s->name, "Date") ||
            !strcmp(s->name, "Promise") || !strcmp(s->name, "Array") ||
            !strcmp(s->name, "BigInt") || !strcmp(s->name, "Object"))) ||
-         s->builtin == ZX_BUILTIN_NUMBER || s->builtin == 2 ||
+         ZX_ERROR_CONSTRUCTOR(s->builtin) || s->builtin == ZX_BUILTIN_NUMBER ||
+         s->builtin == 2 ||
          (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function")))) {
       return ZX_BUILTIN_PROTOTYPE;
+    }
+    if (s && s->builtin == ZX_BUILTIN_ERROR && !strcmp(n->text, "isError")) {
+      return ZX_BUILTIN_IS_ERROR;
     }
     if (!s ||
         (s->builtin != -2 && s->builtin != 2 && s->builtin != ZX_BUILTIN_NUMBER)) {
@@ -1368,7 +1415,15 @@ int frontend_math_constant(Node *n, double *value) {
 
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
+  if (id == ZX_BUILTIN_IS_ERROR) {
+    return library_function(f, frontend_primitive(f, ZX_BOOLEAN), 1,
+                            frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);
+  }
   if (id == ZX_BUILTIN_PROTOTYPE) {
+    int ctor = frontend_builtin(n->a);
+    if (ZX_ERROR_CONSTRUCTOR(ctor)) {
+      return error_type(f, ctor);
+    }
     int kind = view_kind(n->a->text);
     if (kind) {
       return frontend_view_type(f, kind);

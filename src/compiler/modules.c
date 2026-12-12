@@ -831,7 +831,11 @@ static Scope *core(Frontend *f) {
                {"native", ZX_BUILTIN_NATIVE_BINDING},
                {"Math", -2},
                {"JSON", -2},
-               {"BigInt", -2},
+
+#define ZX_ERROR_GLOBAL(id, name) {#name, id},
+               ZX_ERROR_CLASSES(ZX_ERROR_GLOBAL)
+#undef ZX_ERROR_GLOBAL
+                   {"BigInt", -2},
                {"Date", -2},
                {"Promise", -2},
                {"document", -2},

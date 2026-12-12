@@ -58,6 +58,7 @@ Habits, and UI components use the optional UI host.
 | `theme/` | Optional live GTK, Android and browser system appearance, semantic color pairs, fonts and accessibility preferences |
 | `time/` | Gregorian arithmetic, month grids, clocks, duration labels, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |
 | `ui/` | Optional controlled dialogs, anchored/positioned popovers, tooltips, clock pickers and captured drag gestures, fixed-height virtual lists, visible-row calculations and numbered grids |
+| `wasm4/` | WASM-4 C cartridges for ZX with four-color graphics, input, sound and saves. See [Star Drift](../examples/wasm4). |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `process/` | Read-only argv, environment and executable path plus fork/exec/poll helper children |
 | `counter/`, `math/` | Example reusable components and functions |

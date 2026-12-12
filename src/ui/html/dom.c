@@ -477,6 +477,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_transfer.h"
 #include "dom_navigator.h"
 #include "dom_workers.h"
+#include "dom_audio_worklet.h"
 #include "dom_media.h"
 #include "dom_image.h"
 #include "dom_sanitize.h"

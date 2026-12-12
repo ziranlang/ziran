@@ -111,11 +111,37 @@ static Node *arrow(Parser *p, int single, int is_async) {
   return n;
 }
 
-static Node *template(Parser *p) {
+static Node *raw_chunk(Source *s, size_t from, size_t to) {
+  Node *raw = source_node(s, N_STRING, from);
+  char *bytes = source_alloc(s->arena, to - from + 1);
+  raw->text = bytes;
+  for (size_t i = from; i < to; i++) {
+    char c = s->text[i];
+    if (c == '\r') {
+      if (i + 1 < to && s->text[i + 1] == '\n') {
+        i++;
+      }
+      c = '\n';
+    }
+    bytes[raw->text_length++] = c;
+  }
+  return raw;
+}
+
+static Node *template(Parser *p, Node *tag) {
   Lexer *l = &p->lex;
   Source *s = l->source;
   size_t start = l->at, at = start;
-  Node *out = NULL;
+  Node *out = NULL, *args = NULL, *cooked = NULL, *raw = NULL;
+  if (tag) {
+    out = source_node(s, N_CALL, tag->start);
+    out->a = tag;
+    /* A template site owns both literal arrays. Substitutions remain
+     * separate call arguments and are evaluated on each invocation. */
+    out->items = args = make(p, N_ARRAY);
+    args->a = make(p, N_ARRAY);
+    args->b = make(p, N_ARRAY);
+  }
   for (;;) {
     while (at < s->length && s->text[at] != '`' &&
            !(s->text[at] == '$' && at + 1 < s->length && s->text[at + 1] == '{')) {
@@ -128,8 +154,14 @@ static Node *template(Parser *p) {
       source_error(s, start, "unterminated template");
     }
     Node *part = source_node(s, N_STRING, start);
-    part->text = source_unescape(s, start, at, &part->text_length);
-    if (!out) {
+    part->text = source_template(s, start, at, &part->text_length, tag != NULL);
+    if (tag) {
+      if (!part->text) {
+        part->kind = N_UNDEFINED;
+      }
+      parse_append(&out->items->a->items, &cooked, part);
+      parse_append(&out->items->b->items, &raw, raw_chunk(s, start, at));
+    } else if (!out) {
       out = part;
     } else {
       Node *add = source_node(s, N_BINARY, start);
@@ -149,11 +181,15 @@ static Node *template(Parser *p) {
     if (!token_is(l, "}")) {
       source_error(s, l->token.start, "expected end of template expression");
     }
-    Node *add = source_node(s, N_BINARY, start);
-    add->text = "+";
-    add->a = out;
-    add->b = value;
-    out = add;
+    if (tag) {
+      parse_append(&out->items, &args, value);
+    } else {
+      Node *add = source_node(s, N_BINARY, start);
+      add->text = "+";
+      add->a = out;
+      add->b = value;
+      out = add;
+    }
     start = at = l->token.end;
   }
 }
@@ -340,7 +376,7 @@ static Node *primary(Parser *p) {
     return n;
   }
   if (token_is(l, "`")) {
-    return template(p);
+    return template(p, NULL);
   }
   if (token_is(l, "(")) {
     if (arrow_ahead(p->lex)) {
@@ -584,6 +620,10 @@ Node *parse_expression(Parser *p, int minimum) {
     left = primary(p);
   }
   for (;;) {
+    if (token_is(l, "`")) {
+      left = template(p, left);
+      continue;
+    }
     if (token_is(l, "?.")) {
       lex_next(l);
       if (token_is(l, "[")) {

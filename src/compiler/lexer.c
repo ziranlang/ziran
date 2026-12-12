@@ -29,19 +29,35 @@ static void utf8(char *out, size_t *n, uint32_t c) {
   }
 }
 
-char *source_unescape(Source *s, size_t from, size_t to, size_t *length) {
+/* Only tagged templates preserve malformed escape sequences, exposing
+ * undefined for the cooked chunk and the exact spelling in its raw array. */
+char *source_template(Source *s, size_t from, size_t to, size_t *length, int tagged) {
   char *out = source_alloc(s->arena, (to - from) * 4 + 1);
   size_t n = 0;
   for (size_t i = from; i < to; i++) {
     unsigned char c = s->text[i];
+    if (c == '\r') {
+      if (i + 1 < to && s->text[i + 1] == '\n') {
+        i++;
+      }
+      c = '\n';
+    }
     if (c != '\\') {
       out[n++] = c;
       continue;
     }
     if (++i == to) {
+      if (tagged) {
+        return NULL;
+      }
       source_error(s, i, "unterminated escape");
     }
     c = s->text[i];
+    if (tagged &&
+        ((c >= '1' && c <= '9') ||
+         (c == '0' && i + 1 < to && isdigit((unsigned char)s->text[i + 1])))) {
+      return NULL;
+    }
     if (c == '\r' || c == '\n') {
       if (c == '\r' && i + 1 < to && s->text[i + 1] == '\n') {
         i++;
@@ -71,23 +87,35 @@ char *source_unescape(Source *s, size_t from, size_t to, size_t *length) {
         while (i + 1 < to && s->text[i + 1] != '}') {
           int h = hex(s->text[++i]);
           if (h < 0 || ++digits > 6) {
+            if (tagged) {
+              return NULL;
+            }
             source_error(s, i, "invalid Unicode escape");
           }
           value = value * 16 + h;
         }
         if (!digits || i + 1 == to) {
+          if (tagged) {
+            return NULL;
+          }
           source_error(s, i, "invalid Unicode escape");
         }
         i++;
       } else {
         for (int j = 0; j < digits; j++) {
           if (++i == to || hex(s->text[i]) < 0) {
+            if (tagged) {
+              return NULL;
+            }
             source_error(s, i, "invalid character escape");
           }
           value = value * 16 + hex(s->text[i]);
         }
       }
       if (value > 0x10ffff) {
+        if (tagged) {
+          return NULL;
+        }
         source_error(s, i, "Unicode escape out of range");
       }
       utf8(out, &n, value);
@@ -99,6 +127,10 @@ char *source_unescape(Source *s, size_t from, size_t to, size_t *length) {
     *length = n;
   }
   return out;
+}
+
+char *source_unescape(Source *s, size_t from, size_t to, size_t *length) {
+  return source_template(s, from, to, length, 0);
 }
 
 static int name_start(unsigned char c) {

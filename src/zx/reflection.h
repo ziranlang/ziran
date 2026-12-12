@@ -13,6 +13,9 @@ static ZxValue read_field(ZxRuntime *r, ZxValue obj, const char *name) {
 }
 
 static int extensible(ZxValue obj) {
+  if (template_array(obj)) {
+    return 0;
+  }
   if (obj.type != ZX_OBJECT) {
     return obj.type == ZX_ARRAY || obj.type == ZX_FUNCTION || obj.type == ZX_USERDATA;
   }
@@ -52,7 +55,9 @@ static ZxValue get_descriptor(ZxRuntime *r, ZxValue target, ZxValue key) {
   } else if (target.type == ZX_ARRAY || target.type == ZX_STRING || as_view(target)) {
     if (named(key, "length") && !as_view(target)) {
       value = zx_number(target.heap->length);
-      state.flags = target.type == ZX_ARRAY ? PROP_WRITE : 0;
+      state.flags = target.type == ZX_ARRAY && !template_array(target) ? PROP_WRITE : 0;
+    } else if (template_array(target) && target.heap->data && named(key, "raw")) {
+      value = zx_get(r, target, key);
     } else {
       if (key.type != ZX_STRING) {
         return zx_void();
@@ -68,7 +73,8 @@ static ZxValue get_descriptor(ZxRuntime *r, ZxValue target, ZxValue key) {
           is_hole(target.heap->items[(size_t)index.number])) {
         return zx_void();
       }
-      state.flags = target.type == ZX_STRING ? PROP_ENUM : PROP_DEFAULT;
+      state.flags =
+          target.type == ZX_STRING || template_array(target) ? PROP_ENUM : PROP_DEFAULT;
       value = zx_get(r, target, index);
     }
   } else {
@@ -419,6 +425,12 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
   case ZX_BUILTIN_DELETE: {
     ZxValue key = property_key(r, arg);
     if (target.type == ZX_ARRAY) {
+      if (template_array(target) && get_descriptor(r, target, key).type != ZX_VOID) {
+        if (!reflect) {
+          property_error(r, "cannot delete a frozen template property");
+        }
+        return zx_boolean(0);
+      }
       size_t index;
       if (array_key(key, &index)) {
         if (index < target.heap->length) {

@@ -55,6 +55,7 @@ Type *frontend_from_element(Frontend *, Type *);
 Type *frontend_iterator(Frontend *, Type *);
 Type *frontend_error_options(Frontend *);
 int frontend_readonly_array(Type *);
+Type *frontend_template_strings(Frontend *);
 Type *frontend_atomic_overload(Frontend *, Scope *, Node *, Type *);
 Type *frontend_regexp(Frontend *);
 Type *frontend_buffer_options(Frontend *);

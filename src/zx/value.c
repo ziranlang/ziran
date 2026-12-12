@@ -859,7 +859,11 @@ static int sequence_method_name(int type, ZxValue key) {
   return 0;
 }
 
-enum { ZX_ARRAY_ITERATOR = 1, ZX_NULL_PROTOTYPE = 2 };
+enum { ZX_ARRAY_ITERATOR = 1, ZX_NULL_PROTOTYPE = 2, ZX_TEMPLATE_ARRAY = 3 };
+
+static bool template_array(ZxValue v) {
+  return v.type == ZX_ARRAY && v.heap->builtin == ZX_TEMPLATE_ARRAY;
+}
 
 static ZxValue iterator_from(ZxRuntime *, ZxValue);
 static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
@@ -954,6 +958,9 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     return;
   }
   if (v.type == ZX_ARRAY) {
+    if (template_array(v)) {
+      property_error(r, "cannot modify a frozen template array");
+    }
     size_t i;
     if (!array_key(key, &i)) {
       if (named(key, "length")) {
@@ -1266,7 +1273,21 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_call(r, state[0], NULL, 0);
 }
 
+static ZxValue string_raw(ZxRuntime *, const ZxValue *, size_t);
+
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_STRING_RAW) {
+    return string_raw(r, args, n);
+  }
+  if (id == ZX_BUILTIN_TEMPLATE_OBJECT) {
+    if (n != 2 || args[0].type != ZX_ARRAY || args[1].type != ZX_ARRAY ||
+        args[0].heap->length != args[1].heap->length) {
+      zx_error("invalid template literal arrays");
+    }
+    zx_set(r, args[0], zx_utf8(r, "raw"), args[1]);
+    args[0].heap->builtin = args[1].heap->builtin = ZX_TEMPLATE_ARRAY;
+    return args[0];
+  }
   if (id == ZX_BUILTIN_REGEXP || id == ZX_BUILTIN_REGEXP_ESCAPE) {
     return regexp_builtin(r, id, args, n);
   }
@@ -2256,6 +2277,39 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
       cursor += field->length;
     }
   }
+  return result;
+}
+
+/* String.raw also accepts ordinary calls with an array-like raw property.
+ * Coerce in evaluation order, interleaving only available substitutions. */
+static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
+  if (!n || args[0].type == ZX_VOID || args[0].type == ZX_NULL) {
+    property_error(r, "String.raw requires a template object");
+  }
+  ZxValue live[] = {zx_get(r, args[0], zx_utf8(r, "raw")), zx_array(r, NULL, 0)};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  if (live[0].type == ZX_VOID || live[0].type == ZX_NULL) {
+    property_error(r, "missing raw template strings");
+  }
+  ZxValue length = zx_get(r, live[0], zx_utf8(r, "length"));
+  double count = floor(zx_builtin_number(r, &length, 1).number);
+  if (count > UINT32_MAX) {
+    zx_error("template is too long");
+  }
+  for (size_t i = 0; i < count; i++) {
+    if (i && i < n) {
+      ZxValue sub = args[i];
+      if (sub.type == ZX_VOID || sub.type == ZX_NULL) {
+        sub = zx_text(r, sub);
+      }
+      zx_set(r, live[1], zx_number(live[1].heap->length), sub);
+    }
+    ZxValue part = zx_get(r, live[0], zx_number(i));
+    zx_set(r, live[1], zx_number(live[1].heap->length), zx_text(r, part));
+  }
+  ZxValue result = array_join(r, live[1], zx_utf8(r, ""), NULL);
+  r->roots = roots.parent;
   return result;
 }
 

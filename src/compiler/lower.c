@@ -971,6 +971,21 @@ static uint32_t expression(Function *f, Node *n) {
     return closure(f, n, NULL);
   case N_ARRAY:
   case N_OBJECT: {
+    if (n->kind == N_ARRAY && n->b) {
+      /* Each template site has one immutable value per module instance. */
+      uint32_t module = f->module->index;
+      uint32_t slot = f->frontend->runtime->program.modules[module].slots++;
+      uint32_t cached = TEMP(f, GLOBAL_GET, module, slot);
+      uint32_t missing = TEMP(f, BINARY, 6, cached, undefined(f));
+      uint32_t skip = EMIT(f, BRANCH, missing, 0);
+      uint32_t cooked = expression(f, n->a), raw = expression(f, n->b);
+      uint32_t create = TEMP(f, BUILTIN, ZX_BUILTIN_TEMPLATE_OBJECT);
+      uint32_t object = TEMP(f, CALL, create, cooked, raw);
+      EMIT(f, GLOBAL_SET, module, slot, object);
+      EMIT(f, MOVE, cached, object);
+      output(f)->code[skip].args[1] = output(f)->length;
+      return cached;
+    }
     int spreads = 0, integers = n->kind == N_ARRAY;
     size_t count = 0;
     for (Node *item = n->items; item; item = item->next) {

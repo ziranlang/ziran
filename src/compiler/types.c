@@ -53,6 +53,14 @@ static Type *array(Frontend *f, Type *element) {
   return t;
 }
 
+Type *frontend_template_strings(Frontend *f) {
+  Type *text = frontend_primitive(f, ZX_STRING);
+  Type *parts = array(f, text), *raw = array(f, text);
+  parts->readonly_array = raw->readonly_array = 1;
+  property(f, parts, "raw", raw, 0);
+  return parts;
+}
+
 int frontend_readonly_array(Type *t) {
   if (!t) {
     return 0;
@@ -981,6 +989,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         return n->type = frontend_primitive(f, i);
       }
     }
+    if (!strcmp(name, "TemplateStringsArray")) {
+      return n->type = frontend_template_strings(f);
+    }
     if (!strcmp(name, "symbol") || !strcmp(name, "Symbol")) {
       return n->type = symbol_type(f);
     }
@@ -1804,6 +1815,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case ZX_BUILTIN_DECODE_COMPONENT:
   case 16:
   case 22:
+  case ZX_BUILTIN_STRING_RAW:
   case ZX_BUILTIN_FROM_CODE_POINT:
   case 26:
     return frontend_primitive(f, ZX_STRING);
@@ -2357,6 +2369,7 @@ int frontend_builtin(Node *n) {
         {"Proxy", "revocable", ZX_BUILTIN_REVOCABLE},
         {"Object", "keys", 21},
         {"String", "fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
+        {"String", "raw", ZX_BUILTIN_STRING_RAW},
         {"String", "fromCharCode", 22}};
 
     for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
@@ -2725,6 +2738,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   case N_FUNCTION:
     return function_type(f, n);
   case N_ARRAY: {
+    if (n->b) {
+      return n->type = frontend_template_strings(f);
+    }
     Type *element = n->items ? frontend_infer(f, scope, n->items)
                              : frontend_primitive(f, TYPE_UNKNOWN);
     for (Node *item = n->items ? n->items->next : NULL; item; item = item->next) {

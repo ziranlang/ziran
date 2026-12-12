@@ -177,6 +177,18 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         (from->readonly_array && !to->readonly_array)) {
       return 0;
     }
+    /* Array interfaces can require extra fields, such as the raw strings
+     * supplied to a tag. A plain string[] cannot stand in for that object. */
+    for (Symbol *field = to->properties; field; field = field->next) {
+      Symbol *actual = from->properties;
+      while (actual && strcmp(actual->name, field->name)) {
+        actual = actual->next;
+      }
+      if ((!field->optional && (!actual || actual->optional)) ||
+          (actual && !assignable(actual->type, field->type, depth + 1, path))) {
+        return 0;
+      }
+    }
     return assignable(from->element, to->element, depth + 1, path);
   }
   if (from->kind == TYPE_PROMISE && to->kind == TYPE_PROMISE) {

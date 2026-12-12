@@ -49,6 +49,9 @@ static ZxValue object_list(ZxRuntime *r, ZxValue source, int id) {
   }
   if (names && (source.type == ZX_ARRAY || source.type == ZX_STRING)) {
     zx_set(r, live[0], zx_number(live[0].heap->length), zx_utf8(r, "length"));
+    if (template_array(source) && source.heap->data) {
+      zx_set(r, live[0], zx_number(live[0].heap->length), zx_utf8(r, "raw"));
+    }
   }
   r->roots = roots.parent;
   return live[0];

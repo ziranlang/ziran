@@ -510,7 +510,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 188 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 190 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -718,6 +718,12 @@ export class Runtime {
           return decodeURI(args[0]);
         case 183:
           return decodeURIComponent(args[0]);
+        case 188:
+          return Reflect.apply(String.raw, String, args);
+        case 189:
+          return Object.freeze(
+            Object.defineProperty(args[0], "raw", { value: Object.freeze(args[1]) })
+          );
         case 186:
           return new ZxDisposableStack();
         case 187:

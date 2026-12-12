@@ -21,6 +21,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 # and revision are those in src/zx/image.h, while host_api comes from the app.
 RUNTIME = "kryon-app-v1"
 SIGNING_DOMAIN = "mesh-zib-release-v2"
+LEGACY_SIGNING_DOMAIN = "daochi-zib-release-v2"
 ZX_REVISION = 2
 ZX_HEADER = b"ZX02" + ZX_REVISION.to_bytes(4, "little")
 METADATA_LIMIT = 65536
@@ -47,9 +48,9 @@ def _node_id(app_id):
     return _matches(IDENTIFIER, app_id) and _matches(NODE_ID, app_id)
 
 
-def signing_message(value):
+def signing_message(value, *, domain=SIGNING_DOMAIN):
     """Return the canonical signed bytes documented by modules/mesh/release.md."""
-    lines = [SIGNING_DOMAIN, *(str(value[field]) for field in RELEASE_FIELDS),
+    lines = [domain, *(str(value[field]) for field in RELEASE_FIELDS),
              str(len(value["artifacts"]))]
     for artifact in value["artifacts"]:
         lines.extend(str(artifact[field]) for field in ARTIFACT_FIELDS)
@@ -59,8 +60,8 @@ def signing_message(value):
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
-def validate_release(value, app_id, publishers):
-    """Check a single-module node release against an exact publisher pin."""
+def _publisher_key(value, app_id, publishers):
+    """Validate the descriptor and find its exact app and key pin."""
     fields = {*RELEASE_FIELDS, "signature", "artifacts", "dependencies"}
     if (not _node_id(app_id) or not isinstance(value, dict) or set(value) - {"channel"} != fields
             or value["app_id"] != app_id or value["runtime"] != RUNTIME
@@ -86,11 +87,20 @@ def validate_release(value, app_id, publishers):
                 and isinstance(pin.get("node_app_ids"), list) and app_id in pin["node_app_ids"]), None)
     if pin is None or not _matches(HASH, pin.get("public_key")):
         raise ValueError("publisher is not trusted for this node app")
-    key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(pin["public_key"]))
+    return Ed25519PublicKey.from_public_bytes(bytes.fromhex(pin["public_key"]))
+
+
+def _verify_signature(value, key, domain):
     try:
-        key.verify(bytes.fromhex(value["signature"]), signing_message(value))
+        key.verify(bytes.fromhex(value["signature"]), signing_message(value, domain=domain))
     except InvalidSignature as error:
         raise ValueError("release signature rejected") from error
+
+
+def validate_release(value, app_id, publishers):
+    """New packets always use the current Mesh signing domain."""
+    key = _publisher_key(value, app_id, publishers)
+    _verify_signature(value, key, SIGNING_DOMAIN)
 
 
 def node_app_release(name, key, key_id, beta=False, *, ledger_path, bundle_directory, publishers=()):
@@ -165,39 +175,56 @@ def atomic_write(path, data):
         Path(name).unlink(missing_ok=True)
 
 
+def _archived_image(directory, artifact):
+    """Identify an existing loader by its header, including the old ZX family."""
+    for suffix in (".zx", ".zib"):
+        path = directory / (artifact["sha256"] + suffix)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != artifact["size"]:
+            continue
+        with path.open("rb") as source:
+            header = source.read(len(ZX_HEADER))
+        if len(header) != len(ZX_HEADER):
+            continue
+        if suffix == ".zib":
+            if header.startswith(b"ZIB\0"):
+                return header[:4]
+        elif header == ZX_HEADER:
+            return header
+        elif header.startswith(b"ZX\0\0") and int.from_bytes(header[4:], "little") > 0:
+            return header
+    raise ValueError("missing or unrecognized archived module")
+
+
 def _history(directory, value, publishers):
-    releases = [value]
+    releases = [(value, ZX_HEADER)]
     for path in directory.glob("release-*.json"):
         if path.is_symlink() or not path.is_file():
             continue
         try:
             archived = _read_release(path)
-            validate_release(archived, value["app_id"], publishers)
+            key = _publisher_key(archived, value["app_id"], publishers)
+            sequence = archived["sequence"]
+            if sequence >= value["sequence"] or path.name != f"release-{sequence}.json":
+                continue
+            image = _archived_image(directory, archived["artifacts"][0])
+            domain = SIGNING_DOMAIN if image == ZX_HEADER else LEGACY_SIGNING_DOMAIN
+            _verify_signature(archived, key, domain)
         except ValueError:
             continue
-        sequence = archived["sequence"]
-        if sequence >= value["sequence"] or path.name != f"release-{sequence}.json":
-            continue
-        artifact = archived["artifacts"][0]
-        payload = directory / (artifact["sha256"] + ".zx")
-        if payload.is_symlink() or not payload.is_file() or payload.stat().st_size != artifact["size"]:
-            continue
-        with payload.open("rb") as source:
-            if source.read(len(ZX_HEADER)) == ZX_HEADER:
-                releases.append(archived)
+        releases.append((archived, image))
 
-    # Prioritize the newest in each host/module API group, then fill to ten.
-    releases.sort(key=lambda item: item["sequence"], reverse=True)
+    # Keep the newest release per loader and interface before filling to ten.
+    releases.sort(key=lambda item: item[0]["sequence"], reverse=True)
     retained = []
     groups = set()
-    for release in releases:
-        group = (release["host_api"], release["module_api"])
+    for release, image in releases:
+        group = (image, release["host_api"], release["module_api"])
         if group not in groups:
             retained.append(release)
             groups.add(group)
-        if len(retained) == 64:
-            break
-    for release in releases:
+        if len(retained) > 64:
+            raise ValueError("too many compatible release groups for Mesh history")
+    for release, _ in releases:
         if len(retained) >= 10:
             break
         if release not in retained:
@@ -251,6 +278,7 @@ def import_node_app(entries, store, publishers, app_id):
             with archive.open("rb") as source:
                 if source.read(METADATA_LIMIT + 1) != encoded:
                     raise ValueError("release sequence is already occupied")
+        retained = _history(directory, value, publishers)
         if payload.exists():
             with payload.open("rb") as source:
                 if (os.fstat(source.fileno()).st_size != artifact["size"]
@@ -261,7 +289,7 @@ def import_node_app(entries, store, publishers, app_id):
         atomic_write(lookup, encoded)
         if not archived:
             atomic_write(archive, encoded)
-        atomic_write(history, _history(directory, value, publishers))
+        atomic_write(history, retained)
         atomic_write(latest, encoded)
 
 

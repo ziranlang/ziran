@@ -155,5 +155,9 @@ image revision. The caller supplies an Ed25519 key and a publisher pin whose
 its `.release-v2.json` lookup, `release-SEQUENCE.json` and `latest-v2.json`.
 The three descriptors must match byte for byte. An import verifies the
 signature, module digest, size and current image header, then updates the
-store under its per-app lock. The caller handles node registration and any
-required product gate before importing into a served store.
+store under its per-app lock. History keeps the latest signed module for each
+image family, ZX revision and pair of host and module APIs. An archived ZIB or
+older ZX module can remain available to its original clients. New imports
+require ZX02. Hosts request the current format with `format=zx&zx=2` on both
+`latest` and `history`. The caller handles node registration and any required
+product gate before importing into a served store.

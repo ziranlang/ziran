@@ -416,7 +416,7 @@ export class Runtime {
     id: string
   ) => { x: number; y: number; width: number; height: number } | undefined;
   focus?: (id: string, caret?: number) => void;
-  write: (text: string) => void;
+  write: (text: string, kind?: "line" | "stream") => void;
   now: () => number;
   readData: (
     namespace: string,
@@ -427,7 +427,7 @@ export class Runtime {
   constructor(
     program: ZxProgram,
     host: {
-      write?: (text: string) => void;
+      write?: Runtime["write"];
       now?: () => number;
       readData?: Runtime["readData"];
       writeData?: Runtime["writeData"];
@@ -504,7 +504,7 @@ export class Runtime {
     } else if (byte !== -1) {
       const text = this.streamDecoder.decode(Uint8Array.of(byte), { stream: true });
       if (text) {
-        this.write(text);
+        this.write(text, "stream");
       }
     }
     return byte === -1 ? 0 : byte;
@@ -532,7 +532,7 @@ export class Runtime {
       }
       switch (id) {
         case 0:
-          this.write(args.map(primitiveText).join(" "));
+          this.write(args.map(primitiveText).join(" "), "line");
           return;
         case 1:
           if (args.length !== 1) {

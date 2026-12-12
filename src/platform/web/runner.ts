@@ -54,7 +54,7 @@ export async function openImage(
   let wasm: NativeHost | undefined;
   const resources = lua ? [...(program.resources ?? [])] : (program.resources ?? []);
   const runtime = new Runtime(program, {
-    write: lua ? write : (line) => write(line + "\n"),
+    write: (text, kind) => write(kind === "line" ? text + "\n" : text),
     callService(name, request) {
       if (lua) {
         wasm.syncResources(resources);

@@ -3165,9 +3165,10 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   case N_BINARY: {
     Type *a = frontend_infer(f, scope, n->a), *b = frontend_infer(f, scope, n->b);
     const char *op = n->text;
-    if (!strcmp(op, "in") || !strcmp(op, "instanceof") || !strcmp(op, "===") ||
-        !strcmp(op, "!==") || !strcmp(op, "<") || !strcmp(op, ">") ||
-        !strcmp(op, "<=") || !strcmp(op, ">=")) {
+    if (!strcmp(op, "in") || !strcmp(op, "instanceof") || !strcmp(op, "==") ||
+        !strcmp(op, "!=") || !strcmp(op, "===") || !strcmp(op, "!==") ||
+        !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
+        !strcmp(op, ">=")) {
       t = frontend_primitive(f, ZX_BOOLEAN);
     } else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
       t = frontend_logical(f, a, b, op);

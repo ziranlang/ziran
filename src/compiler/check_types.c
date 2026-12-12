@@ -61,6 +61,10 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   if ((t->kind == ZX_ARRAY || t->kind == ZX_STRING) && !strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
   }
+  if (t->kind == ZX_OBJECT && t->number_index && *name &&
+      (name[0] != '0' || !name[1]) && name[strspn(name, "0123456789")] == 0) {
+    return t->number_index;
+  }
   if (t->kind == ZX_OBJECT && t->element) {
     return t->element;
   }

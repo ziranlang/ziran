@@ -73,7 +73,7 @@ static int big_space(uint16_t c) {
          c == 0x205f || c == 0x3000 || c == 0xfeff;
 }
 
-static BigInt *big_parse(ZxValue text) {
+static BigInt *big_parse(ZxValue text, int comparison) {
   const uint16_t *s = text.heap->text;
   size_t i = 0, end = text.heap->length;
   while (i < end && big_space(s[i])) {
@@ -97,6 +97,9 @@ static BigInt *big_parse(ZxValue text) {
     }
   }
   if (i == end) {
+    if (comparison) {
+      return NULL;
+    }
     zx_error("missing BigInt digits");
   }
   BigInt *v = big_new((end - i - 1) / 8 + 1);
@@ -109,6 +112,9 @@ static BigInt *big_parse(ZxValue text) {
                                                           : 16;
     if (digit >= base) {
       free(v);
+      if (comparison) {
+        return NULL;
+      }
       zx_error("invalid BigInt digit");
     }
     uint64_t carry = digit;
@@ -139,7 +145,7 @@ static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
   if (v.type != ZX_STRING) {
     zx_error("BigInt requires an integer, boolean or string");
   }
-  return big_value(r, big_parse(v));
+  return big_value(r, big_parse(v, 0));
 }
 
 static char *big_digits(const BigInt *a, unsigned base) {

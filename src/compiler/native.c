@@ -450,7 +450,7 @@ static void operation(FILE *out, const ZxProgram *p, const ZxFunction *f,
 static int needs_safepoint(const ZxInstruction *op) {
   switch (op->op) {
   case ZX_OP_BINARY:
-    return op->args[1] == 0;
+    return op->args[1] == 0 || op->args[1] == 19 || op->args[1] == 20;
   case ZX_OP_CALL:
   case ZX_OP_CLOSURE:
   case ZX_OP_ARRAY:

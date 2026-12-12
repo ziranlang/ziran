@@ -679,7 +679,10 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   }
   finish(&child);
   uint32_t raw = close_child(f, &child, node);
-  if (!type->receiver && !type->takes_arguments && !type->rest) {
+  /* In JavaScript a callee can flow through a variable without a static
+   * signature. Supply missing parameters at the call boundary as well. */
+  if (!type->receiver && !type->takes_arguments && !type->rest &&
+      (!type->arity || !frontend_javascript(f->module))) {
     return raw;
   }
   size_t length = 0;
@@ -695,9 +698,9 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
 }
 
 static int binary_id(const char *op) {
-  static const char *const ops[] = {"+",   "-",  "*",  "/",   "%",  "**", "===",
-                                    "!==", "<",  "<=", ">",   ">=", "&",  "|",
-                                    "^",   "<<", ">>", ">>>", "in"};
+  static const char *const ops[] = {
+      "+",  "-", "*", "/", "%",  "**", "===", "!==", "<",  "<=", ">",
+      ">=", "&", "|", "^", "<<", ">>", ">>>", "in",  "==", "!="};
   for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
     if (!strcmp(op, ops[i])) {
       return i;

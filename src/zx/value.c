@@ -652,14 +652,6 @@ static int equal(ZxValue a, ZxValue b) {
   return a.heap == b.heap;
 }
 
-static size_t index_of(ZxValue v) {
-  if (v.type != ZX_NUMBER || !isfinite(v.number) || v.number < 0 ||
-      v.number > UINT32_MAX || floor(v.number) != v.number) {
-    zx_error("invalid array index");
-  }
-  return (size_t)v.number;
-}
-
 /* An absent slot is distinguishable from a stored undefined only inside the
  * array. Indexed reads and iteration expose ordinary undefined. */
 static ZxValue array_hole(void) {
@@ -830,9 +822,12 @@ void zx_reserve_values(ZxRuntime *r, ZxHeap *heap, size_t needed) {
 
 /* An expression typed as any obtains its member with GET before CALL. Keep
  * the actual receiver here so these calls use the normal ZX method dispatch. */
+static ZxValue call_sequence_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
+                                    size_t);
+
 static ZxValue bound_sequence_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                    size_t n) {
-  return zx_method(r, fn.heap->items[0], fn.heap->items[1], args, n);
+  return call_sequence_method(r, fn.heap->items[0], fn.heap->items[1], args, n);
 }
 
 static int sequence_method_name(int type, ZxValue key) {
@@ -891,21 +886,35 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
       v.heap->function_properties) {
     return zx_get(r, *v.heap->function_properties, key);
   }
-  if (v.type == ZX_FUNCTION && key.type == ZX_STRING) {
-    if (v.heap->builtin == ZX_HEAP_CLOSURE && v.heap->data) {
-      ZxValue properties = {ZX_OBJECT, 0, v.heap->data};
-      if (object_key(r, properties.heap, key, NULL) < properties.heap->length) {
-        return zx_get(r, properties, key);
-      }
+  if (v.type == ZX_FUNCTION) {
+    ZxValue fields = function_fields(r, v, 0);
+    if (own_field(r, fields, key)) {
+      return read_record_as(r, fields, key, v);
     }
     return function_member(r, v, key);
+  }
+  if (v.type == ZX_ARRAY && key.type != ZX_STRING && !zx_is_symbol(key)) {
+    size_t index;
+    if (array_key(key, &index)) {
+      return array_read_index(r, v, index, v);
+    }
+    key = property_key(r, key);
+  }
+  if (v.type == ZX_ARRAY && named(key, "length")) {
+    return zx_number(array_length(r, v));
+  }
+  if (v.type == ZX_ARRAY && v.heap->data) {
+    ZxValue fields = array_fields(r, v, 0);
+    if (own_field(r, fields, key)) {
+      return read_record_as(r, fields, key, v);
+    }
   }
   if (v.type == ZX_ARRAY && named(key, "constructor")) {
     return v.heap->array_prototype
                ? zx_get(r, (ZxValue){ZX_OBJECT, 0, v.heap->array_prototype}, key)
                : zx_builtin(r, ZX_BUILTIN_ARRAY);
   }
-  if ((v.type == ZX_ARRAY || v.type == ZX_STRING) && named(key, "length")) {
+  if (v.type == ZX_STRING && named(key, "length")) {
     return zx_number((double)v.heap->length);
   }
   if ((v.type == ZX_STRING || v.type == ZX_ARRAY || v.type == ZX_NUMBER) &&
@@ -916,14 +925,22 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_ARRAY) {
     size_t i;
     if (array_key(key, &i)) {
-      return i < v.heap->length ? array_item(v.heap, i) : zx_void();
+      return array_read_index(r, v, i, v);
     }
-    return v.heap->data ? zx_get(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key)
-                        : zx_void();
+    ZxValue parent = array_parent(r, v);
+    if (parent.type == ZX_ARRAY) {
+      if (own_field(r, array_fields(r, parent, 0), key)) {
+        return read_record_as(r, array_fields(r, parent, 0), key, v);
+      }
+      parent = array_parent(r, parent);
+    }
+    return parent.type == ZX_OBJECT ? read_record_as(r, parent, key, v)
+                                    : object_member(r, v, key);
   }
   if (v.type == ZX_STRING) {
-    size_t i = index_of(key);
-    return i < v.heap->length ? zx_string(r, v.heap->text + i, 1) : zx_void();
+    size_t i;
+    return array_key(key, &i) && i < v.heap->length ? zx_string(r, v.heap->text + i, 1)
+                                                    : zx_void();
   }
   if (v.type == ZX_USERDATA) {
     return zx_userdata_get(r, v, key);
@@ -934,18 +951,14 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type != ZX_OBJECT) {
     zx_error("property access requires an object");
   }
-  if (key.type == ZX_NUMBER) {
-    key = zx_text(r, key);
-  }
-  return read_record(r, v, key);
+  return read_record(r, v, property_key(r, key));
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
-  if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_CLOSURE) {
-    if (!v.heap->data) {
-      v.heap->data = zx_object(r, NULL, NULL, 0).heap;
+  if (v.type == ZX_FUNCTION && !is_proxy(v)) {
+    if (!record_write(r, function_fields(r, v, 1), property_key(r, key), value, v)) {
+      property_error(r, "cannot assign function property");
     }
-    zx_set(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key, value);
     return;
   }
   if (v.type == ZX_FUNCTION && is_proxy(v)) {
@@ -965,37 +978,18 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     return;
   }
   if (v.type == ZX_ARRAY) {
-    if (template_array(v)) {
-      property_error(r, "cannot modify a frozen template array");
+    if (!array_write(r, v, key, value)) {
+      property_error(r, "cannot assign array property");
     }
-    size_t i;
-    if (!array_key(key, &i)) {
-      if (named(key, "length")) {
-        zx_error("assigning array length is unsupported");
-      }
-      if (!v.heap->data) {
-        v.heap->data = zx_object(r, NULL, NULL, 0).heap;
-      }
-      zx_set(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key, value);
-      return;
-    }
-    if (i >= v.heap->length) {
-      zx_reserve_values(r, v.heap, i + 1);
-      while (v.heap->length < i) {
-        v.heap->items[v.heap->length++] = array_hole();
-      }
-      v.heap->length = i + 1;
-    }
-    v.heap->items[i] = value;
     return;
   }
-  if (v.type == ZX_OBJECT && key.type == ZX_NUMBER) {
-    key = zx_text(r, key);
+  if (v.type == ZX_OBJECT) {
+    key = property_key(r, key);
   }
   if (v.type != ZX_OBJECT || (key.type != ZX_STRING && !zx_is_symbol(key))) {
     zx_error("property assignment requires an object");
   }
-  if (!v.heap->data) {
+  if (!v.heap->data && r->prototypes.type == ZX_VOID) {
     put_field(r, v, key, value);
   } else if (!record_write(r, v, key, value, v)) {
     property_error(r, "cannot assign property");
@@ -1007,13 +1001,17 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
     ZxValue args[] = {v, key};
     return zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_HAS, args, 2));
   }
+  if (v.type == ZX_FUNCTION) {
+    return own_field(r, function_fields(r, v, 0), key) ||
+           function_member(r, v, key).type != ZX_VOID;
+  }
   if (v.type == ZX_OBJECT) {
     key = property_key(r, key);
     for (;;) {
       if (object_key(r, v.heap, key, NULL) < v.heap->length) {
         return 1;
       }
-      ZxValue parent = parent_record(v);
+      ZxValue parent = record_parent(r, v);
       if (parent.type == ZX_NULL ||
           (parent.type == ZX_VOID && v.heap->builtin == ZX_NULL_PROTOTYPE)) {
         return 0;
@@ -1034,9 +1032,19 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
     }
     size_t index;
     if (array_key(key, &index)) {
-      return index < v.heap->length && !is_hole(v.heap->items[index]);
+      if (array_own_index(r, v, index)) {
+        return 1;
+      }
+      ZxValue parent = array_parent(r, v);
+      return parent.type != ZX_VOID && zx_has(r, parent, key);
     }
-    return v.heap->data && zx_has(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key);
+    if (own_field(r, array_fields(r, v, 0), key)) {
+      return 1;
+    }
+    ZxValue parent = array_parent(r, v);
+    return parent.type != ZX_VOID
+               ? zx_has(r, parent, key)
+               : named(key, "constructor") || object_method_name(key);
   }
   if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
     return zx_get(r, v, key).type != ZX_VOID;
@@ -1092,6 +1100,8 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
     return v;
   }
   if (big_data(a) || big_data(b)) {
+    a = ordinary_primitive(r, a, 0);
+    b = ordinary_primitive(r, b, 0);
     return big_binary(r, op, a, b);
   }
   if (a.type == ZX_STRING && b.type == ZX_STRING && op >= 8 && op <= 11) {
@@ -1205,7 +1215,7 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
   if (r->prototypes.type == ZX_VOID) {
     r->prototypes = zx_object(r, NULL, NULL, 0);
   }
-  ZxValue prototype = zx_get(r, r->prototypes, key);
+  ZxValue prototype = raw_field(r, r->prototypes, key);
   if (prototype.type == ZX_VOID) {
     prototype =
         named(key, "Array") ? zx_array(r, NULL, 0) : zx_object(r, NULL, NULL, 0);
@@ -1215,7 +1225,8 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
         zx_set(r, prototype, zx_utf8(r, "message"), zx_utf8(r, ""));
       }
     }
-    zx_set(r, r->prototypes, key, prototype);
+    put_field(r, r->prototypes, key, prototype);
+    initialize_prototype(r, key, prototype);
   }
   return prototype;
 }
@@ -1225,6 +1236,13 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
 static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     zx_error("cannot convert null or undefined to object");
+  }
+  if (value.type == ZX_FUNCTION && ZX_ERROR_CONSTRUCTOR(value.heap->builtin) &&
+      value.heap->builtin != ZX_BUILTIN_ERROR) {
+    return zx_builtin(r, ZX_BUILTIN_ERROR);
+  }
+  if (value.type == ZX_ARRAY && equal(value, known_prototype(r, "Array"))) {
+    return intrinsic_prototype(r, zx_utf8(r, "Object"));
   }
   if (value.type == ZX_OBJECT && parent_record(value).type != ZX_VOID) {
     return parent_record(value);
@@ -1337,7 +1355,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     if (n && is_proxy(args[0])) {
       return proxy_own_keys(r, args[0], 1, 1);
     }
-    return own_symbols(r, n ? args[0] : zx_void());
+    return own_symbols(r, n ? symbol_storage(r, args[0]) : zx_void());
   }
   if (ZX_ERROR_CONSTRUCTOR(id)) {
     return error_new(r, id, args, n);
@@ -1379,7 +1397,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return collection_builtin(r, id, args, n);
   }
   if (id == ZX_BUILTIN_ARRAY && n == 1 && args[0].type == ZX_NUMBER) {
-    size_t length = index_of(args[0]);
+    size_t length = checked_array_length(r, args[0]);
     ZxValue result = heap(r, ZX_ARRAY, length);
     for (size_t i = 0; i < length; i++) {
       result.heap->items[i] = array_hole();
@@ -1550,7 +1568,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     if (!n) {
       return zx_utf8(r, "");
     }
-    return zx_is_symbol(args[0]) ? symbol_text(r, args[0]) : zx_text(r, args[0]);
+    ZxValue value = ordinary_primitive(r, args[0], 1);
+    return zx_is_symbol(value) ? symbol_text(r, value) : zx_text(r, value);
   }
   if (id == ZX_BUILTIN_BIGINT) {
     if (n != 1) {
@@ -1775,26 +1794,24 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     if (is_proxy(args[0])) {
       return proxy_own_keys(r, args[0], 0, 0);
     }
-    return zx_object_keys(r, args[0]);
+    return args[0].type == ZX_OBJECT ? zx_object_keys(r, args[0])
+                                     : object_builtin(r, id, args, n);
   }
   if (id == 22 || id == ZX_BUILTIN_FROM_CODE_POINT) {
-    size_t length = n;
-    for (size_t i = 0; i < n; i++) {
-      if (args[i].type != ZX_NUMBER) {
-        zx_error("String constructor requires numbers");
-      }
-      if (id == ZX_BUILTIN_FROM_CODE_POINT) {
-        double point = args[i].number;
-        if (!(point >= 0 && point <= 0x10ffff && trunc(point) == point)) {
-          zx_error("invalid Unicode code point");
-        }
-        length += point > 0xffff;
-      }
+    if (n > SIZE_MAX / 2) {
+      zx_error("string size overflow");
     }
-    ZxValue result = allocate_heap(r, ZX_STRING, length, true);
+    ZxValue result = allocate_heap(r, ZX_STRING, id == 22 ? n : 2 * n, true);
+    ZxRoots roots = {r->roots, &result, 1};
+    r->roots = &roots;
     uint16_t *out = result.heap->text;
     for (size_t i = 0; i < n; i++) {
-      double code = args[i].number;
+      double code = property_number(r, args[i]);
+      if (id == ZX_BUILTIN_FROM_CODE_POINT &&
+          !(code >= 0 && code <= 0x10ffff && trunc(code) == code)) {
+        ZxValue message = zx_utf8(r, "invalid Unicode code point");
+        zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &message, 1));
+      }
       if (id == 22) {
         double wrapped = isfinite(code) ? fmod(trunc(code), 65536) : 0;
         *out++ = (uint16_t)(wrapped < 0 ? wrapped + 65536 : wrapped);
@@ -1806,6 +1823,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
         *out++ = 0xdc00 + (offset & 0x3ff);
       }
     }
+    result.heap->length = (size_t)(out - result.heap->text);
+    *out = 0;
+    r->roots = roots.parent;
     return result;
   }
   if (id == 25) {
@@ -2502,8 +2522,8 @@ static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
           mark(info->prototype);
           mark(info->boxed);
         }
-      } else if (heap->type == ZX_FUNCTION && heap->builtin == ZX_HEAP_CLOSURE) {
-        if (heap->closure_prototype) {
+      } else if (heap->type == ZX_FUNCTION) {
+        if (heap->builtin == ZX_HEAP_CLOSURE && heap->closure_prototype) {
           mark((ZxValue){ZX_OBJECT, 0, heap->closure_prototype});
         }
         if (heap->data) {

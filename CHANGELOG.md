@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Browse large folders in pages, watch for changes and move files to Trash
+  from portable ZX applications. Linux applications can exchange file lists
+  with desktop file managers and open documents in a selected application.
+- Keep native dialogs with SVG controls working when a C widget constructs
+  them at runtime. Expanding a window no longer repeats its previous contents.
+
 - Use independent ML-DSA-44 account and device signatures in Mesh. Keep
   ML-KEM-768 collection key envelopes and separate installation keys for
   older Inbe and Breeze clients through December 12, 2027 UTC. Archive the

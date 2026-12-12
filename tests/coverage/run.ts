@@ -77,8 +77,9 @@ const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
 const suiteNames = ["html", "css", "typescript", "lua", "c", "love", "react", "mui"];
-if (![...suiteNames, "all", "publish"].includes(selected)) {
-  throw Error(`Use ${suiteNames.join(", ")}, all or publish`);
+const uiSuites = ["react", "mui", "css"];
+if (![...suiteNames, "ui", "all", "publish"].includes(selected)) {
+  throw Error(`Use ${suiteNames.join(", ")}, ui, all or publish`);
 }
 let output: string | undefined;
 for (let i = 0; i < args.length; i++) {
@@ -1029,7 +1030,13 @@ try {
     react: (reference) => components(reference, scratch, env),
     mui: (reference) => components(reference, scratch, env)
   };
-  for (const name of suiteNames.includes(selected) ? [selected] : suiteNames) {
+  const requested =
+    selected === "ui"
+      ? uiSuites
+      : suiteNames.includes(selected)
+        ? [selected]
+        : suiteNames;
+  for (const name of requested) {
     const reference = inventory(name);
     const results = await runners[name](reference);
     const ids = new Set(reference.features.map((feature) => feature.id));

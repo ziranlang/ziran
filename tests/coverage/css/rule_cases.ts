@@ -38,6 +38,26 @@ const registration =
 const readGap = "#target{width:var(--gap)}";
 
 export const ruleCases = [
+  width(
+    "atrules/@when",
+    "@when supports(display:grid) and media(min-width:600px){#target{width:37px}} @else {#target{width:91px}}"
+  ),
+  width(
+    "atrules/@else",
+    "@when media(max-width:400px){#target{width:91px}} @else supports(display:flex){#target{width:37px}} @else {#target{width:92px}}"
+  ),
+  width("functions/first-valid()", "#target{width:first-valid(none,red,37px,22px)}"),
+  [
+    "first-valid-nested-commas",
+    "functions/first-valid()",
+    "color:first-valid(30px,rgb(18,52,86),black)",
+    { color: 0x123456 },
+    "inline"
+  ] as const,
+  width(
+    "selectors/:has()",
+    "main:has(> .selected) .card{width:37px}main:has(.missing) .card{width:91px}"
+  ),
   ...nth.map(
     ([type, match, miss]) =>
       [

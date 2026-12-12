@@ -6,6 +6,9 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include "grammar.h"
+#include "extended_grammar.h"
+#include "rule_grammar.h"
+#include "tree_selectors.h"
 #include <ctype.h>
 #include <stddef.h>
 #include <string.h>
@@ -82,13 +85,15 @@ static int in_parens(Parser *p, int *value) {
   *value = 0;
   if (kind == CSS_TOKEN_FUNCTION) {
     if (!strcasecmp(function, "font-format")) {
-      *value = css_value_matches(content, "woff|woff2|truetype|opentype|collection");
+      *value = css_value_matches(content, "<font-format>");
     } else if (!strcasecmp(function, "font-tech")) {
-      *value = css_value_matches(
-          content, "features-opentype|features-aat|variations|palettes|color-colrv0|"
-                   "color-colrv1|color-svg|color-sbix|color-cbdt");
+      *value = css_value_matches(content, "<font-tech>");
     } else if (!strcasecmp(function, "at-rule")) {
       *value = css_value_matches(content, "<at-rule>");
+    } else if (p->test && !strcasecmp(function, "media")) {
+      *value = p->test("media()", content, p->context);
+    } else if (p->test && !strcasecmp(function, "supports")) {
+      *value = p->test("supports()", content, p->context);
     } else if (!strcasecmp(function, "selector") && p->test) {
       *value = p->test("selector()", content, p->context);
     }
@@ -285,6 +290,34 @@ static const char *production(const CssGrammar *rules, const char *name) {
 static int primitive(const char *type, const Component *c) {
   const CssLexeme *t = &c->token;
   int ident = t->kind == CSS_TOKEN_IDENT;
+  if (!strcmp(type, "<dimension>")) {
+    return t->kind == CSS_TOKEN_DIMENSION && isfinite(t->number);
+  }
+  if (!strcmp(type, "<unit-interval>") || !strcmp(type, "<absolute-weight>")) {
+    return t->kind == CSS_TOKEN_NUMBER &&
+           (!strcmp(type, "<unit-interval>") ? t->number >= 0 && t->number <= 1
+                                             : t->number >= 1 && t->number <= 1000);
+  }
+  if (!strcmp(type, "<decibel>") || !strcmp(type, "<semitones>")) {
+    return t->kind == CSS_TOKEN_DIMENSION && isfinite(t->number) &&
+           !strcasecmp(t->text, type[1] == 'd' ? "db" : "st");
+  }
+  if (!strcmp(type, "<transition-name>")) {
+    return ident &&
+           !listed("none default initial inherit unset revert revert-layer", t->text);
+  }
+  if (!strcmp(type, "<bar>") || !strcmp(type, "<multiplier>")) {
+    return t->length == 1 &&
+           (type[1] == 'b' ? *t->start == '|' : (*t->start == '+' || *t->start == '#'));
+  }
+  if (!strcmp(type, "<named-function>") || !strcmp(type, "<dashed-function>")) {
+    return t->kind == CSS_TOKEN_FUNCTION &&
+           (type[1] == 'n' || (!strncmp(t->text, "--", 2) && t->text[2]));
+  }
+  if (!strcmp(type, "<quirky-color>")) {
+    return (t->length == 3 || t->length == 6) &&
+           strspn(t->start, "0123456789abcdefABCDEF") == t->length;
+  }
   if (!strcmp(type, "<ident>")) {
     return ident;
   }
@@ -413,6 +446,9 @@ static int primitive(const char *type, const Component *c) {
   if (!strcmp(type, "<nonnegative>")) {
     return number.unit == CSS_NUM_NUMBER && number.value >= 0;
   }
+  if (!strcmp(type, "<slant>")) {
+    return number.unit == CSS_NUM_DEG && number.value >= -90 && number.value <= 90;
+  }
   if (!strcmp(type, "<angle>")) {
     return number.unit == CSS_NUM_DEG;
   }
@@ -436,6 +472,63 @@ static int primitive(const char *type, const Component *c) {
 
 static Positions pattern(ValueParser *, const char *, unsigned, unsigned, unsigned);
 
+/* Unicode ranges and An+B may straddle token boundaries. Consume exactly
+ * the source span rather than depending on how a numeric sign was lexed. */
+static int codepoint_range(const char *text) {
+  if ((*text != 'U' && *text != 'u') || text[1] != '+') {
+    return 0;
+  }
+  text += 2;
+  size_t digits = strspn(text, "0123456789abcdefABCDEF");
+  size_t wild = strspn(text + digits, "?");
+  if (!digits && !wild) {
+    return 0;
+  }
+  if (digits + wild > 6) {
+    return 0;
+  }
+  unsigned long low = digits ? strtoul(text, NULL, 16) : 0;
+  text += digits + wild;
+  if (wild) {
+    return !*text && (low << (4 * wild)) <= 0x10ffff;
+  }
+  if (!*text) {
+    return low <= 0x10ffff;
+  }
+  if (*text++ != '-') {
+    return 0;
+  }
+  digits = strspn(text, "0123456789abcdefABCDEF");
+  if (!digits || digits > 6 || text[digits]) {
+    return 0;
+  }
+  unsigned long high = strtoul(text, NULL, 16);
+  return low <= high && high <= 0x10ffff;
+}
+
+static Positions source_span(ValueParser *p, unsigned at, unsigned end, int unicode) {
+  const char *begin = p->items[at].token.start;
+  Positions result = 0;
+  for (unsigned i = at; i < end; i = p->items[i].after) {
+    Component *c = &p->items[i];
+    if ((int)c->token.kind == ',') {
+      break;
+    }
+    char raw[SUPPORTS_SIZE];
+    size_t n = (size_t)(c->end - begin);
+    if (n >= sizeof raw) {
+      break;
+    }
+    memcpy(raw, begin, n);
+    raw[n] = 0;
+    int a, b;
+    if (unicode ? codepoint_range(raw) : css_nth_parse(raw, &a, &b)) {
+      result |= POSITION(c->after);
+    }
+  }
+  return result;
+}
+
 static Positions atom(ValueParser *p, char *name, unsigned at, unsigned end,
                       unsigned depth) {
   if (at >= end || depth > SUPPORTS_DEPTH || ++p->steps > 50000) {
@@ -444,17 +537,45 @@ static Positions atom(ValueParser *p, char *name, unsigned at, unsigned end,
   Component *c = &p->items[at];
   CssLexeme *t = &c->token;
   if (*name == '<' && name[1]) {
+    if (!strcmp(name, "<anb>") || !strcmp(name, "<unicode-range>")) {
+      return source_span(p, at, end, name[1] == 'u');
+    }
+    if (!strcmp(name, "<whole-value>") || !strcmp(name, "<any-value>")) {
+      Positions stops = 0;
+      for (unsigned i = at; i < end; i = p->items[i].after) {
+        const CssLexeme *part = &p->items[i].token;
+        if (name[1] == 'w' &&
+            ((int)part->kind == ',' || (int)part->kind == ';' ||
+             (part->kind == CSS_TOKEN_DELIM && *part->start == '!'))) {
+          break;
+        }
+        stops |= POSITION(p->items[i].after);
+      }
+      return stops;
+    }
     const char *rule = production(value_types, name);
+    if (!rule) {
+      rule = production(extended_types, name);
+    }
     if (rule) {
       return pattern(p, rule, at, end, depth + 1);
     }
     return primitive(name, c) ? POSITION(c->after) : 0;
   }
+  if (*name == '@') {
+    return t->kind == CSS_TOKEN_AT_KEYWORD && !strcasecmp(t->text, name + 1)
+               ? POSITION(c->after)
+               : 0;
+  }
   char *open = strchr(name, '(');
   if (open) {
     *open++ = 0;
-    if (*name ? t->kind != CSS_TOKEN_FUNCTION || strcasecmp(name, t->text)
-              : (int)t->kind != '[') {
+    int delimiter = !*name                   ? '['
+                    : !strcmp(name, "group") ? '('
+                    : !strcmp(name, "block") ? '{'
+                                             : 0;
+    if (delimiter ? (int)t->kind != delimiter
+                  : t->kind != CSS_TOKEN_FUNCTION || strcasecmp(name, t->text)) {
       return 0;
     }
     size_t length = strlen(open);
@@ -466,7 +587,7 @@ static Positions atom(ValueParser *p, char *name, unsigned at, unsigned end,
         *open ? pattern(p, open, at + 1, c->after, depth + 1) : POSITION(at + 1);
     return args & POSITION(c->after) ? POSITION(c->after) : 0;
   }
-  if (name[0] && !name[1] && strchr(",:<>/%+-*", name[0])) {
+  if (name[0] && !name[1] && strchr(",:<>/%+-*=$", name[0])) {
     return t->length == 1 && *t->start == name[0] ? POSITION(c->after) : 0;
   }
   return word(t, name) ? POSITION(c->after) : 0;
@@ -590,8 +711,93 @@ int css_value_matches(const char *text, const char *grammar) {
   if (!parser.items) {
     return 0;
   }
-  int match = components(&parser, &text, 0, 0) &&
-              (pattern(&parser, grammar, 0, parser.count, 0) & POSITION(parser.count));
+  int match =
+      components(&parser, &text, 0, 0) &&
+      (*grammar
+           ? (pattern(&parser, grammar, 0, parser.count, 0) & POSITION(parser.count))
+           : !parser.count);
   free(parser.items);
   return match;
+}
+
+int css_descriptor_matches(const char *owner, const char *name, const char *value) {
+  if (!owner || !name || !value) {
+    return 0;
+  }
+  for (const CssDescriptor *d = descriptor_rules; d->owner; ++d) {
+    if (listed(d->owner, owner) && listed(d->names, name)) {
+      return css_value_matches(value, d->pattern);
+    }
+  }
+  return 0;
+}
+
+int css_at_rule_prelude(const char *name, const char *prelude, int has_block) {
+  if (!name || !prelude) {
+    return 0;
+  }
+  int statement = listed("import namespace charset", name);
+  if (has_block == statement && !listed("contents apply", name)) {
+    return 0;
+  }
+  return css_value_matches(prelude, production(rule_preludes, name));
+}
+
+/* Parse a rule and return borrowed slices for consumers such as CSS inspection.
+ * A descriptor is interpreted in its owner's namespace, independently of the
+ * host's ability to load a font, fetch a resource or paginate a document. */
+int css_at_rule_parse(const char *text, CssAtRule *out) {
+  if (!text || !out) {
+    return 0;
+  }
+  Parser p = {.cursor = text};
+  next(&p);
+  if (p.token.kind != CSS_TOKEN_AT_KEYWORD || p.token.truncated ||
+      strlen(p.token.text) >= sizeof out->name) {
+    return 0;
+  }
+  CssAtRule result = {0};
+  strcpy(result.name, p.token.text);
+  next(&p);
+  const char *start = p.token.start, *end = start;
+  while ((int)p.token.kind != ';' && (int)p.token.kind != '{') {
+    int kind = p.token.kind;
+    if (!kind || kind == '}' || kind == ')' || kind == ']' ||
+        kind == CSS_TOKEN_BAD_STRING || kind == CSS_TOKEN_BAD_URL ||
+        p.token.truncated) {
+      return 0;
+    }
+    if (kind == CSS_TOKEN_FUNCTION || kind == '(' || kind == '[') {
+      const char *inner;
+      if (!block(&p, &inner, &end)) {
+        return 0;
+      }
+      end++;
+    } else {
+      end = p.cursor;
+      next(&p);
+    }
+  }
+  size_t length = (size_t)(end - start);
+  if (length >= sizeof result.prelude) {
+    return 0;
+  }
+  memcpy(result.prelude, start, length);
+  int has_block = (int)p.token.kind == '{';
+  if (!css_at_rule_prelude(result.name, result.prelude, has_block)) {
+    return 0;
+  }
+  if (has_block) {
+    if (!block(&p, &result.body, &end)) {
+      return 0;
+    }
+    result.body_length = (size_t)(end - result.body);
+  } else {
+    next(&p);
+  }
+  if (p.token.kind != CSS_TOKEN_EOF) {
+    return 0;
+  }
+  *out = result;
+  return 1;
 }

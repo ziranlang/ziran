@@ -121,6 +121,12 @@ test(
   "border-radius:10px 20px 30px 40px / 5px 10px 15px 20px",
   { border_radii: [10, 5, 20, 10, 30, 15, 40, 20] }
 );
+test("circle-exact", "properties/border-radius", "border-radius:99px", {
+  small_box_radius: 14
+});
+test("fractional-radius", "properties/border-radius", "border-radius:13.75px", {
+  small_box_radius: 13.75
+});
 test("overlap", "properties/border-radius", "border-radius:100px / 80px", {
   border_radii: Array(4).fill([50, 40]).flat()
 });

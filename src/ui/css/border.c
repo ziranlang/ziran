@@ -494,7 +494,9 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
   out->active = s->border_css.radius_set || s->border_css.style_set ||
                 s->border_css.current_color || s->border_css.shape_set ||
                 s->background_css.set || s->background_gradient;
-  float factor = 1;
+  /* Round only the final radius. A float scale turns a 99px radius on a
+   * 28px circle into 13.999999px and defeats integral canvas drawing. */
+  double factor = 1;
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 2; j++) {
       float r = (s->border_css.radius_set & (1u << i)) ? s->border_css.radius[2 * i + j]
@@ -522,11 +524,11 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
                   out->radius[1] + out->radius[7], out->radius[3] + out->radius[5]};
   for (int i = 0; i < 4; i++) {
     if (sums[i] > 0) {
-      factor = fminf(factor, (i < 2 ? w : h) / sums[i]);
+      factor = fmin(factor, (double)(i < 2 ? w : h) / sums[i]);
     }
   }
   for (int i = 0; i < 8; i++) {
-    out->radius[i] *= factor;
+    out->radius[i] = (float)(out->radius[i] * factor);
   }
 }
 

@@ -133,6 +133,10 @@ static int append_node(const CssNode *p, unsigned observed) {
 
 int css_cache_get(const CssNode *node, Style *style) {
   key_length = 0;
+  /* Ancestry keys cannot describe the descendants observed by :has(). */
+  if (css_relative_info_needed()) {
+    return 0;
+  }
   const Style *inherited = node->pseudo_element ? node->computed
                            : node->parent       ? node->parent->computed
                                                 : NULL;

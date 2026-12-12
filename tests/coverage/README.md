@@ -12,6 +12,7 @@ npm run coverage:lua
 npm run coverage:c
 npm run coverage:react
 npm run coverage:mui
+npm run coverage:ui
 npm run coverage -- --output ~/.local/share/ziran/coverage/current.json
 npm run coverage:publish
 ```
@@ -25,6 +26,12 @@ to stdout; `--json` produces the full matrix. `--output` writes a report outside
 the checkout. `--require-complete` exits unsuccessfully while any inventory
 feature is failing or untested. Normal measurement succeeds when the runner
 works, even when it reports unsupported features.
+
+`npm run coverage:ui` runs React, Material UI and native CSS sequentially and
+requires every inventory feature to have passing cases. Use `-- --output
+/absolute/path/ui.json` for one report outside the checkout. The browser cases
+compare component behavior against the pinned libraries. Run the native visual
+examples separately to check layout, platform styling and input on a phone.
 
 ## Component behavior
 
@@ -283,6 +290,13 @@ control in separate `@supports` rules. A width of 37 pixels means only the
 valid rule applied. A width of 3 means neither applied and 91 means the invalid
 control matched. Functions and value types are queried in a property that
 accepts them. These cases test advertised support, leaving rendering unverified.
+
+`css/productions.ts` checks paired acceptance and rejection against the native
+component-value parser. Rule cases check the prelude, terminator and balanced
+block. Descriptor cases check values in the enclosing rule's namespace. These
+are grammar checks. Parsing a draft, print or font rule does not demonstrate
+layout, pagination, resource loading or painting. The stylesheet cases exercise
+live application of `:has()`, `@when`, `@else` and `first-valid()` separately.
 
 Media recognition cases use [three-valued logic](https://www.w3.org/TR/mediaqueries-4/#evaluating)
 to avoid assumptions about host preferences. Exactly one of a valid query and

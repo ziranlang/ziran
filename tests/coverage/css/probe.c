@@ -1,6 +1,7 @@
 #include "../../../src/app.h"
 #include "../../../src/ui/css/border.h"
 #include "../../../src/ui/css/font.h"
+#include "../../../src/ui/css/supports.h"
 #include "../../../src/ui/css/outline.h"
 #include "../../../src/ui/css/motion.h"
 #include "../../../src/ui/css/css.h"
@@ -26,6 +27,25 @@ void css_font_family(Style *style, const char *value) {
 int main(int argc, char **argv) {
   if (argc != 3 && argc != 4) {
     return 2;
+  }
+  if (argc == 4 && !strcmp(argv[1], "grammar")) {
+    int valid;
+    char *owner = argv[3];
+    if (!strcmp(owner, "@rule")) {
+      CssAtRule rule;
+      valid = css_at_rule_parse(argv[2], &rule);
+    } else if (*owner == '@') {
+      char *name = strchr(owner, '/');
+      if (!name) {
+        return 2;
+      }
+      *name++ = 0;
+      valid = css_descriptor_matches(owner + 1, name, argv[2]);
+    } else {
+      valid = css_value_matches(argv[2], owner);
+    }
+    printf("{\"valid\":%d}\n", valid);
+    return 0;
   }
   Style style = {0};
   if (!strcmp(argv[1], "inline")) {
@@ -60,6 +80,7 @@ int main(int argc, char **argv) {
      * case asks for a middle position among three siblings. */
     node.child_index = 0;
     node.child_count = 1;
+    parent.first_child = &node;
     parent.child_index = 0;
     parent.child_count = 1;
     if (!strcmp(argv[1], "middle")) {
@@ -192,6 +213,10 @@ int main(int argc, char **argv) {
                  .background_gradient = style.background_gradient};
   css_border_prepare(&style, box.w, box.h,
                      (style.flags & STYLE_COLOR) ? style.color : 0, &box.css_box);
+  /* Keep enough precision to catch a one-ULP error in circle normalization. */
+  CssBorderPaint small;
+  css_border_prepare(&style, 28, 28, 0, &small);
+  printf("\"small_box_radius\":%.9g,", small.radius[0]);
   const CssBackgroundPaint *bp = &box.css_box.background;
   printf("\"bg_origin\":[%g,%g],\"bg_area\":[%g,%g],\"bg_size\":[%g,%g],\"bg_offset\":["
          "%g,%g],\"bg_repeat\":[%u,%u],\"bg_clip\":[%g,%g,%g,%g],",

@@ -41,7 +41,8 @@ typedef struct MediaCondition {
   struct MediaCondition *next;
   const struct MediaCondition *parent;
   unsigned depth;
-  int supports, supported, container, scoped;
+  int supports, supported, container, scoped, conditional;
+  const struct MediaCondition *previous_branch;
   CssSelector *from, *to;
   char query[CSS_MAX_SELECTOR];
 } MediaCondition;
@@ -49,9 +50,46 @@ typedef struct MediaCondition {
 static MediaCondition *media_conditions;
 static int viewport_width = 1000, viewport_height = 760;
 
+static int supports_test(const char *, const char *, void *);
+
+static int conditional_test(const char *name, const char *value, void *context) {
+  char query[CSS_MAX_SELECTOR + 3];
+  int n = snprintf(query, sizeof query, "(%s)", value);
+  if (n < 0 || (size_t)n >= sizeof query) {
+    return 0;
+  }
+  if (!strcmp(name, "media()")) {
+    return css_media_matches(query, viewport_width, viewport_height);
+  }
+  if (!strcmp(name, "supports()")) {
+    return css_supports_matches(query, supports_test, context);
+  }
+  return 0;
+}
+
+/* Re-evaluate the entire chain at the current viewport. The first matching
+ * branch wins even if multiple sibling conditions are true. */
+static int branch_selected(const MediaCondition *condition) {
+  for (const MediaCondition *branch = condition; branch;
+       branch = branch->previous_branch) {
+    int matches =
+        !*branch->query || css_supports_matches(branch->query, conditional_test, NULL);
+    if (matches != (branch == condition)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static int media_active(const MediaCondition *condition) {
   for (; condition; condition = condition->parent) {
     if (condition->scoped || condition->container) {
+      continue;
+    }
+    if (condition->conditional) {
+      if (!branch_selected(condition)) {
+        return 0;
+      }
       continue;
     }
     if (!(condition->supports
@@ -124,7 +162,7 @@ static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
 static unsigned observed_states;
 static int has_transition_rules;
-static int needs_tree_info, needs_sibling_info;
+static int needs_tree_info, needs_sibling_info, needs_relatives;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
 
@@ -404,7 +442,9 @@ static int add_rule(CP *p, const char *selector) {
             end++;
           }
           size_t length = (size_t)(end - name);
-          if (!((length == 8 && !strncmp(name, "backdrop", 8)) ||
+          if (!((length == 6 && !strncmp(name, "before", 6)) ||
+                (length == 5 && !strncmp(name, "after", 5)) ||
+                (length == 8 && !strncmp(name, "backdrop", 8)) ||
                 (length == 9 && !strncmp(name, "selection", 9)) ||
                 (length == 11 && !strncmp(name, "placeholder", 11)))) {
             if (!forgiving_argument(s, q)) {
@@ -457,6 +497,9 @@ static int add_rule(CP *p, const char *selector) {
   copy_selector(p, r->selector, trim(buf));
   r->compiled = css_selector_compile(r->selector, &r->filter);
   for (const char *q = r->selector; *q; q++) {
+    if (!strncasecmp(q, ":has(", 5)) {
+      needs_tree_info = needs_relatives = 1;
+    }
     if (*q == ':' &&
         (!strncasecmp(q + 1, "first-", 6) || !strncasecmp(q + 1, "last-", 5) ||
          !strncasecmp(q + 1, "only-", 5) || !strncasecmp(q + 1, "nth-", 4) ||
@@ -910,6 +953,7 @@ static void watch_style_features(CP *p, const char *query) {
 }
 
 static void parse_sheet(CP *p, int nested) {
+  MediaCondition *chain = NULL;
   for (;;) {
     char sel[CSS_MAX_SELECTOR];
     int kind;
@@ -933,6 +977,10 @@ static void parse_sheet(CP *p, int nested) {
         continue;
       }
       css_die(p, "unexpected '%c'", kind);
+    }
+    int otherwise = at_rule(s, "@else");
+    if (!otherwise) {
+      chain = NULL;
     }
     if (kind == ';' && at_rule(s, "@layer")) {
       char *list = trim(s + 6), *save = NULL;
@@ -972,11 +1020,17 @@ static void parse_sheet(CP *p, int nested) {
       }
       int supports = at_rule(s, "@supports"), scoped = at_rule(s, "@scope"),
           container = at_rule(s, "@container");
-      if (!supports && !scoped && !container && !at_rule(s, "@media")) {
+      int conditional = otherwise || at_rule(s, "@when");
+      if (!supports && !scoped && !container && !conditional && !at_rule(s, "@media")) {
         css_die(p, "unsupported at-rule");
       }
-      char *query = trim(s + (supports ? 9 : container ? 10 : 6));
-      if (!supports && !container && !scoped) {
+      char *query = trim(s + (supports ? 9 : container ? 10 : conditional ? 5 : 6));
+      if (conditional &&
+          ((otherwise && (!chain || !*chain->query)) ||
+           !css_at_rule_prelude(otherwise ? "else" : "when", query, 1))) {
+        css_die(p, "invalid conditional branch");
+      }
+      if (!supports && !container && !scoped && !conditional) {
         expand_aliases(p, sel, 0);
         query = trim(sel + 6);
       }
@@ -988,6 +1042,11 @@ static void parse_sheet(CP *p, int nested) {
         css_die(p, "cannot allocate conditional rule");
       }
       strcpy(condition->query, query);
+      if (conditional) {
+        condition->conditional = 1;
+        condition->previous_branch = chain;
+        chain = condition;
+      }
       condition->container = container;
       if (container) {
         watch_style_features(p, query);
@@ -1061,6 +1120,10 @@ unsigned css_ancestor_states(void) {
 
 /* Rules that need sibling counts or child presence re-style after the whole
  * element tree exists. */
+int css_relative_info_needed(void) {
+  return needs_relatives;
+}
+
 int css_sibling_info_needed(void) {
   return needs_sibling_info;
 }
@@ -1092,7 +1155,7 @@ void css_reset(void) {
   nrules = 0;
   rule_capacity = 0;
   observed_states = 0;
-  needs_tree_info = needs_sibling_info = 0;
+  needs_tree_info = needs_sibling_info = needs_relatives = 0;
   css_selector_observations_clear();
   has_transition_rules = 0;
   rules_changed();
@@ -1732,7 +1795,7 @@ static void enter_scope(void) {
 static int scoped_variables(const CssNode **path, int count, Match *own) {
   root_scope();
   int depth = 0;
-  while (depth < nscopes && depth < count - 1) {
+  while (!needs_relatives && depth < nscopes && depth < count - 1) {
     build_node_key(path[count - 1 - depth]);
     if (scopes[depth].length != node_key_length ||
         memcmp(scopes[depth].key, node_key, node_key_length)) {

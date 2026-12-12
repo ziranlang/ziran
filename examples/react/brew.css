@@ -1,0 +1,80 @@
+.brew {
+  background: #f8f4ec;
+  padding: 24px 18px;
+  color: #31251f;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.brew-poll {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.brew-poll header {
+  padding: 14px 6px 12px;
+}
+.brew-kicker {
+  color: #8e502f;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.brew h1 {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.12;
+  max-width: 290px;
+  letter-spacing: -1px;
+}
+.brew .brew-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 16px;
+  gap: 14px;
+  background: #fffdf9;
+  border: 1px solid #e9e0d5;
+  border-radius: 24px;
+  color: #31251f;
+  box-shadow: none;
+}
+.brew .brew-name {
+  flex-grow: 1;
+}
+.brew .brew-name p {
+  color: #70655b;
+  font-size: 14px;
+}
+.brew .brew-option button {
+  border-radius: 22px;
+  min-height: 44px;
+  box-shadow: none;
+  color: white;
+}
+.brew .coffee button {
+  background-color: #673e2c;
+}
+.brew .tea button {
+  background-color: #225b48;
+}
+.brew .brew-option button:enabled:hover {
+  background-color: #342f25;
+}
+.brew #reverse {
+  color: #704a2f;
+  align-self: center;
+  min-height: 44px;
+}
+@media (max-width: 360px) {
+  .brew .brew-option {
+    padding: 10px;
+    gap: 8px;
+  }
+  .brew h1 {
+    font-size: 32px;
+  }
+}

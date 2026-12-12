@@ -77,8 +77,11 @@ export default (
           Density
         </button>
       </header>
-      <section className="mui-stack demo-section">
-        <h2 className="mui-h6">Actions</h2>
+      <section className="mui-stack demo-section demo-lead">
+        <div className="demo-intro">
+          <p className="mui-body2">Buttons and color</p>
+          <h2 className="mui-h4">Actions</h2>
+        </div>
         <div className="mui-responsive">
           <button id="mui-primary" className="mui-filled">
             Primary

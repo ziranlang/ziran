@@ -6,6 +6,21 @@ export const cases: Probe[] = [
   ...components,
   ...hooks,
   {
+    id: "state-replace-slide-key",
+    feature: "useState",
+    child: `(props: {name: string}) => {
+      const [n, set] = useState(0);
+      return <button id="vote" onClick={() => set(n + 1)}>{props.name + n}</button>;
+    }`,
+    source: `function App() {
+      const [slide, select] = useState("a");
+      return <div id="probe"><Row key={slide} name={slide}/>
+        <button id="next" onClick={() => select(slide === "a" ? "b" : "a")}>Next</button></div>;
+    }`,
+    steps: ["#vote", "#next", "#vote", "#next"],
+    expected: ["a0Next", "a1Next", "b0Next", "b1Next", "a0Next"]
+  },
+  {
     id: "state-lazy-and-queued",
     feature: "useState",
     source: `let initializations = 0;

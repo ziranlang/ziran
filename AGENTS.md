@@ -37,6 +37,11 @@
   TS/TSX, Lua or C. Development examples belong under `examples/`. Local
   profiles (test keys, the Harmony kanban profile) live in the untracked
   `profiles/`. Preserve each independent repository's history.
+- When building a screen, use [the TSX and CSS guide](docs/ui-components.md)
+  and the runnable examples in `examples/react`, `examples/trails`,
+  `examples/account-forms` and `examples/mui`. Check the result on its target
+  renderer at phone and wide sizes. For changes to React, Material or CSS,
+  `npm run coverage:ui` measures the pinned inventories.
 - Apps declare module packages in `ziran.toml`. Use `ziran update` to refresh
   the committed `ziran.lock` and `ziran install` to restore `modules/`.
 - Builds: each project (the root, every module, every app) has one flat

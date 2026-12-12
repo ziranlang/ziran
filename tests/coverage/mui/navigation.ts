@@ -2,6 +2,20 @@ import { view, tag } from "./probe.ts";
 
 export const navigation = [
   view(
+    "MobileStepper",
+    "mobile-step-wrap",
+    `<MobileStepper id="probe" position="static" variant="text" steps={3} activeStep={index}
+      backButton={<button id="previous" onClick={() => select((index + 2) % 3)}>Back</button>}
+      nextButton={<button id="next" onClick={() => select((index + 1) % 3)}>Next</button>}/>`,
+    (node) => node.textContent!.replace(/\s/g, ""),
+    ["Back1/3Next", "Back3/3Next", "Back1/3Next", "Back2/3Next"],
+    {
+      setup: "const [index,select] = useState(0);",
+      imports: ["useState"],
+      steps: ["#previous", "#next", "#next"]
+    }
+  ),
+  view(
     "BottomNavigation",
     "bottom-navigation-change",
     `<div><BottomNavigation value={choice} onChange={(_event:any,n:number)=>set(n)}><BottomNavigationAction label="Home"/><BottomNavigationAction label="Mail"/></BottomNavigation><p id="probe">{choice}</p></div>`,

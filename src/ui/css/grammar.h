@@ -14,7 +14,7 @@ static const CssGrammar value_types[] = {
     {"<alpha>", "<number>|<percentage>"},
     {"<factor>", "<nonnegative>|<nonnegative-percent>"},
     {"<ratio>", "<nonnegative>;<nonnegative> / <nonnegative>"},
-    {"<url>", "<url-token>|url(<string>)|src(<string>)"},
+    {"<url>", "<url-token>|url(<resource>)|src(<resource>)"},
     {"<box>", "border-box|padding-box|content-box"},
     {"<paint-box>", "<box>|fill-box|stroke-box|view-box"},
     {"<shape-box>", "<box>|margin-box"},
@@ -173,7 +173,7 @@ static const CssGrammar value_types[] = {
     {"<leader>", "dotted|solid|space|<string>"},
     {"<alt>", "/ <string>|<counter>|attr(<attr>)+"},
     {"<attr>", "<ident> <attr-type>? <attr-default>?"},
-    {"<attr-type>", "raw-string|type(<syntax>)|<unit>"},
+    {"<attr-type>", "raw-string|type(<type-syntax>)|<unit>"},
     {"<syntax>",
      "< "
      "length|length-percentage|number|integer|percentage|angle|time|frequency|"
@@ -223,7 +223,8 @@ static const CssGrammar value_types[] = {
     {"<scroll>", "& nearest|root|self <axis>"},
     {"<view-inset>", "auto|<length-percentage>{1,2}"},
     {"<view>", "& <axis> <view-inset>"},
-    {"<range-name>", "cover|contain|entry|exit|entry-crossing|exit-crossing"},
+    {"<range-name>",
+     "cover|contain|entry|exit|entry-crossing|exit-crossing|center|subject"},
     {"<range-end>", "normal|<length-percentage>;<range-name> <length-percentage>?"},
     {"<active-end>", "auto|<range-end>"},
     {"<range>", "<range-end>{1,2}"},
@@ -267,8 +268,9 @@ static const CssGrammar value_types[] = {
     {"<spacing>",
      "& trim-start|space-start trim-end|space-end trim-adjacent|space-adjacent"},
     {"<autospace>", "& ideograph-alpha ideograph-numeric punctuation insert|replace"},
-    {"<font-width>", "ultra-condensed|extra-condensed|condensed|semi-condensed|normal|"
-                     "semi-expanded|expanded|extra-expanded|ultra-expanded"},
+    {"<font-width>",
+     "ultra-condensed|extra-condensed|condensed|semi-condensed|normal|"
+     "semi-expanded|expanded|extra-expanded|ultra-expanded|<nonnegative-percent>"},
     {"<feature>", "<tag> on|off|<natural>?"},
     {"<variation>", "<tag> <number>"},
     {"<font-variant>",
@@ -290,12 +292,13 @@ static const CssGrammar value_types[] = {
     {"<palette>", "normal|light|dark|<dashed-ident>|palette-mix(<palette-mix>)"},
     {"<palette-mix>", "<interpolation> , <palette> <weight>? , <palette> <weight>?"},
     {"<pause>", "<duration>|none|x-weak|weak|medium|strong|x-strong"},
-    {"<voice>", "male|female|neutral <positive>?;<font-name>"},
-    {"<pitch>",
-     "<frequency> absolute?;absolute <frequency>;x-low|low|medium|high|x-high "
-     "<frequency>|<percentage>?;<percentage>"},
+    {"<voice>", "<generic-voice>;<font-name>"},
+    {"<pitch>", "<semitones>;<frequency> absolute?;absolute "
+                "<frequency>;x-low|low|medium|high|x-high "
+                "<frequency>|<percentage>?;<percentage>"},
     {"<quote-pair>", "<string>{2,2}"},
-    {"<paint>", "none|<color>|context-fill|context-stroke;<url> none|<color>?"},
+    {"<paint>",
+     "none|<color>|context-fill|context-stroke|<svg-paint>;<url> none|<color>?"},
     {"<dash>", "<nonnegative>|<nonnegative-lp>"},
     {"<slice>", "<factor>{1,4} fill?;fill <factor>{1,4}"},
     {"<repeat-edge>", "stretch|repeat|round|space{1,2}"},

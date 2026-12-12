@@ -1,0 +1,83 @@
+.trails {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 20px 24px;
+  min-height: 100vh;
+  background: var(--mui-surface);
+  --mui-tone: #216656;
+  --mui-on-tone: #ffffff;
+}
+.trail-shell {
+  width: 100%;
+  max-width: 600px;
+}
+.trail-header,
+.trail-settings > div,
+.trail-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.trail-header,
+.trail-settings > div {
+  min-height: 76px;
+}
+.trail-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+.trail,
+.trail-settings {
+  background: var(--mui-surface-container);
+  border-radius: 24px;
+  overflow: hidden;
+}
+.trail-copy,
+.trail-settings {
+  padding: 22px;
+}
+.trail-copy h2 {
+  font-size: 30px;
+  font-weight: 600;
+  margin: 4px 0 0;
+  letter-spacing: -0.6px;
+}
+.trail-region {
+  margin: 0;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--mui-text-secondary);
+}
+.trail-stats {
+  margin-top: 22px;
+  border-top: 1px solid var(--mui-divider);
+  padding-top: 16px;
+}
+.trail-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trail-stats strong {
+  font-size: 17px;
+}
+.trail-stats span {
+  font-size: 13px;
+  color: var(--mui-text-secondary);
+}
+.trails .mui-carousel-pager {
+  margin: 12px 0;
+}
+.trails #save {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 26px;
+  font-size: 16px;
+}
+.trails.mui-dark {
+  --mui-tone: #9adbc4;
+  --mui-on-tone: #063b30;
+}

@@ -378,8 +378,13 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
                    "TS2554: fixed ArrayBuffer requires a byte length");
     }
     require_type(arg, check_expression(c, arg, number), number);
+  } else if (kind == ZX_TA_DATA_VIEW && !arg) {
+    source_error(n->source, n->start, "TS2554: DataView requires an ArrayBuffer");
   } else if (arg) {
     Type *first = check_expression(c, arg, NULL);
+    if (kind == ZX_TA_DATA_VIEW && first->numeric_view != ZX_TA_BUFFER) {
+      source_error(arg->source, arg->start, "TS2345: DataView requires an ArrayBuffer");
+    }
     if (first->numeric_view == ZX_TA_BUFFER) {
       if (count > 3) {
         source_error(n->source, n->start,

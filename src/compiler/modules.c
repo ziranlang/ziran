@@ -286,12 +286,13 @@ static void append_module(Frontend *f, SourceModule *m) {
  * separate published entries, including paths whose source is no longer present. */
 static uint32_t binary_module_id(Frontend *f, SourceModule *m, ZxValue id) {
   char *name = zx_to_utf8(f->runtime, id);
-  size_t base = (size_t)(strrchr(m->path, '/') - m->path);
+  const char *origin = m->image_origin;
+  size_t base = (size_t)(strrchr(origin, '/') - origin);
   char *joined = source_alloc(&f->arena, base + strlen(name) + 2);
   if (name[0] == '/') {
     strcpy(joined, name);
   } else {
-    memcpy(joined, m->path, base);
+    memcpy(joined, origin, base);
     joined[base] = '/';
     strcpy(joined + base + 1, name);
   }
@@ -569,7 +570,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
 }
 
 static void binary_types(Frontend *f, SourceModule *m) {
-  const char *path = package_type_interface(f, m->path);
+  const char *path = package_type_interface(f, m->path, &m->image_origin);
   if (!path) {
     return;
   }

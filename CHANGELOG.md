@@ -19,6 +19,8 @@
 - Install single-image packages directly under the owner, such as
   `modules/ziran/audio.zx`. Run `ziran install` to refresh an older layout.
   Multi-image packages keep their directories.
+- Preserve package paths when linking single-image packages so entries with
+  the same source filename in different packages stay distinct.
 
 - Run the Kanban CLI in a browser and keep its working directory in IndexedDB
   across page loads. ZX commands can receive arguments and environment values

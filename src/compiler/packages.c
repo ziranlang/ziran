@@ -697,7 +697,9 @@ static const char *default_entry(ZxRuntime *r, ZxValue entries, const char *name
   zx_error("%s has no default entry; use %s/<entry>", name, name);
 }
 
-char *package_type_interface(Frontend *f, const char *image) {
+char *package_type_interface(Frontend *f, const char *image,
+                             const char **image_origin) {
+  *image_origin = image;
   Arena *arena = &f->arena;
   size_t size = strlen(image) + sizeof(".d.ts");
   char *path = source_alloc(arena, size);
@@ -734,6 +736,12 @@ char *package_type_interface(Frontend *f, const char *image) {
   const char *relative = file ? file + 1 : single_image(r, arena, record);
   if (!relative || !package_subpath(relative)) {
     return NULL;
+  }
+  /* Module IDs inside a flat image are still relative to the published entry,
+     even when that entry has no declaration file. */
+  if (!file) {
+    *image_origin =
+        package_path(arena, image_directory(arena, lock, package), relative);
   }
   size = strlen(relative) + sizeof(".d.ts");
   path = source_alloc(arena, size);

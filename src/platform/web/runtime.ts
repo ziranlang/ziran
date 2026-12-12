@@ -2146,7 +2146,7 @@ function checkProperty(value, key) {
   }
   if (
     value === null ||
-    typeof value !== "object" ||
+    (typeof value !== "object" && typeof value !== "function") ||
     !["string", "number", "symbol"].includes(typeof key)
   ) {
     throw Error("property access requires an object");

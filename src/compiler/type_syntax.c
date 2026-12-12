@@ -421,7 +421,7 @@ Node *parse_pattern(Parser *p) {
   return n;
 }
 
-Node *parse_parameters(Parser *p, int allow_rest) {
+static Node *parameters(Parser *p, int allow_rest, int constructor) {
   Lexer *l = &p->lex;
   token_expect(l, "(");
   Node *head = NULL, *tail = NULL;
@@ -437,6 +437,15 @@ Node *parse_parameters(Parser *p, int allow_rest) {
     Node *n = source_node(l->source, N_PARAM, l->token.start);
     if (rest) {
       n->flags |= F_REST;
+    }
+    if (constructor) {
+      if (token_take(l, "public") || token_take(l, "private") ||
+          token_take(l, "protected")) {
+        n->flags |= F_PARAMETER_PROPERTY;
+      }
+      if (token_take(l, "readonly")) {
+        n->flags |= F_PARAMETER_PROPERTY | F_READONLY;
+      }
     }
     n->a = parse_pattern(p);
     if (token_take(l, "?")) {
@@ -458,6 +467,14 @@ Node *parse_parameters(Parser *p, int allow_rest) {
     }
   }
   return head;
+}
+
+Node *parse_parameters(Parser *p, int allow_rest) {
+  return parameters(p, allow_rest, 0);
+}
+
+Node *parse_constructor_parameters(Parser *p) {
+  return parameters(p, 0, 1);
 }
 
 Node *compiler_parse_type(Source *s) {

@@ -62,6 +62,61 @@ static const char *private_name(Parser *p) {
   return key;
 }
 
+/* Define a single descriptor for a getter/setter pair. The closures use the
+ * same instance binding as ordinary methods and field initializers. */
+static Node *accessor_definition(Node *member) {
+  Node *expr = class_node(member, N_EXPR, NULL);
+  Node *call = expr->a = class_node(member, N_CALL, NULL);
+  call->a = class_node(member, N_GET, "defineProperty");
+  call->a->a = class_node(member, N_NAME, "Object");
+  call->items = class_node(member, N_NAME, "this");
+  Node *key = call->items->next = class_node(member, N_STRING, member->text);
+  key->text_length = strlen(key->text);
+  member->c = key->next = class_node(member, N_OBJECT, NULL);
+  Node *config = member->c->items = class_node(member, N_PROPERTY, "configurable");
+  config->a = class_node(member, N_BOOL, NULL);
+  config->a->number = 1;
+  return expr;
+}
+
+static void class_accessor(Node *member, const char *kind, Node *method) {
+  int setter = !strcmp(kind, "set");
+  if (setter ? (!method->items || method->items->next || method->annotation)
+             : !!method->items) {
+    source_error(member->source, member->start, "invalid accessor signature");
+  }
+  for (Node *part = member->c->items; part; part = part->next) {
+    if (!strcmp(part->text, kind)) {
+      source_error(member->source, member->start, "duplicate accessor");
+    }
+  }
+  Node *part = class_node(member, N_PROPERTY, kind);
+  part->a = method;
+  part->next = member->c->items;
+  member->c->items = part;
+  if (setter) {
+    member->flags &= ~F_READONLY;
+    member->annotation = method->items->annotation;
+  } else {
+    member->b = method;
+    if (!member->annotation) {
+      member->flags |= F_READONLY;
+    }
+  }
+}
+
+static void target_parameter(Node *factory, Node *name) {
+  Node **end = &factory->items;
+  while (*end) {
+    end = &(*end)->next;
+  }
+  Node *target = *end = class_node(factory, N_PARAM, NULL);
+  target->flags = F_OPTIONAL;
+  target->a = class_node(factory, N_NAME, "[[NewTarget]]");
+  target->annotation = class_node(factory, N_TYPE_NAME, "Function");
+  target->b = class_node(name, N_NAME, name->text);
+}
+
 static Node *parse_class(Parser *p, int declaration) {
   Lexer *l = &p->lex;
   Node *factory = make(p, N_FUNCTION);
@@ -71,7 +126,8 @@ static Node *parse_class(Parser *p, int declaration) {
     name = make(p, N_NAME);
     name->text = parse_name(p);
   }
-  Node *base = NULL;
+  factory->type_parameters = parse_type_parameters(p);
+  Node *base = NULL, *parent = NULL, *base_arguments = NULL;
   if (token_take(l, "extends")) {
     base = make(p, N_NAME);
     base->text = parse_name(p);
@@ -82,10 +138,30 @@ static Node *parse_class(Parser *p, int declaration) {
       base = member;
     }
   }
+  if (base && base->kind == N_NAME) {
+    for (Node *local = p->local_classes; local; local = local->next) {
+      if (!strcmp(local->text, base->text)) {
+        parent = local->a;
+        break;
+      }
+    }
+    if (token_take(l, "<")) {
+      Node *tail = NULL;
+      do {
+        parse_append(&base->annotation, &tail, parse_type(p));
+      } while (token_take(l, ","));
+      token_expect(l, ">");
+    }
+  }
   int element = base && (!strcmp(base->text, "HTMLElement") ||
                          !strcmp(base->text, "HTMLButtonElement"));
   Node *shape = make(p, N_TYPE_OBJECT), *properties = NULL;
   shape->flags |= F_CLASS;
+  if (parent) {
+    shape->c = class_node(base, N_TYPE_NAME, base->text);
+    shape->c->items = base->annotation;
+  }
+  Node *static_body = make(p, N_BLOCK), *static_tail = NULL;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
   Node *constructor = NULL;
   int private_fields = 0;
@@ -96,7 +172,15 @@ static Node *parse_class(Parser *p, int declaration) {
       continue;
     }
     token_take(l, "public");
-    if (base && token_take(l, "static")) {
+    if (token_take(l, "static")) {
+      if (token_is(l, "{")) {
+        if (!name || (base && !parent)) {
+          source_error(l->source, l->token.start,
+                       "expected a named source class for a static block");
+        }
+        parse_append(&static_body->items, &static_tail, parse_statement(p));
+        continue;
+      }
       token_take(l, "readonly");
       Node *property = make(p, N_PROPERTY);
       property->text = parse_name(p);
@@ -106,6 +190,10 @@ static Node *parse_class(Parser *p, int declaration) {
       token_expect(l, "=");
       property->a = parse_expression(p, 2);
       parse_append(&statics->items, &last_static, property);
+      if (!base || parent) {
+        parse_append(&static_body->items, &static_tail,
+                     class_initializer(property, property->a));
+      }
       parse_semicolon(p);
       continue;
     }
@@ -127,9 +215,21 @@ static Node *parse_class(Parser *p, int declaration) {
       parse_semicolon(p);
       continue;
     }
+    const char *accessor = NULL;
+    Lexer look = *l;
+    lex_next(&look);
+    if ((token_is(l, "get") || token_is(l, "set")) && look.token.kind == TOK_NAME) {
+      accessor = parse_name(p);
+    }
     member->text = parse_name(p);
+    int paired = 0;
     for (Node *item = shape->items; item; item = item->next) {
       if (!strcmp(item->text, member->text)) {
+        if (accessor && item->c) {
+          member = item;
+          paired = 1;
+          break;
+        }
         source_error(l->source, member->start, "duplicate class member %s",
                      member->text);
       }
@@ -139,7 +239,9 @@ static Node *parse_class(Parser *p, int declaration) {
         source_error(l->source, member->start, "methods cannot be readonly");
       }
       Node *method = class_node(member, N_FUNCTION, NULL);
-      method->items = parse_parameters(p, 0);
+      int is_constructor = !accessor && !strcmp(member->text, "constructor");
+      method->items =
+          is_constructor ? parse_constructor_parameters(p) : parse_parameters(p, 0);
       if (element) {
         element_parameters(member, method->items);
       }
@@ -149,27 +251,53 @@ static Node *parse_class(Parser *p, int declaration) {
       if (!token_is(l, "{")) {
         source_error(l->source, member->start, "expected method body");
       }
+      Node *outer = p->constructor;
+      p->constructor = is_constructor ? factory : NULL;
       method->a = parse_statement(p);
-      if (!strcmp(member->text, "constructor")) {
+      p->constructor = outer;
+      if (accessor) {
+        if (!paired) {
+          parse_append(&methods, &last_method, accessor_definition(member));
+          parse_append(&shape->items, &properties, member);
+        }
+        class_accessor(member, accessor, method);
+        continue;
+      }
+      if (is_constructor) {
         if (constructor || method->annotation) {
           source_error(l->source, member->start, "invalid or unsupported constructor");
         }
         if (base) {
-          /* The base's extend adapter constructs the receiver before calling
-           * this initializer. Only a leading, argument-free super() has that
-           * ordering and calling convention. */
+          /* A source base receives the super arguments. Host adapters own
+           * construction and require a leading, argument-free super(). */
           Node *first = method->a->items;
           Node *call = first && first->kind == N_EXPR ? first->a : NULL;
-          if (method->items || !call || call->kind != N_CALL || call->items ||
-              call->a->kind != N_NAME || strcmp(call->a->text, "super")) {
-            source_error(
-                l->source, member->start,
-                "expected a no-argument derived constructor beginning with super()");
+          if (!call || call->kind != N_CALL ||
+              (!parent && (method->items || call->items)) || call->a->kind != N_NAME ||
+              strcmp(call->a->text, "super")) {
+            source_error(l->source, member->start,
+                         "expected a derived constructor beginning with a compatible "
+                         "super() call");
           }
+          base_arguments = call->items;
           method->a->items = first->next;
         }
         constructor = method->a;
         factory->items = method->items;
+        for (Node *param = method->items; param; param = param->next) {
+          if (!(param->flags & F_PARAMETER_PROPERTY)) {
+            continue;
+          }
+          if (param->a->kind != N_NAME) {
+            source_error(l->source, param->start, "expected parameter property name");
+          }
+          Node *field = class_node(param, N_PROPERTY, param->a->text);
+          field->flags = param->flags & (F_READONLY | F_OPTIONAL);
+          field->annotation = param->annotation;
+          field->b = class_node(param, N_NAME, field->text);
+          parse_append(&shape->items, &properties, field);
+          parse_append(&fields, &last_field, class_initializer(field, field->b));
+        }
         continue;
       }
       member->b = method;
@@ -196,17 +324,52 @@ static Node *parse_class(Parser *p, int declaration) {
   Node *value = factory;
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
-  int adapter = base != NULL;
-  if (base && base->kind == N_NAME) {
-    for (Node *local = p->local_classes; local; local = local->next) {
-      if (!strcmp(local->text, base->text)) {
-        adapter = 0;
+  int adapter = base && !parent;
+  if (parent && !constructor) {
+    Node *param_tail = NULL, *arg_tail = NULL;
+    size_t index = 0;
+    for (Node *param = parent->items; param; param = param->next, index++) {
+      if (param->a->kind == N_NAME && !strcmp(param->a->text, "[[NewTarget]]")) {
         break;
       }
+      /* A default derived constructor forwards the original argument, even
+       * when the base constructor itself uses a destructuring pattern. */
+      char *argument = source_alloc(l->source->arena, 48);
+      snprintf(argument, 48, "[[BaseArgument%zu]]", index);
+      Node *copy = class_node(param, N_PARAM, NULL);
+      copy->a = class_node(param, N_NAME, argument);
+      copy->annotation = class_node(base, N_TYPE_INHERITED_PARAMETER, NULL);
+      copy->annotation->a = base;
+      copy->annotation->number = (double)index;
+      copy->flags = param->flags & F_OPTIONAL;
+      parse_append(&factory->items, &param_tail, copy);
+      parse_append(&base_arguments, &arg_tail, class_node(param, N_NAME, argument));
     }
+  }
+  if (parent && (parent->flags & F_NEW_TARGET)) {
+    factory->flags |= F_NEW_TARGET;
+    Node **end = &base_arguments;
+    for (Node *param = parent->items; param && param->next; param = param->next) {
+      if (!*end) {
+        *end = class_node(base, N_UNDEFINED, NULL);
+      }
+      end = &(*end)->next;
+    }
+    if (*end) {
+      source_error(l->source, base->start, "TS2554: too many base arguments");
+    }
+    *end = class_node(base, N_NAME, "[[NewTarget]]");
+  }
+  if (factory->flags & F_NEW_TARGET) {
+    if (!name || adapter) {
+      source_error(l->source, factory->start,
+                   "new.target requires a named source class");
+    }
+    target_parameter(factory, name);
   }
   if (declaration && !adapter) {
     Node *local = class_node(name, N_NAME, name->text);
+    local->a = factory;
     local->next = p->local_classes;
     p->local_classes = local;
   }
@@ -239,11 +402,24 @@ static Node *parse_class(Parser *p, int declaration) {
       receiver->a = class_node(base, N_CALL, NULL);
       receiver->a->flags = F_CONSTRUCT;
       receiver->a->a = base;
+      receiver->a->items = base_arguments;
     } else {
       receiver->a = class_node(factory, N_OBJECT, NULL);
     }
     parse_append(&body->items, &tail,
                  class_binding(class_node(factory, N_NAME, "this"), receiver));
+  }
+  if (parent && methods) {
+    /* Save the base methods before installing overrides on this instance. */
+    Node *snapshot = class_node(base, N_OBJECT, NULL);
+    Node *spread = snapshot->items = class_node(base, N_PROPERTY, NULL);
+    spread->flags |= F_SPREAD;
+    spread->a = class_node(base, N_NAME, "this");
+    Node *cast = class_node(base, N_CAST, "as");
+    cast->annotation = shape->c;
+    cast->a = snapshot;
+    parse_append(&body->items, &tail,
+                 class_binding(class_node(base, N_NAME, "super"), cast));
   }
   if (private_fields && base) {
     Node *check = class_node(factory, N_EXPR, NULL);
@@ -266,8 +442,51 @@ static Node *parse_class(Parser *p, int declaration) {
     parse_append(&body->items, &tail, result);
   }
   if (!name) {
+    if (static_body->items) {
+      source_error(factory->source, factory->start,
+                   "static initializers require a class declaration");
+    }
     return value;
   }
   Node *binding = class_binding(name, value);
+  if (static_body->items) {
+    if (!declaration) {
+      source_error(name->source, name->start,
+                   "static initializers require a class declaration");
+    }
+    factory->b = statics;
+    Node *receiver = class_binding(class_node(name, N_NAME, "this"),
+                                   class_node(name, N_NAME, name->text));
+    receiver->next = static_body->items;
+    static_body->items = receiver;
+    binding->next = static_body;
+  }
   return declaration ? binding : scoped_expression(binding, name->text);
+}
+
+/* Apply a class decorator once, keeping the original constructor when the
+ * decorator returns void. The checker validates replacements before lowering. */
+static Node *decorate_class(Node *binding, Node *decorator) {
+  Node *name = binding->items->a;
+  Node *call = class_node(decorator, N_CALL, NULL);
+  call->flags = F_DECORATOR;
+  call->a = decorator;
+  call->items = class_node(name, N_NAME, name->text);
+  char *temp = source_alloc(name->source->arena, 48);
+  snprintf(temp, 48, "[[Decoration%zu]]", name->start);
+  Node *result = class_binding(class_node(name, N_NAME, temp), call);
+  Node *test = result->next = class_node(name, N_IF, NULL);
+  test->a = class_node(name, N_BINARY, "!==");
+  test->a->a = class_node(name, N_NAME, temp);
+  test->a->b = class_node(name, N_UNDEFINED, NULL);
+  test->b = class_node(name, N_EXPR, NULL);
+  Node *assign = test->b->a = class_node(name, N_BINARY, "=");
+  assign->a = class_node(name, N_NAME, name->text);
+  assign->b = class_node(name, N_CAST, "as");
+  assign->b->annotation = class_node(name, N_TYPE_QUERY, name->text);
+  assign->b->a = class_node(name, N_NAME, temp);
+  binding->flags &= ~F_CONST;
+  test->next = binding->next;
+  binding->next = result;
+  return binding;
 }

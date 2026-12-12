@@ -1156,6 +1156,15 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (fn->kind != ZX_FUNCTION) {
     source_error(n->source, n->start, "TS2349: expression is not callable");
   }
+  if (n->flags & F_DECORATOR) {
+    Type *original = check_expression(c, n->items, NULL);
+    Type *replacement = check_without(f, fn->result, ZX_VOID);
+    if (replacement && !check_assignable(replacement, original, 0)) {
+      source_error(
+          n->source, n->start,
+          "TS1270: class decorator must return a compatible constructor or void");
+    }
+  }
   size_t count = argument_count(n->items);
   int spreads = 0;
   for (Node *a = n->items; a; a = a->next) {

@@ -6,7 +6,7 @@ typedef struct {
   Lexer lex;
   unsigned depth;
   int in_generator;
-  Node *local_classes;
+  Node *local_classes, *constructor;
   Node *type_imports;
 } Parser;
 
@@ -15,6 +15,7 @@ Node *parse_statement(Parser *);
 Node *parse_type(Parser *);
 Node *parse_type_parameters(Parser *);
 Node *parse_parameters(Parser *, int allow_rest);
+Node *parse_constructor_parameters(Parser *);
 Node *parse_pattern(Parser *);
 Node *parse_jsx(Parser *);
 const char *parse_name(Parser *);

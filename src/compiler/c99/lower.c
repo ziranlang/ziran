@@ -3773,31 +3773,59 @@ static void init_char_string(Emit *e, uint32_t base, CType *type, CExpr *init) {
   helper_call(e, HELPER_STRING_COPY, arguments, 2);
 }
 
-/* Constant integer tables use the same byte copy as C character arrays.
- * Encode portable little-endian lanes, independent of the compiler host. */
+/* Dense literal tables can be encoded once, including nested arrays and
+ * structs such as Unicode interval pairs. Use the target layout and byte
+ * order. A first pass with no output rejects partial or nonliteral tables
+ * before allocating storage or emitting any instructions. */
+static int pack_integer_initializer(C99 *c, CType *type, CExpr *init,
+                                    unsigned char *bytes) {
+  if (type->kind >= C_CHAR && type->kind <= C_ULONG && init->kind == CX_INT) {
+    if (bytes) {
+      for (size_t i = 0; i < c99_width(type); i++) {
+        bytes[i] = (unsigned char)(init->integer >> (8 * i));
+      }
+    }
+    return 1;
+  }
+  if (init->kind != CX_INITIALIZER) {
+    return 0;
+  }
+  CExpr *item = init->args;
+  if (type->kind == C_ARRAY && type->count) {
+    size_t stride = c99_sizeof(c, type->base);
+    for (size_t i = 0; i < type->count; i++) {
+      if (!item || !pack_integer_initializer(c, type->base, item,
+                                             bytes ? bytes + i * stride : NULL)) {
+        return 0;
+      }
+      item = item->next;
+    }
+  } else if (type->kind == C_RECORD && !type->record->is_union) {
+    for (CMember *m = type->record->members; m; m = m->next) {
+      if (!item || !m->name || m->bit_field ||
+          !pack_integer_initializer(c, m->type, item,
+                                    bytes ? bytes + m->offset : NULL)) {
+        return 0;
+      }
+      item = item->next;
+    }
+  } else {
+    return 0;
+  }
+  return !item;
+}
+
 static int init_integer_table(Emit *e, uint32_t base, CType *type, CExpr *init) {
-  if (type->kind != C_ARRAY || type->base->kind < C_CHAR ||
-      type->base->kind > C_ULONG || type->count < 8 || init->kind != CX_INITIALIZER) {
+  C99 *c = e->m->c;
+  if (type->kind != C_ARRAY || type->count < 8 ||
+      !pack_integer_initializer(c, type, init, NULL)) {
     return 0;
   }
-  size_t count = 0;
-  for (CExpr *item = init->args; item; item = item->next) {
-    if (item->kind != CX_INT) {
-      return 0;
-    }
-    count++;
-  }
-  if (count != type->count) {
-    return 0;
-  }
-  size_t width = c99_width(type->base), at = 0;
-  unsigned char *bytes = resize_array(NULL, count, width);
-  for (CExpr *item = init->args; item; item = item->next) {
-    for (size_t i = 0; i < width; i++) {
-      bytes[at++] = (unsigned char)(item->integer >> (8 * i));
-    }
-  }
-  uint32_t arguments[] = {base, byte_string(e, (const char *)bytes, at, 0)};
+  size_t size = c99_sizeof(c, type);
+  unsigned char *bytes = resize_array(NULL, size, 1);
+  memset(bytes, 0, size);
+  pack_integer_initializer(c, type, init, bytes);
+  uint32_t arguments[] = {base, byte_string(e, (const char *)bytes, size, 0)};
   free(bytes);
   helper_call(e, HELPER_STRING_COPY, arguments, 2);
   return 1;

@@ -132,6 +132,22 @@ static uint64_t loop_sum(uint32_t first, uint32_t delta, uint32_t modulus,
     first = loop_advance(first, delta, modulus);
   }
   uint32_t advance = ((uint64_t)delta * 8) % modulus;
+  if ((uint64_t)(modulus - 1) * (count / 8) <= UINT32_MAX &&
+      modulus - 1 <= INT32_MAX - advance) {
+    /* Keep each lane narrow when its partial sum and signed comparison fit. */
+    uint32_t partial[8] = {0};
+    while (count >= 8) {
+      for (unsigned j = 0; j < 8; j++) {
+        partial[j] += lanes[j];
+        uint32_t next = lanes[j] + advance;
+        lanes[j] = (int32_t)next > (int32_t)(modulus - 1) ? next - modulus : next;
+      }
+      count -= 8;
+    }
+    for (unsigned j = 0; j < 8; j++) {
+      sum += partial[j];
+    }
+  }
   while (count >= 8) {
     for (unsigned j = 0; j < 8; j++) {
       sum += lanes[j];
@@ -310,11 +326,13 @@ static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop) {
   return 1;
 }
 
+#include "series_loop.h"
+
 static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
                          uint32_t top, uint32_t tail) {
   ZxLoop loop;
   if (r->lua_debug_event || !loop_bounds(&loop, frame, code, top, tail) ||
-      !loop_progression(r, frame, &loop)) {
+      (!loop_progression(r, frame, &loop) && !loop_series(r, frame, &loop))) {
     return 0;
   }
   frame->registers[loop.counter].number += loop.count * loop.stride;

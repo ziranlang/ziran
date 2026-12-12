@@ -14,7 +14,10 @@ typedef struct {
 
 void zx_frames_add(ZxUiFrames *, int node, int event);
 int zx_frames_pending(const ZxUiFrames *, const Bundle *);
-int zx_frames_call(const ZxUiFrames *, const Bundle *, ZxRuntime *, ZxValue events,
+
+enum { ZX_FRAME_IDLE, ZX_FRAME_PAINT, ZX_FRAME_REBUILD };
+
+int zx_frames_call(const ZxUiFrames *, Bundle *, ZxRuntime *, ZxValue events,
                    double time);
 double zx_frame_clock(void);
 void zx_frames_dispose(ZxUiFrames *);

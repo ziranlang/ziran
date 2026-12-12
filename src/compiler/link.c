@@ -45,8 +45,14 @@ void frontend_link_strings(ZxInstruction op, uint32_t *map, uint32_t count,
   zx_link_strings(op, map, count, relocate);
 }
 
+typedef struct LiteralInit {
+  struct LiteralInit *next;
+  uint32_t first, store;
+} LiteralInit;
+
 typedef struct {
   int local, effect, live, dirty, c;
+  LiteralInit *literals;
   const char *package;
   uint32_t *target_slots, target;
   unsigned char *slots, *pairs, *callbacks;
@@ -156,6 +162,59 @@ static int pure_value(uint32_t op) {
          op == ZX_OP_NUMBER || op == ZX_OP_BOOLEAN || op == ZX_OP_NULL;
 }
 
+/* An unused catalog can otherwise retain every imported picture and callback.
+ * Walk backwards only through a closed, straight-line literal expression.
+ * Its intermediates must have exactly one producer and one consumer. No calls,
+ * property reads, spreads or writes to other objects are eligible. */
+static void index_literals(Arena *arena, Module *m, const ZxFunction *fn,
+                           uint32_t module, uint32_t slots, const uint32_t *uses,
+                           const unsigned char *target) {
+  uint32_t *wanted = NULL;
+  for (uint32_t end = 1; end < fn->length; end++) {
+    ZxInstruction set = fn->code[end];
+    uint32_t kind = fn->code[end - 1].op;
+    if (set.op != ZX_OP_GLOBAL_SET || set.args[0] != module || set.args[1] >= slots ||
+        set.args[2] >= fn->registers || (kind != ZX_OP_ARRAY && kind != ZX_OP_OBJECT)) {
+      continue;
+    }
+    if (!wanted) {
+      wanted = source_alloc(arena, fn->registers * sizeof *wanted);
+    }
+    /* The store PC doubles as a unique marker, including after a rejected span. */
+    wanted[set.args[2]] = end;
+    uint32_t pending = 1, first = end;
+    while (pending && first && !target[first]) {
+      ZxInstruction op = fn->code[--first];
+      int array = op.op == ZX_OP_ARRAY, object = op.op == ZX_OP_OBJECT;
+      if ((!array && !object && !pure_value(op.op)) ||
+          (op.op == ZX_OP_CLOSURE && op.count != 2)) {
+        break;
+      }
+      uint32_t reg = op.args[0];
+      if (reg >= fn->registers || wanted[reg] != end || uses[reg] != 2) {
+        break;
+      }
+      wanted[reg] = 0;
+      pending--;
+      if (array || object) {
+        uint32_t step = object ? 2 : 1;
+        for (uint32_t i = step; i < op.count; i += step) {
+          if (op.args[i] < fn->registers) {
+            wanted[op.args[i]] = end;
+          }
+          pending++;
+        }
+      }
+    }
+    if (!pending) {
+      LiteralInit *span = source_alloc(arena, sizeof *span);
+      *span = (LiteralInit){m->literals, first, end};
+      m->literals = span;
+      memset(m->pairs + first, 2, end - first + 1);
+    }
+  }
+}
+
 /* Only omit a producer and its own global store if no other instruction
  * consumes the register and control cannot enter at the store. C's initializer
  * publishes its closures in a straight-line prefix before clearing temporaries. */
@@ -184,13 +243,20 @@ static void analyze_init(Link *link, uint32_t index, uint32_t c_init) {
     uint32_t first = op.op == ZX_OP_GLOBAL_SET ? 2 : 0;
     uint32_t limit = pure_value(op.op) && op.op != ZX_OP_CLOSURE ? 1 : op.count;
     for (uint32_t k = first; k < limit; k++) {
-      if ((op.op != ZX_OP_CLOSURE || k != 1) && op.args[k] < fn->registers) {
+      if ((op.op != ZX_OP_CLOSURE || k != 1) && (op.op != ZX_OP_OBJECT || !(k & 1)) &&
+          op.args[k] < fn->registers) {
         uses[op.args[k]]++;
       }
     }
   }
+  if (!c) {
+    index_literals(arena, m, fn, index, p->modules[index].slots, uses, target);
+  }
   int prefix = c;
   for (uint32_t i = 0; i < fn->length; i++) {
+    if (m->pairs[i]) {
+      continue;
+    }
     ZxInstruction op = fn->code[i];
     if (i + 1 < fn->length && pure_value(op.op) && !target[i + 1]) {
       ZxInstruction set = fn->code[i + 1];
@@ -304,7 +370,7 @@ static void trace_op(Link *link, ZxInstruction op) {
 }
 
 /* A declaration pair starts with 1. A 2 marks each instruction of an
- * independent C data initializer until a reachable use activates it. */
+ * independent C data initializer or literal until a live use activates it. */
 static void index_statics(Link *link) {
   Frontend *f = link->frontend;
   link->static_uses = source_alloc(&f->arena, link->program->function_count *
@@ -383,6 +449,14 @@ static void trace(Link *link, int library) {
       m->dirty = 0;
       pending = 1;
       ZxFunction *fn = &p->functions[p->modules[i].init];
+      for (LiteralInit *span = m->literals; span; span = span->next) {
+        if (m->pairs[span->first] && m->slots[fn->code[span->store].args[1]]) {
+          memset(m->pairs + span->first, 0, span->store - span->first + 1);
+          for (uint32_t j = span->first; j < span->store; j++) {
+            trace_op(link, fn->code[j]);
+          }
+        }
+      }
       for (uint32_t j = 0; j < fn->length; j++) {
         if (m->pairs[j] == 1 && m->slots[fn->code[j + 1].args[1]]) {
           m->pairs[j] = 0;
@@ -483,13 +557,55 @@ static int same_body(const ZxFunction *a, const ZxFunction *b) {
   return 1;
 }
 
+/* Resources are immutable. Independent packages may carry the same payload
+ * under different paths. Relocate their live references to the first copy.
+ * Sample the payload for indexing only. Equality always checks every byte. */
+static void compact_resources(Arena *arena, ZxProgram *p, uint32_t *map) {
+  uint32_t count = p->resource_count, kept = 0;
+  if (!count) {
+    return;
+  }
+  uint32_t *heads = source_alloc(arena, (size_t)count * sizeof *heads);
+  uint32_t *next = source_alloc(arena, (size_t)count * sizeof *next);
+  for (uint32_t i = 0; i < count; i++) {
+    ZxResource item = p->resources[i];
+    if (map[i]) {
+      uint32_t hash = (uint32_t)item.length;
+      for (size_t at = 0, step = item.length / 32 + 1; at < item.length; at += step) {
+        hash = (hash ^ item.bytes[at]) * 16777619u;
+      }
+      uint32_t bucket = hash % count;
+      uint32_t slot = heads[bucket];
+      while (slot) {
+        const ZxResource *other = &p->resources[slot - 1];
+        if (other->length == item.length && !strcmp(other->mime, item.mime) &&
+            (!item.length || !memcmp(other->bytes, item.bytes, item.length))) {
+          break;
+        }
+        slot = next[slot - 1];
+      }
+      if (!slot) {
+        next[kept] = heads[bucket];
+        heads[bucket] = kept + 1;
+        map[i] = kept;
+        p->resources[kept++] = item;
+        continue;
+      }
+      map[i] = slot - 1;
+    }
+    free(item.mime);
+    free(item.bytes);
+  }
+  p->resource_count = kept;
+}
+
 static void compact(Link *link, int library) {
   ZxProgram *p = link->program;
   Arena *arena = &link->frontend->arena;
   uint32_t *modules = source_alloc(arena, p->module_count * sizeof *modules);
   uint32_t *functions = source_alloc(arena, p->function_count * sizeof *functions);
   uint32_t *resources = source_alloc(arena, p->resource_count * sizeof *resources);
-  uint32_t nm = 0, nf = 0, nr = 0, ns = 0;
+  uint32_t nm = 0, nf = 0, ns = 0;
   for (uint32_t i = 0; i < p->module_count; i++) {
     Module *m = &link->modules[i];
     ZxModule *module = &p->modules[i];
@@ -559,16 +675,7 @@ static void compact(Link *link, int library) {
       strings[m->exports[j].name] = strings[m->exports[j].signature] = 1;
     }
   }
-  for (uint32_t i = 0; i < p->resource_count; i++) {
-    if (resources[i]) {
-      resources[i] = nr;
-      p->resources[nr++] = p->resources[i];
-    } else {
-      free(p->resources[i].mime);
-      free(p->resources[i].bytes);
-    }
-  }
-  p->resource_count = nr;
+  compact_resources(arena, p, resources);
   for (uint32_t i = 0; i < p->string_count; i++) {
     if (strings[i]) {
       strings[i] = ns;

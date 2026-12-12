@@ -189,12 +189,17 @@ int zx_ui_frame(double time) {
   }
   int changed =
       zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time);
-  if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT) || changed) {
+  if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT) ||
+      changed == ZX_FRAME_REBUILD) {
     zx_ui_update_frame(time, 1);
     return 1;
   }
   if (zx_ui_motion_sample(time)) {
     zx_ui_update_frame(time, 0);
+    return 1;
+  }
+  if (changed == ZX_FRAME_PAINT) {
+    platform_redraw(&zx_ui.bundle->scene);
     return 1;
   }
   return 0;

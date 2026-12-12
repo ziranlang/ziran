@@ -382,10 +382,22 @@ Type *frontend_resolvers(Frontend *f, Type *value) {
   return pair;
 }
 
-const char *const frontend_view_names[ZX_TA_COUNT] = {
-    NULL,           "ArrayBuffer",  "Int8Array",  "Uint8Array",    "Uint8ClampedArray",
-    "Int16Array",   "Uint16Array",  "Int32Array", "Uint32Array",   "Float32Array",
-    "Float64Array", "Float16Array", "DataView",   "BigInt64Array", "BigUint64Array"};
+const char *const frontend_view_names[ZX_TA_COUNT] = {NULL,
+                                                      "ArrayBuffer",
+                                                      "Int8Array",
+                                                      "Uint8Array",
+                                                      "Uint8ClampedArray",
+                                                      "Int16Array",
+                                                      "Uint16Array",
+                                                      "Int32Array",
+                                                      "Uint32Array",
+                                                      "Float32Array",
+                                                      "Float64Array",
+                                                      "Float16Array",
+                                                      "DataView",
+                                                      "BigInt64Array",
+                                                      "BigUint64Array",
+                                                      "SharedArrayBuffer"};
 
 static int view_kind(const char *name) {
   for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
@@ -414,11 +426,11 @@ int frontend_view_call(Node *callee, int *op) {
     *op = ZX_TA_FROM_BASE64;
   } else if (kind == ZX_TA_BUFFER && !strcmp(callee->text, "isView")) {
     *op = ZX_TA_IS_VIEW;
-  } else if (kind != ZX_TA_BUFFER && kind != ZX_TA_DATA_VIEW &&
-             !strcmp(callee->text, "of")) {
+  } else if (zx_buffer_kind(kind)) {
+    return 0;
+  } else if (kind != ZX_TA_DATA_VIEW && !strcmp(callee->text, "of")) {
     *op = ZX_TA_OF;
-  } else if (kind != ZX_TA_BUFFER && kind != ZX_TA_DATA_VIEW &&
-             !strcmp(callee->text, "from")) {
+  } else if (kind != ZX_TA_DATA_VIEW && !strcmp(callee->text, "from")) {
     *op = ZX_TA_FROM;
   } else {
     return 0;
@@ -426,18 +438,47 @@ int frontend_view_call(Node *callee, int *op) {
   return kind;
 }
 
+Type *frontend_buffer_options(Frontend *f) {
+  Type *t = frontend_primitive(f, ZX_OBJECT);
+  property(f, t, "maxByteLength", frontend_primitive(f, ZX_NUMBER), 1);
+  return frontend_union(f, t, frontend_undefined(f));
+}
+
 Type *frontend_view_type(Frontend *f, int kind) {
+  return frontend_backed_view(f, kind, NULL);
+}
+
+Type *frontend_backed_view(Frontend *f, int kind, Type *buffer) {
   Type *number = frontend_primitive(f, ZX_NUMBER);
   Type *t =
-      kind == ZX_TA_BUFFER || kind == ZX_TA_DATA_VIEW
+      zx_buffer_kind(kind) || kind == ZX_TA_DATA_VIEW
           ? frontend_primitive(f, ZX_OBJECT)
           : array(f, kind == ZX_TA_BIG_I64 || kind == ZX_TA_BIG_U64 ? frontend_bigint(f)
                                                                     : number);
   t->numeric_view = kind;
   t->name = frontend_view_names[kind];
   property(f, t, "byteLength", number, 0);
-  if (kind != ZX_TA_BUFFER) {
-    property(f, t, "buffer", frontend_view_type(f, ZX_TA_BUFFER), 0);
+  if (zx_buffer_kind(kind)) {
+    int shared = kind == ZX_TA_SHARED_BUFFER;
+    Type *boolean = frontend_primitive(f, ZX_BOOLEAN);
+    property(f, t, "maxByteLength", number, 0);
+    property(f, t, shared ? "growable" : "resizable", boolean, 0);
+    property(f, t, shared ? "grow" : "resize",
+             library_function(f, frontend_primitive(f, ZX_VOID), 1, number, NULL, NULL),
+             0);
+    property(f, t, "slice", library_function(f, t, 0, number, number, NULL), 0);
+    if (!shared) {
+      property(f, t, "detached", boolean, 0);
+      Type *transfer = library_function(f, t, 0, number, NULL, NULL);
+      property(f, t, "transfer", transfer, 0);
+      property(f, t, "transferToFixedLength", transfer, 0);
+    }
+  } else {
+    property(f, t, "buffer",
+             buffer && zx_buffer_kind(buffer->numeric_view)
+                 ? buffer
+                 : frontend_view_type(f, ZX_TA_BUFFER),
+             0);
     property(f, t, "byteOffset", number, 0);
     if (kind == ZX_TA_DATA_VIEW) {
       /* Use the pinned Microsoft signatures for numeric accessors. */
@@ -653,7 +694,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       if (!strcmp(name, "ArrayBufferView")) {
         Type *buffer = n->items ? frontend_type(f, scope, n->items)
                                 : frontend_view_type(f, ZX_TA_BUFFER);
-        if (buffer->numeric_view != ZX_TA_BUFFER || (n->items && n->items->next)) {
+        if (!zx_buffer_kind(buffer->numeric_view) || (n->items && n->items->next)) {
           source_error(n->source, n->start,
                        "TS2344: invalid ArrayBufferView backing buffer");
         }
@@ -666,12 +707,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       int kind = view_kind(name);
       if (kind) {
         if (n->items &&
-            (kind == ZX_TA_BUFFER || n->items->next ||
-             frontend_type(f, scope, n->items)->numeric_view != ZX_TA_BUFFER)) {
+            (zx_buffer_kind(kind) || n->items->next ||
+             !zx_buffer_kind(frontend_type(f, scope, n->items)->numeric_view))) {
           source_error(n->source, n->start,
                        "TS2344: invalid backing buffer type for %s", name);
         }
-        return n->type = frontend_view_type(f, kind);
+        return n->type = frontend_backed_view(
+                   f, kind, n->items ? frontend_type(f, scope, n->items) : NULL);
       }
       t = frontend_library_type(f, scope, n);
       if (t) {
@@ -1752,7 +1794,7 @@ int frontend_math_constant(Node *n, double *value) {
     }
     int op;
     int kind = owner->kind == N_NAME ? frontend_view_call(owner, &op) : 0;
-    if (kind > ZX_TA_BUFFER && kind != ZX_TA_DATA_VIEW) {
+    if (kind && !zx_buffer_kind(kind) && kind != ZX_TA_DATA_VIEW) {
       *value = zx_typed_bytes(kind);
       return 1;
     }
@@ -2128,7 +2170,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     int view = frontend_view_call(n->a, &op);
     if (view) {
       t = op == ZX_TA_IS_VIEW ? frontend_primitive(f, ZX_BOOLEAN)
-                              : frontend_view_type(f, view);
+                              : frontend_backed_view(
+                                    f, view,
+                                    op == ZX_TA_NEW && n->items && !zx_buffer_kind(view)
+                                        ? frontend_infer(f, scope, n->items)
+                                        : NULL);
       break;
     }
     int id = frontend_builtin(n->a);

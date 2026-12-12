@@ -643,6 +643,7 @@ export class Runtime {
             WeakRef,
             FinalizationRegistry,
             ArrayBuffer,
+            SharedArrayBuffer: globalThis.SharedArrayBuffer,
             DataView,
             Array,
             Object,
@@ -829,8 +830,11 @@ export class Runtime {
           if (kind === 1 && operation === 3) {
             return ArrayBuffer.isView(values[0]);
           }
-          if (kind === 1 && operation === 0) {
-            return new ArrayBuffer(values[0]);
+          if ((kind === 1 || kind === 15) && operation === 0) {
+            return Reflect.construct(
+              kind === 1 ? ArrayBuffer : SharedArrayBuffer,
+              values
+            );
           }
           if (kind === 3 && (operation === 4 || operation === 5)) {
             return decodeBytes(values[0], operation === 4, values[1]);
@@ -1876,6 +1880,8 @@ function getProperty(obj, key) {
       (typeof obj.next === "function" && typeof obj[Symbol.iterator] === "function") ||
       obj instanceof Error ||
       obj instanceof Date ||
+      obj instanceof ArrayBuffer ||
+      (typeof SharedArrayBuffer !== "undefined" && obj instanceof SharedArrayBuffer) ||
       obj instanceof DataView ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
       (typeof Node !== "undefined" && obj instanceof Node))

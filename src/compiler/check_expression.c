@@ -379,12 +379,16 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
       callback->result = item;
       require_type(arg->next, check_expression(c, arg->next, callback), callback);
     }
-  } else if (kind == ZX_TA_BUFFER) {
-    if (count != 1) {
+  } else if (zx_buffer_kind(kind)) {
+    if (!count || count > 2) {
       source_error(n->source, n->start,
-                   "TS2554: fixed ArrayBuffer requires a byte length");
+                   "TS2554: expected byte length and optional buffer options");
     }
     require_type(arg, check_expression(c, arg, number), number);
+    if (arg->next) {
+      Type *options = frontend_buffer_options(f);
+      require_type(arg->next, check_expression(c, arg->next, options), options);
+    }
   } else if (kind == ZX_TA_DATA_VIEW && !arg) {
     source_error(n->source, n->start, "TS2554: DataView requires an ArrayBuffer");
   } else if (arg) {
@@ -393,11 +397,11 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
      * validated against the actual backing store by the typed array runtime. */
     int host_buffer =
         first->kind == TYPE_ANY && first->name && !strcmp(first->name, "WebIDL");
-    if (kind == ZX_TA_DATA_VIEW && first->numeric_view != ZX_TA_BUFFER &&
+    if (kind == ZX_TA_DATA_VIEW && !zx_buffer_kind(first->numeric_view) &&
         !host_buffer) {
       source_error(arg->source, arg->start, "TS2345: DataView requires an ArrayBuffer");
     }
-    if (first->numeric_view == ZX_TA_BUFFER || host_buffer) {
+    if (zx_buffer_kind(first->numeric_view) || host_buffer) {
       if (count > 3) {
         source_error(n->source, n->start,
                      "TS2554: expected a buffer, byte offset and length");
@@ -415,7 +419,8 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
       }
     }
   }
-  return frontend_view_type(f, kind);
+  return frontend_backed_view(f, kind,
+                              op == ZX_TA_NEW && n->items ? n->items->type : NULL);
 }
 
 static Type *view_method(Check *c, Node *n, Type *receiver, const char *name,

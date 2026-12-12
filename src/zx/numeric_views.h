@@ -18,6 +18,7 @@ enum {
   ZX_TA_DATA_VIEW,
   ZX_TA_BIG_I64,
   ZX_TA_BIG_U64,
+  ZX_TA_SHARED_BUFFER,
   ZX_TA_COUNT
 };
 
@@ -30,9 +31,13 @@ enum {
   ZX_TA_FROM_BASE64
 };
 
+static inline int zx_buffer_kind(int kind) {
+  return kind == ZX_TA_BUFFER || kind == ZX_TA_SHARED_BUFFER;
+}
+
 static inline unsigned zx_typed_bytes(int kind) {
   static const unsigned char sizes[ZX_TA_COUNT] = {0, 1, 1, 1, 1, 2, 2, 4,
-                                                   4, 4, 8, 2, 0, 8, 8};
+                                                   4, 4, 8, 2, 0, 8, 8, 0};
   return kind > 0 && kind < ZX_TA_COUNT ? sizes[kind] : 0;
 }
 #endif

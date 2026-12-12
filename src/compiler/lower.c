@@ -1126,6 +1126,11 @@ static uint32_t expression(Function *f, Node *n) {
     uint32_t result =
         temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
     free(args.data);
+    if ((n->flags & F_CONSTRUCT) &&
+        (id == ZX_BUILTIN_BOOLEAN || id == ZX_BUILTIN_NUMBER || id == 2)) {
+      uint32_t box = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT);
+      return TEMP(f, CALL, box, result);
+    }
     return result;
   }
   case N_BINARY: {
@@ -1138,6 +1143,10 @@ static uint32_t expression(Function *f, Node *n) {
       if (owner && owner->builtin == -2 && !strcmp(owner->name, "Iterator")) {
         uint32_t check = TEMP(f, BUILTIN, ZX_BUILTIN_IS_ITERATOR);
         return TEMP(f, CALL, check, value);
+      }
+      if (id == ZX_BUILTIN_BOOLEAN || id == ZX_BUILTIN_NUMBER || id == 2) {
+        uint32_t check = TEMP(f, BUILTIN, ZX_BUILTIN_BOXED_IS);
+        return TEMP(f, CALL, check, value, number(f, id));
       }
       if (ZX_ERROR_CONSTRUCTOR(id)) {
         uint32_t check = TEMP(f, BUILTIN, ZX_BUILTIN_IS_ERROR),

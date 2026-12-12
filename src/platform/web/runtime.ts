@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 177 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 185 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -409,10 +409,7 @@ export class Runtime {
           }
           return { value: args[0] };
         case 2:
-          if (args.length !== 1) {
-            throw Error("String needs one argument");
-          }
-          return primitiveText(args[0]);
+          return args.length ? primitiveText(args[0]) : "";
         case 3:
           if (args.length) {
             throw Error("today takes no arguments");
@@ -577,6 +574,25 @@ export class Runtime {
           return Reflect.apply(Reflect.preventExtensions, Reflect, args);
         case 168:
           return Reflect.apply(Reflect.apply, Reflect, args);
+        case 177:
+          return Boolean(args[0]);
+        case 178:
+          return isNaN(args[0]);
+        case 179:
+          return isFinite(args[0]);
+        case 180:
+          return encodeURI(args[0]);
+        case 181:
+          return encodeURIComponent(args[0]);
+        case 182:
+          return decodeURI(args[0]);
+        case 183:
+          return decodeURIComponent(args[0]);
+        case 184:
+          return (
+            args[0] instanceof
+            (args[1] === 2 ? String : args[1] === 32 ? Number : Boolean)
+          );
         case 175:
           return new RegExp(args[0], args[1]);
         case 176:
@@ -655,6 +671,7 @@ export class Runtime {
             Array,
             Object,
             Number,
+            Boolean,
             String,
             Function
           };

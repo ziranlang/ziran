@@ -862,7 +862,16 @@ export class Runtime {
           const obj = read(a[2]),
             key = read(a[3]);
           checkProperty(obj, key);
-          write(a[1], obj[key]);
+          const member = obj[key];
+          // DOM methods check their receiver, whereas ZX calls pass only arguments.
+          write(
+            a[1],
+            typeof member === "function" &&
+              typeof Element !== "undefined" &&
+              obj instanceof Element
+              ? member.bind(obj)
+              : member
+          );
           break;
         }
         case OP.SET: {
@@ -1329,6 +1338,41 @@ export function mount(runtime, container = document.body): MountedView {
   sheet.textContent = styles();
   document.head.append(sheet);
   const evaluate = (value) => (typeof value === "function" ? value() : value);
+  type ElementRef = { current: Element | null } | ((node: Element | null) => unknown);
+  const wantedRefs = new Map<Element, ElementRef>();
+  const attachedRefs = new Map<Element, { ref: ElementRef; detach: () => void }>();
+  function syncRefs() {
+    // Release the previous assignment first, including when the same ref moves
+    // from one element to another in a single reconciliation.
+    for (const [element, binding] of attachedRefs) {
+      if (wantedRefs.get(element) !== binding.ref) {
+        attachedRefs.delete(element);
+        binding.detach();
+      }
+    }
+    for (const [element, ref] of wantedRefs) {
+      if (attachedRefs.has(element)) {
+        continue;
+      }
+      if (typeof ref === "function") {
+        const cleanup = ref(element);
+        attachedRefs.set(element, {
+          ref,
+          detach: () => (typeof cleanup === "function" ? cleanup() : ref(null))
+        });
+      } else {
+        ref.current = element;
+        attachedRefs.set(element, {
+          ref,
+          detach: () => {
+            if (ref.current === element) {
+              ref.current = null;
+            }
+          }
+        });
+      }
+    }
+  }
   const keys = new WeakMap<Node, string>();
   const hostNode = Symbol.for("ziran.web.hostNode");
   type EventHandler = {
@@ -1508,6 +1552,7 @@ export function mount(runtime, container = document.body): MountedView {
       wantedThrees = [];
       rendering = true;
       try {
+        wantedRefs.clear();
         outsideClicks.clear();
         portalChildren.length = 0;
         patchChildren(container, runtime.root);
@@ -1601,6 +1646,7 @@ export function mount(runtime, container = document.body): MountedView {
         }
       }
     }
+    syncRefs();
     frames.update(wantedFrames);
     three.update(wantedThrees);
   };
@@ -1850,6 +1896,15 @@ export function mount(runtime, container = document.body): MountedView {
     }
     for (const name of Object.keys(props)) {
       const raw = props[name];
+      if (name === "ref") {
+        if (raw != null) {
+          if (typeof raw !== "object" && typeof raw !== "function") {
+            throw Error("An element ref must be a callback or an object");
+          }
+          wantedRefs.set(element, raw);
+        }
+        continue;
+      }
       if (
         [
           "when",
@@ -2438,6 +2493,8 @@ export function mount(runtime, container = document.body): MountedView {
       return;
     }
     lifetime.abort();
+    wantedRefs.clear();
+    syncRefs();
     if (pendingRefresh !== undefined) {
       cancelAnimationFrame(pendingRefresh);
     }

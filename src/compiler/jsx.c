@@ -55,12 +55,44 @@ static const char *attribute_name(Parser *p) {
   return name;
 }
 
+/* Keep a qualified tag as an ordinary property access so lexical scope,
+ * property diagnostics and evaluation work just as in a function call. */
+static const char *tag_name(Parser *p, Node *element) {
+  Lexer *l = &p->lex;
+  size_t start = l->token.start;
+  const char *name = parse_name(p);
+  Node *path = NULL;
+  while (token_take(l, ".")) {
+    if (element && !path) {
+      path = source_node(l->source, N_NAME, start);
+      path->text = name;
+    }
+    const char *part = parse_name(p);
+    if (element) {
+      Node *get = source_node(l->source, N_GET, start);
+      get->a = path;
+      get->text = part;
+      path = get;
+    }
+    size_t a = strlen(name), b = strlen(part);
+    char *joined = source_alloc(l->source->arena, a + b + 2);
+    memcpy(joined, name, a);
+    joined[a] = '.';
+    memcpy(joined + a + 1, part, b + 1);
+    name = joined;
+  }
+  if (element) {
+    element->b = path;
+  }
+  return name;
+}
+
 Node *parse_jsx(Parser *p) {
   Lexer *l = &p->lex;
   Source *s = l->source;
   Node *n = source_node(s, N_JSX, l->token.start);
   token_expect(l, "<");
-  n->text = parse_name(p);
+  n->text = tag_name(p, n);
   Node *tail = NULL;
   while (!token_is(l, ">") && !token_is(l, "/")) {
     if (l->token.kind == TOK_END) {
@@ -111,7 +143,7 @@ Node *parse_jsx(Parser *p) {
     if (s->text[at] == '<' && at + 1 < s->length && s->text[at + 1] == '/') {
       l->at = at + 2;
       lex_next(l);
-      const char *close = parse_name(p);
+      const char *close = tag_name(p, NULL);
       if (strcmp(close, n->text)) {
         source_error(s, at, "expected closing JSX tag %s", n->text);
       }

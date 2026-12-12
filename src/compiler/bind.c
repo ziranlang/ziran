@@ -153,6 +153,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     }
     return;
   case N_JSX:
+    bind_node(f, m, scope, n->b);
     for (Node *child = n->a; child; child = child->next) {
       bind_node(f, m, scope, child);
     }

@@ -64,6 +64,10 @@ static ZxValue get_descriptor(ZxRuntime *r, ZxValue target, ZxValue key) {
             index.number == trunc(index.number) && equal(key, zx_text(r, index)))) {
         return zx_void();
       }
+      if (target.type == ZX_ARRAY &&
+          is_hole(target.heap->items[(size_t)index.number])) {
+        return zx_void();
+      }
       state.flags = target.type == ZX_STRING ? PROP_ENUM : PROP_DEFAULT;
       value = zx_get(r, target, index);
     }
@@ -414,6 +418,25 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
   case ZX_BUILTIN_REFLECT_DELETE:
   case ZX_BUILTIN_DELETE: {
     ZxValue key = property_key(r, arg);
+    if (target.type == ZX_ARRAY) {
+      size_t index;
+      if (array_key(key, &index)) {
+        if (index < target.heap->length) {
+          target.heap->items[index] = array_hole();
+        }
+        return zx_boolean(1);
+      }
+      if (named(key, "length")) {
+        if (!reflect) {
+          property_error(r, "cannot delete array length");
+        }
+        return zx_boolean(0);
+      }
+      if (!target.heap->data) {
+        return zx_boolean(1);
+      }
+      target = (ZxValue){ZX_OBJECT, 0, target.heap->data};
+    }
     if (target.type != ZX_OBJECT) {
       property_error(r, "expected an ordinary object");
     }

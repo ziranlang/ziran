@@ -653,6 +653,43 @@ static size_t index_of(ZxValue v) {
   return (size_t)v.number;
 }
 
+/* An absent slot is distinguishable from a stored undefined only inside the
+ * array. Indexed reads and iteration expose ordinary undefined. */
+static ZxValue array_hole(void) {
+  return (ZxValue){ZX_VOID, 1, NULL};
+}
+
+static bool is_hole(ZxValue value) {
+  return value.type == ZX_VOID && value.number == 1;
+}
+
+static ZxValue array_item(const ZxHeap *array, size_t i) {
+  ZxValue item = array->items[i];
+  return is_hole(item) ? zx_void() : item;
+}
+
+static bool array_key(ZxValue key, size_t *index) {
+  if (key.type == ZX_NUMBER && key.number >= 0 && key.number < UINT32_MAX &&
+      floor(key.number) == key.number) {
+    *index = (size_t)key.number;
+    return true;
+  }
+  if (key.type != ZX_STRING || !key.heap->length ||
+      (key.heap->length > 1 && key.heap->text[0] == '0')) {
+    return false;
+  }
+  size_t value = 0;
+  for (size_t i = 0; i < key.heap->length; i++) {
+    unsigned digit = key.heap->text[i] - '0';
+    if (digit > 9 || value > (UINT32_MAX - 1 - digit) / 10) {
+      return false;
+    }
+    value = value * 10 + digit;
+  }
+  *index = value;
+  return true;
+}
+
 static int named(ZxValue v, const char *s) {
   if (v.type != ZX_STRING || strlen(s) != v.heap->length) {
     return 0;
@@ -866,12 +903,12 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     return zx_native_closure(r, bound_sequence_call, captured, 2);
   }
   if (v.type == ZX_ARRAY) {
-    if (key.type == ZX_STRING) {
-      return v.heap->data ? zx_get(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key)
-                          : zx_void();
+    size_t i;
+    if (array_key(key, &i)) {
+      return i < v.heap->length ? array_item(v.heap, i) : zx_void();
     }
-    size_t i = index_of(key);
-    return i < v.heap->length ? v.heap->items[i] : zx_void();
+    return v.heap->data ? zx_get(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key)
+                        : zx_void();
   }
   if (v.type == ZX_STRING) {
     size_t i = index_of(key);
@@ -917,20 +954,23 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     return;
   }
   if (v.type == ZX_ARRAY) {
-    if (key.type == ZX_STRING && !named(key, "length")) {
+    size_t i;
+    if (!array_key(key, &i)) {
+      if (named(key, "length")) {
+        zx_error("assigning array length is unsupported");
+      }
       if (!v.heap->data) {
         v.heap->data = zx_object(r, NULL, NULL, 0).heap;
       }
       zx_set(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key, value);
       return;
     }
-    size_t i = index_of(key);
-    if (i > v.heap->length) {
-      zx_error("sparse arrays are unsupported");
-    }
-    if (i == v.heap->length) {
+    if (i >= v.heap->length) {
       zx_reserve_values(r, v.heap, i + 1);
-      v.heap->length++;
+      while (v.heap->length < i) {
+        v.heap->items[v.heap->length++] = array_hole();
+      }
+      v.heap->length = i + 1;
     }
     v.heap->items[i] = value;
     return;
@@ -978,23 +1018,11 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
         (key.type == ZX_STRING && sequence_method_name(ZX_ARRAY, key))) {
       return 1;
     }
-    if (key.type == ZX_NUMBER) {
-      return key.number >= 0 && key.number < v.heap->length &&
-             floor(key.number) == key.number;
+    size_t index;
+    if (array_key(key, &index)) {
+      return index < v.heap->length && !is_hole(v.heap->items[index]);
     }
-    if (key.type != ZX_STRING || !key.heap->length ||
-        (key.heap->length > 1 && key.heap->text[0] == '0')) {
-      return 0;
-    }
-    size_t index = 0;
-    for (size_t i = 0; i < key.heap->length; i++) {
-      unsigned digit = key.heap->text[i] - '0';
-      if (digit > 9 || index > (SIZE_MAX - digit) / 10) {
-        return 0;
-      }
-      index = index * 10 + digit;
-    }
-    return index < v.heap->length;
+    return v.heap->data && zx_has(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key);
   }
   if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
     return zx_get(r, v, key).type != ZX_VOID;
@@ -1321,7 +1349,11 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   }
   if (id == ZX_BUILTIN_ARRAY && n == 1 && args[0].type == ZX_NUMBER) {
     size_t length = index_of(args[0]);
-    return heap(r, ZX_ARRAY, length);
+    ZxValue result = heap(r, ZX_ARRAY, length);
+    for (size_t i = 0; i < length; i++) {
+      result.heap->items[i] = array_hole();
+    }
+    return result;
   }
   if (id == ZX_BUILTIN_ARRAY_OF || id == ZX_BUILTIN_ARRAY) {
     return zx_array(r, args, n);
@@ -2615,8 +2647,8 @@ ZxValue zx_await_unavailable(ZxRuntime *r, ZxValue value) {
 }
 #endif
 
-/* Spread lowering. Entries carry their kind in a trailing boolean: plain
-   items have FALSE and expanded arrays TRUE. Object entries additionally
+/* Spread entries carry a trailing kind. False stores one item, true expands
+   an array, and undefined leaves a hole. Object entries additionally
    name their key, which is empty for spread entries. */
 
 static size_t spread_count(const ZxValue *entries, size_t count) {
@@ -2644,12 +2676,11 @@ static void spread_into(ZxValue *out, const ZxValue *entries, size_t count) {
   for (size_t i = 0; i < count; i += 2) {
     if (zx_truth(entries[i + 1])) {
       const ZxHeap *array = entries[i].heap;
-      if (array->length) {
-        memcpy(out, array->items, array->length * sizeof *out);
-        out += array->length;
+      for (size_t j = 0; j < array->length; j++) {
+        *out++ = array_item(array, j);
       }
     } else {
-      *out++ = entries[i];
+      *out++ = entries[i + 1].type == ZX_VOID ? array_hole() : entries[i];
     }
   }
 }

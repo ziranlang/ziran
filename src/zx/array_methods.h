@@ -70,7 +70,9 @@ static void append_flat(ZxRuntime *r, ZxValue out, ZxValue item, long depth,
     zx_error("array nesting limit exceeded");
   }
   for (size_t i = 0; i < item.heap->length; i++) {
-    append_flat(r, out, item.heap->items[i], depth - 1, nesting + 1);
+    if (!is_hole(item.heap->items[i])) {
+      append_flat(r, out, item.heap->items[i], depth - 1, nesting + 1);
+    }
   }
 }
 
@@ -104,11 +106,16 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
   if (reduce) {
     if (n == 2) {
       output = args[1];
-    } else if (length) {
-      output = sequence_item(v, right ? length - 1 : 0);
-      start = 1;
     } else {
-      zx_error("Reduce of empty array with no initial value");
+      while (start < length && v.type == ZX_ARRAY &&
+             is_hole(v.heap->items[right ? length - 1 - start : start])) {
+        start++;
+      }
+      if (start == length) {
+        property_error(r, "Reduce of empty array with no initial value");
+      }
+      output = sequence_item(v, right ? length - 1 - start : start);
+      start++;
     }
   } else if (map || filter || flat) {
     output = heap(r, ZX_ARRAY, length);
@@ -123,7 +130,12 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
   r->roots = &roots;
   for (size_t step = start; step < length; step++) {
     size_t i = right ? length - 1 - step : step;
-    if (i >= sequence_length(v) && !find && !index) {
+    if (!find && !index &&
+        (i >= sequence_length(v) ||
+         (v.type == ZX_ARRAY && is_hole(v.heap->items[i])))) {
+      if (map) {
+        output.heap->items[i] = array_hole();
+      }
       continue;
     }
     live[1] = i < sequence_length(v) ? sequence_item(v, i) : zx_void();
@@ -151,6 +163,9 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
 
 static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare,
                        bool numeric) {
+  if (is_hole(a) || is_hole(b)) {
+    return is_hole(a) && !is_hole(b);
+  }
   if (a.type == ZX_VOID || b.type == ZX_VOID) {
     return a.type == ZX_VOID && b.type != ZX_VOID;
   }
@@ -210,7 +225,11 @@ static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy,
     live[0] = live[1];
     live[1] = swap;
   }
-  if (!copy && length) {
+  if (copy) {
+    for (size_t i = 0; i < length; i++) {
+      live[0].heap->items[i] = array_item(live[0].heap, i);
+    }
+  } else if (length) {
     memcpy(v.heap->items, live[0].heap->items, length * sizeof(ZxValue));
     if (v.heap->length < length) {
       v.heap->length = length;
@@ -244,6 +263,11 @@ static ZxValue array_splice(ZxRuntime *r, ZxValue v, size_t first, size_t remove
     memcpy(target->items + first, insert, count * sizeof(ZxValue));
   }
   target->length = size;
+  if (copy) {
+    for (size_t i = 0; i < size; i++) {
+      target->items[i] = array_item(target, i);
+    }
+  }
   return result;
 }
 
@@ -383,7 +407,7 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
       return zx_void();
     }
     bool shift = named(name, "shift");
-    ZxValue result = v.heap->items[shift ? 0 : length - 1];
+    ZxValue result = array_item(v.heap, shift ? 0 : length - 1);
     if (shift && length > 1) {
       memmove(v.heap->items, v.heap->items + 1, (length - 1) * sizeof(ZxValue));
     }
@@ -409,9 +433,12 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
       zx_error("array replacement index out of range");
     }
     if (n == 1) {
-      return v.heap->items[i];
+      return array_item(v.heap, i);
     }
-    ZxValue out = zx_array(r, v.heap->items, length);
+    ZxValue out = heap(r, ZX_ARRAY, length);
+    for (size_t j = 0; j < length; j++) {
+      out.heap->items[j] = array_item(v.heap, j);
+    }
     out.heap->items[i] = args[1];
     return out;
   }
@@ -429,7 +456,10 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
       from = (long)length - 1;
     }
     for (long i = from; i >= 0 && (size_t)i < length; i += last ? -1 : 1) {
-      ZxValue item = v.heap->items[i];
+      if (!includes && is_hole(v.heap->items[i])) {
+        continue;
+      }
+      ZxValue item = array_item(v.heap, i);
       if (equal(item, args[0]) ||
           (includes && item.type == ZX_NUMBER && args[0].type == ZX_NUMBER &&
            isnan(item.number) && isnan(args[0].number))) {
@@ -466,7 +496,14 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
     return v;
   }
   if (!n && (named(name, "reverse") || named(name, "toReversed"))) {
-    ZxValue out = named(name, "reverse") ? v : zx_array(r, v.heap->items, length);
+    if (named(name, "toReversed")) {
+      ZxValue copy = heap(r, ZX_ARRAY, length);
+      for (size_t i = 0; i < length; i++) {
+        copy.heap->items[i] = array_item(v.heap, length - 1 - i);
+      }
+      return copy;
+    }
+    ZxValue out = v;
     for (size_t i = 0; i < length / 2; i++) {
       ZxValue item = out.heap->items[i];
       out.heap->items[i] = out.heap->items[length - 1 - i];
@@ -480,14 +517,22 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
   if (named(name, "concat") || (named(name, "flat") && n <= 1)) {
     ZxValue out = heap(r, ZX_ARRAY, 0);
     if (named(name, "concat")) {
-      append_flat(r, out, v, 1, 0);
-      for (size_t i = 0; i < n; i++) {
-        append_flat(r, out, args[i], 1, 0);
+      for (size_t i = 0; i <= n; i++) {
+        ZxValue item = i ? args[i - 1] : v;
+        if (item.type == ZX_ARRAY) {
+          for (size_t j = 0; j < item.heap->length; j++) {
+            zx_set(r, out, zx_number(out.heap->length), item.heap->items[j]);
+          }
+        } else {
+          zx_set(r, out, zx_number(out.heap->length), item);
+        }
       }
     } else {
       long depth = array_offset(args, n, 0, 1);
       for (size_t i = 0; i < length; i++) {
-        append_flat(r, out, v.heap->items[i], depth, 0);
+        if (!is_hole(v.heap->items[i])) {
+          append_flat(r, out, v.heap->items[i], depth, 0);
+        }
       }
     }
     return out;

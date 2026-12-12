@@ -357,7 +357,7 @@ static size_t sequence_length(ZxValue value) {
 }
 
 static ZxValue sequence_item(ZxValue value, size_t index) {
-  return value.type == ZX_ARRAY ? value.heap->items[index]
+  return value.type == ZX_ARRAY ? array_item(value.heap, index)
                                 : view_read(as_view(value), index);
 }
 

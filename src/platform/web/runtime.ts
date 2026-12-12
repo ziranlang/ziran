@@ -2117,9 +2117,6 @@ function setProperty(obj, key, value) {
   if (Array.isArray(obj) && key === "length") {
     throw Error("assigning array length is unsupported");
   }
-  if (Array.isArray(obj) && key > obj.length) {
-    throw Error("sparse arrays are unsupported");
-  }
   obj[key] = value;
 }
 
@@ -2165,7 +2162,10 @@ function spreadArguments(read, a, first) {
   const args = [];
   for (let i = first; i < a.length; i += 2) {
     const value = read(a[i]);
-    if (read(a[i + 1])) {
+    const kind = read(a[i + 1]);
+    if (kind === undefined) {
+      args.length++;
+    } else if (kind) {
       if (!Array.isArray(value)) {
         throw Error("spread requires an array");
       }

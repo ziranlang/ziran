@@ -998,6 +998,21 @@ static uint32_t aggregate_copy(Emit *e, uint32_t src, CType *type) {
  * every tag and load the source before storing, including self-assignment. */
 static void record_copy(Emit *e, uint32_t dst, uint32_t src, CType *type) {
   size_t bytes = c99_sizeof(e->m->c, type);
+  /* A four-byte record can land on a word boundary even when its type
+   * requires less alignment. Check both addresses before copying a slot. */
+  if (bytes == 4 && c99_align(type) < 4) {
+    uint32_t source = pointer_offset(e, src);
+    uint32_t target = pointer_offset(e, dst);
+    uint32_t low = lane_of(e, TEMP(e, BINARY, BIN_BOR, source, target));
+    uint32_t aligned = EMIT(e, BRANCH, low, 0);
+    block_copy(e, dst, src, bytes);
+    uint32_t done = jump(e);
+    patch(e, aligned, 1, here(e));
+    uint32_t value = array_get(e, pointer_block(e, src), slot_of(e, source));
+    array_set(e, pointer_block(e, dst), slot_of(e, target), value);
+    patch(e, done, 0, here(e));
+    return;
+  }
   if (c99_align(type) < 4 || bytes % 4 || bytes > 32) {
     block_copy(e, dst, src, bytes);
     return;

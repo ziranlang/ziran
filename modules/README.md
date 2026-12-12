@@ -55,6 +55,7 @@ Habits, and UI components use the optional UI host.
 | `storage/` | Optional atomic document read/write/removal and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
+| `terminal/` | Headless VT emulation, scrollback and search, a session controller and a typed [TerminalView with Find](../examples/terminal/main.tsx) |
 | `text/` | ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
 | `three/` | Optional react-three-fiber style 3D scenes: meshes, geometries, materials, lights, cameras, shader materials and raycast pointer events, drawn with OpenGL ES 3 |
 | `theme/` | Optional live GTK, Android and browser system appearance, semantic color pairs, fonts and accessibility preferences |

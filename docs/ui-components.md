@@ -10,6 +10,7 @@ from the root checkout with `./ziran run examples/NAME/main.tsx`.
 | [Account forms](../examples/account-forms/README.md) | Edit an invalid value, submit, then correct it | Controlled fields, semantic submit, validation and focus. |
 | [Material controls](../examples/mui/main.tsx) | Change density, open a menu and compare disabled states | Signals, theme tokens and separately imported widgets. Run `../../ziran install` in `examples/mui` first. |
 | [Folder](../examples/desktop/main.tsx) | Show hidden files, refresh and change a file outside the window | A hook owns a paged directory, polls changes and releases it on unmount. Set `ZX_NAMESPACE_ROOT` before running on Linux. |
+| [Shell](../examples/terminal/main.tsx) | Run `echo hello` in the shell, then enter `hello` in Find | An effect owns a session. The same screen explains when the host cannot run a local shell. |
 
 ## Compose the screen
 
@@ -118,6 +119,24 @@ frames in the same way. Call `stepFileJob` with a small budget and read
 The [namespace API](https://git.waozi.xyz/ziran/namespace/src/branch/master/README.md)
 explains revisions, paths, limits and partial completion.
 
+### Add Find to a terminal
+
+The [Shell example](../examples/terminal/main.tsx) creates a session in an
+effect and releases the pool when the component unmounts. Run it on Linux with
+`./ziran run examples/terminal/main.tsx`. The shell starts in `/tmp`.
+In an installed project, use `ziran/terminal/view` for `TerminalView` and
+`ziran/terminal/terminal` for `capabilities`, `open`, `profile`, `find` and
+`dispose`. `TerminalView` owns polling and input by default. Pass `poll={false}`
+when a parent already polls all tabs. If the screen uses hooks, keep the view
+in `useMemo` with `[session]` so a query edit preserves the current frame.
+Give it a positioned container to keep the image inside its measured bounds.
+
+Keep the query in `useState`. A text input calls `onInput` with the new string.
+Use the same handler for Enter and the Find button. `find(pool, id, query, 1)`
+selects and reveals the next match. Use `-1` for the previous match.
+The [terminal API](https://git.waozi.xyz/ziran/terminal/src/branch/master/README.md)
+documents view events and display-free replay, including the byte and history limits.
+
 ### Host support
 
 | Public entry | Linux | Browser using the same ZX image |
@@ -126,6 +145,8 @@ explains revisions, paths, limits and partial completion.
 | `ziran/desktop/desktop` | GIO file handlers and volumes, GTK 3 chooser, icons and thumbnails. Independent windows require a standalone GUI executable. | `desktopCapabilities()` reports false flags. An operation returns `unsupported`. |
 | `ziran/clipboard/clipboard` | File offers and drops on X11. Use `fileCapabilities()` to query each direction. | No desktop file offers or drops. |
 | `ziran/process/command` | Argument words and environment of the invocation | URL argument words and an environment supplied by the embedding page |
+| `ziran/terminal/engine` | VT replay, selection, search and reply bytes without a display | Same ZX engine and no shell dependency |
+| `ziran/terminal/terminal`, `view` | Local PTY, session files, Pango drawing and input | View loads. Query `capabilities().reason` when the host lacks a PTY or drawing provider. |
 
 Probe a capability before enabling its control. Handle a failed request even
 when a capability is present. A user can cancel a chooser, a file can change,

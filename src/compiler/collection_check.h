@@ -97,7 +97,9 @@ static Type *collection_call(Check *c, Node *n, int id) {
     }
   }
   if ((ref || weak) && key) {
-    require_type(n, key, primitive(c, TYPE_NON_PRIMITIVE));
+    require_type(
+        n, key,
+        check_union(f, primitive(c, TYPE_NON_PRIMITIVE), primitive(c, TYPE_SYMBOL)));
   }
   return frontend_collection(f, n->a->text, key, value);
 }

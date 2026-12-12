@@ -494,7 +494,7 @@ static void quoted(Writer *w, ZxValue value) {
 }
 
 static uint32_t numeric_key(ZxValue key) {
-  if (!key.heap->length || key.heap->length > 10 ||
+  if (key.type != ZX_STRING || !key.heap->length || key.heap->length > 10 ||
       (key.heap->length > 1 && key.heap->text[0] == '0')) {
     return UINT32_MAX;
   }
@@ -554,7 +554,10 @@ ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
   Property *p = properties(value);
   ZxValue result = zx_array(r, NULL, 0);
   for (size_t i = 0; i < value.heap->length; i++) {
-    zx_set(r, result, zx_number((double)i), value.heap->keys[p ? p[i].index : i]);
+    ZxValue key = value.heap->keys[p ? p[i].index : i];
+    if (key.type == ZX_STRING) {
+      zx_set(r, result, zx_number(result.heap->length), key);
+    }
   }
   free(p);
   return result;
@@ -589,7 +592,11 @@ static int write_next(Writer *w, WriteFrame *frame, ZxValue *value) {
     size_t next = frame->next++;
     size_t index = frame->order ? frame->order[next].index : next;
     ZxValue item = frame->heap->items[index];
-    if (frame->object && (item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
+    if (zx_is_symbol(item)) {
+      item = zx_void();
+    }
+    if (frame->object && (frame->heap->keys[index].type != ZX_STRING ||
+                          item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
       continue;
     }
     if (frame->separated) {

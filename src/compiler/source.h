@@ -183,6 +183,7 @@ struct Type {
   const char *name;
   const char *library_name;
   Type *element, *result, *next;
+  Type *symbol_index;
   Node *syntax;
   Symbol *properties;
   Type **parameters;

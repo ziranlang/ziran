@@ -275,6 +275,7 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
 
 #include "bigint.h"
 #include "errors.h"
+#include "symbols.h"
 
 ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   char buf[128];
@@ -851,6 +852,9 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type != ZX_OBJECT) {
     zx_error("property access requires an object");
   }
+  if (key.type == ZX_NUMBER) {
+    key = zx_text(r, key);
+  }
   size_t index = object_key(r, v.heap, key, NULL);
   if (index == v.heap->length && error_kind(v) && named(key, "toString")) {
     return zx_native_closure(r, error_string_method, &v, 1);
@@ -880,7 +884,10 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     v.heap->items[i] = value;
     return;
   }
-  if (v.type != ZX_OBJECT || key.type != ZX_STRING) {
+  if (v.type == ZX_OBJECT && key.type == ZX_NUMBER) {
+    key = zx_text(r, key);
+  }
+  if (v.type != ZX_OBJECT || (key.type != ZX_STRING && !zx_is_symbol(key))) {
     zx_error("property assignment requires an object");
   }
   size_t *insertion = NULL;
@@ -898,7 +905,8 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
 
 int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_OBJECT) {
-    return object_key(r, v.heap, zx_text(r, key), NULL) < v.heap->length;
+    return object_key(r, v.heap, zx_is_symbol(key) ? key : zx_text(r, key), NULL) <
+           v.heap->length;
   }
   if (v.type == ZX_ARRAY) {
     if (named(key, "length") ||
@@ -1135,6 +1143,12 @@ static ZxValue collection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue collection_iterator(ZxRuntime *, ZxValue, ZxValue);
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id >= ZX_BUILTIN_SYMBOL && id <= ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+    return symbol_builtin(r, id, args, n);
+  }
+  if (id == ZX_BUILTIN_OBJECT_SYMBOLS) {
+    return own_symbols(r, n ? args[0] : zx_void());
+  }
   if (ZX_ERROR_CONSTRUCTOR(id)) {
     return error_new(r, id, args, n);
   }
@@ -1306,7 +1320,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     if (n != 1) {
       zx_error("String needs one argument");
     }
-    return zx_text(r, args[0]);
+    return zx_is_symbol(args[0]) ? symbol_text(r, args[0]) : zx_text(r, args[0]);
   }
   if (id == ZX_BUILTIN_BIGINT) {
     if (n != 1) {
@@ -1503,6 +1517,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     }
     if (big_data(args[0])) {
       return zx_utf8(r, "bigint");
+    }
+    if (zx_is_symbol(args[0])) {
+      return zx_utf8(r, "symbol");
     }
     if (args[0].type == ZX_USERDATA || args[0].type == ZX_TABLE ||
         args[0].type == ZX_PROMISE) {
@@ -2263,6 +2280,8 @@ void zx_collect(ZxRuntime *r) {
   mark(r->retained);
   mark(r->styles);
   mark(r->prototypes);
+  mark(r->symbol_registry);
+  mark(r->well_known_symbols);
   mark_values(r->builtins, ZX_BUILTIN_COUNT);
   zx_natives_mark(r, mark);
   mark(r->lua);

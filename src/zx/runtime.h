@@ -118,6 +118,11 @@ enum {
   ZX_ERROR_CLASSES(ZX_ERROR_ENUM)
 #undef ZX_ERROR_ENUM
       ZX_BUILTIN_IS_ERROR,
+  ZX_BUILTIN_SYMBOL,
+  ZX_BUILTIN_SYMBOL_FOR,
+  ZX_BUILTIN_SYMBOL_KEY_FOR,
+  ZX_BUILTIN_WELL_KNOWN_SYMBOL,
+  ZX_BUILTIN_OBJECT_SYMBOLS,
   ZX_BUILTIN_COUNT
 };
 
@@ -333,7 +338,7 @@ struct ZxRuntime {
   ZxRoots *roots;
   size_t heap_count, next_collection, allocation_bytes, next_collection_bytes;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
-  ZxValue prototypes;
+  ZxValue prototypes, symbol_registry, well_known_symbols;
   void (*promise_rejection)(ZxRuntime *, ZxValue, int handled);
   unsigned depth;
   int initialized;
@@ -413,6 +418,7 @@ char *zx_to_utf8_bytes(ZxRuntime *, ZxValue, size_t *);
 /* Borrowed for the lifetime of a rooted Lua byte string. */
 const char *zx_byte_view(ZxRuntime *, ZxValue);
 ZxValue zx_text(ZxRuntime *, ZxValue);
+int zx_is_symbol(ZxValue);
 ZxValue zx_array(ZxRuntime *, const ZxValue *, size_t);
 int zx_collection_kind(ZxValue);
 ZxValue zx_collection_new(ZxRuntime *, int);

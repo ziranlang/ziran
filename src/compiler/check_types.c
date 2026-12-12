@@ -88,6 +88,9 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
   if (object->kind == TYPE_ANY) {
     return object;
   }
+  if (object->kind == ZX_OBJECT && key->kind == TYPE_SYMBOL) {
+    return object->symbol_index;
+  }
   if (object->kind == ZX_OBJECT && object->element) {
     return object->element;
   }

@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 128 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 133 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -500,6 +500,16 @@ export class Runtime {
           }
           return promise;
         }
+        case 128:
+          return Symbol(args[0]);
+        case 129:
+          return Symbol.for(args[0]);
+        case 130:
+          return Symbol.keyFor(args[0]);
+        case 131:
+          return Symbol[args[0]];
+        case 132:
+          return Object.getOwnPropertySymbols(args[0]);
         case 103:
           return Object.getPrototypeOf(args[0]);
         case 104: {
@@ -515,6 +525,7 @@ export class Runtime {
             SuppressedError: (globalThis as any).SuppressedError,
             Date,
             BigInt,
+            Symbol,
             Promise: ZxPromise,
             Map,
             Set,
@@ -1366,7 +1377,10 @@ export class Runtime {
               ) {
                 throw Error("object spread requires an object");
               }
-              for (const key of Object.keys(keyOrObject)) {
+              for (const key of Reflect.ownKeys(keyOrObject)) {
+                if (!Object.prototype.propertyIsEnumerable.call(keyOrObject, key)) {
+                  continue;
+                }
                 obj[key] = keyOrObject[key];
               }
             } else {
@@ -1624,6 +1638,10 @@ const numericViews = [
 ];
 
 function getProperty(obj, key) {
+  if (typeof obj === "symbol") {
+    const member = obj[key];
+    return typeof member === "function" ? member.bind(obj) : member;
+  }
   if (
     typeof obj === "bigint" &&
     ["valueOf", "toString", "toLocaleString"].includes(key)
@@ -1709,7 +1727,11 @@ function checkProperty(value, key) {
     }
     return;
   }
-  if (value === null || typeof value !== "object" || typeof key !== "string") {
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    !["string", "number", "symbol"].includes(typeof key)
+  ) {
     throw Error("property access requires an object");
   }
 }

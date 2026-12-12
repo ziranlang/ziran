@@ -305,7 +305,9 @@ static void emit_arguments(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (!list->count) {
     return;
   }
-  fprintf(out, "    ZxValue %s[] = {", list->name);
+  /* TinyCC cannot infer an array bound from some aggregate expressions
+   * with indexed struct operands. The instruction gives us the exact size. */
+  fprintf(out, "    ZxValue %s[%u] = {", list->name, list->count);
   for (unsigned i = 0; i < list->count; i++) {
     if (i) {
       fputs(i % 4 ? ", " : ",\n        ", out);

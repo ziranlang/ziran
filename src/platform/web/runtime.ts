@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 171 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 173 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -577,6 +577,20 @@ export class Runtime {
           return Reflect.apply(Reflect.preventExtensions, Reflect, args);
         case 168:
           return Reflect.apply(Reflect.apply, Reflect, args);
+        case 171:
+        case 172: {
+          const [value, handler] = args;
+          // ZX lowers classes to receiver factories. Make their call and
+          // construct paths available to the host's proxy internal methods.
+          const target = this.thunks.has(value)
+            ? function (...items) {
+                return value(...items);
+              }
+            : value;
+          return id === 171
+            ? new Proxy(target, handler)
+            : Proxy.revocable(target, handler);
+        }
         case 170:
           return this.thunks.has(args[0])
             ? args[0](...args[1])

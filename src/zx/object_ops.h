@@ -28,8 +28,9 @@ static ZxValue object_list(ZxRuntime *r, ZxValue source, int id) {
   size_t length = 0;
   if (indexed) {
     length = source.type == ZX_STRING ? source.heap->length : sequence_length(source);
-  } else if (source.type == ZX_OBJECT) {
-    live[1] = zx_object_names(r, source, names);
+  } else if (source.type == ZX_OBJECT || is_proxy(source)) {
+    live[1] = is_proxy(source) ? proxy_own_keys(r, source, 0, names)
+                               : zx_object_names(r, source, names);
     length = live[1].heap->length;
   }
   for (size_t i = 0; i < length; i++) {
@@ -105,6 +106,10 @@ static ZxValue object_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t 
     return zx_boolean(same_value(source, second));
   case ZX_BUILTIN_OBJECT_HAS_OWN: {
     ZxValue key = property_key(r, second);
+    if (is_proxy(source)) {
+      return zx_boolean(proxy_reflect(r, ZX_BUILTIN_REFLECT_DESCRIPTOR, args, n).type !=
+                        ZX_VOID);
+    }
     if (source.type == ZX_OBJECT) {
       return zx_boolean(object_key(r, source.heap, key, NULL) < source.heap->length);
     }

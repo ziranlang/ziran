@@ -298,6 +298,17 @@ static Node *primary(Parser *p) {
       }
       if (token_take(l, ":")) {
         prop->a = parse_expression(p, 2);
+      } else if (token_is(l, "(")) {
+        Node *method = make(p, N_FUNCTION);
+        method->items = parse_parameters(p, 0);
+        if (token_take(l, ":")) {
+          method->annotation = parse_type(p);
+        }
+        method->a = parse_statement(p);
+        if (method->a->kind != N_BLOCK) {
+          source_error(l->source, method->start, "expected a method body");
+        }
+        prop->a = method;
       } else {
         if (prop->b) {
           source_error(l->source, prop->start, "a computed property needs a value");

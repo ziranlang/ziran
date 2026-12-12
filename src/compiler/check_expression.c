@@ -589,6 +589,19 @@ static Type *call(Check *c, Node *n, Type *context) {
       id == ZX_BUILTIN_OBJECT_GROUP_BY) {
     return collection_call(c, n, id);
   }
+  if (id == ZX_BUILTIN_PROXY || id == ZX_BUILTIN_REVOCABLE) {
+    if (!!(n->flags & F_CONSTRUCT) != (id == ZX_BUILTIN_PROXY) ||
+        argument_count(n->items) != 2) {
+      source_error(n->source, n->start, "TS2554: expected a proxy target and handler");
+    }
+    Type *target = check_expression(c, n->items, NULL);
+    require_type(n->items, target, primitive(c, TYPE_NON_PRIMITIVE));
+    Type *handler = frontend_proxy_handler(c->frontend, target);
+    Node *arg = n->items->next;
+    require_type(arg, check_expression(c, arg, handler), handler);
+    n->type = NULL;
+    return frontend_infer(c->frontend, c->scope, n);
+  }
   if (id == ZX_BUILTIN_ITERATOR_FROM) {
     if (!n->items || n->items->next || (n->flags & F_CONSTRUCT)) {
       source_error(n->source, n->start, "TS2554: Iterator.from requires one source");

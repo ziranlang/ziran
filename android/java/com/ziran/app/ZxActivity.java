@@ -982,6 +982,9 @@ public class ZxActivity extends ResultActivity {
             return;
         }
         boolean changed = !focused.equals(input[0]);
+        // Creating the field can report selection (0, 0) before its text is
+        // bound. Guard setup too so Enter uses the caret shown on screen.
+        updating = true;
         if (editor == null) {
             editor = new EditText(this) {
                 @Override
@@ -1018,7 +1021,6 @@ public class ZxActivity extends ResultActivity {
             });
             root.addView(editor);
         }
-        updating = true;
         editor.setTextColor(0xff000000 | Integer.parseInt(input[15]));
         int selectionStyle = Integer.parseInt(input[32]);
         int selectionBackground = Integer.parseInt(input[30]);

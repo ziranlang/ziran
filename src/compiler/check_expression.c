@@ -398,16 +398,62 @@ static Type *view_method(Check *c, Node *n, Type *receiver, const char *name,
   return NULL;
 }
 
-static Type *call(Check *c, Node *n) {
+static Type *promise_call(Check *c, Node *n, int id, Type *expected) {
+  Frontend *f = c->frontend;
+  Node *arg = n->items, *type = n->a->annotation;
+  if ((id == ZX_BUILTIN_PROMISE) != !!(n->flags & F_CONSTRUCT) ||
+      (type && type->next) || (arg && arg->next) ||
+      (id == ZX_BUILTIN_PROMISE && !arg) ||
+      (id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS && arg)) {
+    source_error(n->source, n->start, "TS2554: invalid promise invocation");
+  }
+  Type *element = type ? frontend_type(f, c->scope, type) : NULL;
+  if (id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
+    Type *promise = expected ? check_property(f, expected, "promise") : NULL;
+    if (!element && promise && promise->kind == TYPE_PROMISE) {
+      element = promise->element;
+    }
+    return frontend_resolvers(f, element ? element : primitive(c, TYPE_UNKNOWN));
+  }
+  if (id == ZX_BUILTIN_PROMISE) {
+    if (!element && expected && expected->kind == TYPE_PROMISE) {
+      element = expected->element;
+    }
+    if (!element) {
+      element = primitive(c, TYPE_UNKNOWN);
+    }
+    Type *executor = frontend_promise_executor(f, element);
+    require_type(arg, check_expression(c, arg, executor), executor);
+  } else {
+    Type *value = check_expression(c, arg, NULL);
+    if (id == ZX_BUILTIN_PROMISE_RESOLVE) {
+      if (value->kind == TYPE_PROMISE) {
+        value = value->element;
+      }
+      require_type(arg ? arg : n, value, element);
+      if (!element) {
+        element = widen(value);
+      }
+    } else if (!element) {
+      element = primitive(c, TYPE_NEVER);
+    }
+  }
+  return frontend_promise(f, element);
+}
+
+static Type *call(Check *c, Node *n, Type *context) {
   int op;
   int view = frontend_view_call(n->a, &op);
   if (view) {
     return view_constructor(c, n, view, op);
   }
+  int id = frontend_builtin(n->a);
+  if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
+    return promise_call(c, n, id, context);
+  }
   if ((n->flags & F_CONSTRUCT) && !check_expression(c, n->a, NULL)->constructor) {
     source_error(n->source, n->start, "unsupported constructor %s", n->a->text);
   }
-  int id = frontend_builtin(n->a);
   Frontend *f = c->frontend;
   if (id >= 0) {
     size_t count = argument_count(n->items), min = 0, max = SIZE_MAX;
@@ -924,7 +970,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_CALL:
-    t = call(c, n);
+    t = call(c, n, expected);
     break;
   case N_NON_NULL:
     t = check_expression(c, n->a, expected);

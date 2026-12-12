@@ -63,10 +63,10 @@ class ZxPromise {
   }
 
   settle(result: Settlement) {
-    if (result.value === this) {
+    if (result.ok && result.value === this) {
       result = { ok: false, value: Error("a promise cannot settle to itself") };
     }
-    if (result.value instanceof ZxPromise) {
+    if (result.ok && result.value instanceof ZxPromise) {
       result.value.observe(this);
       return;
     }
@@ -257,7 +257,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 58 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 65 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -453,6 +453,61 @@ export class Runtime {
           }
           this.focus(args[0], args[1]);
           return undefined;
+        case 58:
+        case 59:
+        case 60:
+        case 61: {
+          if (id === 59 && args[0] instanceof ZxPromise) {
+            return args[0];
+          }
+          const promise = new ZxPromise();
+          // The pair is spent even when the first result is still pending.
+          let called = false;
+          const complete = (ok: boolean, value: unknown) => {
+            if (!called) {
+              called = true;
+              promise.settle({ ok, value });
+            }
+          };
+          const resolve = (value?: unknown) => complete(true, value);
+          const reject = (value?: unknown) => complete(false, value);
+          if (id === 61) {
+            return { promise, resolve, reject };
+          }
+          if (id === 58) {
+            if (typeof args[0] !== "function" || args.length !== 1) {
+              throw Error("Promise needs an executor");
+            }
+            try {
+              args[0](resolve, reject);
+            } catch (reason) {
+              reject(reason);
+            }
+          } else {
+            complete(id === 59, args[0]);
+          }
+          return promise;
+        }
+        case 62: {
+          if (!(args[0] instanceof ZxPromise)) {
+            return undefined;
+          }
+          const result = args[0].result;
+          return result
+            ? [result.ok ? "fulfilled" : "rejected", result.value]
+            : ["pending", undefined];
+        }
+        case 63:
+          return this.currentTask?.promise;
+        case 64:
+          if (args.length !== 1 || typeof args[0] !== "function") {
+            throw Error("protected call requires a function");
+          }
+          try {
+            return [true, args[0]()];
+          } catch (reason) {
+            return [false, reason];
+          }
         case 57: {
           const [kind, operation, ...values] = args;
           if (kind === 1 && operation === 3) {
@@ -544,7 +599,7 @@ export class Runtime {
       }
     };
     fn.builtin = id;
-    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56].includes(id)
+    fn.arity = [3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63].includes(id)
       ? 0
       : id === 49
         ? 4
@@ -589,6 +644,7 @@ export class Runtime {
     }
   }
 
+  private currentTask?: Task;
   private first?: Task;
   private last?: Task;
 
@@ -620,6 +676,7 @@ export class Runtime {
     let steps = 0;
     while (this.first) {
       const task = this.first;
+      this.currentTask = task;
       try {
         const step = this.step(task.frame, task.input);
         task.input = undefined;
@@ -630,6 +687,8 @@ export class Runtime {
         }
       } catch (error) {
         task.promise.settle({ ok: false, value: error });
+      } finally {
+        this.currentTask = undefined;
       }
       this.first = task.next;
       task.next = undefined;

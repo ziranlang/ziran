@@ -895,6 +895,19 @@ ZxValue zx_builtin_number(ZxRuntime *, const ZxValue *, size_t);
 #include "typed_array.h"
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_PROTECT) {
+    if (n != 1 || args[0].type != ZX_FUNCTION) {
+      zx_error("protected call requires a function");
+    }
+    ZxValue pair[2];
+    pair[0] = zx_boolean(zx_protected_call(r, args[0], NULL, 0, &pair[1]));
+    return zx_array(r, pair, 2);
+  }
+#ifndef ZX_NO_ASYNC
+  if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_TASK_PROMISE) {
+    return zx_promise_builtin(r, id, args, n);
+  }
+#endif
   if (id == ZX_BUILTIN_NUMERIC_ARRAY) {
     return numeric_constructor(r, args, n);
   }

@@ -385,7 +385,10 @@ ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
   }
   if (!safe) {
     if (p.error) {
-      zx_error("invalid JSON at %zu: %s", p.at, p.error);
+      char error[160];
+      snprintf(error, sizeof error, "invalid JSON at %zu: %s", p.at, p.error);
+      ZxValue message = zx_utf8(r, error);
+      zx_throw(r, zx_call(r, zx_builtin(r, ZX_BUILTIN_SYNTAX_ERROR), &message, 1));
     }
     return result;
   }

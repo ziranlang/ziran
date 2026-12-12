@@ -78,6 +78,30 @@ static ZxValue regexp_escape(ZxRuntime *r, ZxValue input, int literal) {
   return result;
 }
 
+static const char *const regexp_properties[] = {"hasIndices",  "global", "ignoreCase",
+                                                "multiline",   "dotAll", "unicode",
+                                                "unicodeSets", "sticky"};
+
+/* The flag accessors are own, configurable, non-enumerable properties.
+ * Accessing a flag on RegExp.prototype itself produces undefined. */
+static ZxValue regexp_flag(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)n;
+  return zx_void();
+}
+
+static void initialize_regexp_prototype(ZxRuntime *r, ZxValue prototype) {
+  for (size_t i = 0; i < sizeof regexp_properties / sizeof *regexp_properties; i++) {
+    ZxValue name = zx_utf8(r, regexp_properties[i]);
+    put_field(r, prototype, name, zx_void());
+    PropertyState state = {.flags = PROP_ACCESSOR | PROP_CONFIG,
+                           .get = zx_native_closure(r, regexp_flag, NULL, 0)};
+    save_state(r, prototype, name, state);
+  }
+}
+
 #ifdef ZX_PCRE16
 static pthread_once_t regexp_once = PTHREAD_ONCE_INIT;
 static void *regexp_library;
@@ -97,9 +121,6 @@ static void *regexp_lookup(const char *name) {
 
 #define RX(name) ((__typeof__(&pcre2_##name##_16))regexp_lookup("pcre2_" #name "_16"))
 static const char regexp_letters[] = "dgimsuvy";
-static const char *const regexp_properties[] = {"hasIndices",  "global", "ignoreCase",
-                                                "multiline",   "dotAll", "unicode",
-                                                "unicodeSets", "sticky"};
 
 enum {
   RX_INDICES = 1,
@@ -390,9 +411,15 @@ static ZxValue regexp_exec(ZxRuntime *r, Regexp *re, ZxValue input, int test) {
   return pairs ? regexp_captures(r, re, input, pairs, 0) : zx_null();
 }
 
+static ZxValue regexp_string(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+
 static ZxValue regexp_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   Regexp *re = zx_userdata_data(fn.heap->items[0], &regexp_class);
   ZxValue name = fn.heap->items[1];
+  if (named(name, "match") || named(name, "matchAll") || named(name, "search")) {
+    return regexp_string(r, zx_text(r, n ? args[0] : zx_void()), name, fn.heap->items,
+                         1);
+  }
   if (named(name, "toString")) {
     ZxValue slash = zx_utf8(r, "/"), parts[] = {re->source, slash, re->flags};
     return string_concat(r, slash, parts, 3);
@@ -423,6 +450,16 @@ static ZxValue regexp_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   for (int i = 0; i < 8; i++) {
     if (named(name, regexp_properties[i])) {
       return zx_boolean(re->mode & (1u << i));
+    }
+  }
+  if (zx_is_symbol(name)) {
+    static const char *const methods[] = {"match", "matchAll", "search"};
+    for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+      ZxValue key = zx_utf8(r, methods[i]);
+      if (equal(name, raw_field(r, r->well_known_symbols, key))) {
+        ZxValue captures[] = {args[0], key};
+        return zx_native_closure(r, regexp_call, captures, 2);
+      }
     }
   }
   if (named(name, "exec") || named(name, "test") || named(name, "toString")) {
@@ -490,8 +527,104 @@ static ZxValue regexp_string(ZxRuntime *r, ZxValue input, ZxValue name,
   return result.heap->length ? result : zx_null();
 }
 
+/* Snapshot all matches before invoking guest code. A callback may execute
+ * the same RegExp again, replacing its match vector and lastIndex. */
+static int regexp_replace(ZxRuntime *r, ZxValue input, ZxValue pattern,
+                          ZxValue replacement, int all, ZxValue *result) {
+  Regexp *re = zx_userdata_data(pattern, &regexp_class);
+  if (!re) {
+    return 0;
+  }
+  int global = re->mode & RX_GLOBAL;
+  if (all && !global) {
+    property_error(r, "replaceAll requires a global regular expression");
+  }
+  int callback = replacement.type == ZX_FUNCTION;
+  if (!callback) {
+    replacement = zx_text(r, replacement);
+  }
+  ZxValue live[] = {input,
+                    pattern,
+                    replacement,
+                    zx_array(r, NULL, 0),
+                    zx_void(),
+                    zx_utf8(r, "index"),
+                    zx_utf8(r, "groups")};
+  ZxRoots roots = {r->roots, live, 7};
+  r->roots = &roots;
+  ZxValue matches = live[3];
+  if (global) {
+    re->last = zx_number(0);
+  }
+  for (;;) {
+    ZxValue match = regexp_exec(r, re, input, 0);
+    if (match.type == ZX_NULL) {
+      break;
+    }
+    zx_set(r, matches, zx_number(matches.heap->length), match);
+    if (!global) {
+      break;
+    }
+    if (!match.heap->items[0].heap->length) {
+      re->last = zx_number(regexp_advance(re, input, (size_t)re->last.number));
+    }
+  }
+  ZxValue offset = live[5], names = live[6];
+  for (int pass = 0; pass < 2; pass++) {
+    Replacement out = {pass ? live[4].heap->text : NULL, 0};
+    size_t copied = 0;
+    for (size_t i = 0; i < matches.heap->length; i++) {
+      ZxValue match = matches.heap->items[i];
+      ZxValue index = zx_get(r, match, offset), groups = zx_get(r, match, names);
+      size_t at = (size_t)index.number;
+      emit_units(&out, input.heap->text + copied, at - copied);
+      copied = at + match.heap->items[0].heap->length;
+      if (!callback) {
+        substitute(&out, replacement, input, at, copied, match, groups);
+        continue;
+      }
+      if (!pass) {
+        size_t count = match.heap->length;
+        size_t argc = count + 2 + (groups.type == ZX_OBJECT);
+        ZxScratch scratch;
+        ZxValue *args = zx_scratch_begin(r, &scratch, argc);
+        memcpy(args, match.heap->items, count * sizeof *args);
+        args[count] = index;
+        args[count + 1] = input;
+        if (groups.type == ZX_OBJECT) {
+          args[count + 2] = groups;
+        }
+        ZxValue part = zx_text(r, zx_call(r, replacement, args, argc));
+        zx_scratch_end(r, &scratch);
+        /* Preserve the full match for measuring offsets in pass two. */
+        zx_set(r, match, zx_number(count), part);
+      }
+      ZxValue part = match.heap->items[match.heap->length - 1];
+      emit_units(&out, part.heap->text, part.heap->length);
+    }
+    emit_units(&out, input.heap->text + copied, input.heap->length - copied);
+    if (!pass) {
+      live[4] = allocate_heap(r, ZX_STRING, out.length, true);
+    }
+  }
+  *result = live[4];
+  r->roots = roots.parent;
+  return 1;
+}
+
 #undef RX
 #else
+static int regexp_replace(ZxRuntime *r, ZxValue input, ZxValue pattern,
+                          ZxValue replacement, int all, ZxValue *result) {
+  (void)r;
+  (void)input;
+  (void)pattern;
+  (void)replacement;
+  (void)all;
+  (void)result;
+  return 0;
+}
+
 static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
   (void)pattern;
   (void)flags;

@@ -651,8 +651,9 @@ export class Runtime {
       }
       return this.globals[m];
     };
-    for (let pc = 0; pc < fn.code.length; pc++) {
-      const a = fn.code[pc],
+    const code = fn.code;
+    for (let pc = 0; pc < code.length; pc++) {
+      const a = code[pc],
         op = a[0];
       switch (op) {
         case OP.LINE:

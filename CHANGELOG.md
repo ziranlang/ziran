@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Validate ZX images at load time in the browser and keep unused functions
+  packed until first use. Decode long UTF-16 strings in bulk.
+
 - Reduce ZX allocations for closures, UTF-8 strings, array spreads and maps.
   Reuse argument storage across Lua calls, spread calls and frame callbacks.
 

@@ -26,7 +26,8 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   char name[64];
   member_name(args[1], name);
-  if (doc->isolated && (count == 3 || !token_in(cross_members, name))) {
+  if ((cross_origin_window(r, doc) && (count == 3 || !token_in(cross_members, name))) ||
+      (doc->opaque_origin && token_in("localStorage sessionStorage", name))) {
     dom_exception(r, "SecurityError", "sandboxed frame has an opaque origin");
   }
   if (!strcmp(name, "closed")) {
@@ -35,7 +36,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "length")) {
     return named_frame(r, doc, NULL, -1);
   }
-  if (doc->isolated && !strcmp(name, "then")) {
+  if (cross_origin_window(r, doc) && !strcmp(name, "then")) {
     return zx_void();
   }
   if (count == 3) {
@@ -126,6 +127,13 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   ZxValue css = zx_object(r, NULL, NULL, 0);
   put(r, css, "supports", zx_native_closure(r, supports_css, NULL, 0));
   put(r, fields, "CSS", css);
+  put(r, fields, "fetch", zx_native_closure(r, window_fetch, &doc->self, 1));
+  ZxValue scripts = zx_object(r, NULL, NULL, 0);
+  put(r, scripts, "supports", zx_native_closure(r, script_supports, NULL, 0));
+  put(r, fields, "HTMLScriptElement", scripts);
+  put(r, fields, "opener", zx_null());
+  put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));
+  put(r, fields, "Function", zx_native_closure(r, function_constructor, &doc->self, 1));
   init_reflection(r, fields, doc->window);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");

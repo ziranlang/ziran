@@ -24,6 +24,7 @@ struct Node {
   double media_time;
   size_t index;
   int closed, isolated, plain_text, windows_1252;
+  int script_started, separate_group, opaque_origin;
   int sheet_disabled;
   HtmlDocument *attr_store;
   int clicking, resetting, submitting, design_mode;
@@ -462,6 +463,8 @@ static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
 static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_editing.h"
 #include "dom_tasks.h"
+static void javascript_navigation(ZxRuntime *, Node *, ZxValue);
+static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_url.h"
 #include "dom_events.h"
 #include "dom_style.h"
@@ -533,6 +536,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
           args[i].type == ZX_USERDATA ? unwrap(args[i]) : text_node(r, args[i]);
       append(node, child);
       update_images(r, element_in(node, "picture") ? node : child);
+      script_connected(r, child);
       if (element_in(child, "iframe")) {
         frame_load(r, child, 1);
       }
@@ -546,6 +550,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     Node *child = unwrap(args[0]);
     append(node, child);
     update_images(r, element_in(node, "picture") ? node : child);
+    script_connected(r, child);
     if (element_in(child, "iframe")) {
       frame_load(r, child, 1);
     }
@@ -736,7 +741,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     static const int types[] = {9, 10, 1, 3, 8, 7, 11};
     return zx_number(types[html->type]);
   }
-  if (!strcmp(name, "textContent")) {
+  if (!strcmp(name, "textContent") ||
+      (element_in(node, "script") && !strcmp(name, "text"))) {
     return html->type == HTML_DOCUMENT || html->type == HTML_DOCTYPE
                ? zx_null()
                : text_content(r, node);
@@ -961,7 +967,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
            args[2].type == ZX_FUNCTION ? args[2] : zx_null());
   } else if (!strcmp(name, "checked") && element_in(node, "input")) {
     node->checked = zx_boolean(zx_truth(args[2]));
-  } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent")) {
+  } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent") ||
+             (element_in(node, "script") && !strcmp(name, "text"))) {
     replace_content(r, node, args[2], !strcmp(name, "innerHTML"));
     if (!strcmp(name, "innerHTML")) {
       update_images(r, node);

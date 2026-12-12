@@ -184,7 +184,14 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       zx_error("unsupported URL setter %s", key);
     }
     if (doc) {
-      navigate_fragment(r, doc, url);
+      char *scheme = zx_to_utf8(r, url_part(r, url, "protocol"));
+      int script = !strcasecmp(scheme, "javascript:");
+      free(scheme);
+      if (script) {
+        javascript_navigation(r, doc, url);
+      } else {
+        navigate_fragment(r, doc, url);
+      }
     } else {
       state.heap->items[0] = url;
     }

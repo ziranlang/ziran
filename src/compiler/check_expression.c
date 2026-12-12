@@ -137,6 +137,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
                           : expected && expected->kind == ZX_FUNCTION ? expected->result
                                                                       : NULL;
   child.in_loop = 0;
+  child.switch_break = NULL;
   child.in_async = !!(n->flags & F_ASYNC);
   if (child.in_async && child.expected_result &&
       child.expected_result->kind == TYPE_PROMISE) {
@@ -1128,6 +1129,8 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     }
     if (!strcmp(n->text, "!")) {
       t = primitive(c, ZX_BOOLEAN);
+    } else if (!strcmp(n->text, "void")) {
+      t = frontend_undefined(c->frontend);
     } else if (!strcmp(n->text, "typeof")) {
       t = primitive(c, ZX_STRING);
     } else {

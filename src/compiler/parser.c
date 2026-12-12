@@ -411,7 +411,8 @@ Node *parse_expression(Parser *p, int minimum) {
     return left;
   }
   if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") || token_is(l, "~") ||
-      token_is(l, "++") || token_is(l, "--") || token_is(l, "typeof")) {
+      token_is(l, "++") || token_is(l, "--") || token_is(l, "typeof") ||
+      token_is(l, "void")) {
     left = make(p, N_UNARY);
     left->text = l->token.text;
     lex_next(l);
@@ -797,6 +798,41 @@ Node *parse_statement(Parser *p) {
     }
     return n;
   }
+  if (token_take(l, "switch")) {
+    n->kind = N_SWITCH;
+    token_expect(l, "(");
+    n->a = parse_expression(p, 1);
+    token_expect(l, ")");
+    n->b = make(p, N_BLOCK);
+    token_expect(l, "{");
+    Node *tail = NULL;
+    int has_default = 0;
+    while (!token_take(l, "}")) {
+      if (l->token.kind == TOK_END) {
+        source_error(l->source, n->start, "unterminated switch");
+      }
+      if (token_is(l, "case") || token_is(l, "default")) {
+        Node *label = make(p, N_CASE);
+        if (token_take(l, "case")) {
+          label->a = parse_expression(p, 1);
+        } else {
+          if (has_default) {
+            source_error(l->source, label->start, "TS1113: duplicate default clause");
+          }
+          has_default = 1;
+          lex_next(l);
+        }
+        token_expect(l, ":");
+        parse_append(&n->b->items, &tail, label);
+      } else {
+        if (!tail) {
+          source_error(l->source, l->token.start, "expected case or default");
+        }
+        parse_append(&n->b->items, &tail, parse_statement(p));
+      }
+    }
+    return n;
+  }
   if (token_take(l, "do")) {
     n->kind = N_DO;
     n->b = parse_statement(p);
@@ -854,8 +890,7 @@ Node *parse_statement(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  static const char *const unsupported[] = {"enum", "switch", "declare", "namespace",
-                                            NULL};
+  static const char *const unsupported[] = {"enum", "declare", "namespace", NULL};
   for (size_t i = 0; unsupported[i]; i++) {
     if (token_is(l, unsupported[i])) {
       source_error(l->source, n->start, "unsupported statement '%s'", l->token.text);

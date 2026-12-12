@@ -22,7 +22,7 @@ typedef struct Loop Loop;
 struct Loop {
   Loop *parent;
   Words breaks, continues;
-  int tries;
+  int tries, is_switch;
 };
 typedef struct Function Function;
 
@@ -303,6 +303,25 @@ static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param
   return close_child(f, &child, body);
 }
 
+/* A switch handles break but passes continue through to its enclosing loop.
+ * Propagate transfers out of a try thunk until we reach the target function. */
+static Loop *control_target(Function *f, int is_break) {
+  Loop *target = f->loop;
+  while (target && target->is_switch && !is_break) {
+    target = target->parent;
+  }
+  return target;
+}
+
+static void transfer(Function *f, Loop *target, int is_break) {
+  if (f->tries > target->tries) {
+    uint32_t marker = protocol(f, is_break ? 3 : 4, undefined(f));
+    EMIT(f, RETURN, marker);
+  } else {
+    push(is_break ? &target->breaks : &target->continues, EMIT(f, JUMP, 0));
+  }
+}
+
 static void try_dispatch(Function *f, uint32_t tag, uint32_t value) {
   uint32_t c = TEMP(f, BINARY, 6, tag, number(f, 1)), skip = EMIT(f, BRANCH, c, 0);
   EMIT(f, THROW, value);
@@ -311,14 +330,14 @@ static void try_dispatch(Function *f, uint32_t tag, uint32_t value) {
   skip = EMIT(f, BRANCH, c, 0);
   EMIT(f, RETURN, f->tries > 0 ? protocol(f, 2, value) : value);
   output(f)->code[skip].args[1] = output(f)->length;
-  if (f->loop) {
-    c = TEMP(f, BINARY, 6, tag, number(f, 3));
+  for (int action = 3; action <= 4; action++) {
+    Loop *target = control_target(f, action == 3);
+    if (!target) {
+      continue;
+    }
+    c = TEMP(f, BINARY, 6, tag, number(f, action));
     skip = EMIT(f, BRANCH, c, 0);
-    push(&f->loop->breaks, EMIT(f, JUMP, 0));
-    output(f)->code[skip].args[1] = output(f)->length;
-    c = TEMP(f, BINARY, 6, tag, number(f, 4));
-    skip = EMIT(f, BRANCH, c, 0);
-    push(&f->loop->continues, EMIT(f, JUMP, 0));
+    transfer(f, target, action == 3);
     output(f)->code[skip].args[1] = output(f)->length;
   }
 }
@@ -1057,6 +1076,9 @@ static uint32_t expression(Function *f, Node *n) {
       return n->kind == N_POSTFIX ? before : next;
     }
     uint32_t value = expression(f, n->a);
+    if (!strcmp(n->text, "void")) {
+      return undefined(f);
+    }
     if (!strcmp(n->text, "typeof")) {
       uint32_t fn = TEMP(f, BUILTIN, 19);
       return TEMP(f, CALL, fn, value);
@@ -1099,7 +1121,7 @@ static void allocate_pattern(Function *f, Node *n, int renew) {
   }
 }
 
-static void block(Function *f, Node *node, int global) {
+static void block_declarations(Function *f, Node *node, int global) {
   if (!global) {
     for (Node *n = node->items; n; n = n->next) {
       if (n->kind == N_FUNCTION) {
@@ -1119,6 +1141,10 @@ static void block(Function *f, Node *node, int global) {
       write_symbol(f, n->symbol, value, n);
     }
   }
+}
+
+static void block(Function *f, Node *node, int global) {
+  block_declarations(f, node, global);
   for (Node *n = node->items; n; n = n->next) {
     if (n->kind != N_FUNCTION) {
       statement(f, n, global);
@@ -1272,6 +1298,43 @@ static void statement(Function *f, Node *n, int global) {
     }
     return;
   }
+  case N_SWITCH: {
+    uint32_t subject = expression(f, n->a);
+    Loop scope = {.parent = f->loop, .tries = f->tries, .is_switch = 1};
+    f->loop = &scope;
+    block_declarations(f, n->b, 0);
+    /* Evaluate tests only until the first match, even if default appears
+     * earlier. Emit bodies in source order so falling through skips tests. */
+    Words matches = {0};
+    for (Node *item = n->b->items; item; item = item->next) {
+      if (item->kind == N_CASE && item->a) {
+        uint32_t test = expression(f, item->a);
+        uint32_t different = TEMP(f, BINARY, 7, subject, test);
+        push(&matches, EMIT(f, BRANCH, different, 0));
+      }
+    }
+    uint32_t unmatched = EMIT(f, JUMP, 0);
+    size_t label = 0;
+    int has_default = 0;
+    for (Node *item = n->b->items; item; item = item->next) {
+      if (item->kind == N_CASE) {
+        if (item->a) {
+          output(f)->code[matches.data[label++]].args[1] = output(f)->length;
+        } else {
+          output(f)->code[unmatched].args[0] = output(f)->length;
+          has_default = 1;
+        }
+      } else if (item->kind != N_FUNCTION) {
+        statement(f, item, 0);
+      }
+    }
+    if (!has_default) {
+      output(f)->code[unmatched].args[0] = output(f)->length;
+    }
+    free(matches.data);
+    patch_loop(f, &scope, output(f)->length);
+    return;
+  }
   case N_FOR_OF:
   case N_FOR_IN: {
     Loop loop = {.parent = f->loop, .tries = f->tries};
@@ -1370,25 +1433,18 @@ static void statement(Function *f, Node *n, int global) {
     return;
   }
   case N_BREAK:
-  case N_CONTINUE:
-    if (!f->loop) {
-      source_error(n->source, n->start, "loop control requires a loop");
+  case N_CONTINUE: {
+    Loop *target = control_target(f, n->kind == N_BREAK);
+    if (!target) {
+      source_error(n->source, n->start, "no enclosing target for control statement");
     }
-    if (f->tries > f->loop->tries) {
-      if (f->finishing) {
-        source_error(n->source, n->start,
-                     "break and continue inside finally are unsupported");
-      }
-      if (f->tries > f->loop->tries + 1) {
-        source_error(n->source, n->start,
-                     "loop control crossing multiple try boundaries is unsupported");
-      }
-      uint32_t marker = protocol(f, n->kind == N_BREAK ? 3 : 4, undefined(f));
-      EMIT(f, RETURN, marker);
-      return;
+    if (f->tries > target->tries && f->finishing) {
+      source_error(n->source, n->start,
+                   "break and continue inside finally are unsupported");
     }
-    push(n->kind == N_BREAK ? &f->loop->breaks : &f->loop->continues, EMIT(f, JUMP, 0));
+    transfer(f, target, n->kind == N_BREAK);
     return;
+  }
   case N_EXPORT:
     if (n->flags & F_DEFAULT) {
       uint32_t value = expression(f, n->a);

@@ -61,6 +61,8 @@ enum {
   N_EXPR,
   N_RETURN,
   N_IF,
+  N_SWITCH,
+  N_CASE,
   N_WHILE,
   N_DO,
   N_FOR_OF,
@@ -126,7 +128,8 @@ enum {
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
  * Bind/param: a=pattern,b=initializer,annotation=type. Function: items=params,
  * a=body,annotation=result. For: a=init,b=test,c=step,d=body.
- * For-of/in: a=declaration,b=source,d=body. Do: a=test,b=body. */
+ * For-of/in: a=declaration,b=source,d=body. Do: a=test,b=body.
+ * Switch: a=value,b=one shared block with case labels. Case: a=test or NULL. */
 struct Node {
   int kind, flags;
   size_t start, end, text_length;

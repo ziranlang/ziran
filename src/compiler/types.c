@@ -1362,6 +1362,10 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   }
   case N_UNARY:
   case N_POSTFIX:
+    if (!strcmp(n->text, "void")) {
+      t = frontend_undefined(f);
+      break;
+    }
     t = frontend_primitive(f, !strcmp(n->text, "!")        ? ZX_BOOLEAN
                               : !strcmp(n->text, "typeof") ? ZX_STRING
                                                            : ZX_NUMBER);

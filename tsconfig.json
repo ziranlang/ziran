@@ -18,6 +18,7 @@
     "types/**/*.d.ts"
   ],
   "exclude": [
+    "examples/cui",
     "examples/i18n",
     "examples/icons",
     "examples/mui",

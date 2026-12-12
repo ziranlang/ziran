@@ -974,6 +974,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   switch (n->kind) {
   case N_TYPE_NAME: {
     const char *name = n->text;
+    if (n->flags & F_TYPE_ONLY) {
+      if (!frontend_find(f->builtins, name, 1)) {
+        source_error(n->source, n->start, "unknown core import %s", name);
+      }
+      return n->type = core_type(f, name,
+                                 n->items ? frontend_type(f, scope, n->items) : NULL);
+    }
     if (!strcmp(name, "this")) {
       for (Scope *current = scope; current; current = current->parent) {
         Node *owner = current->owner;

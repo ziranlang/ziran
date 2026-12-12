@@ -250,19 +250,27 @@ static Node *type_atom(Parser *p) {
     if (l->token.kind != TOK_STRING) {
       source_error(l->source, l->token.start, "expected a type import path");
     }
-    Node *request = source_node(l->source, N_IMPORT, n->start);
-    request->text = parse_name(p);
-    request->flags = F_TYPE_ONLY;
+    const char *module = parse_name(p);
     token_expect(l, ")");
     token_expect(l, ".");
-    Node *binding = request->items = source_node(l->source, N_BIND, n->start);
-    binding->text = parse_name(p);
-    binding->a = source_node(l->source, N_NAME, n->start);
-    char *alias = source_alloc(l->source->arena, 48);
-    snprintf(alias, 48, "[[TypeImport%zu]]", n->start);
-    binding->a->text = n->text = alias;
-    request->next = p->type_imports;
-    p->type_imports = request;
+    const char *name = parse_name(p);
+    if (!strcmp(module, "ziran")) {
+      /* Published ZX signatures are parsed without a module import list. */
+      n->text = name;
+      n->flags |= F_TYPE_ONLY;
+    } else {
+      Node *request = source_node(l->source, N_IMPORT, n->start);
+      request->text = module;
+      request->flags = F_TYPE_ONLY;
+      Node *binding = request->items = source_node(l->source, N_BIND, n->start);
+      binding->text = name;
+      binding->a = source_node(l->source, N_NAME, n->start);
+      char *alias = source_alloc(l->source->arena, 48);
+      snprintf(alias, 48, "[[TypeImport%zu]]", n->start);
+      binding->a->text = n->text = alias;
+      request->next = p->type_imports;
+      p->type_imports = request;
+    }
   } else {
     n->text = parse_name(p);
     while (token_take(l, ".")) {
@@ -278,18 +286,18 @@ static Node *type_atom(Parser *p) {
     if (!strcmp(n->text, "JSX.Element")) {
       n->text = "Element";
     }
-    if (token_take(l, "<")) {
-      Node *tail = NULL;
-      do {
-        parse_append(&n->items, &tail, parse_type(p));
-      } while (token_take(l, ","));
-      /* A nested generic close can share a shift token. */
-      if (l->token.text[0] == '>' && l->token.text[1]) {
-        l->token.text++;
-        l->token.start++;
-      } else {
-        token_expect(l, ">");
-      }
+  }
+  if (n->kind == N_TYPE_NAME && token_take(l, "<")) {
+    Node *tail = NULL;
+    do {
+      parse_append(&n->items, &tail, parse_type(p));
+    } while (token_take(l, ","));
+    /* A nested generic close can share a shift token. */
+    if (l->token.text[0] == '>' && l->token.text[1]) {
+      l->token.text++;
+      l->token.start++;
+    } else {
+      token_expect(l, ">");
     }
   }
   while (token_take(l, "[")) {

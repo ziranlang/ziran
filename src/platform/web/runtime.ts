@@ -1895,6 +1895,50 @@ function binary(op, a, b) {
   ) {
     throw Error("numeric operator requires numbers");
   }
+  // Relational operators permit mixed number and bigint operands.
+  switch (op) {
+    case 8:
+      return a < b;
+    case 9:
+      return a <= b;
+    case 10:
+      return a > b;
+    case 11:
+      return a >= b;
+  }
+  if (typeof a === "bigint" && typeof b === "bigint") {
+    switch (op) {
+      case 0:
+        return a + b;
+      case 1:
+        return a - b;
+      case 2:
+        return a * b;
+      case 3:
+        return a / b;
+      case 4:
+        return a % b;
+      case 5:
+        return a ** b;
+      case 12:
+        return a & b;
+      case 13:
+        return a | b;
+      case 14:
+        return a ^ b;
+      case 15:
+        return a << b;
+      case 16:
+        return a >> b;
+      case 17:
+        throw new TypeError("BigInts have no unsigned right shift");
+      default:
+        throw Error("invalid binary operation");
+    }
+  }
+  if (typeof a !== "number" || typeof b !== "number") {
+    throw new TypeError("Cannot mix BigInt and other types, use explicit conversions");
+  }
   switch (op) {
     case 0:
       return a + b;
@@ -1908,14 +1952,6 @@ function binary(op, a, b) {
       return a % b;
     case 5:
       return a ** b;
-    case 8:
-      return a < b;
-    case 9:
-      return a <= b;
-    case 10:
-      return a > b;
-    case 11:
-      return a >= b;
     case 12:
       return a & b;
     case 13:
@@ -1988,7 +2024,7 @@ for (const name of [
     continue;
   }
   const create = (...args) => {
-    const value = Reflect.construct(ctor, args);
+    const value: object = Reflect.construct(ctor, args);
     intlInstances.add(value);
     return value;
   };
@@ -2023,7 +2059,7 @@ function getProperty(obj, key) {
     }
     if (key === "segment" || key === "maximize" || key === "minimize") {
       return (...args) => {
-        const value = Reflect.apply(member, obj, args);
+        const value: object = Reflect.apply(member, obj, args);
         intlInstances.add(value);
         return value;
       };

@@ -130,7 +130,7 @@ ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
 
-ZX_VIEW_PACKAGES := libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
+ZX_VIEW_PACKAGES := libxml-2.0 libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
 ZX_VIEW_LIBS = -lm -ldl $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h

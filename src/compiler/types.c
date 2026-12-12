@@ -112,6 +112,8 @@ static Type *array_iterator_type(Frontend *f, Type *item) {
   Type *next = frontend_primitive(f, ZX_FUNCTION);
   next->result = result;
   Type *iterator = frontend_primitive(f, ZX_OBJECT);
+  iterator->name = "ArrayIterator";
+  iterator->result = item;
   property(f, iterator, "next", next, 0);
   return iterator;
 }
@@ -732,6 +734,38 @@ static Type *document_type(Frontend *f) {
   return document;
 }
 
+Type *frontend_from_element(Frontend *f, Type *source) {
+  if (source->kind == TYPE_UNION) {
+    Type *a = frontend_from_element(f, source->element),
+         *b = frontend_from_element(f, source->result);
+    return a && b ? frontend_union(f, a, b) : NULL;
+  }
+  if (source->kind == TYPE_ANY) {
+    return source;
+  }
+  if (frontend_kind(source) == ZX_STRING) {
+    return frontend_primitive(f, ZX_STRING);
+  }
+  if (source->kind == ZX_ARRAY) {
+    return source->element;
+  }
+  if (source->kind == ZX_OBJECT && source->name &&
+      !strcmp(source->name, "ArrayIterator")) {
+    return source->result;
+  }
+  if (source->kind != ZX_OBJECT ||
+      frontend_kind(get_property(f, source, "length")) != ZX_NUMBER) {
+    return NULL;
+  }
+  Type *element = source->element;
+  for (Symbol *field = source->properties; field; field = field->next) {
+    if (field->name[0] && !field->name[strspn(field->name, "0123456789")]) {
+      element = element ? frontend_union(f, element, field->type) : field->type;
+    }
+  }
+  return element ? element : frontend_primitive(f, TYPE_UNKNOWN);
+}
+
 static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   switch (id) {
   case 0:
@@ -810,6 +844,15 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_primitive(f, ZX_BOOLEAN);
   case 21:
     return array(f, frontend_primitive(f, ZX_STRING));
+  case ZX_BUILTIN_ARRAY_OF:
+    return array(f, args ? frontend_infer(f, scope, args)
+                         : frontend_primitive(f, TYPE_UNKNOWN));
+  case ZX_BUILTIN_ARRAY_FROM: {
+    Type *element = args && args->next ? frontend_infer(f, scope, args->next)->result
+                    : args ? frontend_from_element(f, frontend_infer(f, scope, args))
+                           : NULL;
+    return array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN));
+  }
   case ZX_BUILTIN_PROMISE_RESOLVE: {
     Type *value = frontend_infer(f, scope, args);
     return value->kind == TYPE_PROMISE ? value : frontend_promise(f, value);
@@ -938,6 +981,8 @@ int frontend_builtin(Node *n) {
                    {"document", "querySelector", ZX_BUILTIN_QUERY_SELECTOR},
                    {"document", "getElementById", ZX_BUILTIN_ELEMENT_BY_ID},
                    {"Array", "isArray", 20},
+                   {"Array", "from", ZX_BUILTIN_ARRAY_FROM},
+                   {"Array", "of", ZX_BUILTIN_ARRAY_OF},
                    {"Object", "keys", 21},
                    {"String", "fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
                    {"String", "fromCharCode", 22}};

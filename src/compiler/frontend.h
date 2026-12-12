@@ -34,6 +34,7 @@ Type *frontend_symbol_type(Frontend *, Symbol *);
 Type *frontend_builtin_function(Frontend *, Node *);
 int frontend_kind(Type *);
 Type *frontend_element(Frontend *, Type *);
+Type *frontend_from_element(Frontend *, Type *);
 int frontend_readonly_array(Type *);
 extern const char *const frontend_view_names[ZX_TA_COUNT];
 int frontend_view_call(Node *, int *);

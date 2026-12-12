@@ -223,11 +223,87 @@ static ZxValue array_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return zx_object(r, keys, values, 2);
 }
 
+enum { ZX_ARRAY_ITERATOR = 1 };
+
 static ZxValue array_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
   ZxValue captures[] = {source, zx_number(0), mode};
   ZxValue key = zx_utf8(r, "next"),
           next = zx_native_closure(r, array_next, captures, 3);
-  return zx_object(r, &key, &next, 1);
+  ZxValue iterator = zx_object(r, &key, &next, 1);
+  iterator.heap->builtin = ZX_ARRAY_ITERATOR;
+  return iterator;
+}
+
+/* Iterable array sources observe mutation between calls to the mapper. For
+ * array-like records the length is acquired once, before any callback. */
+static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
+  if (!n || args[0].type == ZX_NULL || args[0].type == ZX_VOID) {
+    zx_error("Array.from needs a source");
+  }
+  ZxValue source = args[0], mapper = n > 1 ? args[1] : zx_void();
+  if (mapper.type != ZX_VOID && mapper.type != ZX_FUNCTION) {
+    zx_error("Array.from mapper must be a function");
+  }
+  bool iterator = source.type == ZX_OBJECT && source.heap->builtin == ZX_ARRAY_ITERATOR;
+  bool sequence = source.type == ZX_ARRAY || as_view(source);
+  size_t length = 0;
+  if (!iterator && !sequence &&
+      (source.type == ZX_OBJECT || source.type == ZX_USERDATA)) {
+    ZxValue size = zx_get(r, source, zx_utf8(r, "length"));
+    double count = trunc(zx_builtin_number(r, &size, 1).number);
+    if (count > UINT32_MAX) {
+      zx_error("invalid array length");
+    }
+    length = count > 0 ? (size_t)count : 0;
+  }
+  ZxValue live[] = {zx_array(r, NULL, 0), zx_void(), zx_void(), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 5};
+  r->roots = &roots;
+  if (iterator) {
+    live[2] = zx_get(r, source, zx_utf8(r, "next"));
+    live[3] = zx_utf8(r, "done");
+    live[4] = zx_utf8(r, "value");
+  }
+  size_t unit = 0;
+  for (size_t i = 0;; i++) {
+    ZxValue index = zx_number((double)i);
+    if (iterator) {
+      ZxValue step = zx_call(r, live[2], NULL, 0);
+      if (zx_truth(zx_get(r, step, live[3]))) {
+        break;
+      }
+      live[1] = zx_get(r, step, live[4]);
+    } else if (source.type == ZX_STRING) {
+      if (unit == source.heap->length) {
+        break;
+      }
+      const uint16_t *text = source.heap->text + unit;
+      size_t width = text[0] >= 0xd800 && text[0] <= 0xdbff &&
+                             unit + 1 < source.heap->length && text[1] >= 0xdc00 &&
+                             text[1] <= 0xdfff
+                         ? 2
+                         : 1;
+      live[1] = zx_string(r, text, width);
+      unit += width;
+    } else if (sequence) {
+      if (i >= sequence_length(source)) {
+        break;
+      }
+      live[1] = sequence_item(source, i);
+    } else {
+      if (i >= length) {
+        break;
+      }
+      live[1] = zx_get(r, source, source.type == ZX_OBJECT ? zx_text(r, index) : index);
+    }
+    if (mapper.type == ZX_FUNCTION) {
+      ZxValue call[] = {live[1], index};
+      live[1] = array_callback(r, mapper, call, 2);
+    }
+    zx_set(r, live[0], index, live[1]);
+  }
+  r->roots = roots.parent;
+  return live[0];
 }
 
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,

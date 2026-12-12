@@ -854,6 +854,13 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t document = TEMP(f, BUILTIN, ZX_BUILTIN_DOCUMENT);
       return TEMP(f, CALL, document);
     }
+    if (s && (s->builtin == FRONTEND_WINDOW_MEMBER ||
+              s->builtin == FRONTEND_WINDOW_CONSTRUCTOR)) {
+      uint32_t document = TEMP(f, BUILTIN, ZX_BUILTIN_DOCUMENT);
+      uint32_t active = TEMP(f, CALL, document);
+      uint32_t window = TEMP(f, GET, active, string(f, "defaultView"));
+      return TEMP(f, GET, window, string(f, s->name));
+    }
     if (s && s->builtin == -3) {
       return number(f, !strcmp(s->name, "NaN") ? NAN : INFINITY);
     }

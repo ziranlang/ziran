@@ -963,14 +963,59 @@ static void block_copy(Emit *e, uint32_t dst, uint32_t src, size_t bytes) {
   helper_call(e, HELPER_MEMCPY, args, 3);
 }
 
+/* A copied block must retain tagged storage even when the source was an
+ * integer-only static table backed by a typed array. */
+static uint32_t tagged_slice(Emit *e, uint32_t data, uint32_t first, uint32_t end) {
+  uint32_t copy = fresh(e);
+  EMIT(e, METHOD, copy, data, name_index(e, "slice"), first, end);
+  uint32_t is_array = TEMP(e, BUILTIN, 20);
+  uint32_t regular = TEMP(e, CALL, is_array, copy);
+  uint32_t typed = EMIT(e, BRANCH, TEMP(e, UNARY, UNARY_NOT, regular), 0);
+  uint32_t from = TEMP(e, BUILTIN, ZX_BUILTIN_ARRAY_FROM);
+  move(e, copy, TEMP(e, CALL, from, copy));
+  patch(e, typed, 1, here(e));
+  return copy;
+}
+
 /* Fresh block copy of an aggregate value; struct arguments and returns pass
  * through one of these so callee mutation cannot reach the caller. */
-static uint32_t aggregate_copy(Emit *e, uint32_t src, size_t bytes) {
+static uint32_t aggregate_copy(Emit *e, uint32_t src, CType *type) {
+  size_t bytes = c99_sizeof(e->m->c, type);
+  if (c99_align(type) >= 4 && bytes % 4 == 0) {
+    uint32_t first = slot_of(e, pointer_offset(e, src));
+    uint32_t end = TEMP(e, BINARY, BIN_ADD, first, const32(e, (double)(bytes / 4)));
+    uint32_t copy = tagged_slice(e, block_data(e, pointer_block(e, src)), first, end);
+    return make_object(e, TEMP(e, ARRAY, copy), const32(e, 0.0));
+  }
   size_t slots = (bytes + 3) / 4;
   uint32_t dst = new_block(e, slots);
   uint32_t object = make_object(e, dst, const32(e, 0.0));
   block_copy(e, object, src, bytes);
   return object;
+}
+
+/* Small, naturally aligned records copy canonical slots directly. Preserve
+ * every tag and load the source before storing, including self-assignment. */
+static void record_copy(Emit *e, uint32_t dst, uint32_t src, CType *type) {
+  size_t bytes = c99_sizeof(e->m->c, type);
+  if (c99_align(type) < 4 || bytes % 4 || bytes > 32) {
+    block_copy(e, dst, src, bytes);
+    return;
+  }
+  uint32_t from = block_data(e, pointer_block(e, src));
+  uint32_t to = block_data(e, pointer_block(e, dst));
+  uint32_t first = slot_of(e, pointer_offset(e, src));
+  uint32_t target = slot_of(e, pointer_offset(e, dst));
+  uint32_t values[8];
+  for (size_t i = 0; i < bytes / 4; i++) {
+    uint32_t index = i ? TEMP(e, BINARY, BIN_ADD, first, const32(e, (double)i)) : first;
+    values[i] = TEMP(e, GET, from, index);
+  }
+  for (size_t i = 0; i < bytes / 4; i++) {
+    uint32_t index =
+        i ? TEMP(e, BINARY, BIN_ADD, target, const32(e, (double)i)) : target;
+    EMIT(e, SET, to, index, values[i]);
+  }
 }
 
 /* Address of an lvalue; aggregate lvalues and array decays share the same
@@ -1117,9 +1162,7 @@ static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
   }
   switch (type->kind) {
   case C_RECORD: {
-    size_t bytes = c99_sizeof(e->m->c, type);
-    uint32_t args[3] = {addr, v, number(e, (double)bytes)};
-    helper_call(e, HELPER_MEMCPY, args, 3);
+    record_copy(e, addr, v, type);
     return;
   }
   case C_ARRAY:
@@ -2317,7 +2360,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     } else {
       /* Reading a member of a returned struct copies the rvalue first. */
       uint32_t value = expression(e, base_expr);
-      base = aggregate_copy(e, value, c99_sizeof(e->m->c, base_expr->type));
+      base = aggregate_copy(e, value, base_expr->type);
     }
     CMember *member = (CMember *)expr->b;
     uint32_t offset = TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base),
@@ -2599,7 +2642,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       uint32_t v = expression(e, item);
       CType *parameter = signature->params[args.count];
       if (item->type->kind == C_RECORD) {
-        v = aggregate_copy(e, v, c99_sizeof(e->m->c, item->type));
+        v = aggregate_copy(e, v, item->type);
       } else if (function_pointer(item->type) != function_pointer(parameter)) {
         v = convert(e, v, item->type, parameter);
       }
@@ -2970,7 +3013,7 @@ static void statement(Emit *e, CStmt *stmt) {
     }
     uint32_t v = expression(e, stmt->expr);
     if (result->kind == C_RECORD) {
-      v = aggregate_copy(e, v, c99_sizeof(e->m->c, result));
+      v = aggregate_copy(e, v, result);
     } else if (result->kind != C_VOID) {
       v = convert(e, v, stmt->expr->type, result);
     }
@@ -3080,16 +3123,14 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
     int aggregate = v->type->kind == C_RECORD || v->type->kind == C_ARRAY;
     v->reg = fresh(&e);
     uint32_t incoming = TEMP(&e, LOCAL_GET, position);
-    if (aggregate || v->address_taken) {
+    if (aggregate) {
+      move(&e, v->reg, aggregate_copy(&e, incoming, v->type));
+    } else if (v->address_taken) {
       /* Addressable parameters own fresh storage initialized by value. */
       size_t slots = (c99_sizeof(m->c, v->type) + 3) / 4;
       uint32_t block = new_block(&e, slots);
       move(&e, v->reg, make_object(&e, block, const32(&e, 0.0)));
-      if (aggregate) {
-        block_copy(&e, v->reg, incoming, c99_sizeof(m->c, v->type));
-      } else {
-        store_value(&e, v->reg, incoming, v->type);
-      }
+      store_value(&e, v->reg, incoming, v->type);
     } else {
       move(&e, v->reg, incoming);
     }
@@ -3147,12 +3188,6 @@ static uint32_t h_call_helper(Helper *h, int helper, uint32_t *args, size_t coun
   return helper_call(&h->e, helper, args, count);
 }
 
-static uint32_t empty_array(Emit *e) {
-  uint32_t reg = fresh(e);
-  emit_words(e, ZX_OP_ARRAY, (uint32_t[]){reg}, 1);
-  return reg;
-}
-
 static void helper_begin(Helper *h, CModule *m, uint32_t index, int helper,
                          size_t arity, const unsigned char *parameters) {
   h->m = m;
@@ -3186,16 +3221,10 @@ static void helper_end(Helper *h) {
 /* Keep storage separate from block identity so all copies of a C pointer
  * refer to the same allocation and can release its backing array. */
 static uint32_t zeroed_block(Emit *e, uint32_t n) {
-  uint32_t arr = empty_array(e);
-  uint32_t i = fresh(e);
-  move(e, i, const32(e, 0.0));
-  uint32_t top = here(e);
-  uint32_t again = TEMP(e, BINARY, BIN_LT, i, n);
-  uint32_t at = EMIT(e, BRANCH, again, 0);
-  EMIT(e, SET, arr, i, const32(e, 0.0));
-  move(e, i, TEMP(e, BINARY, BIN_ADD, i, const32(e, 1.0)));
-  EMIT(e, JUMP, top);
-  patch(e, at, 1, here(e));
+  uint32_t constructor = TEMP(e, BUILTIN, ZX_BUILTIN_ARRAY);
+  uint32_t arr = TEMP(e, CALL, constructor, n);
+  uint32_t ignored = fresh(e);
+  EMIT(e, METHOD, ignored, arr, name_index(e, "fill"), const32(e, 0.0));
   return TEMP(e, ARRAY, arr);
 }
 
@@ -3367,6 +3396,31 @@ static void copy_step(Helper *h, uint32_t dst, uint32_t src, uint32_t i, uint32_
 static void emit_memcpy(Helper *h) {
   Emit *e = &h->e;
   uint32_t dst = h_local(h, 0), src = h_local(h, 1), n = h_local(h, 2);
+  uint32_t nonempty = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_EQ, n, const32(e, 0.0)), 0);
+  EMIT(e, RETURN, dst);
+  patch(e, nonempty, 1, here(e));
+  uint32_t dst_base = h_get_field(h, dst, "b");
+  uint32_t src_base = h_get_field(h, src, "b");
+  uint32_t dst_offset = h_get_field(h, dst, "o");
+  uint32_t src_offset = h_get_field(h, src, "o");
+  uint32_t data = block_data(e, dst_base);
+  uint32_t length = TEMP(e, GET, data, TEMP(e, STRING, name_index(e, "length")));
+  uint32_t four = const32(e, 4.0);
+  uint32_t whole = TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_MUL, length, four), n);
+  uint32_t start = TEMP(e, BINARY, BIN_EQ, dst_offset, const32(e, 0.0));
+  uint32_t aligned =
+      TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_BAND, src_offset, const32(e, 3.0)),
+           const32(e, 0.0));
+  uint32_t bulk =
+      TEMP(e, BINARY, BIN_BAND, branch_select(e, whole), branch_select(e, start));
+  uint32_t partial =
+      EMIT(e, BRANCH, TEMP(e, BINARY, BIN_BAND, bulk, branch_select(e, aligned)), 0);
+  uint32_t first = TEMP(e, BINARY, BIN_DIV, src_offset, four);
+  uint32_t end = TEMP(e, BINARY, BIN_ADD, first, length);
+  uint32_t replacement = tagged_slice(e, block_data(e, src_base), first, end);
+  EMIT(e, SET, dst_base, const32(e, 0.0), replacement);
+  EMIT(e, RETURN, dst);
+  patch(e, partial, 1, here(e));
   uint32_t i = fresh(e);
   move(e, i, const32(e, 0.0));
   uint32_t top = here(e);
@@ -3387,6 +3441,26 @@ static void emit_memmove(Helper *h) {
   uint32_t src_base = h_get_field(h, src, "b");
   uint32_t src_offset = h_get_field(h, src, "o");
   uint32_t same = branch_select(e, TEMP(e, BINARY, BIN_EQ, dst_base, src_base));
+  /* Full aligned slots already hold canonical C values. copyWithin preserves
+   * their tags and overlap semantics without interpreting one loop per slot. */
+  uint32_t four = const32(e, 4.0);
+  uint32_t offsets = TEMP(e, BINARY, BIN_BOR, dst_offset, src_offset);
+  uint32_t span = TEMP(e, BINARY, BIN_BOR, offsets, n);
+  uint32_t aligned =
+      TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_BAND, span, const32(e, 3.0)),
+           const32(e, 0.0));
+  uint32_t bulk = TEMP(e, BINARY, BIN_BAND, same, branch_select(e, aligned));
+  uint32_t nonempty = branch_select(e, TEMP(e, BINARY, BIN_GT, n, const32(e, 0.0)));
+  uint32_t small = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_BAND, bulk, nonempty), 0);
+  uint32_t data = block_data(e, dst_base);
+  uint32_t target = TEMP(e, BINARY, BIN_DIV, dst_offset, four);
+  uint32_t first = TEMP(e, BINARY, BIN_DIV, src_offset, four);
+  uint32_t end =
+      TEMP(e, BINARY, BIN_DIV, TEMP(e, BINARY, BIN_ADD, src_offset, n), four);
+  uint32_t ignored = fresh(e);
+  EMIT(e, METHOD, ignored, data, name_index(e, "copyWithin"), target, first, end);
+  EMIT(e, RETURN, dst);
+  patch(e, small, 1, here(e));
   uint32_t higher = branch_select(e, TEMP(e, BINARY, BIN_GT, dst_offset, src_offset));
   uint32_t backward = TEMP(e, BINARY, BIN_BAND, same, higher);
   uint32_t branch_forward = EMIT(e, BRANCH, backward, 0);
@@ -3423,6 +3497,21 @@ static void emit_memset(Helper *h) {
   uint32_t four = const32(e, 4.0);
   uint32_t base = h_get_field(h, dst, "b");
   uint32_t start = h_get_field(h, dst, "o");
+  uint32_t span = TEMP(e, BINARY, BIN_BOR, start, n);
+  uint32_t span_aligned =
+      TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_BAND, span, const32(e, 3.0)),
+           const32(e, 0.0));
+  uint32_t nonempty = branch_select(e, TEMP(e, BINARY, BIN_GT, n, const32(e, 0.0)));
+  uint32_t small =
+      EMIT(e, BRANCH,
+           TEMP(e, BINARY, BIN_BAND, branch_select(e, span_aligned), nonempty), 0);
+  uint32_t data = block_data(e, base);
+  uint32_t first = TEMP(e, BINARY, BIN_DIV, start, four);
+  uint32_t end = TEMP(e, BINARY, BIN_DIV, TEMP(e, BINARY, BIN_ADD, start, n), four);
+  uint32_t ignored = fresh(e);
+  EMIT(e, METHOD, ignored, data, name_index(e, "fill"), word, first, end);
+  EMIT(e, RETURN, dst);
+  patch(e, small, 1, here(e));
   uint32_t i = fresh(e);
   move(e, i, const32(e, 0.0));
   uint32_t top = here(e);
@@ -3430,10 +3519,10 @@ static void emit_memset(Helper *h) {
   uint32_t at = EMIT(e, BRANCH, again, 0);
   uint32_t offset = TEMP(e, BINARY, BIN_ADD, start, i);
   uint32_t fits = TEMP(e, BINARY, BIN_LE, TEMP(e, BINARY, BIN_ADD, i, four), n);
-  uint32_t aligned =
+  uint32_t bulk_aligned =
       TEMP(e, BINARY, BIN_EQ, TEMP(e, BINARY, BIN_MOD, offset, four), const32(e, 0.0));
   uint32_t whole =
-      TEMP(e, BINARY, BIN_BAND, branch_select(e, fits), branch_select(e, aligned));
+      TEMP(e, BINARY, BIN_BAND, branch_select(e, fits), branch_select(e, bulk_aligned));
   uint32_t partial = EMIT(e, BRANCH, whole, 0);
   array_set(e, base, slot_of(e, offset), word);
   move(e, i, TEMP(e, BINARY, BIN_ADD, i, four));

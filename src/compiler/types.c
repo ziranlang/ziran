@@ -59,8 +59,20 @@ Type *frontend_tuple_member(Frontend *f, Type *t, Node *index) {
   if (t && t->kind == ZX_ARRAY && index && index->kind == N_NUMBER &&
       index->number >= 0 && index->number < 4096 &&
       index->number == (double)(size_t)index->number) {
+    return frontend_index_type(f, t, (size_t)index->number);
+  }
+  return frontend_element(f, t);
+}
+
+Type *frontend_index_type(Frontend *f, Type *t, size_t index) {
+  if (t && t->kind == TYPE_UNION) {
+    Type *a = frontend_index_type(f, t->element, index);
+    Type *b = frontend_index_type(f, t->result, index);
+    return a && b ? frontend_union(f, a, b) : NULL;
+  }
+  if (t && t->kind == ZX_ARRAY && t->properties) {
     char key[32];
-    snprintf(key, sizeof key, "%zu", (size_t)index->number);
+    snprintf(key, sizeof key, "%zu", index);
     for (Symbol *p = t->properties; p; p = p->next) {
       if (!strcmp(p->name, key)) {
         return p->type;
@@ -318,7 +330,7 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
   size_t i = 0;
   for (Node *b = pattern->items; b; b = b->next, i++) {
     if (b->kind != N_EMPTY) {
-      Type *part = pattern->kind == N_ARRAY ? frontend_element(f, value)
+      Type *part = pattern->kind == N_ARRAY ? frontend_index_type(f, value, i)
                                             : get_property(f, value, b->text);
       if (!part) {
         part = frontend_primitive(f, TYPE_UNKNOWN);

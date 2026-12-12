@@ -8,12 +8,13 @@ restored from the public SDK and verified together.
 
 ## Terminal throughput before retiring legacy code
 
-Keep the legacy implementation available. The native app now takes 56.4 seconds
-of elapsed time and 51.2 seconds of CPU for the workload below. Peak memory is
-276 MiB. The legacy app takes about one second. The display-free ZX engine
-spends 16.9 seconds on input and 102 ms on the first paint. Collection of live
-scrollback arrays remains expensive. Measure its cost separately from drawing
-when testing changes to retained storage. Keep VT behavior in portable ZX.
+Keep the legacy implementation available. For the workload below, the native
+app takes 41.5 seconds elapsed and 38.7 seconds of CPU, with 168 MiB peak
+memory. The legacy app takes about one second. The display-free ZX engine
+spends 13.0 seconds on input and 89 ms on the first paint. With packed
+scrollback, garbage collection accounts for 3.8 of 13.3 CPU seconds in an
+instrumented run. Profile repeated screen updates and PTY polling before
+retiring the legacy app. Keep VT behavior in portable ZX.
 
 For the comparison use 100 columns, 30 rows and 5,000 history rows. Feed
 `row 0123456789 abcdefghijklmnopqrstuvwxyz` followed by CRLF 10,000 times.

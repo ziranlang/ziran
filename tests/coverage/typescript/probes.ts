@@ -1,0 +1,83 @@
+import { cases, errors } from "./cases.ts";
+
+export type Program = {
+  id: string;
+  feature: string;
+  source: string;
+  expected?: string;
+  dependency?: string;
+  tsx?: boolean;
+};
+export type Rejection = {
+  id: string;
+  feature: string;
+  source: string;
+  diagnostic: string;
+  tsx?: boolean;
+};
+export type Contract = {
+  id: string;
+  feature: string;
+  valid: string;
+  invalid: string;
+};
+
+// Fixtures come from explicit behavior tables, independently of the inventory.
+// In particular a new library declaration does not automatically acquire a test.
+export class Probes {
+  programs: Program[] = cases.map(([id, feature, source, expected]) => ({
+    id,
+    feature,
+    source,
+    expected
+  }));
+  rejections: Rejection[] = errors.map(([id, feature, source, diagnostic]) => ({
+    id,
+    feature,
+    source,
+    diagnostic
+  }));
+  contracts: Contract[] = [];
+
+  run(name: string, body: string, expected?: string, declarations = "", async = false) {
+    this.programs.push({
+      id: `run-${name}`,
+      feature: `library/${name}`,
+      source: `${declarations}\nexport ${async ? "async " : ""}function main() {\n${body}\n}`,
+      expected
+    });
+  }
+
+  // Each expression has to type-check against its intended result and fail
+  // against an incompatible one. An unrecognized type or implicit any cannot
+  // earn credit merely because the checker rejected (or accepted) both files.
+  result(
+    name: string,
+    expression: string,
+    type: string,
+    parameters = "",
+    incompatible = "null"
+  ) {
+    const source = (target: string) =>
+      `function probe(${parameters}) {\n  const observed: ${target} = ${expression};\n  return observed;\n}\nexport function main() {}`;
+    this.contracts.push({
+      id: `type-${name}`,
+      feature: `library/${name}`,
+      valid: source(type),
+      invalid: source(incompatible)
+    });
+  }
+
+  // Check concrete allowed and disallowed values for option bags and other
+  // type-only records, including optional fields and literal unions.
+  field(owner: string, member: string, value: string, invalid: string, type = owner) {
+    const source = (input: string) =>
+      `export function main() {\n  const option: ${type}["${member}"] = ${input};\n  print(option);\n}`;
+    this.contracts.push({
+      id: `field-${owner}.${member}`,
+      feature: `library/${owner}.${member}`,
+      valid: source(value),
+      invalid: source(invalid)
+    });
+  }
+}

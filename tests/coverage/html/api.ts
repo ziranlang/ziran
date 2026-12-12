@@ -1,0 +1,44 @@
+// Each program uses the public web API directly. There is no JS host, DOM shim
+// or polyfill in the measured process. Multiple anchors are explicit references
+// to the same observable behavior, e.g. an algorithm and its public interface.
+export type ApiProbe = { features: string[]; body: string; expected: string };
+export const programs: ApiProbe[] = [];
+
+type Expected = string | number | boolean;
+
+export function api(chapter: string) {
+  function script(anchors: string, body: string, expected: Expected) {
+    // Check fixture syntax even when the first global is unavailable in Ziran.
+    new Function("print", '"use strict";\n' + body);
+    const features = anchors
+      .split(" ")
+      .map((anchor) =>
+        chapter === "attributes"
+          ? `attributes/${anchor.replaceAll("_", " ")}`
+          : `sections/${chapter}.html#${anchor}`
+      );
+    programs.push({ features, body, expected: String(expected) });
+  }
+  function check(anchors: string, expression: string, expected: Expected, setup = "") {
+    script(anchors, `${setup}\nprint(${expression});`, expected);
+  }
+  function element(
+    anchors: string,
+    markup: string,
+    expression: string,
+    expected: Expected,
+    setup = ""
+  ) {
+    check(
+      anchors,
+      expression,
+      expected,
+      `const host = document.createElement("div");
+      host.innerHTML = ${JSON.stringify(markup)};
+      document.body.append(host);
+      const el = host.firstElementChild;
+      ${setup}`
+    );
+  }
+  return { check, script, element };
+}

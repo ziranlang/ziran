@@ -1,3 +1,7 @@
+// Extracts from the pinned WHATWG snapshot (CC BY 4.0), independently
+// parsed and serialized by html5lib. These sections are explanatory prose.
+import prose from "./prose.json" with { type: "json" };
+import { sections } from "./sections.ts";
 import { attributes } from "./attributes.ts";
 import { elements } from "./elements.ts";
 import { templates } from "./templates.ts";
@@ -41,6 +45,8 @@ function fragment(
 }
 
 export const markup: MarkupCase[] = [
+  ...prose,
+  ...sections,
   ...scripts,
   ...syntax,
   ...elements,

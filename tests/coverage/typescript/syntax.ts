@@ -1,0 +1,446 @@
+import type { Probes } from "./probes.ts";
+
+export function syntax(p: Probes) {
+  function run(name: string, body: string, expected: string, declarations = "") {
+    p.programs.push({
+      id: `syntax-${name}`,
+      feature: `syntax/${name}`,
+      expected,
+      source: `${declarations}\nexport function main() {\n${body}\n}`
+    });
+  }
+  function reject(name: string, source: string, diagnostic: string) {
+    p.rejections.push({
+      id: `invalid-${name}`,
+      feature: `syntax/${name}`,
+      source,
+      diagnostic
+    });
+  }
+  run("ArrayLiteralExpression", "const a = [4, 2 + 3]; print(a.length, a[1]);", "2 5");
+  run("ArrayType", 'const a: string[] = ["abc"]; print(a[0].length);', "3");
+  run("AsExpression", 'const v: unknown = "abc"; print((v as string).length);', "3");
+  p.programs.push({
+    id: "await-resume",
+    feature: "syntax/AwaitExpression",
+    source: "export async function main() { print(1 + await Promise.resolve(6)); }",
+    expected: "7"
+  });
+  run("BindingElement", "const { n: value = 8 } = {n: undefined}; print(value);", "8");
+  run("Block", "let n = 1; { let n = 2; print(n); } print(n);", "2\n1");
+  run(
+    "CallSignature",
+    "const f: Twice = n => n * 2; print(f(6));",
+    "12",
+    "interface Twice { (n: number): number }"
+  );
+  run(
+    "CaseBlock",
+    'let s = ""; switch (1 as number) { case 1: s += "a"; case 2: s += "b"; } print(s);',
+    "ab"
+  );
+  run(
+    "CaseClause",
+    'switch ("b" as string) { case "a": print(1); break; case "b": print(2); }',
+    "2"
+  );
+  run(
+    "CatchClause",
+    'try { throw { code: 5 }; } catch (e) { if (e && typeof e === "object" && "code" in e) print(e.code); }',
+    "5"
+  );
+  run("ClassExpression", "const Box = class { n = 7; }; print(new Box().n);", "7");
+  run(
+    "ClassStaticBlockDeclaration",
+    "print(Box.n);",
+    "5",
+    "class Box { static n = 2; static { this.n += 3; } }"
+  );
+  run(
+    "ComputedPropertyName",
+    'const k = "n"; const v = {[k + "1"]: 8}; print(v.n1);',
+    "8"
+  );
+  run("ConditionalExpression", "let n = 0; print(n ? ++n : 9, n);", "9 0");
+  run(
+    "ConditionalType",
+    'const v: PickValue<true> = "yes"; print(v.length);',
+    "3",
+    "type PickValue<T> = T extends true ? string : number;"
+  );
+  run(
+    "Constructor",
+    "print(new Box(8).n);",
+    "9",
+    "class Box { n: number; constructor(n: number) { this.n = n + 1; } }"
+  );
+  run(
+    "ConstructorType",
+    "const C: new () => Box = Box; print(new C().n);",
+    "3",
+    "class Box { n = 3; }"
+  );
+  run(
+    "ConstructSignature",
+    "const C: Factory = Box; print(new C().n);",
+    "5",
+    "interface Factory { new(): Box } class Box { n = 5; }"
+  );
+  run("DebuggerStatement", "let n = 1; debugger; print(++n);", "2");
+  reject(
+    "Decorator",
+    "function replace(value: Function) { return 42; } @replace class Box {} export function main() { print(new Box()); }",
+    "TS1270"
+  );
+  run(
+    "DefaultClause",
+    "switch (8 as number) { case 3: print(3); break; default: print(9); }",
+    "9"
+  );
+  run(
+    "DeleteExpression",
+    'const x: {a?: number} = {a: 2}; print(delete x.a, "a" in x);',
+    "true false"
+  );
+  run(
+    "ElementAccessExpression",
+    "const a = [3, 8]; const i = 1; a[i]++; print(a[i]);",
+    "9"
+  );
+  run("EmptyStatement", "let n = 0; for (; n < 3; n++); print(n);", "3");
+  run(
+    "EnumMember",
+    "print(Flags.Both);",
+    "3",
+    "enum Flags { A = 1, B = 2, Both = A | B }"
+  );
+  // Import each binding from the module under test. Merely printing the
+  // original local variable would still work if the export were ignored.
+  for (const [kind, dependency, bindings, expression, expected] of [
+    ["ExportAssignment", "const n = 3; export default n * 3;", "answer", "answer", "9"],
+    ["ExportDeclaration", 'export {n} from "./helper.ts";', "{n}", "n", "8"],
+    [
+      "ExportSpecifier",
+      "const value = 4; export {value as answer};",
+      "{answer}",
+      "answer",
+      "4"
+    ],
+    ["NamedExports", "const a = 2, b = 3; export {a, b};", "{a, b}", "a + b", "5"],
+    [
+      "NamespaceExport",
+      'export * as point from "./helper.ts";',
+      "{point}",
+      "point.n",
+      "8"
+    ]
+  ]) {
+    const id = `syntax-${kind}`;
+    p.programs.push({
+      id,
+      feature: `syntax/${kind}`,
+      dependency,
+      expected,
+      source: `import ${bindings} from "./${id}-module.ts";\nexport function main() { print(${expression}); }`
+    });
+  }
+  run("ExpressionStatement", "let n = 2; n *= 3; print(n);", "6");
+  run(
+    "ExpressionWithTypeArguments",
+    "print(new Item().value);",
+    "4",
+    "class Box<T> { constructor(public value: T) {} } class Item extends Box<number> { constructor() { super(4); } }"
+  );
+  reject(
+    "ExternalModuleReference",
+    'import helper = require("./helper.ts"); export function main() { print(helper.n); }',
+    "TS1202"
+  );
+  run(
+    "FunctionExpression",
+    "const f = function square(n: number) { return n * n; }; print(f(4));",
+    "16"
+  );
+  run("FunctionType", "const f: (x: number) => number = n => n + 1; print(f(8));", "9");
+  run(
+    "GetAccessor",
+    "print(new Box().twice);",
+    "12",
+    "class Box { n = 6; get twice() { return this.n * 2; } }"
+  );
+  run(
+    "HeritageClause",
+    "print(new Child().value());",
+    "5",
+    "class Base { value() { return 4; } } class Child extends Base { value() { return super.value() + 1; } }"
+  );
+  run("IfStatement", "let n = 2; if (n > 3) n = 0; else n++; print(n);", "3");
+  run(
+    "ImportAttribute",
+    "print(data.n);",
+    "7",
+    'import data from "./data.json" with {type: "json"};'
+  );
+  run(
+    "ImportAttributes",
+    "print(data.n + 2);",
+    "9",
+    'import data from "./data.json" with {"type": "json",};'
+  );
+  run(
+    "ImportClause",
+    "print(value + n);",
+    "19",
+    'import value, {n} from "./helper.ts";'
+  );
+  run("ImportDeclaration", "print(n);", "8", 'import {n} from "./helper.ts";');
+  run(
+    "ImportEqualsDeclaration",
+    "print(A.n);",
+    "6",
+    "namespace Outer { export namespace Inner { export const n = 6; } } import A = Outer.Inner;"
+  );
+  run(
+    "ImportSpecifier",
+    "print(local);",
+    "8",
+    'import {n as local} from "./helper.ts";'
+  );
+  run("ImportType", 'const x: import("./helper.ts").Point = {x: 9}; print(x.x);', "9");
+  run("IndexSignature", 'const x: {[k: string]: number} = {a: 2}; print(x["a"]);', "2");
+  run(
+    "InferType",
+    "const x: Item<number[]> = 8; print(x + 1);",
+    "9",
+    "type Item<T> = T extends (infer E)[] ? E : never;"
+  );
+  run(
+    "IntersectionType",
+    "const x: {a: number} & {b: number} = {a: 2, b: 3}; print(x.a + x.b);",
+    "5"
+  );
+  run(
+    "LabeledStatement",
+    "let n = 0; outer: for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) { n++; if (j === 1) break outer; } } print(n);",
+    "2"
+  );
+  run("LiteralType", 'const sign: "up" = "up"; print(sign);', "up");
+  run(
+    "MappedType",
+    'const x: { [K in "a" | "b"]: number } = {a: 2, b: 5}; print(x.b);',
+    "5"
+  );
+  run(
+    "MetaProperty",
+    "print(new Base().direct, new Child().direct);",
+    "true false",
+    "class Base { direct: boolean; constructor() { this.direct = new.target === Base; } } class Child extends Base {}"
+  );
+  // A dangling decorator creates a MissingDeclaration during parser recovery.
+  reject("MissingDeclaration", "export function main() {}\n@unfinished", "TS1146");
+  run(
+    "ModuleBlock",
+    "print(Shape.area());",
+    "6",
+    "namespace Shape { const side = 3; export function area() { return side * 2; } }"
+  );
+  run(
+    "ModuleDeclaration",
+    "print(Units.cm);",
+    "100",
+    "namespace Units { export const cm = 100; }"
+  );
+  run("NamedImports", "print(n + m);", "13", 'import {n, m} from "./helper.ts";');
+  run(
+    "NamedTupleMember",
+    'const item: [label: string, count: number] = ["p", 4]; print(item[0], item[1]);',
+    "p 4"
+  );
+  reject(
+    "NamespaceExportDeclaration",
+    "export as namespace Coverage; export function main() {}",
+    "TS1315"
+  );
+  run(
+    "NamespaceImport",
+    "print(point.n + point.m);",
+    "13",
+    'import * as point from "./helper.ts";'
+  );
+  run(
+    "NewExpression",
+    "const a = new Box(); const b = new Box(); a.n++; print(a.n, b.n);",
+    "2 1",
+    "class Box { n = 1; }"
+  );
+  run(
+    "NonNullExpression",
+    'const a: (string | undefined)[] = ["hello"]; print(a[0]!.length);',
+    "5"
+  );
+  run("NoSubstitutionTemplateLiteral", "print(`one\\ntwo`);", "one\ntwo");
+  run("NumericLiteral", "print(0x2a, 0b101, 1_024, 1.25e2);", "42 5 1024 125");
+  run(
+    "ObjectLiteralExpression",
+    'const obj = {n: 3, label: "a"}; print(obj.label, obj.n);',
+    "a 3"
+  );
+  run("OmittedExpression", "const a = [1, , 3]; print(a.length, 1 in a);", "3 false");
+  run(
+    "OptionalType",
+    "const a: [number, string?] = [7]; print(a.length, a[1]);",
+    "1 undefined"
+  );
+  run("ParenthesizedExpression", "print((2 + 3) * 4);", "20");
+  run(
+    "ParenthesizedType",
+    'const a: (number | string)[] = [2, "hi"]; print(a[1]);',
+    "hi"
+  );
+  run("PostfixUnaryExpression", "let n = 7; print(n++, n);", "7 8");
+  run("PrefixUnaryExpression", "let n = 7; print(--n, n);", "6 6");
+  run("PropertyAssignment", "const a = {count: 4 + 3}; print(a.count);", "7");
+  run(
+    "PropertyDeclaration",
+    "print(new Box().n);",
+    "4",
+    "class Box { readonly n: number = 4; }"
+  );
+  run(
+    "QualifiedName",
+    "const x: Unit.Length = 6; print(x);",
+    "6",
+    "namespace Unit { export type Length = number; }"
+  );
+  run(
+    "RestType",
+    'const x: [string, ...number[]] = ["sum", 3, 4]; print(x.length, x[2]);',
+    "3 4"
+  );
+  run(
+    "ReturnStatement",
+    "print(f(0), f(3));",
+    "7 3",
+    "function f(n: number) { if (n === 0) return 7; return n; }"
+  );
+  run("SemicolonClassElement", "print(new Box().n);", "2", "class Box { ; n = 2; ; }");
+  run(
+    "SetAccessor",
+    "const box = new Box(); box.twice = 14; print(box.n);",
+    "7",
+    "class Box { n = 0; set twice(x: number) { this.n = x / 2; } }"
+  );
+  run(
+    "ShorthandPropertyAssignment",
+    "const n = 4; const box = {n}; print(box.n);",
+    "4"
+  );
+  run("SourceFile", "print(total);", "6", "const base = 3; const total = base * 2;");
+  run("StringLiteral", 'print("\\u0041\\x42", "花");', "AB 花");
+  // The checker expands a tuple spread into a SyntheticExpression per argument
+  // in getEffectiveCallArguments. The second must match the number parameter.
+  reject(
+    "SyntheticExpression",
+    'function take(s: string, n: number) {} export function main() { const pair: [string, boolean] = ["x", true]; take(...pair); }',
+    "TS2345"
+  );
+  run(
+    "TaggedTemplateExpression",
+    "print(tag`n=${4}!`);",
+    "n=8!",
+    "function tag(parts: TemplateStringsArray, n: number) { return parts[0] + (2 * n) + parts[1]; }"
+  );
+  run("TemplateLiteralType", 'const x: `id-${number}` = "id-42"; print(x);', "id-42");
+  run(
+    "TemplateLiteralTypeSpan",
+    'type Key = `${"x" | "y"}:${number}`; const key: Key = "x:5"; print(key);',
+    "x:5"
+  );
+  run("TemplateSpan", "const x = 3; print(`a${x}b${x + 1}c`);", "a3b4c");
+  run(
+    "ThisType",
+    "print(new Child().self().n);",
+    "8",
+    "class Base { self(): this { return this; } } class Child extends Base { n = 8; }"
+  );
+  run("ThrowStatement", "try { throw 6; } catch (e) { print(e); }", "6");
+  run("TupleType", 'const x: [number, string] = [4, "a"]; print(x[0], x[1]);', "4 a");
+  run(
+    "TypeAssertionExpression",
+    'const x: unknown = "hello"; print((<string>x).length);',
+    "5"
+  );
+  run("TypeLiteral", "const x: {n: number} = {n: 8}; print(x.n);", "8");
+  run(
+    "TypeOfExpression",
+    'print(typeof 3, typeof "x", typeof undefined);',
+    "number string undefined"
+  );
+  run(
+    "TypeOperator",
+    'const key: keyof Point = "x"; print(key);',
+    "x",
+    "interface Point { x: number; y: number }"
+  );
+  run("TypeQuery", "const a = {n: 2}; const b: typeof a = {n: 5}; print(b.n);", "5");
+  run("VariableDeclaration", "let x: number = 4; x += 2; print(x);", "6");
+  run(
+    "VariableDeclarationList",
+    "let a = 2, b = a + 1, c = a * b; print(a, b, c);",
+    "2 3 6"
+  );
+  run(
+    "VariableStatement",
+    "const base = 4; let amount = base; amount++; print(base, amount);",
+    "4 5"
+  );
+  run("VoidExpression", "let n = 0; print(void ++n, n);", "undefined 1");
+  reject(
+    "WithStatement",
+    "export function main() { with ({n: 4}) { print(3); } }",
+    "TS1101"
+  );
+  run(
+    "YieldExpression",
+    "const g = values(); print(g.next().value, g.next().value);",
+    "3 4",
+    "function* values() { yield 3; yield 4; }"
+  );
+  run(
+    "MethodDeclaration",
+    "print(new Box().add(4));",
+    "9",
+    "class Box { n = 5; add(x: number) { return this.n + x; } }"
+  );
+  run(
+    "MethodSignature",
+    "const v: Scale = { twice(n) { return n * 2; } }; print(v.twice(3));",
+    "6",
+    "interface Scale { twice(n: number): number }"
+  );
+
+  // Observe TSX evaluation order through side effects, without depending on a
+  // particular representation of an element or needing a display server.
+  for (const [kind, expression, expected] of [
+    ["JsxAttribute", '<div id={mark("a")} />', "a"],
+    ["JsxAttributes", '<div id={mark("a")} className={mark("b")} />', "ab"],
+    ["JsxClosingElement", '<div><span>{mark("a")}</span>{mark("b")}</div>', "ab"],
+    ["JsxClosingFragment", '<div><>{mark("a")}</>{mark("b")}</div>', "ab"],
+    ["JsxElement", '<div id={mark("a")}>{mark("b")}</div>', "ab"],
+    ["JsxExpression", '<div>{mark("x" + "y")}</div>', "xy"],
+    ["JsxFragment", '<>{mark("a")}{mark("b")}</>', "ab"],
+    ["JsxNamespacedName", '<svg:path id={mark("s")} />', "s"],
+    ["JsxOpeningElement", '<div id={mark("a")}><span id={mark("b")} /></div>', "ab"],
+    ["JsxOpeningFragment", '<><span id={mark("s")} /></>', "s"],
+    ["JsxSelfClosingElement", '<span id={mark("s")} />', "s"],
+    ["JsxSpreadAttribute", '<div {...{id: mark("x")}} className={mark("y")} />', "xy"]
+  ]) {
+    p.programs.push({
+      id: `syntax-${kind}`,
+      feature: `syntax/${kind}`,
+      tsx: true,
+      expected,
+      source: `let trace = "";\nfunction mark(s: string) { trace += s; return s; }\nexport function main() { const element = ${expression}; print(trace); }`
+    });
+  }
+}

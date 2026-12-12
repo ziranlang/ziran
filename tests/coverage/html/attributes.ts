@@ -448,3 +448,319 @@ attributes.push(
     expected: "boolean false\nboolean false\nboolean false\nboolean true\n"
   }
 );
+
+// Getter results, not the serialized input. The URL parser canonicalizes the
+// scheme, host, default port, dot segments and a space in the path.
+for (const [tags, property] of [
+  ["a area base link", "href"],
+  ["audio embed iframe img input script source track video", "src"],
+  ["blockquote del ins q", "cite"],
+  ["button input", "formAction"],
+  ["form", "action"],
+  ["object", "data"],
+  ["video", "poster"]
+]) {
+  read(tags, property, [
+    ["HTTPS://EXAMPLE.ORG:443/a/../b c", "https://example.org/b%20c"]
+  ]);
+}
+read("audio video", "preload", [
+  ["MeTadaTa", "metadata"],
+  ["", "auto"]
+]);
+read("*", "autocapitalize", [
+  ["ON", "sentences"],
+  ["WORDS", "words"]
+]);
+read("*", "autocorrect", [
+  ["off", false],
+  ["on", true]
+]);
+read("*", "nonce", [
+  [null, ""],
+  ["x&amp;y", "x&y"]
+]);
+read("*", "spellcheck", [
+  ["FaLsE", false],
+  ["", true]
+]);
+read("*", "writingSuggestions", [
+  ["FaLsE", "false"],
+  ["true", "true"]
+]);
+read("input", "switch", [
+  [null, false],
+  ["false", true]
+]);
+read("img", "controls", [
+  [null, false],
+  ["false", true]
+]);
+read("link", "as", [
+  ["ScRiPt", "script"],
+  ["unknown-kind", ""]
+]);
+read("link", "disabled", [
+  [null, false],
+  ["", true]
+]);
+read("template", "shadowRootSlotAssignment", [
+  ["MaNuAl", "manual"],
+  ["named", "named"]
+]);
+read("template", "shadowRootCustomElementRegistry", [["local", "local"]]);
+read("input select textarea", "autocomplete", [
+  ["  HoMe   TEL ", "home tel"],
+  ["unknown", ""]
+]);
+read("option", "value", [["x&amp;y", "x&y"]]);
+for (const dimension of ["width", "height"]) {
+  read("img", dimension, [
+    ["032", 32],
+    ["-2", 0]
+  ]);
+  attributes.push({
+    id: `image-button-${dimension}`,
+    feature: `attributes/input/${dimension}`,
+    context: "div",
+    property: dimension,
+    input: `<input type=image ${dimension}=032><input type=text ${dimension}=20>`,
+    expected: "number 32\nnumber 0\n"
+  });
+  // The index's 'picture' qualifier means a source inside a picture, not
+  // an HTMLPictureElement getter. Only the source exposes these dimensions.
+  attributes.push({
+    id: `picture-source-${dimension}`,
+    feature: `attributes/picture/${dimension}`,
+    context: "div",
+    property: dimension,
+    input: `<picture><source ${dimension}=012 srcset=x><source ${dimension}=-1 srcset=y></picture>`,
+    expected: "undefined\nnumber 12\nnumber 0\n"
+  });
+}
+strings("template", "htmlFor=for");
+strings("*", "htmlCustomElementRegistry=customelementregistry");
+
+// Check the IDL conversion demanded by each section, including the differences
+// between missing, mixed-case, invalid and out-of-range content attributes.
+function section(
+  chapter: string,
+  anchor: string,
+  tag: string,
+  property: string,
+  examples: Example[],
+  attribute = property.toLowerCase()
+) {
+  read(tag, property, examples, attribute, `${chapter}.html#${anchor}`);
+}
+
+section(
+  "common-dom-interfaces",
+  "using-reflect-via-idl-extended-attributes",
+  "label",
+  "htmlFor",
+  [
+    [null, ""],
+    ["a&amp;b", "a&b"]
+  ],
+  "for"
+);
+section(
+  "common-dom-interfaces",
+  "using-reflect-in-specifications",
+  "input",
+  "defaultChecked",
+  [
+    [null, false],
+    ["false", true]
+  ],
+  "checked"
+);
+section("common-dom-interfaces", "common-dom-interfaces", "textarea", "rows", [
+  ["0", 2],
+  ["04", 4]
+]);
+section("dom", "the-lang-and-xml:lang-attributes", "span", "lang", [
+  [null, ""],
+  ["ES-py", "ES-py"]
+]);
+section("dom", "the-title-attribute", "div", "title", [
+  ["a&#10;b", "a\nb"],
+  [null, ""]
+]);
+section("dom", "global-attributes", "b", "hidden", [
+  ["Until-Found", "until-found"],
+  ["false", true]
+]);
+section(
+  "dom",
+  "attributes",
+  "i",
+  "className",
+  [
+    [null, ""],
+    ["a  b  a", "a  b  a"]
+  ],
+  "class"
+);
+section("sections", "heading-levels-&-offsets", "article", "headingOffset", [
+  ["20", 8],
+  ["-1", 0],
+  ["2", 2]
+]);
+section("browsers", "iframe-element-referrer-policy", "iframe", "referrerPolicy", [
+  ["ORIGIN", "origin"],
+  [" origin", ""]
+]);
+section("common-microsyntaxes", "common-parser-idioms", "ol", "start", [
+  ["\t-002 rest", -2],
+  ["- 1", 1]
+]);
+section("common-microsyntaxes", "numbers", "li", "value", [
+  ["+00023.2", 23],
+  ["-0", 0],
+  ["9e2", 9]
+]);
+section("common-microsyntaxes", "common-microsyntaxes", "input", "required", [
+  [null, false],
+  ["0", true]
+]);
+section("input", "the-maxlength-and-minlength-attributes", "input", "maxLength", [
+  [" -20", -1],
+  ["10x", 10]
+]);
+section("input", "the-size-attribute", "input", "size", [
+  ["-2", 20],
+  ["0", 20],
+  ["30", 30]
+]);
+section("input", "the-multiple-attribute", "input", "multiple", [
+  ["false", true],
+  [null, false]
+]);
+section("input", "the-placeholder-attribute", "input", "placeholder", [
+  ["a &amp; b", "a & b"],
+  [null, ""]
+]);
+section(
+  "form-control-infrastructure",
+  "setting-minimum-input-length-requirements:-the-minlength-attribute",
+  "textarea",
+  "minLength",
+  [
+    ["-1", -1],
+    ["+12", 12]
+  ]
+);
+section(
+  "form-control-infrastructure",
+  "form-submission-attributes",
+  "button",
+  "formMethod",
+  [
+    [null, ""],
+    ["bad", "get"],
+    ["POSt", "post"]
+  ]
+);
+section("forms", "configuring-a-form-to-communicate-with-a-server", "form", "enctype", [
+  ["TEXT/PLAIN", "text/plain"],
+  ["bad", "application/x-www-form-urlencoded"]
+]);
+section(
+  "forms",
+  "improving-the-user-experience-on-mobile-devices",
+  "input",
+  "inputMode",
+  [
+    ["TEL", "tel"],
+    ["custom", ""]
+  ]
+);
+section(
+  "interaction",
+  "input-modalities:-the-inputmode-attribute",
+  "textarea",
+  "inputMode",
+  [
+    ["DECIMAL", "decimal"],
+    ["number", ""]
+  ]
+);
+section(
+  "interaction",
+  "input-modalities:-the-enterkeyhint-attribute",
+  "input",
+  "enterKeyHint",
+  [
+    ["NeXT", "next"],
+    ["return", ""]
+  ]
+);
+section("interaction", "the-accesskey-attribute", "button", "accessKey", [
+  ["a&#32;b", "a b"],
+  [null, ""]
+]);
+section("interaction", "the-autofocus-attribute", "textarea", "autofocus", [
+  [null, false],
+  ["off", true]
+]);
+section("interaction", "the-inert-attribute", "section", "inert", [
+  [null, false],
+  ["no", true]
+]);
+section("popover", "the-popover-attribute", "section", "popover", [
+  [null, null],
+  ["", "auto"],
+  ["bad", "manual"]
+]);
+section("popover", "the-popover-target-attributes", "button", "popoverTargetAction", [
+  [null, "toggle"],
+  ["SHOW", "show"],
+  ["bad", "toggle"]
+]);
+section("tables", "attributes-common-to-td-and-th-elements", "td", "colSpan", [
+  ["0", 1],
+  ["1024", 1000]
+]);
+section("embedded-content-other", "dimension-attributes", "video", "width", [
+  ["45px", 45],
+  ["-7", 0]
+]);
+section("canvas", "the-canvas-element", "canvas", "width", [
+  [null, 300],
+  ["0", 0],
+  ["-1", 300]
+]);
+section("media", "the-track-element", "track", "kind", [
+  [null, "subtitles"],
+  ["INVALID", "metadata"],
+  ["CaPtIoNs", "captions"]
+]);
+section("media", "the-video-element", "video", "playsInline", [
+  [null, false],
+  ["false", true]
+]);
+section(
+  "media",
+  "the-audio-element",
+  "audio",
+  "defaultMuted",
+  [
+    [null, false],
+    ["no", true]
+  ],
+  "muted"
+);
+section("images", "attributes-common-to-source-and-img-elements", "source", "sizes", [
+  ["(width &lt; 30em) 10em, 50vw", "(width < 30em) 10em, 50vw"],
+  [null, ""]
+]);
+section("images", "when-to-obtain-images", "img", "loading", [
+  ["LAZY", "lazy"],
+  ["later", "eager"]
+]);
+section("urls-and-fetching", "nonce-attributes", "script", "nonce", [
+  ["a&amp;b", "a&b"],
+  [null, ""]
+]);

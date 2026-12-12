@@ -5,21 +5,20 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 import { buildSync } from "esbuild";
-import {
-  compile,
-  compileImage,
-  buildNative,
-  buildNativeImage,
-  buildCompiler
-} from "./compiler.ts";
-import { decode, encode } from "../../src/zx/format.ts";
+import { compileImage, buildCompiler } from "./compiler.ts";
+import { decode } from "../../src/zx/format.ts";
 import type { prepareNatives } from "../../src/platform/web/native.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 import { cases as cssCases } from "./css/cases.ts";
 import { cases as htmlCases } from "./html/cases.ts";
 import { documents as htmlDocuments } from "./html/documents.ts";
 import { markup as htmlMarkup } from "./html/markup.ts";
-import { cases as tsCases, errors as tsErrors } from "./typescript/cases.ts";
+import { once } from "node:events";
+import { Worker } from "node:worker_threads";
+import { programs as htmlPrograms } from "./html/platform.ts";
+import { suite as tsSuite } from "./typescript/suite.ts";
+import { oracle as tsOracle } from "./typescript/oracle.ts";
+import { nativeCompiler } from "./native.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
@@ -493,7 +492,7 @@ function css(): Result[] {
   return results;
 }
 
-function html(): Result[] {
+async function html(): Promise<Result[]> {
   const probe = nativeProbe("html", "input.c", [
     "src/ui/text_input.c",
     "src/ui/range_values.c",
@@ -581,10 +580,48 @@ function html(): Result[] {
       backends: { native: pass ? "pass" : "fail" }
     });
   }
+  // An unsupported API must fail its own program without masking other cases.
+  // Check the launcher independently so a broken build is a runner error.
+  const source = path.join(scratch, "html-api.ts");
+  const writeProgram = (body: string) =>
+    fs.writeFileSync(
+      source,
+      `import { print } from "ziran";\nexport function main() {\n${body}\n}\n`
+    );
+  writeProgram('print("html-api-ready");');
+  if (requireCommand(compiler, ["run", source]).trim() !== "html-api-ready") {
+    throw Error("Cannot run HTML API probes through the native Ziran runtime");
+  }
+  const server = new Worker(new URL("./html/responses.ts", import.meta.url));
+  try {
+    const [origin] = await once(server, "message");
+    for (const { features, body, expected } of htmlPrograms) {
+      writeProgram(body.replaceAll("http://127.0.0.1:0", origin));
+      const observed = command(compiler, ["run", source]);
+      const actual = observed.stdout.replace(/\r?\n$/, "");
+      const pass = observed.ok && actual === expected;
+      const diagnostic = observed.stderr.replaceAll(source, "<html-api.ts>").trim();
+      for (const feature of features) {
+        results.push({
+          id: `api-${feature}`,
+          feature,
+          status: pass ? "pass" : "fail",
+          ...(!pass
+            ? {
+                detail: `Expected ${JSON.stringify(expected)}, observed ${diagnostic || JSON.stringify(actual)}. Program: ${body.trim()}`
+              }
+            : {}),
+          backends: { native: pass ? "pass" : "fail" }
+        });
+      }
+    }
+  } finally {
+    await server.terminate();
+  }
   return results;
 }
 
-function typescript(reference: Inventory): Result[] {
+async function typescript(reference: Inventory): Promise<Result[]> {
   const version = JSON.parse(
     fs.readFileSync(
       fileURLToPath(import.meta.resolve("typescript-reference/package.json")),
@@ -595,124 +632,79 @@ function typescript(reference: Inventory): Result[] {
     throw Error("Reference compiler changed; run npm run coverage:refresh");
   }
   const directory = path.join(scratch, "typescript");
-  fs.mkdirSync(directory);
-  fs.writeFileSync(path.join(directory, "package.json"), '{"type":"module"}\n');
-  const sources = tsCases.map(([id, , source]) => {
-    const filename = path.join(directory, id + ".ts");
-    fs.writeFileSync(filename, 'import {print} from "ziran";\n' + source + "\n");
-    return filename;
-  });
-  fs.writeFileSync(
-    path.join(directory, "oracle.d.ts"),
-    'declare module "ziran" { export function print(...values:unknown[]):void; }\n'
-  );
-  // Strict, current ESNext and ESM. No DOM, CommonJS, old targets or downlevel libraries.
-  fs.writeFileSync(
-    path.join(directory, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: {
-        target: "ESNext",
-        module: "ESNext",
-        moduleResolution: "bundler",
-        strict: true,
-        types: [],
-        lib: ["ESNext"],
-        outDir: "oracle",
-        skipLibCheck: false
-      },
-      include: ["*.ts"]
-    })
-  );
-  requireCommand(process.execPath, [
-    path.join(root, "node_modules/typescript-reference/lib/tsc.js"),
-    "-p",
-    path.join(directory, "tsconfig.json")
-  ]);
-  const oracleModules = path.join(directory, "node_modules/ziran");
-  fs.mkdirSync(oracleModules, { recursive: true });
-  fs.writeFileSync(
-    path.join(oracleModules, "package.json"),
-    '{"type":"module","exports":"./index.js"}\n'
-  );
-  fs.writeFileSync(
-    path.join(oracleModules, "index.js"),
-    'export function print(...values){globalThis.coverageLines.push(values.map(String).join(" "));}\n'
-  );
-  fs.writeFileSync(
-    path.join(directory, "oracle-run.js"),
-    `const results={};for(const id of ${JSON.stringify(tsCases.map(([id]) => id))}){globalThis.coverageLines=[];const m=await import('./oracle/'+id+'.js');m.main();results[id]=globalThis.coverageLines.join('\\n');}console.log(JSON.stringify(results));\n`
-  );
-  const oracle = JSON.parse(
-    requireCommand(process.execPath, [path.join(directory, "oracle-run.js")])
-  );
+  const probes = tsSuite();
+  const expected = tsOracle(directory, probes, command);
   buildCompiler();
   requireCommand("make", ["-j1", "build/ziran-run"]);
-  const results: Result[] = tsCases.map(([id, feature, , expected], index) => {
-    if (oracle[id] !== expected) {
-      throw Error(`Invalid oracle expectation for ${id}: ${oracle[id]} != ${expected}`);
-    }
-    const result: Result = { id, feature, status: "fail", backends: {} };
+  const build = nativeCompiler(root, directory, requireCommand);
+  const results: Result[] = [];
+  const describe = (error: unknown) =>
+    String(error)
+      .replaceAll(directory + "/", "")
+      .trim()
+      .slice(0, 700);
+  for (const { id, feature, tsx } of probes.programs) {
+    const source = path.join(directory, id + (tsx ? ".tsx" : ".ts"));
+    const image = path.join(directory, id + ".zx");
+    let bytes: Buffer;
     try {
-      const program = compile(sources[index]);
-      const image = path.join(directory, id + ".zx");
-      fs.writeFileSync(image, encode(program));
-      const interpreted = command(path.join(root, "build/ziran-run"), [image]);
-      result.backends!.zx =
-        interpreted.ok && interpreted.stdout.trimEnd() === expected ? "pass" : "fail";
-      const lines: string[] = [];
+      bytes = compileImage(source);
+    } catch (error) {
+      results.push({
+        id,
+        feature,
+        status: "fail",
+        backends: { compile: "fail" },
+        detail: describe(error)
+      });
+      continue;
+    }
+    fs.writeFileSync(image, bytes);
+    const backends: Record<string, string> = {};
+    const failures: string[] = [];
+    async function observe(name: string, run: () => string | Promise<string>) {
       try {
-        new Runtime(program, { write: (text) => lines.push(text) }).start();
-        result.backends!.portable = lines.join("\n") === expected ? "pass" : "fail";
+        const output = await run();
+        if (output !== expected[id]) {
+          throw Error(
+            `expected ${JSON.stringify(expected[id])}, observed ${JSON.stringify(output)}`
+          );
+        }
+        backends[name] = "pass";
       } catch (error) {
-        result.backends!.portable = "fail";
-        result.detail = String(error);
+        backends[name] = "fail";
+        failures.push(`${name}: ${describe(error)}`);
       }
-      const binary = path.join(directory, id);
-      buildNative(program, binary);
-      const native = command(binary, []);
-      result.backends!.native =
-        native.ok && native.stdout.trimEnd() === expected ? "pass" : "fail";
-      result.status = Object.values(result.backends!).every(
-        (status) => status === "pass"
-      )
-        ? "pass"
-        : "fail";
-      if (result.status === "fail" && !result.detail) {
-        result.detail = `ZX: ${interpreted.stderr.trim() || interpreted.stdout.trimEnd()}; native: ${native.stderr.trim() || native.stdout.trimEnd()}; expected ${expected}`;
-      }
-    } catch (error) {
-      result.detail = String(error).replaceAll(directory, "<fixture>");
-      result.backends = { compile: "fail" };
     }
-    return result;
-  });
-  for (const [id, feature, source, diagnostic] of tsErrors) {
-    const filename = path.join(directory, id + ".ts");
-    fs.writeFileSync(filename, 'import {print} from "ziran";\n' + source + "\n");
-    const config = path.join(directory, id + ".json");
-    fs.writeFileSync(
-      config,
-      JSON.stringify({
-        extends: "./tsconfig.json",
-        compilerOptions: { noEmit: true },
-        include: [id + ".ts", "oracle.d.ts"]
-      })
+    await observe("zx", () =>
+      requireCommand(path.join(root, "build/ziran-run"), [image]).replace(/\n$/, "")
     );
-    const checked = command(process.execPath, [
-      path.join(root, "node_modules/typescript-reference/lib/tsc.js"),
-      "-p",
-      config
+    await observe("portable", async () => {
+      const lines: string[] = [];
+      await new Runtime(decode(bytes), { write: (text) => lines.push(text) }).start();
+      return lines.join("\n");
+    });
+    await observe("native", () => requireCommand(build(image), []).replace(/\n$/, ""));
+    results.push({
+      id,
+      feature,
+      status: failures.length ? "fail" : "pass",
+      backends,
+      ...(failures.length ? { detail: failures.join("; ") } : {})
+    });
+  }
+  function check(filename: string) {
+    const result = command(path.join(root, "build/ziran-compile"), [
+      "check",
+      path.join(directory, filename)
     ]);
-    if (checked.ok || !(checked.stdout + checked.stderr).includes(diagnostic)) {
-      throw Error(`Reference checker did not reject ${id} with ${diagnostic}`);
-    }
-    let observed = "";
-    try {
-      compile(filename);
-    } catch (error) {
-      observed = String(error);
-    }
-    const pass = observed.includes(diagnostic);
+    return result.ok
+      ? ""
+      : describe(result.stderr || result.stdout || "compiler failed");
+  }
+  for (const { id, feature, diagnostic, tsx } of probes.rejections) {
+    const observed = check(id + (tsx ? ".tsx" : ".ts"));
+    const pass = observed.includes(diagnostic + ":");
     results.push({
       id,
       feature,
@@ -720,7 +712,25 @@ function typescript(reference: Inventory): Result[] {
       backends: { reference: "reject", ziran: pass ? "reject" : "fail" },
       ...(!pass
         ? {
-            detail: `Expected rejection ${diagnostic}; observed ${observed.slice(0, 500) || "accepted"}`
+            detail: `Expected rejection ${diagnostic}, observed ${observed || "accepted"}`
+          }
+        : {})
+    });
+  }
+  for (const { id, feature } of probes.contracts) {
+    const valid = check(id + ".ts");
+    const invalid = check(id + "-invalid.ts");
+    const pass = !valid && invalid.includes("TS2322:");
+    results.push({
+      id,
+      feature,
+      status: pass ? "pass" : "fail",
+      backends: { reference: "pass", ziran: pass ? "pass" : "fail" },
+      ...(!pass
+        ? {
+            detail: valid
+              ? `Valid usage rejected: ${valid}`
+              : `Expected TS2322, observed ${invalid || "accepted"}`
           }
         : {})
     });
@@ -1018,7 +1028,12 @@ try {
     const reference = inventory(name);
     const results = await runners[name](reference);
     const ids = new Set(reference.features.map((feature) => feature.id));
+    const caseIds = new Set<string>();
     for (const result of results) {
+      if (!result.id || caseIds.has(result.id)) {
+        throw Error(`Empty or duplicate ${name} case ID: ${result.id}`);
+      }
+      caseIds.add(result.id);
       if (!ids.has(result.feature)) {
         throw Error(`Case ${result.id} refers to absent feature ${result.feature}`);
       }

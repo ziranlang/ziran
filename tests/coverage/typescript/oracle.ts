@@ -1,0 +1,169 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Probes } from "./probes.ts";
+
+type Command = (
+  executable: string,
+  argv: string[],
+  cwd: string
+) => {
+  ok: boolean;
+  stdout: string;
+  stderr: string;
+};
+
+export function oracle(directory: string, probes: Probes, command: Command) {
+  const checker = path.join(
+    path.dirname(
+      fileURLToPath(import.meta.resolve("typescript-reference/package.json"))
+    ),
+    "lib/tsc.js"
+  );
+  fs.mkdirSync(directory);
+  const write = (name: string, contents: string) =>
+    fs.writeFileSync(path.join(directory, name), contents + "\n");
+  write("package.json", '{"type":"module"}');
+  write(
+    "helper.ts",
+    "export const n = 8, m = 5; export default 11; export interface Point {x: number}"
+  );
+  write("data.json", '{"n":7}');
+  write(
+    "oracle.d.ts",
+    `declare module "ziran" { export function print(...values: unknown[]): void; }
+    declare namespace JSX { interface IntrinsicElements { [name: string]: { id?: string; className?: string } } }
+    declare function createElement(tag: string, props: unknown, ...children: unknown[]): object;
+    declare function Fragment(props: unknown): object;`
+  );
+  const ids = new Set<string>();
+  function fixture(id: string, source: string, tsx = false) {
+    if (ids.has(id) || !/^[\w.-]+$/.test(id)) {
+      throw Error(`Bad or duplicate TypeScript fixture id: ${id}`);
+    }
+    ids.add(id);
+    const filename = id + (tsx ? ".tsx" : ".ts");
+    write(filename, 'import {print} from "ziran";\n' + source);
+    return filename;
+  }
+  const files = probes.programs.map(({ id, source, dependency, tsx }) => {
+    const filename = fixture(id, source, tsx);
+    if (dependency !== undefined) {
+      write(id + "-module.ts", dependency);
+    }
+    return filename;
+  });
+  for (const { id, valid } of probes.contracts) {
+    files.push(fixture(id, valid));
+  }
+  function check(entries: string[], noEmit: boolean) {
+    write(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: {
+          target: "ESNext",
+          module: "ESNext",
+          moduleResolution: "bundler",
+          strict: true,
+          types: [],
+          lib: ["ESNext"],
+          outDir: "oracle",
+          noEmit,
+          resolveJsonModule: true,
+          rewriteRelativeImportExtensions: true,
+          jsx: "react",
+          jsxFactory: "createElement",
+          jsxFragmentFactory: "Fragment"
+        },
+        files: ["oracle.d.ts", ...entries]
+      })
+    );
+    return command(
+      process.execPath,
+      [checker, "-p", "tsconfig.json", "--pretty", "false"],
+      directory
+    );
+  }
+  const checked = check(files, false);
+  if (!checked.ok) {
+    throw Error(
+      `Invalid TypeScript reference fixtures:\n${checked.stdout}${checked.stderr}`
+    );
+  }
+
+  // TypeScript suppresses semantic diagnostics in the presence of parse
+  // errors. Check parser recovery separately. Match each error to its own file.
+  const negatives = new Map<string, string>();
+  for (const { id, source, diagnostic, tsx } of probes.rejections) {
+    negatives.set(fixture(id, source, tsx), diagnostic);
+  }
+  for (const { id, invalid } of probes.contracts) {
+    negatives.set(fixture(id + "-invalid", invalid), "TS2322");
+  }
+  function reject(entries: string[]) {
+    const result = check(entries, true);
+    const output = result.stdout + result.stderr;
+    const diagnostics = new Map<string, string[]>();
+    for (const match of output.matchAll(/^(.+?\.tsx?)\(\d+,\d+\): error (TS\d+):/gm)) {
+      const name = path.basename(match[1]);
+      const codes = diagnostics.get(name) ?? [];
+      codes.push(match[2]);
+      diagnostics.set(name, codes);
+    }
+    const missing = entries.filter(
+      (name) => !diagnostics.get(name)?.includes(negatives.get(name)!)
+    );
+    if (result.ok || missing.length) {
+      const relevant = output
+        .split("\n")
+        .filter((line) => missing.some((name) => line.includes(name)));
+      throw Error(
+        `Reference rejection mismatch in ${missing.slice(0, 10).join(", ")}\n${(relevant.join("\n") || output).slice(0, 2500)}`
+      );
+    }
+  }
+  const recovery = "invalid-MissingDeclaration.ts";
+  reject([...negatives.keys()].filter((name) => name !== recovery));
+  if (negatives.has(recovery)) {
+    reject([recovery]);
+  }
+
+  fs.mkdirSync(path.join(directory, "node_modules/ziran"), { recursive: true });
+  write("node_modules/ziran/package.json", '{"type":"module","exports":"./index.js"}');
+  write(
+    "node_modules/ziran/index.js",
+    `export function print(...values) {
+    globalThis.coverageLines.push(values.map(String).join(" "));
+  }`
+  );
+  write(
+    "oracle-run.js",
+    `const results = {};
+    globalThis.Fragment = props => props;
+    globalThis.createElement = (tag, props, ...children) => ({tag, props, children});
+    for (const id of ${JSON.stringify(probes.programs.map(({ id }) => id))}) {
+      globalThis.coverageLines = [];
+      const fixture = await import("./oracle/" + id + ".js");
+      await fixture.main();
+      if (!coverageLines.length) throw Error("No output from " + id);
+      results[id] = coverageLines.join("\\n");
+    }
+    console.log(JSON.stringify(results));`
+  );
+  const run = command(process.execPath, ["oracle-run.js"], directory);
+  if (!run.ok) {
+    throw Error(`Reference runtime failed: ${run.stderr}`);
+  }
+  const results: Record<string, string> = JSON.parse(run.stdout);
+  for (const { id, expected } of probes.programs) {
+    if (
+      typeof results[id] !== "string" ||
+      (expected !== undefined && results[id] !== expected)
+    ) {
+      throw Error(
+        `Invalid oracle expectation for ${id}: ${results[id]} != ${expected}`
+      );
+    }
+  }
+  return results;
+}

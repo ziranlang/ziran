@@ -75,4 +75,24 @@ struct ZxNumberBatch {
   uint32_t offset, count;
   double (*results)[2];
 };
+
+/* Pure native calls may exchange short binary strings directly when they
+ * never escape the loop. Each block holds independently computed rows.
+ * Returning zero discards the block and resumes at its first input. */
+enum { ZX_ROW_COUNT = 64, ZX_ROW_BYTES = 64, ZX_ROW_FIELDS = 9 };
+
+typedef struct {
+  ZxSeries series;
+  ZxValue constant;
+  int previous;
+} ZxRowInput;
+
+struct ZxRows {
+  ZxRowInput args[10];
+  unsigned argc;
+  uint32_t offset, count;
+  unsigned size, width;
+  uint8_t bytes[ZX_ROW_COUNT][ZX_ROW_BYTES];
+  double numbers[ZX_ROW_COUNT][ZX_ROW_FIELDS];
+};
 #endif

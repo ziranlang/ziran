@@ -1,7 +1,7 @@
 #include "runtime.h"
 #include "../numeric_text.h"
 #include <math.h>
-#include <inttypes.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,12 +14,29 @@ void zx_format_number(double n, char *s, size_t cap) {
     snprintf(s, cap, "%sInfinity", n < 0 ? "-" : "");
     return;
   }
-  if (!n) {
-    snprintf(s, cap, "0");
+  /* Integer fields dominate persisted snapshots. Avoid printf for each date
+   * and timestamp. Unsigned subtraction also handles INT32_MIN. */
+  if (cap >= 12 && n >= INT32_MIN && n <= INT32_MAX && (double)(int32_t)n == n) {
+    int32_t integer = (int32_t)n;
+    uint32_t magnitude = (uint32_t)integer;
+    if (integer < 0) {
+      *s++ = '-';
+      magnitude = 0u - magnitude;
+    }
+    char digits[10];
+    size_t length = 0;
+    do {
+      digits[length++] = (char)('0' + magnitude % 10);
+      magnitude /= 10;
+    } while (magnitude);
+    while (length) {
+      *s++ = digits[--length];
+    }
+    *s = 0;
     return;
   }
-  if (cap >= 12 && n >= INT32_MIN && n <= INT32_MAX && (double)(int32_t)n == n) {
-    snprintf(s, cap, "%" PRId32, (int32_t)n);
+  if (!n) {
+    snprintf(s, cap, "0");
     return;
   }
   ascii_shortest_double(n, s, cap);

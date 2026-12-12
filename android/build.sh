@@ -307,6 +307,15 @@ for abi in $ABIS; do
     out=$BUILD/libs/$abi
     mkdir -p "$out"
     echo "building $abi"
+    size_flags=
+    if [ "$COMPRESSION" = maximum ] && [ "$OPTIMIZATION" != -O2 ]; then
+        size_flags=-Wl,--icf=safe
+        # ARMv7 supports Thumb-2 throughout the Android ABI. Keep the ISA
+        # selection local to this target in a multi-ABI build.
+        if [ "$abi" = armeabi-v7a ]; then
+            size_flags="$size_flags -mthumb"
+        fi
+    fi
     PACKAGE_FLAGS=
     LIBRARY_FLAGS=
     PNG_FLAGS=
@@ -338,7 +347,7 @@ for abi in $ABIS; do
         "$TOOLCHAIN/$cc" $CFLAGS -include android/sqlite_config.h \
             -c "$SQLITE_SOURCE" -o "$SQLITE_OBJECT"
     fi
-    "$TOOLCHAIN/$cc" $CFLAGS $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
+    "$TOOLCHAIN/$cc" $CFLAGS $size_flags $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
         -Wl,--version-script="$BUILD/android-exports.map" \
         -o "$out/libziran.so" $SOURCES "$@" $SQLITE_OBJECT $GLUE $PACKAGE_FLAGS $LIBRARY_FLAGS $PNG_FLAGS -landroid -llog -lm
     mkdir -p "$BUILD/symbols/$abi"

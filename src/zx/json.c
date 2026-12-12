@@ -430,14 +430,6 @@ static void put(Writer *w, unsigned c) {
   w->text[w->length++] = (uint16_t)c;
 }
 
-static void write_units(Writer *w, const uint16_t *text, size_t length) {
-  if (length) {
-    reserve(w, length);
-    memcpy(w->text + w->length, text, length * sizeof *text);
-    w->length += length;
-  }
-}
-
 static void ascii(Writer *w, const char *text) {
   while (*text) {
     put(w, (unsigned char)*text++);
@@ -448,22 +440,28 @@ static void quoted(Writer *w, ZxValue value) {
   static const char hex[] = "0123456789abcdef";
   const uint16_t *text = value.heap->text;
   size_t length = value.heap->length;
-  size_t start = 0;
   put(w, '"');
+  /* Copy while scanning. Nested JSON otherwise issues a separate memcpy for
+   * every short run between escaped quotes. */
+  reserve(w, length);
   for (size_t i = 0; i < length; i++) {
     unsigned c = text[i];
     if (c >= 32 && c != '"' && c != '\\') {
       if (c < 0xd800 || c > 0xdfff) {
+        w->text[w->length++] = (uint16_t)c;
         continue;
       }
       if (c <= 0xdbff && i + 1 < length && text[i + 1] >= 0xdc00 &&
           text[i + 1] <= 0xdfff) {
-        i++;
+        w->text[w->length++] = (uint16_t)c;
+        w->text[w->length++] = text[++i];
         continue;
       }
     }
-    write_units(w, text + start, i - start);
-    start = i + 1;
+    /* Even a six-unit escape must leave room for the remaining input. */
+    if (w->capacity - w->length < length - i + 5) {
+      reserve(w, length - i + 5);
+    }
     switch (c) {
     case '"':
     case '\\':
@@ -492,7 +490,6 @@ static void quoted(Writer *w, ZxValue value) {
       }
     }
   }
-  write_units(w, text + start, length - start);
   put(w, '"');
 }
 

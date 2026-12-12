@@ -269,6 +269,21 @@ static ZxValue object_member(ZxRuntime *r, ZxValue obj, ZxValue key) {
   return method;
 }
 
+static const char *const reflect_names[] = {"get",
+                                            "set",
+                                            "has",
+                                            "getOwnPropertyDescriptor",
+                                            "ownKeys",
+                                            "defineProperty",
+                                            "deleteProperty",
+                                            "getPrototypeOf",
+                                            "setPrototypeOf",
+                                            "isExtensible",
+                                            "preventExtensions",
+                                            "apply"};
+
+#include "proxy.h"
+
 static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   ZxValue target = n ? args[0] : zx_void(), arg = n > 1 ? args[1] : zx_void(),
           third = n > 2 ? args[2] : zx_void();
@@ -285,6 +300,28 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     return result;
   }
   int reflect = id >= ZX_BUILTIN_REFLECT_GET && id <= ZX_BUILTIN_REFLECT_APPLY;
+  if (proxy_data(target)) {
+    if (reflect || id == ZX_BUILTIN_REFLECT_CONSTRUCT) {
+      return proxy_reflect(r, id, args, n);
+    }
+    if (id == ZX_BUILTIN_OBJECT_DESCRIPTOR) {
+      return proxy_reflect(r, ZX_BUILTIN_REFLECT_DESCRIPTOR, args, n);
+    }
+    if (id == ZX_BUILTIN_OBJECT_EXTENSIBLE) {
+      return proxy_reflect(r, ZX_BUILTIN_REFLECT_EXTENSIBLE, args, n);
+    }
+    if (id == ZX_BUILTIN_OBJECT_DEFINE || id == ZX_BUILTIN_OBJECT_PREVENT ||
+        id == ZX_BUILTIN_OBJECT_SET_PROTOTYPE || id == ZX_BUILTIN_DELETE) {
+      int trap = id == ZX_BUILTIN_OBJECT_DEFINE    ? ZX_BUILTIN_REFLECT_DEFINE
+                 : id == ZX_BUILTIN_OBJECT_PREVENT ? ZX_BUILTIN_REFLECT_PREVENT
+                 : id == ZX_BUILTIN_DELETE         ? ZX_BUILTIN_REFLECT_DELETE
+                                                   : ZX_BUILTIN_REFLECT_SET_PROTOTYPE;
+      if (!zx_truth(proxy_reflect(r, trap, args, n))) {
+        property_error(r, "proxy rejected operation");
+      }
+      return id == ZX_BUILTIN_DELETE ? zx_boolean(1) : target;
+    }
+  }
   if (reflect && target.type != ZX_OBJECT && target.type != ZX_ARRAY &&
       target.type != ZX_FUNCTION && target.type != ZX_USERDATA) {
     property_error(r, "Reflect requires an object");
@@ -293,20 +330,8 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       (!strcmp(target.heap->userdata_class->name, "Window") ||
        !strcmp(target.heap->userdata_class->name, "Location")) &&
       (reflect || id == ZX_BUILTIN_OBJECT_DESCRIPTOR)) {
-    static const char *const methods[] = {"get",
-                                          "set",
-                                          "has",
-                                          "getOwnPropertyDescriptor",
-                                          "ownKeys",
-                                          "defineProperty",
-                                          "deleteProperty",
-                                          "getPrototypeOf",
-                                          "setPrototypeOf",
-                                          "isExtensible",
-                                          "preventExtensions",
-                                          "apply"};
-    const char *method =
-        reflect ? methods[id - ZX_BUILTIN_REFLECT_GET] : "getOwnPropertyDescriptor";
+    const char *method = reflect ? reflect_names[id - ZX_BUILTIN_REFLECT_GET]
+                                 : "getOwnPropertyDescriptor";
     ZxValue doc = zx_call(r, zx_builtin(r, ZX_BUILTIN_DOCUMENT), NULL, 0);
     ZxValue api = read_field(r, read_field(r, doc, "defaultView"), "Reflect");
     return zx_call(r, read_field(r, api, method), args, n);

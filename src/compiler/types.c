@@ -201,6 +201,56 @@ Type *frontend_iterator(Frontend *f, Type *item) {
 
 #include "collection_types.h"
 
+Type *frontend_proxy_handler(Frontend *f, Type *target) {
+  Type *record = frontend_primitive(f, ZX_OBJECT),
+       *any = frontend_primitive(f, TYPE_ANY);
+  Type *key = frontend_union(f, frontend_primitive(f, ZX_STRING),
+                             frontend_primitive(f, TYPE_SYMBOL));
+  Type *boolean = frontend_primitive(f, ZX_BOOLEAN), *args = array(f, any);
+
+  static const struct {
+    const char *name;
+    int count, property, predicate;
+  } methods[] = {{"apply", 3, 0, 0},
+                 {"construct", 3, 0, 0},
+                 {"defineProperty", 3, 1, 1},
+                 {"deleteProperty", 2, 1, 1},
+                 {"get", 3, 1, 0},
+                 {"getOwnPropertyDescriptor", 2, 1, 0},
+                 {"getPrototypeOf", 1, 0, 0},
+                 {"has", 2, 1, 1},
+                 {"isExtensible", 1, 0, 1},
+                 {"ownKeys", 1, 0, 0},
+                 {"preventExtensions", 1, 0, 1},
+                 {"set", 4, 1, 1},
+                 {"setPrototypeOf", 2, 0, 1}};
+
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    const char *name = methods[i].name;
+    Type *fn = frontend_primitive(f, ZX_FUNCTION);
+    fn->arity = fn->required = methods[i].count;
+    fn->parameters = source_alloc(&f->arena, fn->arity * sizeof *fn->parameters);
+    fn->parameters[0] = target;
+    for (size_t j = 1; j < fn->arity; j++) {
+      fn->parameters[j] = any;
+    }
+    if (methods[i].property) {
+      fn->parameters[1] = key;
+    }
+    if (!strcmp(name, "apply")) {
+      fn->parameters[2] = args;
+    }
+    if (!strcmp(name, "construct")) {
+      fn->parameters[1] = args;
+    }
+    fn->result = methods[i].predicate       ? boolean
+                 : !strcmp(name, "ownKeys") ? array(f, key)
+                                            : any;
+    property(f, record, name, fn, 1);
+  }
+  return record;
+}
+
 static Type *descriptor_type(Frontend *f, Type *value) {
   Type *t = frontend_primitive(f, ZX_OBJECT),
        *boolean = frontend_primitive(f, ZX_BOOLEAN);
@@ -592,6 +642,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
         return n->type = descriptor_type(f, typed ? frontend_type(f, scope, n->items)
                                                   : frontend_primitive(f, TYPE_ANY));
+      }
+      if (!strcmp(name, "ProxyHandler")) {
+        if (!n->items || n->items->next) {
+          source_error(n->source, n->start,
+                       "TS2314: ProxyHandler requires one type argument");
+        }
+        return n->type = frontend_proxy_handler(f, frontend_type(f, scope, n->items));
       }
       if (!strcmp(name, "ArrayBufferView")) {
         Type *buffer = n->items ? frontend_type(f, scope, n->items)
@@ -1289,6 +1346,20 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return array(f,
                  frontend_union(f, frontend_primitive(f, ZX_STRING), symbol_type(f)));
   case ZX_BUILTIN_REFLECT_PROTOTYPE:
+  case ZX_BUILTIN_PROXY:
+  case ZX_BUILTIN_REVOCABLE: {
+    Type *target = args ? frontend_infer(f, scope, args)
+                        : frontend_primitive(f, TYPE_NON_PRIMITIVE);
+    if (id == ZX_BUILTIN_PROXY) {
+      return target;
+    }
+    Type *result = frontend_primitive(f, ZX_OBJECT);
+    property(f, result, "proxy", target, 0);
+    property(f, result, "revoke",
+             library_function(f, frontend_primitive(f, ZX_VOID), 0, NULL, NULL, NULL),
+             0);
+    return result;
+  }
   case ZX_BUILTIN_REFLECT_CONSTRUCT: {
     Type *ctor = args ? frontend_infer(f, scope, args) : NULL;
     return ctor && ctor->result ? ctor->result : frontend_primitive(f, TYPE_UNKNOWN);
@@ -1479,6 +1550,9 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
+    if (s && s->builtin == -2 && !strcmp(s->name, "Proxy")) {
+      return ZX_BUILTIN_PROXY;
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Object")) {
       return ZX_BUILTIN_OBJECT;
     }
@@ -1655,6 +1729,7 @@ int frontend_builtin(Node *n) {
         {"Reflect", "preventExtensions", ZX_BUILTIN_REFLECT_PREVENT},
         {"Reflect", "apply", ZX_BUILTIN_REFLECT_APPLY},
         {"Reflect", "construct", ZX_BUILTIN_REFLECT_CONSTRUCT},
+        {"Proxy", "revocable", ZX_BUILTIN_REVOCABLE},
         {"Object", "keys", 21},
         {"String", "fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
         {"String", "fromCharCode", 22}};

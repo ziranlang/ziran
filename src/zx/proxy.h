@@ -1,0 +1,267 @@
+/* Both an ordinary proxy and a callable proxy own the same pair of strong
+ * references. Revocation releases the pair, including for existing closures. */
+typedef struct {
+  ZxValue target, handler;
+} ProxyData;
+
+static void proxy_trace(void *data, void (*mark)(ZxValue)) {
+  ProxyData *state = data;
+  mark(state->target);
+  mark(state->handler);
+}
+
+static const ZxClass proxy_class = {"Proxy", free, proxy_trace};
+
+static ProxyData *proxy_data(ZxValue proxy) {
+  if (proxy.type == ZX_FUNCTION && proxy.heap->builtin == ZX_HEAP_NATIVE &&
+      proxy.heap->function_properties) {
+    proxy = *proxy.heap->function_properties;
+  }
+  return zx_userdata_data(proxy, &proxy_class);
+}
+
+static int proxy_object(ZxValue value) {
+  return value.type == ZX_OBJECT || value.type == ZX_FUNCTION ||
+         value.type == ZX_ARRAY ||
+         (value.type == ZX_USERDATA && !zx_is_symbol(value) && !big_data(value));
+}
+
+static ZxValue revoke_proxy(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)args;
+  (void)n;
+  ProxyData *state = proxy_data(fn.heap->items[0]);
+  state->target = state->handler = zx_void();
+  return zx_void();
+}
+
+static ZxValue proxy_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)fn;
+  ZxValue result = reflection_builtin(
+      r, n == 3 ? ZX_BUILTIN_REFLECT_SET : ZX_BUILTIN_REFLECT_GET, args, n);
+  if (n == 3 && !zx_truth(result)) {
+    property_error(r, "proxy rejected assignment");
+  }
+  return result;
+}
+
+static ZxValue proxy_invoke(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  ZxValue params[] = {fn, zx_void(), zx_array(r, args, n)};
+  return reflection_builtin(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
+}
+
+static ZxValue proxy_new(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (n != 2 || !proxy_object(args[0]) || !proxy_object(args[1])) {
+    property_error(r, "invalid proxy target or handler");
+  }
+  ProxyData *state = allocate(sizeof *state);
+  state->target = args[0];
+  state->handler = args[1];
+  ZxValue proxy =
+      zx_userdata(r, &proxy_class, state, zx_native_closure(r, proxy_access, NULL, 0));
+  if (args[0].type == ZX_FUNCTION) {
+    proxy = zx_native_closure(r, proxy_invoke, &proxy, 1);
+    proxy.heap->function_properties = proxy.heap->items;
+  }
+  if (id == ZX_BUILTIN_PROXY) {
+    return proxy;
+  }
+  ZxValue keys[] = {zx_utf8(r, "proxy"), zx_utf8(r, "revoke")};
+  ZxValue values[] = {proxy, zx_native_closure(r, revoke_proxy, &proxy, 1)};
+  return zx_object(r, keys, values, 2);
+}
+
+static int has_key(ZxValue keys, ZxValue key, size_t length) {
+  for (size_t i = 0; i < length; i++) {
+    if (equal(keys.heap->items[i], key)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void validate_keys(ZxRuntime *r, ZxValue target, ZxValue result) {
+  if (result.type != ZX_ARRAY) {
+    property_error(r, "ownKeys must return a list of keys");
+  }
+  size_t count = result.heap->length;
+  for (size_t i = 0; i < count; i++) {
+    ZxValue key = result.heap->items[i];
+    if ((key.type != ZX_STRING && !zx_is_symbol(key)) || has_key(result, key, i)) {
+      property_error(r, "invalid or duplicate proxy key");
+    }
+  }
+  ZxValue keys = all_keys(r, target);
+  if (!extensible(target) && count != keys.heap->length) {
+    property_error(r, "inconsistent proxy key count");
+  }
+  for (size_t i = 0; i < keys.heap->length; i++) {
+    ZxValue key = keys.heap->items[i];
+    if (has_key(result, key, count)) {
+      continue;
+    }
+    ZxValue desc = get_descriptor(r, target, key);
+    if (!extensible(target) || !zx_truth(read_field(r, desc, "configurable"))) {
+      property_error(r, "proxy omitted a required key");
+    }
+  }
+}
+
+static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
+                                 ZxValue result) {
+  ZxValue target = params[0], key = params[1];
+  int success = zx_truth(result);
+  if (id == ZX_BUILTIN_REFLECT_APPLY) {
+    return result;
+  }
+  if (id == ZX_BUILTIN_REFLECT_CONSTRUCT) {
+    if (!proxy_object(result)) {
+      property_error(r, "construct trap must return an object");
+    }
+    return result;
+  }
+  if (id == ZX_BUILTIN_REFLECT_KEYS) {
+    validate_keys(r, target, result);
+    return result;
+  }
+  if (id == ZX_BUILTIN_REFLECT_PROTOTYPE) {
+    if ((result.type != ZX_NULL && !proxy_object(result)) ||
+        (!extensible(target) && !equal(result, object_prototype(r, target)))) {
+      property_error(r, "invalid prototype trap result");
+    }
+    return result;
+  }
+  if (id == ZX_BUILTIN_REFLECT_SET_PROTOTYPE || id == ZX_BUILTIN_REFLECT_EXTENSIBLE ||
+      id == ZX_BUILTIN_REFLECT_PREVENT) {
+    if ((id == ZX_BUILTIN_REFLECT_EXTENSIBLE && success != extensible(target)) ||
+        (id == ZX_BUILTIN_REFLECT_PREVENT && success && extensible(target)) ||
+        (id == ZX_BUILTIN_REFLECT_SET_PROTOTYPE && success && !extensible(target) &&
+         !equal(key, object_prototype(r, target)))) {
+      property_error(r, "proxy violates target extensibility");
+    }
+    return zx_boolean(success);
+  }
+  ZxValue desc = get_descriptor(r, target, key);
+  int exists = desc.type != ZX_VOID;
+  int fixed = exists && !zx_truth(read_field(r, desc, "configurable"));
+  if (id == ZX_BUILTIN_REFLECT_DESCRIPTOR || id == ZX_BUILTIN_REFLECT_DEFINE) {
+    if (id == ZX_BUILTIN_REFLECT_DESCRIPTOR && result.type == ZX_VOID) {
+      if (fixed || (exists && !extensible(target))) {
+        property_error(r, "cannot hide a protected property");
+      }
+      return result;
+    }
+    if (id == ZX_BUILTIN_REFLECT_DEFINE && !success) {
+      return zx_boolean(0);
+    }
+    ZxValue spec = id == ZX_BUILTIN_REFLECT_DEFINE ? params[2] : result;
+    ZxValue check = zx_object(r, NULL, NULL, 0);
+    if (exists) {
+      define_field(r, check, key, desc);
+    }
+    if ((!exists && !extensible(target)) || !define_field(r, check, key, spec)) {
+      property_error(r, "incompatible proxy descriptor");
+    }
+    if (!fixed &&
+        (id == ZX_BUILTIN_REFLECT_DESCRIPTOR || has_field(r, spec, "configurable")) &&
+        !zx_truth(read_field(r, spec, "configurable"))) {
+      property_error(r, "cannot report a new non-configurable property");
+    }
+    if (id == ZX_BUILTIN_REFLECT_DEFINE) {
+      return zx_boolean(1);
+    }
+    ZxValue snapshot = zx_object(r, NULL, NULL, 0);
+    define_field(r, snapshot, key, result);
+    return get_descriptor(r, snapshot, key);
+  }
+  if ((id == ZX_BUILTIN_REFLECT_HAS && !success) ||
+      (id == ZX_BUILTIN_REFLECT_DELETE && success)) {
+    if (fixed || (exists && !extensible(target))) {
+      property_error(r, "cannot conceal a protected property");
+    }
+  }
+  if (fixed &&
+      (id == ZX_BUILTIN_REFLECT_GET || (id == ZX_BUILTIN_REFLECT_SET && success))) {
+    int get = id == ZX_BUILTIN_REFLECT_GET;
+    if (has_field(r, desc, "value")) {
+      if (!zx_truth(read_field(r, desc, "writable")) &&
+          !same_value(read_field(r, desc, "value"), get ? result : params[2])) {
+        property_error(r, "inconsistent value for immutable property");
+      }
+    } else if (read_field(r, desc, get ? "get" : "set").type == ZX_VOID &&
+               (!get || result.type != ZX_VOID)) {
+      property_error(r, "missing accessor on non-configurable property");
+    }
+  }
+  return id == ZX_BUILTIN_REFLECT_GET ? result : zx_boolean(success);
+}
+
+static ZxValue proxy_reflect(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  ProxyData *state = proxy_data(args[0]);
+  if (state->handler.type == ZX_VOID) {
+    property_error(r, "operation on a revoked proxy");
+  }
+  ZxValue live[] = {state->target,  zx_void(), zx_void(), zx_void(),
+                    state->handler, zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 7};
+  r->roots = &roots;
+  for (size_t i = 1; i < n && i < 4; i++) {
+    live[i] = args[i];
+  }
+  if (id == ZX_BUILTIN_REFLECT_GET || id == ZX_BUILTIN_REFLECT_SET ||
+      id == ZX_BUILTIN_REFLECT_HAS || id == ZX_BUILTIN_REFLECT_DELETE ||
+      id == ZX_BUILTIN_REFLECT_DESCRIPTOR || id == ZX_BUILTIN_REFLECT_DEFINE) {
+    live[1] = property_key(r, live[1]);
+  }
+  if ((id == ZX_BUILTIN_REFLECT_GET && n == 2) ||
+      (id == ZX_BUILTIN_REFLECT_SET && n == 3) ||
+      (id == ZX_BUILTIN_REFLECT_CONSTRUCT && n == 2)) {
+    live[n] = args[0];
+  }
+  const char *name = id == ZX_BUILTIN_REFLECT_CONSTRUCT
+                         ? "construct"
+                         : reflect_names[id - ZX_BUILTIN_REFLECT_GET];
+  live[5] = read_field(r, live[4], name);
+  if (live[5].type == ZX_VOID || live[5].type == ZX_NULL) {
+    live[6] = reflection_builtin(r, id, live, n);
+  } else {
+    if (live[5].type != ZX_FUNCTION) {
+      property_error(r, "non-callable proxy trap");
+    }
+    size_t arity = id == ZX_BUILTIN_REFLECT_GET || id == ZX_BUILTIN_REFLECT_CONSTRUCT
+                       ? 3
+                   : id == ZX_BUILTIN_REFLECT_SET ? 4
+                                                  : n;
+    live[6] = zx_call(r, live[5], live, arity);
+    live[6] = check_trap_result(r, id, live, live[6]);
+  }
+  r->roots = roots.parent;
+  return live[6];
+}
+
+static int is_proxy(ZxValue value) {
+  return proxy_data(value) != NULL;
+}
+
+static ZxValue proxy_own_keys(ZxRuntime *r, ZxValue obj, int symbols, int hidden) {
+  ZxValue live[] = {proxy_reflect(r, ZX_BUILTIN_REFLECT_KEYS, &obj, 1),
+                    zx_array(r, NULL, 0)};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  for (size_t i = 0; i < live[0].heap->length; i++) {
+    ZxValue key = live[0].heap->items[i];
+    if (zx_is_symbol(key) != symbols) {
+      continue;
+    }
+    if (!hidden) {
+      ZxValue args[] = {obj, key};
+      ZxValue desc = proxy_reflect(r, ZX_BUILTIN_REFLECT_DESCRIPTOR, args, 2);
+      if (desc.type == ZX_VOID || !zx_truth(read_field(r, desc, "enumerable"))) {
+        continue;
+      }
+    }
+    zx_set(r, live[1], zx_number(live[1].heap->length), key);
+  }
+  r->roots = roots.parent;
+  return live[1];
+}

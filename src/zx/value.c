@@ -828,6 +828,10 @@ static ZxValue iterator_from(ZxRuntime *, ZxValue);
 static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
 
 #include "properties.h"
+static int is_proxy(ZxValue);
+static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue proxy_reflect(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_NATIVE &&
@@ -871,6 +875,13 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
+  if (v.type == ZX_FUNCTION && is_proxy(v)) {
+    ZxValue args[] = {v, key, value};
+    if (!zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_SET, args, 3))) {
+      property_error(r, "proxy rejected assignment");
+    }
+    return;
+  }
   if (v.type == ZX_USERDATA && v.heap->builtin == ZX_USERDATA_ACCESSOR) {
     ZxValue args[] = {v, key, value};
     zx_call(r, v.heap->items[0], args, 3);
@@ -906,6 +917,10 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
 }
 
 int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
+  if (is_proxy(v)) {
+    ZxValue args[] = {v, key};
+    return zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_HAS, args, 2));
+  }
   if (v.type == ZX_OBJECT) {
     key = property_key(r, key);
     for (;;) {
@@ -1188,6 +1203,9 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_PROXY || id == ZX_BUILTIN_REVOCABLE) {
+    return proxy_new(r, id, args, n);
+  }
   if (id >= ZX_BUILTIN_OBJECT && id <= ZX_BUILTIN_REFLECT_CONSTRUCT) {
     return reflection_builtin(r, id, args, n);
   }
@@ -1212,6 +1230,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return symbol_builtin(r, id, args, n);
   }
   if (id == ZX_BUILTIN_OBJECT_SYMBOLS) {
+    if (n && is_proxy(args[0])) {
+      return proxy_own_keys(r, args[0], 1, 1);
+    }
     return own_symbols(r, n ? args[0] : zx_void());
   }
   if (ZX_ERROR_CONSTRUCTOR(id)) {
@@ -1242,6 +1263,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return date_builtin(r, id, args, n);
   }
   if (id == ZX_BUILTIN_GET_PROTOTYPE_OF && n == 1) {
+    if (is_proxy(args[0])) {
+      return proxy_reflect(r, ZX_BUILTIN_REFLECT_PROTOTYPE, args, n);
+    }
     return object_prototype(r, args[0]);
   }
   if (id == ZX_BUILTIN_PROTOTYPE && n == 1 && args[0].type == ZX_STRING) {
@@ -1606,6 +1630,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == 21) {
     if (n != 1) {
       zx_error("Object.keys requires one argument");
+    }
+    if (is_proxy(args[0])) {
+      return proxy_own_keys(r, args[0], 0, 0);
     }
     return zx_object_keys(r, args[0]);
   }

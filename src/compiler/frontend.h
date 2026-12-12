@@ -40,6 +40,7 @@ Type *frontend_promise_executor(Frontend *, Type *);
 Type *frontend_resolvers(Frontend *, Type *);
 Type *frontend_symbol_type(Frontend *, Symbol *);
 Type *frontend_builtin_function(Frontend *, Node *);
+Type *frontend_proxy_handler(Frontend *, Type *);
 Type *frontend_object_member(Frontend *, Type *, const char *);
 int frontend_kind(Type *);
 Type *frontend_element(Frontend *, Type *);

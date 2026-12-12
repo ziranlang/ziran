@@ -1,9 +1,9 @@
 {
-  "base": "5b382fbe69d6f6d6bd0a9e045303b5a08d5974f1",
-  "inputs": "218897a62446475eee56bc56318067c0bc83b8025d5a098278f2ccd75646ba32",
-  "modified": 18,
+  "base": "2ac6350e13174cf0169d72e5aac0d41f75cfabf5",
+  "inputs": "5a926645bd25823cdcc684c5a0f861e2c4843d80f96d20f9b358fbc7bf5e2514",
+  "modified": 38,
   "stable": true,
-  "measured": "2026-12-12T20:43:21.768Z",
+  "measured": "2026-12-12T21:22:35.572Z",
   "node": "v22.23.5",
   "seed": 262,
   "limit": 256,
@@ -10282,8 +10282,8 @@
       },
       "eligible": 3195,
       "selected": 256,
-      "passed": 17,
-      "failed": 239,
+      "passed": 53,
+      "failed": 203,
       "unresolved": 0,
       "results": [
         {
@@ -10295,10 +10295,9 @@
         },
         {
           "id": "tests/cases/conformance/statements/for-inStatements/for-inStatementsDestructuring2.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2491",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:6: use const or let; var is unsupported"
+          "observed": "TS2491"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringPlainCharactersThatArePartsOfEscapes01.ts",
@@ -10321,10 +10320,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions10.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:7:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/interfaces/interfaceDeclarations/derivedInterfaceIncompatibleWithBaseIndexer.ts",
@@ -10348,10 +10346,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/for-ofStatements/for-of8.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2454",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:6: use const or let; var is unsupported"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/classes/propertyMemberDeclarations/autoAccessor2.ts",
@@ -10372,7 +10369,7 @@
           "status": "fail",
           "expected": "TS7032",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:3:15: expected ',', got '['"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/callSignatureAssignabilityInInheritance4.ts",
@@ -10428,7 +10425,7 @@
           "status": "fail",
           "expected": "TS2612",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:84:12: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:83:11: duplicate binding f"
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNamesIncompatibleModifiers.ts",
@@ -10442,14 +10439,14 @@
           "status": "fail",
           "expected": "TS2454",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:12:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:14:17: expected ';'"
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNames3_ES6.ts",
           "status": "fail",
           "expected": "TS7034",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:5:5: expected a name"
         },
         {
           "id": "tests/cases/conformance/classes/members/accessibility/protectedClassPropertyAccessibleWithinClass.ts",
@@ -10470,14 +10467,13 @@
           "status": "fail",
           "expected": "TS1005",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:2:11: a computed property needs a value"
         },
         {
           "id": "tests/cases/conformance/types/members/objectTypeWithConstructSignatureHidingMembersOfFunction.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2454",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:8:1: use const or let; var is unsupported"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck40.ts",
@@ -10490,8 +10486,8 @@
           "id": "tests/cases/conformance/expressions/contextualTyping/argumentExpressionContextualTyping.ts",
           "status": "fail",
           "expected": "TS7031",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:7:1: use const or let; var is unsupported"
+          "observed": "TS7006",
+          "detail": "<case>/case.ts:3:14: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNames37_ES6.ts",
@@ -10523,10 +10519,9 @@
         },
         {
           "id": "tests/cases/conformance/types/typeParameters/typeArgumentLists/typeParameterAsTypeParameterConstraintTransitively2.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2454",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:9:1: use const or let; var is unsupported"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript6/ComputedPropertyNames/parserComputedPropertyName33.ts",
@@ -10540,7 +10535,7 @@
           "status": "fail",
           "expected": "TS2493",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:39:28: expected a name"
         },
         {
           "id": "tests/cases/conformance/Symbols/ES5SymbolProperty5.ts",
@@ -10568,7 +10563,7 @@
           "status": "fail",
           "expected": "TS2454",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:14:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:5:18: unknown type Object"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/typeAndMemberIdentity/typeParametersAreIdenticalToThemselves.ts",
@@ -10602,7 +10597,7 @@
           "status": "fail",
           "expected": "accept",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:12:37: expected ';'"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/StrictMode/octalLiteralInStrictModeES3.ts",
@@ -10615,15 +10610,15 @@
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNames19_ES5.ts",
           "status": "fail",
           "expected": "TS2331",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:5: use const or let; var is unsupported"
+          "observed": "TS2304",
+          "detail": "<case>/case.ts:4:10: TS2304: unknown binding this"
         },
         {
           "id": "tests/cases/conformance/expressions/unaryOperators/plusOperator/plusOperatorInvalidOperations.ts",
           "status": "fail",
           "expected": "TS1109",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:6:17: unsupported expression ';'"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractMergedDeclaration.ts",
@@ -10637,7 +10632,7 @@
           "status": "fail",
           "expected": "TS2378",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:2:15: expected ',', got '['"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/EnumDeclarations/parserEnum5.ts",
@@ -10675,10 +10670,9 @@
         },
         {
           "id": "tests/cases/conformance/es7/exponentiationOperator/emitExponentiationOperator3.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck4.ts",
@@ -10695,10 +10689,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringWithEmbeddedTypeOfOperatorES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameFieldUnaryMutation.ts",
@@ -10760,14 +10753,13 @@
           "status": "fail",
           "expected": "TS2873",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:4:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:7:1: unsupported statement 'declare'"
         },
         {
           "id": "tests/cases/conformance/es6/shorthandPropertyAssignment/objectLiteralShorthandProperties.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS7022",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "observed": "TS7022"
         },
         {
           "id": "tests/cases/conformance/scanner/ecmascript5/scannerUnexpectedNullCharacter1.ts",
@@ -10784,24 +10776,22 @@
         },
         {
           "id": "tests/cases/conformance/types/primitives/string/invalidStringAssignments.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringWithEmbeddedMultiplicationES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck56.ts",
           "status": "fail",
           "expected": "TS7057",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:4:5: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:5:9: expected a name"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractGeneric.ts",
@@ -10819,17 +10809,16 @@
         },
         {
           "id": "tests/cases/conformance/functions/parameterInitializersForwardReferencing.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS7006",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:20:5: use const or let; var is unsupported"
+          "observed": "TS7006"
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameFieldAccess.ts",
           "status": "fail",
           "expected": "TS2584",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:6:9: unknown binding console"
+          "observed": "TS2304",
+          "detail": "<case>/case.ts:6:9: TS2304: unknown binding console"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck12.ts",
@@ -10842,8 +10831,8 @@
           "id": "tests/cases/conformance/expressions/functionCalls/typeArgumentInferenceTransitiveConstraints.ts",
           "status": "fail",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:7:1: use const or let; var is unsupported"
+          "observed": "TS2403",
+          "detail": "<case>/case.ts:8:5: TS2403: subsequent variable declarations must have the same type"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolProperty6.ts",
@@ -10878,28 +10867,26 @@
           "status": "fail",
           "expected": "TS2322",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:6:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:9:14: unknown type Object"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInInOperatorES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings18.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/classes/propertyMemberDeclarations/memberAccessorDeclarations/accessorWithES5.ts",
           "status": "fail",
           "expected": "TS7032",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:15:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:16:9: expected ',', got 'a'"
         },
         {
           "id": "tests/cases/conformance/types/nonPrimitive/nonPrimitiveRhsSideOfInExpression.ts",
@@ -10916,24 +10903,22 @@
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInTypeAssertionES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Types/parserTypeQuery5.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2304",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "TS2304"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/YieldStarExpression1_es6.ts",
           "status": "fail",
           "expected": "TS1212",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: unknown binding yield"
+          "observed": "TS2304",
+          "detail": "<case>/case.ts:2:1: TS2304: unknown binding yield"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithCallSignaturesWithSpecializedSignatures.ts",
@@ -10946,8 +10931,8 @@
           "id": "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity1.ts",
           "status": "fail",
           "expected": "TS2552",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:2: unknown binding notregexp"
+          "observed": "TS2304",
+          "detail": "<case>/case.ts:3:2: TS2304: unknown binding notregexp"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/AccessibilityAfterStatic/parserAccessibilityAfterStatic1.ts",
@@ -10975,21 +10960,20 @@
           "status": "fail",
           "expected": "TS2564",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:34:9: expected ';'"
         },
         {
           "id": "tests/cases/conformance/enums/enumBasics.ts",
           "status": "fail",
           "expected": "TS7015",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:11:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:16:17: unknown type E1.A"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Types/parserTypeQuery2.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2304",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "TS2304"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ConstructorDeclarations/parserConstructorDeclaration2.ts",
@@ -11009,8 +10993,8 @@
           "id": "tests/cases/conformance/expressions/functions/typeOfThisInFunctionExpression.ts",
           "status": "fail",
           "expected": "TS2683",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:5:5: use const or let; var is unsupported"
+          "observed": "TS2304",
+          "detail": "<case>/case.ts:10:13: TS2304: unknown binding this"
         },
         {
           "id": "tests/cases/conformance/expressions/unaryOperators/deleteOperator/deleteOperatorWithBooleanType.ts",
@@ -11037,15 +11021,15 @@
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNamesContextualType2_ES5.ts",
           "status": "fail",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:7:1: use const or let; var is unsupported"
+          "observed": "TS2322",
+          "detail": "<case>/case.ts:8:7: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "tests/cases/conformance/expressions/conditonalOperator/conditionalOperatorConditionIsBooleanType.ts",
           "status": "fail",
           "expected": "TS2454",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:9:20: unknown type Object"
         },
         {
           "id": "tests/cases/conformance/types/thisType/thisTypeInFunctions.ts",
@@ -11063,17 +11047,16 @@
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInFunctionExpressionES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es2016/es2016IntlAPIs.ts",
           "status": "fail",
           "expected": "TS2584",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:5:1: unknown binding console"
+          "observed": "TS2304",
+          "detail": "<case>/case.ts:5:1: TS2304: unknown binding console"
         },
         {
           "id": "tests/cases/conformance/expressions/assignmentOperator/compoundAdditionAssignmentLHSCannotBeAssigned.ts",
@@ -11084,17 +11067,16 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral2.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2304",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:5: unknown binding Foo"
+          "observed": "TS2304"
         },
         {
           "id": "tests/cases/conformance/es6/templates/taggedTemplateStringsWithManyCallAndMemberExpressions.ts",
           "status": "fail",
           "expected": "TS2454",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:12:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:14:17: expected ';'"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/PropertySignatures/parserPropertySignature11.ts",
@@ -11114,28 +11096,26 @@
           "status": "fail",
           "expected": "accept",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:2:11: expected a name"
         },
         {
           "id": "tests/cases/conformance/expressions/binaryOperators/comparisonOperator/comparisonOperatorWithSubtypeObjectOnOptionalProperty.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2454",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:11:1: use const or let; var is unsupported"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Types/parserTypeQuery7.ts",
           "status": "fail",
           "expected": "TS2304",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:2:16: expected ';'"
         },
         {
           "id": "tests/cases/conformance/es6/destructuring/destructuringTypeAssertionsES5_3.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2304",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "TS2304"
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameFieldParenthesisLeftAssignment.ts",
@@ -11153,10 +11133,9 @@
         },
         {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-of4.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2454",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:6: use const or let; var is unsupported"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/IfStatements/parserErrorRecoveryIfStatement5.ts",
@@ -11177,7 +11156,7 @@
           "status": "fail",
           "expected": "TS2564",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:8:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:23:25: unknown type U"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Generics/parserGenericConstraint7.ts",
@@ -11194,10 +11173,9 @@
         },
         {
           "id": "tests/cases/conformance/es7/exponentiationOperator/emitExponentiationOperatorInTempalteString4.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/async/es2017/await_unaryExpression_es2017.ts",
@@ -11217,7 +11195,7 @@
           "status": "fail",
           "expected": "TS2454",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:5:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:6:8: unknown type E"
         },
         {
           "id": "tests/cases/conformance/internalModules/moduleBody/moduleWithStatementsOfEveryKind.ts",
@@ -11230,8 +11208,8 @@
           "id": "tests/cases/conformance/classes/members/constructorFunctionTypes/classWithBaseClassButNoConstructor.ts",
           "status": "fail",
           "expected": "TS2564",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:10:1: use const or let; var is unsupported"
+          "observed": "TS2554",
+          "detail": "<case>/case.ts:11:9: TS2554: invalid argument count"
         },
         {
           "id": "tests/cases/conformance/classes/classStaticBlock/classStaticBlock6.ts",
@@ -11249,31 +11227,30 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates05.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/ArrayLiteralExpressions/parserErrorRecoveryArrayLiteralExpression2.ts",
           "status": "fail",
           "expected": "TS1005",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:4:2: expected ',', got '.7042760848999023'"
         },
         {
           "id": "tests/cases/conformance/types/union/contextualTypeWithUnionTypeIndexSignatures.ts",
           "status": "fail",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:42:1: use const or let; var is unsupported"
+          "observed": "TS7006",
+          "detail": "<case>/case.ts:43:74: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "tests/cases/conformance/expressions/typeGuards/typeGuardsInIfStatement.ts",
           "status": "fail",
           "expected": "TS2872",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:76:9: use const or let; var is unsupported"
+          "observed": "TS2339",
+          "detail": "<case>/case.ts:125:22: TS2339: property toString does not exist on this type"
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNamesContextualType7_ES5.ts",
@@ -11287,7 +11264,7 @@
           "status": "fail",
           "expected": "TS7015",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:4:5: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:7:9: expected a name"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractConstructorAssignability.ts",
@@ -11304,10 +11281,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNamesContextualType8_ES5.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:7:1: use const or let; var is unsupported"
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration15.ts",
@@ -11328,7 +11304,7 @@
           "status": "fail",
           "expected": "TS7020",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:6:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:14:14: expected ':', got ';'"
         },
         {
           "id": "tests/cases/conformance/interfaces/interfaceDeclarations/interfacesWithPredefinedTypesAsNames.ts",
@@ -11346,17 +11322,15 @@
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringWithEmbeddedArray.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/expressions/contextualTyping/arrayLiteralExpressionContextualTyping.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:5:1: use const or let; var is unsupported"
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/es6/destructuring/iterableArrayPattern29.ts",
@@ -11404,15 +11378,14 @@
           "id": "tests/cases/conformance/expressions/binaryOperators/comparisonOperator/comparisonOperatorWithSubtypeObjectOnConstructorSignature.ts",
           "status": "fail",
           "expected": "TS2564",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:10:1: use const or let; var is unsupported"
+          "observed": "TS2454",
+          "detail": "<case>/case.ts:41:12: TS2454: variable a1 is used before being assigned"
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates15.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/types/members/objectTypeHidingMembersOfObjectAssignmentCompat2.ts",
@@ -11429,10 +11402,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates11.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:7:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/statements/VariableStatements/invalidMultipleVariableDeclarations.ts",
@@ -11508,22 +11480,21 @@
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNamesContextualType3_ES5.ts",
           "status": "fail",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:6:1: use const or let; var is unsupported"
+          "observed": "TS2322",
+          "detail": "<case>/case.ts:7:7: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "tests/cases/conformance/types/literal/literalTypes2.ts",
           "status": "fail",
           "expected": "accept",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:9:5: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:37:13: expected a name"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolType8.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2469",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "TS2469"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractUsingAbstractMethods2.ts",
@@ -11562,10 +11533,9 @@
         },
         {
           "id": "tests/cases/conformance/types/specifyingTypes/typeLiterals/arrayTypeOfFunctionTypes.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2454",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:5:1: use const or let; var is unsupported"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/decorators/invalid/decoratorOnFunctionParameter.ts",
@@ -11576,10 +11546,9 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegressionTests/parser596700.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInSwitchAndCaseES6.ts",
@@ -11620,8 +11589,8 @@
           "id": "tests/cases/conformance/parser/ecmascript5/MissingTokens/parserMissingToken1.ts",
           "status": "fail",
           "expected": "TS1109",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: unknown binding a"
+          "observed": "TS2304",
+          "detail": "<case>/case.ts:2:1: TS2304: unknown binding a"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolProperty39.ts",
@@ -11642,7 +11611,7 @@
           "status": "fail",
           "expected": "TS2564",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:13:5: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:22:11: duplicate binding f"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Generics/parserGreaterThanTokenAmbiguity8.ts",
@@ -11670,14 +11639,14 @@
           "status": "fail",
           "expected": "accept",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:5:1: iteration requires a single uninitialized let or const binding"
+          "detail": "<case>/case.ts:5:1: iteration requires a single uninitialized binding"
         },
         {
           "id": "tests/cases/conformance/expressions/valuesAndReferences/assignments.ts",
           "status": "fail",
           "expected": "TS2708",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:25:1: use const or let; var is unsupported"
+          "observed": "TS2588",
+          "detail": "<case>/case.ts:13:3: TS2588: cannot assign to a constant"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/PropertySignatures/parserPropertySignature12.ts",
@@ -11694,10 +11663,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions18.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-of20.ts",
@@ -11711,7 +11679,7 @@
           "status": "fail",
           "expected": "TS2564",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:32:8: expected a name"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck26.ts",
@@ -11766,8 +11734,8 @@
           "id": "tests/cases/conformance/es6/for-ofStatements/for-of50.ts",
           "status": "fail",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "TS2488",
+          "detail": "<case>/case.ts:3:1: TS2488: for-of requires an array or string iterable"
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInArray2.ts",
@@ -11799,10 +11767,9 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/PropertyAssignments/parserFunctionPropertyAssignment2.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameSetterExprReturnValue.ts",
@@ -11834,10 +11801,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInPropertyAssignment.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNames38_ES6.ts",
@@ -11858,21 +11824,21 @@
           "status": "fail",
           "expected": "TS2322",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:4:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:17:6: rest bindings are unsupported"
         },
         {
           "id": "tests/cases/conformance/internalModules/DeclarationMerging/TwoInternalModulesThatMergeEachWithExportedInterfacesOfTheSameName.ts",
           "status": "fail",
           "expected": "TS7013",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:21:12: unsupported expression '.'"
         },
         {
           "id": "tests/cases/conformance/es6/for-ofStatements/for-of9.ts",
           "status": "fail",
           "expected": "accept",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:3:1: iteration requires a single uninitialized binding"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/typeAndMemberIdentity/objectTypesIdentityWithPrivates3.ts",
@@ -11893,7 +11859,7 @@
           "status": "fail",
           "expected": "TS2304",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:3:7: unknown type B"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegressionTests/parserTernaryAndCommaOperators1.ts",
@@ -11907,7 +11873,7 @@
           "status": "fail",
           "expected": "TS2464",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:4:5: expected a name"
         },
         {
           "id": "tests/cases/conformance/internalModules/DeclarationMerging/ClassAndModuleThatMergeWithModulesExportedGenericFunctionAndNonGenericClassStaticFunctionOfTheSameName.ts",
@@ -11935,7 +11901,7 @@
           "status": "fail",
           "expected": "TS2464",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:3:5: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:3:10: expected ';'"
         },
         {
           "id": "tests/cases/conformance/scanner/ecmascript5/scannerS7.8.4_A7.1_T4.ts",
@@ -11959,17 +11925,16 @@
         },
         {
           "id": "tests/cases/conformance/types/nonPrimitive/assignObjectToNonPrimitive.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/recursiveTypes/objectTypeWithRecursiveWrappedProperty.ts",
           "status": "fail",
           "expected": "TS2564",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:9:1: use const or let; var is unsupported"
+          "observed": "TS2589",
+          "detail": "<case>/case.ts:6:16: TS2589: recursive generic instantiation"
         },
         {
           "id": "tests/cases/conformance/classes/members/accessibility/protectedClassPropertyAccessibleWithinSubclass2.ts",
@@ -11983,7 +11948,7 @@
           "status": "fail",
           "expected": "TS7010",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:13:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:15:1: expected function body"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck10.ts",
@@ -11997,28 +11962,27 @@
           "status": "fail",
           "expected": "TS2322",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:5:12: expected ',', got '='"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithGenericCallSignatures.ts",
           "status": "fail",
           "expected": "TS2454",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:4:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:4:8: expected a name"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolProperty2.ts",
           "status": "fail",
           "expected": "accept",
           "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:6:9: expected ',', got '['"
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNamesContextualType4_ES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:7:1: use const or let; var is unsupported"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Expressions/parserConditionalExpression1.ts",
@@ -12031,8 +11995,8 @@
           "id": "tests/cases/conformance/es6/for-ofStatements/for-of40.ts",
           "status": "fail",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:2:1: use const or let; var is unsupported"
+          "observed": "TS2488",
+          "detail": "<case>/case.ts:3:1: TS2488: for-of requires an array or string iterable"
         },
         {
           "id": "tests/cases/conformance/types/union/unionTypeReduction.ts",
@@ -12168,7 +12132,7 @@
             "native": "fail"
           },
           "status": "fail",
-          "detail": "zx ziran: property access requires an object\nportable file://<case>/execute.mjs:3241\n    throw Error(\"property access requires an object\");\n          ^\n\nError: property access requires an object\n    at checkProperty (file://<case>/execute.mjs:3241:11)\n    at getProperty (file://<case>/execute.mjs:3203:3)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5848:27)\n   \nnative ziran: property access requires an object"
+          "detail": "zx ziran: property access requires an object\nportable file://<case>/execute.mjs:8358\n    throw Error(\"property access requires an object\");\n          ^\n\nError: property access requires an object\n    at checkProperty (file://<case>/execute.mjs:8358:11)\n    at getProperty (file://<case>/execute.mjs:8320:3)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:10968:28)\n  \nnative ziran: property access requires an object"
         },
         {
           "id": "class-super-closure",
@@ -13679,8 +13643,8 @@
       },
       "eligible": 6633,
       "selected": 256,
-      "passed": 38,
-      "failed": 218,
+      "passed": 114,
+      "failed": 142,
       "unresolved": 0,
       "results": [
         {
@@ -13690,16 +13654,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:25:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:18:21: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "test/built-ins/AsyncDisposableStack/prototype/disposed/returns-true-when-disposed.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:24:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/is/same-value-x-y-number.js",
@@ -13714,11 +13679,12 @@
         {
           "id": "test/built-ins/Map/prototype/forEach/deleted-values-during-foreach.js",
           "expected": "3",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:28:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-3-20.js",
@@ -13727,7 +13693,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:33:14: TS2339: property map does not exist on this type"
         },
         {
           "id": "test/built-ins/Iterator/concat/single-argument.js",
@@ -13745,27 +13711,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:26:1: TS2339: property index does not exist on this type"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/total/incorrect-properties-ignored.js",
           "expected": "1",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/BigInt/prototype/proto.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-8-c-i-20.js",
@@ -13774,7 +13740,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:26:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:31:13: unsupported constructor Con"
         },
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-3-11.js",
@@ -13783,16 +13749,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:28:18: TS2339: property reduce does not exist on this type"
         },
         {
           "id": "test/built-ins/WeakMap/prototype/delete/delete-entry-with-object-key.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:27:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/prototype/propertyIsEnumerable/S15.2.4.7_A6.js",
@@ -13807,20 +13774,22 @@
         {
           "id": "test/built-ins/Object/isSealed/15.2.3.11-4-13.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/statements/switch/scope-lex-close-case.js",
           "expected": "3",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:27:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Number/prototype/toString/S15.7.4.2_A2_T15.js",
@@ -13893,11 +13862,12 @@
         {
           "id": "test/built-ins/Object/hasOwn/hasown_own_getter_configurable_enumerable.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-3-4.js",
@@ -13906,7 +13876,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:23:18: TS2339: property lastIndexOf does not exist on this type"
         },
         {
           "id": "test/built-ins/Array/prototype/forEach/15.4.4.18-8-4.js",
@@ -13915,7 +13885,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:21:9: unsupported constructor foo"
         },
         {
           "id": "test/built-ins/Math/hypot/Math.hypot_NoArgs.js",
@@ -13969,11 +13939,12 @@
         {
           "id": "test/built-ins/WeakSet/prototype/has/returns-true-when-symbol-value-present.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-24.js",
@@ -13982,7 +13953,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:20:18: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/microsecond/prop-desc.js",
@@ -14009,7 +13980,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:23:24: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "test/built-ins/isNaN/return-false-not-nan-numbers.js",
@@ -14028,7 +13999,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:21:1: TS2339: property get does not exist on this type"
         },
         {
           "id": "test/built-ins/Function/prototype/bind/15.3.4.5-6-1.js",
@@ -14037,25 +14008,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:19:1: TS2339: property property does not exist on this type"
         },
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-56.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/expressions/coalesce/chainable-with-bitwise-and.js",
           "expected": "4",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:44:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-9-c-i-8.js",
@@ -14064,7 +14037,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:23:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:18:21: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-58.js",
@@ -14073,7 +14046,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:28:15: unsupported constructor ConstructFun"
         },
         {
           "id": "test/built-ins/parseFloat/S15.1.2.3_A3_T1.js",
@@ -14088,11 +14061,12 @@
         {
           "id": "test/language/expressions/logical-or/symbol-logical-or-evaluation.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/expressions/assignment/8.12.5-5-b_1.js",
@@ -14101,16 +14075,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:5: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:30:37: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/built-ins/DisposableStack/prototype/disposed/returns-false-when-not-disposed.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:24:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/prototype/Symbol.match/builtin-failure-g-set-lastindex.js",
@@ -14119,7 +14094,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:40:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:43:1: TS7053: value cannot be indexed by this expression"
         },
         {
           "id": "test/language/statements/for/head-let-destructuring.js",
@@ -14128,7 +14103,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:29:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:36:25: TS2304: unknown binding x"
         },
         {
           "id": "test/built-ins/ArrayBuffer/options-non-object.js",
@@ -14155,7 +14130,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:61:23: expected ',', got '\u00a0'"
         },
         {
           "id": "test/built-ins/Number/string-numeric-separator-literal-hil-hd-nsl-hds.js",
@@ -14174,16 +14149,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:18: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-47.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-7-1.js",
@@ -14201,7 +14177,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:27:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:29:45: expected ')', got ','"
         },
         {
           "id": "test/language/expressions/addition/coerce-bigint-to-string.js",
@@ -14216,20 +14192,22 @@
         {
           "id": "test/built-ins/FinalizationRegistry/prototype/proto.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-233.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/WeakMap/prototype/has/returns-false-when-key-cannot-be-held-weakly.js",
@@ -14238,7 +14216,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:22:26: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/built-ins/Number/string-numeric-separator-literal-oil-od-nsl-od.js",
@@ -14254,12 +14232,11 @@
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/minute/basic.js",
           "expected": "1",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/language/expressions/optional-chaining/call-expression.js",
@@ -14277,25 +14254,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:17:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:21:9: unsupported constructor F"
         },
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_getter_configurable_enumerable.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_nonwritable_nonconfigurable_enumerable.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.6_A3_T8.js",
@@ -14304,7 +14283,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:1: TS2339: property index does not exist on this type"
         },
         {
           "id": "test/built-ins/Set/prototype/isSubsetOf/compares-Map.js",
@@ -14319,20 +14298,22 @@
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/round/builtin.js",
           "expected": "4",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:39:18: TS2339: property hasOwnProperty does not exist on this type"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/DataView/prototype/getUint32/return-values-custom-offset.js",
           "expected": "8",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:38:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Symbol/isConcatSpreadable/cross-realm.js",
@@ -14341,7 +14322,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:19:15: TS2304: unknown binding $262"
         },
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-3-14.js",
@@ -14350,7 +14331,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:28:15: TS2339: property filter does not exist on this type"
         },
         {
           "id": "test/language/statements/for-in/head-var-expr.js",
@@ -14359,7 +14340,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:25:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:27:19: expected ')', got ','"
         },
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-99.js",
@@ -14368,7 +14349,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:20:18: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-2-11.js",
@@ -14377,7 +14358,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:18: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Iterator/prototype/drop/proto.js",
@@ -14422,7 +14403,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:23:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:31:1: TS7053: value cannot be indexed by this expression"
         },
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-118.js",
@@ -14431,7 +14412,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:21:1: TS2339: property configurable does not exist on this type"
         },
         {
           "id": "test/language/expressions/optional-chaining/optional-chain-prod-expression.js",
@@ -14445,11 +14426,12 @@
         {
           "id": "test/built-ins/Object/isSealed/15.2.3.11-4-20.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Iterator/prototype/chunks/proto.js",
@@ -14474,11 +14456,12 @@
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-146.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/String/prototype/split/call-split-undefined-instance-is-string-hello.js",
@@ -14487,27 +14470,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:23:15: TS2339: property split does not exist on this type"
         },
         {
           "id": "test/built-ins/AsyncDisposableStack/instance-extensible.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:37:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/PlainDateTime/prototype/day/basic.js",
           "expected": "2",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/language/statements/for-of/scope-body-var-none.js",
@@ -14516,7 +14499,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:39:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:44:50: TS2304: unknown binding x"
         },
         {
           "id": "test/built-ins/Date/UTC/infinity-make-time.js",
@@ -14535,27 +14518,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:15: unsupported constructor Con"
         },
         {
           "id": "test/built-ins/Temporal/PlainMonthDay/prototype/equals/argument-string-time-separators.js",
           "expected": "3",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Proxy/getPrototypeOf/not-extensible-same-proto.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:35:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.3_A1_T6.js",
@@ -14564,7 +14547,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:23:1: TS2339: property index does not exist on this type"
         },
         {
           "id": "test/built-ins/Array/prototype/map/create-proxy.js",
@@ -14573,7 +14556,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:36:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:41:1: TS2339: property constructor does not exist on this type"
         },
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-9-c-ii-21.js",
@@ -14582,7 +14565,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:30:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:35:14: TS2339: property filter does not exist on this type"
         },
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype-from-newtarget.js",
@@ -14591,7 +14574,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:31:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:31:19: TS2554: invalid argument count"
         },
         {
           "id": "test/built-ins/Object/prototype/toString/symbol-tag-non-str-bigint.js",
@@ -14619,7 +14602,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:34:18: TS2339: property property does not exist on this type"
         },
         {
           "id": "test/built-ins/Iterator/prototype/every/proto.js",
@@ -14637,7 +14620,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:27:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:18:21: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "test/language/expressions/object/literal-property-name-bigint.js",
@@ -14655,25 +14638,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:22:1: TS2339: property index does not exist on this type"
         },
         {
           "id": "test/built-ins/String/prototype/includes/searchstring-not-found-with-position.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:29:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_setter_configurable_nonenumerable.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Math/acos/S15.8.2.2_A2.js",
@@ -14698,31 +14683,32 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.10_A2.1_T2.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:17:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-5-6.js",
           "expected": "3",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/toJSON/large-with-small-units.js",
           "expected": "5",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/language/expressions/strict-does-not-equals/bigint-and-boolean.js",
@@ -14741,27 +14727,28 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:29:14: TS2339: property map does not exist on this type"
         },
         {
           "id": "test/built-ins/Object/prototype/toString/proxy-function-async.js",
           "expected": "2",
-          "status": "fail",
-          "backends": {
-            "compiler": "fail"
-          },
-          "detail": "<case>/case.ts:27:1: use const or let; var is unsupported"
-        },
-        {
-          "id": "test/built-ins/Temporal/Duration/builtin.js",
-          "expected": "4",
           "backends": {
             "zx": "fail",
             "portable": "fail",
             "native": "fail"
           },
           "status": "fail",
-          "detail": "zx ziran: Error: SameValue mismatch\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "detail": "zx ziran: Error: SameValue mismatch\nportable file://<case>/execute.mjs:9932\n            return Reflect.construct(errorConstructors[id - 118], args);\n                           ^\n\nError: SameValue mismatch\n    at fn2 (file://<case>/execute.mjs:9932:28)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:10940:26)\n    at executeFrame.next (<anonymous>)\n    at _\nnative ziran: Error: SameValue mismatch"
+        },
+        {
+          "id": "test/built-ins/Temporal/Duration/builtin.js",
+          "expected": "4",
+          "backends": {
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
+          },
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Number/prototype/toString/numeric-literal-tostring-radix-36.js",
@@ -14779,18 +14766,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:29:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:19:21: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "test/built-ins/Temporal/PlainMonthDay/prototype/monthCode/basic.js",
           "expected": "1",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Date/prototype/getUTCDay/this-value-invalid-date.js",
@@ -14811,7 +14797,7 @@
             "native": "fail"
           },
           "status": "fail",
-          "detail": "zx ziran: Error: SameValue mismatch\nportable file://<case>/execute.mjs:4814\n            return Reflect.construct(errorConstructors[id - 118], args);\n                           ^\n\nError: SameValue mismatch\n    at fn (file://<case>/execute.mjs:4814:28)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5820:26)\n    at executeFrame.next (<anonymous>)\n    at _Ru\nnative ziran: Error: SameValue mismatch"
+          "detail": "zx ziran: Error: SameValue mismatch\nportable file://<case>/execute.mjs:9932\n            return Reflect.construct(errorConstructors[id - 118], args);\n                           ^\n\nError: SameValue mismatch\n    at fn2 (file://<case>/execute.mjs:9932:28)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:10940:26)\n    at executeFrame.next (<anonymous>)\n    at _\nnative ziran: Error: SameValue mismatch"
         },
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-7-5.js",
@@ -14820,7 +14806,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:22:9: unsupported constructor foo"
         },
         {
           "id": "test/built-ins/Array/S15.4.1_A2.1_T1.js",
@@ -14839,7 +14825,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:31:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:38:38: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/built-ins/RegExp/prototype/test/S15.10.6.3_A1_T18.js",
@@ -14848,7 +14834,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:17:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:20:13: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/language/literals/bigint/numeric-separators/numeric-separator-literal-bil-bds-nsl-bds.js",
@@ -14863,11 +14849,12 @@
         {
           "id": "test/language/expressions/array/11.1.4-0.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:3: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-203.js",
@@ -14876,7 +14863,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:20:18: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-7-1.js",
@@ -14910,12 +14897,11 @@
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/round/roundingincrement-non-integer.js",
           "expected": "1",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Function/prototype/bind/15.3.4.5-0-1.js",
@@ -14924,7 +14910,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:16:9: TS2339: property bind does not exist on this type"
         },
         {
           "id": "test/built-ins/Object/prototype/hasOwnProperty/8.12.1-1_24.js",
@@ -14933,25 +14919,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:17:7: expected ',', got 'foo'"
         },
         {
           "id": "test/built-ins/Map/prototype/forEach/iterates-values-added-after-foreach-begins.js",
           "expected": "8",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:28:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Date/prototype/setUTCMinutes/this-value-valid-date.js",
           "expected": "18",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:29:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-4-3.js",
@@ -14960,16 +14948,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:18:9: TS2339: property indexOf does not exist on this type"
         },
         {
           "id": "test/built-ins/Map/prototype/size/returns-count-of-present-values-by-iterable.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:23:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-4-5.js",
@@ -14978,7 +14967,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:18:9: TS2339: property lastIndexOf does not exist on this type"
         },
         {
           "id": "test/built-ins/Number/prototype/toFixed/return-type.js",
@@ -15004,22 +14993,23 @@
         {
           "id": "test/language/expressions/class/scope-setter-paramsbody-var-close.js",
           "expected": "2",
-          "status": "fail",
-          "backends": {
-            "compiler": "fail"
-          },
-          "detail": "<case>/case.ts:29:1: use const or let; var is unsupported"
-        },
-        {
-          "id": "test/built-ins/Temporal/ZonedDateTime/prototype/equals/argument-propertybag-calendar-iso-string.js",
-          "expected": "8",
           "backends": {
             "zx": "fail",
             "portable": "fail",
             "native": "fail"
           },
           "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "detail": "zx ziran: property assignment requires an object\nportable file://<case>/execute.mjs:8358\n    throw Error(\"property access requires an object\");\n          ^\n\nError: property access requires an object\n    at checkProperty (file://<case>/execute.mjs:8358:11)\n    at setProperty (file://<case>/execute.mjs:8332:3)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:10971:15)\n  \nnative ziran: property assignment requires an object"
+        },
+        {
+          "id": "test/built-ins/Temporal/ZonedDateTime/prototype/equals/argument-propertybag-calendar-iso-string.js",
+          "expected": "8",
+          "backends": {
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
+          },
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/every/15.4.4.16-7-b-6.js",
@@ -15028,7 +15018,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:25:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:42:18: TS2339: property every does not exist on this type"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-5-1.js",
@@ -15037,29 +15027,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:18:31: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/prototype/dayOfYear/basic.js",
           "expected": "21",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/withTimeZone/timezone-string.js",
           "expected": "2",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Iterator/prototype/chunks/is-function.js",
@@ -15078,7 +15066,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:15: unknown binding $262"
+          "detail": "<case>/case.ts:18:15: TS2304: unknown binding $262"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/hours/prop-desc.js",
@@ -15096,7 +15084,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:1: assigning array length is unsupported"
         },
         {
           "id": "test/built-ins/Object/isFrozen/15.2.3.12-2-a-12.js",
@@ -15105,25 +15093,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:18:1: TS2339: property len does not exist on this type"
         },
         {
           "id": "test/built-ins/Set/prototype/has/returns-true-when-value-present-undefined.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/statements/continue/12.7-1.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-3-10.js",
@@ -15132,25 +15122,28 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:25:14: TS2339: property map does not exist on this type"
         },
         {
           "id": "test/built-ins/Date/prototype/setMonth/this-value-invalid-date.js",
           "expected": "4",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:26:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/String/15.5.5.5.2-7-2.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "fail",
+            "portable": "fail",
+            "native": "fail"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "status": "fail",
+          "detail": "zx ziran: invalid array index\nportable file://<case>/execute.mjs:8353\n      throw Error(\"invalid array index\");\n            ^\n\nError: invalid array index\n    at checkProperty (file://<case>/execute.mjs:8353:13)\n    at getProperty (file://<case>/execute.mjs:8320:3)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:10968:28)\n    at executeFrame.next (<a\nnative ziran: invalid array index"
         },
         {
           "id": "test/language/expressions/compound-assignment/add-whitespace.js",
@@ -15159,7 +15152,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:61:23: expected ',', got '\u00a0'"
         },
         {
           "id": "test/built-ins/Iterator/prototype/Symbol.dispose/is-function.js",
@@ -15186,16 +15179,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:28:15: unsupported constructor Con"
         },
         {
           "id": "test/built-ins/String/prototype/replaceAll/getSubstitution-0x0024-0x0027.js",
           "expected": "4",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:57:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/days/prop-desc.js",
@@ -15209,22 +15203,22 @@
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype/growable/return-growable.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:30:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/toString/roundingmode-undefined.js",
           "expected": "6",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/some/15.4.4.17-3-4.js",
@@ -15233,7 +15227,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:28:18: TS2339: property some does not exist on this type"
         },
         {
           "id": "test/built-ins/Array/prototype/every/15.4.4.16-7-c-ii-1.js",
@@ -15242,7 +15236,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:16:21: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "test/built-ins/Math/max/S15.8.2.11_A1.js",
@@ -15269,12 +15263,11 @@
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/startOfDay/basic.js",
           "expected": "1",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-8-b-i-1.js",
@@ -15283,7 +15276,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:25:18: TS2339: property lastIndexOf does not exist on this type"
         },
         {
           "id": "test/built-ins/parseInt/S15.1.2.2_A3.2_T2.js",
@@ -15349,16 +15342,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:21:1: TS2339: property get does not exist on this type"
         },
         {
           "id": "test/built-ins/Object/getPrototypeOf/15.2.3.2-2-26.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Iterator/prototype/chunks/iterator-already-exhausted.js",
@@ -15382,11 +15376,12 @@
         {
           "id": "test/built-ins/Proxy/has/return-false-target-prop-exists.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:23:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/isArray/15.4.3.2-1-11.js",
@@ -15400,11 +15395,12 @@
         {
           "id": "test/built-ins/Map/prototype/keys/returns-iterator.js",
           "expected": "10",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:26:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/String/prototype/includes/String.prototype.includes_lengthProp.js",
@@ -15424,16 +15420,18 @@
             "native": "fail"
           },
           "status": "fail",
-          "detail": "zx ziran: Error: SameValue mismatch\nportable file://<case>/execute.mjs:4814\n            return Reflect.construct(errorConstructors[id - 118], args);\n                           ^\n\nError: SameValue mismatch\n    at fn (file://<case>/execute.mjs:4814:28)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5820:26)\n    at executeFrame.next (<anonymous>)\n    at _Ru\nnative ziran: Error: SameValue mismatch"
+          "detail": "zx ziran: Error: SameValue mismatch\nportable file://<case>/execute.mjs:9932\n            return Reflect.construct(errorConstructors[id - 118], args);\n                           ^\n\nError: SameValue mismatch\n    at fn2 (file://<case>/execute.mjs:9932:28)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:10940:26)\n    at executeFrame.next (<anonymous>)\n    at _\nnative ziran: Error: SameValue mismatch"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-8-a-8.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "fail",
+            "portable": "pass",
+            "native": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "fail",
+          "detail": "zx ziran: TypeError: expected an object and property descriptor\nnative ziran: TypeError: expected an object and property descriptor"
         },
         {
           "id": "test/built-ins/Math/log/S15.8.2.10_A1.js",
@@ -15452,7 +15450,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:20:3: expected a name"
         },
         {
           "id": "test/language/expressions/yield/star-rhs-iter-nrml-res-done-no-value.js",
@@ -15461,7 +15459,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:31:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:47:9: unsupported expression '*'"
         },
         {
           "id": "test/built-ins/String/prototype/split/separator-override-valueof.js",
@@ -15470,27 +15468,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:24:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:30:15: TS2339: property split does not exist on this type"
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/compare/argument-string-unknown-annotation.js",
           "expected": "13",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: property access requires an object\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/prototype/exec/S15.10.6.2_A3_T1.js",
           "expected": "5",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/defineProperties/15.2.3.7-5-b-114.js",
@@ -15499,16 +15497,18 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:26:18: TS2339: property property does not exist on this type"
         },
         {
           "id": "test/built-ins/Map/prototype/getOrInsert/append-new-values-normalizes-zero-key.js",
           "expected": "3",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "fail",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:27:1: use const or let; var is unsupported"
+          "status": "fail",
+          "detail": "portable file://<case>/execute.mjs:10932\n                throw Error(\"value is not callable\");\n                      ^\n\nError: value is not callable\n    at _Runtime.executeFrame (file://<case>/execute.mjs:10932:23)\n    at executeFrame.next (<anonymous>)\n    at _Runtime.step (file://<case>/execute.mjs:10664:24)\n    at _Runtime.e"
         },
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-2-26.js",
@@ -15517,7 +15517,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:18: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Array/prototype/splice/set_length_no_args.js",
@@ -15526,7 +15526,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:27:7: expected ',', got 'length'"
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/microsecond/prop-desc.js",
@@ -15554,7 +15554,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:23:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:1: TS2339: property arr does not exist on this type"
         },
         {
           "id": "test/language/expressions/left-shift/bigint-wrapped-values.js",
@@ -15568,20 +15568,22 @@
         {
           "id": "test/language/expressions/coalesce/chainable-with-bitwise-xor.js",
           "expected": "4",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:44:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.10_A4.1_T2.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/of/proto-from-ctor-realm.js",
@@ -15590,7 +15592,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:30:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:30:13: TS2304: unknown binding $262"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-2-4.js",
@@ -15599,27 +15601,28 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:22:1: assigning array length is unsupported"
         },
         {
           "id": "test/built-ins/RegExp/prototype/multiline/S15.10.7.4_A8.js",
           "expected": "3",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "fail",
+            "portable": "pass",
+            "native": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "status": "fail",
+          "detail": "zx ziran: Error: SameValue mismatch\nnative ziran: Error: SameValue mismatch"
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/toString/roundingmode-trunc.js",
           "expected": "7",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/prototype/Symbol.match/y-fail-return.js",
@@ -15637,34 +15640,38 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:20: TS2345: invalid concat element"
         },
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_nonwritable_configurable_nonenumerable.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/isSealed/15.2.3.11-4-15.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-4-131.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "fail",
+            "portable": "pass",
+            "native": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "status": "fail",
+          "detail": "zx ziran: TypeError: expected an object and property descriptor\nnative ziran: TypeError: expected an object and property descriptor"
         },
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-115.js",
@@ -15673,25 +15680,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:26:8: TS2339: property property does not exist on this type"
         },
         {
           "id": "test/built-ins/Object/isExtensible/15.2.3.13-2-7.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:16:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/WeakMap/prototype/has/returns-true-when-object-key-present.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/named-groups/duplicate-names-search.js",
@@ -15702,16 +15711,17 @@
             "native": "fail"
           },
           "status": "fail",
-          "detail": "zx ziran: SyntaxError: two named subpatterns have the same name (PCRE2_DUPNAMES not set)\nportable file://<case>/execute.mjs:5037\n              return new RegExp(args[0], args[1]);\n                     ^\n\nSyntaxError: Invalid regular expression: /(?<x>a)|(?<x>b)/: Duplicate capture group name\n    at new RegExp (<anonymous>)\n    at fn (file://<case>/execute.mjs:5037:22)\n    at _Runtime.executeFrame (file://<case>/exe\nnative ziran: SyntaxError: two named subpatterns have the same name (PCRE2_DUPNAMES not set)"
+          "detail": "zx ziran: SyntaxError: two named subpatterns have the same name (PCRE2_DUPNAMES not set)\nportable file://<case>/execute.mjs:10157\n              return new RegExp(args[0], args[1]);\n                     ^\n\nSyntaxError: Invalid regular expression: /(?<x>a)|(?<x>b)/: Duplicate capture group name\n    at new RegExp (<anonymous>)\n    at fn2 (file://<case>/execute.mjs:10157:22)\n    at _Runtime.executeFrame (file://<case>/\nnative ziran: SyntaxError: two named subpatterns have the same name (PCRE2_DUPNAMES not set)"
         },
         {
           "id": "test/language/expressions/class/elements/fields-asi-2.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:17:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Math/tan/S15.8.2.18_A4.js",
@@ -15740,7 +15750,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:17:26: TS2339: property extend does not exist on this type"
         },
         {
           "id": "test/built-ins/Math/clz32/Math.clz32_1.js",
@@ -15759,16 +15769,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:34:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:53:15: TS2322: value is not assignable to the declared type"
         },
         {
           "id": "test/built-ins/Error/prototype/toString/15.11.4.4-6-2.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/block-scope/shadowing/catch-parameter-shadowing-let-declaration.js",
@@ -15783,31 +15794,32 @@
         {
           "id": "test/built-ins/String/prototype/trim/15.5.4.20-3-4.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/white-space/between-vertical-tab.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:17:2: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/total/precision-exact-mathematical-values-5.js",
           "expected": "7",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/forEach/15.4.4.18-3-3.js",
@@ -15816,7 +15828,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:31:1: TS2339: property forEach does not exist on this type"
         },
         {
           "id": "test/language/expressions/new.target/value-via-new.js",
@@ -15825,7 +15837,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:34:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:36:15: TS17013: new.target requires a constructor"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.8_A1_T3.js",
@@ -15834,7 +15846,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:25:1: TS2339: property index does not exist on this type"
         },
         {
           "id": "test/built-ins/Date/prototype/S15.9.5_A18_T1.js",
@@ -15854,16 +15866,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:24:1: TS2488: for-of requires an array or string iterable"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-9-b-ii-11.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Number/prototype/toString/numeric-literal-tostring-radix-13.js",
@@ -15881,7 +15894,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:31:1: TS7053: value cannot be indexed by this expression"
         },
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-141-1.js",
@@ -15890,25 +15903,27 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:19:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:21:1: TS2339: property value does not exist on this type"
         },
         {
           "id": "test/built-ins/parseInt/S15.1.2.2_A6.1_T5.js",
           "expected": "34",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:21:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/GeneratorPrototype/return/try-finally-nested-try-catch-within-catch.js",
           "expected": "9",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:20:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/String/prototype/endsWith/String.prototype.endsWith_Fail_2.js",
@@ -15927,18 +15942,17 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:34:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:39:29: TS2339: property fromA does not exist on this type"
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/compare/argument-string-unknown-annotation.js",
           "expected": "6",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: property access requires an object\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-9-b-i-4.js",
@@ -15952,11 +15966,12 @@
         {
           "id": "test/built-ins/Temporal/Instant/prototype/since/builtin.js",
           "expected": "4",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:39:18: TS2339: property hasOwnProperty does not exist on this type"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.13_A3_T3.js",
@@ -15965,7 +15980,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:17:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:20:1: TS2339: property index does not exist on this type"
         },
         {
           "id": "test/language/block-scope/shadowing/dynamic-lookup-from-closure.js",
@@ -15974,7 +15989,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:16:3: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:15:13: TS7006: parameter requires a type or a contextual function type"
         },
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-2-3.js",
@@ -15983,34 +15998,37 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:22:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:29:13: unsupported constructor Con"
         },
         {
           "id": "test/built-ins/Object/prototype/hasOwnProperty/8.12.1-1_47.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Date/prototype/setTime/this-value-valid-date-arg-non-finite.js",
           "expected": "6",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:30:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/prototype/hasOwnProperty/8.12.1-1_40.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/expressions/in/private-field-presence-accessor-shadowed.js",
@@ -16025,12 +16043,11 @@
           "id": "test/built-ins/Temporal/Instant/prototype/toZonedDateTimeISO/timezone-string-multiple-offsets.js",
           "expected": "1",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:5349\n                throw Error(\"document access requires a mounted DOM host\");\n                      ^\n\nError: document access requires a mounted DOM host\n    at fn (file://<case>/execute.mjs:5349:23)\n    at _Runtime.executeFrame (file://<case>/execute.mjs:5818:26)\n    at executeFrame.next (\nnative ziran: document access requires a DOM host"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Date/prototype/S15.9.5_A11_T1.js",
@@ -16050,7 +16067,7 @@
           "backends": {
             "compiler": "fail"
           },
-          "detail": "<case>/case.ts:18:1: use const or let; var is unsupported"
+          "detail": "<case>/case.ts:20:18: TS18048: value is possibly undefined or null"
         },
         {
           "id": "test/built-ins/Number/prototype/S15.7.4_A3.4.js",
@@ -16066,11 +16083,12 @@
         {
           "id": "test/built-ins/ArrayBuffer/isView/arg-is-dataview-buffer.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.ts:24:1: use const or let; var is unsupported"
+          "status": "pass"
         },
         {
           "id": "test/language/statements/class/subclass/derived-class-return-override-catch-finally.js",

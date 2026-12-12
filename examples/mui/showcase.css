@@ -1,6 +1,3 @@
-.showcase {
-  padding: 16px;
-}
 .demo-section {
   margin: 16px 0;
 }
@@ -9,4 +6,58 @@
 }
 .showcase .mui-alert {
   margin: 8px 0;
+}
+.showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--mui-surface-container);
+}
+.showcase > * {
+  width: 100%;
+  max-width: 940px;
+}
+.showcase .mui-toolbar {
+  padding: 8px 4px;
+  gap: 8px;
+}
+.showcase .mui-toolbar h1 {
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.showcase .demo-section.mui-card,
+.showcase .demo-lead {
+  padding: 22px;
+  border-radius: 22px;
+}
+.showcase .demo-lead {
+  background: var(--mui-surface);
+  gap: 18px;
+}
+.showcase .demo-intro p {
+  color: var(--mui-primary-main);
+  font-weight: 600;
+}
+.showcase .demo-intro h2 {
+  font-weight: 600;
+  letter-spacing: -0.75px;
+}
+.showcase .demo-lead > .mui-responsive {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .showcase {
+    padding: 12px;
+  }
+  .showcase .demo-section.mui-card,
+  .showcase .demo-lead {
+    padding: 16px;
+  }
+  .showcase .mui-toolbar h1 {
+    font-size: 20px;
+  }
+  .showcase .demo-lead > .mui-responsive {
+    flex-direction: row;
+  }
 }

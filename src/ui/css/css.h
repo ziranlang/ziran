@@ -26,7 +26,7 @@ typedef struct CssNode {
   int child_count;
   int child_elements;
   int type_index, type_count;
-  const struct CssNode *previous_sibling;
+  const struct CssNode *previous_sibling, *next_sibling, *first_child;
   const char *text;
 } CssNode;
 

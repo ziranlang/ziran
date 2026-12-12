@@ -6,6 +6,14 @@
 #include <stdint.h>
 #include <strings.h>
 
+enum {
+  SINGLE_SELECTOR = 1,
+  FORGIVING = 2,
+  RELATIVE = 4,
+  IN_HAS = 8,
+  COMPOUND_ONLY = 16
+};
+
 static int supported_selector(const char *, unsigned, int);
 static int parse_selector(const char *s, Compound *c, int *count);
 static int next_part(const char **cursor, char part[CSS_MAX_SELECTOR]);
@@ -58,8 +66,9 @@ unsigned css_pseudo(const char *name, size_t length) {
 }
 
 int css_functional_pseudo(const char *name, size_t length) {
-  static const char *const names[] = {
-      "first-child", "last-child", "only-child", "empty", "nth-child", "is", "not"};
+  static const char *const names[] = {"first-child", "last-child", "only-child",
+                                      "empty",       "nth-child",  "is",
+                                      "not",         "has"};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     if (strlen(names[i]) == length && !strncasecmp(name, names[i], length)) {
       return 1;
@@ -310,7 +319,8 @@ static int match_list_argument(const char *args, const CssNode *node,
       continue;
     }
     int spec = 0;
-    if (css_match_scoped(part, &origin, scope == node ? &origin : scope, &spec)) {
+    const CssNode *subject = node->pseudo_element ? &origin : node;
+    if (css_match_scoped(part, subject, scope == node ? subject : scope, &spec)) {
       matched = 1;
       if (spec > *max_spec) {
         *max_spec = spec;
@@ -318,6 +328,40 @@ static int match_list_argument(const char *args, const CssNode *node,
     }
   }
   return matched;
+}
+
+/* Evaluate the relative selector with the subject as its :scope. Look beyond
+ * a following sibling for chains such as :has(+ section > .selected). */
+static int relative_match(const CssNode *node, const char *args) {
+  if (!supported_selector(args, 0, RELATIVE | IN_HAS)) {
+    return 0;
+  }
+  char part[CSS_MAX_SELECTOR], selector[CSS_MAX_SELECTOR + 8];
+  while (*args && next_part(&args, part)) {
+    const char *start = trim(part);
+    int sibling = *start == '+' || *start == '~';
+    const CssNode *first = sibling ? node->next_sibling : node->first_child;
+    if (!first) {
+      continue;
+    }
+    const CssNode *boundary = first->parent;
+    const CssNode *anchor = sibling ? first->previous_sibling : boundary;
+    snprintf(selector, sizeof selector, ":scope %s", start);
+    for (const CssNode *item = first; item;) {
+      if (css_match_scoped(selector, item, anchor, NULL)) {
+        return 1;
+      }
+      if (item->first_child) {
+        item = item->first_child;
+        continue;
+      }
+      while (item && item != boundary && !item->next_sibling) {
+        item = item->parent;
+      }
+      item = !item || item == boundary ? NULL : item->next_sibling;
+    }
+  }
+  return 0;
 }
 
 static int match_compound(const CssNode *node, const Compound *c, const CssNode *scope,
@@ -401,6 +445,14 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
         if (!css_tree_pseudo_match(node, start, n, argument)) {
           return 0;
         }
+      } else if (n == 3 && !strncasecmp(start, "has", 3) && *q == '(') {
+        char args[CSS_MAX_SELECTOR];
+        q = functional_argument(q + 1, args, sizeof args);
+        if (!q || !relative_match(node, args)) {
+          return 0;
+        }
+        score += list_specificity(args);
+        continue;
       } else if ((n == 2 && !strncmp(start, "is", 2)) && *q == '(') {
         char args[CSS_MAX_SELECTOR];
         const char *after = functional_argument(q + 1, args, sizeof args);
@@ -653,14 +705,6 @@ static int supported_attribute(const char **cursor) {
   return 1;
 }
 
-enum {
-  SINGLE_SELECTOR = 1,
-  FORGIVING = 2,
-  RELATIVE = 4,
-  IN_HAS = 8,
-  COMPOUND_ONLY = 16
-};
-
 static int transition_selector(const char *s) {
   int name = 0;
   if (*s == '*') {
@@ -709,6 +753,9 @@ static int pseudo_element(const char *name, const char *args, unsigned depth,
   }
   if (!strcasecmp(name, "picker")) {
     return css_value_matches(args, "select");
+  }
+  if (!strcasecmp(name, "nth-fragment")) {
+    return css_value_matches(args, "<anb>");
   }
   if (!strcasecmp(name, "scroll-button")) {
     return css_value_matches(
@@ -817,6 +864,10 @@ static int supported_compound(const char *text, unsigned depth, int flags) {
     } else if (!strcasecmp(name, "host") || !strcasecmp(name, "host-context") ||
                !strcasecmp(name, "current")) {
       if (!supported_selector(args, depth + 1, nested | COMPOUND_ONLY)) {
+        return 0;
+      }
+    } else if (!strcasecmp(name, "link-to")) {
+      if (!css_value_matches(args, "<navigation-location>")) {
         return 0;
       }
     } else if (!strcasecmp(name, "heading")) {

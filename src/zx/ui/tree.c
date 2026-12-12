@@ -829,6 +829,8 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
     css->child_count = count;
     css->text = node->text;
     css->previous_sibling = i ? &retained[kids[i - 1]].css : NULL;
+    css->next_sibling = i + 1 < count ? &retained[kids[i + 1]].css : NULL;
+    css->first_child = node->nkids ? &retained[node->kids[0]].css : NULL;
     css->type_index = totals[node->tag]++;
   }
   for (int i = 0; i < count; i++) {

@@ -1428,7 +1428,7 @@ static Property property_parser(const char *p) {
     }
     if (!strcasecmp(p, "animation-trigger")) {
       return (Property){PROP_GENERAL,
-                        "none;<dashed-ident> play|pause|reset|replay|reverse?"};
+                        "none;<dashed-ident> <animation-action>|reverse*"};
     }
     if (!strcasecmp(p, "appearance")) {
       return (Property){PROP_GENERAL,
@@ -1689,13 +1689,13 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL, "auto|<nonnegative-length>"};
     }
     if (!strcasecmp(p, "column-rule")) {
-      return (Property){PROP_GENERAL, "<line>#"};
+      return (Property){PROP_GENERAL, "<gap-list>"};
     }
     if (!strcasecmp(p, "column-rule-break")) {
       return (Property){PROP_GENERAL, "none|spanning-item|intersection"};
     }
     if (!strcasecmp(p, "column-rule-color")) {
-      return (Property){PROP_GENERAL, "<line-color>#"};
+      return (Property){PROP_GENERAL, "<color-list>"};
     }
     if (!strcasecmp(p, "column-rule-inset")) {
       return (Property){PROP_GENERAL,
@@ -1714,13 +1714,13 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL, "<rule-inset>"};
     }
     if (!strcasecmp(p, "column-rule-style")) {
-      return (Property){PROP_GENERAL, "<line-style>#"};
+      return (Property){PROP_GENERAL, "<style-list>"};
     }
     if (!strcasecmp(p, "column-rule-visibility-items")) {
       return (Property){PROP_GENERAL, "all|around|between"};
     }
     if (!strcasecmp(p, "column-rule-width")) {
-      return (Property){PROP_GENERAL, "<line-width>#"};
+      return (Property){PROP_GENERAL, "<width-list>"};
     }
     if (!strcasecmp(p, "column-span")) {
       return (Property){PROP_GENERAL, "none|all|<positive>"};
@@ -2454,13 +2454,13 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GRID, NULL};
     }
     if (!strcasecmp(p, "row-rule") || !strcasecmp(p, "rule")) {
-      return (Property){PROP_GENERAL, "<line>#"};
+      return (Property){PROP_GENERAL, "<gap-list>"};
     }
     if (!strcasecmp(p, "row-rule-break") || !strcasecmp(p, "rule-break")) {
       return (Property){PROP_GENERAL, "none|spanning-item|intersection"};
     }
     if (!strcasecmp(p, "row-rule-color") || !strcasecmp(p, "rule-color")) {
-      return (Property){PROP_GENERAL, "<line-color>#"};
+      return (Property){PROP_GENERAL, "<color-list>"};
     }
     if (!strcasecmp(p, "row-rule-inset") || !strcasecmp(p, "rule-inset")) {
       return (Property){PROP_GENERAL,
@@ -2481,14 +2481,14 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL, "<rule-inset>"};
     }
     if (!strcasecmp(p, "row-rule-style") || !strcasecmp(p, "rule-style")) {
-      return (Property){PROP_GENERAL, "<line-style>#"};
+      return (Property){PROP_GENERAL, "<style-list>"};
     }
     if (!strcasecmp(p, "row-rule-visibility-items") ||
         !strcasecmp(p, "rule-visibility-items")) {
       return (Property){PROP_GENERAL, "all|around|between"};
     }
     if (!strcasecmp(p, "row-rule-width") || !strcasecmp(p, "rule-width")) {
-      return (Property){PROP_GENERAL, "<line-width>#"};
+      return (Property){PROP_GENERAL, "<width-list>"};
     }
     if (!strcasecmp(p, "ruby-align")) {
       return (Property){PROP_GENERAL, "start|center|space-between|space-around"};
@@ -2936,7 +2936,8 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL, "normal|strong|moderate|none|reduced"};
     }
     if (!strcasecmp(p, "voice-volume")) {
-      return (Property){PROP_GENERAL, "silent|x-soft|soft|medium|loud|x-loud"};
+      return (Property){PROP_GENERAL,
+                        "silent;x-soft|soft|medium|loud|x-loud <decibel>?;<decibel>"};
     }
     break;
   case 'w':
@@ -3018,6 +3019,37 @@ int css_property_grammar(const char *p, const char *value) {
   return rule && (wide_keyword(value) || (*rule && css_value_matches(value, rule)));
 }
 
+/* first-valid() uses the grammar of its destination property. Split only
+ * top-level commas, so functions such as rgb() remain one candidate. */
+static char *first_valid(const char *property, char *value) {
+  if (strncasecmp(value, "first-valid(", 12)) {
+    return value;
+  }
+  if (!css_value_matches(value, "<css-function>")) {
+    return NULL;
+  }
+  char *candidate = value + 12;
+  while (*candidate) {
+    char *split = (char *)css_component_end(candidate, ",)");
+    char separator = *split;
+    *split = 0;
+    char *text = trim(candidate);
+    if (!strncasecmp(text, "first-valid(", 12)) {
+      char *nested = first_valid(property, text);
+      if (nested) {
+        return nested;
+      }
+    } else if (css_supports_declaration(property, text)) {
+      return text;
+    }
+    if (separator != ',') {
+      break;
+    }
+    candidate = split + 1;
+  }
+  return NULL;
+}
+
 static int apply_prop(const char *prop, const char *value, Style *style,
                       const Style *parent, const char *source, const char *scope) {
   char pbuf[64];
@@ -3033,7 +3065,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   if (!resolve_vars(value, vbuf, sizeof vbuf, 0)) {
     return 0;
   }
-  v = trim(vbuf);
+  v = first_valid(p, trim(vbuf));
+  if (!v) {
+    return 0;
+  }
 
   CssNumericContext image_context = {style->size > 0              ? style->size
                                      : parent && parent->size > 0 ? parent->size
@@ -4051,8 +4086,8 @@ int css_specified_value(const char *name, const char *value, char out[512]) {
   if (!resolve_vars(value, expanded, sizeof expanded, 0)) {
     return 0;
   }
-  const char *text = trim(expanded);
-  if (!css_supports_declaration(name, text)) {
+  const char *text = first_valid(name, trim(expanded));
+  if (!text || !css_supports_declaration(name, text)) {
     return 0;
   }
   strcpy(out, text);

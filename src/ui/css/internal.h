@@ -77,6 +77,7 @@ int css_selector_match(const CssSelector *, const CssNode *, const CssNode *, in
 unsigned css_observed_states(const char *, int custom_properties);
 int css_tree_info_needed(void);
 int css_sibling_info_needed(void);
+int css_relative_info_needed(void);
 int css_text_is_empty(const char *);
 int css_selector_affects_descendants(const CssSelector *, const CssNode *,
                                      unsigned changed, int custom_properties);

@@ -9,7 +9,13 @@ typedef struct {
   int first, second, result, optional;
 } ZxStringMethod;
 
-enum { ZX_REPLACEMENT = 100, ZX_LOCALES };
+enum {
+  ZX_REPLACEMENT = 100,
+  ZX_LOCALES,
+  ZX_PATTERN,
+  ZX_MATCH_RESULT,
+  ZX_MATCH_ITERATOR
+};
 
 static const ZxStringMethod zx_string_api[] = {
     {"at", 1, 1, ZX_NUMBER, 0, ZX_STRING, 1},
@@ -22,6 +28,11 @@ static const ZxStringMethod zx_string_api[] = {
     {"indexOf", 1, 2, ZX_STRING, ZX_NUMBER, ZX_NUMBER, 0},
     {"isWellFormed", 0, 0, 0, 0, ZX_BOOLEAN, 0},
     {"lastIndexOf", 1, 2, ZX_STRING, ZX_NUMBER, ZX_NUMBER, 0},
+    {"match", 1, 1, ZX_PATTERN, 0, ZX_MATCH_RESULT, 0},
+    {"matchAll", 1, 1, ZX_PATTERN, 0, ZX_MATCH_ITERATOR, 0},
+    {"search", 1, 1, ZX_PATTERN, 0, ZX_NUMBER, 0},
+    {"normalize", 0, 1, ZX_STRING, 0, ZX_STRING, 0},
+    {"localeCompare", 1, 3, ZX_STRING, ZX_LOCALES, ZX_NUMBER, 0},
     {"padEnd", 1, 2, ZX_NUMBER, ZX_STRING, ZX_STRING, 0},
     {"padStart", 1, 2, ZX_NUMBER, ZX_STRING, ZX_STRING, 0},
     {"repeat", 1, 1, ZX_NUMBER, 0, ZX_STRING, 0},

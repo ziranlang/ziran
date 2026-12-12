@@ -831,6 +831,7 @@ static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
 static int is_proxy(ZxValue);
 static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue intl_namespace(ZxRuntime *);
+static ZxValue regexp_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_reflect(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
@@ -853,6 +854,10 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     return zx_native_closure(r, bound_sequence_call, captured, 2);
   }
   if (v.type == ZX_ARRAY) {
+    if (key.type == ZX_STRING) {
+      return v.heap->data ? zx_get(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key)
+                          : zx_void();
+    }
     size_t i = index_of(key);
     return i < v.heap->length ? v.heap->items[i] : zx_void();
   }
@@ -893,6 +898,13 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     return;
   }
   if (v.type == ZX_ARRAY) {
+    if (key.type == ZX_STRING && !named(key, "length")) {
+      if (!v.heap->data) {
+        v.heap->data = zx_object(r, NULL, NULL, 0).heap;
+      }
+      zx_set(r, (ZxValue){ZX_OBJECT, 0, v.heap->data}, key, value);
+      return;
+    }
     size_t i = index_of(key);
     if (i > v.heap->length) {
       zx_error("sparse arrays are unsupported");
@@ -1205,6 +1217,9 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_REGEXP || id == ZX_BUILTIN_REGEXP_ESCAPE) {
+    return regexp_builtin(r, id, args, n);
+  }
   if (id == ZX_BUILTIN_ATOMICS) {
     return atomics_namespace(r);
   }
@@ -2162,6 +2177,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 #include "object_ops.h"
 #include "reflection.h"
 #include "intl.h"
+#include "regexp.h"
 #include "locale_number.h"
 
 static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size_t n) {
@@ -2171,6 +2187,14 @@ static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size
 
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {
+  if (v.type == ZX_STRING &&
+      (named(name, "normalize") || named(name, "localeCompare"))) {
+    return intl_string(r, v, name, args, n);
+  }
+  if (v.type == ZX_STRING &&
+      (named(name, "match") || named(name, "matchAll") || named(name, "search"))) {
+    return regexp_string(r, v, name, args, n);
+  }
   if (named(name, "toLocaleString") && n <= 2 &&
       (v.type == ZX_NUMBER || v.type == ZX_ARRAY || as_view(v))) {
     DecimalFormat format = decimal_format(r, args, n);
@@ -2325,8 +2349,13 @@ static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
           mark(info->prototype);
           mark(info->boxed);
         }
-      } else if (heap->type == ZX_ARRAY && heap->array_prototype) {
-        mark((ZxValue){ZX_OBJECT, 0, heap->array_prototype});
+      } else if (heap->type == ZX_ARRAY) {
+        if (heap->array_prototype) {
+          mark((ZxValue){ZX_OBJECT, 0, heap->array_prototype});
+        }
+        if (heap->data) {
+          mark((ZxValue){ZX_OBJECT, 0, heap->data});
+        }
       }
     }
     collection_mark_values(weak_collections, mark);

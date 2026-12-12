@@ -438,6 +438,57 @@ int frontend_view_call(Node *callee, int *op) {
   return kind;
 }
 
+static Type *regexp_array(Frontend *f, const char *name) {
+  Type *number = frontend_primitive(f, ZX_NUMBER),
+       *string = frontend_primitive(f, ZX_STRING);
+  int indices = !strcmp(name, "RegExpIndicesArray");
+  Type *item = indices ? array(f, number) : string;
+  Type *result = array(f, item);
+  result->name = name;
+  Type *groups = frontend_primitive(f, ZX_OBJECT);
+  groups->element = item;
+  property(f, result, "groups", frontend_union(f, groups, frontend_undefined(f)), 1);
+  if (!indices) {
+    int optional = !strcmp(name, "RegExpMatchArray");
+    property(f, result, "input",
+             optional ? frontend_union(f, string, frontend_undefined(f)) : string,
+             optional);
+    property(f, result, "index",
+             optional ? frontend_union(f, number, frontend_undefined(f)) : number,
+             optional);
+    property(
+        f, result, "indices",
+        frontend_union(f, regexp_array(f, "RegExpIndicesArray"), frontend_undefined(f)),
+        1);
+  }
+  return result;
+}
+
+Type *frontend_regexp(Frontend *f) {
+  Type *re = frontend_primitive(f, ZX_OBJECT),
+       *string = frontend_primitive(f, ZX_STRING),
+       *boolean = frontend_primitive(f, ZX_BOOLEAN);
+  re->name = "RegExp";
+  static const char *const flags[] = {"hasIndices",  "global", "ignoreCase",
+                                      "multiline",   "dotAll", "unicode",
+                                      "unicodeSets", "sticky", NULL};
+  for (int i = 0; flags[i]; i++) {
+    property(f, re, flags[i], boolean, 0);
+  }
+  property(f, re, "lastIndex", frontend_primitive(f, ZX_NUMBER), 0);
+  property(f, re, "source", string, 0);
+  property(f, re, "flags", string, 0);
+  property(f, re, "exec",
+           library_function(f,
+                            frontend_union(f, regexp_array(f, "RegExpExecArray"),
+                                           frontend_primitive(f, ZX_NULL)),
+                            1, string, NULL, NULL),
+           0);
+  property(f, re, "test", library_function(f, boolean, 1, string, NULL, NULL), 0);
+  property(f, re, "toString", library_function(f, string, 0, NULL, NULL, NULL), 0);
+  return re;
+}
+
 Type *frontend_buffer_options(Frontend *f) {
   Type *t = frontend_primitive(f, ZX_OBJECT);
   property(f, t, "maxByteLength", frontend_primitive(f, ZX_NUMBER), 1);
@@ -690,6 +741,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                        "TS2314: ProxyHandler requires one type argument");
         }
         return n->type = frontend_proxy_handler(f, frontend_type(f, scope, n->items));
+      }
+      if (!strcmp(name, "RegExp") || !strcmp(name, "RegExpMatchArray") ||
+          !strcmp(name, "RegExpExecArray") || !strcmp(name, "RegExpIndicesArray")) {
+        if (n->items) {
+          source_error(n->source, n->start,
+                       "TS2315: regular expression type is not generic");
+        }
+        return n->type =
+                   !strcmp(name, "RegExp") ? frontend_regexp(f) : regexp_array(f, name);
       }
       if (!strcmp(name, "ArrayBufferView")) {
         Type *buffer = n->items ? frontend_type(f, scope, n->items)
@@ -1330,6 +1390,10 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return array(f, frontend_primitive(f, TYPE_ANY));
   case ZX_BUILTIN_ARRAY_FROM_ASYNC:
     return frontend_promise(f, array(f, frontend_primitive(f, TYPE_UNKNOWN)));
+  case ZX_BUILTIN_REGEXP:
+    return frontend_regexp(f);
+  case ZX_BUILTIN_REGEXP_ESCAPE:
+    return frontend_primitive(f, ZX_STRING);
   case ZX_BUILTIN_BIGINT:
   case ZX_BUILTIN_BIGINT_AS_INT_N:
   case ZX_BUILTIN_BIGINT_AS_UINT_N:
@@ -1622,6 +1686,9 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_GET && n->a->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->a->symbol);
+    if (s && s->builtin == ZX_BUILTIN_REGEXP && !strcmp(n->text, "escape")) {
+      return ZX_BUILTIN_REGEXP_ESCAPE;
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Symbol")) {
       static const char *const keys[] = {"asyncDispose",
                                          "asyncIterator",
@@ -1652,8 +1719,8 @@ int frontend_builtin(Node *n) {
            !strcmp(s->name, "Promise") || !strcmp(s->name, "Array") ||
            !strcmp(s->name, "Symbol") || !strcmp(s->name, "BigInt") ||
            !strcmp(s->name, "Object"))) ||
-         ZX_ERROR_CONSTRUCTOR(s->builtin) || s->builtin == ZX_BUILTIN_NUMBER ||
-         s->builtin == 2 ||
+         ZX_ERROR_CONSTRUCTOR(s->builtin) || s->builtin == ZX_BUILTIN_REGEXP ||
+         s->builtin == ZX_BUILTIN_NUMBER || s->builtin == 2 ||
          (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function")))) {
       return ZX_BUILTIN_PROTOTYPE;
     }
@@ -1869,6 +1936,9 @@ Type *frontend_builtin_function(Frontend *f, Node *n) {
   }
   if (id == ZX_BUILTIN_PROTOTYPE) {
     int ctor = frontend_builtin(n->a);
+    if (ctor == ZX_BUILTIN_REGEXP) {
+      return frontend_regexp(f);
+    }
     if (ctor == ZX_BUILTIN_SYMBOL) {
       return symbol_type(f);
     }
@@ -1966,6 +2036,13 @@ const ZxStringMethod *frontend_string_method(const char *name) {
 }
 
 Type *frontend_string_result(Frontend *f, const ZxStringMethod *method) {
+  if (method->result == ZX_MATCH_RESULT) {
+    return frontend_union(f, regexp_array(f, "RegExpMatchArray"),
+                          frontend_primitive(f, ZX_NULL));
+  }
+  if (method->result == ZX_MATCH_ITERATOR) {
+    return frontend_iterator(f, regexp_array(f, "RegExpExecArray"));
+  }
   Type *result = frontend_primitive(f, method->result);
   if (method->result == ZX_ARRAY) {
     result->element = frontend_primitive(f, ZX_STRING);
@@ -2030,6 +2107,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   scope = n->scope ? n->scope : scope;
   Type *t = NULL;
   switch (n->kind) {
+  case N_REGEXP:
+    t = frontend_regexp(f);
+    break;
   case N_BIGINT:
     t = frontend_bigint(f);
     break;

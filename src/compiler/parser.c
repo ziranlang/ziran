@@ -166,9 +166,84 @@ static int web_script(Source *s) {
   return n >= 7 && !strcmp(s->path + n - 7, ".web.js");
 }
 
+/* A slash in an operand position starts a pattern. Leave all infix
+ * slashes to the ordinary precedence parser, including division assignment. */
+static Node *regexp_literal(Parser *p) {
+  Lexer *l = &p->lex;
+  Source *s = l->source;
+  const char *text = s->text;
+  size_t start = l->token.start + 1, i = start;
+  int escaped = 0, bracket = 0, groups = 0;
+  for (; i < s->length; i++) {
+    unsigned char c = text[i];
+    if (c == '\n' || c == '\r' ||
+        (c == 0xe2 && i + 2 < s->length && (unsigned char)text[i + 1] == 0x80 &&
+         ((unsigned char)text[i + 2] == 0xa8 || (unsigned char)text[i + 2] == 0xa9))) {
+      break;
+    }
+    if (escaped) {
+      escaped = 0;
+      continue;
+    }
+    if (c == '\\') {
+      escaped = 1;
+      continue;
+    }
+    if (bracket) {
+      if (c == ']') {
+        bracket = 0;
+      }
+      continue;
+    }
+    if (c == '[') {
+      bracket = 1;
+    }
+    if (c == '(') {
+      groups++;
+    }
+    if (c == ')' && --groups < 0) {
+      source_error(s, i, "unmatched parenthesis in regular expression");
+    }
+    if (c == '/') {
+      break;
+    }
+  }
+  if (i == s->length || text[i] != '/' || bracket || escaped || groups) {
+    source_error(s, start - 1, "unterminated regular expression");
+  }
+  Node *n = make(p, N_REGEXP);
+  n->text_length = i - start;
+  n->text = source_text(s->arena, text + start, i - start);
+  start = ++i;
+  const char *flags = "dgimsuvy";
+  unsigned used = 0;
+  int unicode_mode = 0;
+  for (; i < s->length && (isalnum((unsigned char)text[i]) || text[i] == '_' ||
+                           text[i] == '$' || (unsigned char)text[i] >= 128);
+       i++) {
+    const char *flag = strchr(flags, text[i]);
+    if (!flag || (used & (1u << (flag - flags)))) {
+      source_error(s, i, "invalid regular expression flag");
+    }
+    used |= 1u << (flag - flags);
+    if ((text[i] == 'u' || text[i] == 'v') && ++unicode_mode > 1) {
+      source_error(s, i, "regular expression flags u and v are mutually exclusive");
+    }
+  }
+  n->a = source_node(s, N_STRING, start);
+  n->a->text = source_text(s->arena, text + start, i - start);
+  n->a->text_length = i - start;
+  n->end = l->at = i;
+  lex_next(l);
+  return n;
+}
+
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
+  if (token_is(l, "/") || token_is(l, "/=")) {
+    return regexp_literal(p);
+  }
   if (token_is(l, "import") && web_script(l->source) == 2) {
     lex_next(l);
     if (token_is(l, "(")) {

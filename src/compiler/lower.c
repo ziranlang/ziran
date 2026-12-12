@@ -889,6 +889,13 @@ static uint32_t expression(Function *f, Node *n) {
     return undefined(f);
   case N_NUMBER:
     return number(f, n->number);
+  case N_REGEXP: {
+    uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_REGEXP);
+    uint32_t pattern =
+        TEMP(f, STRING, frontend_string(f->frontend, n->text, n->text_length));
+    uint32_t flags = expression(f, n->a);
+    return TEMP(f, CALL, fn, pattern, flags);
+  }
   case N_BIGINT: {
     uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_BIGINT);
     return TEMP(f, CALL, fn, string(f, n->text));
@@ -1138,7 +1145,8 @@ static uint32_t expression(Function *f, Node *n) {
         return TEMP(f, CALL, check, value, target);
       }
       if ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
-          id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_PROMISE) {
+          id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_REGEXP ||
+          id == ZX_BUILTIN_PROMISE) {
         uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_GET_PROTOTYPE_OF);
         uint32_t expected = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
         uint32_t proto = TEMP(f, CALL, get, value);

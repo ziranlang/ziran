@@ -211,7 +211,11 @@ static Type *string_call(Check *c, Node *node, const char *name, size_t count) {
       continue;
     }
     Type *expected;
-    if (kind == ZX_LOCALES) {
+    if (kind == ZX_PATTERN) {
+      expected = check_union(f, primitive(c, ZX_STRING), frontend_regexp(f));
+    } else if (i == 2 && !strcmp(name, "localeCompare")) {
+      expected = primitive(c, ZX_OBJECT);
+    } else if (kind == ZX_LOCALES) {
       Type *locales = primitive(c, ZX_ARRAY);
       locales->element = primitive(c, ZX_STRING);
       expected = check_union(f, locales->element, locales);
@@ -624,6 +628,26 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_call(c, n, id, context);
+  }
+  if (id == ZX_BUILTIN_REGEXP || id == ZX_BUILTIN_REGEXP_ESCAPE) {
+    int escape = id == ZX_BUILTIN_REGEXP_ESCAPE;
+    size_t count = argument_count(n->items);
+    if (n->a->annotation ||
+        (escape ? count != 1 || (n->flags & F_CONSTRUCT) : count > 2)) {
+      source_error(n->source, n->start, "TS2554: invalid RegExp arguments");
+    }
+    Type *text = primitive(c, ZX_STRING);
+    for (Node *a = n->items; a; a = a->next) {
+      Type *expected =
+          escape ? text
+                 : check_union(c->frontend,
+                               a == n->items ? check_union(c->frontend, text,
+                                                           frontend_regexp(c->frontend))
+                                             : text,
+                               frontend_undefined(c->frontend));
+      require_type(a, check_expression(c, a, expected), expected);
+    }
+    return escape ? text : frontend_regexp(c->frontend);
   }
   if (id >= ZX_BUILTIN_BIGINT && id <= ZX_BUILTIN_BIGINT_AS_UINT_N) {
     if ((n->flags & F_CONSTRUCT) || n->a->annotation ||
@@ -1243,6 +1267,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   switch (n->kind) {
   case N_STRING:
     t = literal(c, n, ZX_STRING);
+    break;
+  case N_REGEXP:
+    t = frontend_regexp(c->frontend);
     break;
   case N_BIGINT:
     t = frontend_bigint(c->frontend);

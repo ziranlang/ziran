@@ -117,12 +117,34 @@ void c99_complete_record(C99 *c, CRecord *record) {
     return;
   }
   size_t offset = 0, align = 1;
+  size_t unit_offset = 0, unit_size = 0;
+  unsigned unit_used = 0;
   for (CMember *m = record->members; m; m = m->next) {
     size_t member_align = c99_align(m->type);
     size_t member_size = c99_sizeof(c, m->type);
     if (member_align > align) {
       align = member_align;
     }
+    if (m->bit_field && !record->is_union) {
+      if (!m->bit_width) {
+        offset = (offset + member_align - 1) / member_align * member_align;
+        unit_size = unit_used = 0;
+        m->offset = offset;
+        continue;
+      }
+      if (unit_size != member_size || unit_used + m->bit_width > member_size * 8) {
+        offset = (offset + member_align - 1) / member_align * member_align;
+        unit_offset = offset;
+        unit_size = member_size;
+        unit_used = 0;
+        offset += member_size;
+      }
+      m->offset = unit_offset;
+      m->bit_offset = unit_used;
+      unit_used += m->bit_width;
+      continue;
+    }
+    unit_size = unit_used = 0;
     if (record->is_union) {
       m->offset = 0;
       if (member_size > offset) {
@@ -330,7 +352,9 @@ static int compatible_type(CType *a, CType *b, const TypePair *seen, int same_un
       for (; am; am = am->next) {
         for (bm = br->members; bm && !same_name(am->name, bm->name); bm = bm->next) {
         }
-        if (!bm || !compatible_type(am->type, bm->type, &pair, same_unit, 0)) {
+        if (!bm || am->bit_field != bm->bit_field || am->bit_width != bm->bit_width ||
+            am->bit_offset != bm->bit_offset ||
+            !compatible_type(am->type, bm->type, &pair, same_unit, 0)) {
           return 0;
         }
         count_a++;
@@ -338,7 +362,9 @@ static int compatible_type(CType *a, CType *b, const TypePair *seen, int same_un
       return count_a == count_b;
     }
     for (; am && bm; am = am->next, bm = bm->next) {
-      if (am->offset != bm->offset || !same_name(am->name, bm->name) ||
+      if (am->offset != bm->offset || am->bit_field != bm->bit_field ||
+          am->bit_width != bm->bit_width || am->bit_offset != bm->bit_offset ||
+          !same_name(am->name, bm->name) ||
           !compatible_type(am->type, bm->type, &pair, same_unit, 0)) {
         return 0;
       }

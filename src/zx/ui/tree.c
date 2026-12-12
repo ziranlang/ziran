@@ -200,10 +200,12 @@ static int same_css(const StyleInput *a, const StyleInput *b) {
       x->attribute_count != y->attribute_count || !same_text(x->tag, y->tag) ||
       !same_text(x->id, y->id) || !same_text(x->classes, y->classes) ||
       !same_text(x->inline_style, y->inline_style) ||
-      x->child_index != y->child_index || x->child_count != y->child_count ||
-      x->type_index != y->type_index || x->type_count != y->type_count ||
-      css_sibling_info_needed() || x->child_elements != y->child_elements ||
-      same_text(x->text, y->text) == 0) {
+      /* A virtual row changes sibling position when the first visible row
+       * leaves. Only structural selectors can observe that change. */
+      (css_tree_info_needed() && x->child_index != y->child_index) ||
+      x->child_count != y->child_count || x->type_index != y->type_index ||
+      x->type_count != y->type_count || css_sibling_info_needed() ||
+      x->child_elements != y->child_elements || same_text(x->text, y->text) == 0) {
     return 0;
   }
   for (size_t i = 0; i < x->attribute_count; i++) {

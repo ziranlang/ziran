@@ -135,6 +135,10 @@ static int evaluate(const char *name, CssNumeric *a, size_t n, const char *strat
       return 0;
     }
     for (size_t i = 1; i < n; i++) {
+      if (isnan(out->value) || isnan(a[i].value)) {
+        out->value = NAN;
+        break;
+      }
       out->value = !strcasecmp(name, "min")   ? fmin(out->value, a[i].value)
                    : !strcasecmp(name, "max") ? fmax(out->value, a[i].value)
                                               : hypot(out->value, a[i].value);
@@ -146,7 +150,9 @@ static int evaluate(const char *name, CssNumeric *a, size_t n, const char *strat
     if (n != 3 || !same_units(a, n)) {
       return 0;
     }
-    out->value = fmax(a[0].value, fmin(a[1].value, a[2].value));
+    out->value = isnan(a[0].value) || isnan(a[1].value) || isnan(a[2].value)
+                     ? NAN
+                     : fmax(a[0].value, fmin(a[1].value, a[2].value));
   } else if (!strcasecmp(name, "abs") || !strcasecmp(name, "sign")) {
     if (n != 1) {
       return 0;
@@ -250,7 +256,7 @@ static int evaluate(const char *name, CssNumeric *a, size_t n, const char *strat
   } else {
     return 0;
   }
-  return isfinite(out->value);
+  return 1;
 }
 
 static int function(NumericParser *p, const char *name, CssNumeric *out) {
@@ -294,40 +300,44 @@ static int primary(NumericParser *p, CssNumeric *out) {
   if (++p->depth > 64 || ++p->terms > 4096 || spaces(p) < 0) {
     return 0;
   }
-  int sign = 1, ok;
-  if (*p->text == '+' || *p->text == '-') {
-    sign = *p->text++ == '-' ? -1 : 1;
-    if (!isdigit((unsigned char)*p->text) && *p->text != '.') {
-      return 0;
-    }
-  }
+  int ok;
+  char name[32];
+  const char *start = p->text;
   if (*p->text == '(') {
     p->text++;
     ok = sum(p, out) && spaces(p) >= 0 && *p->text == ')';
     if (ok) {
       p->text++;
     }
-  } else if (isalpha((unsigned char)*p->text) || *p->text == '\\') {
-    char name[32];
-    ok = identifier(p, name, sizeof name);
-    if (ok && *p->text == '(') {
+  } else if (identifier(p, name, sizeof name)) {
+    if (*p->text == '(') {
       p->text++;
       ok = function(p, name, out);
-    } else if (ok && p->depth > 1 &&
-               (!strcasecmp(name, "pi") || !strcasecmp(name, "e"))) {
-      out->unit = CSS_NUM_NUMBER;
-      out->value =
-          !strcasecmp(name, "pi") ? 3.14159265358979323846 : 2.71828182845904523536;
+    } else if (p->depth > 1) {
+      static const struct {
+        const char *name;
+        double value;
+      } constants[] = {{"pi", 3.14159265358979323846},
+                       {"e", 2.71828182845904523536},
+                       {"infinity", INFINITY},
+                       {"-infinity", -INFINITY},
+                       {"nan", NAN}};
+
+      ok = 0;
+      for (size_t i = 0; i < sizeof constants / sizeof *constants; i++) {
+        if (!strcasecmp(name, constants[i].name)) {
+          *out = (CssNumeric){constants[i].value, CSS_NUM_NUMBER};
+          ok = 1;
+          break;
+        }
+      }
     } else {
       ok = 0;
     }
   } else {
-    ok = dimension(p, out);
+    ok = p->text == start && dimension(p, out);
   }
   p->depth--;
-  if (ok) {
-    out->value *= sign;
-  }
   return ok;
 }
 
@@ -359,19 +369,19 @@ static int product(NumericParser *p, CssNumeric *out) {
       }
       out->value *= right.value;
     } else {
-      if (!right.value) {
-        return 0;
-      }
       if (right.unit != CSS_NUM_NUMBER) {
         if (out->unit != right.unit) {
           return 0;
         }
         out->unit = CSS_NUM_NUMBER;
       }
-      out->value /= right.value;
-    }
-    if (!isfinite(out->value)) {
-      return 0;
+      if (right.value != 0) {
+        out->value /= right.value;
+      } else if (out->value == 0 || isnan(out->value)) {
+        out->value = NAN;
+      } else {
+        out->value = copysign(INFINITY, out->value) * copysign(1, right.value);
+      }
     }
   }
 }
@@ -398,18 +408,25 @@ static int sum(NumericParser *p, CssNumeric *out) {
       return 0;
     }
     out->value += op == '+' ? right.value : -right.value;
-    if (!isfinite(out->value)) {
-      return 0;
-    }
   }
 }
 
-int css_numeric_read(const char *text, const CssNumericContext *context,
-                     CssNumeric *out) {
+int css_numeric_calculate(const char *text, const CssNumericContext *context,
+                          CssNumeric *out) {
   NumericParser parser = {.text = text, .context = context};
   CssNumeric result;
   if (!text || !context || spaces(&parser) < 0 || *parser.text == '(' ||
       !primary(&parser, &result) || spaces(&parser) < 0 || *parser.text) {
+    return 0;
+  }
+  *out = result;
+  return 1;
+}
+
+int css_numeric_read(const char *text, const CssNumericContext *context,
+                     CssNumeric *out) {
+  CssNumeric result;
+  if (!css_numeric_calculate(text, context, &result) || !isfinite(result.value)) {
     return 0;
   }
   *out = result;

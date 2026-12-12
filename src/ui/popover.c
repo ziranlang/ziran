@@ -14,13 +14,8 @@ static char *copy(const char *s) {
 int ui_popover_sync(PopoverState *state, DialogState *focus, Bundle *b) {
   int nodes[BUNDLE_MAX_NODE], count = 0, changed = 0;
   for (int n = 0; n < b->nnode; n++) {
-    if (b->node[n].popover_open && ui_dialog_allows(b, n)) {
-      for (int k = 0; k < b->nrootkids; k++) {
-        if (ui_node_visible(b, b->rootkids[k], n)) {
-          nodes[count++] = n;
-          break;
-        }
-      }
+    if (b->node[n].popover_open && ui_dialog_allows(b, n) && ui_node_visible(b, n)) {
+      nodes[count++] = n;
     }
   }
   for (size_t i = state->count; i > 0; i--) {

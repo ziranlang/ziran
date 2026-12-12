@@ -1,16 +1,18 @@
 #include "tree.h"
-#include "../elements.h"
 #include <string.h>
 
-static const char *const tags[] = {
-#define X(n, k, m, p, s) #n,
+const UiElement ui_elements[UI_TAG_LIMIT] = {
+#define X(n, k, m, p, s) [UI_TAG_##n] = {#n, sizeof(#n) - 1, k, m, p, s},
     ELEMENTS(X)
 #undef X
 };
 
+int bundle_tag_valid(int tag) {
+  return tag > UI_TAG_INVALID && tag < UI_TAG_LIMIT;
+}
+
 int ui_node_tag(const Node *n, const char *name) {
-  return n->tag > 0 && (size_t)n->tag <= sizeof tags / sizeof *tags &&
-         !strcmp(tags[n->tag - 1], name);
+  return bundle_tag_valid(n->tag) && !strcmp(ui_elements[n->tag].name, name);
 }
 
 const SemAttr *ui_node_attribute(const Node *n, int key) {
@@ -44,28 +46,7 @@ int ui_node_find(const Bundle *b, const char *value) {
 }
 
 int ui_node_contains(const Bundle *b, int root, int index) {
-  if (root == index) {
-    return 1;
-  }
-  const Node *n = &b->node[root];
-  for (int i = 0; i < n->nkids; i++) {
-    if (ui_node_contains(b, n->kids[i], index)) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-static int visible(const Bundle *b, int root, int index, int accessible) {
-  /* Visibility depends only on the path to the root. A frame can query many
-     handlers in the same tree, so never walk their siblings. */
   for (int at = index; at >= 0 && at < b->nnode; at = b->node[at].parent) {
-    const Node *n = &b->node[at];
-    const Style *style = &b->style[n->style_id];
-    if ((accessible && ui_node_flag(n, SEM_ARIA_HIDDEN)) ||
-        ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
-      return 0;
-    }
     if (at == root) {
       return 1;
     }
@@ -73,17 +54,38 @@ static int visible(const Bundle *b, int root, int index, int accessible) {
   return 0;
 }
 
-int ui_node_visible(const Bundle *b, int root, int index) {
-  return visible(b, root, index, 1);
+static int visible(const Bundle *b, int index, int accessible) {
+  /* Walk the ancestor chain once, even when a window has many roots. */
+  for (int at = index; at >= 0 && at < b->nnode; at = b->node[at].parent) {
+    const Node *n = &b->node[at];
+    const Style *style = &b->style[n->style_id];
+    if ((accessible && ui_node_flag(n, SEM_ARIA_HIDDEN)) ||
+        ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE)) {
+      return 0;
+    }
+    if (n->parent < 0) {
+      for (int i = 0; i < b->nrootkids; i++) {
+        if (b->rootkids[i] == at) {
+          return 1;
+        }
+      }
+      return 0;
+    }
+  }
+  return 0;
 }
 
-int ui_node_rendered(const Bundle *b, int root, int index) {
-  return visible(b, root, index, 0);
+int ui_node_visible(const Bundle *b, int index) {
+  return visible(b, index, 1);
+}
+
+int ui_node_rendered(const Bundle *b, int index) {
+  return visible(b, index, 0);
 }
 
 int ui_form_control(const Node *n) {
-  return ui_node_tag(n, "button") || ui_node_tag(n, "input") ||
-         ui_node_tag(n, "select") || ui_node_tag(n, "textarea");
+  return n->tag == UI_TAG_button || n->tag == UI_TAG_input || n->tag == UI_TAG_select ||
+         n->tag == UI_TAG_textarea;
 }
 
 int ui_form_disabled_by_fieldset(const Bundle *b, int index) {

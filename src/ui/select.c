@@ -1,41 +1,24 @@
 #include "select.h"
-#include "../elements.h"
+#include "tree.h"
 #include "../platform.h"
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-
-static const char *const tags[] = {
-#define X(n, k, m, p, s) #n,
-    ELEMENTS(X)
-#undef X
-};
 
 typedef struct {
   int nodes[BUNDLE_MAX_NODE], count;
 } Rows;
 
 int select_tag(const Node *n, const char *name) {
-  return n->tag > 0 && n->tag <= (int)(sizeof tags / sizeof *tags) &&
-         !strcmp(tags[n->tag - 1], name);
-}
-
-static const SemAttr *attribute(const Node *n, int key) {
-  for (int i = 0; i < n->nsem; i++) {
-    if (n->sem[i].key == key) {
-      return &n->sem[i];
-    }
-  }
-  return NULL;
+  return ui_node_tag(n, name);
 }
 
 int select_flag(const Node *n, int key) {
-  const SemAttr *a = attribute(n, key);
-  return a && (a->type == SEM_BOOL || a->type == SEM_INT ? a->int_value != 0 : 1);
+  return ui_node_flag(n, key);
 }
 
 const char *select_string(const Node *n, int key) {
-  const SemAttr *a = attribute(n, key);
+  const SemAttr *a = ui_node_attribute(n, key);
   return a && a->type == SEM_STRING ? a->str : "";
 }
 
@@ -133,10 +116,12 @@ void select_prepare(SelectMenu *menu, Bundle *b) {
     if (select_tag(n, "option")) {
       free(n->option_value);
       free(n->option_label);
-      n->option_value = attribute(n, SEM_VALUE) ? copy(select_string(n, SEM_VALUE))
-                                                : option_text(n->text);
-      n->option_label = attribute(n, SEM_LABEL) ? copy(select_string(n, SEM_LABEL))
-                                                : option_text(n->text);
+      n->option_value = ui_node_attribute(n, SEM_VALUE)
+                            ? copy(select_string(n, SEM_VALUE))
+                            : option_text(n->text);
+      n->option_label = ui_node_attribute(n, SEM_LABEL)
+                            ? copy(select_string(n, SEM_LABEL))
+                            : option_text(n->text);
     }
   }
   for (size_t i = 0; i < menu->count;) {
@@ -162,7 +147,7 @@ void select_prepare(SelectMenu *menu, Bundle *b) {
     Rows rows = options(b, i);
     n->select_prepared = 1;
     n->select_choice = -1;
-    const SemAttr *value = attribute(n, SEM_VALUE);
+    const SemAttr *value = ui_node_attribute(n, SEM_VALUE);
     SelectValue *saved = stored(menu, select_string(n, SEM_ID));
     int ordinal = 0;
     for (int j = 0; j < rows.count; j++) {
@@ -233,7 +218,7 @@ void select_store(SelectMenu *menu, Bundle *b, int option) {
     return;
   }
   Node *n = &b->node[index];
-  if (!attribute(n, SEM_VALUE)) {
+  if (!ui_node_attribute(n, SEM_VALUE)) {
     const char *id = select_string(n, SEM_ID);
     SelectValue *value = stored(menu, id);
     if (!value) {

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share native element metadata across layout, accessibility and the ZX runner.
+  Skip absent properties, avoid temporary tag strings and compute CSS sibling
+  positions in linear time. Check visibility once per ancestor chain.
+
 - Compare stock LÖVE and ZX on the Benchmarks page with downloadable timings
   for 24 workloads. Load encoded FileData directly with `love.image.newImageData`
   and import the shared LÖVE API from TypeScript.

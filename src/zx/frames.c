@@ -8,15 +8,6 @@
 #include <stdlib.h>
 #include <time.h>
 
-static int rendered(const Bundle *b, int node) {
-  for (int i = 0; i < b->nrootkids; i++) {
-    if (ui_node_rendered(b, b->rootkids[i], node)) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
 void zx_frames_add(ZxUiFrames *frames, int node, int event) {
   if (frames->count == frames->capacity) {
     size_t capacity = frames->capacity ? frames->capacity * 2 : 8;
@@ -32,7 +23,7 @@ void zx_frames_add(ZxUiFrames *frames, int node, int event) {
 
 int zx_frames_pending(const ZxUiFrames *frames, const Bundle *b) {
   for (size_t i = 0; i < frames->count; i++) {
-    if (rendered(b, frames->items[i].node)) {
+    if (ui_node_rendered(b, frames->items[i].node)) {
       return 1;
     }
   }
@@ -53,7 +44,7 @@ int zx_frames_call(const ZxUiFrames *frames, const Bundle *b, ZxRuntime *r,
   ZxValue *callbacks = zx_scratch_begin(r, &scratch, frames->count);
   size_t count = 0;
   for (size_t i = 0; i < frames->count; i++) {
-    if (rendered(b, frames->items[i].node)) {
+    if (ui_node_rendered(b, frames->items[i].node)) {
       callbacks[count++] = events.heap->items[frames->items[i].event];
     }
   }

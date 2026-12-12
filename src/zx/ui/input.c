@@ -162,7 +162,7 @@ void zx_ui_input_insert(const char *typed) {
   if (!clean) {
     zx_error("out of memory");
   }
-  int multiline = !strcmp(zx_ui_tags[node->tag - 1], "textarea");
+  int multiline = node->tag == UI_TAG_textarea;
   for (size_t i = 0; i < length; i++) {
     if (multiline && typed[i] == '\r') {
       clean[count++] = '\n';
@@ -269,8 +269,7 @@ void zx_ui_input_key(unsigned long key, const char *typed) {
     text_input_delete(&zx_ui.editor, key == 0xff08 ? -1 : 1, control);
     zx_ui.editor_upstream = 0;
     input_publish(node);
-  } else if (key == 0xff0d && editable &&
-             !strcmp(zx_ui_tags[node->tag - 1], "textarea")) {
+  } else if (key == 0xff0d && editable && node->tag == UI_TAG_textarea) {
     zx_ui_input_insert("\n");
   } else if (editable && !control && !(modifiers & PlatformAlt) && *typed) {
     zx_ui_input_insert(typed);
@@ -296,7 +295,7 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
           ? (int)lroundf(style->line_height *
                          (style->line_height_relative ? view->size : 1))
           : platform_text_height(view->font, view->size, view->weight, view->italic);
-  view->multiline = !strcmp(zx_ui_tags[node->tag - 1], "textarea");
+  view->multiline = node->tag == UI_TAG_textarea;
   view->align =
       !view->multiline && (style->flags & STYLE_TEXT_ALIGN) ? style->text_align : 0;
   free(zx_ui.editor_runs);
@@ -523,7 +522,7 @@ const char *zx_ui_focused_input(void) {
 
 const char *zx_ui_input_tag(void) {
   Node *node = zx_ui_input_node();
-  return node ? zx_ui_tags[node->tag - 1] : "";
+  return node ? ui_elements[node->tag].name : "";
 }
 
 static void input_selection_dispatch(Node *node, int anchor, int caret) {

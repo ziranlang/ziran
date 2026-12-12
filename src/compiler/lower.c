@@ -593,10 +593,11 @@ static int intrinsic_tag(const char *tag) {
 }
 
 static uint32_t jsx(Function *f, Node *n) {
-  int intrinsic = n->text[0] >= 'a' && n->text[0] <= 'z';
+  int intrinsic = !n->b && n->text[0] >= 'a' && n->text[0] <= 'z';
   if (intrinsic && !intrinsic_tag(n->text)) {
     source_error(n->source, n->start, "unsupported JSX element %s", n->text);
   }
+  uint32_t member = n->b ? expression(f, n->b) : 0;
   Words props = {0}, children = {0};
   int spreads = 0;
   for (Node *p = n->items; p; p = p->next) {
@@ -697,21 +698,24 @@ static uint32_t jsx(Function *f, Node *n) {
     } else {
       push(&props, frontend_name(f->frontend, key));
     }
-    uint32_t value = intrinsic && strncmp(key, "on", 2) && (p->flags & F_THUNK)
-                         ? thunk(f, p->a)
-                         : expression(f, p->a);
+    uint32_t value =
+        intrinsic && strcmp(key, "ref") && strncmp(key, "on", 2) && (p->flags & F_THUNK)
+            ? thunk(f, p->a)
+            : expression(f, p->a);
     push(&props, value);
   }
   for (Node *c = n->a; c; c = c->next) {
-    uint32_t value = c->kind == N_JSX_EXPR ? thunk(f, c->a) : expression(f, c);
+    uint32_t value = c->kind == N_JSX_EXPR  ? thunk(f, c->a)
+                     : (n->flags & F_THUNK) ? thunk(f, c)
+                                            : expression(f, c);
     push(&children, value);
   }
   uint32_t kids = temporary(f, ZX_OP_ARRAY, children.data, children.count);
   free(children.data);
   uint32_t result;
   if (!intrinsic) {
-    Symbol *s = frontend_find(n->scope, n->text, 0);
-    if (!s) {
+    Symbol *s = n->b ? NULL : frontend_find(n->scope, n->text, 0);
+    if (!n->b && !s) {
       source_error(n->source, n->start, "unknown JSX component %s", n->text);
     }
     if (spreads && n->a) {
@@ -722,8 +726,8 @@ static uint32_t jsx(Function *f, Node *n) {
       push(&props, frontend_name(f->frontend, "children"));
       push(&props, kids);
     }
-    uint32_t fn = read_symbol(f, s, n);
-    Type *type = frontend_symbol_type(f->frontend, s);
+    uint32_t fn = n->b ? member : read_symbol(f, s, n);
+    Type *type = n->b ? n->b->type : frontend_symbol_type(f->frontend, s);
     if (type->arity) {
       uint32_t object = temporary(f, object_op, props.data, props.count);
       result = TEMP(f, CALL, fn, object);

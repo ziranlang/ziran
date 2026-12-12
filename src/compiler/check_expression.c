@@ -449,18 +449,29 @@ static Type *call(Check *c, Node *n) {
 
 static Type *jsx(Check *c, Node *n) {
   Type *props = NULL;
-  int intrinsic = n->text[0] >= 'a' && n->text[0] <= 'z';
+  int intrinsic = !n->b && n->text[0] >= 'a' && n->text[0] <= 'z';
   if (!intrinsic) {
-    Symbol *symbol = frontend_find(n->scope, n->text, 0);
-    if (!symbol) {
-      source_error(n->source, n->start, "unknown component %s", n->text);
+    Type *fn;
+    if (n->b) {
+      fn = check_expression(c, n->b, NULL);
+    } else {
+      Symbol *symbol = frontend_find(n->scope, n->text, 0);
+      if (!symbol) {
+        source_error(n->source, n->start, "unknown component %s", n->text);
+      }
+      fn = frontend_symbol_type(c->frontend, symbol);
     }
-    Type *fn = frontend_symbol_type(c->frontend, symbol);
     if (fn->kind != ZX_FUNCTION) {
       source_error(n->source, n->start, "component must be a function");
     }
     if (fn->arity) {
       props = fn->parameters[0];
+      /* An array of render functions declares a lazy child boundary. */
+      Type *children = check_property(c->frontend, props, "children");
+      Type *element = frontend_element(c->frontend, children);
+      if (element && element->kind == ZX_FUNCTION && !element->arity) {
+        n->flags |= F_THUNK;
+      }
     }
   }
   for (Node *p = n->items; p; p = p->next) {

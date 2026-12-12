@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Batch exact integer reductions and dense table fills in the ZX interpreter.
+  Lua debug hooks and operations with metamethods retain normal dispatch.
+
 - Exercise 1,502 of 1,786 CSS features, including every property in Webref
   8.8.2. Check selector and declaration support, media conditions and the
   cascade for nesting, layers, registered properties and containers.

@@ -60,8 +60,12 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   if (first >= 1 && last >= first && (uint64_t)last <= table.heap->length) {
     const ZxValue *items = table.heap->items + (first - 1);
     size_t count = (size_t)(last - first) + 1, total = 0, i = 0;
-    for (; i < count; i++) {
-      if (items[i].type != ZX_STRING || items[i].heap->builtin != ZX_HEAP_BYTES) {
+    int direct = items[0].type == ZX_STRING &&
+                 zx_lua_metamethod(r, items[0], "__tostring").type == ZX_VOID;
+    for (; direct && i < count; i++) {
+      if (items[i].type != ZX_STRING ||
+          (items[i].heap->builtin != ZX_HEAP_BYTES &&
+           zx_lua_bytes(r, items[i]).heap != items[i].heap)) {
         break;
       }
       size_t gap = i ? separator_length : 0;

@@ -1,0 +1,630 @@
+/* Link a finished ZX graph. Imports are resolved before tracing so shared
+ * packages have one set of globals, including when several libraries use them. */
+#include "frontend.h"
+#include "packages.h"
+#include "lua/lua.h"
+#include "../zx/opcodes.h"
+#include "../zx/lua_ops.h"
+#include <stdlib.h>
+#include <string.h>
+
+#define EXTERNAL "@external/"
+
+struct PackageBinding {
+  uint32_t module;
+  SourceModule *target;
+  struct PackageBinding *next;
+};
+
+SourceModule **frontend_package_imports(Frontend *f, ZxRuntime *input) {
+  ZxProgram *p = &input->program;
+  SourceModule **targets = source_alloc(&f->arena, p->module_count * sizeof *targets);
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    char *id = zx_to_utf8(input, p->strings[p->modules[i].id]);
+    if (!strncmp(id, EXTERNAL, sizeof(EXTERNAL) - 1)) {
+      const char *name = id + sizeof(EXTERNAL) - 1;
+      if (i == p->root || !package_subpath(name)) {
+        zx_error("invalid external package reference: %s", name);
+      }
+      targets[i] = frontend_load_path(f, package_resolve(f, name, PACKAGE_SOURCE), 1);
+    }
+    free(id);
+  }
+  return targets;
+}
+
+void frontend_bind_package(Frontend *f, uint32_t module, SourceModule *target) {
+  struct PackageBinding *binding = source_alloc(&f->arena, sizeof *binding);
+  *binding = (struct PackageBinding){module, target, f->bindings};
+  f->bindings = binding;
+}
+
+/* The binary importer and the final pool compactor must agree on every string
+ * operand, including Lua's packed optional call-site names. */
+static uint32_t string_id(uint32_t *map, uint32_t count, uint32_t id, int relocate) {
+  if (id >= count) {
+    zx_error("invalid linked string index");
+  }
+  if (!relocate) {
+    map[id] = 1;
+    return id;
+  }
+  return map[id];
+}
+
+void frontend_link_strings(ZxInstruction op, uint32_t *map, uint32_t count,
+                           int relocate) {
+  uint32_t *a = op.args;
+#define STRING(i) a[i] = string_id(map, count, a[i], relocate)
+  switch (op.op) {
+  case ZX_OP_STRING:
+  case ZX_OP_SERVICE:
+  case ZX_OP_VALUE_SERVICE:
+  case ZX_OP_NATIVE:
+  case ZX_OP_LUA_STRING:
+    STRING(1);
+    break;
+  case ZX_OP_OBJECT:
+    for (uint32_t k = 1; k < op.count; k += 2) {
+      STRING(k);
+    }
+    break;
+  case ZX_OP_METHOD:
+  case ZX_OP_METHOD_SPREAD:
+    STRING(2);
+    break;
+  case ZX_OP_LUA_METHOD:
+  case ZX_OP_LUA_INDEX:
+    if (a[3] != UINT32_MAX) {
+      STRING(3);
+    }
+    break;
+  case ZX_OP_LUA_ARITH:
+    for (uint32_t k = 4; k < 6; k++) {
+      if (a[k] != UINT32_MAX) {
+        STRING(k);
+      }
+    }
+    break;
+  case ZX_OP_LUA_CALL:
+  case ZX_OP_LUA_TAILCALL: {
+    uint32_t name = (a[1] & ~ZX_LUA_RECEIVER) >> 2;
+    if (name) {
+      uint32_t index = string_id(map, count, name - 1, relocate);
+      a[1] = ((index + 1) << 2) | (a[1] & (ZX_LUA_RECEIVER | 3));
+    }
+    break;
+  }
+  case ZX_OP_LUA_DEBUG_INFO:
+  case ZX_OP_LUA_DEBUG_SCOPE:
+    for (uint32_t k = 2; k < op.count; k += op.op == ZX_OP_LUA_DEBUG_INFO ? 1 : 2) {
+      STRING(k);
+    }
+    break;
+  }
+#undef STRING
+}
+
+typedef struct {
+  int local, effect, live, dirty;
+  const char *package;
+  uint32_t *target_slots, target;
+  unsigned char *slots, *pairs, *callbacks;
+} Module;
+
+typedef struct {
+  Frontend *frontend;
+  ZxProgram *program;
+  Module *modules;
+  unsigned char *live, *services;
+  uint32_t *queue, end;
+  int external;
+} Link;
+
+static void resolve_packages(Link *link) {
+  Frontend *f = link->frontend;
+  ZxProgram *p = link->program;
+  for (struct PackageBinding *b = f->bindings; b; b = b->next) {
+    Module *m = &link->modules[b->module];
+    m->target = b->target->index;
+    ZxModule *stub = &p->modules[b->module], *host = &p->modules[m->target];
+    m->target_slots =
+        source_alloc(&f->arena, (stub->slots + (size_t)1) * sizeof(uint32_t));
+    for (uint32_t i = 0; i < stub->export_count; i++) {
+      ZxExport e = stub->exports[i];
+      uint32_t j = 0;
+      while (j < host->export_count && host->exports[j].name != e.name) {
+        j++;
+      }
+      if (j == host->export_count || host->exports[j].signature != e.signature ||
+          host->exports[j].type != e.type) {
+        zx_error("incompatible external package export %s in %s",
+                 zx_to_utf8(f->runtime, p->strings[e.name]), b->target->path);
+      }
+      m->target_slots[e.slot] = host->exports[j].slot + 1;
+    }
+  }
+  if (!f->bindings) {
+    return;
+  }
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *fn = &p->functions[i];
+    for (uint32_t j = 0; j < fn->length; j++) {
+      ZxInstruction op = fn->code[j];
+      if (op.op != ZX_OP_GLOBAL_GET && op.op != ZX_OP_GLOBAL_SET) {
+        continue;
+      }
+      uint32_t *a = op.args + (op.op == ZX_OP_GLOBAL_GET);
+      if (a[0] >= p->module_count || a[1] >= p->modules[a[0]].slots) {
+        zx_error("invalid global reference");
+      }
+      Module *m = &link->modules[a[0]];
+      if (m->target_slots) {
+        if (!m->target_slots[a[1]]) {
+          zx_error("external reference to a private global");
+        }
+        a[0] = m->target;
+        a[1] = m->target_slots[a[1]] - 1;
+      }
+    }
+  }
+}
+
+/* Follow relative imports until a package boundary. Resource imports have no
+ * SourceModule. They stay with the source file that owns the reference. */
+static void local_imports(Link *link, SourceModule *source) {
+  Module *current = &link->modules[source->index];
+  if (current->local) {
+    return;
+  }
+  current->local = 1;
+  if (!source->tree) {
+    return;
+  }
+  for (Node *n = source->tree->items; n; n = n->next) {
+    if (n->kind != N_IMPORT || !n->a || (n->flags & F_TYPE_ONLY)) {
+      continue;
+    }
+    Node *binding = n->items;
+    while (binding && (binding->flags & F_TYPE_ONLY)) {
+      binding = binding->next;
+    }
+    if (n->items && !binding) {
+      continue;
+    }
+    for (SourceModule *dep = link->frontend->modules; dep; dep = dep->next) {
+      if (dep->index < 0 || strcmp(dep->path, n->a->text)) {
+        continue;
+      }
+      if (n->text[0] == '.' || n->text[0] == '/') {
+        local_imports(link, dep);
+      } else {
+        Module *m = &link->modules[dep->index];
+        m->package = n->text;
+        m->effect |= !n->items;
+      }
+      break;
+    }
+  }
+}
+
+static int pure_value(uint32_t op) {
+  return op == ZX_OP_CLOSURE || op == ZX_OP_GLOBAL_GET || op == ZX_OP_STRING ||
+         op == ZX_OP_RESOURCE || op == ZX_OP_BUILTIN || op == ZX_OP_NATIVE ||
+         op == ZX_OP_SERVICE || op == ZX_OP_VALUE_SERVICE || op == ZX_OP_UNDEFINED ||
+         op == ZX_OP_NUMBER || op == ZX_OP_BOOLEAN || op == ZX_OP_NULL;
+}
+
+/* Only omit a producer and its own global store if no other instruction
+ * consumes the register and control cannot enter at the store. C's initializer
+ * publishes its closures in a straight-line prefix before clearing temporaries. */
+static void analyze_init(Link *link, uint32_t index, uint32_t c_init) {
+  ZxProgram *p = link->program;
+  Module *m = &link->modules[index];
+  ZxFunction *fn = &p->functions[p->modules[index].init];
+  Arena *arena = &link->frontend->arena;
+  m->pairs = source_alloc(arena, fn->length);
+  int c = fn->name == c_init;
+  uint32_t *uses = source_alloc(arena, fn->registers * sizeof *uses);
+  unsigned char *target = source_alloc(arena, fn->length);
+  for (uint32_t i = 0; i < fn->length; i++) {
+    ZxInstruction op = fn->code[i];
+    if (op.op == ZX_OP_JUMP || op.op == ZX_OP_BRANCH) {
+      uint32_t dest = op.args[op.op == ZX_OP_BRANCH];
+      if (dest >= fn->length) {
+        zx_error("invalid initializer jump");
+      }
+      target[dest] = 1;
+    }
+    if (c) {
+      continue;
+    }
+    uint32_t first = op.op == ZX_OP_GLOBAL_SET ? 2 : 0;
+    uint32_t limit = pure_value(op.op) && op.op != ZX_OP_CLOSURE ? 1 : op.count;
+    for (uint32_t k = first; k < limit; k++) {
+      if ((op.op != ZX_OP_CLOSURE || k != 1) && op.args[k] < fn->registers) {
+        uses[op.args[k]]++;
+      }
+    }
+  }
+  int prefix = c;
+  for (uint32_t i = 0; i < fn->length; i++) {
+    ZxInstruction op = fn->code[i];
+    if (i + 1 < fn->length && pure_value(op.op) && !target[i + 1]) {
+      ZxInstruction set = fn->code[i + 1];
+      uint32_t reg = op.args[0];
+      if (set.op == ZX_OP_GLOBAL_SET && set.args[0] == index &&
+          set.args[1] < p->modules[index].slots && set.args[2] == reg &&
+          reg < fn->registers &&
+          ((prefix && i >= 3 && op.op == ZX_OP_CLOSURE) || (!c && uses[reg] == 2))) {
+        m->pairs[i] = 1;
+        i++;
+        continue;
+      }
+    }
+    if (i >= 3) {
+      prefix = 0;
+    }
+    if (!c && op.op != ZX_OP_UNDEFINED && op.op != ZX_OP_RETURN &&
+        op.op != ZX_OP_LINE) {
+      m->effect = 1;
+    }
+  }
+}
+
+static void mark_function(Link *link, uint32_t function) {
+  if (function >= link->program->function_count) {
+    zx_error("invalid linked function");
+  }
+  if (!link->live[function]) {
+    link->live[function] = 1;
+    link->queue[link->end++] = function;
+  }
+}
+
+static void mark_module(Link *link, uint32_t index) {
+  Module *m = &link->modules[index];
+  if (m->live) {
+    return;
+  }
+  m->live = 1;
+  if (m->package) {
+    return;
+  }
+  if (link->external && !m->local) {
+    zx_error("cannot externalize indirect private dependency %s",
+             zx_to_utf8(link->frontend->runtime,
+                        link->program->strings[link->program->modules[index].id]));
+  }
+  mark_function(link, link->program->modules[index].init);
+}
+
+/* A service provider can call its portable zx_<service>_* entry points by
+ * name. These references are invisible to the instruction graph. Keep the
+ * matching ABI only on reachable modules for services the app opens. */
+static void mark_service(Link *link, uint32_t id) {
+  ZxProgram *p = link->program;
+  if (id >= p->string_count) {
+    zx_error("invalid service name");
+  }
+  if (link->services[id]) {
+    return;
+  }
+  link->services[id] = 1;
+  ZxHeap *service = p->strings[id].heap;
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    Module *m = &link->modules[i];
+    if (m->target_slots || (link->external && !m->local)) {
+      continue;
+    }
+    ZxModule *module = &p->modules[i];
+    for (uint32_t j = 0; j < module->export_count; j++) {
+      ZxExport e = module->exports[j];
+      ZxHeap *name = p->strings[e.name].heap;
+      const uint16_t *text = name->text;
+      if (e.type != ZX_FUNCTION || name->length <= service->length + 4 ||
+          text[0] != 'z' || text[1] != 'x' || text[2] != '_' ||
+          text[service->length + 3] != '_') {
+        continue;
+      }
+      size_t n = 0;
+      while (n < service->length &&
+             text[n + 3] == (service->text[n] == '-' ? '_' : service->text[n])) {
+        n++;
+      }
+      if (n == service->length) {
+        m->slots[e.slot] = 1;
+        m->callbacks[j] = 1;
+        m->dirty = 1;
+      }
+    }
+  }
+}
+
+static void trace_op(Link *link, ZxInstruction op) {
+  if (op.op == ZX_OP_SERVICE || op.op == ZX_OP_VALUE_SERVICE) {
+    mark_service(link, op.args[1]);
+  } else if (op.op == ZX_OP_CLOSURE) {
+    mark_function(link, op.args[1]);
+  } else if (op.op == ZX_OP_GLOBAL_GET || op.op == ZX_OP_GLOBAL_SET) {
+    uint32_t *a = op.args + (op.op == ZX_OP_GLOBAL_GET);
+    if (a[0] >= link->program->module_count ||
+        a[1] >= link->program->modules[a[0]].slots) {
+      zx_error("invalid linked global");
+    }
+    mark_module(link, a[0]);
+    Module *m = &link->modules[a[0]];
+    if (!m->slots[a[1]]) {
+      m->slots[a[1]] = 1;
+      m->dirty = 1;
+    }
+  }
+}
+
+/* Retain all initializers with effects. A pure declaration contributes its
+ * references only after some live code (or the public ABI) reads its slot. */
+static void trace(Link *link, int library) {
+  ZxProgram *p = link->program;
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    Module *m = &link->modules[i];
+    if (m->target_slots || (link->external && !m->local && !m->package)) {
+      continue;
+    }
+    if (i == p->root || library || m->effect) {
+      mark_module(link, i);
+    }
+    if (i == p->root || library) {
+      for (uint32_t j = 0; j < p->modules[i].export_count; j++) {
+        m->slots[p->modules[i].exports[j].slot] = 1;
+        m->dirty = 1;
+      }
+    }
+  }
+  uint32_t cursor = 0;
+  int pending;
+  do {
+    while (cursor < link->end) {
+      uint32_t id = link->queue[cursor++];
+      ZxFunction *fn = &p->functions[id];
+      mark_module(link, fn->module);
+      Module *m = &link->modules[fn->module];
+      int init = id == p->modules[fn->module].init;
+      for (uint32_t j = 0; j < fn->length; j++) {
+        if (init && m->pairs[j]) {
+          j++;
+        } else {
+          trace_op(link, fn->code[j]);
+        }
+      }
+    }
+    pending = 0;
+    for (uint32_t i = 0; i < p->module_count; i++) {
+      Module *m = &link->modules[i];
+      if (!m->live || !m->dirty || m->package) {
+        continue;
+      }
+      m->dirty = 0;
+      pending = 1;
+      ZxFunction *fn = &p->functions[p->modules[i].init];
+      for (uint32_t j = 0; j < fn->length; j++) {
+        if (m->pairs[j] && m->slots[fn->code[j + 1].args[1]]) {
+          m->pairs[j] = 0;
+          trace_op(link, fn->code[j]);
+        }
+      }
+    }
+  } while (pending || cursor < link->end);
+}
+
+static void trim_init(Arena *arena, ZxFunction *fn, const unsigned char *pairs) {
+  uint32_t *pc = source_alloc(arena, fn->length * sizeof *pc);
+  uint32_t n = 0;
+  for (uint32_t i = 0; i < fn->length; i++) {
+    pc[i] = n;
+    if (pairs[i]) {
+      zx_release_operands(fn, i, i + 2);
+      pc[++i] = n;
+    } else {
+      fn->code[n++] = fn->code[i];
+    }
+  }
+  fn->length = n;
+  for (uint32_t i = 0; i < n; i++) {
+    ZxInstruction op = fn->code[i];
+    if (op.op == ZX_OP_BRANCH || op.op == ZX_OP_JUMP) {
+      uint32_t *dest = op.args + (op.op == ZX_OP_BRANCH);
+      *dest = pc[*dest];
+    }
+  }
+}
+
+/* An unlinked library must fail explicitly if started by an ordinary runner.
+ * The host compiler consumes this contract and discards the entire stub. */
+static void external_module(Link *link, uint32_t index) {
+  Frontend *f = link->frontend;
+  Module *m = &link->modules[index];
+  ZxModule *module = &link->program->modules[index];
+  char *name = source_alloc(&f->arena, sizeof(EXTERNAL) + strlen(m->package));
+  strcpy(name, EXTERNAL);
+  strcat(name, m->package);
+  module->id = frontend_name(f, name);
+  uint32_t n = 0;
+  for (uint32_t i = 0; i < module->export_count; i++) {
+    ZxExport e = module->exports[i];
+    if (m->slots[e.slot]) {
+      module->exports[n++] = e;
+      m->slots[e.slot] = 2;
+    }
+  }
+  for (uint32_t j = 0; j < module->slots; j++) {
+    if (m->slots[j] == 1) {
+      zx_error("cannot externalize private slot of %s", m->package);
+    }
+  }
+  module->export_count = n;
+  ZxFunction *fn = &link->program->functions[module->init];
+  zx_dispose_function(fn);
+  *fn = (ZxFunction){.module = index,
+                     .name = module->id,
+                     .result = ZX_VOID,
+                     .registers = 1,
+                     .length = 2,
+                     .code = calloc(2, sizeof(ZxInstruction)),
+                     .parameters = calloc(1, 1)};
+  if (!fn->code || !fn->parameters) {
+    zx_error("out of memory");
+  }
+  fn->code[0] = (ZxInstruction){ZX_OP_STRING, 2, calloc(2, sizeof(uint32_t))};
+  fn->code[1] = (ZxInstruction){ZX_OP_THROW, 1, calloc(1, sizeof(uint32_t))};
+  if (!fn->code[0].args || !fn->code[1].args) {
+    zx_error("out of memory");
+  }
+  fn->code[0].args[1] = module->id;
+  link->live[module->init] = 1;
+}
+
+static void compact(Link *link, int library) {
+  ZxProgram *p = link->program;
+  Arena *arena = &link->frontend->arena;
+  uint32_t *modules = source_alloc(arena, p->module_count * sizeof *modules);
+  uint32_t *functions = source_alloc(arena, p->function_count * sizeof *functions);
+  uint32_t *resources = source_alloc(arena, p->resource_count * sizeof *resources);
+  uint32_t nm = 0, nf = 0, nr = 0, ns = 0;
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    Module *m = &link->modules[i];
+    ZxModule *module = &p->modules[i];
+    if (!m->live) {
+      free(module->exports);
+      free(module->globals);
+      continue;
+    }
+    if (m->package) {
+      external_module(link, i);
+    } else {
+      trim_init(arena, &p->functions[module->init], m->pairs);
+      if (!library && i != p->root) {
+        uint32_t kept = 0;
+        for (uint32_t j = 0; j < module->export_count; j++) {
+          if (m->callbacks[j]) {
+            module->exports[kept++] = module->exports[j];
+          }
+        }
+        module->export_count = kept;
+      }
+    }
+    modules[i] = nm;
+    p->modules[nm++] = *module;
+  }
+  p->root = modules[p->root];
+  p->module_count = nm;
+  uint32_t *strings = source_alloc(arena, p->string_count * sizeof *strings);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *fn = &p->functions[i];
+    if (!link->live[i]) {
+      zx_dispose_function(fn);
+      continue;
+    }
+    strings[fn->name] = 1;
+    fn->module = modules[fn->module];
+    for (uint32_t j = 0; j < fn->length; j++) {
+      ZxInstruction op = fn->code[j];
+      frontend_link_strings(op, strings, p->string_count, 0);
+      if (op.op == ZX_OP_RESOURCE) {
+        if (op.args[1] >= p->resource_count) {
+          zx_error("invalid linked resource");
+        }
+        resources[op.args[1]] = 1;
+      }
+    }
+    functions[i] = nf;
+    p->functions[nf++] = *fn;
+  }
+  p->function_count = nf;
+  for (uint32_t i = 0; i < nm; i++) {
+    ZxModule *m = &p->modules[i];
+    m->init = functions[m->init];
+    strings[m->id] = 1;
+    for (uint32_t j = 0; j < m->export_count; j++) {
+      strings[m->exports[j].name] = strings[m->exports[j].signature] = 1;
+    }
+  }
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    if (resources[i]) {
+      resources[i] = nr;
+      p->resources[nr++] = p->resources[i];
+    } else {
+      free(p->resources[i].mime);
+      free(p->resources[i].bytes);
+    }
+  }
+  p->resource_count = nr;
+  for (uint32_t i = 0; i < p->string_count; i++) {
+    if (strings[i]) {
+      strings[i] = ns;
+      p->strings[ns++] = p->strings[i];
+    }
+  }
+  for (uint32_t i = 0; i < nm; i++) {
+    ZxModule *m = &p->modules[i];
+    m->id = strings[m->id];
+    for (uint32_t j = 0; j < m->export_count; j++) {
+      m->exports[j].name = strings[m->exports[j].name];
+      m->exports[j].signature = strings[m->exports[j].signature];
+    }
+  }
+  for (uint32_t i = 0; i < nf; i++) {
+    ZxFunction *fn = &p->functions[i];
+    fn->name = strings[fn->name];
+    for (uint32_t j = 0; j < fn->length; j++) {
+      ZxInstruction op = fn->code[j];
+      frontend_link_strings(op, strings, p->string_count, 1);
+      uint32_t *a = op.args;
+      switch (op.op) {
+      case ZX_OP_RESOURCE:
+        a[1] = resources[a[1]];
+        break;
+      case ZX_OP_CLOSURE:
+        a[1] = functions[a[1]];
+        break;
+      case ZX_OP_GLOBAL_GET:
+        a[1] = modules[a[1]];
+        break;
+      case ZX_OP_GLOBAL_SET:
+        a[0] = modules[a[0]];
+        break;
+      }
+    }
+  }
+  p->string_count = ns;
+}
+
+void frontend_link(Frontend *f, int external) {
+  ZxProgram *p = &f->runtime->program;
+  int library = p->entry < 0 && p->view < 0 && p->modules[p->root].export_count;
+  if (external && !library) {
+    zx_error("--external-packages requires a library entry with named exports");
+  }
+  Link link = {.frontend = f,
+               .program = p,
+               .external = external,
+               .modules = source_alloc(&f->arena, p->module_count * sizeof(Module)),
+               .live = source_alloc(&f->arena, p->function_count),
+               .queue = source_alloc(&f->arena, p->function_count * sizeof(uint32_t))};
+  resolve_packages(&link);
+  if (external) {
+    local_imports(&link, f->entry);
+  }
+  uint32_t c_init = frontend_name(f, "__c_init");
+  link.services = source_alloc(&f->arena, p->string_count);
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    Module *m = &link.modules[i];
+    if (m->local) {
+      m->package = NULL;
+    }
+    m->slots = source_alloc(&f->arena, p->modules[i].slots);
+    m->callbacks = source_alloc(&f->arena, p->modules[i].export_count);
+    analyze_init(&link, i, c_init);
+  }
+  trace(&link, library && !external);
+  compact(&link, library && !external);
+}

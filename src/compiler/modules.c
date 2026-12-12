@@ -337,6 +337,7 @@ static void binary_conflict(SourceModule *m) {
 static void binary_module(Frontend *f, SourceModule *m) {
   ZxRuntime input = {0};
   zx_load_file(&input, m->path);
+  SourceModule **targets = frontend_package_imports(f, &input);
   ZxProgram *p = &f->runtime->program, *q = &input.program;
   uint32_t *strings = source_alloc(&f->arena, q->string_count * sizeof *strings);
   for (uint32_t i = 0; i < q->string_count; i++) {
@@ -347,8 +348,12 @@ static void binary_module(Frontend *f, SourceModule *m) {
   uint32_t *modules = source_alloc(&f->arena, q->module_count * sizeof *modules);
   uint32_t *functions = source_alloc(&f->arena, q->function_count * sizeof *functions);
   for (uint32_t i = 0; i < q->module_count; i++) {
-    uint32_t id = binary_module_id(f, m, q->strings[q->modules[i].id]);
-    uint32_t index = 0;
+    uint32_t id = targets[i] ? strings[q->modules[i].id]
+                             : binary_module_id(f, m, q->strings[q->modules[i].id]);
+    uint32_t index = targets[i] ? p->module_count : 0;
+    if (targets[i]) {
+      frontend_bind_package(f, index, targets[i]);
+    }
     while (index < p->module_count && p->modules[index].id != id) {
       index++;
     }
@@ -447,46 +452,9 @@ static void binary_module(Frontend *f, SourceModule *m) {
       }
       memcpy(op.args, q->functions[i].code[j].args, op.count * sizeof *op.args);
       uint32_t *a = op.args;
-      if (op.op == ZX_OP_STRING || op.op == ZX_OP_SERVICE ||
-          op.op == ZX_OP_VALUE_SERVICE || op.op == ZX_OP_NATIVE) {
-        a[1] = strings[a[1]];
-      }
+      frontend_link_strings(op, strings, q->string_count, 1);
       if (op.op == ZX_OP_RESOURCE) {
         a[1] += rb;
-      }
-      if (op.op == ZX_OP_OBJECT) {
-        for (uint32_t k = 1; k < op.count; k += 2) {
-          a[k] = strings[a[k]];
-        }
-      }
-      if (op.op == ZX_OP_METHOD) {
-        a[2] = strings[a[2]];
-      }
-      if (op.op == ZX_OP_LUA_METHOD) {
-        a[3] = strings[a[3]];
-      }
-      if (op.op == ZX_OP_LUA_INDEX && a[3] != UINT32_MAX) {
-        a[3] = strings[a[3]];
-      }
-      for (uint32_t k = 4; op.op == ZX_OP_LUA_ARITH && k < 6; k++) {
-        if (a[k] != UINT32_MAX) {
-          a[k] = strings[a[k]];
-        }
-      }
-      if (op.op == ZX_OP_LUA_CALL || op.op == ZX_OP_LUA_TAILCALL) {
-        uint32_t name = (a[1] & ~ZX_LUA_RECEIVER) >> 2;
-        if (name) {
-          a[1] = ((strings[name - 1] + 1) << 2) | (a[1] & (ZX_LUA_RECEIVER | 3));
-        }
-      }
-      if (op.op == ZX_OP_LUA_DEBUG_INFO || op.op == ZX_OP_LUA_DEBUG_SCOPE) {
-        uint32_t step = op.op == ZX_OP_LUA_DEBUG_INFO ? 1 : 2;
-        for (uint32_t k = 2; k < op.count; k += step) {
-          a[k] = strings[a[k]];
-        }
-      }
-      if (op.op == ZX_OP_LUA_STRING) {
-        a[1] = strings[a[1]];
       }
       if (op.op == ZX_OP_CLOSURE) {
         a[1] = functions[a[1]];
@@ -889,7 +857,8 @@ static Scope *core(Frontend *f) {
 }
 
 void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
-                     FILE *declarations, SourceOverlay *overlays) {
+                     FILE *declarations, SourceOverlay *overlays,
+                     int external_packages) {
   char *resolved = realpath(input, NULL);
   if (!resolved) {
     zx_error("source does not exist: %s", input);
@@ -984,6 +953,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       frontend_type_declarations(&f, f.entry, declarations);
     }
   }
+  frontend_link(&f, external_packages);
   free(f.string_table);
   source_free(&f.arena);
 }

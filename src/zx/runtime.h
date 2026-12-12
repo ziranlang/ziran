@@ -410,6 +410,8 @@ ZxValue zx_export(ZxRuntime *, const char *module_id, const char *name);
 ZxValue zx_start(ZxRuntime *);
 void zx_collect(ZxRuntime *);
 void zx_safepoint(ZxRuntime *);
+void zx_release_operands(ZxFunction *, uint32_t first, uint32_t end);
+void zx_dispose_function(ZxFunction *);
 void zx_dispose(ZxRuntime *);
 ZxValue zx_interpret(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 

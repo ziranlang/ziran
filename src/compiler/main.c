@@ -92,7 +92,7 @@ static void usage(void) {
        "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
-       "         [--sdk-from SOURCE] [--overlay-stdin]\n"
+       "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
        "       ziran inspect IMAGE.zx|- [--details]\n"
        "       ziran inspect-html DOCUMENT.html|-");
 }
@@ -250,6 +250,7 @@ int main(int argc, char **argv) {
   }
   const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
   const char *sdk_from = NULL, *metadata_output = NULL;
+  int external_packages = 0;
   int functions_only = 0, native_metadata = 0, overlay = 0;
   ZxImageLayout layout = {0}, *details = NULL;
   int program_first = argc;
@@ -260,6 +261,8 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(argv[i], "-o") && i + 1 < argc) {
       output = argv[++i];
+    } else if (!strcmp(argv[i], "--external-packages")) {
+      external_packages = 1;
     } else if (!strcmp(argv[i], "--target") && i + 1 < argc) {
       target = argv[++i];
     } else if (!strcmp(argv[i], "--sdk-from") && i + 1 < argc) {
@@ -285,6 +288,10 @@ int main(int argc, char **argv) {
       (strcmp(command, "build") || !strcmp(input, "-") || ends(input, ".zx") ||
        (strcmp(target, "zx") && strcmp(target, "web")))) {
     zx_error("--overlay-stdin requires a source file and a ZX or web build");
+  }
+  if (external_packages && (strcmp(command, "build") || strcmp(target, "zx") ||
+                            !strcmp(input, "-") || ends(input, ".zx"))) {
+    zx_error("--external-packages requires a ZX library build from source");
   }
   if (functions_only && strcmp(command, "emit-native")) {
     zx_error("--functions-only requires emit-native");
@@ -316,6 +323,9 @@ int main(int argc, char **argv) {
       S_ISDIR(input_status.st_mode)) {
     if (strcmp(command, "build")) {
       zx_error("%s is a folder; %s takes a source file or ZX image", input, command);
+    }
+    if (external_packages) {
+      zx_error("--external-packages requires a single source entry");
     }
     if (overlay) {
       zx_error("--overlay-stdin requires a single source entry");
@@ -381,7 +391,7 @@ int main(int argc, char **argv) {
       }
     }
     compiler_source(&runtime, input, d.root, declarations,
-                    overlay ? read_overlays(&d.arena) : NULL);
+                    overlay ? read_overlays(&d.arena) : NULL, external_packages);
     if (declarations && fclose(declarations)) {
       zx_error("cannot finish public type declarations");
     }

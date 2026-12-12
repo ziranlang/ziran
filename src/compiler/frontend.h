@@ -6,6 +6,10 @@
 #define ZX_BUILTIN_NATIVE_BINDING (ZX_BUILTIN_COUNT + 1)
 #define ZX_BUILTIN_VALUE_SERVICE_BINDING (ZX_BUILTIN_COUNT + 2)
 
+SourceModule **frontend_package_imports(Frontend *, ZxRuntime *input);
+void frontend_bind_package(Frontend *, uint32_t module, SourceModule *target);
+void frontend_link_strings(ZxInstruction, uint32_t *map, uint32_t count, int relocate);
+void frontend_link(Frontend *, int external_packages);
 uint32_t frontend_string(Frontend *, const char *, size_t);
 uint32_t frontend_units(Frontend *, const uint16_t *, size_t);
 uint32_t frontend_name(Frontend *, const char *);

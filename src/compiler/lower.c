@@ -1101,7 +1101,8 @@ static uint32_t expression(Function *f, Node *n) {
     }
     if (id < 0 && !method &&
         !(n->a->kind == N_GET && n->a->a->type && n->a->a->type->name &&
-          !strcmp(n->a->a->type->name, "Date"))) {
+          (!strcmp(n->a->a->type->name, "Date") ||
+           !strcmp(n->a->a->type->name, "ArrayIterator")))) {
       Type *fn = frontend_infer(f->frontend, n->scope, n->a);
       size_t fixed = fn->arity - (fn->rest ? 1 : 0);
       for (size_t i = args.count - 1; i < fixed; i++) {
@@ -1119,6 +1120,11 @@ static uint32_t expression(Function *f, Node *n) {
       /* Host constructors provide an identity check for their native receivers. */
       uint32_t value = expression(f, n->a);
       int id = frontend_builtin(n->b);
+      Symbol *owner = n->b->kind == N_NAME ? frontend_resolve(n->b->symbol) : NULL;
+      if (owner && owner->builtin == -2 && !strcmp(owner->name, "Iterator")) {
+        uint32_t check = TEMP(f, BUILTIN, ZX_BUILTIN_IS_ITERATOR);
+        return TEMP(f, CALL, check, value);
+      }
       if (ZX_ERROR_CONSTRUCTOR(id)) {
         uint32_t check = TEMP(f, BUILTIN, ZX_BUILTIN_IS_ERROR),
                  target = TEMP(f, BUILTIN, id);

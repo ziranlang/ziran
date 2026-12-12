@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 134 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 136 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -508,6 +508,10 @@ export class Runtime {
           return Symbol.keyFor(args[0]);
         case 131:
           return Symbol[args[0]];
+        case 134:
+          return (globalThis as any).Iterator.from(args[0]);
+        case 135:
+          return args[0] instanceof (globalThis as any).Iterator;
         case 133: {
           let [read, initial] = args;
           if (typeof read !== "function" || args.length !== 2) {
@@ -1701,7 +1705,7 @@ function getProperty(obj, key) {
       obj instanceof WeakSet ||
       obj instanceof WeakRef ||
       obj instanceof FinalizationRegistry ||
-      (key === "next" && typeof obj[Symbol.iterator] === "function") ||
+      (typeof obj.next === "function" && typeof obj[Symbol.iterator] === "function") ||
       obj instanceof Error ||
       obj instanceof Date ||
       obj instanceof DataView ||
@@ -1881,13 +1885,7 @@ function method(value, name, args) {
     (Array.isArray(value) || ArrayBuffer.isView(value)) &&
     ["keys", "values", "entries"].includes(name)
   ) {
-    const iterator = (value as any)[name]();
-    return {
-      next: () => iterator.next(),
-      [Symbol.iterator]() {
-        return this;
-      }
-    };
+    return (value as any)[name]();
   }
   if (
     ArrayBuffer.isView(value) &&

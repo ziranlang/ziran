@@ -835,7 +835,8 @@ static Scope *core(Frontend *f) {
 #define ZX_ERROR_GLOBAL(id, name) {#name, id},
                ZX_ERROR_CLASSES(ZX_ERROR_GLOBAL)
 #undef ZX_ERROR_GLOBAL
-                   {"Symbol", -2},
+                   {"Iterator", -2},
+               {"Symbol", -2},
                {"BigInt", -2},
                {"Date", -2},
                {"Promise", -2},

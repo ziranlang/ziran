@@ -588,6 +588,17 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_MAP_GROUP_BY) {
     return collection_call(c, n, id);
   }
+  if (id == ZX_BUILTIN_ITERATOR_FROM) {
+    if (!n->items || n->items->next || (n->flags & F_CONSTRUCT)) {
+      source_error(n->source, n->start, "TS2554: Iterator.from requires one source");
+    }
+    Type *source = check_expression(c, n->items, NULL);
+    Type *element = frontend_from_element(c->frontend, source);
+    if (!element) {
+      source_error(n->source, n->start, "TS2345: expected an iterator or iterable");
+    }
+    return frontend_iterator(c->frontend, widen(element));
+  }
   if (id == ZX_BUILTIN_ARRAY_FROM || id == ZX_BUILTIN_ARRAY_OF ||
       id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_ARRAY_FROM_ASYNC) {
     return array_factory(c, n, id);
@@ -833,6 +844,38 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     int kind = frontend_kind(receiver);
     const char *method = member->text;
+    if (receiver->name && !strcmp(receiver->name, "ArrayIterator") &&
+        !strcmp(method, "reduce") && n->items && n->items->next &&
+        !n->items->next->next) {
+      Type *accumulator = widen(check_expression(c, n->items->next, NULL));
+      Type *callback = primitive(c, ZX_FUNCTION);
+      callback->arity = callback->required = 3;
+      callback->parameters = source_alloc(&f->arena, 3 * sizeof *callback->parameters);
+      callback->result = callback->parameters[0] = accumulator;
+      callback->parameters[1] = receiver->result;
+      callback->parameters[2] = primitive(c, ZX_NUMBER);
+      require_type(n->items, check_expression(c, n->items, callback), callback);
+      return accumulator;
+    }
+    if (receiver->name && !strcmp(receiver->name, "ArrayIterator") &&
+        (!strcmp(method, "map") || !strcmp(method, "flatMap"))) {
+      if (!n->items || n->items->next) {
+        source_error(n->source, n->start, "TS2554: expected one iterator callback");
+      }
+      Type *callback = check_property(f, receiver, method)->parameters[0];
+      Type *actual = check_expression(c, n->items, callback);
+      require_type(n->items, actual, callback);
+      Type *item = actual->kind == TYPE_ANY ? actual : actual->result;
+      if (!strcmp(method, "flatMap")) {
+        Type *element = frontend_from_element(f, item);
+        if (!element || frontend_kind(item) == ZX_STRING) {
+          source_error(n->source, n->start,
+                       "TS2345: expected an iterator or iterable object");
+        }
+        item = element;
+      }
+      return frontend_iterator(f, widen(item));
+    }
     if (kind == ZX_ARRAY || kind == ZX_STRING || kind == ZX_NUMBER) {
       size_t count = argument_count(n->items);
       Type *value = NULL;

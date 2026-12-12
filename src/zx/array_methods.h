@@ -226,8 +226,6 @@ static ZxValue array_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return zx_object(r, keys, values, 2);
 }
 
-enum { ZX_ARRAY_ITERATOR = 1 };
-
 static ZxValue array_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
   ZxValue captures[] = {source, zx_number(0), mode};
   ZxValue key = zx_utf8(r, "next"),

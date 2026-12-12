@@ -314,10 +314,16 @@ static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
 }
 
 void zx_ui_update_pan(void) {
-  if (zx_ui.pointer.capture && can_keep_scene() &&
-      ui_scroll_pan(zx_ui.bundle, &zx_ui.scrolling) &&
-      present_retained_scroll(0, (AppScrollPaint){0})) {
-    return;
+  if (zx_ui.pointer.capture && can_keep_scene()) {
+    App *scene = &zx_ui.bundle->scene;
+    scene->pan = ui_scroll_pan(zx_ui.bundle, &zx_ui.scrolling);
+    if (scene->pan) {
+      int presented = present_retained_scroll(0, (AppScrollPaint){0});
+      scene->pan = NULL;
+      if (presented) {
+        return;
+      }
+    }
   }
   zx_ui_update_frame(zx_frame_clock(), 0);
 }

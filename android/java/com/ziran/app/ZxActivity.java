@@ -62,7 +62,8 @@ public class ZxActivity extends ResultActivity {
     private native void nativePause();
     private native void nativePictureEvent(String event);
     private native void nativePlaybackVisibility(boolean visible, double time);
-    private native void nativeDraw(Canvas canvas);
+    private native boolean nativePan(int[] metadata);
+    private native void nativeDraw(Canvas canvas, int part, int padding);
     private native boolean nativeFrame(double time);
     private native boolean nativeFramesPending();
     private native void nativeClick(int x, int y, int modifiers);
@@ -510,9 +511,11 @@ public class ZxActivity extends ResultActivity {
         canvas.drawColor((rgba << 24) | (rgba >>> 8));
     }
     private int paintClipSave;
-    public void beginFrame(Canvas canvas, int background) {
-        updateSystemBars(background);
-        canvas.drawColor(0xff000000 | background);
+    public void beginFrame(Canvas canvas, int background, boolean first) {
+        if (first) {
+            updateSystemBars(background);
+            canvas.drawColor(0xff000000 | background);
+        }
         paintClipSave = canvas.save();
     }
     private void updateSystemBars(int background) {
@@ -1263,7 +1266,9 @@ public class ZxActivity extends ResultActivity {
         protected void onDraw(Canvas canvas) {
             presentTap = false;
             if (started) {
-                frame.draw(canvas, getWidth(), getHeight(), scale, renderer);
+                frame.draw(canvas, getWidth(), getHeight(), scale, renderer,
+                    Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated()
+                        && nativePan(frame.pan));
                 frameDrawn = true;
             }
         }

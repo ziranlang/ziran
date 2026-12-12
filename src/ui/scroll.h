@@ -19,6 +19,7 @@ typedef struct ScrollBox {
   ScrollClip *clips;
   int clip_count, paint_clips, clip_capacity;
   int layout_x, layout_y;
+  AppClip viewport;
   struct ScrollBox *next;
 } ScrollBox;
 
@@ -29,7 +30,7 @@ typedef struct {
 void ui_scroll_sync(UiScroll *, Bundle *);
 void ui_scroll_commit(UiScroll *);
 void ui_scroll_wheel(Bundle *, int index, int *x, int *y);
-int ui_scroll_pan(Bundle *, UiScroll *);
+ScrollBox *ui_scroll_pan(Bundle *, UiScroll *);
 int ui_scroll_reposition(Bundle *, UiScroll *, AppScrollPaint *);
 void ui_scroll_dispose(UiScroll *);
 #endif

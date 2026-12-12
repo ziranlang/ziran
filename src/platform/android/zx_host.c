@@ -13,6 +13,7 @@
 #include "../../accessibility.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
+#include "../../ui/scroll.h"
 #include "../../ui/masks.h"
 #include "../../ui/css/gradient.h"
 #include "../../ui/css/border.h"
@@ -60,6 +61,9 @@ static JNIEnv *jni;
 static jobject activity;
 static jclass activity_class;
 static const App *scene;
+static int pan_index = -1;
+static unsigned pan_generation;
+static int pan_eligible;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
 static jmethodID register_image, draw_image, drop_image, draw_svg;
 static jmethodID backdrop, gradient_tile;
@@ -221,14 +225,45 @@ int platform_apply(const App *app) {
   return 0;
 }
 
+/* Only a captured pan guarantees the paint commands, their order and all
+ * resources are unchanged. A regular redraw always starts a new generation. */
+static int can_record_pan(const App *app) {
+  const LayoutContents content = app->pan->content;
+  int depth = 0;
+  for (int i = 0; i < app->npaint; i++) {
+    if (depth && (i == content.from.paint || i == content.to.paint)) {
+      return 0;
+    }
+    int kind = app->paint[i].kind;
+    depth += (kind == PaintOpacityBegin) - (kind == PaintOpacityEnd);
+    if (kind == PaintBackdrop && i >= content.from.paint && i < content.to.paint) {
+      return 0;
+    }
+  }
+  for (int i = 0; i < app->nimage; i++) {
+    const AppImage *image = &app->image[i];
+    if (image->scene3d || (!image->svg && image->resource < 0)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 void platform_redraw(const App *app) {
   scene = app;
+  if (!app->pan || pan_index != app->pan->index) {
+    pan_index = app->pan ? app->pan->index : -1;
+    pan_generation++;
+    pan_eligible = app->pan && can_record_pan(app);
+  }
   if (!dispatching_frame) {
     (*jni)->CallVoidMethod(jni, activity, invalidate);
   }
 }
 
 void platform_close(void) {
+  pan_index = -1;
+  pan_eligible = 0;
   scene = NULL;
 }
 
@@ -583,7 +618,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   backdrop = (*env)->GetMethodID(env, activity_class, "drawBackdrop",
                                  "(Landroid/graphics/Canvas;I)V");
   begin_frame = (*env)->GetMethodID(env, activity_class, "beginFrame",
-                                    "(Landroid/graphics/Canvas;I)V");
+                                    "(Landroid/graphics/Canvas;IZ)V");
   paint_clip = (*env)->GetMethodID(env, activity_class, "paintClip",
                                    "(Landroid/graphics/Canvas;IIIIZ)V");
   paint_opacity = (*env)->GetMethodID(env, activity_class, "paintOpacity",
@@ -1262,30 +1297,73 @@ static int visible_paint(AppPaint command, AppClip view) {
   return box.w > 0 && box.h > 0;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
-                                                                jobject self,
-                                                                jobject canvas) {
+/* SceneFrame owns the display lists. Pass only the stable viewport and the
+ * absolute content position on a hit, even when several moves were coalesced. */
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePan(JNIEnv *env,
+                                                                   jobject self,
+                                                                   jintArray metadata) {
   (void)self;
   jni = env;
-  if (!scene) {
+  if (!scene || !pan_eligible) {
+    return JNI_FALSE;
+  }
+  const ScrollBox *pan = bundle_active()->node[pan_index].scroll;
+  AppClip port = pan->viewport;
+  jint values[] = {(jint)pan_generation, pan->layout_y,  port.x, port.y,
+                   port.x + port.w,      port.y + port.h};
+  (*env)->SetIntArrayRegion(env, metadata, 0, 6, values);
+  zx_safepoint(&machine);
+  return JNI_TRUE;
+}
+
+enum { FullFrame, BeforePan, PanContents, AfterPan };
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
+    JNIEnv *env, jobject self, jobject canvas, jint part, jint padding) {
+  (void)self;
+  jni = env;
+  int first = part == FullFrame || part == BeforePan;
+  if (!scene || (first && !prune_images(env))) {
     return;
   }
-  if (!prune_images(env)) {
-    return;
-  }
-  (*env)->CallVoidMethod(env, activity, begin_frame, canvas, (jint)scene->bg);
+  (*env)->CallVoidMethod(env, activity, begin_frame, canvas, (jint)scene->bg,
+                         (jboolean)first);
   if ((*env)->ExceptionCheck(env)) {
     return;
   }
   /* Device-pixel clipping rounds outward at fractional display densities. */
-  AppClip paints = {-1, -1, scene->w + 2, scene->h + 2};
+  AppClip paints = {-1, -1 - padding, scene->w + 2, scene->h + 2 + 2 * padding};
+  int from = 0, end = scene->npaint, next_clip = 0;
+  const ScrollBox *pan = NULL;
+  const Node *node = NULL;
+  if (part != FullFrame) {
+    node = &bundle_active()->node[pan_index];
+    pan = node->scroll;
+    if (part != BeforePan) {
+      from = part == PanContents ? pan->content.from.paint : pan->content.to.paint;
+    }
+    if (part != AfterPan) {
+      end = part == PanContents ? pan->content.to.paint : pan->content.from.paint;
+    }
+  }
   int clipped = 0;
   AppClip active = {0};
-  for (int at = 0; at < scene->npaint; at++) {
-    if (!visible_paint(scene->paint[at], paints)) {
+  for (int at = from; at < end; at++) {
+    AppPaint command = scene->paint[at];
+    if (part == PanContents) {
+      /* The fixed viewport is applied by the compositor. Restore the moving
+       * inner clips before culling, including rows just outside the port. */
+      command.clipped =
+          next_clip < pan->paint_clips && pan->clips[next_clip].index == at;
+      if (command.clipped) {
+        command.clip = pan->clips[next_clip++].clip;
+        command.clip.x += node->x - pan->layout_x;
+        command.clip.y += node->y - pan->layout_y;
+      }
+    }
+    if (!visible_paint(command, paints)) {
       continue;
     }
-    AppPaint command = scene->paint[at];
     if (command.kind == PaintOpacityBegin || command.kind == PaintOpacityEnd) {
       int alpha = command.kind == PaintOpacityBegin ? (command.index + 128) / 257 : -1;
       (*env)->CallVoidMethod(env, activity, paint_opacity, canvas, alpha);
@@ -1466,7 +1544,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
       return;
     }
   }
-  zx_safepoint(&machine);
+  if (part == FullFrame) {
+    zx_safepoint(&machine);
+  }
 }
 
 /* The existing semantic tree is shared with the renderer and assistive tools. */

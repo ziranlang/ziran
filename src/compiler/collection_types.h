@@ -44,11 +44,12 @@ Type *frontend_collection(Frontend *f, const char *name, Type *key, Type *value)
   Type *t = frontend_primitive(f, ZX_OBJECT),
        *boolean = frontend_primitive(f, ZX_BOOLEAN),
        *nothing = frontend_primitive(f, ZX_VOID),
-       *object = frontend_primitive(f, TYPE_NON_PRIMITIVE);
+       *object = frontend_union(f, frontend_primitive(f, TYPE_NON_PRIMITIVE),
+                                frontend_primitive(f, TYPE_SYMBOL));
   t->name = name;
   if (!key) {
-    key = frontend_primitive(f, weak || kind == ZX_BUILTIN_WEAK_REF ? TYPE_NON_PRIMITIVE
-                                                                    : TYPE_UNKNOWN);
+    key = weak || kind == ZX_BUILTIN_WEAK_REF ? object
+                                              : frontend_primitive(f, TYPE_UNKNOWN);
   }
   if (!map) {
     value = key;
@@ -106,7 +107,7 @@ Type *frontend_collection(Frontend *f, const char *name, Type *key, Type *value)
            library_function(f, array_iterator_type(f, value), 0, NULL, NULL, NULL), 0);
   property(f, t, "entries",
            library_function(f, array_iterator_type(f, pair), 0, NULL, NULL, NULL), 0);
-  Type *callback = library_function(f, nothing, 3, value, key, object);
+  Type *callback = library_function(f, nothing, 3, value, key, t);
   property(f, t, "forEach",
            library_function(f, nothing, 1, callback,
                             frontend_primitive(f, TYPE_UNKNOWN), NULL),

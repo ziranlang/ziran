@@ -145,7 +145,8 @@ static void collection_append(Collection *c, ZxValue key, ZxValue value,
 
 static int weak_key(ZxValue key) {
   return key.type == ZX_OBJECT || key.type == ZX_ARRAY || key.type == ZX_FUNCTION ||
-         (key.type == ZX_USERDATA && !big_data(key));
+         (key.type == ZX_USERDATA && !big_data(key) &&
+          (!symbol_data(key) || !symbol_data(key)->registered));
 }
 
 void zx_collection_insert(ZxValue receiver, ZxValue key, ZxValue value) {

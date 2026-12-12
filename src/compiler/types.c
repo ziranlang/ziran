@@ -201,6 +201,16 @@ static Type *error_type(Frontend *f, int id) {
   return type;
 }
 
+static Type *symbol_type(Frontend *f) {
+  Type *symbol = frontend_primitive(f, TYPE_SYMBOL),
+       *string = frontend_primitive(f, ZX_STRING);
+  property(f, symbol, "description", frontend_union(f, string, frontend_undefined(f)),
+           0);
+  property(f, symbol, "toString", library_function(f, string, 0, NULL, NULL, NULL), 0);
+  property(f, symbol, "valueOf", library_function(f, symbol, 0, NULL, NULL, NULL), 0);
+  return symbol;
+}
+
 Type *frontend_bigint(Frontend *f) {
   if (f->bigint) {
     return f->bigint;
@@ -419,8 +429,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         return n->type = frontend_primitive(f, i);
       }
     }
-    if (!strcmp(name, "symbol")) {
-      return n->type = frontend_primitive(f, TYPE_SYMBOL);
+    if (!strcmp(name, "symbol") || !strcmp(name, "Symbol")) {
+      return n->type = symbol_type(f);
     }
     if (!strcmp(name, "object")) {
       return n->type = frontend_primitive(f, TYPE_NON_PRIMITIVE);
@@ -1133,6 +1143,13 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_primitive(f, ZX_NUMBER);
   case ZX_BUILTIN_DATE_STRING:
     return frontend_primitive(f, ZX_STRING);
+  case ZX_BUILTIN_SYMBOL:
+  case ZX_BUILTIN_SYMBOL_FOR:
+    return symbol_type(f);
+  case ZX_BUILTIN_SYMBOL_KEY_FOR:
+    return frontend_union(f, frontend_primitive(f, ZX_STRING), frontend_undefined(f));
+  case ZX_BUILTIN_OBJECT_SYMBOLS:
+    return array(f, symbol_type(f));
   case ZX_BUILTIN_GET_PROTOTYPE_OF:
     return frontend_primitive(f, TYPE_ANY);
   case ZX_BUILTIN_PROMISE_ALL:
@@ -1244,6 +1261,9 @@ int frontend_builtin(Node *n) {
     if (s && s->builtin == -2 && !strcmp(s->name, "Array")) {
       return ZX_BUILTIN_ARRAY;
     }
+    if (s && s->builtin == -2 && !strcmp(s->name, "Symbol")) {
+      return ZX_BUILTIN_SYMBOL;
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "BigInt")) {
       return ZX_BUILTIN_BIGINT;
     }
@@ -1257,11 +1277,36 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_GET && n->a->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->a->symbol);
+    if (s && s->builtin == -2 && !strcmp(s->name, "Symbol")) {
+      static const char *const keys[] = {"asyncDispose",
+                                         "asyncIterator",
+                                         "dispose",
+                                         "hasInstance",
+                                         "isConcatSpreadable",
+                                         "iterator",
+                                         "match",
+                                         "matchAll",
+                                         "metadata",
+                                         "replace",
+                                         "search",
+                                         "species",
+                                         "split",
+                                         "toPrimitive",
+                                         "toStringTag",
+                                         "unscopables",
+                                         NULL};
+      for (size_t i = 0; keys[i]; i++) {
+        if (!strcmp(n->text, keys[i])) {
+          return ZX_BUILTIN_WELL_KNOWN_SYMBOL;
+        }
+      }
+    }
     if (s && !strcmp(n->text, "prototype") &&
         ((s->builtin == -2 &&
           (collection_id(s->name) || view_kind(s->name) || !strcmp(s->name, "Date") ||
            !strcmp(s->name, "Promise") || !strcmp(s->name, "Array") ||
-           !strcmp(s->name, "BigInt") || !strcmp(s->name, "Object"))) ||
+           !strcmp(s->name, "Symbol") || !strcmp(s->name, "BigInt") ||
+           !strcmp(s->name, "Object"))) ||
          ZX_ERROR_CONSTRUCTOR(s->builtin) || s->builtin == ZX_BUILTIN_NUMBER ||
          s->builtin == 2 ||
          (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function")))) {
@@ -1329,6 +1374,9 @@ int frontend_builtin(Node *n) {
                    {"Array", "fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
                    {"Date", "parse", ZX_BUILTIN_DATE_PARSE},
                    {"Date", "UTC", ZX_BUILTIN_DATE_UTC},
+                   {"Symbol", "for", ZX_BUILTIN_SYMBOL_FOR},
+                   {"Symbol", "keyFor", ZX_BUILTIN_SYMBOL_KEY_FOR},
+                   {"Object", "getOwnPropertySymbols", ZX_BUILTIN_OBJECT_SYMBOLS},
                    {"Object", "getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
                    {"Promise", "all", ZX_BUILTIN_PROMISE_ALL},
                    {"Promise", "allSettled", ZX_BUILTIN_PROMISE_ALL_SETTLED},
@@ -1419,8 +1467,22 @@ Type *frontend_builtin_function(Frontend *f, Node *n) {
     return library_function(f, frontend_primitive(f, ZX_BOOLEAN), 1,
                             frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);
   }
+  if (id == ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+    return symbol_type(f);
+  }
+  if (id == ZX_BUILTIN_SYMBOL_FOR || id == ZX_BUILTIN_SYMBOL_KEY_FOR ||
+      id == ZX_BUILTIN_OBJECT_SYMBOLS) {
+    Type *arg =
+        id == ZX_BUILTIN_SYMBOL_KEY_FOR
+            ? symbol_type(f)
+            : frontend_primitive(f, id == ZX_BUILTIN_SYMBOL_FOR ? ZX_STRING : TYPE_ANY);
+    return library_function(f, builtin_result(f, id, NULL, NULL), 1, arg, NULL, NULL);
+  }
   if (id == ZX_BUILTIN_PROTOTYPE) {
     int ctor = frontend_builtin(n->a);
+    if (ctor == ZX_BUILTIN_SYMBOL) {
+      return symbol_type(f);
+    }
     if (ZX_ERROR_CONSTRUCTOR(ctor)) {
       return error_type(f, ctor);
     }
@@ -1672,7 +1734,14 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     t = frontend_primitive(f, ZX_OBJECT);
     n->type = t;
     for (Node *p = n->items; p; p = p->next) {
-      property(f, t, p->text, frontend_infer(f, scope, p->a), 0);
+      Type *value = frontend_infer(f, scope, p->a);
+      if (p->b && p->b->kind != N_STRING) {
+        Type *key = frontend_infer(f, scope, p->b);
+        Type **slot = key->kind == TYPE_SYMBOL ? &t->symbol_index : &t->element;
+        *slot = *slot ? frontend_union(f, *slot, value) : value;
+      } else {
+        property(f, t, p->text, value, 0);
+      }
     }
     break;
   case N_GET: {
@@ -1696,7 +1765,10 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     } else if (frontend_kind(object) == ZX_ARRAY) {
       t = frontend_tuple_member(f, object, n->b);
     } else {
-      t = object->element ? object->element : frontend_primitive(f, TYPE_UNKNOWN);
+      Type *index = frontend_infer(f, scope, n->b)->kind == TYPE_SYMBOL
+                        ? object->symbol_index
+                        : object->element;
+      t = index ? index : frontend_primitive(f, TYPE_UNKNOWN);
     }
     break;
   }

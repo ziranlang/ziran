@@ -814,6 +814,10 @@ static uint32_t expression(Function *f, Node *n) {
     return undefined(f);
   }
   int built = frontend_builtin(n);
+  if (built == ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+    uint32_t get = TEMP(f, BUILTIN, built), key = string(f, n->text);
+    return TEMP(f, CALL, get, key);
+  }
   if (built == ZX_BUILTIN_PROTOTYPE) {
     uint32_t get = TEMP(f, BUILTIN, built), key = string(f, n->a->text);
     return TEMP(f, CALL, get, key);
@@ -882,7 +886,7 @@ static uint32_t expression(Function *f, Node *n) {
     int spreads = 0, integers = n->kind == N_ARRAY;
     size_t count = 0;
     for (Node *item = n->items; item; item = item->next) {
-      if (item->flags & F_SPREAD) {
+      if ((item->flags & F_SPREAD) || (n->kind == N_OBJECT && item->b)) {
         spreads = 1;
       }
       if (item->kind != N_NUMBER || signbit(item->number) ||
@@ -918,7 +922,7 @@ static uint32_t expression(Function *f, Node *n) {
           push(&entries, undefined(f));
         } else {
           push(&entries, TEMP(f, BOOLEAN, 0));
-          push(&entries, string(f, item->text));
+          push(&entries, item->b ? expression(f, item->b) : string(f, item->text));
           push(&entries, expression(f, item->a));
         }
       }

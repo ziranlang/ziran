@@ -264,9 +264,6 @@ static Node *primary(Parser *p) {
     n->kind = N_OBJECT;
     Node *tail = NULL;
     while (!token_take(l, "}")) {
-      if (token_is(l, "[")) {
-        source_error(l->source, l->token.start, "computed keys are unsupported");
-      }
       if (token_is(l, "...")) {
         Node *prop = make(p, N_PROPERTY);
         lex_next(l);
@@ -280,10 +277,19 @@ static Node *primary(Parser *p) {
         continue;
       }
       Node *prop = make(p, N_PROPERTY);
-      prop->text = parse_name(p);
+      if (token_take(l, "[")) {
+        prop->b = parse_expression(p, 2);
+        token_expect(l, "]");
+        prop->text = prop->b->kind == N_STRING ? prop->b->text : "";
+      } else {
+        prop->text = parse_name(p);
+      }
       if (token_take(l, ":")) {
         prop->a = parse_expression(p, 2);
       } else {
+        if (prop->b) {
+          source_error(l->source, prop->start, "a computed property needs a value");
+        }
         prop->a = source_node(l->source, N_NAME, prop->start);
         prop->a->text = prop->text;
       }

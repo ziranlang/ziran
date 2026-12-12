@@ -688,6 +688,9 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     return frontend_infer(c->frontend, c->scope, n);
   }
+  if (id == ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+    source_error(n->source, n->start, "TS2349: symbol is not callable");
+  }
   if (id == ZX_BUILTIN_DOM_PARSER) {
     if (!(n->flags & F_CONSTRUCT) || n->items || n->a->annotation) {
       source_error(n->source, n->start, "DOMParser requires new and no arguments");
@@ -718,6 +721,12 @@ static Type *call(Check *c, Node *n, Type *context) {
     case 20:
     case 21:
     case 28:
+    case ZX_BUILTIN_SYMBOL:
+      max = 1;
+      break;
+    case ZX_BUILTIN_SYMBOL_FOR:
+    case ZX_BUILTIN_SYMBOL_KEY_FOR:
+    case ZX_BUILTIN_OBJECT_SYMBOLS:
     case ZX_BUILTIN_IS_ERROR:
     case ZX_BUILTIN_GET_PROTOTYPE_OF:
     case ZX_BUILTIN_PARSE_HTML_UNSAFE:
@@ -772,11 +781,19 @@ static Type *call(Check *c, Node *n, Type *context) {
           id == ZX_BUILTIN_WINDOW_BOUNDS) {
         expected = primitive(c, ZX_NUMBER);
       }
-      if (id == 15 || id == 17 || id == 28 || id == ZX_BUILTIN_FOCUS ||
-          id == ZX_BUILTIN_PARSE_HTML_UNSAFE || id == ZX_BUILTIN_QUERY_SELECTOR ||
-          id == ZX_BUILTIN_ELEMENT_BY_ID || id == ZX_BUILTIN_COUNT ||
-          id == ZX_BUILTIN_NATIVE_BINDING || (id == 12 && index < 2) ||
-          (id == 13 && index < 2)) {
+      if (id == ZX_BUILTIN_SYMBOL) {
+        expected = check_union(
+            f, check_union(f, primitive(c, ZX_STRING), primitive(c, ZX_NUMBER)),
+            frontend_undefined(f));
+      }
+      if (id == ZX_BUILTIN_SYMBOL_KEY_FOR) {
+        expected = primitive(c, TYPE_SYMBOL);
+      }
+      if (id == ZX_BUILTIN_SYMBOL_FOR || id == 15 || id == 17 || id == 28 ||
+          id == ZX_BUILTIN_FOCUS || id == ZX_BUILTIN_PARSE_HTML_UNSAFE ||
+          id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
+          id == ZX_BUILTIN_COUNT || id == ZX_BUILTIN_NATIVE_BINDING ||
+          (id == 12 && index < 2) || (id == 13 && index < 2)) {
         expected = primitive(c, ZX_STRING);
       }
       if (id == ZX_BUILTIN_PARSE_INT || id == ZX_BUILTIN_PARSE_FLOAT) {
@@ -1157,6 +1174,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
           source_error(p->source, p->start,
                        "TS2698: object spread requires an object type");
         }
+        t->symbol_index =
+            check_union(c->frontend, t->symbol_index, spread->symbol_index);
+        t->element = check_union(c->frontend, t->element, spread->element);
         for (Symbol *s = spread->properties; s; s = s->next) {
           Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
           prop->name = s->name;
@@ -1166,6 +1186,19 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
           t->properties = prop;
         }
         continue;
+      }
+      if (p->b) {
+        Type *key = check_expression(c, p->b, NULL);
+        if (key->kind != TYPE_SYMBOL && key->kind != TYPE_ANY &&
+            frontend_kind(key) != ZX_STRING && frontend_kind(key) != ZX_NUMBER) {
+          source_error(p->source, p->start, "TS2464: invalid computed property key");
+        }
+        if (p->b->kind != N_STRING) {
+          Type **slot = key->kind == TYPE_SYMBOL ? &t->symbol_index : &t->element;
+          *slot =
+              check_union(c->frontend, *slot, widen(check_expression(c, p->a, NULL)));
+          continue;
+        }
       }
       Type *target = check_context_property(c->frontend, context, p->text);
       /* A WebIDL dictionary can contain callbacks, just like an interface. */

@@ -6,15 +6,14 @@ app authoring, the [directory](../examples/desktop/main.tsx) and
 capabilities. Keep the remaining work here until the two applications can be
 restored from the public SDK and verified together.
 
-## Terminal throughput
+## Terminal throughput before retiring legacy code
 
-Keep the legacy implementation available for comparison. With the workload
-below on this host, the native Terminal took 290 seconds and peaked at
-276 MiB. The legacy app took about one second. The display-free ZX engine
-took 59 seconds for ingestion alone. Address both parsing and painting before
-retiring the old code. Measure allocation and collection in the scrollback
-path separately from exporting cells and updating the surface. Keep one VT
-implementation in portable ZX.
+Keep the legacy implementation available. The native app now takes 56.4 seconds
+of elapsed time and 51.2 seconds of CPU for the workload below. Peak memory is
+276 MiB. The legacy app takes about one second. The display-free ZX engine
+spends 16.9 seconds on input and 102 ms on the first paint. Collection of live
+scrollback arrays remains expensive. Measure its cost separately from drawing
+when testing changes to retained storage. Keep VT behavior in portable ZX.
 
 For the comparison use 100 columns, 30 rows and 5,000 history rows. Feed
 `row 0123456789 abcdefghijklmnopqrstuvwxyz` followed by CRLF 10,000 times.
@@ -28,12 +27,12 @@ The two app repositories have local source commits. Their manifests and
 locks currently resolve against staged SDK artifacts. Preserve the source
 commits and the existing Explorer developer links during publication.
 
-1. Publish the module gitlinks from `master` through the SDK publisher.
-   Group `explorer` contains namespace, desktop, clipboard, process and its
-   exact Kanban peer. Group `terminal` contains terminal. Verify each
-   immutable manifest against the live registry index. The
-   [publication procedure](../tools/packages/README.md) requires a clean
-   compiler and clean module inputs.
+1. Verify that the [SDK publisher](../tools/packages/README.md#publishing)
+   has made the six `master` gitlinks available in the live index. Check the
+   commit and SHA-256 of every immutable manifest. The `desktop` group covers
+   namespace, desktop, clipboard, process, Kanban and terminal. Use `terminal`
+   alone when only its pin has advanced. Publication requires clean compiler
+   and module inputs.
 2. In `apps/kryon/explorer` and `apps/kryon/terminal`, run `../../../ziran update`
    and `../../../ziran install` with no local links. Verify a second restore to
    an empty SDK cache with each lockfile unchanged. Do not commit a lockfile

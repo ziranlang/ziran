@@ -34,11 +34,57 @@ const paths = [...files].sort().map((name) => {
 if (hash.digest("hex") !== digest) {
   throw Error(`Expected ESNext at ${revision}`);
 }
-const program = ts.createProgram(paths, {
+// Resolve the default instantiations through Microsoft's declarations. This
+// keeps optional type arguments, inherited properties and merged interfaces
+// consistent with the declaration set at the pinned revision.
+const standard = [
+  "ArrayBuffer",
+  "ArrayBufferLike",
+  "SharedArrayBuffer",
+  "DataView",
+  "Int8Array",
+  "Uint8Array",
+  "Uint8ClampedArray",
+  "Int16Array",
+  "Uint16Array",
+  "Int32Array",
+  "Uint32Array",
+  "Float16Array",
+  "Float32Array",
+  "Float64Array",
+  "BigInt64Array",
+  "BigUint64Array",
+  "SuppressedError",
+  "DisposableStack",
+  "AsyncDisposableStack",
+  "ImportCallOptions",
+  "ImportAttributes",
+  "ClassDecoratorContext",
+  "ClassMethodDecoratorContext",
+  "ClassAccessorDecoratorContext",
+  "ClassFieldDecoratorContext",
+  "ClassGetterDecoratorContext",
+  "ClassSetterDecoratorContext",
+  "DecoratorContext",
+  "ClassMemberDecoratorContext",
+  "DecoratorMetadata",
+  "DecoratorMetadataObject",
+  "ArrayBufferTypes",
+  "WeakKeyTypes"
+];
+const instances = path.join(directory, "standard-instances.d.ts");
+const options: ts.CompilerOptions = {
   noLib: true,
   strict: true,
   target: ts.ScriptTarget.ESNext
-});
+};
+const host = ts.createCompilerHost(options);
+const read = host.readFile;
+host.readFile = (file) =>
+  file === instances
+    ? standard.map((name, i) => `type __Standard${i} = ${name};`).join("\n")
+    : read(file);
+const program = ts.createProgram([...paths, instances], options, host);
 const checker = program.getTypeChecker();
 const declarations = new Map<string, ts.Type>();
 const names = new Map<ts.Type, string>();
@@ -46,7 +92,7 @@ const generics = new Set<string>();
 
 function register(name: string, type: ts.Type) {
   declarations.set(name, type);
-  if (type.flags & ts.TypeFlags.Object) {
+  if (type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) {
     names.set(type, name);
   }
 }
@@ -87,6 +133,23 @@ for (const file of program.getSourceFiles()) {
   }
 }
 
+const defaults = program.getSourceFile(instances)!;
+const standardTypes = new Map<ts.Symbol, string>();
+const instantiations = new Map<string, string>();
+for (const [index, statement] of defaults.statements.entries()) {
+  if (!ts.isTypeAliasDeclaration(statement)) {
+    throw Error("Unexpected standard declaration");
+  }
+  const type = checker.getTypeFromTypeNode(statement.type);
+  if (type.flags & ts.TypeFlags.Any) {
+    throw Error(`Unresolved library type ${standard[index]}`);
+  }
+  register(standard[index], type);
+  if (type.symbol && !(type.flags & ts.TypeFlags.Intersection)) {
+    standardTypes.set(type.symbol, standard[index]);
+  }
+}
+
 // Resolve merged, inherited, mapped and instantiated properties here. The C
 // frontend parses the resulting structural types lazily, within its own arena.
 // Exclude unrepresentable signatures (overloads, symbols, template strings)
@@ -107,9 +170,14 @@ function render(type: ts.Type): string {
       ts.TypeFlags.Null |
       ts.TypeFlags.Never |
       ts.TypeFlags.Void |
+      ts.TypeFlags.Unknown |
+      ts.TypeFlags.ESSymbol |
       ts.TypeFlags.BigInt)
   ) {
     return checker.typeToString(type);
+  }
+  if (type.flags & ts.TypeFlags.NonPrimitive) {
+    return "object";
   }
   if (type.isUnion()) {
     return [...new Set(type.types.map(render))].join(" | ");
@@ -126,8 +194,26 @@ function render(type: ts.Type): string {
   if (names.has(type)) {
     return names.get(type)!;
   }
+  if (type.isTypeParameter() && checker.typeToString(type) === "this") {
+    const constraint = checker.getBaseConstraintOfType(type);
+    if (constraint?.symbol && standardTypes.has(constraint.symbol)) {
+      return standardTypes.get(constraint.symbol)!;
+    }
+  }
+  if (type.symbol?.name === "Promise" && type.flags & ts.TypeFlags.Object) {
+    return `Promise<${render(checker.getTypeArguments(type as ts.TypeReference)[0])}>`;
+  }
   if (checker.isArrayType(type)) {
     return `Array<${render(checker.getTypeArguments(type as ts.TypeReference)[0])}>`;
+  }
+  // Iterator helpers recursively change their element type (e.g. chunks).
+  // They need generic signatures in the frontend, not structural expansion.
+  if (
+    type.symbol?.name.includes("Iterator") ||
+    type.symbol?.name === "PromiseLike" ||
+    checker.isTupleType(type)
+  ) {
+    throw new Unsupported();
   }
   const calls = type.getCallSignatures();
   // A family of unary overloads with the same return type accepts the union
@@ -164,9 +250,19 @@ function render(type: ts.Type): string {
       ) {
         throw new Unsupported();
       }
-      return `${p.name}${decl.questionToken ? "?" : ""}: ${render(checker.getTypeOfSymbol(p))}`;
+      const parameter =
+        decl.type?.kind === ts.SyntaxKind.AnyKeyword
+          ? "any"
+          : render(checker.getTypeOfSymbol(p));
+      return `${p.name}${decl.questionToken ? "?" : ""}: ${parameter}`;
     });
-    return `(${args.join(", ")}) => ${render(call.getReturnType())}`;
+    const result =
+      call.declaration &&
+      "type" in call.declaration &&
+      call.declaration.type?.kind === ts.SyntaxKind.AnyKeyword
+        ? "any"
+        : render(call.getReturnType());
+    return `(${args.join(", ")}) => ${result}`;
   }
   if (
     !calls.length &&
@@ -174,7 +270,25 @@ function render(type: ts.Type): string {
     type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection) &&
     type.getProperties().some((p) => !p.name.startsWith("__@"))
   ) {
+    // Instantiated iterator, buffer and view methods recursively refer to
+    // fresh compiler Type objects with the same symbol and type arguments.
+    // Reuse their structural declaration without merging anonymous records.
+    let key: string | undefined;
+    if (type.symbol && !type.symbol.name.startsWith("__")) {
+      key = checker.typeToString(
+        type,
+        undefined,
+        ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseFullyQualifiedType
+      );
+      const existing = instantiations.get(key);
+      if (existing) {
+        return existing;
+      }
+    }
     const name = `__lib.Record${names.size}`;
+    if (key) {
+      instantiations.set(key, name);
+    }
     register(name, type);
     return name;
   }
@@ -189,6 +303,9 @@ const lines = [
   " * https://www.apache.org/licenses/LICENSE-2.0 */"
 ];
 for (const [name, type] of declarations) {
+  if (declarations.size > 2000) {
+    throw Error("Unbounded recursive library expansion: " + checker.typeToString(type));
+  }
   let definition: string[];
   if (type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) {
     const members: string[] = [];
@@ -219,6 +336,16 @@ for (const [name, type] of declarations) {
         }
       }
     }
+    const index = checker.getIndexTypeOfType(type, ts.IndexKind.String);
+    if (index) {
+      try {
+        members.push(`[key: string]: ${render(index)};`);
+      } catch (error) {
+        if (!(error instanceof Unsupported)) {
+          throw error;
+        }
+      }
+    }
     if (!members.length) {
       continue;
     }
@@ -239,7 +366,11 @@ for (const [name, type] of declarations) {
     "},"
   );
 }
-fs.writeFileSync(
-  path.join(import.meta.dirname, "../src/compiler/library.inc"),
-  lines.join("\n") + "\n"
-);
+const output = lines.join("\n") + "\n";
+const references = new Set(output.match(/__lib\.Record\d+/g));
+for (const key of references) {
+  if (!output.includes(`{"${key}",`)) {
+    throw Error(`Unresolved declaration ${key}`);
+  }
+}
+fs.writeFileSync(path.join(import.meta.dirname, "../src/compiler/library.inc"), output);

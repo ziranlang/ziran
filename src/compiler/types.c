@@ -174,6 +174,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         return n->type = frontend_primitive(f, i);
       }
     }
+    if (!strcmp(name, "symbol")) {
+      return n->type = frontend_primitive(f, TYPE_SYMBOL);
+    }
+    if (!strcmp(name, "object")) {
+      return n->type = frontend_primitive(f, TYPE_NON_PRIMITIVE);
+    }
     if (!strcmp(name, "bigint")) {
       return n->type = frontend_primitive(f, TYPE_BIGINT);
     }
@@ -181,7 +187,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       return n->type = frontend_undefined(f);
     }
     if (!strcmp(name, "never")) {
-      return n->type = frontend_primitive(f, ZX_VOID);
+      return n->type = frontend_primitive(f, TYPE_NEVER);
     }
     if (!strcmp(name, "null")) {
       return n->type = frontend_primitive(f, ZX_NULL);

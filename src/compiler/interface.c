@@ -60,6 +60,14 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     append(out, t->library_name ? t->library_name : "bigint");
     return;
   }
+  if (t->kind == TYPE_NEVER) {
+    append(out, "never");
+    return;
+  }
+  if (t->kind == TYPE_SYMBOL || t->kind == TYPE_NON_PRIMITIVE) {
+    append(out, t->kind == TYPE_SYMBOL ? "symbol" : "object");
+    return;
+  }
   if (t->kind == TYPE_ANY) {
     append(out, "any");
     return;

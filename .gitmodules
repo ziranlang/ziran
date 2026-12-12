@@ -31,7 +31,7 @@
 	url = https://git.waozi.xyz/ziran/crypto.git
 	branch = master
 [submodule "modules/ed25519"]
-	path = modules/ed25519
+	path = archive/ed25519
 	url = https://git.waozi.xyz/ziran/ed25519.git
 	branch = master
 [submodule "modules/files"]
@@ -293,7 +293,7 @@
 	url = https://git.waozi.xyz/waozi/diary.git
 	branch = master
 [submodule "modules/x25519"]
-	path = modules/x25519
+	path = archive/x25519
 	url = https://git.waozi.xyz/ziran/x25519.git
 	branch = master
 [submodule "modules/server"]

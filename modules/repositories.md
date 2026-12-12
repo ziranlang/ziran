@@ -21,7 +21,6 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/counter` | [ziran/counter](https://git.waozi.xyz/ziran/counter) |
 | `modules/crypto` | [ziran/crypto](https://git.waozi.xyz/ziran/crypto) |
 | `modules/csv` | [ziran/csv](https://git.waozi.xyz/ziran/csv) |
-| `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
 | `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
 | `modules/formula` | [ziran/formula](https://git.waozi.xyz/ziran/formula) |
 | `modules/graphics` | [ziran/graphics](https://git.waozi.xyz/ziran/graphics) |
@@ -106,3 +105,11 @@ An installed application is a separate composition boundary. All consumers
 call the current installation for a stable application ID; portable library
 packages are not private copies of an app. `modules/app/README.md` documents
 implemented platforms and the shared installation contract.
+
+## Archived cryptography modules
+
+The SDK keeps [Ed25519](https://git.waozi.xyz/ziran/ed25519) in `archive/ed25519`
+and [X25519](https://git.waozi.xyz/ziran/x25519) in `archive/x25519`. Pinned
+packages remain available for existing builds. New Mesh clients use ML-DSA-44
+for account and device signatures and ML-KEM-768 for collection key envelopes.
+Older Inbe and Breeze device signatures are supported through December 12, 2027 UTC.

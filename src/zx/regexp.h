@@ -136,7 +136,7 @@ enum {
 typedef struct {
   pcre2_code *code;
   pcre2_match_data *match;
-  ZxValue source, flags, last;
+  ZxValue source, flags, last, properties;
   unsigned mode;
   uint32_t captures, names, entry_size;
   PCRE2_SPTR table;
@@ -154,6 +154,7 @@ static void regexp_mark(void *p, void (*mark)(ZxValue)) {
   mark(re->source);
   mark(re->flags);
   mark(re->last);
+  mark(re->properties);
 }
 
 static const ZxClass regexp_class = {"RegExp", regexp_free, regexp_mark};
@@ -322,12 +323,14 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
   re->source = regexp_escape(r, pattern, 1);
   re->flags = zx_utf8(r, ordered);
   re->last = zx_number(0);
+  re->properties = zx_object(r, NULL, NULL, 0);
   return zx_userdata(r, &regexp_class, re,
                      zx_native_closure(r, regexp_access, NULL, 0));
 }
 
 static size_t regexp_start(ZxRuntime *r, Regexp *re) {
-  double x = trunc(zx_builtin_number(r, &re->last, 1).number);
+  ZxValue value = ordinary_primitive(r, re->last, 0);
+  double x = trunc(zx_builtin_number(r, &value, 1).number);
   return !(x > 0) ? 0 : x > UINT32_MAX ? UINT32_MAX : (size_t)x;
 }
 
@@ -416,6 +419,12 @@ static ZxValue regexp_string(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, siz
 static ZxValue regexp_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   Regexp *re = zx_userdata_data(fn.heap->items[0], &regexp_class);
   ZxValue name = fn.heap->items[1];
+  if (named(name, "replace")) {
+    ZxValue result;
+    regexp_replace(r, zx_text(r, n ? args[0] : zx_void()), fn.heap->items[0],
+                   n > 1 ? args[1] : zx_void(), 0, &result);
+    return result;
+  }
   if (named(name, "match") || named(name, "matchAll") || named(name, "search")) {
     return regexp_string(r, zx_text(r, n ? args[0] : zx_void()), name, fn.heap->items,
                          1);
@@ -432,11 +441,23 @@ static ZxValue regexp_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   Regexp *re = zx_userdata_data(args[0], &regexp_class);
   ZxValue name = args[1];
   if (n == 3) {
-    if (!named(name, "lastIndex")) {
+    if (named(name, "lastIndex")) {
+      re->last = args[2];
+      return zx_void();
+    }
+    if (named(name, "source") || named(name, "flags")) {
       property_error(r, "read-only RegExp property");
     }
-    re->last = args[2];
+    for (int i = 0; i < 8; ++i) {
+      if (named(name, regexp_properties[i])) {
+        property_error(r, "read-only RegExp property");
+      }
+    }
+    put_field(r, re->properties, name, args[2]);
     return zx_void();
+  }
+  if (own_field(r, re->properties, name)) {
+    return raw_field(r, re->properties, name);
   }
   if (named(name, "lastIndex")) {
     return re->last;
@@ -453,7 +474,7 @@ static ZxValue regexp_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
     }
   }
   if (zx_is_symbol(name)) {
-    static const char *const methods[] = {"match", "matchAll", "search"};
+    static const char *const methods[] = {"match", "matchAll", "search", "replace"};
     for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
       ZxValue key = zx_utf8(r, methods[i]);
       if (equal(name, raw_field(r, r->well_known_symbols, key))) {
@@ -557,16 +578,55 @@ static int regexp_replace(ZxRuntime *r, ZxValue input, ZxValue pattern,
     re->last = zx_number(0);
   }
   for (;;) {
-    ZxValue match = regexp_exec(r, re, input, 0);
+    ZxValue exec = raw_field(r, re->properties, zx_utf8(r, "exec"));
+    ZxValue match;
+    if (exec.type == ZX_FUNCTION) {
+      live[4] = invoke_with_receiver(r, exec, pattern, &input, 1);
+      if (live[4].type == ZX_NULL) {
+        break;
+      }
+      if (!proxy_object(live[4])) {
+        property_error(r, "RegExp exec must return an object or null");
+      }
+      ZxValue length =
+          ordinary_primitive(r, zx_get(r, live[4], zx_utf8(r, "length")), 0);
+      double count = trunc(zx_builtin_number(r, &length, 1).number);
+      if (count > UINT32_MAX) {
+        property_error(r, "too many RegExp captures");
+      }
+      match = heap(r, ZX_ARRAY, count >= 1 ? (size_t)count : 1);
+      zx_set(r, matches, zx_number(matches.heap->length), match);
+      for (size_t i = 0; i < match.heap->length; ++i) {
+        ZxValue part = zx_get(r, live[4], zx_number(i));
+        match.heap->items[i] = i && part.type == ZX_VOID
+                                   ? part
+                                   : zx_text(r, ordinary_primitive(r, part, 1));
+      }
+      ZxValue index = ordinary_primitive(r, zx_get(r, live[4], live[5]), 0);
+      double at = trunc(zx_builtin_number(r, &index, 1).number);
+      ZxValue meta = zx_object(r, NULL, NULL, 0);
+      match.heap->data = meta.heap;
+      put_field(r, meta, live[5], zx_number(fmin(input.heap->length, fmax(0, at))));
+      put_field(r, meta, live[6], zx_get(r, live[4], live[6]));
+    } else {
+      match = regexp_exec(r, re, input, 0);
+      if (match.type != ZX_NULL) {
+        zx_set(r, matches, zx_number(matches.heap->length), match);
+      }
+    }
     if (match.type == ZX_NULL) {
       break;
     }
-    zx_set(r, matches, zx_number(matches.heap->length), match);
     if (!global) {
       break;
     }
     if (!match.heap->items[0].heap->length) {
-      re->last = zx_number(regexp_advance(re, input, (size_t)re->last.number));
+      ZxValue current = ordinary_primitive(r, re->last, 0);
+      double last = trunc(zx_builtin_number(r, &current, 1).number);
+      last = fmin(9007199254740991., fmax(0, last));
+      re->last = zx_number(last >= input.heap->length
+                               ? last + 1
+                               : regexp_advance(re, input, (size_t)last));
     }
   }
   ZxValue offset = live[5], names = live[6];
@@ -577,8 +637,12 @@ static int regexp_replace(ZxRuntime *r, ZxValue input, ZxValue pattern,
       ZxValue match = matches.heap->items[i];
       ZxValue index = zx_get(r, match, offset), groups = zx_get(r, match, names);
       size_t at = (size_t)index.number;
+      if (at < copied) {
+        continue;
+      }
       emit_units(&out, input.heap->text + copied, at - copied);
-      copied = at + match.heap->items[0].heap->length;
+      size_t consumed = match.heap->items[0].heap->length;
+      copied = consumed < input.heap->length - at ? at + consumed : input.heap->length;
       if (!callback) {
         substitute(&out, replacement, input, at, copied, match, groups);
         continue;

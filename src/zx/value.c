@@ -869,6 +869,9 @@ static bool template_array(ZxValue v) {
 
 static ZxValue iterator_from(ZxRuntime *, ZxValue);
 static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
+static ZxValue iterator_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static void iterator_intrinsic(ZxRuntime *, ZxValue, ZxValue);
+static void math_namespace(ZxRuntime *, ZxValue);
 
 #include "properties.h"
 static int is_proxy(ZxValue);
@@ -908,6 +911,10 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     if (own_field(r, fields, key)) {
       return read_record_as(r, fields, key, v);
     }
+  }
+  if (v.type == ZX_ARRAY && zx_is_symbol(key) &&
+      equal(key, well_known_key(r, "iterator"))) {
+    key = zx_utf8(r, "values");
   }
   if (v.type == ZX_ARRAY && named(key, "constructor")) {
     return v.heap->array_prototype
@@ -1226,7 +1233,17 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
       }
     }
     put_field(r, r->prototypes, key, prototype);
-    initialize_prototype(r, key, prototype);
+    if (named(key, "Math")) {
+      math_namespace(r, prototype);
+    } else if (named(key, "JSON")) {
+      builtin_field(r, prototype, "parse", zx_builtin(r, 15), PROP_WRITE | PROP_CONFIG);
+      builtin_field(r, prototype, "stringify", zx_builtin(r, 16),
+                    PROP_WRITE | PROP_CONFIG);
+    } else if (named(key, "Iterator") || named(key, "IteratorConstructor")) {
+      iterator_intrinsic(r, key, prototype);
+    } else {
+      initialize_prototype(r, key, prototype);
+    }
   }
   return prototype;
 }
@@ -1249,6 +1266,12 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   }
   if (value.type == ZX_OBJECT && value.heap->builtin == ZX_NULL_PROTOTYPE) {
     return zx_null();
+  }
+  if (value.type == ZX_OBJECT && value.heap->builtin == ZX_ARRAY_ITERATOR) {
+    return intrinsic_prototype(r, zx_utf8(r, "ArrayIterator"));
+  }
+  if (value.type == ZX_OBJECT && equal(value, known_prototype(r, "ArrayIterator"))) {
+    return intrinsic_prototype(r, zx_utf8(r, "Iterator"));
   }
   if (error_kind(value)) {
     return intrinsic_prototype(
@@ -2346,6 +2369,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
 #include "array_methods.h"
 #include "collections.h"
 #include "iterators.h"
+#include "math_namespace.h"
 #include "object_ops.h"
 #include "reflection.h"
 #include "temporal.h"
@@ -2781,7 +2805,8 @@ static size_t spread_count(const ZxValue *entries, size_t count) {
   return total;
 }
 
-static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries, size_t count) {
+static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries,
+                        size_t count) {
   for (size_t i = 0; i < count; i += 2) {
     if (zx_truth(entries[i + 1]) && entries[i].type == ZX_STRING) {
       const ZxHeap *s = entries[i].heap;

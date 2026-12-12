@@ -596,26 +596,64 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
   }
 }
 
-static int intrinsic_tag(const char *tag) {
-  if (!strcmp(tag, "window")) {
+static int intrinsic_tag(const char *tag, int svg) {
+  if (!svg && !strcmp(tag, "window")) {
     return 1;
   }
-  static const char *const tags[] = {
-#define X(name, ...) #name,
+
+  static const struct {
+    const char *name;
+    int kind;
+  } tags[] = {
+
+#define X(name, kind, ...) {#name, kind},
       ELEMENTS(X)
 #undef X
-          NULL};
-  for (size_t i = 0; tags[i]; i++) {
-    if (!strcmp(tags[i], tag) && strcmp(tag, "each")) {
-      return 1;
+  };
+  for (size_t i = 0; i < sizeof tags / sizeof *tags; i++) {
+    if (!strcmp(tags[i].name, tag) && strcmp(tag, "each")) {
+      return !svg || tags[i].kind == ELEM_SVG || tags[i].kind == ELEM_SHAPE;
     }
   }
   return 0;
 }
 
+/* An expression that renders an element can depend on the mounted host
+ * (refs, sibling lookups, layout). Run it inside the render pass. */
+static int renders_elements(Type *type) {
+  if (!type) {
+    return 0;
+  }
+  if (type->kind == TYPE_UNION) {
+    return renders_elements(type->element) || renders_elements(type->result);
+  }
+  if (type->kind == ZX_ARRAY) {
+    return renders_elements(type->element);
+  }
+  return type->kind == TYPE_ELEMENT;
+}
+
+/* Evaluate each JSX expression in source order. The first render consumes the
+ * initial result and subsequent updates can still re-evaluate the binding. */
+static uint32_t jsx_binding(Function *f, Node *node) {
+  uint32_t fn = thunk(f, node);
+  if (renders_elements(node->type)) {
+    return fn;
+  }
+  uint32_t initial = TEMP(f, CALL, fn);
+  uint32_t bind = TEMP(f, BUILTIN, ZX_BUILTIN_JSX_BINDING);
+  return TEMP(f, CALL, bind, fn, initial);
+}
+
 static uint32_t jsx(Function *f, Node *n) {
-  int intrinsic = !n->b && n->text[0] >= 'a' && n->text[0] <= 'z';
-  if (intrinsic && !intrinsic_tag(n->text)) {
+  const char *tag_name = n->text;
+  int fragment = !tag_name[0];
+  int intrinsic = !n->b && (fragment || (n->text[0] >= 'a' && n->text[0] <= 'z'));
+  int svg = !strncmp(tag_name, "svg:", 4);
+  if (svg) {
+    tag_name += 4;
+  }
+  if (intrinsic && !fragment && !intrinsic_tag(tag_name, svg)) {
     source_error(n->source, n->start, "unsupported JSX element %s", n->text);
   }
   uint32_t member = n->b ? expression(f, n->b) : 0;
@@ -721,18 +759,22 @@ static uint32_t jsx(Function *f, Node *n) {
     }
     uint32_t value =
         intrinsic && strcmp(key, "ref") && strncmp(key, "on", 2) && (p->flags & F_THUNK)
-            ? thunk(f, p->a)
+            ? jsx_binding(f, p->a)
             : expression(f, p->a);
     push(&props, value);
   }
   for (Node *c = n->a; c; c = c->next) {
-    uint32_t value = c->kind == N_JSX_EXPR  ? thunk(f, c->a)
-                     : (n->flags & F_THUNK) ? thunk(f, c)
-                                            : expression(f, c);
+    Node *item = c->kind == N_JSX_EXPR ? c->a : c;
+    uint32_t value = (n->flags & F_THUNK)    ? thunk(f, item)
+                     : c->kind == N_JSX_EXPR ? jsx_binding(f, item)
+                                             : expression(f, item);
     push(&children, value);
   }
   uint32_t kids = temporary(f, ZX_OP_ARRAY, children.data, children.count);
   free(children.data);
+  if (fragment) {
+    return kids;
+  }
   uint32_t result;
   if (!intrinsic) {
     Symbol *s = n->b ? NULL : frontend_find(n->scope, n->text, 0);
@@ -756,7 +798,7 @@ static uint32_t jsx(Function *f, Node *n) {
       result = TEMP(f, CALL, fn);
     }
   } else {
-    uint32_t fn = TEMP(f, BUILTIN, 4), tag = string(f, n->text),
+    uint32_t fn = TEMP(f, BUILTIN, 4), tag = string(f, tag_name),
              object = temporary(f, object_op, props.data, props.count);
     result = TEMP(f, CALL, fn, tag, object, kids);
   }

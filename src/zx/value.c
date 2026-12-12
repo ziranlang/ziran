@@ -1142,7 +1142,27 @@ static ZxValue array_from(ZxRuntime *, const ZxValue *, size_t);
 static ZxValue collection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue collection_iterator(ZxRuntime *, ZxValue, ZxValue);
 
+static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t n) {
+  (void)args;
+  (void)n;
+  ZxValue *state = fn.heap->items;
+  if (state[2].type != ZX_VOID) {
+    ZxValue initial = state[1];
+    state[1] = state[2] = zx_void();
+    return initial;
+  }
+  return zx_call(r, state[0], NULL, 0);
+}
+
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_JSX_BINDING) {
+    if (n != 2 || args[0].type != ZX_FUNCTION) {
+      zx_error("invalid JSX binding");
+    }
+    ZxValue state[] = {args[0], args[1], zx_boolean(1)};
+    return zx_native_closure(r, read_jsx_binding, state, 3);
+  }
   if (id >= ZX_BUILTIN_SYMBOL && id <= ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
     return symbol_builtin(r, id, args, n);
   }

@@ -43,12 +43,18 @@ static char *jsx_text(Source *s, size_t from, size_t to) {
 
 static const char *attribute_name(Parser *p) {
   const char *name = parse_name(p);
-  while (token_take(&p->lex, "-")) {
+  int qualified = 0;
+  while (token_is(&p->lex, "-") || (!qualified && token_is(&p->lex, ":"))) {
+    char separator = token_is(&p->lex, ":") ? ':' : '-';
+    if (separator == ':') {
+      qualified = 1;
+    }
+    lex_next(&p->lex);
     const char *part = parse_name(p);
     size_t a = strlen(name), b = strlen(part);
     char *joined = source_alloc(p->lex.source->arena, a + b + 2);
     memcpy(joined, name, a);
-    joined[a] = '-';
+    joined[a] = separator;
     memcpy(joined + a + 1, part, b);
     name = joined;
   }
@@ -60,7 +66,13 @@ static const char *attribute_name(Parser *p) {
 static const char *tag_name(Parser *p, Node *element) {
   Lexer *l = &p->lex;
   size_t start = l->token.start;
-  const char *name = parse_name(p);
+  if (token_is(l, ">")) {
+    return "";
+  }
+  const char *name = attribute_name(p);
+  if (strchr(name, ':')) {
+    return name;
+  }
   Node *path = NULL;
   while (token_take(l, ".")) {
     if (element && !path) {

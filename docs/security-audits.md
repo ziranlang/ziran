@@ -37,9 +37,14 @@ encapsulation keys, confirm the shared key where applicable, and handle shared
 and derived keys throughout their lifetime.
 [NIST SP 800-227, sections 4.2–4.4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf#page=25).
 
-Mesh collection-key envelopes use ML-KEM-768 and ChaCha20-Poly1305. Mesh owner
-signing uses ML-DSA-44 and device signing uses Ed25519. Ed25519 is vulnerable to
-sufficiently capable quantum computers. The NSA CNSA 2.0 profile for National
+Mesh collection-key envelopes use ML-KEM-768 and ChaCha20-Poly1305. Updated
+clients use separate ML-DSA-44 keys for account and device signatures. The
+updated server accepts Ed25519 device and delegate proofs through December 12,
+2027 UTC so older Inbe and Breeze clients can sync during the transition. The
+active module inventory excludes the archived Ed25519 and X25519 providers.
+The dated reports still describe the versions they reviewed.
+
+The NSA CNSA 2.0 profile for National
 Security Systems calls for ML-KEM-1024, ML-DSA-87, AES-256 and SHA-384 or SHA-512.
 Record algorithm conformance, operating environment, key management and
 cryptographic-module validation independently.

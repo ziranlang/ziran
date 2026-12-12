@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 SECURITY_MODULES = (
-    "app", "argon2id", "camera", "crypto", "device-secret", "ed25519", "graphics",
+    "app", "argon2id", "camera", "crypto", "device-secret", "graphics",
     "http", "mesh", "mldsa44", "namespace", "oqs", "private-storage", "storage",
     "sync", "tasks",
 )

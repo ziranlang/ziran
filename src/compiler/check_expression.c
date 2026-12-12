@@ -1092,7 +1092,7 @@ static Type *call(Check *c, Node *n, Type *context) {
       return value;
     }
   }
-  Type *fn = check_expression(c, n->a, NULL);
+  Type *fn = frontend_instantiate_call(f, c->scope, n, check_expression(c, n->a, NULL));
   if (n->a->kind == N_GET && n->a->a->type) {
     Type *overload = frontend_atomic_overload(f, c->scope, n, n->a->a->type);
     if (overload) {

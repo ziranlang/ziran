@@ -904,6 +904,8 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   return out;
 }
 
+#include "generic_types.h"
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
@@ -1081,7 +1083,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       source_error(n->source, n->start, "unknown type %s", name);
     }
-    if (s->type && ((s->declaration && (s->declaration->flags & F_MAPPED)) ||
+    if (s->declaration && s->declaration->type_parameters) {
+      return n->type = instantiate_alias(f, scope, s, n);
+    }
+    if (s->type && ((s->declaration && (s->declaration->kind == N_TYPE_PARAMETER ||
+                                        s->declaration->kind == N_TYPE_INFER ||
+                                        (s->declaration->flags & F_MAPPED))) ||
                     (f->library && s->scope->parent == f->library))) {
       return n->type = s->type;
     }
@@ -1091,6 +1098,23 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     return n->type = frontend_symbol_type(f, s);
   }
+  case N_TYPE_TEMPLATE:
+    t = frontend_primitive(f, ZX_STRING);
+    t->syntax = n;
+    for (Node *span = n->items; span && span->a; span = span->next) {
+      span->type = frontend_type(f, scope, span->a);
+    }
+    break;
+  case N_TYPE_CONDITIONAL: {
+    Scope *match = frontend_scope(f, scope, n);
+    Type *value = frontend_type(f, scope, n->a);
+    t = match_constraint(f, match, n->b, value) ? frontend_type(f, match, n->c)
+                                                : frontend_type(f, scope, n->d);
+    break;
+  }
+  case N_TYPE_INFER:
+    source_error(n->source, n->start,
+                 "TS1338: infer requires an extends clause in a conditional type");
   case N_TYPE_QUERY: {
     if (n->a) {
       t = check_property(f, frontend_type(f, scope, n->a), n->text);
@@ -1350,6 +1374,10 @@ static Type *function_type(Frontend *f, Node *n) {
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   t->constructor = !!(n->flags & F_CLASS);
   n->type = t;
+  if (n->type_parameters) {
+    t->syntax = n;
+    declare_type_parameters(f, n->scope, n);
+  }
   Symbol *arguments = frontend_find(n->scope, "arguments", 0);
   t->takes_arguments =
       arguments && arguments->declaration == n && arguments->scope == n->scope;
@@ -1403,15 +1431,20 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
   Node *n = s->declaration;
   Type *t = NULL;
   if (s->is_type) {
+    Scope *scope = s->scope;
+    if (n->type_parameters) {
+      scope = frontend_scope(f, scope, n);
+      declare_type_parameters(f, scope, n);
+    }
     if (!n->annotation) {
       t = core_type(f, s->name, NULL);
     } else {
-      t = frontend_type(f, s->scope, n->annotation);
+      t = frontend_type(f, scope, n->annotation);
       if (n->kind == N_INTERFACE) {
         t->syntax = n;
       }
       if (n->a) {
-        Type *base = frontend_type(f, s->scope, n->a);
+        Type *base = frontend_type(f, scope, n->a);
         for (Symbol *p = base->properties; p; p = p->next) {
           property(f, t, p->name, p->type, p->optional);
         }
@@ -2747,7 +2780,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         break;
       }
     }
-    Type *fn = frontend_infer(f, scope, n->a);
+    Type *fn = frontend_instantiate_call(f, scope, n, frontend_infer(f, scope, n->a));
     t = fn->kind == ZX_FUNCTION ? fn->result : frontend_primitive(f, TYPE_UNKNOWN);
     break;
   }

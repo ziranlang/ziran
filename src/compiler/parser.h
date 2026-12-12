@@ -12,6 +12,7 @@ typedef struct {
 Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);
 Node *parse_type(Parser *);
+Node *parse_type_parameters(Parser *);
 Node *parse_parameters(Parser *, int allow_rest);
 Node *parse_pattern(Parser *);
 Node *parse_jsx(Parser *);

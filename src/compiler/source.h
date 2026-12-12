@@ -106,6 +106,10 @@ enum {
   N_TYPE_LITERAL,
   N_TYPE_TUPLE,
   N_TYPE_INDEX,
+  N_TYPE_PARAMETER,
+  N_TYPE_CONDITIONAL,
+  N_TYPE_INFER,
+  N_TYPE_TEMPLATE,
   N_TYPE_QUERY,
   N_TYPE_INTERSECTION,
   N_TYPE_TUPLE_ITEM,
@@ -143,7 +147,7 @@ struct Node {
   size_t start, end, text_length;
   const char *text;
   double number;
-  Node *a, *b, *c, *d, *items, *next, *annotation;
+  Node *a, *b, *c, *d, *items, *next, *annotation, *type_parameters;
   Type *type;
   Symbol *symbol;
   Scope *scope;

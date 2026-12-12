@@ -12,6 +12,54 @@ static size_t array_bound(long i, size_t length) {
   return (size_t)i > length ? length : (size_t)i;
 }
 
+static ZxValue buffer_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  ZxValue value = fn.heap->items[0], key = fn.heap->items[1];
+  NumericBuffer *b = as_buffer(value);
+  if (b->detached) {
+    property_error(r, "detached ArrayBuffer");
+  }
+  size_t size = b->size;
+  unsigned char *bytes = b->shared ? b->shared->data : b->bytes;
+  if (named(key, "slice")) {
+    size_t first = array_bound(array_offset(args, n, 0, 0), size);
+    size_t last = array_bound(array_offset(args, n, 1, (long)size), size);
+    size_t length = last > first ? last - first : 0;
+    ZxValue result = allocate_buffer(r, length, length, 0, b->shareable);
+    memcpy(as_buffer(result)->bytes, bytes + first, length);
+    return result;
+  }
+  int resize = named(key, "resize") || named(key, "grow");
+  if (resize ? !b->resizable : !zx_buffer_transferable(value)) {
+    property_error(r, "invalid buffer operation");
+  }
+  double input = n && args[0].type != ZX_VOID
+                     ? trunc(zx_builtin_number(r, args, 1).number)
+                 : resize ? 0
+                          : (double)size;
+  if (isnan(input)) {
+    input = 0;
+  }
+  int variable = b->resizable && !named(key, "transferToFixedLength");
+  if (input < 0 || input > UINT32_MAX || (variable && input > b->maximum) ||
+      (b->shareable && input < size)) {
+    ZxValue msg = zx_utf8(r, "invalid buffer length");
+    zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &msg, 1));
+  }
+  size_t length = (size_t)input;
+  if (resize) {
+    if (length < size) {
+      memset(bytes + length, 0, size - length);
+    }
+    b->size = length;
+    return zx_void();
+  }
+  ZxValue result =
+      allocate_buffer(r, length, variable ? b->maximum : length, variable, 0);
+  memcpy(as_buffer(result)->bytes, bytes, size < length ? size : length);
+  zx_buffer_detach(value);
+  return result;
+}
+
 static void append_flat(ZxRuntime *r, ZxValue out, ZxValue item, long depth,
                         unsigned nesting) {
   if (depth <= 0 || item.type != ZX_ARRAY) {
@@ -458,6 +506,9 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
 static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
                             const ZxValue *args, size_t n) {
   NumericView *view = as_view(value);
+  if (!refresh_view(view)) {
+    property_error(r, "out-of-bounds typed array");
+  }
   size_t length = view->length;
   if (view->kind == ZX_TA_U8) {
     if ((!n && named(name, "toHex")) || (n <= 1 && named(name, "toBase64"))) {
@@ -479,11 +530,14 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
     size_t end = array_bound(array_offset(args, n, 1, (long)length), length);
     size_t count = end > start ? end - start : 0;
     if (named(name, "subarray")) {
-      return new_view(r, view->kind, view->buffer, view->offset + start * view->width,
-                      count);
+      ZxValue result = new_view(r, view->kind, view->buffer,
+                                view->offset + start * view->width, count);
+      as_view(result)->tracking = view->tracking && (n < 2 || args[1].type == ZX_VOID);
+      return result;
     }
     ZxValue copy = allocate_view(r, view->kind, count);
-    memcpy(as_view(copy)->data, view->data + start * view->width, count * view->width);
+    memcpy(as_view(copy)->data, view_bytes(view) + start * view->width,
+           count * view->width);
     return copy;
   }
   if ((n == 1 && named(name, "at")) || (n == 2 && named(name, "with"))) {
@@ -518,7 +572,7 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
     if (count > length - to) {
       count = length - to;
     }
-    memmove(view->data + to * view->width, view->data + start * view->width,
+    memmove(view_bytes(view) + to * view->width, view_bytes(view) + start * view->width,
             count * view->width);
     return value;
   }
@@ -529,9 +583,9 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
     for (size_t i = 0; i < (length + 1) / 2; i++) {
       unsigned char saved[8];
       size_t low = i * view->width, high = (length - i - 1) * view->width;
-      memcpy(saved, view->data + low, view->width);
-      memmove(target->data + low, view->data + high, view->width);
-      memcpy(target->data + high, saved, view->width);
+      memcpy(saved, view_bytes(view) + low, view->width);
+      memmove(view_bytes(target) + low, view_bytes(view) + high, view->width);
+      memcpy(view_bytes(target) + high, saved, view->width);
     }
     return result;
   }

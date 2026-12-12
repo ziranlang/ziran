@@ -11,7 +11,7 @@ static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   int writing = zx_truth(fn.heap->items[2]);
   size_t required = writing ? 2 : 1;
   unsigned width = zx_typed_bytes(kind);
-  if (!view || !zx_buffer_attached(view->buffer) || count < required ||
+  if (!view || !refresh_view(view) || count < required ||
       count > required + (width > 1)) {
     zx_error("invalid DataView arguments");
   }
@@ -50,8 +50,8 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (named(key, "buffer")) {
     return view->buffer;
   }
-  if (!zx_buffer_attached(view->buffer)) {
-    zx_error("detached DataView buffer");
+  if (!refresh_view(view)) {
+    property_error(r, "out-of-bounds DataView");
   }
   if (named(key, "byteLength")) {
     return zx_number((double)view->length);
@@ -86,7 +86,7 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
-  NumericBuffer *buffer = count ? zx_userdata_data(args[0], &buffer_class) : NULL;
+  NumericBuffer *buffer = count ? as_buffer(args[0]) : NULL;
   if (!buffer || buffer->detached || count > 3) {
     zx_error("DataView requires a buffer, optional offset and optional length");
   }
@@ -100,9 +100,16 @@ static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
     zx_error("invalid DataView length");
   }
   NumericView *view = allocate(sizeof *view);
-  *view = (NumericView){
-      args[0],         offset, length, buffer->shared ? NULL : buffer->bytes + offset,
-      ZX_TA_DATA_VIEW, 1,      r};
+  *view = (NumericView){args[0],
+                        offset,
+                        length,
+                        buffer->shared ? NULL : buffer->bytes + offset,
+                        ZX_TA_DATA_VIEW,
+                        1,
+                        r,
+                        offset,
+                        length,
+                        buffer->resizable && (count < 3 || args[2].type == ZX_VOID)};
   return zx_userdata(r, &data_view_class, view,
                      zx_native_closure(r, data_view_access, NULL, 0));
 }

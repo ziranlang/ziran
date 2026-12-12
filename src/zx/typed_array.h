@@ -1,4 +1,4 @@
-/* Fixed ArrayBuffer storage and numeric views. Every view traces the
+/* ArrayBuffer storage and numeric views. Every view traces the
  * same buffer object. Use memcpy for scalar access so mixed views have no
  * alignment or C aliasing requirements. */
 #include "numeric_views.h"
@@ -11,8 +11,8 @@ typedef struct {
 } SharedBytes;
 
 typedef struct {
-  size_t size;
-  int detached, linear;
+  size_t size, maximum, references;
+  int detached, linear, resizable, shareable;
   SharedBytes *shared;
   unsigned char bytes[];
 } NumericBuffer;
@@ -24,6 +24,8 @@ typedef struct {
   int kind;
   unsigned width;
   ZxRuntime *runtime;
+  size_t initial_offset, initial_length;
+  int tracking;
 } NumericView;
 
 static void trace_view(void *p, void (*mark)(ZxValue)) {
@@ -32,6 +34,9 @@ static void trace_view(void *p, void (*mark)(ZxValue)) {
 
 static void release_buffer(void *data) {
   NumericBuffer *buffer = data;
+  if (--buffer->references) {
+    return;
+  }
   if (buffer->shared && !--buffer->shared->references) {
     free(buffer->shared->data);
     free(buffer->shared);
@@ -48,12 +53,34 @@ static unsigned char *view_bytes(NumericView *view) {
 }
 
 static const ZxClass buffer_class = {"ArrayBuffer", release_buffer, NULL};
+static const ZxClass shared_buffer_class = {"SharedArrayBuffer", release_buffer, NULL};
+
+static NumericBuffer *as_buffer(ZxValue v) {
+  NumericBuffer *b = zx_userdata_data(v, &buffer_class);
+  return b ? b : zx_userdata_data(v, &shared_buffer_class);
+}
+
+/* Offsets and fixed lengths are restored when a formerly out-of-bounds
+ * view comes back into range. Tracking views expose only complete elements. */
+static int refresh_view(NumericView *view) {
+  NumericBuffer *b = as_buffer(view->buffer);
+  size_t off = view->initial_offset;
+  if (b->detached || off > b->size ||
+      (!view->tracking && view->initial_length > (b->size - off) / view->width)) {
+    view->length = view->offset = 0;
+    return 0;
+  }
+  view->offset = off;
+  view->length = view->tracking ? (b->size - off) / view->width : view->initial_length;
+  return 1;
+}
+
 static const ZxClass view_class = {"TypedArray", free, trace_view};
 
 static NumericView *as_view(ZxValue v) {
   NumericView *view = zx_userdata_data(v, &view_class);
-  if (view && !zx_buffer_attached(view->buffer)) {
-    view->length = view->offset = 0;
+  if (view) {
+    refresh_view(view);
   }
   return view;
 }
@@ -176,6 +203,8 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
   }
 }
 
+static ZxValue buffer_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
@@ -183,9 +212,28 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     zx_error("invalid buffer access");
   }
   ZxValue key = args[1];
-  NumericBuffer *buffer = zx_userdata_data(args[0], &buffer_class);
-  if (buffer && count == 2 && named(key, "byteLength")) {
-    return zx_number((double)buffer->size);
+  NumericBuffer *buffer = as_buffer(args[0]);
+  if (buffer && count == 2) {
+    if (named(key, "byteLength")) {
+      return zx_number(buffer->size);
+    }
+    if (named(key, "maxByteLength")) {
+      return zx_number(buffer->detached    ? 0
+                       : buffer->resizable ? buffer->maximum
+                                           : buffer->size);
+    }
+    if (named(key, buffer->shareable ? "growable" : "resizable")) {
+      return zx_boolean(buffer->resizable);
+    }
+    if (!buffer->shareable && named(key, "detached")) {
+      return zx_boolean(buffer->detached);
+    }
+    if (named(key, "slice") || named(key, buffer->shareable ? "grow" : "resize") ||
+        (!buffer->shareable &&
+         (named(key, "transfer") || named(key, "transferToFixedLength")))) {
+      return zx_native_closure(r, buffer_method, args, 2);
+    }
+    return zx_void();
   }
   NumericView *view = as_view(args[0]);
   if (!view) {
@@ -242,23 +290,37 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   zx_error("unsupported typed array member");
 }
 
-static ZxValue new_buffer(ZxRuntime *r, size_t size) {
-  if (size > UINT32_MAX || size > SIZE_MAX - sizeof(NumericBuffer)) {
-    zx_error("invalid buffer length");
-  }
-  NumericBuffer *data = calloc(1, sizeof *data + size);
-  if (!data) {
-    zx_error("out of memory");
-  }
-  data->size = size;
-  r->allocation_bytes += size;
-  return zx_userdata(r, &buffer_class, data,
+static ZxValue buffer_object(ZxRuntime *r, NumericBuffer *data) {
+  return zx_userdata(r, data->shareable ? &shared_buffer_class : &buffer_class, data,
                      zx_native_closure(r, view_access, NULL, 0));
+}
+
+static ZxValue allocate_buffer(ZxRuntime *r, size_t size, size_t maximum, int resizable,
+                               int shareable) {
+  /* Keep addresses stable for waiters and overlapping views. calloc reserves
+   * zero-filled storage. Truncated bytes are erased before reuse. */
+  if (size > maximum || maximum > UINT32_MAX ||
+      maximum > SIZE_MAX - sizeof(NumericBuffer)) {
+    ZxValue msg = zx_utf8(r, "invalid buffer capacity");
+    zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &msg, 1));
+  }
+  NumericBuffer *data = allocate(sizeof *data + maximum);
+  data->size = size;
+  data->maximum = maximum;
+  data->resizable = resizable;
+  data->shareable = shareable;
+  data->references = 1;
+  r->allocation_bytes += maximum;
+  return buffer_object(r, data);
+}
+
+static ZxValue new_buffer(ZxRuntime *r, size_t size) {
+  return allocate_buffer(r, size, size, 0, 0);
 }
 
 static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
                         size_t length) {
-  NumericBuffer *storage = zx_userdata_data(buffer, &buffer_class);
+  NumericBuffer *storage = as_buffer(buffer);
   unsigned width = zx_typed_bytes(kind);
   if (!storage || storage->detached || !width || offset % width ||
       offset > storage->size || length > (storage->size - offset) / width) {
@@ -270,7 +332,8 @@ static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
   }
   *view = (NumericView){
       buffer, offset, length, storage->shared ? NULL : storage->bytes + offset,
-      kind,   width,  r};
+      kind,   width,  r,      offset,
+      length, 0};
   return zx_userdata(r, &view_class, view, zx_native_closure(r, view_access, NULL, 0));
 }
 
@@ -344,7 +407,7 @@ static ZxValue array_callback(ZxRuntime *, ZxValue, ZxValue *, size_t);
 /* A detached buffer retains its allocation until all views die, but no
  * existing view can read or modify those bytes after ownership changes. */
 int zx_buffer_attached(ZxValue value) {
-  NumericBuffer *buffer = zx_userdata_data(value, &buffer_class);
+  NumericBuffer *buffer = as_buffer(value);
   return buffer && !buffer->detached;
 }
 
@@ -398,11 +461,15 @@ void zx_buffer_detach(ZxValue value) {
 }
 
 ZxValue zx_buffer_copy(ZxRuntime *r, ZxValue value) {
-  NumericBuffer *from = zx_userdata_data(value, &buffer_class);
+  NumericBuffer *from = as_buffer(value);
   if (!from || from->detached || from->shared) {
     return zx_void();
   }
-  ZxValue copy = new_buffer(r, from->size);
+  if (from->shareable) {
+    from->references++;
+    return buffer_object(r, from);
+  }
+  ZxValue copy = allocate_buffer(r, from->size, from->maximum, from->resizable, 0);
   NumericBuffer *to = zx_userdata_data(copy, &buffer_class);
   memcpy(to->bytes, from->bytes, from->size);
   return copy;
@@ -419,14 +486,22 @@ ZxValue zx_view_storage(ZxValue value) {
 ZxValue zx_copy_view(ZxRuntime *r, ZxValue source, ZxValue buffer) {
   NumericView *view = as_view(source);
   if (view) {
-    return new_view(r, view->kind, buffer, view->offset, view->length);
+    if (!refresh_view(view)) {
+      property_error(r, "out-of-bounds typed array");
+    }
+    ZxValue result = new_view(r, view->kind, buffer, view->offset, view->length);
+    as_view(result)->tracking = view->tracking;
+    return result;
   }
   view = zx_userdata_data(source, &data_view_class);
   if (!view) {
     zx_error("expected a numeric view");
   }
+  if (!refresh_view(view)) {
+    property_error(r, "out-of-bounds DataView");
+  }
   ZxValue args[] = {buffer, zx_number(view->offset), zx_number(view->length)};
-  return new_data_view(r, args, 3);
+  return new_data_view(r, args, view->tracking ? 2 : 3);
 }
 
 static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t count) {
@@ -440,13 +515,21 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
   int kind = (int)args[0].number, op = (int)args[1].number;
   args += 2;
   count -= 2;
-  if (kind == ZX_TA_BUFFER) {
-    if (count != 1 || (op != ZX_TA_NEW && op != ZX_TA_IS_VIEW)) {
-      zx_error("invalid ArrayBuffer operation");
+  if (zx_buffer_kind(kind)) {
+    if (kind == ZX_TA_BUFFER && op == ZX_TA_IS_VIEW && count == 1) {
+      return zx_boolean(as_view(args[0]) ||
+                        zx_userdata_data(args[0], &data_view_class));
     }
-    return op == ZX_TA_IS_VIEW ? zx_boolean(as_view(args[0]) ||
-                                            zx_userdata_data(args[0], &data_view_class))
-                               : new_buffer(r, buffer_index(args[0]));
+    if (op != ZX_TA_NEW || !count || count > 2) {
+      zx_error("invalid buffer constructor");
+    }
+    size_t size = buffer_index(args[0]);
+    ZxValue maximum = count == 2 && args[1].type == ZX_OBJECT
+                          ? zx_get(r, args[1], zx_utf8(r, "maxByteLength"))
+                          : zx_void();
+    int variable = maximum.type != ZX_VOID;
+    return allocate_buffer(r, size, variable ? buffer_index(maximum) : size, variable,
+                           kind == ZX_TA_SHARED_BUFFER);
   }
   if (kind == ZX_TA_DATA_VIEW) {
     if (op != ZX_TA_NEW) {
@@ -475,17 +558,20 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
   if (op == ZX_TA_NEW && (source.type == ZX_VOID || source.type == ZX_NUMBER)) {
     return allocate_view(r, kind, buffer_index(source));
   }
-  NumericBuffer *storage = zx_userdata_data(source, &buffer_class);
+  NumericBuffer *storage = as_buffer(source);
   if (op == ZX_TA_NEW && storage) {
     size_t offset = count >= 2 ? buffer_index(args[1]) : 0;
     unsigned width = zx_typed_bytes(kind);
     int remainder = count < 3 || args[2].type == ZX_VOID;
-    if (offset > storage->size || (remainder && (storage->size - offset) % width)) {
+    if (offset > storage->size ||
+        (remainder && !storage->resizable && (storage->size - offset) % width)) {
       zx_error("invalid typed array byte range");
     }
     size_t length =
         remainder ? (storage->size - offset) / width : buffer_index(args[2]);
-    return new_view(r, kind, source, offset, length);
+    ZxValue result = new_view(r, kind, source, offset, length);
+    as_view(result)->tracking = remainder && storage->resizable;
+    return result;
   }
   size_t length = sequence_length(source);
   ZxValue result = allocate_view(r, kind, length);

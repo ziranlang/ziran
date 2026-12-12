@@ -387,6 +387,12 @@ static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                             size_t n) {
   size_t length = v.heap->length;
+  if (template_array(v) &&
+      (named(name, "push") || named(name, "unshift") || named(name, "shift") ||
+       named(name, "pop") || named(name, "splice") || named(name, "sort") ||
+       named(name, "reverse") || named(name, "fill") || named(name, "copyWithin"))) {
+    property_error(r, "cannot modify a frozen template array");
+  }
   if (named(name, "push") || named(name, "unshift")) {
     if (n > UINT32_MAX - length) {
       zx_error("invalid array length");

@@ -45,6 +45,7 @@ typedef struct {
 
 void lex_next(Lexer *);
 char *source_unescape(Source *, size_t, size_t, size_t *);
+char *source_template(Source *, size_t, size_t, size_t *, int tagged);
 int token_is(Lexer *, const char *);
 int token_take(Lexer *, const char *);
 void token_expect(Lexer *, const char *);

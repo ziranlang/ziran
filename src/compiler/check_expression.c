@@ -777,6 +777,9 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (id >= 0) {
     size_t count = argument_count(n->items), min = 0, max = SIZE_MAX;
     switch (id) {
+    case ZX_BUILTIN_STRING_RAW:
+      min = 1;
+      break;
     case ZX_BUILTIN_GLOBAL_FINITE:
     case ZX_BUILTIN_GLOBAL_NAN:
     case ZX_BUILTIN_ENCODE_URI:
@@ -950,6 +953,12 @@ static Type *call(Check *c, Node *n, Type *context) {
         expected = primitive(c, ZX_NUMBER);
       }
       Type *value = check_expression(c, a, expected);
+      if (id == ZX_BUILTIN_STRING_RAW && !index && value->kind != TYPE_ANY) {
+        Type *raw = check_property(f, value, "raw");
+        if (!raw || !check_property(f, raw, "length")) {
+          source_error(a->source, a->start, "TS2345: expected array-like raw strings");
+        }
+      }
       if (id == ZX_BUILTIN_REFLECT_CONSTRUCT && value->kind != TYPE_ANY &&
           (index ? value->kind != ZX_ARRAY : !value->constructor)) {
         source_error(a->source, a->start,
@@ -1406,6 +1415,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     t = function(c, n, expected);
     break;
   case N_ARRAY: {
+    if (n->b) {
+      t = frontend_template_strings(c->frontend);
+      break;
+    }
     Type *element = expected && expected->kind == ZX_ARRAY ? expected->element : NULL,
          *inferred = NULL;
     for (Node *item = n->items; item; item = item->next) {

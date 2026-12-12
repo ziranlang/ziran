@@ -978,7 +978,7 @@ static Type *call(Check *c, Node *n, Type *context) {
 
 static Type *jsx(Check *c, Node *n) {
   Type *props = NULL;
-  int intrinsic = !n->b && n->text[0] >= 'a' && n->text[0] <= 'z';
+  int intrinsic = !n->b && (!n->text[0] || (n->text[0] >= 'a' && n->text[0] <= 'z'));
   if (!intrinsic) {
     Type *fn;
     if (n->b) {

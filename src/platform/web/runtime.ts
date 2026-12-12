@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 133 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 134 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -508,6 +508,22 @@ export class Runtime {
           return Symbol.keyFor(args[0]);
         case 131:
           return Symbol[args[0]];
+        case 133: {
+          let [read, initial] = args;
+          if (typeof read !== "function" || args.length !== 2) {
+            throw Error("invalid JSX binding");
+          }
+          let pending = true;
+          return () => {
+            if (!pending) {
+              return read();
+            }
+            pending = false;
+            const value = initial;
+            initial = undefined;
+            return value;
+          };
+        }
         case 132:
           return Object.getOwnPropertySymbols(args[0]);
         case 103:

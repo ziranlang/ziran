@@ -37,11 +37,18 @@ are available for reuse through the ZX image and the C embedding API.
   Optional properties accept explicit `undefined` under the frontend's strict
   non-exact-optional rules, while other supplied values retain their field type.
 - Indexed property types such as `Records["habits"][number]`, optional fields,
-  unions of literal property names, and numeric tuple indices. This is a subset
-  of TypeScript indexed access; mapped and conditional types remain unsupported.
-- Functions, closures, recursion, default/optional parameters, local mutation,
-  `if`, conditional expressions, `while`, and `for` loops with unlabelled
-  `break` and `continue`.
+  unions of literal property names, and numeric tuple indices. The checker also
+  handles generic calls and aliases, mapped types, conditional types and
+  template literal types within the supported subset.
+- Functions, closures, recursion, default and optional parameters, local
+  mutation, `if`, conditional expressions, `while`, and `for` loops with
+  labelled or unlabelled `break` and `continue`.
+- Classes with fields, accessors, static blocks and inherited constructors.
+  Functions support explicit receivers, `arguments`, `call`, `apply` and `bind`.
+- Synchronous and asynchronous generators with `yield`, `next`, `return` and
+  `throw`. Each iterator retains its own local variables between calls.
+- `DisposableStack` and `AsyncDisposableStack` run registered cleanup actions
+  in reverse order. Multiple cleanup failures use `SuppressedError`.
 - Type predicates preserve known object fields, including a following broader
   object guard. Array checks retain known element types and exclude array
   branches when false. Compound guards join their possible types; narrowed const
@@ -51,8 +58,12 @@ are available for reuse through the ZX image and the C embedding API.
   Strict equality, comparisons, short-circuit and nullish operators work.
   Bitwise operators use JavaScript's signed/unsigned 32-bit conversions.
 - String templates, indexing, `length`, `charAt`, `charCodeAt`, `slice`,
-  `indexOf`, `includes` and primitive `toString`.
-- Array indexing, `length`, `push`, `map`; record field reads/writes. Array unions
+  `indexOf`, `includes` and primitive `toString`. Tagged templates receive
+  a frozen `TemplateStringsArray` with a `raw` property. `String.raw` keeps
+  escape sequences intact while substituting expressions.
+- Array indexing, `length`, `push`, `map`, and record field reads and writes.
+  In `[1, , 3]` the length is three, `1 in array` is false and `map` skips
+  the empty slot. An explicit `undefined` occupies its slot. Array unions
   and conditional arrays preserve the item type in map callbacks, indexing and
   destructuring. Push checks each possible array branch.
 - `Number` for primitive values: decimal/exponent and unsigned binary/octal/hex
@@ -137,9 +148,16 @@ it settles. The browser can run an async `main`, and event updates render as
 async tasks progress. The browser TypeScript executor supports these
 tasks. The browser C executor used for Lua bindings still rejects async code.
 
-Unsupported features include `var`, classes, generators, coercive arithmetic,
-arbitrary standard-library methods, sparse arrays, user-defined generic
-functions and value module re-exports. Declarations do not add implementations.
+Standalone programs can use `eval` and `Function` with literal source strings.
+The compiler parses those strings when it builds the program. It cannot compile
+source assembled at runtime. Other limits include `var`, delegation through
+`yield*`, destructured generator locals and some implicit type conversions.
+Declarations alone do not supply runtime implementations.
+
+The [coverage report](https://ziran-lang.org/coverage#typescript) measures a pinned
+set of syntax, library, execution and diagnostic cases. A passing case establishes
+only the behavior exercised by that program. For a local measurement, run
+`npm run coverage:typescript -- --require-complete`.
 
 Native text editing supports Unicode typing, caret movement, selection, word
 deletion, undo/redo, clipboard transfers and length limits. Desktop textareas

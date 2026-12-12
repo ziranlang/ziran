@@ -177,9 +177,13 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         (from->readonly_array && !to->readonly_array)) {
       return 0;
     }
-    /* Array interfaces can require extra fields, such as the raw strings
-     * supplied to a tag. A plain string[] cannot stand in for that object. */
-    for (Symbol *field = to->properties; field; field = field->next) {
+    /* Numeric views get their members from the view kind above. Tuple
+     * positions are indexed elements, not additional named properties. */
+    for (Symbol *field = to->numeric_view ? NULL : to->properties; field;
+         field = field->next) {
+      if (field->name[0] && !field->name[strspn(field->name, "0123456789")]) {
+        continue;
+      }
       Symbol *actual = from->properties;
       while (actual && strcmp(actual->name, field->name)) {
         actual = actual->next;

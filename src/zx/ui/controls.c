@@ -206,6 +206,10 @@ static int key_path(int index, int target, ZxValue payload) {
 }
 
 int zx_ui_key_event(unsigned long key, const char *text) {
+  // Escape and system Back dismiss one layer before focused controls or app navigation.
+  if (key == 0xff1b && zx_ui_dismiss()) {
+    return 1;
+  }
   int focused = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle), handled = 0;
   if (focused >= 0 && !ui_dialog_allows(zx_ui.bundle, focused)) {
     return 0;
@@ -213,26 +217,14 @@ int zx_ui_key_event(unsigned long key, const char *text) {
   ZxValue payload = zx_key_event(zx_ui.runtime, key, text, platform_modifiers());
   ZxRoots guard = {zx_ui.runtime->roots, &payload, 1};
   zx_ui.runtime->roots = &guard;
-  if (key == 0xff1b &&
-      (zx_ui.dropdown.open || zx_ui.popovers.count || zx_ui.bundle->modal_root)) {
-    // Let the top layer dismiss before an ancestor's application navigation.
-    if (focused >= 0) {
-      Node *node = &zx_ui.bundle->node[focused];
-      if (node->key_event != 0xffff && !zx_ui_node_flag(node, SEM_DISABLED)) {
-        handled = zx_truth(zx_event_call(
-            zx_ui.runtime, zx_ui.events.heap->items[node->key_event], payload));
-      }
+  for (int i = 0; i < zx_ui.bundle->nrootkids; i++) {
+    int result = key_path(zx_ui.bundle->rootkids[i], focused, payload);
+    if (result == 2) {
+      handled = 1;
+      break;
     }
-  } else {
-    for (int i = 0; i < zx_ui.bundle->nrootkids; i++) {
-      int result = key_path(zx_ui.bundle->rootkids[i], focused, payload);
-      if (result == 2) {
-        handled = 1;
-        break;
-      }
-      if (result && focused >= 0) {
-        break;
-      }
+    if (result && focused >= 0) {
+      break;
     }
   }
   zx_ui.runtime->roots = guard.parent;
@@ -246,7 +238,7 @@ int zx_ui_key_event(unsigned long key, const char *text) {
 }
 
 int zx_ui_back(void) {
-  return zx_ui_dismiss() || zx_ui_key_event(0xff1b, "");
+  return zx_ui_key_event(0xff1b, "");
 }
 
 int zx_ui_form_enter(void) {
@@ -273,9 +265,6 @@ int zx_ui_form_enter(void) {
 
 void zx_ui_key(unsigned long key, const char *text) {
   if (zx_ui_key_event(key, text)) {
-    return;
-  }
-  if (key == 0xff1b && zx_ui_dismiss()) {
     return;
   }
   int current = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);

@@ -84,6 +84,8 @@ unsigned css_ancestor_states(void);
 void css_filter_node(const CssNode *, CssNodeFilter *);
 int css_filter_allows(const CssFilter *, const CssNodeFilter *);
 int css_declaration(const char **, CssDeclaration *);
+int css_property_inherits(const char *);
+int css_specified_value(const char *, const char *, char[512]);
 void css_declarations(const char *, Style *, const Style *parent, const char *,
                       int important, const char *scope);
 void css_definitions_reset(void);

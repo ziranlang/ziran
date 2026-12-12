@@ -13,6 +13,7 @@
 #include "logical.h"
 #include "color.h"
 #include "supports.h"
+#include "syntax.h"
 #include <strings.h>
 #include <math.h>
 
@@ -1080,7 +1081,7 @@ static void inherit_fields(Style *style, const Style *from, unsigned flags) {
 
 /* Properties a browser inherits. Only these respond to `unset` by taking the
  * parent value; everything else resets to its initial value. */
-static int property_inherits(const char *p) {
+int css_property_inherits(const char *p) {
   return !strcasecmp(p, "color") || !strcasecmp(p, "font-size") ||
          !strcasecmp(p, "font-family") || !strcasecmp(p, "font-weight") ||
          !strcasecmp(p, "font-style") || !strcasecmp(p, "line-height") ||
@@ -1202,7 +1203,7 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
 static int reset_property(const char *p, const char *v, Style *style,
                           const Style *parent) {
   static const Style initial;
-  if (!strcasecmp(v, "unset") && property_inherits(p)) {
+  if (!strcasecmp(v, "unset") && css_property_inherits(p)) {
     return inherit_property(p, style, parent);
   }
   if (!strcasecmp(p, "width") || !strcasecmp(p, "height")) {
@@ -1351,6 +1352,1672 @@ static int grid_alignment(unsigned char *out, const char *value) {
   return 1;
 }
 
+/* Select the computed-value parser and any additional specified-value grammar
+ * together. Dispatch by initial before comparing full, case-insensitive names.
+ * Properties with no additional grammar are checked by their native parser. */
+typedef enum {
+  PROP_GENERAL,
+  PROP_ALL,
+  PROP_DECORATION,
+  PROP_OUTLINE,
+  PROP_SHADOW,
+  PROP_FONT,
+  PROP_BACKGROUND,
+  PROP_GRID,
+  PROP_CORNER,
+  PROP_BORDER,
+  PROP_EDGE_TOP,
+  PROP_EDGE_RIGHT,
+  PROP_EDGE_BOTTOM,
+  PROP_EDGE_LEFT
+} PropertyParser;
+
+typedef struct {
+  PropertyParser parser;
+  const char *grammar;
+} Property;
+
+static Property property_parser(const char *p) {
+  switch (tolower((unsigned char)*p)) {
+  case 'a':
+    if (!strcasecmp(p, "align-items")) {
+      return (Property){PROP_GENERAL,
+                        "<baseline>;safe|unsafe "
+                        "start|end|center|self-start|self-end|flex-start|flex-end"};
+    }
+    if (!strcasecmp(p, "align-self")) {
+      return (Property){PROP_GRID,
+                        "<baseline>;safe|unsafe "
+                        "start|end|center|self-start|self-end|flex-start|flex-end"};
+    }
+    if (!strcasecmp(p, "alignment-baseline")) {
+      return (Property){PROP_GENERAL,
+                        "baseline|text-bottom|alphabetic|ideographic|middle|central|"
+                        "mathematical|text-top|bottom|center|top"};
+    }
+    if (!strcasecmp(p, "all")) {
+      return (Property){PROP_ALL, ""};
+    }
+    if (!strcasecmp(p, "anchor-name")) {
+      return (Property){PROP_GENERAL, "none;<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "anchor-scope")) {
+      return (Property){PROP_GENERAL, "none|all;<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "animation-composition")) {
+      return (Property){PROP_GENERAL, "replace|add|accumulate#"};
+    }
+    if (!strcasecmp(p, "animation-delay-end") ||
+        !strcasecmp(p, "animation-delay-start")) {
+      return (Property){PROP_GENERAL, "<time>#"};
+    }
+    if (!strcasecmp(p, "animation-name")) {
+      return (Property){PROP_GENERAL, "ident(<ident-args>)#"};
+    }
+    if (!strcasecmp(p, "animation-range")) {
+      return (Property){PROP_GENERAL, "<range>#"};
+    }
+    if (!strcasecmp(p, "animation-range-center") ||
+        !strcasecmp(p, "animation-range-end") ||
+        !strcasecmp(p, "animation-range-start")) {
+      return (Property){PROP_GENERAL, "<range-end>#"};
+    }
+    if (!strcasecmp(p, "animation-timeline")) {
+      return (Property){PROP_GENERAL, "auto|none|<dashed-ident>|scroll(<scroll>?)|view("
+                                      "<view>?)|pointer(<scroll>?)#"};
+    }
+    if (!strcasecmp(p, "animation-trigger")) {
+      return (Property){PROP_GENERAL,
+                        "none;<dashed-ident> play|pause|reset|replay|reverse?"};
+    }
+    if (!strcasecmp(p, "appearance")) {
+      return (Property){PROP_GENERAL,
+                        "none|auto|base|base-select|textfield|menulist-button|checkbox|"
+                        "radio|push-button|square-button|button|listbox|menulist|meter|"
+                        "progress-bar|searchfield|textarea"};
+    }
+    if (!strcasecmp(p, "aspect-ratio")) {
+      return (Property){PROP_GENERAL, "auto <ratio>?;<ratio> auto?"};
+    }
+    break;
+  case 'b':
+    if (!strcasecmp(p, "backdrop-filter")) {
+      return (Property){PROP_GENERAL, "none;<filter>+"};
+    }
+    if (!strcasecmp(p, "backface-visibility")) {
+      return (Property){PROP_GENERAL, "visible|hidden"};
+    }
+    if (!strcasecmp(p, "background") || !strcasecmp(p, "background-attachment") ||
+        !strcasecmp(p, "background-clip") || !strcasecmp(p, "background-origin") ||
+        !strcasecmp(p, "background-position") ||
+        !strcasecmp(p, "background-position-block") ||
+        !strcasecmp(p, "background-position-inline") ||
+        !strcasecmp(p, "background-position-x") ||
+        !strcasecmp(p, "background-position-y") ||
+        !strcasecmp(p, "background-repeat") ||
+        !strcasecmp(p, "background-repeat-block") ||
+        !strcasecmp(p, "background-repeat-inline") ||
+        !strcasecmp(p, "background-repeat-x") ||
+        !strcasecmp(p, "background-repeat-y") || !strcasecmp(p, "background-size")) {
+      return (Property){PROP_BACKGROUND, NULL};
+    }
+    if (!strcasecmp(p, "background-blend-mode")) {
+      return (Property){PROP_GENERAL, "<blend>#"};
+    }
+    if (!strcasecmp(p, "background-color")) {
+      return (Property){PROP_GENERAL, "<color>"};
+    }
+    if (!strcasecmp(p, "background-image")) {
+      return (Property){PROP_BACKGROUND, "none|<image>#"};
+    }
+    if (!strcasecmp(p, "background-tbd")) {
+      return (Property){PROP_GENERAL,
+                        "& none|<image> <repeat> <position-size> <color>"};
+    }
+    if (!strcasecmp(p, "baseline-shift")) {
+      return (Property){PROP_GENERAL,
+                        "baseline|sub|super|top|center|bottom|<length-percentage>"};
+    }
+    if (!strcasecmp(p, "baseline-source")) {
+      return (Property){PROP_GENERAL, "auto|first|last"};
+    }
+    if (!strcasecmp(p, "block-ellipsis")) {
+      return (Property){PROP_GENERAL, "none|no-ellipsis|auto|<string>"};
+    }
+    if (!strcasecmp(p, "block-size")) {
+      return (Property){PROP_GENERAL, "<length-fn>"};
+    }
+    if (!strcasecmp(p, "block-step")) {
+      return (Property){PROP_GENERAL,
+                        "& none|<nonnegative-length> auto|center|start|end "
+                        "margin-box|padding-box|content-box up|down|nearest"};
+    }
+    if (!strcasecmp(p, "block-step-align")) {
+      return (Property){PROP_GENERAL, "auto|center|start|end"};
+    }
+    if (!strcasecmp(p, "block-step-insert")) {
+      return (Property){PROP_GENERAL, "margin-box|padding-box|content-box"};
+    }
+    if (!strcasecmp(p, "block-step-round")) {
+      return (Property){PROP_GENERAL, "up|down|nearest"};
+    }
+    if (!strcasecmp(p, "block-step-size")) {
+      return (Property){PROP_GENERAL, "none|<nonnegative-length>"};
+    }
+    if (!strcasecmp(p, "bookmark-label")) {
+      return (Property){PROP_GENERAL, "<content-item>+"};
+    }
+    if (!strcasecmp(p, "bookmark-level")) {
+      return (Property){PROP_GENERAL, "none|<positive>"};
+    }
+    if (!strcasecmp(p, "bookmark-state")) {
+      return (Property){PROP_GENERAL, "open|closed"};
+    }
+    if (!strcasecmp(p, "border") || !strcasecmp(p, "border-block-end-radius") ||
+        !strcasecmp(p, "border-block-end-style") ||
+        !strcasecmp(p, "border-block-start-radius") ||
+        !strcasecmp(p, "border-block-start-style") ||
+        !strcasecmp(p, "border-block-style") || !strcasecmp(p, "border-bottom") ||
+        !strcasecmp(p, "border-bottom-left-radius") ||
+        !strcasecmp(p, "border-bottom-radius") ||
+        !strcasecmp(p, "border-bottom-right-radius") ||
+        !strcasecmp(p, "border-bottom-style") ||
+        !strcasecmp(p, "border-end-end-radius") ||
+        !strcasecmp(p, "border-end-start-radius") ||
+        !strcasecmp(p, "border-inline-end-radius") ||
+        !strcasecmp(p, "border-inline-end-style") ||
+        !strcasecmp(p, "border-inline-start-radius") ||
+        !strcasecmp(p, "border-inline-start-style") ||
+        !strcasecmp(p, "border-inline-style") || !strcasecmp(p, "border-left") ||
+        !strcasecmp(p, "border-left-radius") || !strcasecmp(p, "border-left-style") ||
+        !strcasecmp(p, "border-radius") || !strcasecmp(p, "border-right") ||
+        !strcasecmp(p, "border-right-radius") || !strcasecmp(p, "border-right-style") ||
+        !strcasecmp(p, "border-start-end-radius") ||
+        !strcasecmp(p, "border-start-start-radius") || !strcasecmp(p, "border-style") ||
+        !strcasecmp(p, "border-top") || !strcasecmp(p, "border-top-left-radius") ||
+        !strcasecmp(p, "border-top-radius") ||
+        !strcasecmp(p, "border-top-right-radius") ||
+        !strcasecmp(p, "border-top-style") || !strcasecmp(p, "border-width")) {
+      return (Property){PROP_BORDER, NULL};
+    }
+    if (!strcasecmp(p, "border-block-clip") ||
+        !strcasecmp(p, "border-block-end-clip") ||
+        !strcasecmp(p, "border-block-start-clip") ||
+        !strcasecmp(p, "border-bottom-clip") || !strcasecmp(p, "border-clip") ||
+        !strcasecmp(p, "border-inline-clip") ||
+        !strcasecmp(p, "border-inline-end-clip") ||
+        !strcasecmp(p, "border-inline-start-clip") ||
+        !strcasecmp(p, "border-left-clip") || !strcasecmp(p, "border-right-clip") ||
+        !strcasecmp(p, "border-top-clip")) {
+      return (Property){PROP_GENERAL, "none;<nonnegative-lp>+"};
+    }
+    if (!strcasecmp(p, "border-bottom-color") || !strcasecmp(p, "border-left-color") ||
+        !strcasecmp(p, "border-right-color") || !strcasecmp(p, "border-top-color")) {
+      return (Property){PROP_BORDER, "<line-color>"};
+    }
+    if (!strcasecmp(p, "border-bottom-width")) {
+      return (Property){PROP_EDGE_BOTTOM, NULL};
+    }
+    if (!strcasecmp(p, "border-boundary")) {
+      return (Property){PROP_GENERAL, "none|parent|display"};
+    }
+    if (!strcasecmp(p, "border-collapse")) {
+      return (Property){PROP_GENERAL, "separate|collapse"};
+    }
+    if (!strcasecmp(p, "border-color")) {
+      return (Property){PROP_BORDER, "<line-color>{1,4}"};
+    }
+    if (!strcasecmp(p, "border-image")) {
+      return (Property){PROP_GENERAL, "none|<image> <slice>? <repeat-edge>?"};
+    }
+    if (!strcasecmp(p, "border-image-outset")) {
+      return (Property){PROP_GENERAL, "<nonnegative>|<nonnegative-length>{1,4}"};
+    }
+    if (!strcasecmp(p, "border-image-repeat")) {
+      return (Property){PROP_GENERAL, "<repeat-edge>"};
+    }
+    if (!strcasecmp(p, "border-image-slice")) {
+      return (Property){PROP_GENERAL, "<slice>"};
+    }
+    if (!strcasecmp(p, "border-image-source")) {
+      return (Property){PROP_GENERAL, "none|<image>"};
+    }
+    if (!strcasecmp(p, "border-image-width")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative>|<nonnegative-lp>{1,4}"};
+    }
+    if (!strcasecmp(p, "border-left-width")) {
+      return (Property){PROP_EDGE_LEFT, NULL};
+    }
+    if (!strcasecmp(p, "border-limit")) {
+      return (Property){PROP_GENERAL, "all|sides|corners"};
+    }
+    if (!strcasecmp(p, "border-right-width")) {
+      return (Property){PROP_EDGE_RIGHT, NULL};
+    }
+    if (!strcasecmp(p, "border-shape")) {
+      return (Property){PROP_GENERAL, "none;<basic-shape> <geometry-box>?"};
+    }
+    if (!strcasecmp(p, "border-spacing")) {
+      return (Property){PROP_GENERAL, "<nonnegative-length>{1,2}"};
+    }
+    if (!strcasecmp(p, "border-top-width")) {
+      return (Property){PROP_EDGE_TOP, NULL};
+    }
+    if (!strcasecmp(p, "bottom")) {
+      return (Property){PROP_GENERAL, "<inset-value>"};
+    }
+    if (!strcasecmp(p, "box-decoration-break")) {
+      return (Property){PROP_GENERAL, "slice|clone"};
+    }
+    if (!strcasecmp(p, "box-shadow") || !strcasecmp(p, "box-shadow-blur") ||
+        !strcasecmp(p, "box-shadow-color") || !strcasecmp(p, "box-shadow-offset") ||
+        !strcasecmp(p, "box-shadow-spread")) {
+      return (Property){PROP_SHADOW, NULL};
+    }
+    if (!strcasecmp(p, "box-shadow-position")) {
+      return (Property){PROP_SHADOW, "inset|outset#"};
+    }
+    if (!strcasecmp(p, "box-sizing")) {
+      return (Property){PROP_GENERAL, "content-box|border-box"};
+    }
+    if (!strcasecmp(p, "box-snap")) {
+      return (Property){PROP_GENERAL,
+                        "none|block-start|block-end|center|baseline|last-baseline"};
+    }
+    if (!strcasecmp(p, "break-after") || !strcasecmp(p, "break-before")) {
+      return (Property){PROP_GENERAL, "<break>"};
+    }
+    if (!strcasecmp(p, "break-inside")) {
+      return (Property){PROP_GENERAL,
+                        "auto|avoid|avoid-page|avoid-column|avoid-region"};
+    }
+    break;
+  case 'c':
+    if (!strcasecmp(p, "caption-side")) {
+      return (Property){PROP_GENERAL,
+                        "top|bottom|block-start|block-end|inline-start|inline-end"};
+    }
+    if (!strcasecmp(p, "caret")) {
+      return (Property){PROP_GENERAL, "& auto|<color> bar|block|underscore manual"};
+    }
+    if (!strcasecmp(p, "caret-animation")) {
+      return (Property){PROP_GENERAL, "auto|manual"};
+    }
+    if (!strcasecmp(p, "caret-color")) {
+      return (Property){PROP_GENERAL, "auto|<color>"};
+    }
+    if (!strcasecmp(p, "caret-shape")) {
+      return (Property){PROP_GENERAL, "auto|bar|block|underscore"};
+    }
+    if (!strcasecmp(p, "clear")) {
+      return (Property){
+          PROP_GENERAL,
+          "none|left|right|both|inline-start|inline-end|block-start|block-end"};
+    }
+    if (!strcasecmp(p, "clip")) {
+      return (Property){PROP_GENERAL, "auto|rect(<clip-rect>)"};
+    }
+    if (!strcasecmp(p, "clip-path")) {
+      return (Property){PROP_GENERAL, "none|<url>;& <basic-shape> <geometry-box>"};
+    }
+    if (!strcasecmp(p, "clip-rule")) {
+      return (Property){PROP_GENERAL, "<fill-rule>"};
+    }
+    if (!strcasecmp(p, "color")) {
+      return (Property){PROP_GENERAL, "<color>"};
+    }
+    if (!strcasecmp(p, "color-adjust")) {
+      return (Property){PROP_GENERAL, "economy|exact"};
+    }
+    if (!strcasecmp(p, "color-interpolation") ||
+        !strcasecmp(p, "color-interpolation-filters")) {
+      return (Property){PROP_GENERAL, "auto|srgb|linearrgb"};
+    }
+    if (!strcasecmp(p, "color-scheme")) {
+      return (Property){PROP_GENERAL, "normal;only? light|dark+;light|dark+ only"};
+    }
+    if (!strcasecmp(p, "column-count")) {
+      return (Property){PROP_GENERAL, "auto|<positive>"};
+    }
+    if (!strcasecmp(p, "column-fill")) {
+      return (Property){PROP_GENERAL, "auto|balance|balance-all"};
+    }
+    if (!strcasecmp(p, "column-gap")) {
+      return (Property){PROP_GRID, NULL};
+    }
+    if (!strcasecmp(p, "column-height") || !strcasecmp(p, "column-width")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative-length>"};
+    }
+    if (!strcasecmp(p, "column-rule")) {
+      return (Property){PROP_GENERAL, "<line>#"};
+    }
+    if (!strcasecmp(p, "column-rule-break")) {
+      return (Property){PROP_GENERAL, "none|spanning-item|intersection"};
+    }
+    if (!strcasecmp(p, "column-rule-color")) {
+      return (Property){PROP_GENERAL, "<line-color>#"};
+    }
+    if (!strcasecmp(p, "column-rule-inset")) {
+      return (Property){PROP_GENERAL,
+                        "<rule-inset>{1,2};<rule-inset>{1,2} / <rule-inset>{1,2}"};
+    }
+    if (!strcasecmp(p, "column-rule-inset-cap") ||
+        !strcasecmp(p, "column-rule-inset-junction")) {
+      return (Property){PROP_GENERAL, "<rule-inset>{1,2}"};
+    }
+    if (!strcasecmp(p, "column-rule-inset-cap-end") ||
+        !strcasecmp(p, "column-rule-inset-cap-start") ||
+        !strcasecmp(p, "column-rule-inset-end") ||
+        !strcasecmp(p, "column-rule-inset-junction-end") ||
+        !strcasecmp(p, "column-rule-inset-junction-start") ||
+        !strcasecmp(p, "column-rule-inset-start")) {
+      return (Property){PROP_GENERAL, "<rule-inset>"};
+    }
+    if (!strcasecmp(p, "column-rule-style")) {
+      return (Property){PROP_GENERAL, "<line-style>#"};
+    }
+    if (!strcasecmp(p, "column-rule-visibility-items")) {
+      return (Property){PROP_GENERAL, "all|around|between"};
+    }
+    if (!strcasecmp(p, "column-rule-width")) {
+      return (Property){PROP_GENERAL, "<line-width>#"};
+    }
+    if (!strcasecmp(p, "column-span")) {
+      return (Property){PROP_GENERAL, "none|all|<positive>"};
+    }
+    if (!strcasecmp(p, "column-wrap")) {
+      return (Property){PROP_GENERAL, "auto|wrap|nowrap"};
+    }
+    if (!strcasecmp(p, "columns")) {
+      return (Property){PROP_GENERAL, "& auto|<positive> auto|<nonnegative-length>"};
+    }
+    if (!strcasecmp(p, "contain")) {
+      return (Property){PROP_GENERAL,
+                        "none|strict|content;& size|inline-size layout style paint"};
+    }
+    if (!strcasecmp(p, "contain-intrinsic-block-size") ||
+        !strcasecmp(p, "contain-intrinsic-height") ||
+        !strcasecmp(p, "contain-intrinsic-inline-size") ||
+        !strcasecmp(p, "contain-intrinsic-width")) {
+      return (Property){PROP_GENERAL, "<intrinsic>"};
+    }
+    if (!strcasecmp(p, "contain-intrinsic-size")) {
+      return (Property){PROP_GENERAL, "<intrinsic>{1,2}"};
+    }
+    if (!strcasecmp(p, "container")) {
+      return (Property){PROP_GENERAL,
+                        "<container-names>;<container-names> / <container-type>"};
+    }
+    if (!strcasecmp(p, "container-name")) {
+      return (Property){PROP_GENERAL, "<container-names>"};
+    }
+    if (!strcasecmp(p, "container-type")) {
+      return (Property){PROP_GENERAL, "<container-type>"};
+    }
+    if (!strcasecmp(p, "content")) {
+      return (Property){PROP_GENERAL, "normal|none;<content-item>+ <alt>?"};
+    }
+    if (!strcasecmp(p, "content-visibility")) {
+      return (Property){PROP_GENERAL, "visible|auto|hidden"};
+    }
+    if (!strcasecmp(p, "continue")) {
+      return (Property){PROP_GENERAL, "normal|discard|collapse"};
+    }
+    if (!strcasecmp(p, "copy-into")) {
+      return (Property){PROP_GENERAL, "none|<custom-ident>"};
+    }
+    if (!strcasecmp(p, "corner") || !strcasecmp(p, "corner-block-end") ||
+        !strcasecmp(p, "corner-block-end-shape") ||
+        !strcasecmp(p, "corner-block-start") ||
+        !strcasecmp(p, "corner-block-start-shape") || !strcasecmp(p, "corner-bottom") ||
+        !strcasecmp(p, "corner-bottom-left") ||
+        !strcasecmp(p, "corner-bottom-left-shape") ||
+        !strcasecmp(p, "corner-bottom-right") ||
+        !strcasecmp(p, "corner-bottom-right-shape") ||
+        !strcasecmp(p, "corner-bottom-shape") || !strcasecmp(p, "corner-end-end") ||
+        !strcasecmp(p, "corner-end-end-shape") || !strcasecmp(p, "corner-end-start") ||
+        !strcasecmp(p, "corner-end-start-shape") ||
+        !strcasecmp(p, "corner-inline-end") ||
+        !strcasecmp(p, "corner-inline-end-shape") ||
+        !strcasecmp(p, "corner-inline-start") ||
+        !strcasecmp(p, "corner-inline-start-shape") || !strcasecmp(p, "corner-left") ||
+        !strcasecmp(p, "corner-left-shape") || !strcasecmp(p, "corner-right") ||
+        !strcasecmp(p, "corner-right-shape") || !strcasecmp(p, "corner-shape") ||
+        !strcasecmp(p, "corner-start-end") ||
+        !strcasecmp(p, "corner-start-end-shape") ||
+        !strcasecmp(p, "corner-start-start") ||
+        !strcasecmp(p, "corner-start-start-shape") || !strcasecmp(p, "corner-top") ||
+        !strcasecmp(p, "corner-top-left") || !strcasecmp(p, "corner-top-left-shape") ||
+        !strcasecmp(p, "corner-top-right") ||
+        !strcasecmp(p, "corner-top-right-shape") ||
+        !strcasecmp(p, "corner-top-shape")) {
+      return (Property){PROP_CORNER, NULL};
+    }
+    if (!strcasecmp(p, "counter-increment") || !strcasecmp(p, "counter-set")) {
+      return (Property){PROP_GENERAL, "none;<increment>+"};
+    }
+    if (!strcasecmp(p, "counter-reset")) {
+      return (Property){PROP_GENERAL, "none;<reset>+"};
+    }
+    if (!strcasecmp(p, "cue")) {
+      return (Property){PROP_GENERAL, "none|<url>{1,2}"};
+    }
+    if (!strcasecmp(p, "cue-after") || !strcasecmp(p, "cue-before")) {
+      return (Property){PROP_GENERAL, "none|<url>"};
+    }
+    if (!strcasecmp(p, "cursor")) {
+      return (Property){PROP_GENERAL, "<cursor-image>* <cursor>"};
+    }
+    if (!strcasecmp(p, "cx") || !strcasecmp(p, "cy")) {
+      return (Property){PROP_GENERAL, "<length-percentage>"};
+    }
+    break;
+  case 'd':
+    if (!strcasecmp(p, "d")) {
+      return (Property){PROP_GENERAL, "none|path(<string>)"};
+    }
+    if (!strcasecmp(p, "display")) {
+      return (Property){
+          PROP_GRID, "inline-grid|inline-table|inline-flex|inline-block|table-cell|"
+                     "table-row|table-row-group|table-header-group|table-footer-group|"
+                     "table-column|table-column-group|table-caption|ruby-base|ruby-"
+                     "text|ruby-base-container|ruby-text-container|contents|<display-"
+                     "list>;block|inline|run-in? flow|flow-root|flex|grid|table|ruby"};
+    }
+    if (!strcasecmp(p, "dominant-baseline")) {
+      return (Property){PROP_GENERAL, "auto|text-bottom|alphabetic|ideographic|middle|"
+                                      "central|mathematical|hanging|text-top"};
+    }
+    if (!strcasecmp(p, "dynamic-range-limit")) {
+      return (Property){PROP_GENERAL, "<dynamic-range>"};
+    }
+    break;
+  case 'e':
+    if (!strcasecmp(p, "empty-cells")) {
+      return (Property){PROP_GENERAL, "show|hide"};
+    }
+    if (!strcasecmp(p, "environment") || !strcasecmp(p, "environment-map")) {
+      return (Property){PROP_GENERAL, "auto|none|<image>"};
+    }
+    if (!strcasecmp(p, "environment-intensity")) {
+      return (Property){PROP_GENERAL, "<factor>"};
+    }
+    if (!strcasecmp(p, "environment-rotate")) {
+      return (Property){PROP_GENERAL, "<angle>{1,3}"};
+    }
+    if (!strcasecmp(p, "event-trigger")) {
+      return (Property){PROP_GENERAL, "none;<dashed-ident> <event-source>"};
+    }
+    if (!strcasecmp(p, "event-trigger-name")) {
+      return (Property){PROP_GENERAL, "none|<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "event-trigger-source")) {
+      return (Property){PROP_GENERAL, "none|<event-source>#"};
+    }
+    break;
+  case 'f':
+    if (!strcasecmp(p, "field-sizing") || !strcasecmp(p, "frame-sizing")) {
+      return (Property){PROP_GENERAL, "fixed|content|auto"};
+    }
+    if (!strcasecmp(p, "fill")) {
+      return (Property){PROP_GENERAL, "<paint>#"};
+    }
+    if (!strcasecmp(p, "fill-break")) {
+      return (Property){PROP_GENERAL, "bounding-box|normal"};
+    }
+    if (!strcasecmp(p, "fill-color")) {
+      return (Property){PROP_GENERAL, "none|<color>#"};
+    }
+    if (!strcasecmp(p, "fill-image")) {
+      return (Property){PROP_GENERAL, "none|<image>#"};
+    }
+    if (!strcasecmp(p, "fill-opacity") || !strcasecmp(p, "flood-opacity")) {
+      return (Property){PROP_GENERAL, "<alpha>"};
+    }
+    if (!strcasecmp(p, "fill-origin")) {
+      return (Property){PROP_GENERAL, "match-parent|<paint-box>#"};
+    }
+    if (!strcasecmp(p, "fill-position")) {
+      return (Property){PROP_GENERAL, "<position>#"};
+    }
+    if (!strcasecmp(p, "fill-repeat")) {
+      return (Property){PROP_GENERAL, "<repeat>#"};
+    }
+    if (!strcasecmp(p, "fill-rule")) {
+      return (Property){PROP_GENERAL, "<fill-rule>"};
+    }
+    if (!strcasecmp(p, "fill-size")) {
+      return (Property){PROP_GENERAL, "<bg-size>#"};
+    }
+    if (!strcasecmp(p, "filter")) {
+      return (Property){PROP_GENERAL, "none;<filter>+"};
+    }
+    if (!strcasecmp(p, "fit-tolerance")) {
+      return (Property){PROP_GENERAL, "normal|<nonnegative-lp>"};
+    }
+    if (!strcasecmp(p, "flex-line-count")) {
+      return (Property){PROP_GENERAL, "none|<positive>"};
+    }
+    if (!strcasecmp(p, "float")) {
+      return (Property){PROP_GENERAL,
+                        "none|left|right|inline-start|inline-end|block-start|block-end|"
+                        "footnote|snap-block(<snap-block>)|snap-inline(<snap-inline>)"};
+    }
+    if (!strcasecmp(p, "float-defer")) {
+      return (Property){PROP_GENERAL, "none|last|<natural>"};
+    }
+    if (!strcasecmp(p, "float-offset")) {
+      return (Property){PROP_GENERAL, "<length-percentage>"};
+    }
+    if (!strcasecmp(p, "float-reference")) {
+      return (Property){PROP_GENERAL, "inline|column|region|page"};
+    }
+    if (!strcasecmp(p, "flood-color")) {
+      return (Property){PROP_GENERAL, "<color>"};
+    }
+    if (!strcasecmp(p, "flow-from") || !strcasecmp(p, "flow-into")) {
+      return (Property){PROP_GENERAL, "none|<custom-ident>"};
+    }
+    if (!strcasecmp(p, "font")) {
+      return (Property){PROP_FONT, "caption|icon|menu|message-box|small-caption|status-"
+                                   "bar;<font-variant> <nonnegative-lp> <font-name>#"};
+    }
+    if (!strcasecmp(p, "font-family")) {
+      return (Property){PROP_GENERAL, "generic(<generic>)#"};
+    }
+    if (!strcasecmp(p, "font-feature-settings")) {
+      return (Property){PROP_GENERAL, "normal;<feature>#"};
+    }
+    if (!strcasecmp(p, "font-kerning")) {
+      return (Property){PROP_GENERAL, "auto|normal|none"};
+    }
+    if (!strcasecmp(p, "font-language-override")) {
+      return (Property){PROP_GENERAL, "normal|<string>"};
+    }
+    if (!strcasecmp(p, "font-optical-sizing") ||
+        !strcasecmp(p, "font-synthesis-position") ||
+        !strcasecmp(p, "font-synthesis-small-caps") ||
+        !strcasecmp(p, "font-synthesis-weight")) {
+      return (Property){PROP_GENERAL, "auto|none"};
+    }
+    if (!strcasecmp(p, "font-palette")) {
+      return (Property){PROP_GENERAL, "<palette>"};
+    }
+    if (!strcasecmp(p, "font-size")) {
+      return (Property){PROP_FONT, NULL};
+    }
+    if (!strcasecmp(p, "font-size-adjust")) {
+      return (Property){PROP_GENERAL, "none;ex-height|cap-height|ch-width|ic-width|ic-"
+                                      "height? from-font|<nonnegative>"};
+    }
+    if (!strcasecmp(p, "font-synthesis")) {
+      return (Property){PROP_GENERAL, "none;& weight style small-caps position"};
+    }
+    if (!strcasecmp(p, "font-synthesis-style")) {
+      return (Property){PROP_GENERAL, "auto|none|oblique-only"};
+    }
+    if (!strcasecmp(p, "font-variant")) {
+      return (Property){PROP_GENERAL,
+                        "normal|none;& <ligatures> <east-asian> <numeric> <alternate> "
+                        "small-caps|all-small-caps|petite-caps|all-petite-caps|unicase|"
+                        "titling-caps sub|super"};
+    }
+    if (!strcasecmp(p, "font-variant-alternates")) {
+      return (Property){PROP_GENERAL, "normal|<alternate>"};
+    }
+    if (!strcasecmp(p, "font-variant-caps")) {
+      return (Property){PROP_GENERAL, "normal|small-caps|all-small-caps|petite-caps|"
+                                      "all-petite-caps|unicase|titling-caps"};
+    }
+    if (!strcasecmp(p, "font-variant-east-asian")) {
+      return (Property){PROP_GENERAL, "normal|<east-asian>"};
+    }
+    if (!strcasecmp(p, "font-variant-emoji")) {
+      return (Property){PROP_GENERAL, "normal|text|emoji|unicode"};
+    }
+    if (!strcasecmp(p, "font-variant-ligatures")) {
+      return (Property){PROP_GENERAL, "normal|none|<ligatures>"};
+    }
+    if (!strcasecmp(p, "font-variant-numeric")) {
+      return (Property){PROP_GENERAL, "normal|<numeric>"};
+    }
+    if (!strcasecmp(p, "font-variant-position")) {
+      return (Property){PROP_GENERAL, "normal|sub|super"};
+    }
+    if (!strcasecmp(p, "font-variation-settings")) {
+      return (Property){PROP_GENERAL, "normal;<variation>#"};
+    }
+    if (!strcasecmp(p, "font-width")) {
+      return (Property){PROP_GENERAL, "<font-width>|<nonnegative-percent>"};
+    }
+    if (!strcasecmp(p, "footnote-display")) {
+      return (Property){PROP_GENERAL, "block|inline|compact"};
+    }
+    if (!strcasecmp(p, "footnote-policy")) {
+      return (Property){PROP_GENERAL, "auto|line|block"};
+    }
+    if (!strcasecmp(p, "forced-color-adjust")) {
+      return (Property){PROP_GENERAL, "auto|none|preserve-parent-color"};
+    }
+    if (!strcasecmp(p, "front-limit")) {
+      return (Property){PROP_GENERAL, "none|<length>"};
+    }
+    break;
+  case 'g':
+    if (!strcasecmp(p, "gap") || !strcasecmp(p, "grid") ||
+        !strcasecmp(p, "grid-area") || !strcasecmp(p, "grid-auto-columns") ||
+        !strcasecmp(p, "grid-auto-flow") || !strcasecmp(p, "grid-auto-rows") ||
+        !strcasecmp(p, "grid-column") || !strcasecmp(p, "grid-column-end") ||
+        !strcasecmp(p, "grid-column-start") || !strcasecmp(p, "grid-row") ||
+        !strcasecmp(p, "grid-row-end") || !strcasecmp(p, "grid-row-start") ||
+        !strcasecmp(p, "grid-template")) {
+      return (Property){PROP_GRID, NULL};
+    }
+    if (!strcasecmp(p, "glyph-orientation-vertical")) {
+      return (Property){PROP_GENERAL, "auto|<angle>"};
+    }
+    if (!strcasecmp(p, "grid-template-areas")) {
+      return (Property){PROP_GENERAL, "none;<string>+"};
+    }
+    if (!strcasecmp(p, "grid-template-columns") ||
+        !strcasecmp(p, "grid-template-rows")) {
+      return (Property){PROP_GRID, "<tracks>"};
+    }
+    break;
+  case 'h':
+    if (!strcasecmp(p, "hanging-punctuation")) {
+      return (Property){PROP_GENERAL, "none;& first force-end|allow-end last"};
+    }
+    if (!strcasecmp(p, "height")) {
+      return (Property){PROP_GENERAL, "<length-fn>"};
+    }
+    if (!strcasecmp(p, "hyphenate-character")) {
+      return (Property){PROP_GENERAL, "auto|<string>"};
+    }
+    if (!strcasecmp(p, "hyphenate-limit-chars")) {
+      return (Property){PROP_GENERAL, "auto|<natural>{1,3}"};
+    }
+    if (!strcasecmp(p, "hyphenate-limit-last")) {
+      return (Property){PROP_GENERAL, "none|always|column|page|spread"};
+    }
+    if (!strcasecmp(p, "hyphenate-limit-lines")) {
+      return (Property){PROP_GENERAL, "no-limit|<natural>"};
+    }
+    if (!strcasecmp(p, "hyphenate-limit-zone")) {
+      return (Property){PROP_GENERAL, "<nonnegative-lp>"};
+    }
+    if (!strcasecmp(p, "hyphens")) {
+      return (Property){PROP_GENERAL, "none|auto|manual"};
+    }
+    break;
+  case 'i':
+    if (!strcasecmp(p, "image-animation")) {
+      return (Property){PROP_GENERAL, "normal|running|paused|stopped"};
+    }
+    if (!strcasecmp(p, "image-orientation")) {
+      return (Property){PROP_GENERAL, "from-image|none;<angle> flip?;flip"};
+    }
+    if (!strcasecmp(p, "image-rendering")) {
+      return (Property){PROP_GENERAL, "auto|smooth|high-quality|crisp-edges|pixelated|"
+                                      "optimizeSpeed|optimizeQuality"};
+    }
+    if (!strcasecmp(p, "image-resolution")) {
+      return (Property){PROP_GENERAL, "& from-image <resolution> snap"};
+    }
+    if (!strcasecmp(p, "initial-letter")) {
+      return (Property){PROP_GENERAL, "normal;<nonnegative> <positive>|drop|raise?"};
+    }
+    if (!strcasecmp(p, "initial-letter-align")) {
+      return (Property){PROP_GENERAL,
+                        "auto|alphabetic|hanging|ideographic|leading;border-box "
+                        "alphabetic|hanging|ideographic|leading?"};
+    }
+    if (!strcasecmp(p, "initial-letter-wrap")) {
+      return (Property){PROP_GENERAL, "none|first|all|grid|<length-percentage>"};
+    }
+    if (!strcasecmp(p, "inline-size")) {
+      return (Property){PROP_GENERAL, "<length-fn>"};
+    }
+    if (!strcasecmp(p, "inline-sizing")) {
+      return (Property){PROP_GENERAL, "normal|stretch"};
+    }
+    if (!strcasecmp(p, "input-security")) {
+      return (Property){PROP_GENERAL, "auto|none"};
+    }
+    if (!strcasecmp(p, "inset")) {
+      return (Property){PROP_GENERAL, "<inset-value>{1,4}"};
+    }
+    if (!strcasecmp(p, "inset-back") || !strcasecmp(p, "inset-block-end") ||
+        !strcasecmp(p, "inset-block-start") || !strcasecmp(p, "inset-bottom") ||
+        !strcasecmp(p, "inset-front") || !strcasecmp(p, "inset-inline-end") ||
+        !strcasecmp(p, "inset-inline-start") || !strcasecmp(p, "inset-left") ||
+        !strcasecmp(p, "inset-right") || !strcasecmp(p, "inset-top")) {
+      return (Property){PROP_GENERAL, "<inset-value>"};
+    }
+    if (!strcasecmp(p, "inset-block") || !strcasecmp(p, "inset-inline")) {
+      return (Property){PROP_GENERAL, "<inset-value>{1,2}"};
+    }
+    if (!strcasecmp(p, "interactivity")) {
+      return (Property){PROP_GENERAL, "auto|inert"};
+    }
+    if (!strcasecmp(p, "interest-delay")) {
+      return (Property){PROP_GENERAL, "auto|normal|<duration>{1,2}"};
+    }
+    if (!strcasecmp(p, "interest-delay-end") ||
+        !strcasecmp(p, "interest-delay-start")) {
+      return (Property){PROP_GENERAL, "normal|<duration>"};
+    }
+    if (!strcasecmp(p, "interpolate-size")) {
+      return (Property){PROP_GENERAL, "numeric-only|allow-keywords"};
+    }
+    if (!strcasecmp(p, "isolation")) {
+      return (Property){PROP_GENERAL, "auto|isolate"};
+    }
+    break;
+  case 'j':
+    if (!strcasecmp(p, "justify-content")) {
+      return (Property){PROP_GENERAL, "<justify>"};
+    }
+    if (!strcasecmp(p, "justify-items") || !strcasecmp(p, "justify-self")) {
+      return (Property){PROP_GRID, NULL};
+    }
+    break;
+  case 'l':
+    if (!strcasecmp(p, "left")) {
+      return (Property){PROP_GENERAL, "<inset-value>"};
+    }
+    if (!strcasecmp(p, "lighting-color")) {
+      return (Property){PROP_GENERAL, "<color>"};
+    }
+    if (!strcasecmp(p, "line-break")) {
+      return (Property){PROP_GENERAL, "auto|loose|normal|strict|anywhere"};
+    }
+    if (!strcasecmp(p, "line-clamp")) {
+      return (Property){PROP_GENERAL, "none;<positive> no-ellipsis|auto|<string>?"};
+    }
+    if (!strcasecmp(p, "line-fit-edge")) {
+      return (Property){PROP_GENERAL, "leading;text|ideographic|ideographic-ink|cap|ex "
+                                      "text|ideographic|ideographic-ink|alphabetic?"};
+    }
+    if (!strcasecmp(p, "line-grid")) {
+      return (Property){PROP_GENERAL, "none|match-parent|<custom-ident>"};
+    }
+    if (!strcasecmp(p, "line-height-step") || !strcasecmp(p, "line-padding")) {
+      return (Property){PROP_GENERAL, "<nonnegative-length>"};
+    }
+    if (!strcasecmp(p, "line-snap")) {
+      return (Property){PROP_GENERAL, "none|baseline|contain"};
+    }
+    if (!strcasecmp(p, "link-parameters")) {
+      return (Property){PROP_GENERAL, "none;<dashed-ident> <string>"};
+    }
+    if (!strcasecmp(p, "list-style")) {
+      return (Property){PROP_GENERAL,
+                        "& inside|outside none|<image> <counter-style>|<string>"};
+    }
+    if (!strcasecmp(p, "list-style-image")) {
+      return (Property){PROP_GENERAL, "none|<image>"};
+    }
+    if (!strcasecmp(p, "list-style-position")) {
+      return (Property){PROP_GENERAL, "inside|outside"};
+    }
+    if (!strcasecmp(p, "list-style-type")) {
+      return (Property){PROP_GENERAL, "none|<counter-style>|<string>"};
+    }
+    break;
+  case 'm':
+    if (!strcasecmp(p, "margin-break")) {
+      return (Property){PROP_GENERAL, "auto|keep|discard"};
+    }
+    if (!strcasecmp(p, "margin-trim")) {
+      return (Property){
+          PROP_GENERAL,
+          "none|block|inline;& block-start block-end inline-start inline-end"};
+    }
+    if (!strcasecmp(p, "marker") || !strcasecmp(p, "marker-end") ||
+        !strcasecmp(p, "marker-mid") || !strcasecmp(p, "marker-start")) {
+      return (Property){PROP_GENERAL, "none|<url>"};
+    }
+    if (!strcasecmp(p, "marker-side")) {
+      return (Property){PROP_GENERAL, "match-self|match-parent"};
+    }
+    if (!strcasecmp(p, "mask")) {
+      return (Property){PROP_GENERAL, "<mask-layer>#"};
+    }
+    if (!strcasecmp(p, "mask-border")) {
+      return (Property){PROP_GENERAL, "none|<image> <slice>? <repeat-edge>?"};
+    }
+    if (!strcasecmp(p, "mask-border-mode") || !strcasecmp(p, "mask-type")) {
+      return (Property){PROP_GENERAL, "luminance|alpha"};
+    }
+    if (!strcasecmp(p, "mask-border-outset")) {
+      return (Property){PROP_GENERAL, "<nonnegative>|<nonnegative-length>{1,4}"};
+    }
+    if (!strcasecmp(p, "mask-border-repeat")) {
+      return (Property){PROP_GENERAL, "<repeat-edge>"};
+    }
+    if (!strcasecmp(p, "mask-border-slice")) {
+      return (Property){PROP_GENERAL, "<slice>"};
+    }
+    if (!strcasecmp(p, "mask-border-source")) {
+      return (Property){PROP_GENERAL, "none|<image>"};
+    }
+    if (!strcasecmp(p, "mask-border-width")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative>|<nonnegative-lp>{1,4}"};
+    }
+    if (!strcasecmp(p, "mask-clip")) {
+      return (Property){PROP_GENERAL, "<paint-box>|no-clip#"};
+    }
+    if (!strcasecmp(p, "mask-composite")) {
+      return (Property){PROP_GENERAL, "<composite>#"};
+    }
+    if (!strcasecmp(p, "mask-image")) {
+      return (Property){PROP_GENERAL, "none|<image>#"};
+    }
+    if (!strcasecmp(p, "mask-mode")) {
+      return (Property){PROP_GENERAL, "<mask-mode>#"};
+    }
+    if (!strcasecmp(p, "mask-origin")) {
+      return (Property){PROP_GENERAL, "<paint-box>#"};
+    }
+    if (!strcasecmp(p, "mask-position")) {
+      return (Property){PROP_GENERAL, "<position>#"};
+    }
+    if (!strcasecmp(p, "mask-repeat")) {
+      return (Property){PROP_GENERAL, "<repeat>#"};
+    }
+    if (!strcasecmp(p, "mask-size")) {
+      return (Property){PROP_GENERAL, "<bg-size>#"};
+    }
+    if (!strcasecmp(p, "math-depth")) {
+      return (Property){PROP_GENERAL, "auto-add|<integer>|add(<integer>)"};
+    }
+    if (!strcasecmp(p, "math-shift") || !strcasecmp(p, "math-style")) {
+      return (Property){PROP_GENERAL, "normal|compact"};
+    }
+    if (!strcasecmp(p, "max-height") || !strcasecmp(p, "max-width") ||
+        !strcasecmp(p, "min-height") || !strcasecmp(p, "min-width")) {
+      return (Property){PROP_GENERAL, "<length-fn>"};
+    }
+    if (!strcasecmp(p, "max-lines")) {
+      return (Property){PROP_GENERAL, "none|<positive>"};
+    }
+    if (!strcasecmp(p, "max-size") || !strcasecmp(p, "min-size")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative-lp>{1,2}"};
+    }
+    if (!strcasecmp(p, "min-intrinsic-sizing")) {
+      return (Property){PROP_GENERAL, "legacy|zero-if-scroll|zero-if-extrinsic"};
+    }
+    if (!strcasecmp(p, "mix-blend-mode")) {
+      return (Property){PROP_GENERAL, "<blend>|plus-lighter|plus-darker"};
+    }
+    break;
+  case 'n':
+    if (!strcasecmp(p, "nav-down") || !strcasecmp(p, "nav-left") ||
+        !strcasecmp(p, "nav-right") || !strcasecmp(p, "nav-up")) {
+      return (Property){PROP_GENERAL, "auto;<hash-id> current|root|<ident>?"};
+    }
+    break;
+  case 'o':
+    if (!strcasecmp(p, "object-fit")) {
+      return (Property){PROP_GENERAL, "fill|contain|cover|none|scale-down"};
+    }
+    if (!strcasecmp(p, "object-position")) {
+      return (Property){PROP_GENERAL, "<position>"};
+    }
+    if (!strcasecmp(p, "object-view-box")) {
+      return (Property){PROP_GENERAL, "none|inset(<inset>)|rect(<rect>)|xywh(<xywh>)"};
+    }
+    if (!strcasecmp(p, "offset")) {
+      return (Property){
+          PROP_GENERAL,
+          "normal|auto|<position>? none|<offset-path> <length-percentage>?"};
+    }
+    if (!strcasecmp(p, "offset-anchor")) {
+      return (Property){PROP_GENERAL, "auto|<position>"};
+    }
+    if (!strcasecmp(p, "offset-distance")) {
+      return (Property){PROP_GENERAL, "<length-percentage>"};
+    }
+    if (!strcasecmp(p, "offset-path")) {
+      return (Property){PROP_GENERAL, "none;& <offset-path> <paint-box>"};
+    }
+    if (!strcasecmp(p, "offset-position")) {
+      return (Property){PROP_GENERAL, "auto|normal|<position>"};
+    }
+    if (!strcasecmp(p, "offset-rotate")) {
+      return (Property){PROP_GENERAL, "& auto|reverse <angle>"};
+    }
+    if (!strcasecmp(p, "opacity")) {
+      return (Property){PROP_GENERAL, "<sibling>|calc(<sibling-expression>)"};
+    }
+    if (!strcasecmp(p, "order")) {
+      return (Property){PROP_GRID, "<sibling>|calc(<sibling-expression>)"};
+    }
+    if (!strcasecmp(p, "orphans")) {
+      return (Property){PROP_GENERAL, "<positive>"};
+    }
+    if (!strcasecmp(p, "outline") || !strcasecmp(p, "outline-style") ||
+        !strcasecmp(p, "outline-width")) {
+      return (Property){PROP_OUTLINE, NULL};
+    }
+    if (!strcasecmp(p, "outline-color")) {
+      return (Property){PROP_OUTLINE, "<line-color>"};
+    }
+    if (!strcasecmp(p, "overflow-anchor") ||
+        !strcasecmp(p, "overscroll-container-type")) {
+      return (Property){PROP_GENERAL, "auto|none"};
+    }
+    if (!strcasecmp(p, "overflow-clip-margin") ||
+        !strcasecmp(p, "overflow-clip-margin-block") ||
+        !strcasecmp(p, "overflow-clip-margin-block-end") ||
+        !strcasecmp(p, "overflow-clip-margin-block-start") ||
+        !strcasecmp(p, "overflow-clip-margin-bottom") ||
+        !strcasecmp(p, "overflow-clip-margin-inline") ||
+        !strcasecmp(p, "overflow-clip-margin-inline-end") ||
+        !strcasecmp(p, "overflow-clip-margin-inline-start") ||
+        !strcasecmp(p, "overflow-clip-margin-left") ||
+        !strcasecmp(p, "overflow-clip-margin-right") ||
+        !strcasecmp(p, "overflow-clip-margin-top")) {
+      return (Property){PROP_GENERAL, "<clip-margin>"};
+    }
+    if (!strcasecmp(p, "overflow-wrap")) {
+      return (Property){PROP_GENERAL, "normal|break-word|anywhere"};
+    }
+    if (!strcasecmp(p, "overlay")) {
+      return (Property){PROP_GENERAL, "none|auto"};
+    }
+    if (!strcasecmp(p, "overscroll-behavior")) {
+      return (Property){PROP_GENERAL, "auto|contain|none{1,2}"};
+    }
+    if (!strcasecmp(p, "overscroll-behavior-block") ||
+        !strcasecmp(p, "overscroll-behavior-inline") ||
+        !strcasecmp(p, "overscroll-behavior-x") ||
+        !strcasecmp(p, "overscroll-behavior-y")) {
+      return (Property){PROP_GENERAL, "auto|contain|none"};
+    }
+    break;
+  case 'p':
+    if (!strcasecmp(p, "padding-bottom") || !strcasecmp(p, "padding-left") ||
+        !strcasecmp(p, "padding-right") || !strcasecmp(p, "padding-top")) {
+      return (Property){PROP_GENERAL, "env(<env>)|attr(<attr>)"};
+    }
+    if (!strcasecmp(p, "page")) {
+      return (Property){PROP_GENERAL, "auto|<custom-ident>"};
+    }
+    if (!strcasecmp(p, "paint-order")) {
+      return (Property){PROP_GENERAL, "normal;& fill stroke markers"};
+    }
+    if (!strcasecmp(p, "path-length")) {
+      return (Property){PROP_GENERAL, "none|<nonnegative>"};
+    }
+    if (!strcasecmp(p, "pause")) {
+      return (Property){PROP_GENERAL, "<pause>{1,2}"};
+    }
+    if (!strcasecmp(p, "pause-after") || !strcasecmp(p, "pause-before")) {
+      return (Property){PROP_GENERAL, "<pause>"};
+    }
+    if (!strcasecmp(p, "perspective")) {
+      return (Property){PROP_GENERAL, "<perspective>"};
+    }
+    if (!strcasecmp(p, "perspective-origin")) {
+      return (Property){PROP_GENERAL, "<position>"};
+    }
+    if (!strcasecmp(p, "place-content")) {
+      return (Property){PROP_GENERAL, "<align> <justify>?"};
+    }
+    if (!strcasecmp(p, "place-items") || !strcasecmp(p, "place-self")) {
+      return (Property){PROP_GRID, NULL};
+    }
+    if (!strcasecmp(p, "pointer-timeline")) {
+      return (Property){PROP_GENERAL, "none|<timeline>#"};
+    }
+    if (!strcasecmp(p, "pointer-timeline-axis")) {
+      return (Property){PROP_GENERAL, "<axis>#"};
+    }
+    if (!strcasecmp(p, "pointer-timeline-name")) {
+      return (Property){PROP_GENERAL, "none|<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "portal-action")) {
+      return (Property){PROP_GENERAL, "none|activate"};
+    }
+    if (!strcasecmp(p, "portal-stage")) {
+      return (Property){PROP_GENERAL, "auto|<dashed-ident>"};
+    }
+    if (!strcasecmp(p, "portal-transform")) {
+      return (Property){PROP_GENERAL, "none;<transform>+"};
+    }
+    if (!strcasecmp(p, "position")) {
+      return (Property){PROP_GENERAL, "running(<custom-ident>)"};
+    }
+    if (!strcasecmp(p, "position-anchor")) {
+      return (Property){PROP_GENERAL, "auto|normal|<dashed-ident>"};
+    }
+    if (!strcasecmp(p, "position-area")) {
+      return (Property){PROP_GENERAL, "none|<area>"};
+    }
+    if (!strcasecmp(p, "position-context")) {
+      return (Property){PROP_GENERAL, "normal|container"};
+    }
+    if (!strcasecmp(p, "position-try")) {
+      return (Property){PROP_GENERAL, "<try-order>? <try-list>"};
+    }
+    if (!strcasecmp(p, "position-try-fallbacks")) {
+      return (Property){PROP_GENERAL, "<try-list>"};
+    }
+    if (!strcasecmp(p, "position-try-order")) {
+      return (Property){PROP_GENERAL, "<try-order>"};
+    }
+    if (!strcasecmp(p, "position-visibility")) {
+      return (Property){PROP_GENERAL,
+                        "always;& anchors-visible anchors-valid no-overflow"};
+    }
+    if (!strcasecmp(p, "print-color-adjust")) {
+      return (Property){PROP_GENERAL, "economy|exact"};
+    }
+    break;
+  case 'q':
+    if (!strcasecmp(p, "quotes")) {
+      return (Property){PROP_GENERAL, "auto|none;<quote-pair>+"};
+    }
+    break;
+  case 'r':
+    if (!strcasecmp(p, "r")) {
+      return (Property){PROP_GENERAL, "<nonnegative-lp>"};
+    }
+    if (!strcasecmp(p, "reading-flow")) {
+      return (Property){PROP_GENERAL, "normal|flex-visual|flex-flow|grid-rows|grid-"
+                                      "columns|grid-order|source-order"};
+    }
+    if (!strcasecmp(p, "reading-order")) {
+      return (Property){PROP_GENERAL, "<integer>"};
+    }
+    if (!strcasecmp(p, "region-fragment")) {
+      return (Property){PROP_GENERAL, "auto|break"};
+    }
+    if (!strcasecmp(p, "resize")) {
+      return (Property){PROP_GENERAL, "none|both|horizontal|vertical|block|inline"};
+    }
+    if (!strcasecmp(p, "rest")) {
+      return (Property){PROP_GENERAL, "<pause>{1,2}"};
+    }
+    if (!strcasecmp(p, "rest-after") || !strcasecmp(p, "rest-before")) {
+      return (Property){PROP_GENERAL, "<pause>"};
+    }
+    if (!strcasecmp(p, "right")) {
+      return (Property){PROP_GENERAL, "<inset-value>"};
+    }
+    if (!strcasecmp(p, "rotate")) {
+      return (Property){PROP_GENERAL, "none;x|y|z? <angle>;<number>{3,3} <angle>"};
+    }
+    if (!strcasecmp(p, "row-gap")) {
+      return (Property){PROP_GRID, NULL};
+    }
+    if (!strcasecmp(p, "row-rule") || !strcasecmp(p, "rule")) {
+      return (Property){PROP_GENERAL, "<line>#"};
+    }
+    if (!strcasecmp(p, "row-rule-break") || !strcasecmp(p, "rule-break")) {
+      return (Property){PROP_GENERAL, "none|spanning-item|intersection"};
+    }
+    if (!strcasecmp(p, "row-rule-color") || !strcasecmp(p, "rule-color")) {
+      return (Property){PROP_GENERAL, "<line-color>#"};
+    }
+    if (!strcasecmp(p, "row-rule-inset") || !strcasecmp(p, "rule-inset")) {
+      return (Property){PROP_GENERAL,
+                        "<rule-inset>{1,2};<rule-inset>{1,2} / <rule-inset>{1,2}"};
+    }
+    if (!strcasecmp(p, "row-rule-inset-cap") ||
+        !strcasecmp(p, "row-rule-inset-junction") || !strcasecmp(p, "rule-inset-cap") ||
+        !strcasecmp(p, "rule-inset-junction")) {
+      return (Property){PROP_GENERAL, "<rule-inset>{1,2}"};
+    }
+    if (!strcasecmp(p, "row-rule-inset-cap-end") ||
+        !strcasecmp(p, "row-rule-inset-cap-start") ||
+        !strcasecmp(p, "row-rule-inset-end") ||
+        !strcasecmp(p, "row-rule-inset-junction-end") ||
+        !strcasecmp(p, "row-rule-inset-junction-start") ||
+        !strcasecmp(p, "row-rule-inset-start") || !strcasecmp(p, "rule-inset-end") ||
+        !strcasecmp(p, "rule-inset-start")) {
+      return (Property){PROP_GENERAL, "<rule-inset>"};
+    }
+    if (!strcasecmp(p, "row-rule-style") || !strcasecmp(p, "rule-style")) {
+      return (Property){PROP_GENERAL, "<line-style>#"};
+    }
+    if (!strcasecmp(p, "row-rule-visibility-items") ||
+        !strcasecmp(p, "rule-visibility-items")) {
+      return (Property){PROP_GENERAL, "all|around|between"};
+    }
+    if (!strcasecmp(p, "row-rule-width") || !strcasecmp(p, "rule-width")) {
+      return (Property){PROP_GENERAL, "<line-width>#"};
+    }
+    if (!strcasecmp(p, "ruby-align")) {
+      return (Property){PROP_GENERAL, "start|center|space-between|space-around"};
+    }
+    if (!strcasecmp(p, "ruby-merge")) {
+      return (Property){PROP_GENERAL, "separate|collapse|auto"};
+    }
+    if (!strcasecmp(p, "ruby-overhang")) {
+      return (Property){PROP_GENERAL, "auto|none"};
+    }
+    if (!strcasecmp(p, "ruby-position")) {
+      return (Property){PROP_GENERAL,
+                        "inter-character;alternate over|under?;over|under alternate?"};
+    }
+    if (!strcasecmp(p, "rule-overlap")) {
+      return (Property){PROP_GENERAL, "row-over-column|column-over-row"};
+    }
+    if (!strcasecmp(p, "rx") || !strcasecmp(p, "ry")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative-lp>"};
+    }
+    break;
+  case 's':
+    if (!strcasecmp(p, "scale")) {
+      return (Property){PROP_GENERAL, "none;<alpha>{1,3}"};
+    }
+    if (!strcasecmp(p, "scroll-axis-lock")) {
+      return (Property){PROP_GENERAL, "auto|none|x|y|block|inline"};
+    }
+    if (!strcasecmp(p, "scroll-behavior")) {
+      return (Property){PROP_GENERAL, "auto|smooth"};
+    }
+    if (!strcasecmp(p, "scroll-initial-target")) {
+      return (Property){PROP_GENERAL, "none|nearest"};
+    }
+    if (!strcasecmp(p, "scroll-margin")) {
+      return (Property){PROP_GENERAL, "<length>{1,4}"};
+    }
+    if (!strcasecmp(p, "scroll-margin-block") ||
+        !strcasecmp(p, "scroll-margin-inline")) {
+      return (Property){PROP_GENERAL, "<length>{1,2}"};
+    }
+    if (!strcasecmp(p, "scroll-margin-block-end") ||
+        !strcasecmp(p, "scroll-margin-block-start") ||
+        !strcasecmp(p, "scroll-margin-bottom") ||
+        !strcasecmp(p, "scroll-margin-inline-end") ||
+        !strcasecmp(p, "scroll-margin-inline-start") ||
+        !strcasecmp(p, "scroll-margin-left") || !strcasecmp(p, "scroll-margin-right") ||
+        !strcasecmp(p, "scroll-margin-top")) {
+      return (Property){PROP_GENERAL, "<length>"};
+    }
+    if (!strcasecmp(p, "scroll-marker-group")) {
+      return (Property){PROP_GENERAL, "none;before|after links|tabs?"};
+    }
+    if (!strcasecmp(p, "scroll-padding")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative-lp>{1,4}"};
+    }
+    if (!strcasecmp(p, "scroll-padding-block") ||
+        !strcasecmp(p, "scroll-padding-inline") || !strcasecmp(p, "size")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative-lp>{1,2}"};
+    }
+    if (!strcasecmp(p, "scroll-padding-block-end") ||
+        !strcasecmp(p, "scroll-padding-block-start") ||
+        !strcasecmp(p, "scroll-padding-bottom") ||
+        !strcasecmp(p, "scroll-padding-inline-end") ||
+        !strcasecmp(p, "scroll-padding-inline-start") ||
+        !strcasecmp(p, "scroll-padding-left") ||
+        !strcasecmp(p, "scroll-padding-right") ||
+        !strcasecmp(p, "scroll-padding-top")) {
+      return (Property){PROP_GENERAL, "auto|<nonnegative-lp>"};
+    }
+    if (!strcasecmp(p, "scroll-snap-align")) {
+      return (Property){PROP_GENERAL, "none|start|end|center{1,2}"};
+    }
+    if (!strcasecmp(p, "scroll-snap-stop")) {
+      return (Property){PROP_GENERAL, "normal|always"};
+    }
+    if (!strcasecmp(p, "scroll-snap-type")) {
+      return (Property){PROP_GENERAL,
+                        "none;x|y|block|inline|both mandatory|proximity?"};
+    }
+    if (!strcasecmp(p, "scroll-target-group") || !strcasecmp(p, "spatial")) {
+      return (Property){PROP_GENERAL, "none|auto"};
+    }
+    if (!strcasecmp(p, "scroll-timeline")) {
+      return (Property){PROP_GENERAL, "none|<timeline>#"};
+    }
+    if (!strcasecmp(p, "scroll-timeline-axis")) {
+      return (Property){PROP_GENERAL, "<axis>#"};
+    }
+    if (!strcasecmp(p, "scroll-timeline-name")) {
+      return (Property){PROP_GENERAL, "none|<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "scrollbar-color")) {
+      return (Property){PROP_GENERAL, "auto;<color>{2,2}"};
+    }
+    if (!strcasecmp(p, "scrollbar-gutter")) {
+      return (Property){PROP_GENERAL, "auto;stable both-edges?"};
+    }
+    if (!strcasecmp(p, "scrollbar-width")) {
+      return (Property){PROP_GENERAL, "auto|thin|none"};
+    }
+    if (!strcasecmp(p, "shape-image-threshold") || !strcasecmp(p, "stop-opacity") ||
+        !strcasecmp(p, "stroke-opacity")) {
+      return (Property){PROP_GENERAL, "<alpha>"};
+    }
+    if (!strcasecmp(p, "shape-inside")) {
+      return (Property){PROP_GENERAL, "auto|outside-shape|<basic-shape>|<image>"};
+    }
+    if (!strcasecmp(p, "shape-margin") || !strcasecmp(p, "shape-padding")) {
+      return (Property){PROP_GENERAL, "<nonnegative-lp>"};
+    }
+    if (!strcasecmp(p, "shape-outside")) {
+      return (Property){PROP_GENERAL, "none|<image>;& <basic-shape> <shape-box>"};
+    }
+    if (!strcasecmp(p, "shape-rendering")) {
+      return (Property){PROP_GENERAL,
+                        "auto|optimizeSpeed|crispEdges|geometricPrecision"};
+    }
+    if (!strcasecmp(p, "slider-orientation")) {
+      return (Property){PROP_GENERAL, "auto|horizontal|vertical|block|inline"};
+    }
+    if (!strcasecmp(p, "spatial-navigation-action")) {
+      return (Property){PROP_GENERAL, "auto|focus|scroll"};
+    }
+    if (!strcasecmp(p, "spatial-navigation-contain")) {
+      return (Property){PROP_GENERAL, "auto|contain"};
+    }
+    if (!strcasecmp(p, "spatial-navigation-function")) {
+      return (Property){PROP_GENERAL, "normal|grid"};
+    }
+    if (!strcasecmp(p, "speak")) {
+      return (Property){PROP_GENERAL, "auto|never|always"};
+    }
+    if (!strcasecmp(p, "speak-as")) {
+      return (Property){PROP_GENERAL,
+                        "normal;& spell-out digits literal-punctuation|no-punctuation"};
+    }
+    if (!strcasecmp(p, "stop-color")) {
+      return (Property){PROP_GENERAL, "<color>"};
+    }
+    if (!strcasecmp(p, "string-set")) {
+      return (Property){PROP_GENERAL, "none;<custom-ident> <content-item>+"};
+    }
+    if (!strcasecmp(p, "stroke")) {
+      return (Property){PROP_GENERAL, "<paint>#"};
+    }
+    if (!strcasecmp(p, "stroke-align") || !strcasecmp(p, "stroke-alignment")) {
+      return (Property){PROP_GENERAL, "center|inner|outer"};
+    }
+    if (!strcasecmp(p, "stroke-break")) {
+      return (Property){PROP_GENERAL, "bounding-box|normal"};
+    }
+    if (!strcasecmp(p, "stroke-color")) {
+      return (Property){PROP_GENERAL, "none|<color>#"};
+    }
+    if (!strcasecmp(p, "stroke-dash-corner") || !strcasecmp(p, "stroke-dashcorner")) {
+      return (Property){PROP_GENERAL, "none|<dash>"};
+    }
+    if (!strcasecmp(p, "stroke-dash-justify") || !strcasecmp(p, "stroke-dashadjust")) {
+      return (Property){PROP_GENERAL, "none;stretch|compress dashes|gaps?"};
+    }
+    if (!strcasecmp(p, "stroke-dasharray")) {
+      return (Property){PROP_GENERAL, "none;<dash>+;<dash>#"};
+    }
+    if (!strcasecmp(p, "stroke-dashoffset")) {
+      return (Property){PROP_GENERAL, "<number>|<length-percentage>"};
+    }
+    if (!strcasecmp(p, "stroke-image")) {
+      return (Property){PROP_GENERAL, "none|<image>#"};
+    }
+    if (!strcasecmp(p, "stroke-linecap")) {
+      return (Property){PROP_GENERAL, "butt|round|square"};
+    }
+    if (!strcasecmp(p, "stroke-linejoin")) {
+      return (Property){PROP_GENERAL, "crop|arcs|miter|miter-clip|round|bevel"};
+    }
+    if (!strcasecmp(p, "stroke-miterlimit")) {
+      return (Property){PROP_GENERAL, "<miter-limit>"};
+    }
+    if (!strcasecmp(p, "stroke-origin")) {
+      return (Property){PROP_GENERAL, "match-parent|<paint-box>#"};
+    }
+    if (!strcasecmp(p, "stroke-position")) {
+      return (Property){PROP_GENERAL, "<position>#"};
+    }
+    if (!strcasecmp(p, "stroke-repeat")) {
+      return (Property){PROP_GENERAL, "<repeat>#"};
+    }
+    if (!strcasecmp(p, "stroke-size")) {
+      return (Property){PROP_GENERAL, "<bg-size>#"};
+    }
+    if (!strcasecmp(p, "stroke-width")) {
+      return (Property){PROP_GENERAL, "<dash>"};
+    }
+    break;
+  case 't':
+    if (!strcasecmp(p, "tab-size")) {
+      return (Property){PROP_GENERAL, "<nonnegative>|<nonnegative-length>"};
+    }
+    if (!strcasecmp(p, "table-layout")) {
+      return (Property){PROP_GENERAL, "auto|fixed"};
+    }
+    if (!strcasecmp(p, "text-align-all") || !strcasecmp(p, "text-align-last")) {
+      return (Property){PROP_GENERAL,
+                        "auto|start|end|left|right|center|justify|match-parent"};
+    }
+    if (!strcasecmp(p, "text-anchor")) {
+      return (Property){PROP_GENERAL, "start|middle|end"};
+    }
+    if (!strcasecmp(p, "text-autospace")) {
+      return (Property){PROP_GENERAL, "normal|no-autospace|auto|<autospace>"};
+    }
+    if (!strcasecmp(p, "text-autospace-size")) {
+      return (Property){PROP_GENERAL, "normal|<nonnegative>|<nonnegative-lp>"};
+    }
+    if (!strcasecmp(p, "text-box")) {
+      return (Property){
+          PROP_GENERAL,
+          "normal;trim-start|trim-end|trim-both auto|text|cap|ex|ideographic?"};
+    }
+    if (!strcasecmp(p, "text-box-edge")) {
+      return (Property){PROP_GENERAL, "auto;text|ideographic|ideographic-ink|cap|ex "
+                                      "text|ideographic|ideographic-ink|alphabetic?"};
+    }
+    if (!strcasecmp(p, "text-box-trim")) {
+      return (Property){PROP_GENERAL, "none|trim-start|trim-end|trim-both"};
+    }
+    if (!strcasecmp(p, "text-combine-upright")) {
+      return (Property){PROP_GENERAL, "none|all;digits <positive>?"};
+    }
+    if (!strcasecmp(p, "text-decoration") || !strcasecmp(p, "text-decoration-color") ||
+        !strcasecmp(p, "text-decoration-line")) {
+      return (Property){PROP_DECORATION, NULL};
+    }
+    if (!strcasecmp(p, "text-decoration-inset")) {
+      return (Property){PROP_GENERAL, "auto;<length-percentage>{1,2}"};
+    }
+    if (!strcasecmp(p, "text-decoration-skip")) {
+      return (Property){PROP_GENERAL, "none|auto|objects|spaces"};
+    }
+    if (!strcasecmp(p, "text-decoration-skip-box")) {
+      return (Property){PROP_GENERAL, "none|all"};
+    }
+    if (!strcasecmp(p, "text-decoration-skip-ink")) {
+      return (Property){PROP_GENERAL, "auto|none|all"};
+    }
+    if (!strcasecmp(p, "text-decoration-skip-self")) {
+      return (Property){PROP_GENERAL, "auto|skip-all"};
+    }
+    if (!strcasecmp(p, "text-decoration-skip-spaces")) {
+      return (Property){PROP_GENERAL, "none|all|start|end"};
+    }
+    if (!strcasecmp(p, "text-decoration-style")) {
+      return (Property){PROP_GENERAL, "solid|double|dotted|dashed|wavy"};
+    }
+    if (!strcasecmp(p, "text-decoration-thickness")) {
+      return (Property){PROP_GENERAL, "auto|from-font|<length-percentage>"};
+    }
+    if (!strcasecmp(p, "text-emphasis")) {
+      return (Property){PROP_GENERAL, "& none|<emphasis>|<string> <color>"};
+    }
+    if (!strcasecmp(p, "text-emphasis-color")) {
+      return (Property){PROP_GENERAL, "<color>"};
+    }
+    if (!strcasecmp(p, "text-emphasis-position")) {
+      return (Property){PROP_GENERAL, "over|under left|right?;left|right over|under"};
+    }
+    if (!strcasecmp(p, "text-emphasis-skip")) {
+      return (Property){PROP_GENERAL, "none;& spaces punctuation symbols narrow"};
+    }
+    if (!strcasecmp(p, "text-emphasis-style")) {
+      return (Property){PROP_GENERAL, "none|<emphasis>|<string>"};
+    }
+    if (!strcasecmp(p, "text-fit")) {
+      return (Property){PROP_GENERAL, "none;grow|shrink fit|consistent?"};
+    }
+    if (!strcasecmp(p, "text-group-align")) {
+      return (Property){PROP_GENERAL, "none|start|end|left|right|center"};
+    }
+    if (!strcasecmp(p, "text-indent")) {
+      return (Property){PROP_GENERAL,
+                        "<length-percentage> <indent-flags>?;<indent-flags> "
+                        "<length-percentage>;hanging <length-percentage> "
+                        "each-line;each-line <length-percentage> hanging"};
+    }
+    if (!strcasecmp(p, "text-justify")) {
+      return (Property){PROP_GENERAL, "auto|none|inter-word|inter-character"};
+    }
+    if (!strcasecmp(p, "text-orientation")) {
+      return (Property){PROP_GENERAL, "mixed|upright|sideways|sideways-right"};
+    }
+    if (!strcasecmp(p, "text-overflow")) {
+      return (Property){PROP_GENERAL,
+                        "clip|ellipsis|<string>|fade|fade(<length-percentage>){1,2}"};
+    }
+    if (!strcasecmp(p, "text-rendering")) {
+      return (Property){PROP_GENERAL,
+                        "auto|optimizeSpeed|optimizeLegibility|geometricPrecision"};
+    }
+    if (!strcasecmp(p, "text-shadow")) {
+      return (Property){PROP_GENERAL, "none;<drop-shadow>#"};
+    }
+    if (!strcasecmp(p, "text-size-adjust")) {
+      return (Property){PROP_GENERAL, "auto|none|<nonnegative-percent>"};
+    }
+    if (!strcasecmp(p, "text-spacing")) {
+      return (Property){PROP_GENERAL, "none|normal|auto;& <spacing> <autospace>"};
+    }
+    if (!strcasecmp(p, "text-spacing-trim")) {
+      return (Property){PROP_GENERAL, "normal|space-all|trim-all|trim-both|<spacing>"};
+    }
+    if (!strcasecmp(p, "text-underline-offset")) {
+      return (Property){PROP_GENERAL, "auto|<length-percentage>"};
+    }
+    if (!strcasecmp(p, "text-underline-position")) {
+      return (Property){PROP_GENERAL, "auto;& from-font|under left|right"};
+    }
+    if (!strcasecmp(p, "text-wrap")) {
+      return (Property){PROP_GENERAL, "& wrap|nowrap <wrap-style>"};
+    }
+    if (!strcasecmp(p, "text-wrap-mode")) {
+      return (Property){PROP_GENERAL, "wrap|nowrap"};
+    }
+    if (!strcasecmp(p, "text-wrap-style")) {
+      return (Property){PROP_GENERAL, "<wrap-style>"};
+    }
+    if (!strcasecmp(p, "timeline-scope") || !strcasecmp(p, "trigger-scope")) {
+      return (Property){PROP_GENERAL, "none|all;<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "timeline-trigger")) {
+      return (Property){PROP_GENERAL, "none;<dashed-ident> <trigger-range>?"};
+    }
+    if (!strcasecmp(p, "timeline-trigger-activation-range")) {
+      return (Property){PROP_GENERAL, "<range>#"};
+    }
+    if (!strcasecmp(p, "timeline-trigger-activation-range-end") ||
+        !strcasecmp(p, "timeline-trigger-activation-range-start")) {
+      return (Property){PROP_GENERAL, "<range-end>#"};
+    }
+    if (!strcasecmp(p, "timeline-trigger-active-range")) {
+      return (Property){PROP_GENERAL, "<active-range>#"};
+    }
+    if (!strcasecmp(p, "timeline-trigger-active-range-end") ||
+        !strcasecmp(p, "timeline-trigger-active-range-start")) {
+      return (Property){PROP_GENERAL, "<active-end>#"};
+    }
+    if (!strcasecmp(p, "timeline-trigger-name")) {
+      return (Property){PROP_GENERAL, "none|<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "timeline-trigger-range")) {
+      return (Property){PROP_GENERAL, "<trigger-range>#"};
+    }
+    if (!strcasecmp(p, "timeline-trigger-source")) {
+      return (Property){PROP_GENERAL,
+                        "none|auto|<dashed-ident>|scroll(<scroll>?)|view(<view>?)#"};
+    }
+    if (!strcasecmp(p, "top")) {
+      return (Property){PROP_GENERAL, "<inset-value>"};
+    }
+    if (!strcasecmp(p, "transform")) {
+      return (Property){PROP_GENERAL, "none;<transform>+"};
+    }
+    if (!strcasecmp(p, "transform-box")) {
+      return (Property){PROP_GENERAL, "<paint-box>"};
+    }
+    if (!strcasecmp(p, "transform-origin")) {
+      return (Property){PROP_GENERAL, "<position> <length>?"};
+    }
+    if (!strcasecmp(p, "transform-style")) {
+      return (Property){PROP_GENERAL, "flat|preserve-3d"};
+    }
+    if (!strcasecmp(p, "transition")) {
+      return (Property){PROP_GENERAL, "<transition>#"};
+    }
+    if (!strcasecmp(p, "transition-behavior")) {
+      return (Property){PROP_GENERAL, "normal|allow-discrete#"};
+    }
+    if (!strcasecmp(p, "translate")) {
+      return (Property){PROP_GENERAL, "none;<length-percentage>{1,2} <length>?"};
+    }
+    break;
+  case 'u':
+    if (!strcasecmp(p, "unicode-bidi")) {
+      return (Property){
+          PROP_GENERAL,
+          "normal|embed|isolate|bidi-override|isolate-override|plaintext"};
+    }
+    if (!strcasecmp(p, "user-select")) {
+      return (Property){PROP_GENERAL, "auto|none|text|all|contain"};
+    }
+    break;
+  case 'v':
+    if (!strcasecmp(p, "vector-effect")) {
+      return (Property){
+          PROP_GENERAL,
+          "none|non-scaling-stroke|non-scaling-size|non-rotation|fixed-position"};
+    }
+    if (!strcasecmp(p, "vertical-align")) {
+      return (Property){PROP_GENERAL, "& first|last "
+                                      "baseline|sub|super|text-top|text-bottom|middle|"
+                                      "top|bottom|<length-percentage>"};
+    }
+    if (!strcasecmp(p, "view-timeline")) {
+      return (Property){PROP_GENERAL, "none|<timeline>#"};
+    }
+    if (!strcasecmp(p, "view-timeline-axis")) {
+      return (Property){PROP_GENERAL, "<axis>#"};
+    }
+    if (!strcasecmp(p, "view-timeline-inset")) {
+      return (Property){PROP_GENERAL, "<view-inset>#"};
+    }
+    if (!strcasecmp(p, "view-timeline-name")) {
+      return (Property){PROP_GENERAL, "none|<dashed-ident>#"};
+    }
+    if (!strcasecmp(p, "view-transition-class")) {
+      return (Property){PROP_GENERAL, "none;<custom-ident>+"};
+    }
+    if (!strcasecmp(p, "view-transition-group")) {
+      return (Property){PROP_GENERAL, "normal|contain|nearest|<custom-ident>"};
+    }
+    if (!strcasecmp(p, "view-transition-name")) {
+      return (Property){PROP_GENERAL, "none|match-element|<custom-ident>"};
+    }
+    if (!strcasecmp(p, "view-transition-scope")) {
+      return (Property){PROP_GENERAL, "none|all|<custom-ident>"};
+    }
+    if (!strcasecmp(p, "voice-balance")) {
+      return (Property){PROP_GENERAL,
+                        "left|center|right|leftwards|rightwards|<number>"};
+    }
+    if (!strcasecmp(p, "voice-duration")) {
+      return (Property){PROP_GENERAL, "auto|<duration>"};
+    }
+    if (!strcasecmp(p, "voice-family")) {
+      return (Property){PROP_GENERAL, "<voice>#"};
+    }
+    if (!strcasecmp(p, "voice-pitch") || !strcasecmp(p, "voice-range")) {
+      return (Property){PROP_GENERAL, "<pitch>"};
+    }
+    if (!strcasecmp(p, "voice-rate")) {
+      return (Property){PROP_GENERAL,
+                        "normal|x-slow|slow|medium|fast|x-fast|<nonnegative-percent>"};
+    }
+    if (!strcasecmp(p, "voice-stress")) {
+      return (Property){PROP_GENERAL, "normal|strong|moderate|none|reduced"};
+    }
+    if (!strcasecmp(p, "voice-volume")) {
+      return (Property){PROP_GENERAL, "silent|x-soft|soft|medium|loud|x-loud"};
+    }
+    break;
+  case 'w':
+    if (!strcasecmp(p, "white-space-collapse")) {
+      return (Property){
+          PROP_GENERAL,
+          "collapse|preserve|preserve-breaks|preserve-spaces|break-spaces|discard"};
+    }
+    if (!strcasecmp(p, "white-space-trim")) {
+      return (Property){PROP_GENERAL,
+                        "none;& discard-before discard-after discard-inner"};
+    }
+    if (!strcasecmp(p, "widows")) {
+      return (Property){PROP_GENERAL, "<positive>"};
+    }
+    if (!strcasecmp(p, "width")) {
+      return (Property){PROP_GENERAL, "<length-fn>"};
+    }
+    if (!strcasecmp(p, "will-change")) {
+      return (Property){PROP_GENERAL, "auto;<change-name>#"};
+    }
+    if (!strcasecmp(p, "window-drag")) {
+      return (Property){PROP_GENERAL, "none|drag|no-drag"};
+    }
+    if (!strcasecmp(p, "word-break")) {
+      return (Property){PROP_GENERAL,
+                        "normal|break-all|keep-all|auto-phrase|break-word"};
+    }
+    if (!strcasecmp(p, "word-space-transform")) {
+      return (Property){PROP_GENERAL, "none;& space ideographic-space auto-phrase"};
+    }
+    if (!strcasecmp(p, "word-spacing")) {
+      return (Property){PROP_GENERAL, "normal|<length-percentage>"};
+    }
+    if (!strcasecmp(p, "wrap-after") || !strcasecmp(p, "wrap-before") ||
+        !strcasecmp(p, "wrap-inside")) {
+      return (Property){PROP_GENERAL, "auto|avoid|avoid-line|avoid-flex|line|flex"};
+    }
+    if (!strcasecmp(p, "wrap-flow")) {
+      return (Property){PROP_GENERAL, "auto|both|start|end|minimum|maximum|clear"};
+    }
+    if (!strcasecmp(p, "wrap-through")) {
+      return (Property){PROP_GENERAL, "wrap|none"};
+    }
+    break;
+  case 'x':
+    if (!strcasecmp(p, "x")) {
+      return (Property){PROP_GENERAL, "<length-percentage>"};
+    }
+    break;
+  case 'y':
+    if (!strcasecmp(p, "y")) {
+      return (Property){PROP_GENERAL, "<length-percentage>"};
+    }
+    break;
+  case 'z':
+    if (!strcasecmp(p, "z-align-items")) {
+      return (Property){PROP_GENERAL, "normal;safe|unsafe? front|center|back"};
+    }
+    if (!strcasecmp(p, "z-align-self")) {
+      return (Property){PROP_GENERAL, "auto|normal;safe|unsafe? front|center|back"};
+    }
+    if (!strcasecmp(p, "zoom")) {
+      return (Property){PROP_GENERAL, "normal|reset|<factor>"};
+    }
+    break;
+  }
+  return (Property){PROP_GENERAL, NULL};
+}
+
+static int wide_keyword(const char *value) {
+  return !strcasecmp(value, "initial") || !strcasecmp(value, "inherit") ||
+         !strcasecmp(value, "unset") || !strcasecmp(value, "revert") ||
+         !strcasecmp(value, "revert-layer");
+}
+
+int css_property_grammar(const char *p, const char *value) {
+  const char *rule = property_parser(p).grammar;
+  return rule && (wide_keyword(value) || (*rule && css_value_matches(value, rule)));
+}
+
 static int apply_prop(const char *prop, const char *value, Style *style,
                       const Style *parent, const char *source, const char *scope) {
   char pbuf[64];
@@ -1373,48 +3040,93 @@ static int apply_prop(const char *prop, const char *value, Style *style,
                                                                   : 16,
                                      16, css_viewport_extent(0),
                                      css_viewport_extent(1)};
-  int decoration_result = css_text_decoration_declaration(p, v, style, parent);
-  if (decoration_result) {
-    return decoration_result > 0;
+  int dry = source && !strcmp(source, "supports");
+  Property property = property_parser(p);
+  int result = 0;
+  switch (property.parser) {
+  case PROP_DECORATION:
+    result = css_text_decoration_declaration(p, v, style, parent);
+    break;
+  case PROP_OUTLINE:
+    result = css_outline_declaration(p, v, style, parent, &image_context);
+    break;
+  case PROP_SHADOW:
+    result = css_shadow_declaration(p, v, style, parent, &image_context);
+    break;
+  case PROP_FONT:
+    result = css_font_declaration(p, v, style, parent, &image_context, dry);
+    break;
+  case PROP_BACKGROUND:
+    result = css_background_declaration(p, v, style, parent, &image_context, dry);
+    if (!result) {
+      result = css_gradient_declaration(p, v, style, parent, &image_context, dry);
+    }
+    break;
+  case PROP_GRID:
+    result = css_grid_declaration(p, v, style, parent, &image_context, dry);
+    break;
+  case PROP_CORNER:
+    result = css_corner_declaration(p, v, style, parent, &image_context);
+    break;
+  case PROP_BORDER:
+    result = css_border_declaration(p, v, style, parent, &image_context);
+    break;
+  case PROP_EDGE_TOP:
+  case PROP_EDGE_RIGHT:
+  case PROP_EDGE_BOTTOM:
+  case PROP_EDGE_LEFT: {
+    unsigned side = property.parser - PROP_EDGE_TOP;
+    /* An unset physical edge has no width in the layout style. */
+    if (wide_keyword(v) && strcasecmp(v, "inherit")) {
+      style->edge_width[side] = 0;
+      style->edge_width_set |= 1u << side;
+      return 1;
+    }
+    Style edges = {0};
+    if (css_border_declaration("border-width", v, &edges, parent, &image_context) <=
+        0) {
+      return 0;
+    }
+    if (!wide_keyword(v)) {
+      char parts[2][512];
+      if (css_value_parts(v, parts, 2, 0) != 1) {
+        return 0;
+      }
+    }
+    style->edge_width[side] = edges.edge_width[side];
+    style->edge_width_set |= 1u << side;
+    return 1;
   }
-  int outline_result = css_outline_declaration(p, v, style, parent, &image_context);
-  if (outline_result) {
-    return outline_result > 0;
+  case PROP_ALL: {
+    if (!wide_keyword(v)) {
+      return 0;
+    }
+    /* direction and custom properties are excluded from the all shorthand.
+     * The pre-pass has already computed the final writing mode and color. */
+    Style reset = {0};
+    if (parent && !strcasecmp(v, "inherit")) {
+      reset = *parent;
+    } else if (parent && strcasecmp(v, "initial")) {
+      static const char *const inherited[] = {
+          "font-size",   "font-family",    "font-weight", "font-style",
+          "line-height", "letter-spacing", "text-align",  "white-space",
+          "cursor",      "pointer-events", "visibility",  "text-transform"};
+      for (size_t i = 0; i < sizeof inherited / sizeof *inherited; i++) {
+        inherit_property(inherited[i], &reset, parent);
+      }
+    }
+    reset.text_direction = style->text_direction;
+    reset.writing_mode = style->writing_mode;
+    reset.color = style->color;
+    inherit_fields(&reset, style, STYLE_COLOR);
+    *style = reset;
+    return 1;
   }
-  int shadow_result = css_shadow_declaration(p, v, style, parent, &image_context);
-  if (shadow_result) {
-    return shadow_result > 0;
+  case PROP_GENERAL:
+    break;
   }
-  int font_result = css_font_declaration(p, v, style, parent, &image_context,
-                                         source && !strcmp(source, "supports"));
-  if (font_result) {
-    return font_result > 0;
-  }
-  int background_result = css_background_declaration(
-      p, v, style, parent, &image_context, source && !strcmp(source, "supports"));
-  if (background_result) {
-    return background_result > 0;
-  }
-  int image_result = css_gradient_declaration(p, v, style, parent, &image_context,
-                                              source && !strcmp(source, "supports"));
-  if (image_result) {
-    return image_result > 0;
-  }
-
-  int grid_result = css_grid_declaration(p, v, style, parent, &image_context,
-                                         source && !strcmp(source, "supports"));
-  if (grid_result) {
-    return grid_result > 0;
-  }
-
-  int corner_result = css_corner_declaration(p, v, style, parent, &image_context);
-  if (corner_result) {
-    return corner_result > 0;
-  }
-
-  int border_result = css_border_declaration(p, v, style, parent, &image_context);
-  if (border_result) {
-    return border_result > 0;
+  if (result) {
+    return result > 0;
   }
 
   Style writing = *style;
@@ -1462,66 +3174,6 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       ((!strcasecmp(v, "initial") || !strcasecmp(v, "unset") ||
         !strcasecmp(v, "revert")) &&
        reset_property(p, v, style, parent))) {
-    return 1;
-  }
-  static const char *const edges[] = {"border-top", "border-right", "border-bottom",
-                                      "border-left"};
-  for (int side = 0; side < 4; side++) {
-    size_t length = strlen(edges[side]);
-    if (strncasecmp(p, edges[side], length)) {
-      continue;
-    }
-    const char *suffix = p + length;
-    if (*suffix && strcasecmp(suffix, "-width") && strcasecmp(suffix, "-color")) {
-      continue;
-    }
-    unsigned bit = 1u << side;
-    if (!strcasecmp(v, "initial") || !strcasecmp(v, "unset")) {
-      if (strcasecmp(suffix, "-color")) {
-        style->edge_width[side] = 0;
-        style->edge_width_set |= bit;
-      }
-      if (strcasecmp(suffix, "-width")) {
-        style->edge_color_set &= ~bit;
-      }
-      return 1;
-    }
-    if (!strcasecmp(v, "inherit")) {
-      if (strcasecmp(suffix, "-color")) {
-        style->edge_width[side] =
-            parent ? (parent->edge_width_set & bit ? parent->edge_width[side]
-                                                   : parent->border)
-                   : 0;
-        style->edge_width_set |= bit;
-      }
-      if (strcasecmp(suffix, "-width")) {
-        style->edge_color[side] =
-            parent ? (parent->edge_color_set & bit ? parent->edge_color[side]
-                                                   : parent->border_color)
-                   : 0;
-        style->edge_color_set |= bit;
-      }
-      return 1;
-    }
-    Style edge = {0};
-    const char *property = !*suffix                        ? "border"
-                           : !strcasecmp(suffix, "-width") ? "border-width"
-                                                           : "border-color";
-    if (!apply_prop(property, v, &edge, parent, source, scope)) {
-      return 0;
-    }
-    if (strcasecmp(suffix, "-color")) {
-      style->edge_width[side] = edge.border;
-      style->edge_width_set |= bit;
-    }
-    if (strcasecmp(suffix, "-width")) {
-      if (edge.flags & STYLE_BORDER_COLOR) {
-        style->edge_color[side] = edge.border_color;
-        style->edge_color_set |= bit;
-      } else {
-        style->edge_color_set &= ~bit;
-      }
-    }
     return 1;
   }
   if (strcasecmp(p, "opacity") == 0) {
@@ -2391,6 +4043,22 @@ int css_supports_declaration(const char *name, const char *value) {
   return result;
 }
 
+/* Evaluate an ordinary declaration while its element's variable scope is
+ * current. Retain the substituted tokens for style queries, including values
+ * with no field in the layout Style structure. */
+int css_specified_value(const char *name, const char *value, char out[512]) {
+  char expanded[512];
+  if (!resolve_vars(value, expanded, sizeof expanded, 0)) {
+    return 0;
+  }
+  const char *text = trim(expanded);
+  if (!css_supports_declaration(name, text)) {
+    return 0;
+  }
+  strcpy(out, text);
+  return 1;
+}
+
 /* Resolve the list's final font size first so em lengths resolve the way a
  * browser computes them, independent of declaration order. Important
  * declarations win, then source order. */
@@ -2422,7 +4090,8 @@ void css_writing_declarations(const char *text, Style *style, const Style *paren
   CssDeclaration declaration;
   while (css_declaration(&text, &declaration)) {
     if (declaration.important != important ||
-        (strcasecmp(declaration.name, "writing-mode") &&
+        (strcasecmp(declaration.name, "all") &&
+         strcasecmp(declaration.name, "writing-mode") &&
          strcasecmp(declaration.name, "direction"))) {
       continue;
     }
@@ -2430,7 +4099,14 @@ void css_writing_declarations(const char *text, Style *style, const Style *paren
     if (!resolve_vars(declaration.value, value, sizeof value, 0)) {
       continue;
     }
-    css_writing_value(declaration.name, trim(value), parent, style);
+    if (!strcasecmp(declaration.name, "all")) {
+      if (wide_keyword(trim(value))) {
+        style->writing_mode =
+            parent && strcasecmp(trim(value), "initial") ? parent->writing_mode : 0;
+      }
+    } else {
+      css_writing_value(declaration.name, trim(value), parent, style);
+    }
   }
 }
 
@@ -2438,7 +4114,15 @@ void css_color_declarations(const char *text, Style *style, const Style *parent,
                             int important) {
   CssDeclaration declaration;
   while (css_declaration(&text, &declaration)) {
-    if (declaration.important == important && !strcasecmp(declaration.name, "color")) {
+    if (declaration.important == important && !strcasecmp(declaration.name, "all")) {
+      char value[512];
+      if (resolve_vars(declaration.value, value, sizeof value, 0) &&
+          wide_keyword(trim(value))) {
+        inherit_property("color", style,
+                         !strcasecmp(trim(value), "initial") ? NULL : parent);
+      }
+    } else if (declaration.important == important &&
+               !strcasecmp(declaration.name, "color")) {
       Style before = *style;
       if (!apply_prop(declaration.name, declaration.value, style, parent, "color",
                       NULL)) {

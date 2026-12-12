@@ -14,6 +14,7 @@
 
 #include "internal.h"
 #include "motion.h"
+#include "numeric.h"
 #include "logical.h"
 #include "color.h"
 #include "supports.h"
@@ -86,11 +87,33 @@ typedef struct {
   CssSelector *compiled;
 } Rule;
 
+/* Only retain ordinary properties that an active sheet actually queries.
+ * Custom property queries already use the variable stack. */
+typedef struct StyleFeature {
+  struct StyleFeature *next;
+  size_t index;
+  char name[64];
+} StyleFeature;
+
+static StyleFeature *style_features;
+static size_t style_feature_count;
+
+static StyleFeature *style_feature(const char *name) {
+  for (StyleFeature *f = style_features; f; f = f->next) {
+    if (!strcasecmp(f->name, name)) {
+      return f;
+    }
+  }
+  return NULL;
+}
+
 typedef struct {
   char *key;
   size_t length, capacity;
   int mark, end_mark, containment;
   char names[512];
+  char (*values)[512];
+  size_t value_capacity;
 } Scope;
 
 enum { CSS_MAX_DEPTH = 128 };
@@ -860,6 +883,32 @@ static int at_rule(const char *text, const char *keyword) {
          (!text[n] || text[n] == '(' || isspace((unsigned char)text[n]));
 }
 
+static void watch_style_features(CP *p, const char *query) {
+  while (*query) {
+    CssLexeme fn;
+    css_token_next(&query, &fn);
+    if (fn.kind != CSS_TOKEN_FUNCTION || strcasecmp(fn.text, "style")) {
+      continue;
+    }
+    CssLexeme prop;
+    do {
+      css_token_next(&query, &prop);
+    } while (prop.kind == CSS_TOKEN_WHITESPACE);
+    if (prop.kind != CSS_TOKEN_IDENT || prop.truncated || strlen(prop.text) >= 64 ||
+        !strncmp(prop.text, "--", 2) || style_feature(prop.text)) {
+      continue;
+    }
+    StyleFeature *f = calloc(1, sizeof *f);
+    if (!f) {
+      css_die(p, "cannot allocate style query");
+    }
+    strcpy(f->name, prop.text);
+    f->index = style_feature_count++;
+    f->next = style_features;
+    style_features = f;
+  }
+}
+
 static void parse_sheet(CP *p, int nested) {
   for (;;) {
     char sel[CSS_MAX_SELECTOR];
@@ -940,6 +989,9 @@ static void parse_sheet(CP *p, int nested) {
       }
       strcpy(condition->query, query);
       condition->container = container;
+      if (container) {
+        watch_style_features(p, query);
+      }
       condition->scoped = scoped;
       if (scoped) {
         if (*query == '(') {
@@ -1072,6 +1124,17 @@ void css_reset(void) {
     Alias *next = aliases->next;
     free(aliases);
     aliases = next;
+  }
+  while (style_features) {
+    StyleFeature *next = style_features->next;
+    free(style_features);
+    style_features = next;
+  }
+  style_feature_count = 0;
+  for (size_t i = 0; i < sizeof scopes / sizeof *scopes; i++) {
+    free(scopes[i].values);
+    scopes[i].values = NULL;
+    scopes[i].value_capacity = 0;
   }
   while (media_conditions) {
     css_selector_free(media_conditions->from);
@@ -1315,10 +1378,30 @@ static int container_query(const CssNode *node, const char *query) {
       if (value) {
         *value++ = 0;
       }
+      property = trim(property);
       if (strncmp(property, "--", 2)) {
-        return 0;
+        StyleFeature *f = style_feature(property);
+        if (!f || f->index >= scope->value_capacity || !scope->values[f->index][0]) {
+          return 0;
+        }
+        const char *actual = scope->values[f->index];
+        if (!value) {
+          return 1;
+        }
+        value = trim(value);
+        if (!css_supports_declaration(property, value)) {
+          return 0;
+        }
+        CssNumeric a, b;
+        const Style *computed = ancestor->computed;
+        CssNumericContext ctx = {computed && computed->size ? computed->size : 16, 16,
+                                 viewport_width, viewport_height};
+        if (css_numeric_read(actual, &ctx, &a) && css_numeric_read(value, &ctx, &b)) {
+          return a.unit == b.unit && fabs(a.value - b.value) < 1e-8;
+        }
+        return !strcmp(actual, value);
       }
-      const char *actual = css_variable_at(trim(property), scope->end_mark);
+      const char *actual = css_variable_at(property, scope->end_mark);
       return actual && (!value || !strcmp(actual, trim(value)));
     }
     const Style *style = ancestor->computed;
@@ -1467,6 +1550,65 @@ static void container_declarations(Scope *scope, const char *text, int important
   }
 }
 
+/* Cascade after collecting variables, so later custom property definitions
+ * participate in substitution. Accumulate only queried declarations. */
+static void cascade_style_features(Scope *scope, const CssNode *node,
+                                   const Match *matches, int count) {
+  if (scope->value_capacity < style_feature_count) {
+    void *values = realloc(scope->values, style_feature_count * sizeof *scope->values);
+    if (!values) {
+      css_die(NULL, "cannot allocate style values");
+    }
+    scope->values = values;
+    scope->value_capacity = style_feature_count;
+  }
+  const Scope *parent = scope > scopes ? scope - 1 : NULL;
+  for (StyleFeature *f = style_features; f; f = f->next) {
+    char *out = scope->values[f->index];
+    const char *inherited = parent ? parent->values[f->index] : "";
+    const char *unset = css_property_inherits(f->name) ? inherited : "";
+    strcpy(out, unset);
+    for (int important = 0; important <= 1; important++) {
+      const Layer *layer = NULL;
+      char before[512];
+      for (int i = 0; i <= count; i++) {
+        const Rule *rule = i < count ? matched_rule(matches, i, important) : NULL;
+        const char *text = rule                   ? rule->decls
+                           : node->pseudo_element ? NULL
+                                                  : node->inline_style;
+        if (!i || !rule || layer != rule->layer) {
+          strcpy(before, out);
+          layer = rule ? rule->layer : NULL;
+        }
+        CssDeclaration decl;
+        while (text && css_declaration(&text, &decl)) {
+          if (decl.important != important ||
+              (strcasecmp(decl.name, f->name) &&
+               (strcasecmp(decl.name, "all") || !strcasecmp(f->name, "direction") ||
+                !strcasecmp(f->name, "unicode-bidi")))) {
+            continue;
+          }
+          char value[512];
+          if (!css_specified_value(decl.name, decl.value, value)) {
+            continue;
+          }
+          if (!strcasecmp(value, "revert-layer")) {
+            strcpy(out, before);
+          } else if (!strcasecmp(value, "initial")) {
+            out[0] = 0;
+          } else if (!strcasecmp(value, "inherit")) {
+            strcpy(out, inherited);
+          } else if (!strcasecmp(value, "unset") || !strcasecmp(value, "revert")) {
+            strcpy(out, unset);
+          } else {
+            strcpy(out, value);
+          }
+        }
+      }
+    }
+  }
+}
+
 static void own_variables(const CssNode *node, const Match *matches, int count) {
   Scope *scope = &scopes[nscopes - 1];
   scope->names[0] = 0;
@@ -1487,12 +1629,15 @@ static void own_variables(const CssNode *node, const Match *matches, int count) 
       container_declarations(scope, node->inline_style, important);
     }
   }
+  if (style_features) {
+    cascade_style_features(scope, node, matches, count);
+  }
   scope->end_mark = css_variables_mark();
 }
 
 static void node_variables(const CssNode *node) {
   Match matches[CSS_MAX_MATCH];
-  int count = matching(node, matches, 1);
+  int count = matching(node, matches, !style_features);
   own_variables(node, matches, count);
 }
 

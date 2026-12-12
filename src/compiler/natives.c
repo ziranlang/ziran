@@ -186,10 +186,12 @@ static char *module_source(Driver *d, const char *directory, const char *value) 
   char *canonical = realpath(frontend, NULL);
   size_t edge = canonical ? strlen(canonical) : 0;
   char *encoder = realpath(driver_path(d, d->root, "src/compiler/image.c"), NULL);
+  char *fiber = realpath(driver_path(d, d->root, "src/zx/fiber.c"), NULL);
   int builtin =
       !strcmp(directory, core) && resolved &&
       ((canonical && !strncmp(resolved, canonical, edge) && resolved[edge] == '/') ||
-       (encoder && !strcmp(resolved, encoder)));
+       (encoder && !strcmp(resolved, encoder)) || (fiber && !strcmp(resolved, fiber)));
+  free(fiber);
   free(encoder);
   free(canonical);
   if (!resolved || (!within && !builtin) || stat(resolved, &status) ||

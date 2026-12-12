@@ -183,6 +183,12 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
     parse_append(&g->body->items, &g->locals, n);
     return next;
   case N_IF: {
+    if (n->a->kind == N_YIELD) {
+      Node *suspend = gen_expr(g, n->a);
+      n->a = gen_name(g, "#sent");
+      next = gen_statement(g, n, next, flow);
+      return gen_statement(g, suspend, next, flow);
+    }
     int yes = gen_statement(g, n->b, next, flow);
     int no = gen_statement(g, n->c, next, flow);
     n->b = gen_block(g, gen_jump(g, yes));
@@ -260,9 +266,33 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
   }
   case N_EXPR:
   case N_RETURN: {
+    /* A comma or conditional in statement position can suspend in either
+     * operand. Keep each continuation in the current exception region. */
+    if (n->kind == N_EXPR && n->a->kind == N_BINARY && !strcmp(n->a->text, ",")) {
+      next = gen_statement(g, gen_expr(g, n->a->b), next, flow);
+      return gen_statement(g, gen_expr(g, n->a->a), next, flow);
+    }
+    if (n->kind == N_EXPR && n->a->kind == N_CONDITIONAL) {
+      Node *branch = gen_node(g, N_IF, NULL);
+      branch->a = n->a->a;
+      branch->b = gen_expr(g, n->a->b);
+      branch->c = gen_expr(g, n->a->c);
+      return gen_statement(g, branch, next, flow);
+    }
     Node **slot = &n->a;
     if (n->kind == N_EXPR && n->a->kind == N_BINARY && !strcmp(n->a->text, "=")) {
       slot = &n->a->b;
+    }
+    /* Preserve the rest of a literal across suspension of its first
+     * element, including any side effects in subsequent elements. */
+    if (*slot && (*slot)->kind == N_ARRAY && (*slot)->items &&
+        (*slot)->items->kind == N_YIELD) {
+      Node *yield = (*slot)->items;
+      (*slot)->items = gen_name(g, "#sent");
+      (*slot)->items->next = yield->next;
+      yield->next = NULL;
+      next = gen_statement(g, n, next, flow);
+      return gen_statement(g, gen_expr(g, yield), next, flow);
     }
     if (*slot && (*slot)->kind == N_YIELD) {
       Node *value = (*slot)->a;

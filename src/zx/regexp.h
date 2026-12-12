@@ -234,6 +234,82 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned mode) {
   return copy;
 }
 
+/* PCRE2's duplicate-name option is broader than JavaScript. Check that
+ * every pair of same-name captures is separated by an alternative in a
+ * common enclosing group. A bar in a nested group does not qualify. */
+static int disjoint_capture_names(ZxValue pattern) {
+  typedef struct {
+    size_t start, length, depth;
+    int separated;
+  } Capture;
+
+  const uint16_t *s = pattern.heap->text;
+  size_t n = pattern.heap->length, count = 0, depth = 0;
+  int in_class = 0, duplicate = 0;
+  Capture *names = NULL;
+  for (size_t i = 0; i < n; i++) {
+    if (s[i] == '\\') {
+      i++;
+      continue;
+    }
+    if (in_class) {
+      in_class = s[i] != ']';
+      continue;
+    }
+    if (s[i] == '[') {
+      in_class = 1;
+      continue;
+    }
+    if (s[i] == ')' || s[i] == '|') {
+      if (s[i] == ')' && depth) {
+        depth--;
+      }
+      for (size_t j = 0; j < count; j++) {
+        if (depth < names[j].depth) {
+          names[j].depth = depth;
+          names[j].separated = 0;
+        }
+        if (depth == names[j].depth && s[i] == '|') {
+          names[j].separated = 1;
+        }
+      }
+      continue;
+    }
+    if (s[i] != '(') {
+      continue;
+    }
+    if (i + 3 < n && s[i + 1] == '?' && s[i + 2] == '<' && s[i + 3] != '=' &&
+        s[i + 3] != '!') {
+      size_t start = i + 3, end = start;
+      while (end < n && s[end] != '>') {
+        end++;
+      }
+      for (size_t j = 0; j < count; j++) {
+        if (names[j].length == end - start &&
+            !memcmp(s + names[j].start, s + start, (end - start) * sizeof *s)) {
+          if (!names[j].separated) {
+            free(names);
+            return 0;
+          }
+          duplicate = 1;
+        }
+      }
+      if (!(count % 16)) {
+        Capture *more = realloc(names, (count + 16) * sizeof *names);
+        if (!more) {
+          free(names);
+          zx_error("cannot allocate capture names");
+        }
+        names = more;
+      }
+      names[count++] = (Capture){start, end - start, depth, 0};
+    }
+    depth++;
+  }
+  free(names);
+  return duplicate;
+}
+
 static ZxValue regexp_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
@@ -298,6 +374,11 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
   RX(set_compile_extra_options)(context, extra);
   pcre2_code *code = RX(compile)(compiled.heap->text, compiled.heap->length, options,
                                  &error, &at, context);
+  if (!code && error == PCRE2_ERROR_DUPLICATE_SUBPATTERN_NAME &&
+      disjoint_capture_names(compiled)) {
+    code = RX(compile)(compiled.heap->text, compiled.heap->length,
+                       options | PCRE2_DUPNAMES, &error, &at, context);
+  }
   RX(compile_context_free)(context);
   if (!code) {
     uint16_t diagnostic[256];
@@ -386,8 +467,11 @@ static ZxValue regexp_captures(ZxRuntime *r, Regexp *re, ZxValue input,
       while (n < re->entry_size && entry[n]) {
         n++;
       }
-      put_field(r, groups, zx_string(r, entry + 1, n - 1),
-                result.heap->items[entry[0]]);
+      ZxValue key = zx_string(r, entry + 1, n - 1),
+              capture = result.heap->items[entry[0]];
+      if (capture.type != ZX_VOID || !own_field(r, groups, key)) {
+        put_field(r, groups, key, capture);
+      }
     }
   }
   put_field(r, meta, zx_utf8(r, "groups"), groups);

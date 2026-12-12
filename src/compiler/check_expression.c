@@ -2004,9 +2004,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       source_error(n->source, n->start,
                    "TS2469: a symbol cannot be used in an ordered comparison");
     }
-    if (!strcmp(op, "in") || !strcmp(op, "instanceof") || !strcmp(op, "===") ||
-        !strcmp(op, "!==") || !strcmp(op, "<") || !strcmp(op, ">") ||
-        !strcmp(op, "<=") || !strcmp(op, ">=")) {
+    if (!strcmp(op, "in") || !strcmp(op, "instanceof") || !strcmp(op, "==") ||
+        !strcmp(op, "!=") || !strcmp(op, "===") || !strcmp(op, "!==") ||
+        !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
+        !strcmp(op, ">=")) {
       t = primitive(c, ZX_BOOLEAN);
     } else if (!strcmp(op, "+") &&
                (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {

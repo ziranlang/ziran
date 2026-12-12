@@ -8,6 +8,7 @@ import {
 import { Temporal, toTemporalInstant } from "@js-temporal/polyfill";
 import { compile } from "./compile.ts";
 import { linkNumeric } from "./numeric.ts";
+import { portableRegExp } from "./regexp.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
@@ -904,7 +905,7 @@ export class Runtime {
             (args[1] === 2 ? String : args[1] === 32 ? Number : Boolean)
           );
         case 175:
-          return new RegExp(args[0], args[1]);
+          return portableRegExp(args[0], args[1]);
         case 176:
           return RegExp.escape(args[0]);
         case 174:
@@ -2073,6 +2074,9 @@ function toPrimitive(value, hint: "number" | "default") {
 }
 
 function binary(op, a, b) {
+  if (op === 19 || op === 20) {
+    return op === 19 ? a == b : a != b;
+  }
   if (op === 18) {
     return a in b;
   }

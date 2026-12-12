@@ -1129,6 +1129,10 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
 }
 
 ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
+  if (op == 19 || op == 20) {
+    int same = loose_equal(r, a, b);
+    return zx_boolean(op == 19 ? same : !same);
+  }
   if (op == 18) {
     return zx_boolean(zx_has(r, b, a));
   }

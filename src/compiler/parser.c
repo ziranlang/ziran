@@ -913,9 +913,17 @@ Node *parse_expression(Parser *p, int minimum) {
     lex_next(l);
     if (!l->token.line_break_before && !token_is(l, ";") && !token_is(l, "}") &&
         !token_is(l, ")") && !token_is(l, ",") && !token_is(l, "]") &&
-        l->token.kind != TOK_END) {
+        !token_is(l, ":") && l->token.kind != TOK_END) {
       left->a = parse_expression(p, 2);
       check_yield_result(p, left->a);
+    }
+    if (minimum == 1 && token_is(l, ",")) {
+      Node *comma = make(p, N_BINARY);
+      lex_next(l);
+      comma->text = ",";
+      comma->a = left;
+      comma->b = parse_expression(p, 1);
+      left = comma;
     }
     p->depth--;
     left->end = l->token.start;

@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 175 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 177 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -577,6 +577,10 @@ export class Runtime {
           return Reflect.apply(Reflect.preventExtensions, Reflect, args);
         case 168:
           return Reflect.apply(Reflect.apply, Reflect, args);
+        case 175:
+          return new RegExp(args[0], args[1]);
+        case 176:
+          return RegExp.escape(args[0]);
         case 174:
           return atomicsNamespace;
         case 173:
@@ -635,6 +639,7 @@ export class Runtime {
             AggregateError,
             SuppressedError: (globalThis as any).SuppressedError,
             Date,
+            RegExp,
             BigInt,
             Symbol,
             Promise: ZxPromise,
@@ -1897,6 +1902,7 @@ function getProperty(obj, key) {
       obj instanceof FinalizationRegistry ||
       (typeof obj.next === "function" && typeof obj[Symbol.iterator] === "function") ||
       obj instanceof Error ||
+      obj instanceof RegExp ||
       obj instanceof Date ||
       obj instanceof ArrayBuffer ||
       (typeof SharedArrayBuffer !== "undefined" && obj instanceof SharedArrayBuffer) ||
@@ -1926,6 +1932,9 @@ function checkProperty(value, key) {
     return;
   }
   if (Array.isArray(value) || typeof value === "string") {
+    if (Array.isArray(value) && typeof key === "string") {
+      return;
+    }
     if (key === "length") {
       return;
     }
@@ -1985,6 +1994,11 @@ const stringMethods = new Set([
   "indexOf",
   "isWellFormed",
   "lastIndexOf",
+  "localeCompare",
+  "normalize",
+  "match",
+  "matchAll",
+  "search",
   "padEnd",
   "padStart",
   "repeat",

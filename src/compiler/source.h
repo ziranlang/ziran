@@ -74,6 +74,7 @@ enum {
   N_NAME,
   N_NUMBER,
   N_BIGINT,
+  N_REGEXP,
   N_STRING,
   N_BOOL,
   N_NULL,

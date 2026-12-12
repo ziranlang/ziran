@@ -850,6 +850,7 @@ static Scope *core(Frontend *f) {
                {"WeakSet", -2},
                {"WeakRef", -2},
                {"FinalizationRegistry", -2},
+               {"RegExp", ZX_BUILTIN_REGEXP},
                {"Atomics", -2},
                {"Intl", -2},
                {"Proxy", -2},

@@ -4,12 +4,14 @@
 #if defined(ZX_ICU_ZONE) && U_ICU_VERSION_MAJOR_NUM >= 74
 #include <pthread.h>
 #include <unicode/ubrk.h>
+#include <unicode/uchar.h>
 #include <unicode/ucol.h>
 #include <unicode/ucurr.h>
 #include <unicode/udateintervalformat.h>
 #include <unicode/uldnames.h>
 #include <unicode/ulistformatter.h>
 #include <unicode/ulocbuilder.h>
+#include <unicode/unorm2.h>
 #include <unicode/unumberformatter.h>
 #include <unicode/unumberrangeformatter.h>
 #include <unicode/unumsys.h>
@@ -525,10 +527,85 @@ static ZxValue intl_namespace(ZxRuntime *r) {
   return r->intl;
 }
 
+static ZxValue intl_string(ZxRuntime *r, ZxValue input, ZxValue name,
+                           const ZxValue *args, size_t n) {
+  UErrorCode error = U_ZERO_ERROR;
+  if (named(name, "localeCompare")) {
+    ZxValue locales = intl_locales(r, n > 1 ? args[1] : zx_void(), 1);
+    char locale[512];
+    if (locales.heap->length) {
+      intl_locale_id(r, locales.heap->items[0], zx_void(), locale);
+    }
+    ZxValue pair[] = {input, n ? args[0] : zx_void()};
+    ZxValue result =
+        intl_compare(r, locales.heap->length ? locale : ICU(uloc_getDefault)(),
+                     n > 2 ? args[2] : zx_void(), pair, 2, &error);
+    intl_check(r, error);
+    return result;
+  }
+  ZxValue form = n ? args[0] : zx_void();
+  const UNormalizer2 *normalizer =
+      form.type == ZX_VOID || named(form, "NFC") ? ICU(unorm2_getNFCInstance)(&error)
+      : named(form, "NFD")                       ? ICU(unorm2_getNFDInstance)(&error)
+      : named(form, "NFKC")                      ? ICU(unorm2_getNFKCInstance)(&error)
+      : named(form, "NFKD")                      ? ICU(unorm2_getNFKDInstance)(&error)
+                                                 : NULL;
+  if (!normalizer) {
+    ZxValue msg = zx_utf8(r, "invalid normalization form");
+    zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &msg, 1));
+  }
+  int32_t len = ICU(unorm2_normalize)(normalizer, input.heap->text, input.heap->length,
+                                      NULL, 0, &error);
+  if (error == U_BUFFER_OVERFLOW_ERROR) {
+    error = U_ZERO_ERROR;
+  }
+  intl_check(r, error);
+  ZxValue result = allocate_heap(r, ZX_STRING, len, true);
+  ICU(unorm2_normalize)(normalizer, input.heap->text, input.heap->length,
+                        result.heap->text, len, &error);
+  intl_check(r, error);
+  return result;
+}
+
+/* PCRE2 accepts short Unicode categories. Resolve exact Unicode aliases
+ * through ICU, including aggregate categories such as Letter and Mark. */
+static inline const char *intl_category(const char *name) {
+  const char *key = name;
+  if (!strncmp(key, "General_Category=", 17)) {
+    key += 17;
+  } else if (!strncmp(key, "gc=", 3)) {
+    key += 3;
+  }
+  int32_t mask = ICU(u_getPropertyValueEnum)(UCHAR_GENERAL_CATEGORY_MASK, key);
+  if (mask == UCHAR_INVALID_CODE) {
+    return NULL;
+  }
+  const char *short_name = ICU(u_getPropertyValueName)(UCHAR_GENERAL_CATEGORY_MASK,
+                                                       mask, U_SHORT_PROPERTY_NAME);
+  const char *long_name = ICU(u_getPropertyValueName)(UCHAR_GENERAL_CATEGORY_MASK, mask,
+                                                      U_LONG_PROPERTY_NAME);
+  return (short_name &&
+          (!strcmp(short_name, key) || (long_name && !strcmp(long_name, key))))
+             ? short_name
+             : NULL;
+}
+
+#define ZX_INTL_CATEGORY 1
 #undef ICU
 #undef INTL_STRINGIFY
 #undef INTL_STRINGIFY_
 #else
+static ZxValue intl_string(ZxRuntime *r, ZxValue input, ZxValue name,
+                           const ZxValue *args, size_t n) {
+  (void)input;
+  (void)name;
+  (void)args;
+  (void)n;
+  property_error(
+      r, "native Unicode normalization and collation require ICU 74 or later on Linux");
+  return zx_void();
+}
+
 static ZxValue intl_namespace(ZxRuntime *r) {
   property_error(r, "native Intl requires ICU 74 or later on Linux");
   return zx_void();

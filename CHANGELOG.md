@@ -244,7 +244,8 @@
   the app script instead of publishing one JavaScript file per runtime module.
 
 - Sign and import protected single-module Mesh release-v2 packets from current
-  ZX02 builds using the app's release ledger and publisher pin.
+  ZX02 builds using the app's release ledger and publisher pin. Keep signed
+  releases for older loaders in the app's update history.
 
 - Validate the complete LÖVE 11.5 keyboard vocabulary and track held keys by
   physical scancode without exhausting a lifetime key table. Reconcile stale

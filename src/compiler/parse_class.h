@@ -109,6 +109,10 @@ static Node *getter_type(Node *method) {
 
 static void class_accessor(Node *member, const char *kind, Node *method) {
   int setter = !strcmp(kind, "set");
+  if (setter && method->items && (method->items->flags & F_REST)) {
+    source_error(member->source, method->items->start,
+                 "TS1053: A 'set' accessor cannot have rest parameter.");
+  }
   if (setter ? (!method->items || method->items->next || method->annotation)
              : !!method->items) {
     source_error(member->source, member->start, "invalid accessor signature");
@@ -373,8 +377,8 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
             l->source, member->start,
             "TS1089: 'static' modifier cannot appear on a constructor declaration.");
       }
-      method->items = is_constructor ? parse_constructor_parameters(p)
-                                     : parse_parameters(p, p->ambient);
+      method->items =
+          is_constructor ? parse_constructor_parameters(p) : parse_parameters(p, 1);
       if (element) {
         element_parameters(member, method->items);
       }
@@ -414,7 +418,8 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
       }
       if (is_constructor && !javascript_source(l->source)) {
         for (Node *param = method->items; param; param = param->next) {
-          if (!param->annotation && !param->b && param->a->kind == N_NAME) {
+          if (!param->annotation && !param->b && param->a->kind == N_NAME &&
+              !(param->flags & F_REST)) {
             source_error(l->source, param->start,
                          "TS7006: Parameter '%s' implicitly has an 'any' type.",
                          param->a->text);
@@ -623,9 +628,19 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
       copy->annotation = class_node(base, N_TYPE_INHERITED_PARAMETER, NULL);
       copy->annotation->a = base;
       copy->annotation->number = (double)index;
-      copy->flags = param->flags & F_OPTIONAL;
+      copy->flags = param->flags & (F_OPTIONAL | F_REST);
+      Node *forward = class_node(param, N_NAME, argument);
+      if (copy->flags & F_REST) {
+        Node *array = class_node(param, N_TYPE_ARRAY, NULL);
+        array->a = copy->annotation;
+        copy->annotation = array;
+        Node *spread = class_node(param, N_EMPTY, NULL);
+        spread->flags = F_SPREAD;
+        spread->a = forward;
+        forward = spread;
+      }
       parse_append(&factory->items, &param_tail, copy);
-      parse_append(&base_arguments, &arg_tail, class_node(param, N_NAME, argument));
+      parse_append(&base_arguments, &arg_tail, forward);
     }
   }
   if (parent && (parent->flags & F_NEW_TARGET)) {

@@ -95,7 +95,26 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
       argument = argument->next;
     } else {
       Node *actual = call->items;
-      for (Node *p = decl->items; p && actual; p = p->next, actual = actual->next) {
+      Node *first = fn->receiver ? decl->items->next : decl->items;
+      for (Node *p = first; p; p = p->next, actual = actual->next) {
+        if (p->flags & F_REST) {
+          /* Infer against the array formed by the remaining arguments. A
+           * spread contributes its iterator element, not its container. */
+          Type *element = NULL;
+          for (; actual; actual = actual->next) {
+            Type *item = frontend_infer(f, scope, actual);
+            element = element ? frontend_union(f, element, item) : item;
+          }
+          if (element || !param->a) {
+            value = infer_argument(
+                p->annotation, param->text,
+                array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN)));
+          }
+          break;
+        }
+        if (!actual) {
+          break;
+        }
         value = infer_argument(p->annotation, param->text,
                                frontend_infer(f, scope, actual));
         if (value) {
@@ -128,7 +147,9 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
     t->parameters[index] =
         p->annotation ? frontend_type(f, local, copy_type_syntax(f, p->annotation))
                       : fn->parameters[index];
-    if (p->flags & F_OPTIONAL) {
+    if ((p->flags & F_REST) && t->parameters[index]->kind == ZX_ARRAY) {
+      t->parameters[index] = t->parameters[index]->element;
+    } else if (p->flags & F_OPTIONAL) {
       t->parameters[index] =
           frontend_union(f, t->parameters[index], frontend_undefined(f));
     }

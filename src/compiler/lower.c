@@ -480,6 +480,60 @@ static uint32_t thunk(Function *f, Node *node) {
   return close_child(f, &child, node);
 }
 
+static int binary_id(const char *);
+
+/* Copy only enumerable own properties, including symbols. Check exclusions
+ * before reading the value so a destructured getter is not invoked twice. */
+static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
+  uint32_t result = temporary(f, ZX_OP_OBJECT, NULL, 0);
+  /* Object(null) and Object(undefined) would silently produce empty objects. */
+  uint32_t nonnull = TEMP(f, BINARY, binary_id("!=="), value, TEMP(f, NULL));
+  uint32_t missing = EMIT(f, BRANCH, nonnull, 0);
+  uint32_t absent = TEMP(f, BINARY, binary_id("==="), value, undefined(f));
+  uint32_t valid = EMIT(f, BRANCH, absent, 0);
+  output(f)->code[missing].args[1] = output(f)->length;
+  uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+  EMIT(f, THROW,
+       TEMP(f, CALL, error, string(f, "Cannot destructure null or undefined")));
+  output(f)->code[valid].args[1] = output(f)->length;
+  uint32_t box = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT);
+  uint32_t source = TEMP(f, CALL, box, value);
+  uint32_t own = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_KEYS);
+  uint32_t keys = TEMP(f, CALL, own, source);
+  uint32_t length = TEMP(f, GET, keys, string(f, "length"));
+  uint32_t index = number(f, 0), one = number(f, 1), yes = TEMP(f, BOOLEAN, 1);
+  uint32_t describe = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DESCRIPTOR);
+  uint32_t define = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE);
+  uint32_t top = output(f)->length;
+  uint32_t more = TEMP(f, BINARY, binary_id("<"), index, length);
+  uint32_t done = EMIT(f, BRANCH, more, 0);
+  uint32_t key = TEMP(f, GET, keys, index);
+  Words skip = {0};
+  for (Node *b = pattern->items; b && !(b->flags & F_REST); b = b->next) {
+    uint32_t different = TEMP(f, BINARY, binary_id("!=="), key, string(f, b->text));
+    push(&skip, EMIT(f, BRANCH, different, 0));
+  }
+  uint32_t descriptor = TEMP(f, CALL, describe, source, key);
+  push(&skip, EMIT(f, BRANCH, descriptor, 0));
+  uint32_t enumerable = TEMP(f, GET, descriptor, string(f, "enumerable"));
+  push(&skip, EMIT(f, BRANCH, enumerable, 0));
+  uint32_t item = TEMP(f, GET, source, key);
+  uint32_t data = TEMP(f, OBJECT, frontend_name(f->frontend, "value"), item,
+                       frontend_name(f->frontend, "enumerable"), yes,
+                       frontend_name(f->frontend, "writable"), yes,
+                       frontend_name(f->frontend, "configurable"), yes);
+  TEMP(f, CALL, define, result, key, data);
+  for (size_t i = 0; i < skip.count; i++) {
+    output(f)->code[skip.data[i]].args[1] = output(f)->length;
+  }
+  free(skip.data);
+  uint32_t next = TEMP(f, BINARY, binary_id("+"), index, one);
+  EMIT(f, MOVE, index, next);
+  EMIT(f, JUMP, top);
+  output(f)->code[done].args[1] = output(f)->length;
+  return result;
+}
+
 static void bind_pattern(Function *f, Node *p, uint32_t value, int allocated) {
   if (p->kind == N_NAME) {
     if (!allocated) {
@@ -488,20 +542,62 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, int allocated) {
     write_symbol(f, p->symbol, value, p);
     return;
   }
+  /* Pull the prefix in order, interleaving its defaults with iterator steps.
+   * Only the remaining elements are materialized into the fresh rest array. */
+  Node *last = p->items;
+  while (last && last->next) {
+    last = last->next;
+  }
+  int iterate = p->kind == N_ARRAY && last && (last->flags & F_REST);
+  uint32_t iterator = 0, next = 0, active = 0;
+  if (iterate) {
+    uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
+    iterator = TEMP(f, CALL, from, value);
+    next = TEMP(f, GET, iterator, string(f, "next"));
+    active = TEMP(f, BOOLEAN, 1);
+  }
   size_t i = 0;
   for (Node *b = p->items; b; b = b->next, i++) {
-    if (b->kind != N_EMPTY) {
-      uint32_t key = p->kind == N_ARRAY ? number(f, i) : string(f, b->text),
-               item = TEMP(f, GET, value, key);
-      if (b->b) {
-        uint32_t absent = undefined(f), condition = TEMP(f, BINARY, 6, item, absent),
-                 skip = EMIT(f, BRANCH, condition, 0);
-        uint32_t initial = expression(f, b->b);
-        EMIT(f, MOVE, item, initial);
-        output(f)->code[skip].args[1] = output(f)->length;
+    uint32_t item;
+    if (iterate) {
+      item = b->flags & F_REST ? temporary(f, ZX_OP_ARRAY, NULL, 0) : undefined(f);
+      uint32_t exhausted = EMIT(f, BRANCH, active, 0);
+      if (b->flags & F_REST) {
+        uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ARRAY_FROM);
+        uint32_t remaining = TEMP(f, CALL, from, iterator);
+        EMIT(f, MOVE, item, remaining);
+      } else {
+        uint32_t record = TEMP(f, CALL, next, undefined(f));
+        uint32_t done = TEMP(f, GET, record, string(f, "done"));
+        uint32_t more = TEMP(f, UNARY, 0, done);
+        EMIT(f, MOVE, active, more);
+        if (b->kind != N_EMPTY) {
+          uint32_t skip = EMIT(f, BRANCH, active, 0);
+          uint32_t current = TEMP(f, GET, record, string(f, "value"));
+          EMIT(f, MOVE, item, current);
+          output(f)->code[skip].args[1] = output(f)->length;
+        }
       }
-      bind_pattern(f, b->a, item, allocated);
+      output(f)->code[exhausted].args[1] = output(f)->length;
+    } else if (b->kind == N_EMPTY) {
+      continue;
+    } else if (b->flags & F_REST) {
+      item = object_rest(f, p, value);
+    } else {
+      uint32_t key = p->kind == N_ARRAY ? number(f, i) : string(f, b->text);
+      item = TEMP(f, GET, value, key);
     }
+    if (b->kind == N_EMPTY) {
+      continue;
+    }
+    if (b->b) {
+      uint32_t absent = undefined(f), condition = TEMP(f, BINARY, 6, item, absent),
+               skip = EMIT(f, BRANCH, condition, 0);
+      uint32_t initial = expression(f, b->b);
+      EMIT(f, MOVE, item, initial);
+      output(f)->code[skip].args[1] = output(f)->length;
+    }
+    bind_pattern(f, b->a, item, allocated);
   }
 }
 
@@ -531,12 +627,26 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     Type *parameter =
         type->receiver && !i ? type->receiver : type->parameters[i - !!type->receiver];
     output(&child)->parameters[i] =
-        frontend_javascript(f->module) || (p->flags & F_OPTIONAL) ||
+        frontend_javascript(f->module) || (p->flags & (F_OPTIONAL | F_REST)) ||
                 (!i && type->receiver)
             ? 255
         : parameter->numeric_view ? ZX_OBJECT
                                   : frontend_kind(parameter);
     uint32_t value = TEMP(&child, LOCAL_GET, i);
+    if (p->flags & F_REST) {
+      /* The wrapper places the original argument list in its final slot.
+       * Keep it intact for explicit uses of arguments in the same function. */
+      uint32_t supplied =
+          type->takes_arguments ? TEMP(&child, LOCAL_GET, arity - 1) : value;
+      uint32_t from = TEMP(&child, BUILTIN, ZX_BUILTIN_ARRAY_FROM);
+      value = TEMP(&child, CALL, from, supplied);
+      size_t fixed = i - !!type->receiver;
+      if (fixed) {
+        value = TEMP(&child, METHOD, value, frontend_name(f->frontend, "slice"),
+                     number(&child, fixed));
+      }
+      EMIT(&child, LOCAL_SET, i, value);
+    }
     if (p->b) {
       uint32_t absent = undefined(&child),
                condition = TEMP(&child, BINARY, 6, value, absent),
@@ -550,7 +660,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
       bind_pattern(&child, p->a, value, 0);
     }
   }
-  if (type->takes_arguments) {
+  if (type->takes_arguments || type->rest) {
     output(&child)->parameters[arity - 1] = ZX_OBJECT;
   }
   if (node->a->kind == N_BLOCK) {
@@ -569,7 +679,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   }
   finish(&child);
   uint32_t raw = close_child(f, &child, node);
-  if (!type->receiver && !type->takes_arguments) {
+  if (!type->receiver && !type->takes_arguments && !type->rest) {
     return raw;
   }
   size_t length = 0;
@@ -579,7 +689,8 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   }
   uint32_t wrapper = TEMP(f, BUILTIN, ZX_BUILTIN_FUNCTION_WRAP),
            receiver = number(f, !!type->receiver),
-           arguments = number(f, type->takes_arguments), size = number(f, length);
+           arguments = number(f, type->takes_arguments || type->rest),
+           size = number(f, length);
   return TEMP(f, CALL, wrapper, raw, receiver, arguments, size);
 }
 
@@ -1113,6 +1224,23 @@ static uint32_t expression(Function *f, Node *n) {
     if (id < 0 && n->a->kind == N_GET) {
       int kind = frontend_kind(frontend_infer(f->frontend, n->scope, n->a->a));
       method = kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY;
+    }
+    if (id < 0 && !method && !(n->flags & F_CONSTRUCT) &&
+        (n->a->kind == N_GET || n->a->kind == N_INDEX) &&
+        frontend_infer(f->frontend, n->scope, n->a)->receiver) {
+      /* Preserve the receiver without shifting the actual argument list. */
+      uint32_t receiver = expression(f, n->a->a);
+      uint32_t key =
+          n->a->kind == N_GET ? string(f, n->a->text) : expression(f, n->a->b);
+      uint32_t target = TEMP(f, GET, receiver, key);
+      Node list = {.kind = N_ARRAY,
+                   .items = n->items,
+                   .source = n->source,
+                   .start = n->start,
+                   .scope = n->scope};
+      uint32_t values = expression(f, &list);
+      uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
+      return TEMP(f, CALL, apply, target, receiver, values);
     }
     if (id < 0 && (n->flags & F_CONSTRUCT) && frontend_javascript(f->module) &&
         !frontend_infer(f->frontend, n->scope, n->a)->constructor) {

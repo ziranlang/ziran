@@ -1494,6 +1494,73 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
 #include "intl_types.h"
 #include "atomic_types.h"
 
+Type *frontend_iteration_element(Frontend *f, Type *source) {
+  if (source->kind == TYPE_UNION) {
+    Type *a = frontend_iteration_element(f, source->element),
+         *b = frontend_iteration_element(f, source->result);
+    return a && b ? check_union(f, a, b) : NULL;
+  }
+  if (source->kind == TYPE_ANY || source->kind == ZX_ARRAY ||
+      frontend_kind(source) == ZX_STRING) {
+    return frontend_from_element(f, source);
+  }
+  if (source->name && source->result &&
+      (!strcmp(source->name, "Generator") || !strcmp(source->name, "Iterator") ||
+       !strcmp(source->name, "ArrayIterator") || !strcmp(source->name, "Set") ||
+       !strcmp(source->name, "Map"))) {
+    return source->result;
+  }
+  Type *method = check_property(f, source, "[Symbol.iterator]");
+  if (method && method->kind == ZX_FUNCTION && method->result) {
+    Type *next = check_property(f, method->result, "next");
+    if (next && next->kind == ZX_FUNCTION && next->result) {
+      return check_property(f, next->result, "value");
+    }
+  }
+  return NULL;
+}
+
+/* Both eager checking and on-demand symbol inference must see the same
+ * residual binding, including the new zero-based indices of a tuple tail. */
+Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) {
+  if (value->kind == TYPE_UNION) {
+    return frontend_union(f, frontend_rest_type(f, value->element, pattern, index),
+                          frontend_rest_type(f, value->result, pattern, index));
+  }
+  if (pattern->kind == N_ARRAY) {
+    if (!value->syntax || value->syntax->kind != N_TYPE_TUPLE) {
+      Type *item = frontend_iteration_element(f, value);
+      return array(f, item ? item : frontend_primitive(f, TYPE_UNKNOWN));
+    }
+    Node *item = value->syntax->items;
+    while (item && index &&
+           !(item->kind == N_TYPE_TUPLE_ITEM && (item->flags & F_REST))) {
+      item = item->next;
+      index--;
+    }
+    Node *suffix = source_node(pattern->source, N_TYPE_TUPLE, pattern->start);
+    suffix->items = item;
+    return frontend_type(f, pattern->scope, suffix);
+  }
+  if (value->kind == TYPE_ANY || value->kind == TYPE_UNKNOWN) {
+    return value;
+  }
+  Type *rest = frontend_primitive(f, ZX_OBJECT);
+  rest->element = value->element;
+  rest->number_index = value->number_index;
+  rest->symbol_index = value->symbol_index;
+  for (Symbol *field = value->properties; field; field = field->next) {
+    Node *b = pattern->items;
+    while (b && !(b->flags & F_REST) && strcmp(b->text, field->name)) {
+      b = b->next;
+    }
+    if (b && (b->flags & F_REST)) {
+      property(f, rest, field->name, field->type, field->optional);
+    }
+  }
+  return rest;
+}
+
 static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *value) {
   if (pattern->kind == N_NAME) {
     return !strcmp(pattern->text, name) ? value : NULL;
@@ -1501,8 +1568,9 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
   size_t i = 0;
   for (Node *b = pattern->items; b; b = b->next, i++) {
     if (b->kind != N_EMPTY) {
-      Type *part = pattern->kind == N_ARRAY ? frontend_index_type(f, value, i)
-                                            : get_property(f, value, b->text);
+      Type *part = b->flags & F_REST          ? frontend_rest_type(f, value, pattern, i)
+                   : pattern->kind == N_ARRAY ? frontend_index_type(f, value, i)
+                                              : get_property(f, value, b->text);
       if (!part) {
         part = frontend_primitive(f, TYPE_UNKNOWN);
       }
@@ -1577,6 +1645,19 @@ static Type *function_type(Frontend *f, Node *n) {
     Type *pt = p->annotation ? frontend_type(f, n->scope, p->annotation)
                : p->b        ? frontend_infer(f, n->scope, p->b)
                              : frontend_primitive(f, TYPE_UNKNOWN);
+    if (p->flags & F_REST) {
+      if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
+        source_error(p->source, p->start,
+                     "TS2370: A rest parameter must be of an array type.");
+      }
+      /* The parameter is an array inside the body and a repeated element
+       * in the signature seen by callers. */
+      t->rest = 1;
+      p->type = pt->kind == ZX_ARRAY ? pt : array(f, pt);
+      t->parameters[i++] =
+          p->type->element ? p->type->element : frontend_primitive(f, TYPE_UNKNOWN);
+      continue;
+    }
     if (!(p->flags & F_OPTIONAL)) {
       t->required = i + 1;
     } else {
@@ -2774,6 +2855,17 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   scope = n->scope ? n->scope : scope;
   Type *t = NULL;
   switch (n->kind) {
+  case N_EMPTY:
+    if (n->flags & F_SPREAD) {
+      t = frontend_iteration_element(f, frontend_infer(f, scope, n->a));
+      if (t && t->kind == TYPE_LITERAL) {
+        t = t->element;
+      }
+    }
+    if (!t) {
+      t = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    break;
   case N_REGEXP:
     t = frontend_regexp(f);
     break;

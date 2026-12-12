@@ -83,7 +83,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
     n->text = parse_name(p);
   }
   n->type_parameters = parse_type_parameters(p);
-  n->items = parse_parameters(p, p->ambient);
+  n->items = parse_parameters(p, 1);
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);
   }
@@ -175,7 +175,7 @@ static Node *arrow(Parser *p, int single, int is_async) {
     param->a = parse_pattern(p);
     n->items = param;
   } else {
-    n->items = parse_parameters(p, 0);
+    n->items = parse_parameters(p, 1);
   }
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);
@@ -678,7 +678,7 @@ static Node *primary(Parser *p) {
       } else if (token_is(l, "(") || token_is(l, "<")) {
         Node *method = make(p, N_FUNCTION);
         method->type_parameters = parse_type_parameters(p);
-        method->items = parse_parameters(p, 0);
+        method->items = parse_parameters(p, 1);
         if (token_take(l, ":")) {
           method->annotation = parse_type(p);
         }
@@ -689,8 +689,21 @@ static Node *primary(Parser *p) {
         if (generator) {
           generator_body(method);
         }
+        if (!accessor && javascript_source(l->source)) {
+          /* Concise methods receive the invocation target separately from
+           * their arguments, including any arguments collected by rest. */
+          Node *self = class_node(prop, N_PARAM, NULL);
+          self->a = class_node(prop, N_NAME, "this");
+          self->annotation = class_node(prop, N_TYPE_NAME, "any");
+          self->next = method->items;
+          method->items = self;
+        }
         if (accessor) {
           int setter = !strcmp(accessor, "set");
+          if (setter && method->items && (method->items->flags & F_REST)) {
+            source_error(l->source, method->items->start,
+                         "TS1053: A 'set' accessor cannot have rest parameter.");
+          }
           if (setter ? (!method->items || method->items->next || method->annotation)
                      : !!method->items) {
             source_error(l->source, prop->start,

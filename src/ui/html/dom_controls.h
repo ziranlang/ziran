@@ -1,4 +1,5 @@
 #include "dom_input.h"
+#include <regex.h>
 
 static Node *ancestor(Node *node, const char *names) {
   while ((node = parent(node))) {
@@ -224,7 +225,7 @@ static int valid_email(const char *s, size_t length) {
 }
 
 static ZxValue validity(ZxRuntime *r, Node *node, int object) {
-  int missing = 0, mismatch = 0, under = 0, over = 0, step = 0;
+  int missing = 0, mismatch = 0, under = 0, over = 0, step = 0, pattern_mismatch = 0;
   int custom = node->custom_error.type == ZX_STRING && node->custom_error.heap->length;
   if (element_in(node, "input textarea")) {
     const char *type = element_in(node, "input") ? input_type(node) : "textarea";
@@ -232,6 +233,18 @@ static ZxValue validity(ZxRuntime *r, Node *node, int object) {
     if (attribute(node, "required") &&
         !token_in("hidden button submit reset image range color", type)) {
       missing = token_in("checkbox radio", type) ? !is_checked(node) : !*text;
+    }
+    const char *pattern = attribute(node, "pattern");
+    if (*text && pattern && token_in("text search tel url email password", type)) {
+      /* Require a match over the entire field. An invalid pattern imposes no
+       * constraint. The native regular expression engine supports ERE syntax. */
+      regex_t expression;
+      if (!regcomp(&expression, pattern, REG_EXTENDED)) {
+        regmatch_t match;
+        pattern_mismatch = regexec(&expression, text, 1, &match, 0) || match.rm_so ||
+                           (size_t)match.rm_eo != strlen(text);
+        regfree(&expression);
+      }
     }
     if (*text && !strcmp(type, "email")) {
       int multiple = attribute(node, "multiple") != NULL;
@@ -260,17 +273,19 @@ static ZxValue validity(ZxRuntime *r, Node *node, int object) {
     }
     free(text);
   }
-  int valid = !(missing || under || over || mismatch || custom || step);
+  int valid =
+      !(missing || under || over || mismatch || custom || step || pattern_mismatch);
   if (!object) {
     return zx_boolean(valid);
   }
   ZxValue keys[] = {zx_utf8(r, "valid"),         zx_utf8(r, "valueMissing"),
                     zx_utf8(r, "typeMismatch"),  zx_utf8(r, "rangeUnderflow"),
                     zx_utf8(r, "rangeOverflow"), zx_utf8(r, "stepMismatch"),
-                    zx_utf8(r, "customError")};
-  ZxValue values[] = {zx_boolean(valid), zx_boolean(missing), zx_boolean(mismatch),
-                      zx_boolean(under), zx_boolean(over),    zx_boolean(step),
-                      zx_boolean(custom)};
+                    zx_utf8(r, "customError"),   zx_utf8(r, "patternMismatch")};
+  ZxValue values[] = {zx_boolean(valid),    zx_boolean(missing),
+                      zx_boolean(mismatch), zx_boolean(under),
+                      zx_boolean(over),     zx_boolean(step),
+                      zx_boolean(custom),   zx_boolean(pattern_mismatch)};
   return zx_object(r, keys, values, sizeof values / sizeof *values);
 }
 
@@ -300,6 +315,8 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       if (op == 1) {
         item->value = zx_void();
         item->checked = zx_void();
+        item->selection_start = item->selection_end = 0;
+        item->selection_direction = 0;
       } else if (will_validate(item) && !zx_truth(validity(r, item, 0))) {
         valid = 0;
         fire_event(r, item, "oninvalid", 0, 1);

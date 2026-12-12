@@ -26,7 +26,9 @@ struct Node {
   int closed, isolated, plain_text, windows_1252;
   int sheet_disabled;
   HtmlDocument *attr_store;
-  int clicking, resetting, design_mode;
+  int clicking, resetting, submitting, design_mode;
+  size_t selection_start, selection_end;
+  int selection_direction;
   Node *last, *previous;
   char *name, *data;
 };
@@ -458,6 +460,7 @@ static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
 }
 
 static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
+#include "dom_editing.h"
 #include "dom_tasks.h"
 #include "dom_url.h"
 #include "dom_events.h"
@@ -752,6 +755,15 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (token_in("setHTML setHTMLUnsafe", name)) {
       return method(r, node, key);
     }
+    if (element_in(node, "form") && !strcmp(name, "requestSubmit")) {
+      return zx_native_closure(r, request_submit, &node->self, 1);
+    }
+    if (element_in(node, "input textarea") &&
+        token_in("selectionStart selectionEnd selectionDirection select "
+                 "setSelectionRange setRangeText stepUp stepDown",
+                 name)) {
+      return read_editing(r, node, name, key);
+    }
     if (element_in(node, "img") &&
         token_in("decode width height naturalWidth naturalHeight currentSrc complete",
                  name)) {
@@ -955,7 +967,14 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       update_images(r, node);
     }
   } else if (!strcmp(name, "value") && element_in(node, "input textarea")) {
+    ZxValue previous = control_value(r, node);
     set_control_value(r, node, args[2]);
+    if (selectable_text(node) && !zx_truth(zx_binary(r, 6, previous, node->value))) {
+      set_selection(r, node, SIZE_MAX, SIZE_MAX, zx_void());
+    }
+  } else if (element_in(node, "input textarea") &&
+             token_in("selectionStart selectionEnd selectionDirection", name)) {
+    write_selection(r, node, name, args[2]);
   } else {
     int boolean = 0;
     const char *attr = html_reflection_attribute(&node->html, name, &boolean);

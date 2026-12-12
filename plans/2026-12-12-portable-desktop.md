@@ -8,13 +8,13 @@ restored from the public SDK and verified together.
 
 ## Terminal throughput before retiring legacy code
 
-Keep the legacy implementation available. For the workload below, the native
-app takes 41.5 seconds elapsed and 38.7 seconds of CPU, with 168 MiB peak
-memory. The legacy app takes about one second. The display-free ZX engine
-spends 13.0 seconds on input and 89 ms on the first paint. With packed
-scrollback, garbage collection accounts for 3.8 of 13.3 CPU seconds in an
-instrumented run. Profile repeated screen updates and PTY polling before
-retiring the legacy app. Keep VT behavior in portable ZX.
+Keep the legacy implementation available. It takes about one second for the
+workload below. On a private display the native ZX app took 19.1 seconds
+elapsed and 14.8 seconds of CPU, with 165 MiB peak memory. A key reached the
+PTY in 27 ms during a burst. Two interleaved runs per version on the same
+display-free ZX runner averaged 8.1 CPU seconds for input and the first frame,
+down from 18.5. Profile PTY transport and frame scheduling to close the
+remaining gap. Keep VT behavior in portable ZX.
 
 For the comparison use 100 columns, 30 rows and 5,000 history rows. Feed
 `row 0123456789 abcdefghijklmnopqrstuvwxyz` followed by CRLF 10,000 times.

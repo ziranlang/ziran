@@ -1139,11 +1139,6 @@ static Type *call(Check *c, Node *n, Type *context) {
       if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY) {
         source_error(a->source, a->start, "TS2488: spread requires an array type");
       }
-      continue;
-    }
-    Type *value = check_expression(c, a, expected);
-    require_type(a, value, expected);
-  }
       if (spread->syntax && spread->syntax->kind == N_TYPE_TUPLE) {
         for (Node *element = spread->syntax->items; element;
              element = element->next, i++) {
@@ -1161,9 +1156,14 @@ static Type *call(Check *c, Node *n, Type *context) {
       } else {
         i++;
       }
+      continue;
+    }
+    i++;
+    Type *value = check_expression(c, a, expected);
+    require_type(a, value, expected);
+  }
   if (optional_call) {
     return check_union(f, fn->result, frontend_undefined(f));
-    i++;
   }
   return fn->result;
 }

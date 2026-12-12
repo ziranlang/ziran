@@ -2602,10 +2602,14 @@ void zx_collect(ZxRuntime *r) {
   }
   pending = outer;
   memset(r->interned_bytes, 0, sizeof r->interned_bytes);
+  size_t array_slots = 0;
   ZxHeap **p = &r->heap;
   while (*p) {
     ZxHeap *h = *p;
     if (h->mark) {
+      if (h->type == ZX_ARRAY) {
+        array_slots += h->length;
+      }
       if (h->type == ZX_STRING && h->builtin == ZX_HEAP_BYTES &&
           intern_length(h->length)) {
         r->interned_bytes[byte_slot(NULL, h->text, h->length)] = h;
@@ -2618,9 +2622,15 @@ void zx_collect(ZxRuntime *r) {
       release(r, h);
     }
   }
-  r->next_collection = r->heap_count * 2 + 1024;
-  /* Bound newly allocated payloads even when there are few heap objects. */
-  r->next_collection_bytes = 256 * 1024 + r->heap_count * sizeof(ZxHeap);
+  /* Tracing an array visits every live slot, even if the whole array counts
+   * as just one object. Amortize that scan over new allocations, subject to
+   * a fixed cap so a large retained grid cannot defer collection indefinitely. */
+  size_t allowance = array_slots * sizeof(ZxValue) / 4;
+  if (allowance > 16 * 1024 * 1024) {
+    allowance = 16 * 1024 * 1024;
+  }
+  r->next_collection = r->heap_count * 2 + 1024 + allowance / sizeof(ZxHeap);
+  r->next_collection_bytes = 256 * 1024 + r->heap_count * sizeof(ZxHeap) + allowance;
   r->allocation_bytes = 0;
   ZxRoots cleanup_root = {r->roots, &cleanup, 1};
   r->roots = &cleanup_root;

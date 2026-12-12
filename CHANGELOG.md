@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Parse typed CSS feature queries and apply cascade, media, container and scope
+  rules. Expand native HTML support for browsing contexts, reflection, storage,
+  navigation, DOM events, canvas drawing, media, object URLs and form data.
+
 - Expand portable C99 support for complex arithmetic, variadic calls, wide
   characters, formatted streams, in-memory files, numeric conversions,
   calendar functions and nonlocal jumps.

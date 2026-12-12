@@ -665,6 +665,10 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
     }
   } else if (n->kind == N_FUNCTION) {
     t = function_type(f, n);
+  } else if (n->kind == N_TRY) {
+    /* Untyped catch bindings can receive arbitrary thrown JavaScript values,
+     * including host exceptions with name and message properties. */
+    t = frontend_primitive(f, TYPE_ANY);
   } else if (n->kind == N_BIND || n->kind == N_PARAM) {
     Type *whole = n->annotation
                       ? frontend_type(f, n->scope ? n->scope : s->scope, n->annotation)
@@ -697,6 +701,11 @@ static Type *object_fields(Frontend *f, const char *const *names, int kind) {
  * the document entry points typed independently of the host node interface. */
 void frontend_web_globals(Frontend *f, Scope *scope) {
   static const char *const globals[] = {"window",
+                                        "localStorage",
+                                        "sessionStorage",
+                                        "Reflect",
+                                        "Window",
+                                        "Location",
                                         "self",
                                         "globalThis",
                                         "getComputedStyle",
@@ -1322,6 +1331,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         s->type = document_type(f);
       }
       t = s->type;
+    } else if (s->builtin == -2 && !strcmp(s->name, "Object")) {
+      t = frontend_primitive(f, ZX_OBJECT);
+      property(f, t, "getOwnPropertyDescriptor", frontend_primitive(f, TYPE_ANY), 0);
     } else if (s->builtin == FRONTEND_WINDOW_MEMBER ||
                s->builtin == FRONTEND_WINDOW_CONSTRUCTOR) {
       t = frontend_primitive(f, TYPE_ANY);
@@ -1502,8 +1514,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   case N_BINARY: {
     Type *a = frontend_infer(f, scope, n->a), *b = frontend_infer(f, scope, n->b);
     const char *op = n->text;
-    if (!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "<") ||
-        !strcmp(op, ">") || !strcmp(op, "<=") || !strcmp(op, ">=")) {
+    if (!strcmp(op, "in") || !strcmp(op, "===") || !strcmp(op, "!==") ||
+        !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
+        !strcmp(op, ">=")) {
       t = frontend_primitive(f, ZX_BOOLEAN);
     } else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
       t = frontend_logical(f, a, b, op);

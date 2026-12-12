@@ -1341,6 +1341,9 @@ function primitiveText(value) {
 }
 
 function binary(op, a, b) {
+  if (op === 18) {
+    return a in b;
+  }
   if (op === 6) {
     return a === b;
   }

@@ -51,9 +51,43 @@ static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_get(r, fn.heap->items[0], args[1]);
 }
 
+static ZxValue protocol_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  if (count < 2) {
+    dom_exception(r, "TypeError", "a scheme and a handler URL are required");
+  }
+  char *scheme = zx_to_utf8(r, args[0]);
+  for (char *p = scheme; *p; p++) {
+    *p = (char)tolower((unsigned char)*p);
+  }
+  int valid = !strncmp(scheme, "web+", 4) && scheme[4] &&
+              strspn(scheme + 4, "abcdefghijklmnopqrstuvwxyz") == strlen(scheme + 4);
+  valid |= token_in("bitcoin ftp ftps geo im irc ircs magnet mailto matrix mms news "
+                    "nntp openpgp4fpr sftp sip sms smsto ssh tel urn webcal wtai xmpp",
+                    scheme);
+  free(scheme);
+  if (!valid) {
+    dom_exception(r, "SecurityError", "disallowed protocol handler scheme");
+  }
+  char *url = zx_to_utf8(r, args[1]);
+  int placeholder = strstr(url, "%s") != NULL;
+  free(url);
+  if (!placeholder) {
+    dom_exception(r, "SyntaxError", "protocol handler URL requires %s");
+  }
+  /* The standalone document has no trusted HTTP(S) origin for registration. */
+  dom_exception(r, "SecurityError",
+                "no secure origin for protocol handler registration");
+}
+
 static ZxValue navigator_object(ZxRuntime *r) {
   static const ZxClass cls = {"Navigator", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
+  put(r, fields, "registerProtocolHandler",
+      zx_native_closure(r, protocol_handler, NULL, 0));
+  put(r, fields, "unregisterProtocolHandler",
+      zx_native_closure(r, protocol_handler, NULL, 0));
   put(r, fields, "userAgent", zx_utf8(r, "Ziran"));
   char *locale =
       zx_to_utf8(r, zx_call(r, zx_builtin(r, ZX_BUILTIN_HOST_LOCALE), NULL, 0));

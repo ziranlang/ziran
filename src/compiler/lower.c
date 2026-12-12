@@ -542,9 +542,9 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
 }
 
 static int binary_id(const char *op) {
-  static const char *const ops[] = {
-      "+",  "-", "*",  "/", "%", "**", "===", "!==", "<",
-      "<=", ">", ">=", "&", "|", "^",  "<<",  ">>",  ">>>"};
+  static const char *const ops[] = {"+",   "-",  "*",  "/",   "%",  "**", "===",
+                                    "!==", "<",  "<=", ">",   ">=", "&",  "|",
+                                    "^",   "<<", ">>", ">>>", "in"};
   for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
     if (!strcmp(op, ops[i])) {
       return i;
@@ -854,7 +854,8 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t document = TEMP(f, BUILTIN, ZX_BUILTIN_DOCUMENT);
       return TEMP(f, CALL, document);
     }
-    if (s && (s->builtin == FRONTEND_WINDOW_MEMBER ||
+    if (s && ((s->builtin == -2 && !strcmp(s->name, "Object")) ||
+              s->builtin == FRONTEND_WINDOW_MEMBER ||
               s->builtin == FRONTEND_WINDOW_CONSTRUCTOR)) {
       uint32_t document = TEMP(f, BUILTIN, ZX_BUILTIN_DOCUMENT);
       uint32_t active = TEMP(f, CALL, document);

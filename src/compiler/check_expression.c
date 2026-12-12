@@ -1172,8 +1172,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *b = check_expression(c, n->b, NULL);
-    if (!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "<") ||
-        !strcmp(op, ">") || !strcmp(op, "<=") || !strcmp(op, ">=")) {
+    if (!strcmp(op, "in") || !strcmp(op, "===") || !strcmp(op, "!==") ||
+        !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
+        !strcmp(op, ">=")) {
       t = primitive(c, ZX_BOOLEAN);
     } else if (!strcmp(op, "+") &&
                (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {

@@ -1,0 +1,8 @@
+[app]
+id = "apps"
+source = "app.tsx"
+
+[dependencies]
+"ziran/app" = "latest"
+"ziran/i18n" = "latest"
+"ziran/mui" = "latest"

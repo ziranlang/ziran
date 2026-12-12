@@ -1,0 +1,8 @@
+apps_search|Hledat aplikace
+apps_clear_search|Vymazat hledání
+apps_list_view|Zobrazení seznamu
+apps_grid_view|Zobrazení mřížky
+apps_favorites|Oblíbené
+apps_no_results|Žádné odpovídající aplikace
+apps_launcher_title|Aplikace
+apps_more|Další aplikace

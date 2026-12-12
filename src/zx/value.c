@@ -274,6 +274,7 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
 }
 
 #include "bigint.h"
+#include "errors.h"
 
 ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   char buf[128];
@@ -295,6 +296,9 @@ ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   }
   if (v.type == ZX_VOID) {
     return zx_utf8(r, "undefined");
+  }
+  if (error_kind(v)) {
+    return error_text(r, v);
   }
   zx_error("conversion to string requires a primitive value");
 }
@@ -848,6 +852,9 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     zx_error("property access requires an object");
   }
   size_t index = object_key(r, v.heap, key, NULL);
+  if (index == v.heap->length && error_kind(v) && named(key, "toString")) {
+    return zx_native_closure(r, error_string_method, &v, 1);
+  }
   return index < v.heap->length ? v.heap->items[index] : zx_void();
 }
 
@@ -1077,6 +1084,12 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
   if (prototype.type == ZX_VOID) {
     prototype =
         named(key, "Array") ? zx_array(r, NULL, 0) : zx_object(r, NULL, NULL, 0);
+    for (size_t i = 0; i < sizeof error_names / sizeof *error_names; i++) {
+      if (named(key, error_names[i])) {
+        zx_set(r, prototype, zx_utf8(r, "name"), key);
+        zx_set(r, prototype, zx_utf8(r, "message"), zx_utf8(r, ""));
+      }
+    }
     zx_set(r, r->prototypes, key, prototype);
   }
   return prototype;
@@ -1086,12 +1099,21 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     zx_error("cannot convert null or undefined to object");
   }
+  if (error_kind(value)) {
+    return intrinsic_prototype(
+        r, zx_utf8(r, error_names[error_kind(value) - ZX_BUILTIN_ERROR]));
+  }
   if (value.type == ZX_ARRAY && value.heap->array_prototype) {
     return (ZxValue){ZX_OBJECT, 0, value.heap->array_prototype};
   }
   if (r->prototypes.type == ZX_OBJECT && value.type == ZX_OBJECT) {
     for (size_t i = 0; i < r->prototypes.heap->length; i++) {
       if (equal(r->prototypes.heap->items[i], value)) {
+        for (size_t j = 1; j < sizeof error_names / sizeof *error_names; j++) {
+          if (named(r->prototypes.heap->keys[i], error_names[j])) {
+            return intrinsic_prototype(r, zx_utf8(r, "Error"));
+          }
+        }
         return named(r->prototypes.heap->keys[i], "Object")
                    ? zx_null()
                    : intrinsic_prototype(r, zx_utf8(r, "Object"));
@@ -1113,6 +1135,15 @@ static ZxValue collection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue collection_iterator(ZxRuntime *, ZxValue, ZxValue);
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (ZX_ERROR_CONSTRUCTOR(id)) {
+    return error_new(r, id, args, n);
+  }
+  if (id == ZX_BUILTIN_IS_ERROR) {
+    int kind = n ? error_kind(args[0]) : 0;
+    int target =
+        n > 1 && args[1].type == ZX_FUNCTION ? args[1].heap->builtin : ZX_BUILTIN_ERROR;
+    return zx_boolean(kind && (target == ZX_BUILTIN_ERROR || kind == target));
+  }
   if (id == ZX_BUILTIN_PRIVATE_RECEIVER) {
     if (n != 1) {
       zx_error("private initialization requires a receiver");

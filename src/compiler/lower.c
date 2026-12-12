@@ -1073,6 +1073,11 @@ static uint32_t expression(Function *f, Node *n) {
       /* Host constructors provide an identity check for their native receivers. */
       uint32_t value = expression(f, n->a);
       int id = frontend_builtin(n->b);
+      if (ZX_ERROR_CONSTRUCTOR(id)) {
+        uint32_t check = TEMP(f, BUILTIN, ZX_BUILTIN_IS_ERROR),
+                 target = TEMP(f, BUILTIN, id);
+        return TEMP(f, CALL, check, value, target);
+      }
       if ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
           id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_PROMISE) {
         uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_GET_PROTOTYPE_OF);

@@ -135,6 +135,9 @@ void zx_report_error(const char *message) {
 _Noreturn void zx_throw(ZxRuntime *r, ZxValue error) {
   if (!protection) {
     current = r;
+    if (error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin)) {
+      error = zx_text(r, error);
+    }
     if (error.type == ZX_STRING || error.type == ZX_NUMBER) {
       char *text = zx_to_utf8(r, zx_lua_tostring(r, error));
       report(text, 0);

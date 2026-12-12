@@ -258,10 +258,9 @@ static void group_complete(ZxRuntime *r, ZxValue group, size_t index, ZxValue va
     }
   }
   if (mode == ZX_BUILTIN_PROMISE_ANY) {
-    ZxValue keys[] = {zx_utf8(r, "name"), zx_utf8(r, "message"), zx_utf8(r, "errors")};
-    ZxValue fields[] = {zx_utf8(r, "AggregateError"),
-                        zx_utf8(r, "All promises were rejected"), values};
-    settle(r, target, zx_object(r, keys, fields, 3), 0);
+    ZxValue args[] = {values, zx_utf8(r, "All promises were rejected")};
+    settle(r, target, zx_call(r, zx_builtin(r, ZX_BUILTIN_AGGREGATE_ERROR), args, 2),
+           0);
   } else {
     settle(r, target, values, 1);
   }

@@ -12,6 +12,17 @@ typedef struct ZxFunction ZxFunction;
 typedef struct ZxModule ZxModule;
 typedef struct ZxProgram ZxProgram;
 
+#define ZX_ERROR_CLASSES(X)                                                            \
+  X(ZX_BUILTIN_ERROR, Error)                                                           \
+  X(ZX_BUILTIN_EVAL_ERROR, EvalError)                                                  \
+  X(ZX_BUILTIN_RANGE_ERROR, RangeError)                                                \
+  X(ZX_BUILTIN_REFERENCE_ERROR, ReferenceError)                                        \
+  X(ZX_BUILTIN_SYNTAX_ERROR, SyntaxError)                                              \
+  X(ZX_BUILTIN_TYPE_ERROR, TypeError)                                                  \
+  X(ZX_BUILTIN_URI_ERROR, URIError)                                                    \
+  X(ZX_BUILTIN_AGGREGATE_ERROR, AggregateError)                                        \
+  X(ZX_BUILTIN_SUPPRESSED_ERROR, SuppressedError)
+
 enum {
   ZX_BUILTIN_FOCUS = 29,
   ZX_BUILTIN_SIN,
@@ -102,8 +113,16 @@ enum {
   ZX_BUILTIN_BIGINT_AS_INT_N,
   ZX_BUILTIN_BIGINT_AS_UINT_N,
   ZX_BUILTIN_PRIVATE_RECEIVER,
+
+#define ZX_ERROR_ENUM(id, name) id,
+  ZX_ERROR_CLASSES(ZX_ERROR_ENUM)
+#undef ZX_ERROR_ENUM
+      ZX_BUILTIN_IS_ERROR,
   ZX_BUILTIN_COUNT
 };
+
+#define ZX_ERROR_CONSTRUCTOR(id)                                                       \
+  ((id) >= ZX_BUILTIN_ERROR && (id) <= ZX_BUILTIN_SUPPRESSED_ERROR)
 
 /* Math functions taking numbers: one argument, two arguments or any count. */
 #define ZX_BUILTIN_MATH_UNARY(id)                                                      \

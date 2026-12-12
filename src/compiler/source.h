@@ -184,7 +184,8 @@ struct Type {
   const char *name;
   const char *library_name;
   Type *element, *result, *next;
-  Type *symbol_index;
+  Type *symbol_index, *number_index;
+  int callable_constructor;
   Node *syntax;
   Symbol *properties;
   Type **parameters;

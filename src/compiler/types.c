@@ -60,7 +60,7 @@ int frontend_readonly_array(Type *t) {
   if (t->kind == TYPE_UNION) {
     return frontend_readonly_array(t->element) || frontend_readonly_array(t->result);
   }
-  return t->kind == ZX_ARRAY && t->readonly_array;
+  return (t->kind == ZX_ARRAY || t->number_index) && t->readonly_array;
 }
 
 Type *frontend_element(Frontend *f, Type *t) {
@@ -200,6 +200,115 @@ Type *frontend_iterator(Frontend *f, Type *item) {
 }
 
 #include "collection_types.h"
+
+/* The iterator protocol has separate types for yielded, returned and sent values.
+ * Async iterations await the result record, not each property of the record. */
+static Type *iterator_record(Frontend *f, Type *value, int done) {
+  Type *record = frontend_primitive(f, ZX_OBJECT);
+  Type *flag = frontend_primitive(f, TYPE_LITERAL);
+  flag->element = frontend_primitive(f, ZX_BOOLEAN);
+  flag->name = done ? "true" : "false";
+  property(f, record, "done", flag, !done);
+  property(f, record, "value", value, 0);
+  return record;
+}
+
+static Type *iteration_protocol(Frontend *f, Scope *scope, Node *use, int async,
+                                int generator, Node *args) {
+  Type *any = frontend_primitive(f, TYPE_ANY);
+  if ((!generator && !args) ||
+      (args && args->next && args->next->next && args->next->next->next)) {
+    source_error(use->source, use->start, "TS2707: invalid iterator type arguments");
+  }
+  Type *item =
+      args ? frontend_type(f, scope, args) : frontend_primitive(f, TYPE_UNKNOWN);
+  Node *second = args ? args->next : NULL;
+  Type *end = second ? frontend_type(f, scope, second) : any;
+  Type *sent = second && second->next ? frontend_type(f, scope, second->next) : any;
+  Type *result =
+      frontend_union(f, iterator_record(f, item, 0), iterator_record(f, end, 1));
+  if (async) {
+    result = frontend_promise(f, result);
+    end = frontend_union(f, end, frontend_promise(f, end));
+  }
+  Type *object = frontend_primitive(f, ZX_OBJECT);
+  object->name = async ? (generator ? "AsyncGenerator" : "AsyncIterator")
+                       : (generator ? "Generator" : "Iterator");
+  object->result = item;
+  property(f, object, "next", library_function(f, result, 0, sent, NULL, NULL), 0);
+  property(f, object, "return", library_function(f, result, generator, end, NULL, NULL),
+           !generator);
+  property(f, object, "throw", library_function(f, result, generator, any, NULL, NULL),
+           !generator);
+  return object;
+}
+
+static Type *generator_callable(Frontend *f, Scope *scope, Node *use, int async,
+                                int constructor) {
+  if (use->items) {
+    source_error(use->source, use->start,
+                 "TS2315: generator function type is not generic");
+  }
+  Type *result = constructor ? generator_callable(f, scope, use, async, 0)
+                             : iteration_protocol(f, scope, use, async, 1, NULL);
+  Type *fn = library_function(f, result, 0,
+                              frontend_primitive(f, constructor ? ZX_STRING : TYPE_ANY),
+                              NULL, NULL);
+  fn->rest = fn->constructor = fn->callable_constructor = 1;
+  property(f, fn, "length", frontend_primitive(f, ZX_NUMBER), 0);
+  property(f, fn, "name", frontend_primitive(f, ZX_STRING), 0);
+  property(f, fn, "prototype", result, 0);
+  return fn;
+}
+
+static Type *accessor_function(Frontend *f, Type *receiver, Type *argument,
+                               Type *result) {
+  Type *fn = library_function(f, result, argument != NULL, argument, NULL, NULL);
+  property(
+      f, fn, "call",
+      library_function(f, result, 1 + (argument != NULL), receiver, argument, NULL), 0);
+  return fn;
+}
+
+static Type *accessor_declaration(Frontend *f, Scope *scope, Node *use, int optional) {
+  if (!use->items || !use->items->next || use->items->next->next) {
+    source_error(use->source, use->start,
+                 "TS2314: accessor type requires receiver and value types");
+  }
+  Type *object = frontend_primitive(f, ZX_OBJECT);
+  Type *receiver = frontend_type(f, scope, use->items),
+       *value = frontend_type(f, scope, use->items->next);
+  property(f, object, "get", accessor_function(f, receiver, NULL, value), optional);
+  property(f, object, "set",
+           accessor_function(f, receiver, value, frontend_primitive(f, ZX_VOID)),
+           optional);
+  if (optional) {
+    property(f, object, "init", accessor_function(f, receiver, value, value), 1);
+  }
+  return object;
+}
+
+static Type *array_like_declaration(Frontend *f, Scope *scope, Node *use, int concat) {
+  if (!use->items || use->items->next) {
+    source_error(use->source, use->start,
+                 "TS2314: array-like type requires one type argument");
+  }
+  Type *object = frontend_primitive(f, ZX_OBJECT),
+       *number = frontend_primitive(f, ZX_NUMBER);
+  object->number_index = frontend_type(f, scope, use->items);
+  object->readonly_array = 1;
+  object->name = use->text;
+  property(f, object, "length", number, 0);
+  if (concat) {
+    Type *string = frontend_primitive(f, ZX_STRING);
+    property(f, object, "join", library_function(f, string, 0, string, NULL, NULL), 0);
+    property(
+        f, object, "slice",
+        library_function(f, array(f, object->number_index), 0, number, number, NULL),
+        0);
+  }
+  return object;
+}
 
 Type *frontend_proxy_handler(Frontend *f, Type *target) {
   Type *record = frontend_primitive(f, ZX_OBJECT),
@@ -674,13 +783,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         source_error(n->source, n->start, "TS2314: expected one iterator result type");
       }
       int done = !strcmp(name, "IteratorReturnResult");
-      Type *result = frontend_primitive(f, ZX_OBJECT),
-           *flag = frontend_primitive(f, TYPE_LITERAL);
-      flag->element = frontend_primitive(f, ZX_BOOLEAN);
-      flag->name = done ? "true" : "false";
-      property(f, result, "done", flag, !done);
-      property(f, result, "value", frontend_type(f, scope, n->items), 0);
-      return n->type = result;
+      return n->type = iterator_record(f, frontend_type(f, scope, n->items), done);
     }
     if (!strcmp(name, "ErrorOptions")) {
       return n->type = frontend_error_options(f);
@@ -718,6 +821,27 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
     if (!s || s->scope == f->library) {
+      if (!strcmp(name, "ArrayLike") || !strcmp(name, "ConcatArray")) {
+        return n->type =
+                   array_like_declaration(f, scope, n, !strcmp(name, "ConcatArray"));
+      }
+      if (!strcmp(name, "ClassAccessorDecoratorTarget") ||
+          !strcmp(name, "ClassAccessorDecoratorResult")) {
+        return n->type = accessor_declaration(
+                   f, scope, n, !strcmp(name, "ClassAccessorDecoratorResult"));
+      }
+      int async = !strncmp(name, "Async", 5);
+      const char *protocol = async ? name + 5 : name;
+      if (!strcmp(protocol, "Generator") || !strcmp(protocol, "Iterator")) {
+        return n->type = iteration_protocol(f, scope, n, async,
+                                            !strcmp(protocol, "Generator"), n->items);
+      }
+      if (!strcmp(protocol, "GeneratorFunction") ||
+          !strcmp(protocol, "GeneratorFunctionConstructor")) {
+        return n->type = generator_callable(
+                   f, scope, n, async,
+                   !strcmp(protocol, "GeneratorFunctionConstructor"));
+      }
       if (!strcmp(name, "ArrayIterator")) {
         if (!n->items || n->items->next) {
           source_error(n->source, n->start,

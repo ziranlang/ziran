@@ -88,6 +88,9 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
   if (object->kind == TYPE_ANY) {
     return object;
   }
+  if (object->number_index && frontend_kind(key) == ZX_NUMBER) {
+    return object->number_index;
+  }
   if (object->kind == ZX_OBJECT && key->kind == TYPE_SYMBOL) {
     return object->symbol_index;
   }
@@ -140,6 +143,17 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     return from->kind == TYPE_NON_PRIMITIVE || from->kind == ZX_OBJECT ||
            from->kind == ZX_ARRAY || from->kind == ZX_FUNCTION ||
            from->kind == TYPE_ELEMENT || from->kind == TYPE_PROMISE;
+  }
+  if (to->number_index && to->name &&
+      (from->kind == ZX_ARRAY || from->kind == ZX_STRING)) {
+    if (!strcmp(to->name, "ArrayLike")) {
+      return assignable(from->kind == ZX_ARRAY ? from->element : from, to->number_index,
+                        depth + 1, path);
+    }
+    if (!strcmp(to->name, "ConcatArray") && from->kind == ZX_ARRAY &&
+        !from->numeric_view) {
+      return assignable(from->element, to->number_index, depth + 1, path);
+    }
   }
   if (from->kind != to->kind) {
     return 0;
@@ -208,6 +222,18 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
            optional = {.kind = TYPE_UNION, .element = p->type, .result = &absent};
       if (!assignable(value, p->optional ? &optional : p->type, depth + 1, path)) {
         return 0;
+      }
+    }
+    if (to->number_index) {
+      Type *index = from->number_index ? from->number_index : from->element;
+      if (index && !assignable(index, to->number_index, depth + 1, path)) {
+        return 0;
+      }
+      for (Symbol *p = from->properties; p; p = p->next) {
+        if (p->name[0] && !p->name[strspn(p->name, "0123456789")] &&
+            !assignable(p->type, to->number_index, depth + 1, path)) {
+          return 0;
+        }
       }
     }
     if (to->element) {

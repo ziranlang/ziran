@@ -1094,7 +1094,7 @@ static Type *call(Check *c, Node *n, Type *context) {
       fn = overload;
     }
   }
-  if (fn->constructor && !(n->flags & F_CONSTRUCT)) {
+  if (fn->constructor && !fn->callable_constructor && !(n->flags & F_CONSTRUCT)) {
     source_error(n->source, n->start, "TS2348: class constructor requires new");
   }
   int optional_call = optional_descent(n->a);

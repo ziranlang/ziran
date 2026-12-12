@@ -220,7 +220,7 @@ MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
 if [ "$RUNNER" != 1 ] && grep -q '^#define ZIRAN_UI_3D 1$' "$BUILD/app.c"; then
     USES_THREE=1
     SOURCES="$SOURCES modules/three/renderer.c modules/three/surface.c modules/three/png.c modules/three/android.c"
-    LDFLAGS="$LDFLAGS -lEGL -lGLESv3 -ljnigraphics"
+    LDFLAGS="$LDFLAGS -lEGL -lGLESv3"
 fi
 # A love game runs on its own NativeActivity host with a GLES surface.
 if grep -q '/love/window_android.c$' "$BUILD/services.sources"; then
@@ -240,6 +240,11 @@ if grep -q '/love/window_android.c$' "$BUILD/services.sources"; then
 else
     GLUE=
 fi
+
+# Canvas writes live RGBA frames into Android bitmaps. Three reads texture pixels.
+case " $SOURCES " in
+    *' src/platform/android/zx_host.c '*|*' modules/three/android.c '*) LDFLAGS="$LDFLAGS -ljnigraphics" ;;
+esac
 
 # Scalar data builtins and the SQLite provider are explicit requests for SQLite.
 # Other hosts leave scalar data unavailable instead of linking an unused store.

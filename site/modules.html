@@ -11,6 +11,7 @@
     <link rel="canonical" href="https://ziran-lang.org/modules" />
     <title>Ziran · Module inventory</title>
     <link rel="stylesheet" href="assets/coverage.css?v=71ef42b55948" />
+    <link rel="stylesheet" href="assets/coverage-modules.css?v=1c0bcd2bb15f" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -77,6 +78,170 @@
           <button type="button" id="module-reset">Reset</button
           ><output id="module-count" aria-live="polite">63 / 63 modules</output>
         </div>
+        <details id="post-quantum">
+          <summary>
+            <strong id="assessment-title">Post-quantum security assessment</strong>
+            <span class="muted">Cryptography · Key sizes and recommendations</span>
+          </summary>
+          <div class="assessment-intro">
+            <p>
+              <strong>Prioritize data that must stay private for years.</strong>
+              Ed25519 and X25519 offer about 128 bits of security against classical
+              attacks. A sufficiently powerful quantum computer could forge Ed25519
+              signatures. It could also decrypt traffic recorded today if X25519 alone
+              established the key. Both algorithms have fixed key sizes. Quantum
+              resistance requires a change of algorithm.
+            </p>
+          </div>
+          <table aria-labelledby="assessment-title">
+            <thead>
+              <tr>
+                <th scope="col">Module</th>
+                <th scope="col">Quantum resistance</th>
+                <th scope="col">Key sizes &amp; parameters</th>
+                <th scope="col">Recommendation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="pq-oqs">
+                <th scope="row">oqs</th>
+                <td>
+                  <span class="badge resistant">Post-quantum</span>
+                  <small
+                    ><a href="https://csrc.nist.gov/pubs/fips/203/final">ML-KEM-768</a>
+                    · NIST category 3</small
+                  >
+                  <small
+                    ><a href="https://csrc.nist.gov/pubs/fips/204/final">ML-DSA-44</a> ·
+                    NIST category 2</small
+                  >
+                </td>
+                <td>
+                  ML-KEM-768 uses a 1,184-byte public key, a 2,400-byte private key and
+                  a 32-byte shared secret.
+                </td>
+                <td>
+                  Use ML-KEM-768 within an authenticated protocol to establish keys. For
+                  signatures, use ML-DSA-44 with the same sizes as the mldsa44 module.
+                </td>
+              </tr>
+              <tr id="pq-mldsa44">
+                <th scope="row">mldsa44</th>
+                <td>
+                  <span class="badge resistant">Post-quantum</span>
+                  <small
+                    ><a href="https://csrc.nist.gov/pubs/fips/204/final">ML-DSA-44</a> ·
+                    NIST category 2</small
+                  >
+                </td>
+                <td>
+                  1,312-byte public key, 2,560-byte expanded private key and 2,420-byte
+                  signature.
+                </td>
+                <td>
+                  Use ML-DSA-44 for new signatures where all verifiers support it. Allow
+                  space for the full signature in messages and storage.
+                </td>
+              </tr>
+              <tr id="pq-crypto">
+                <th scope="row">crypto</th>
+                <td><span class="badge conditional">Algorithm-dependent</span></td>
+                <td>
+                  <a href="https://www.rfc-editor.org/rfc/rfc8439.html#section-2.8"
+                    >IETF ChaCha20-Poly1305</a
+                  >
+                  uses a 256-bit key and a 12-byte nonce.
+                </td>
+                <td>
+                  Generate a random key and never reuse a nonce with that key. Check how
+                  the protocol establishes the key as well.
+                </td>
+              </tr>
+              <tr id="pq-argon2id">
+                <th scope="row">argon2id</th>
+                <td><span class="badge conditional">Password-dependent</span></td>
+                <td>
+                  <a href="https://www.rfc-editor.org/rfc/rfc9106.html#section-4"
+                    >RFC 9106 memory-constrained profile</a
+                  >
+                  with 64 MiB, 3 passes, 4 lanes, a 16-byte salt and 32-byte output.
+                </td>
+                <td>
+                  For new password hashes, use a strong password and a fresh random
+                  salt. Keep the recorded parameters when opening existing backups.
+                </td>
+              </tr>
+              <tr id="pq-device-secret">
+                <th scope="row">device-secret</th>
+                <td><span class="badge conditional">Platform-dependent</span></td>
+                <td>
+                  32-byte local key stored by Linux Secret Service or wrapped with
+                  AES-GCM on Android.
+                </td>
+                <td>
+                  Use the platform’s protected storage. Check the algorithm that uses
+                  the key separately. OS credential storage is unavailable on the web.
+                </td>
+              </tr>
+              <tr id="pq-ed25519">
+                <th scope="row">ed25519</th>
+                <td>
+                  <span class="badge vulnerable">Quantum-vulnerable</span
+                  ><small>Signature forgery</small>
+                </td>
+                <td>
+                  <a href="https://www.rfc-editor.org/rfc/rfc8032.html#section-5.1"
+                    >Ed25519</a
+                  >
+                  uses a 32-byte public key, a 32-byte private seed and a 64-byte
+                  signature.
+                </td>
+                <td>
+                  Plan the transition to ML-DSA-44 for long-lived identities and signed
+                  records. Upgrade verifiers before switching signers.
+                </td>
+              </tr>
+              <tr id="pq-x25519">
+                <th scope="row">x25519</th>
+                <td>
+                  <span class="badge vulnerable">Quantum-vulnerable</span
+                  ><small>Decryption of recorded traffic</small>
+                </td>
+                <td>
+                  <a href="https://www.rfc-editor.org/rfc/rfc7748.html#section-6.1"
+                    >X25519</a
+                  >
+                  uses 32 bytes each for the public key, private key and shared secret.
+                </td>
+                <td>
+                  For long-term confidentiality, use an authenticated protocol that
+                  includes ML-KEM-768. X25519 alone leaves recorded traffic at risk.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="assessment-notes">
+            <p>
+              <strong
+                >In
+                <a
+                  href="https://git.waozi.xyz/ziran/mesh/src/commit/51a60eb55faf8f263645edac9aba341502861477/README.md"
+                  >Mesh</a
+                ></strong
+              >, ML-KEM-768 protects collection keys, ML-DSA-44 signs for accounts and
+              Ed25519 signs for devices.
+            </p>
+            <p class="muted">
+              Sizes describe raw bytes before encoding. NIST categories describe
+              algorithm security targets. These ratings do not certify any
+              implementation or deployment.
+              <a
+                href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography"
+                >Read NIST’s quantum risk overview</a
+              >.
+            </p>
+          </div>
+        </details>
         <div class="table-wrap">
           <table id="module-table" aria-labelledby="modules-title">
             <thead>
@@ -4829,7 +4994,8 @@
                   </p>
                 </td>
                 <td>
-                  Post-quantum signatures and key exchange from liboqs.
+                  Post-quantum ML-DSA-44 signatures and ML-KEM-768 key establishment
+                  from liboqs.
                   <details>
                     <summary>Source evidence · 1 entries / 2 C files</summary>
                     <p>
@@ -8032,6 +8198,6 @@
         ]
       }
     </script>
-    <script src="assets/coverage-modules.js?v=abe3a46455b9"></script>
+    <script src="assets/coverage-modules.js?v=f009edc802eb"></script>
   </body>
 </html>

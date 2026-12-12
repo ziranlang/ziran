@@ -11,7 +11,8 @@
   calendar functions and nonlocal jumps.
 
 - Browse the module inventory at `/modules` and filter by category,
-  implementation status and search text.
+  implementation status and search text. Compare quantum resistance, key
+  sizes and recommended parameters in the Cryptography category.
 
 - Compile eligible numeric ZX call graphs into WebAssembly in the browser.
   Pack integer-only C statics into typed arrays and simplify conditions and

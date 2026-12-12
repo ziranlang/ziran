@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Let C providers process counted runs of numeric method calls. LÖVE uses
+  this for transforms, curve sampling, PCM data and image rows.
+
 - Reduce native ZX redraw and text layout work. Store smaller UI nodes, reuse
   single-line layouts, and size X11 text metrics and paint buffers to the scene.
   Refresh changed text decorations and CSS borders during partial redraws.

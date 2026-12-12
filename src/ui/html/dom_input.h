@@ -48,6 +48,12 @@ static int valid_time(char *p, int normalize) {
   return 1;
 }
 
+static int iso_month_days(unsigned year, int month) {
+  static const int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  int leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  return days[month - 1] + (month == 2 && leap);
+}
+
 static int calendar_value(char *p, const char *type) {
   if (!strcmp(type, "time")) {
     return valid_time(p, 0);
@@ -85,9 +91,8 @@ static int calendar_value(char *p, const char *type) {
   if (p[2] != '-') {
     return 0;
   }
-  static const int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
   int day = two_digits(p + 3);
-  if (day < 1 || day > days[month - 1] + (month == 2 && leap)) {
+  if (day < 1 || day > iso_month_days(year, month)) {
     return 0;
   }
   if (!strcmp(type, "date")) {

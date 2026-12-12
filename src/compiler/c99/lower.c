@@ -1,4 +1,5 @@
 #include "c99.h"
+#include "../../zx/numeric_views.h"
 #include "../../zx/opcodes.h"
 #include <limits.h>
 #include <stdio.h>
@@ -349,10 +350,6 @@ static uint32_t norm_u32(Emit *e, uint32_t v) {
   return TEMP(e, BINARY, BIN_LSHR, v, const32(e, 0.0));
 }
 
-static uint32_t to_u32(Emit *e, uint32_t v) {
-  return norm_u32(e, v);
-}
-
 /* IMUL returns the signed low word. Its bits also give the cross terms
  * of a wide product, since the high word is reduced modulo 2^32. */
 static uint32_t mul_i32(Emit *e, uint32_t a, uint32_t b) {
@@ -627,12 +624,11 @@ static uint32_t ensure_static_block(Emit *e, C99 *unit) {
 /* Byte-addressed memory access on slot arrays. */
 
 static uint32_t slot_of(Emit *e, uint32_t offset) {
-  uint32_t unsigned_offset = to_u32(e, offset);
-  return TEMP(e, BINARY, BIN_LSHR, unsigned_offset, const32(e, 2.0));
+  return TEMP(e, BINARY, BIN_LSHR, offset, const32(e, 2.0));
 }
 
 static uint32_t lane_of(Emit *e, uint32_t offset) {
-  return TEMP(e, BINARY, BIN_BAND, to_u32(e, offset), const32(e, 3.0));
+  return TEMP(e, BINARY, BIN_BAND, offset, const32(e, 3.0));
 }
 
 static uint32_t block_data(Emit *e, uint32_t block) {
@@ -662,7 +658,7 @@ static uint32_t load_integer(Emit *e, uint32_t block, uint32_t offset, CType *ty
   }
   uint32_t lane = lane_of(e, offset);
   uint32_t shift = TEMP(e, BINARY, BIN_MUL, lane, const32(e, 8.0));
-  uint32_t moved = TEMP(e, BINARY, BIN_LSHR, norm_u32(e, raw), shift);
+  uint32_t moved = TEMP(e, BINARY, BIN_LSHR, raw, shift);
   return narrow(e, moved, type);
 }
 
@@ -687,11 +683,11 @@ static void store_integer(Emit *e, uint32_t block, uint32_t offset, uint32_t v,
   uint32_t shift = TEMP(e, BINARY, BIN_MUL, lane, const32(e, 8.0));
   double bits = width == 1 ? 255.0 : 65535.0;
   uint32_t value_bits = TEMP(e, BINARY, BIN_BAND, v, const32(e, bits));
-  uint32_t shifted = norm_u32(e, TEMP(e, BINARY, BIN_SHL, value_bits, shift));
-  uint32_t mask = norm_u32(e, TEMP(e, BINARY, BIN_SHL, const32(e, bits), shift));
+  uint32_t shifted = TEMP(e, BINARY, BIN_SHL, value_bits, shift);
+  uint32_t mask = TEMP(e, BINARY, BIN_SHL, const32(e, bits), shift);
   uint32_t raw = array_get(e, block, slot);
   uint32_t cleared =
-      TEMP(e, BINARY, BIN_BXOR, raw, TEMP(e, BINARY, BIN_BAND, raw, mask));
+      TEMP(e, BINARY, BIN_BAND, raw, TEMP(e, UNARY, UNARY_COMPLEMENT, mask));
   uint32_t updated = TEMP(e, BINARY, BIN_BOR, cleared, shifted);
   array_set(e, block, slot, norm_u32(e, updated));
 }
@@ -918,6 +914,39 @@ static uint32_t helper_call(Emit *e, int helper, uint32_t *args, size_t count) {
 static uint32_t new_block(Emit *e, size_t slots) {
   uint32_t count = number(e, (double)slots);
   return helper_call(e, HELPER_BLOCK_NEW, &count, 1);
+}
+
+static int integer_storage(CType *type) {
+  while (type->kind == C_ARRAY) {
+    type = type->base;
+  }
+  if (type->kind != C_RECORD) {
+    return c99_is_integer(type);
+  }
+  for (CMember *m = type->record->members; m; m = m->next) {
+    if (!integer_storage(m->type)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Integers and string literals occupy packed unsigned words. A fixed typed
+ * view preserves that representation on all ZX hosts and zeroes it in one
+ * allocation. Blocks containing other values still need tagged slots. */
+static uint32_t new_static_block(Emit *e, CModule *mod) {
+  size_t slots = (mod->static_bytes + 3) / 4;
+  for (CStatic *s = mod->statics; s; s = s->next) {
+    if (s->var && !integer_storage(s->var->type)) {
+      return new_block(e, slots);
+    }
+  }
+  uint32_t create = TEMP(e, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY);
+  uint32_t kind = number(e, ZX_TA_U32);
+  uint32_t operation = number(e, ZX_TA_NEW);
+  uint32_t length = number(e, (double)slots);
+  uint32_t words = TEMP(e, CALL, create, kind, operation, length);
+  return TEMP(e, ARRAY, words);
 }
 
 static void block_copy(Emit *e, uint32_t dst, uint32_t src, size_t bytes) {
@@ -1250,7 +1279,8 @@ static uint32_t pointer_relation(Emit *e, uint32_t a, uint32_t b, unsigned op) {
 
 static uint32_t pointer_offset_adjust(Emit *e, uint32_t p, uint32_t index,
                                       size_t stride, int subtract) {
-  uint32_t scaled = TEMP(e, BINARY, BIN_MUL, index, const32(e, (double)stride));
+  uint32_t scaled =
+      stride == 1 ? index : TEMP(e, BINARY, BIN_MUL, index, const32(e, (double)stride));
   uint32_t offset = pointer_offset(e, p);
   uint32_t moved = TEMP(e, BINARY, subtract ? BIN_SUB : BIN_ADD, offset, scaled);
   return make_object(e, pointer_block(e, p), moved);
@@ -1964,6 +1994,37 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   return result;
 }
 
+/* A condition consumes truth directly. Only a comparison used as a C value
+ * must materialize a numeric 0 or 1. Floating conditions still compare with
+ * zero explicitly because C treats NaN as true. */
+static uint32_t branch_condition(Emit *e, CExpr *expr) {
+  if (expr->kind == CX_BINARY && c99_is_arithmetic(expr->a->type) &&
+      c99_is_arithmetic(expr->b->type) && !c99_is_wide_integer(expr->a->type) &&
+      !c99_is_wide_integer(expr->b->type)) {
+    int op = expr->op;
+    int raw = op == C_TOK_EQUAL           ? BIN_EQ
+              : op == C_TOK_NOT_EQUAL     ? BIN_NE
+              : op == '<'                 ? BIN_LT
+              : op == '>'                 ? BIN_GT
+              : op == C_TOK_LESS_EQUAL    ? BIN_LE
+              : op == C_TOK_GREATER_EQUAL ? BIN_GE
+                                          : -1;
+    if (raw >= 0) {
+      uint32_t left = expression(e, expr->a);
+      uint32_t right = expression(e, expr->b);
+      return TEMP(e, BINARY, (uint32_t)raw, left, right);
+    }
+  }
+  uint32_t value = expression(e, expr);
+  if (c99_is_integer(expr->type) && !c99_is_wide_integer(expr->type)) {
+    return value;
+  }
+  if (expr->type->kind == C_FLOAT || expr->type->kind == C_DOUBLE) {
+    return TEMP(e, BINARY, BIN_NE, value, const32(e, 0.0));
+  }
+  return truth_of(e, value, expr->type);
+}
+
 static uint32_t expression(Emit *e, CExpr *expr) {
   switch (expr->kind) {
   case CX_INT:
@@ -2096,7 +2157,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     return binary_value(e, expr->op, expression(e, expr->a), expression(e, expr->b),
                         expr->a->type, expr->b->type, expr->type);
   case CX_LOGICAL: {
-    uint32_t left = truth_of(e, expression(e, expr->a), expr->a->type);
+    uint32_t left = branch_condition(e, expr->a);
     uint32_t result = fresh(e);
     int is_and = expr->op == C_TOK_LOGICAL_AND;
     move(e, result, const32(e, is_and ? 0.0 : 1.0));
@@ -2118,7 +2179,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     return result;
   }
   case CX_CONDITIONAL: {
-    uint32_t condition = truth_of(e, expression(e, expr->a), expr->a->type);
+    uint32_t condition = branch_condition(e, expr->a);
     uint32_t result = fresh(e);
     uint32_t skip_then = EMIT(e, BRANCH, condition, 0);
     move(e, result, expression(e, expr->b));
@@ -2448,7 +2509,7 @@ static void statement(Emit *e, CStmt *stmt) {
     }
     break;
   case CS_IF: {
-    uint32_t condition = truth_of(e, expression(e, stmt->expr), stmt->expr->type);
+    uint32_t condition = branch_condition(e, stmt->expr);
     uint32_t at = EMIT(e, BRANCH, condition, 0);
     statement(e, stmt->body);
     if (stmt->else_body) {
@@ -2463,7 +2524,7 @@ static void statement(Emit *e, CStmt *stmt) {
   }
   case CS_WHILE: {
     uint32_t top = here(e);
-    uint32_t condition = truth_of(e, expression(e, stmt->expr), stmt->expr->type);
+    uint32_t condition = branch_condition(e, stmt->expr);
     uint32_t at = EMIT(e, BRANCH, condition, 0);
     CLoopCtx ctx = {0};
     ctx.parent = e->loops;
@@ -2489,7 +2550,7 @@ static void statement(Emit *e, CStmt *stmt) {
     e->loops = &ctx;
     statement(e, stmt->body);
     uint32_t condition_at = here(e);
-    uint32_t condition = truth_of(e, expression(e, stmt->expr), stmt->expr->type);
+    uint32_t condition = branch_condition(e, stmt->expr);
     uint32_t at = EMIT(e, BRANCH, condition, 0);
     EMIT(e, JUMP, top);
     patch(e, at, 1, here(e));
@@ -2511,7 +2572,7 @@ static void statement(Emit *e, CStmt *stmt) {
     uint32_t top = here(e);
     uint32_t exit_patch = 0;
     if (stmt->expr) {
-      uint32_t condition = truth_of(e, expression(e, stmt->expr), stmt->expr->type);
+      uint32_t condition = branch_condition(e, stmt->expr);
       exit_patch = EMIT(e, BRANCH, condition, 0);
     }
     CLoopCtx ctx = {0};
@@ -3767,7 +3828,7 @@ void c99_lower(C99 *c) {
       EMIT(&e, GLOBAL_SET, (uint32_t)m->index, (uint32_t)fn->slot, closure);
     }
   }
-  move(&e, block, new_block(&e, (mod->static_bytes + 3) / 4));
+  move(&e, block, new_static_block(&e, mod));
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, SLOT_STATIC_BLOCK, block);
   clear_above(&e, block + 1);
   emit_static_strings(&e);

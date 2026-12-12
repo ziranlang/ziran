@@ -64,15 +64,18 @@ enum {
   HELPER_VALUE_BIND,
   HELPER_VALUE_CALLBACK,
   HELPER_STRING_COPY,
+  HELPER_COPY_WORDS,
+  HELPER_COPY_WORDS_BODY,
   HELPER_COUNT
 };
 
 static const char *const helper_names[HELPER_COUNT] = {
-    "__c_block_new",    "__c_byte_at",    "__c_set_byte",       "__c_memcpy",
-    "__c_memmove",      "__c_memset",     "__c_float_round",    "__c_strlen",
-    "__c_strcmp",       "__c_strncmp",    "__c_assert_fail",    "__c_malloc",
-    "__c_calloc",       "__c_realloc",    "__c_free",           "__c_heap_block",
-    "__c_heap_failure", "__c_value_bind", "__c_value_callback", "__c_string_copy"};
+    "__c_block_new",    "__c_byte_at",        "__c_set_byte",       "__c_memcpy",
+    "__c_memmove",      "__c_memset",         "__c_float_round",    "__c_strlen",
+    "__c_strcmp",       "__c_strncmp",        "__c_assert_fail",    "__c_malloc",
+    "__c_calloc",       "__c_realloc",        "__c_free",           "__c_heap_block",
+    "__c_heap_failure", "__c_value_bind",     "__c_value_callback", "__c_string_copy",
+    "__c_copy_words",   "__c_copy_words_body"};
 
 typedef struct {
   uint32_t *data;
@@ -2085,6 +2088,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"null", 0},
                     {"array", 0},
                     {"object", 0},
+                    {"copy_words", 2},
                     {"get", 2},
                     {"set", 3},
                     {"length", 1},
@@ -2172,6 +2176,13 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = TEMP(e, ARRAY);
   } else if (!strcmp(op, "object")) {
     result = TEMP(e, OBJECT);
+  } else if (!strcmp(op, "copy_words")) {
+    CType *source = expr->args->type;
+    if (source->kind != C_POINTER || !integer_storage(source->base)) {
+      c99_error(e->m->c, expr->line, expr->file,
+                "zxv_copy_words requires a pointer to integer-only storage");
+    }
+    result = helper_call(e, HELPER_COPY_WORDS, args.data, args.count);
   } else if (!strcmp(op, "get")) {
     result = TEMP(e, GET, a, b);
   } else if (!strcmp(op, "set")) {
@@ -3259,11 +3270,50 @@ static void emit_heap_block(Helper *h) {
   EMIT(e, RETURN, h_pointer(h, block, const32(e, 0.0)));
 }
 
-static void emit_malloc(Helper *h) {
+/* A snapshot owns its buffer. Only the selected words are retained, even
+ * when the caller supplies an interior pointer into a much larger block. */
+static void emit_copy_words(Helper *h) {
+  Emit *e = &h->e;
+  uint32_t src = TEMP(e, CAPTURE_GET, 0);
+  uint32_t count = TEMP(e, CAPTURE_GET, 1);
+  uint32_t zero = const32(e, 0.0);
+  uint32_t missing = EMIT(e, BRANCH, pointer_truth(e, src), 0);
+  uint32_t empty = EMIT(e, BRANCH, count, 0);
+  uint32_t offset = pointer_offset(e, src);
+  uint32_t unaligned =
+      EMIT(e, BRANCH, TEMP(e, BINARY, BIN_EQ, lane_of(e, offset), zero), 0);
+  uint32_t data = block_data(e, pointer_block(e, src));
+  uint32_t length = TEMP(e, GET, data, TEMP(e, STRING, name_index(e, "length")));
+  uint32_t first = slot_of(e, offset);
+  uint32_t end = TEMP(e, BINARY, BIN_ADD, first, count);
+  uint32_t outside = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_LE, end, length), 0);
+  /* Construct directly from a complete array. Slicing first would allocate
+   * and trace another full row of tagged values just to discard it. */
+  uint32_t whole = EMIT(e, BRANCH, TEMP(e, BINARY, BIN_NE, length, count), 0);
+  EMIT(e, METHOD, data, data, name_index(e, "slice"), first, end);
+  patch(e, whole, 1, here(e));
+  uint32_t create = TEMP(e, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY);
+  uint32_t words =
+      TEMP(e, CALL, create, number(e, ZX_TA_U32), number(e, ZX_TA_NEW), data);
+  EMIT(e, RETURN, h_pointer(h, TEMP(e, ARRAY, words), zero));
+  patch(e, missing, 1, here(e));
+  patch(e, empty, 1, here(e));
+  patch(e, unaligned, 1, here(e));
+  patch(e, outside, 1, here(e));
+  EMIT(e, RETURN, null_pointer(e));
+}
+
+static void emit_allocation(Helper *h, int copy_words) {
   Emit *e = &h->e;
   uint32_t base = (uint32_t)e->m->c->function_base;
-  uint32_t size = TEMP(e, CELL_LOCAL, 0);
-  uint32_t body = TEMP(e, CLOSURE, base + HELPER_HEAP_BLOCK, size);
+  uint32_t first = TEMP(e, CELL_LOCAL, 0);
+  uint32_t body;
+  if (copy_words) {
+    uint32_t count = TEMP(e, CELL_LOCAL, 1);
+    body = TEMP(e, CLOSURE, base + HELPER_COPY_WORDS_BODY, first, count);
+  } else {
+    body = TEMP(e, CLOSURE, base + HELPER_HEAP_BLOCK, first);
+  }
   uint32_t failure = TEMP(e, GLOBAL_GET, (uint32_t)e->m->module->index,
                           SLOT_HELPERS + HELPER_HEAP_FAILURE);
   uint32_t result = TEMP(e, TRY, body, failure, undefined_value(e));
@@ -3764,7 +3814,7 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
     break;
   case HELPER_MALLOC:
     helper_begin(&h, m, index, helper, 1, number_one);
-    emit_malloc(&h);
+    emit_allocation(&h, 0);
     break;
   case HELPER_CALLOC:
     helper_begin(&h, m, index, helper, 2, two_numbers);
@@ -3782,6 +3832,15 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
     helper_begin(&h, m, index, helper, 0, NULL);
     output(&h.e)->captures = 1;
     emit_heap_block(&h);
+    break;
+  case HELPER_COPY_WORDS:
+    helper_begin(&h, m, index, helper, 2, object_number);
+    emit_allocation(&h, 1);
+    break;
+  case HELPER_COPY_WORDS_BODY:
+    helper_begin(&h, m, index, helper, 0, NULL);
+    output(&h.e)->captures = 2;
+    emit_copy_words(&h);
     break;
   case HELPER_HEAP_FAILURE:
     helper_begin(&h, m, index, helper, 1, any_one);
@@ -4288,7 +4347,8 @@ void c99_lower(C99 *c) {
   /* Helper and function closures must be published before the static block
    * allocator runs, because __c_block_new lives in a helper slot. */
   for (int helper = 0; helper < HELPER_COUNT; helper++) {
-    if (helper == HELPER_HEAP_BLOCK || helper == HELPER_VALUE_CALLBACK) {
+    if (helper == HELPER_HEAP_BLOCK || helper == HELPER_COPY_WORDS_BODY ||
+        helper == HELPER_VALUE_CALLBACK) {
       continue;
     }
     uint32_t closure = TEMP(&e, CLOSURE, function_base + (uint32_t)helper);

@@ -710,6 +710,25 @@ static ZxValue array_species_create(ZxRuntime *r, ZxValue source, size_t length)
 
 static void initialize_regexp_prototype(ZxRuntime *, ZxValue);
 
+/* Standalone native programs have no Document. Their Function intrinsic
+ * still owns a constructor. Literal bodies are compiled by the frontend. */
+static ZxValue empty_function(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)n;
+  return zx_void();
+}
+
+static ZxValue standalone_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t n) {
+  (void)fn;
+  if (n > 1 || (n && !named(args[0], ""))) {
+    property_error(r, "Function source must be known at compile time");
+  }
+  return zx_native_closure(r, empty_function, NULL, 0);
+}
+
 static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
   if (proto.type != ZX_OBJECT) {
     return;
@@ -735,6 +754,14 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     if (document.type == ZX_FUNCTION && document.heap->builtin == ZX_HEAP_NATIVE) {
       ZxValue view = read_field(r, zx_call(r, document, NULL, 0), "defaultView");
       builtin_field(r, proto, "constructor", read_field(r, view, "Function"), method);
+    } else {
+      ZxValue fields = zx_object(r, NULL, NULL, 0);
+      builtin_field(r, fields, "prototype", proto, 0);
+      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
+      builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+      ZxValue ctor = zx_native_closure(r, standalone_function, &fields, 1);
+      ctor.heap->function_properties = ctor.heap->items;
+      builtin_field(r, proto, "constructor", ctor, method);
     }
     const char *const names[] = {"call", "apply", "bind", "toString"};
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) {

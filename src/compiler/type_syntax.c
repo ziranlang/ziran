@@ -26,12 +26,46 @@ const char *parse_name(Parser *p) {
   return name;
 }
 
+/* BigInt property names use decimal spelling, including values beyond the
+ * safe integer range. Convert radix-prefixed keys without passing through a
+ * floating-point representation. The lexer already stripped separators. */
+const char *parse_property_name(Parser *p) {
+  Lexer *l = &p->lex;
+  if (l->token.kind != TOK_BIGINT) {
+    return parse_name(p);
+  }
+  const char *text = l->token.text;
+  lex_next(l);
+  if (text[0] != '0' || !text[1]) {
+    return text;
+  }
+  int prefix = text[1] | 32;
+  unsigned base = prefix == 'x' ? 16 : prefix == 'o' ? 8 : 2;
+  size_t size = strlen(text) * 2 + 1;
+  char *digits = source_alloc(l->source->arena, size);
+  size_t start = size - 2;
+  digits[start] = '0';
+  for (const char *s = text + 2; *s; s++) {
+    unsigned carry = *s <= '9' ? *s - '0' : (*s | 32) - 'a' + 10;
+    for (size_t i = size - 1; i > start;) {
+      carry += (digits[--i] - '0') * base;
+      digits[i] = '0' + carry % 10;
+      carry /= 10;
+    }
+    while (carry) {
+      digits[--start] = '0' + carry % 10;
+      carry /= 10;
+    }
+  }
+  return digits + start;
+}
+
 /* Keep a computed key as an expression for evaluation and index typing. A
  * literal or qualified name also has a stable spelling for member lookup. */
 void parse_member_name(Parser *p, Node *member) {
   Lexer *l = &p->lex;
   if (!token_take(l, "[")) {
-    member->text = parse_name(p);
+    member->text = parse_property_name(p);
     return;
   }
   if (token_is(l, "...")) {
@@ -517,7 +551,7 @@ Node *parse_pattern(Parser *p) {
     } else if (array) {
       b->a = parse_pattern(p);
     } else {
-      b->text = parse_name(p);
+      b->text = parse_property_name(p);
       if (token_take(l, ":")) {
         b->a = parse_pattern(p);
       } else {

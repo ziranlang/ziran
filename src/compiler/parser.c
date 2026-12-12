@@ -658,8 +658,9 @@ static Node *primary(Parser *p) {
         continue;
       }
       Node *prop = make(p, N_PROPERTY);
+      int async_method = member_prefix(l, "async");
       int generator = token_take(l, "*");
-      const char *accessor = generator                 ? NULL
+      const char *accessor = generator || async_method ? NULL
                              : member_prefix(l, "get") ? "get"
                              : member_prefix(l, "set") ? "set"
                                                        : NULL;
@@ -668,15 +669,19 @@ static Node *primary(Parser *p) {
         token_expect(l, "]");
         prop->text = prop->b->kind == N_STRING ? prop->b->text : "";
       } else {
-        prop->text = parse_name(p);
+        prop->text = parse_property_name(p);
       }
-      if ((generator || accessor) && !token_is(l, "(") && !token_is(l, "<")) {
+      if ((generator || accessor || async_method) && !token_is(l, "(") &&
+          !token_is(l, "<")) {
         source_error(l->source, l->token.start, "TS1005: '(' expected.");
       }
       if (token_take(l, ":")) {
         prop->a = parse_expression(p, 2);
       } else if (token_is(l, "(") || token_is(l, "<")) {
         Node *method = make(p, N_FUNCTION);
+        if (async_method) {
+          method->flags |= F_ASYNC;
+        }
         method->type_parameters = parse_type_parameters(p);
         method->items = parse_parameters(p, 1);
         if (token_take(l, ":")) {

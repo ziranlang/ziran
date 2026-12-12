@@ -64,7 +64,40 @@ static int optional_descent(Node *n) {
   return 0;
 }
 
+/* A protected member may be read through an instance of the enclosing
+ * class or one of its subclasses. A sibling receiver is not sufficient. */
+static void check_access(Check *c, Node *n, Type *object, const char *name) {
+  if (!object || !object->syntax || !(object->syntax->flags & F_CLASS)) {
+    return;
+  }
+  Symbol *member = object->properties;
+  while (member && strcmp(member->name, name)) {
+    member = member->next;
+  }
+  if (!member || !member->declaration || !(member->declaration->flags & F_PROTECTED)) {
+    return;
+  }
+  for (Scope *scope = c->scope; scope; scope = scope->parent) {
+    Node *owner = scope->owner;
+    if (!owner || owner->kind != N_FUNCTION || !(owner->flags & F_CLASS) ||
+        !owner->annotation) {
+      continue;
+    }
+    Type *receiver = object;
+    for (unsigned depth = 0; receiver && receiver->syntax && depth < 64; depth++) {
+      Node *shape = receiver->syntax;
+      if (shape == owner->annotation || (shape->source == owner->annotation->source &&
+                                         shape->start == owner->annotation->start)) {
+        return;
+      }
+      receiver = shape->c ? shape->c->type : NULL;
+    }
+  }
+  source_error(n->source, n->start, "TS2445: property %s is protected", name);
+}
+
 static Type *property(Check *c, Node *n, Type *object, const char *name) {
+  check_access(c, n, object, name);
   Type *value = check_property(c->frontend, object, name);
   if (value) {
     return value;
@@ -106,6 +139,16 @@ static void pattern(Check *c, Node *n, Type *t) {
                                         : check_property(c->frontend, t, b->text);
       if (!item) {
         item = primitive(c, TYPE_UNKNOWN);
+      }
+      if (b->b) {
+        Type *present = check_without(c->frontend, item, ZX_VOID);
+        Type *initial = check_expression(c, b->b, present);
+        if (present && present->kind != TYPE_NEVER) {
+          require_type(b, initial, widen(present));
+        } else {
+          present = widen(initial);
+        }
+        item = present;
       }
       pattern(c, b->a, item);
     }
@@ -195,6 +238,28 @@ static void check_class_fields(Check *c, Node *n) {
 static Type *function(Check *c, Node *n, Type *expected) {
   expected = check_without(c->frontend, check_without(c->frontend, expected, ZX_VOID),
                            ZX_NULL);
+  /* A union with a single callable alternative still supplies a signature. */
+  if (expected && expected->kind == TYPE_UNION &&
+      ((expected->element->kind == ZX_FUNCTION) !=
+       (expected->result->kind == ZX_FUNCTION))) {
+    expected =
+        expected->element->kind == ZX_FUNCTION ? expected->element : expected->result;
+  }
+  if (expected && expected->kind == TYPE_UNION &&
+      expected->element->kind == ZX_FUNCTION && expected->result->kind == ZX_FUNCTION) {
+    Type *a = expected->element, *b = expected->result;
+    int compatible = a->arity == b->arity && a->rest == b->rest;
+    for (size_t i = 0; compatible && i < a->arity; i++) {
+      compatible = check_assignable(a->parameters[i], b->parameters[i], 0) &&
+                   check_assignable(b->parameters[i], a->parameters[i], 0);
+    }
+    if (compatible) {
+      Type *combined = primitive(c, ZX_FUNCTION);
+      *combined = *a;
+      combined->result = check_union(c->frontend, a->result, b->result);
+      expected = combined;
+    }
+  }
   Type *t = frontend_infer(c->frontend, n->scope, n);
   if (n->flags & F_CHECKED) {
     return t;
@@ -1538,6 +1603,20 @@ static void check_var_read(Check *c, Node *n, Type *type) {
   }
 }
 
+/* TypeScript diagnoses syntactically constant operands independently of flow
+ * types. Boolean literals and the idiomatic 0 and 1 are exempt. */
+static void check_truthiness(Node *n) {
+  if (n->kind == N_NULL || (n->kind == N_STRING && !*n->text) ||
+      (n->kind == N_UNARY && !strcmp(n->text, "void"))) {
+    source_error(n->source, n->start, "TS2873: this expression is always falsy");
+  }
+  if (n->kind == N_REGEXP || n->kind == N_OBJECT || n->kind == N_ARRAY ||
+      n->kind == N_FUNCTION || n->kind == N_STRING ||
+      (n->kind == N_NUMBER && n->number != 0 && n->number != 1)) {
+    source_error(n->source, n->start, "TS2872: this expression is always truthy");
+  }
+}
+
 Type *check_expression(Check *c, Node *n, Type *expected) {
   if (!n) {
     return primitive(c, ZX_VOID);
@@ -1602,7 +1681,8 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       }
       Type *value = check_expression(c, item, element);
       require_type(item, value, element);
-      inferred = check_union(c->frontend, inferred, widen(value));
+      inferred =
+          check_union(c->frontend, inferred, c->const_context ? value : widen(value));
     }
     t = primitive(c, ZX_ARRAY);
     t->element = element ? element : inferred ? inferred : primitive(c, TYPE_ANY);
@@ -1692,7 +1772,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       require_type(p, value, target);
       Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
       prop->name = p->text;
-      prop->type = target ? value : widen(value);
+      prop->type = target || c->const_context ? value : widen(value);
       prop->next = t->properties;
       t->properties = prop;
     }
@@ -1789,17 +1869,19 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     t = check_without(c->frontend, check_without(c->frontend, t, ZX_VOID), ZX_NULL);
     break;
   case N_CAST: {
-    Type *target = frontend_type(c->frontend, c->scope, n->annotation),
-         *value =
-             check_expression(c, n->a, !strcmp(n->text, "satisfies") ? target : NULL);
+    Type *target = frontend_type(c->frontend, c->scope, n->annotation);
+    int assertion = target->kind == TYPE_UNKNOWN && n->annotation->text &&
+                    !strcmp(n->annotation->text, "const");
+    int previous_const = c->const_context;
+    c->const_context = assertion;
+    Type *value =
+        check_expression(c, n->a, !strcmp(n->text, "satisfies") ? target : NULL);
+    c->const_context = previous_const;
     if (!strcmp(n->text, "satisfies")) {
       require_type(n, value, target);
       t = value;
     } else {
-      t = target->kind == TYPE_UNKNOWN &&
-                  !strcmp(n->annotation->text ? n->annotation->text : "", "const")
-              ? value
-              : target;
+      t = assertion ? value : target;
     }
     break;
   }
@@ -1808,6 +1890,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     if (!strcmp(op, ",")) {
       check_expression(c, n->a, NULL);
       if (n->a->kind == N_NUMBER || n->a->kind == N_STRING || n->a->kind == N_BOOL ||
+          n->a->kind == N_GET || n->a->kind == N_INDEX ||
+          (n->a->kind == N_UNARY &&
+           (!strcmp(n->a->text, "-") || !strcmp(n->a->text, "+") ||
+            !strcmp(n->a->text, "!") || !strcmp(n->a->text, "~"))) ||
           n->a->kind == N_NULL || n->a->kind == N_NAME || n->a->kind == N_UNDEFINED) {
         source_error(
             n->source, n->a->start,
@@ -1900,6 +1986,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
       Check branch = *c;
       if (strcmp(op, "??")) {
+        check_truthiness(n->a);
         check_narrow(&branch, n->a, !strcmp(op, "&&"));
       } else {
         check_remember(&branch, n->a,
@@ -1937,8 +2024,16 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     } else if (a->kind == TYPE_BIGINT && b->kind == TYPE_BIGINT && strcmp(op, ">>>")) {
       t = a;
     } else {
-      require_type(n->a, widen(a), primitive(c, ZX_NUMBER));
-      require_type(n->b, widen(b), primitive(c, ZX_NUMBER));
+      if (!check_assignable(widen(a), primitive(c, ZX_NUMBER), 0)) {
+        source_error(
+            n->source, n->a->start,
+            "TS2362: the left operand of an arithmetic operation must be numeric");
+      }
+      if (!check_assignable(widen(b), primitive(c, ZX_NUMBER), 0)) {
+        source_error(
+            n->source, n->b->start,
+            "TS2363: the right operand of an arithmetic operation must be numeric");
+      }
       t = primitive(c, ZX_NUMBER);
     }
     break;
@@ -1967,6 +2062,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       check_field_write(n->a, n->a->a->type);
       t = primitive(c, ZX_BOOLEAN);
     } else if (!strcmp(n->text, "!")) {
+      check_truthiness(n->a);
       t = primitive(c, ZX_BOOLEAN);
     } else if (!strcmp(n->text, "void")) {
       t = frontend_undefined(c->frontend);
@@ -1974,6 +2070,14 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       t = primitive(c, ZX_STRING);
     } else if (value->kind == TYPE_BIGINT && strcmp(n->text, "+")) {
       t = value;
+    } else if (n->a->kind == N_NUMBER && !strcmp(n->text, "-")) {
+      Node negative = *n->a;
+      negative.number = -negative.number;
+      t = literal(c, &negative, ZX_NUMBER);
+    } else if ((!strcmp(n->text, "+") || !strcmp(n->text, "-")) &&
+               value->kind != TYPE_BIGINT && value->kind != TYPE_SYMBOL &&
+               value->kind != TYPE_UNKNOWN) {
+      t = primitive(c, ZX_NUMBER);
     } else {
       require_type(n->a, widen(value), primitive(c, ZX_NUMBER));
       t = primitive(c, ZX_NUMBER);

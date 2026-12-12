@@ -73,6 +73,18 @@ static Type *infer_argument(Node *pattern, const char *param, Type *value) {
   if (pattern->kind == N_TYPE_ARRAY && value->kind == ZX_ARRAY) {
     return infer_argument(pattern->a, param, value->element);
   }
+  if (pattern->kind == N_TYPE_OBJECT && value->kind == ZX_OBJECT) {
+    for (Node *field = pattern->items; field; field = field->next) {
+      for (Symbol *actual = value->properties; actual; actual = actual->next) {
+        if (field->text && !strcmp(field->text, actual->name)) {
+          Type *candidate = infer_argument(field->annotation, param, actual->type);
+          if (candidate) {
+            return candidate;
+          }
+        }
+      }
+    }
+  }
   if (pattern->kind == N_TYPE_NAME && !strcmp(pattern->text, param)) {
     return value;
   }
@@ -129,6 +141,11 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
           value = bound;
         }
       }
+    }
+    /* With no inference candidates an unconstrained parameter is unknown.
+     * Explicit lists still require the full set of non-defaulted arguments. */
+    if (!value && !param->a && !call->a->annotation) {
+      value = frontend_primitive(f, TYPE_UNKNOWN);
     }
     bind_type_argument(f, local, param, value, call);
   }

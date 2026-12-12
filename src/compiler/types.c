@@ -923,6 +923,13 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   if (depth > 64) {
     return frontend_primitive(f, TYPE_NEVER);
   }
+  /* Distributing a type parameter's constraint loses its identity. */
+  if (a->syntax && a->syntax->kind == N_TYPE_PARAMETER && check_assignable(a, b, 0)) {
+    return a;
+  }
+  if (b->syntax && b->syntax->kind == N_TYPE_PARAMETER && check_assignable(b, a, 0)) {
+    return b;
+  }
   if (a->kind == TYPE_UNION || b->kind == TYPE_UNION) {
     if (a->kind != TYPE_UNION) {
       return intersect_types(f, b, a, depth + 1);

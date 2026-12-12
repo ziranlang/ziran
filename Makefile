@@ -94,31 +94,90 @@ ziran-compiler-inputs:
 	@printf 'ziran-compile: %s\n' $(MAKEFILE_LIST) tools/compiler-cache.py
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
-ZX_RUN_SRCS := src/zx/main.c src/zx/runner.c src/zx/execute.c $(ZX_CORE) modules/host/services.c modules/host/c_service.c
-ZX_RUN_HEADERS := src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
+ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE)
+ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c modules/host/services.c modules/host/c_service.c
+ZX_RUN_HEADERS := src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host -Wl,--export-dynamic
 
 $(BUILD_DIR)/ziran-run: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) -lm -ldl
+	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
+	trap 'rm -f "$$output"' EXIT; \
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -s -o "$$output" $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) -lm -ldl; \
+	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c
 
-ZX_UI_HOST := $(ZX_UI_ADAPTER) src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c $(ZX_POSIX_HOST)
-ZX_UI_HOST += src/platform/x11/gradient.c
-ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
-ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c src/zx/ui/hover.c
-ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c modules/graphics/cairo_x11.c
-ZX_UI_HOST += $(CSS_MOTION_SRCS)
-ZX_UI_HOST += $(CSS_NUMERIC_SRCS)
+# The Canvas and X11 hosts run the same VM, tree, layout and CSS sources.
+ZX_VIEW_CORE := $(ZX_UI_ADAPTER) src/zx/ui/hover.c src/zx/frames.c src/zx/events.c src/zx/styles.c
+ZX_VIEW_CORE += src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c
+ZX_VIEW_CORE += src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/gauge.c src/ui/damage.c
+ZX_VIEW_CORE += $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c
+ZX_VIEW_CORE += src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c
+ZX_VIEW_CORE += $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS) src/platform/posix/zx_data.c $(ZX_POSIX_HOST)
+
+.PHONY: android-runtime-sources
+android-runtime-sources:
+	@printf '%s\n' '$(ZX_CORE) src/zx/execute.c $(ZX_VIEW_CORE)'
+
+ZX_UI_HOST := $(ZX_VIEW_CORE) src/platform/posix/data.c src/platform/x11/runner.c src/platform/x11/text.c src/platform/x11/text_field.c
+ZX_UI_HOST += src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/platform/x11/clipboard.c
+ZX_UI_HOST += src/platform/x11/gradient.c src/platform/x11/images.c src/platform/x11/image_mask.c modules/graphics/cairo_x11.c
 ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c modules/three/surface.c
 ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
 
-$(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) src/zx/ui.h $(ZX_HEADERS) Makefile $(ZX_UI_HOST) $(HDRS) src/data.h src/ui/css/css.h
+ZX_VIEW_PACKAGES := libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
+ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
+ZX_VIEW_LIBS = -lm -ldl $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
+ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
+
+$(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) -lm -ldl $(LDLIBS) $(shell pkg-config --libs libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2)
+	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS)
+
+$(BUILD_DIR)/zx-view.so: $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(ZX_VIEW_FLAGS) -fPIC -shared -o $@ $(filter-out $(ZX_POSIX_HOST),$(ZX_UI_HOST)) $(ZX_VIEW_LIBS)
+
+$(BUILD_DIR)/zx-data.so: src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
+
+ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
+ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/image.c $(ZX_HEADERS)
+
+ZX_SERVICE_NAMES := clipboard process scroll theme
+ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
+$(BUILD_DIR)/zx-theme.so: SERVICE_PACKAGES = gtk+-3.0
+$(ZX_SERVICES): $(BUILD_DIR)/zx-%.so: modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o $@ $$(python3 tools/runner/sources.py native modules/$*/service.json) $(if $(SERVICE_PACKAGES),$(shell pkg-config --cflags --libs $(SERVICE_PACKAGES))) -lm -ldl
+$(foreach name,$(ZX_SERVICE_NAMES),$(eval $(BUILD_DIR)/zx-$(name).so: $(wildcard modules/$(name)/*.c modules/$(name)/*.h)))
+
+$(BUILD_DIR)/zx-modules.so: $(ZX_PACK_INPUTS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -o $@ tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm
+
+$(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/launch.h $(ZX_HEADERS) src/platform/windows/host.c src/platform/windows/host.h Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc) -std=gnu11 -Os -s -Isrc -static -DWIN32_LEAN_AND_MEAN -o $@ $(ZX_LAUNCH) src/platform/windows/host.c tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -lm
+
+# Small, statically selected host for headless machines without a plugin loader.
+$(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -Isrc $(LDFLAGS) -o $@ $(ZX_LAUNCH) $(ZX_POSIX_HOST) -lm
+
+.PHONY: runner runner-web runner-android runner-windows runner-core
+runner-core: $(BUILD_DIR)/zx-core
+runner: $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so $(BUILD_DIR)/zx-modules.so $(ZX_SERVICES)
+runner-windows: $(BUILD_DIR)/ziran-run.exe
+RUNNER_PROFILE ?= tools/runner/providers.tsx
+runner-web:
+	ZIRAN_WEB_RUNNER=1 ./ziran build $(RUNNER_PROFILE) --target web -o $(BUILD_DIR)/zx-runner
+runner-android:
+	ZIRAN_ANDROID_RUNNER=1 ZIRAN_ANDROID_APK=$(abspath $(BUILD_DIR)/zx-runner.apk) sh android/build.sh build $(RUNNER_PROFILE)
 
 $(BUILD_DIR)/zx_embed.a: src/zx_embed.c src/zx_embed.h Makefile
 	@mkdir -p $(BUILD_DIR)

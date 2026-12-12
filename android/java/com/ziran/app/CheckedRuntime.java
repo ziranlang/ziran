@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.AssetManager;
 import android.os.Handler;
 import android.os.Looper;
+import java.nio.ByteBuffer;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Owns the checked runtime for the process. The Activity only owns its window. */
@@ -24,28 +25,33 @@ final class CheckedRuntime {
     }
 
     private static native void nativeInitialize(Context context, AssetManager assets,
-        String directory, AtomicReference<Activity> window);
+        String directory, AtomicReference<Activity> window, ByteBuffer image);
     private static native void nativeDispose();
     private static native String nativeInstalledService(
         String id, String request, boolean updateView);
     private static native boolean nativeServiceFrame(String id);
 
-    private static void initialize(Context context) {
+    private static void initialize(Context context, ByteBuffer image) {
         if (!initialized) {
             Context application = context.getApplicationContext();
             nativeInitialize(application, application.getAssets(),
-                application.getFilesDir().getAbsolutePath(), window);
+                application.getFilesDir().getAbsolutePath(), window, image);
             initialized = true;
         }
     }
 
-    static void attach(ZxActivity activity) {
+    static void attach(ZxActivity activity, ByteBuffer image) {
         ZxActivity previous = (ZxActivity) window.get();
         if (previous != null) {
             previous.detachRuntime();
         }
         window.set(activity);
-        initialize(activity);
+        try {
+            initialize(activity, image);
+        } catch (RuntimeException error) {
+            window.compareAndSet(activity, null);
+            throw error;
+        }
     }
 
     static void detach(ZxActivity activity) {
@@ -56,7 +62,7 @@ final class CheckedRuntime {
     }
 
     static String dispatch(Context context, String id, String request) {
-        initialize(context);
+        initialize(context, null);
         boolean operation = !request.equals("api");
         String reply = nativeInstalledService(id, request, operation);
         if (reply != null) {

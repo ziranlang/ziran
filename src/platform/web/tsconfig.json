@@ -19,6 +19,7 @@
     "*.ts",
     "../../zx/format.ts",
     "../../../modules/*/web.ts",
+    "../../../tools/runner/web.ts",
     "../../../tools/web/*.ts"
   ]
 }

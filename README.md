@@ -91,6 +91,51 @@ remaining functions run as bytecode. The profile must match the whole ZX image,
 including its resources. Collect new counts after changing the image. Counting
 builds require all functions to be native.
 
+## Standalone ZX runners
+
+Build a runner once and give it different [ZX02 images](docs/bundle.md) at
+runtime. The commands below use the two greetings images built above.
+
+    make runner
+    build/ziran-run build/greetings.zx
+    build/ziran-run --exports build/functions.zx
+    build/ziran-run --call twice '[21]' build/functions.zx
+
+`--exports` lists the root module's public names without running its initializer.
+`--call` takes a JSON array and prints the JSON result (`42` here). A value export
+accepts `[]`. Ordinary execution runs the application entry or opens its view.
+
+| Build | Output in `build/` | Host |
+| --- | --- | --- |
+| `make runner` | `ziran-run` and its `zx-*.so` files | Linux console, libraries and X11 views. Keep the shared objects beside the executable. |
+| `make runner-core` | `zx-core` | Small POSIX console and library host for pure bytecode. No plugin loader or display dependency. |
+| `make runner-windows` | `ziran-run.exe` | Windows x64 console and libraries, cross-built with MinGW. |
+| `make runner-web` | `zx-runner.html`, `zx-runner.js`, `zx-runner-guest.js` and associated native module files | Serve the files together over HTTP. Open, drop or pass a file with `zx-runner.html?image=greetings.zx`. |
+| `make runner-android` | `zx-runner.apk` | Android document picker, console and Canvas views. The default APK targets 32-bit and 64-bit ARM. |
+
+On Android a document provider can also send `ACTION_VIEW` with a readable
+`content:` URI and MIME type `application/vnd.ziran.zx`. On Android and the web,
+opening a library lets you select an export and enter the JSON arguments. Calls
+share the module's state until you open another image. Use Back on Android to
+return from an app to the picker.
+
+Images carry bytecode and resources. Host services and native bindings must be
+available on the target. The standard profile includes Lua, math, JSON and host
+bindings. Linux, Android and the browser also provide scroll, clipboard and theme.
+Linux provides command arguments and loads SQLite for headless programs that
+use scalar storage. The browser fetches WebAssembly only for images that need
+it. The browser Lua executor cannot mix Lua and async functions. Android's
+document runner uses the Canvas host. LÖVE games requiring an Android
+`NativeActivity` need their dedicated host.
+
+For other provider sets, use `make runner-web RUNNER_PROFILE=path/to/app.zx`
+or `make runner-android RUNNER_PROFILE=path/to/app.zx`. The profile selects
+providers at build time and the runner still opens a separate file at runtime.
+On Linux, use `build/ziran-run --config path/to/launch.json image.zx` with a
+matching [package](docs/packaging.md), or `./ziran run image.zx` with the SDK.
+Use trusted images and provider configurations. Runners execute program code
+with the capabilities of the selected host.
+
 ## Counters
 
 The existing `examples/two-counters/` folder contains the counter component and

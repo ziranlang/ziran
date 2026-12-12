@@ -56,7 +56,7 @@ import android.widget.FrameLayout;
 import java.util.Arrays;
 
 /** Android drawing and native text editing for checked ZX applications. */
-public final class ZxActivity extends ResultActivity {
+public class ZxActivity extends ResultActivity {
     private native void nativeStart();
     private native void nativeStop();
     private native void nativePause();
@@ -132,6 +132,15 @@ public final class ZxActivity extends ResultActivity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        openProgram(state);
+    }
+
+    void openProgram(Bundle state) {
+        CheckedRuntime.attach(this, null);
+        showView();
+    }
+
+    final void showView() {
         getWindow().setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         root = new FrameLayout(this);
@@ -154,9 +163,13 @@ public final class ZxActivity extends ResultActivity {
             return insets;
         });
         setContentView(root);
-        CheckedRuntime.attach(this);
-        nativeStart();
-        started = true;
+        try {
+            nativeStart();
+            started = true;
+        } catch (IllegalArgumentException error) {
+            nativeStop();
+            throw error;
+        }
         requestFrame();
     }
 
@@ -400,8 +413,8 @@ public final class ZxActivity extends ResultActivity {
             updatePlaybackFrame();
             view.cancelFrameCallback();
             nativeStop();
-            CheckedRuntime.detach(this);
         }
+        CheckedRuntime.detach(this);
     }
 
     @Override
@@ -427,6 +440,10 @@ public final class ZxActivity extends ResultActivity {
             requestFrame();
             return;
         }
+        closeProgram();
+    }
+
+    void closeProgram() {
         super.onBackPressed();
     }
 

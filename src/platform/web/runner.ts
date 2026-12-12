@@ -1,0 +1,170 @@
+import {
+  ASYNC_RESULT,
+  decode,
+  hasMountedService,
+  type ZxProgram
+} from "../../zx/format.ts";
+import { Runtime, mount, settle, serviceHost } from "./runtime.ts";
+import { prepareNatives } from "./native.ts";
+
+interface Service {
+  start?(): void | Promise<void>;
+  run?(
+    start: () => Promise<void>,
+    files?: ReturnType<NativeHost["commandFiles"]>
+  ): Promise<void>;
+  attach?(
+    runtime: Runtime,
+    bytes: Uint8Array,
+    view: ReturnType<typeof mount>
+  ): Promise<void>;
+  call?(request: string): string | undefined;
+  callValue?(request: unknown, runtime: Runtime): unknown;
+  image?(index: number): ImageBitmap;
+  dispose(): void;
+}
+
+type Services = Map<
+  string,
+  (host: object, resources: ZxProgram["resources"]) => Service | Promise<Service>
+>;
+type NativeHost = Awaited<ReturnType<typeof prepareNatives>>;
+type NativeLoader = () => Promise<Parameters<typeof prepareNatives>[0]>;
+
+// One image owns a document, including its input handlers, styles and frame loop.
+// Pure ZX images never fetch, compile or instantiate the native provider bundle.
+export async function openImage(
+  bytes: Uint8Array,
+  write: (chunk: string) => void,
+  providers: Services,
+  loadNative?: NativeLoader,
+  nativeServices: string[] = [],
+  executorServices: string[] = []
+) {
+  const program = decode(bytes);
+  const root = program.modules[program.root];
+  const names = root.exports.map((e) => program.strings[e.name]);
+  const bindings = { native: false, services: new Set<string>() };
+  const lua = program.functions.some((fn) => fn.result === 254); // ZX_RESULT_LUA
+  if (lua && program.functions.some((fn) => fn.result === ASYNC_RESULT)) {
+    throw Error("The browser Lua executor does not support async functions");
+  }
+  const services = new Map<string, Service>();
+  let wasm: NativeHost | undefined;
+  const resources = lua ? [...(program.resources ?? [])] : (program.resources ?? []);
+  const runtime = new Runtime(program, {
+    bindings,
+    write: lua ? write : (line) => write(line + "\n"),
+    callService(name, request) {
+      if (lua) {
+        wasm.syncResources(resources);
+      }
+      return services.get(name)?.call?.(request);
+    },
+    callValueService: (name, request) =>
+      services.get(name)?.callValue?.(request, runtime),
+    image: (id) => services.get("graphics")?.image?.(id)
+  });
+  function lookup(module: number, index: number) {
+    return lua ? wasm.export(module, index) : runtime.exportAt(module, index);
+  }
+  const host = serviceHost(program, () => runtime, lookup);
+  const library = program.view < 0 && program.entry < 0 && !lua && names.length > 0;
+  let closed = false;
+  function dispose() {
+    if (!closed) {
+      closed = true;
+      for (const service of services.values()) {
+        service.dispose();
+      }
+      wasm?.dispose();
+    }
+  }
+  try {
+    if (
+      bindings.native ||
+      lua ||
+      nativeServices.some((name) => bindings.services.has(name))
+    ) {
+      if (!loadNative) {
+        throw Error("This runner has no native providers");
+      }
+      wasm = await prepareNatives(
+        await loadNative(),
+        () => runtime,
+        lua ? bytes : undefined
+      );
+      Object.assign(runtime, {
+        native: wasm.native,
+        nativeResource: wasm.resource,
+        rgbaImage: wasm.rgbaImage,
+        guestNative: wasm.guestNative
+      });
+    }
+    const mounted = hasMountedService(program);
+    if (mounted) {
+      bindings.services.add("apps");
+    }
+    for (const name of bindings.services) {
+      if (lua && executorServices.includes(name)) {
+        continue; // Already registered directly in the C executor.
+      }
+      if (nativeServices.includes(name)) {
+        services.set(name, {
+          call: (request) => wasm.service(name, request),
+          image: name === "graphics" ? wasm.graphicsImage : undefined,
+          dispose: () => wasm.disposeService(name)
+        });
+      } else {
+        const prepare = providers.get(name);
+        if (!prepare) {
+          throw Error(`This runner does not provide service ${name}`);
+        }
+        services.set(name, await prepare(host, resources));
+      }
+    }
+    for (const service of services.values()) {
+      await service.start?.();
+    }
+    if (!library) {
+      const start = async () => {
+        await (lua ? wasm.start() : runtime.start());
+      };
+      const command = services.get("process");
+      if (command?.run) {
+        await command.run(start, wasm?.commandFiles());
+      } else {
+        await start();
+      }
+    }
+    if (program.view >= 0) {
+      const view = mount(runtime);
+      if (mounted) {
+        await services.get("apps").attach(runtime, bytes, view);
+      }
+    }
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+  return {
+    names,
+    view: program.view >= 0,
+    library,
+    async call(name: string, args: unknown[]) {
+      const index = names.indexOf(name);
+      if (closed || index < 0 || !Array.isArray(args)) {
+        throw Error("Expected an open module, export name and JSON array of arguments");
+      }
+      const value = lookup(program.root, index);
+      if (typeof value === "function") {
+        return settle(value(...args));
+      }
+      if (args.length) {
+        throw Error("This export is not a function");
+      }
+      return value;
+    },
+    dispose
+  };
+}

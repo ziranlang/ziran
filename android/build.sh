@@ -28,6 +28,11 @@ case "$COMPRESSION" in
     *) echo 'ZIRAN_ANDROID_COMPRESSION must be standard or maximum' >&2; exit 1 ;;
 esac
 APP=${1:-examples/two-counters/main.tsx}
+RUNNER=${ZIRAN_ANDROID_RUNNER:-0}
+if [ "$RUNNER" = 1 ]; then
+    ZIRAN_ANDROID_PACKAGE=org.ziranlang.runner
+    ZIRAN_ANDROID_MANIFEST=android/runner/AndroidManifest.xml
+fi
 # Resolve the owning project exactly as the driver does, including modules.
 PROJECT=$(dirname "$(realpath "$APP")")
 while [ ! -f "$PROJECT/ziran.toml" ] && [ ! -e "$PROJECT/.git" ]; do
@@ -47,8 +52,6 @@ mkdir -p "$BUILD_BASE"
 BUILD=$(mktemp -d "$BUILD_BASE/android-XXXXXXXX")
 ENTRY=$(basename "$APP")
 ENTRY=${ENTRY%.*}
-LAYOUT_SOURCES="src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/flex_column.c src/ui/layout/grid.c src/ui/layout/scroll.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c"
-UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/scene3d_values.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/hover.c src/zx/ui/view.c src/zx/ui/motion.c"
 APK=${ZIRAN_ANDROID_APK:-$PROJECT/build/$ENTRY.apk}
 OUTPUT=${BUNDLE:-$APK}
 mkdir -p "$(dirname "$OUTPUT")"
@@ -139,10 +142,16 @@ if [ "$(head -c 4 "$IMAGE")" != ZX02 ]; then
 fi
 USES_THREE=0
 make -s "$COMPILER_BUILD/ziran-compile"
-# Emit the functions and their matching image together. The asset retains all
-# resources and any unselected bytecode. Service discovery scans the full ZX.
-"$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only \
-    -o "$BUILD/app.c" --metadata-out "$BUILD/assets/app.zx"
+if [ "$RUNNER" = 1 ]; then
+    # The profile selects providers only. All instructions come from the opened image.
+    CFLAGS="$CFLAGS -DZIRAN_ANDROID_RUNNER"
+    APP_SOURCE=src/zx/launch.c
+else
+    APP_SOURCE=$BUILD/app.c
+    CFLAGS="$CFLAGS -DZIRAN_NATIVE"
+    "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only \
+        -o "$BUILD/app.c" --metadata-out "$BUILD/assets/app.zx"
+fi
 if [ -n "${ZIRAN_ANDROID_RECEIPT:-}" ]; then
     node --input-type=module - "$BUILD/assets" "$ZIRAN_ANDROID_RECEIPT" <<'JS'
 import fs from 'node:fs';
@@ -171,7 +180,6 @@ receipt.runtime = {file, sha256: hash.digest('hex'), bytes: fs.statSync(image).s
 fs.writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
 JS
 fi
-CFLAGS="$CFLAGS -DZIRAN_NATIVE"
 LDFLAGS="-Wl,--no-undefined"
 "$COMPILER_BUILD/ziran-compile" services "$IMAGE" --sdk-from "$APP" --target android -o "$BUILD"
 if [ "$EDITION" = gplay ]; then
@@ -195,7 +203,8 @@ static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) 
 EOF
 fi
 CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"
-SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/gauge.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/async.c src/zx/lua/context.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/supports.c src/ui/css/gradient.c src/ui/css/grid.c src/ui/css/grid_values.c src/ui/css/tree_selectors.c src/ui/css/border.c src/ui/css/corner.c src/ui/css/background.c src/ui/css/font.c src/ui/css/outline.c src/ui/css/shadow_values.c src/ui/css/text_decoration.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c src/platform/posix/zx_data.c src/platform/posix/host.c"
+RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources)
+SOURCES="$APP_SOURCE src/platform/android/zx_host.c src/platform/android/svg.c $RUNTIME_SOURCES"
 set --
 while IFS= read -r source; do
     set -- "$@" "$source"
@@ -204,14 +213,21 @@ while IFS= read -r directory; do
     set -- "$@" -iquote "$directory"
 done <"$BUILD/services.includes"
 ACTIVITY=com.ziran.app.ZxActivity
+if [ "$RUNNER" = 1 ]; then
+    ACTIVITY=com.ziran.app.RunnerActivity
+fi
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
-if grep -q '^#define ZIRAN_UI_3D 1$' "$BUILD/app.c"; then
+if [ "$RUNNER" != 1 ] && grep -q '^#define ZIRAN_UI_3D 1$' "$BUILD/app.c"; then
     USES_THREE=1
     SOURCES="$SOURCES modules/three/renderer.c modules/three/surface.c modules/three/png.c modules/three/android.c"
     LDFLAGS="$LDFLAGS -lEGL -lGLESv3 -ljnigraphics"
 fi
 # A love game runs on its own NativeActivity host with a GLES surface.
 if grep -q '/love/window_android.c$' "$BUILD/services.sources"; then
+    if [ "$RUNNER" = 1 ]; then
+        echo 'The Android document runner uses Canvas. A LÖVE profile requires its own NativeActivity.' >&2
+        exit 1
+    fi
     ACTIVITY=com.ziran.app.LoveActivity
     MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/LoveManifest.xml}
     GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
@@ -229,7 +245,7 @@ fi
 # Other hosts leave scalar data unavailable instead of linking an unused store.
 SQLITE_SOURCE=
 NEEDS_SQLITE=0
-if grep -q '^#define ZIRAN_SCALAR_DATA 1$' "$BUILD/app.c"; then
+if [ "$RUNNER" = 1 ] || grep -q '^#define ZIRAN_SCALAR_DATA 1$' "$BUILD/app.c"; then
     NEEDS_SQLITE=1
     SOURCES="$SOURCES src/platform/posix/data.c"
 else
@@ -346,7 +362,7 @@ if [ "$EDITION" = gplay ]; then
     install_apk "$package"
     exit 0
 fi
-if [ "$COMPRESSION" = maximum ]; then
+if [ "$COMPRESSION" = maximum ] && [ "$RUNNER" != 1 ]; then
     mkdir -p "$BUILD/apk/assets"
     mv "$BUILD/assets/app.zx" "$BUILD/apk/assets/app.zx"
 fi
@@ -370,7 +386,7 @@ fi
 rm -rf "$BUILD/classes" "$BUILD/dex"
 mkdir -p "$BUILD/classes" "$BUILD/dex"
 set --
-if [ "$ACTIVITY" = com.ziran.app.ZxActivity ]; then
+if [ "$ACTIVITY" != com.ziran.app.LoveActivity ]; then
     # A custom manifest can declare the LÖVE host independently of the native host.
     "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$BUILD/ziran-unsigned.apk" \
         >"$BUILD/manifest-tree"
@@ -379,6 +395,9 @@ if [ "$ACTIVITY" = com.ziran.app.ZxActivity ]; then
     fi
 fi
 find android/java -type f -name '*.java' "$@" >"$BUILD/java-sources"
+if [ "$RUNNER" = 1 ]; then
+    echo android/runner/RunnerActivity.java >>"$BUILD/java-sources"
+fi
 sed '/^$/d' "$BUILD/services.java" >>"$BUILD/java-sources"
 javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
 "$BT/d8" --release --min-api 21 --lib "$JAR" \
@@ -386,8 +405,12 @@ javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
 
 if [ "$COMPRESSION" = maximum ]; then
     cp "$BUILD/dex/classes.dex" "$BUILD/apk/classes.dex"
+    set -- classes.dex lib
+    if [ "$RUNNER" != 1 ]; then
+        set -- assets/app.zx "$@"
+    fi
     (cd "$BUILD/apk" && "$ZIP_MAX" a -tzip -mm=Deflate -mx=9 -mmt=1 -bso0 \
-        ../ziran-unsigned.apk assets/app.zx classes.dex lib)
+        ../ziran-unsigned.apk "$@")
 else
     (cd "$BUILD/dex" && zip -q -9 ../ziran-unsigned.apk classes.dex)
     (cd "$BUILD/apk" && zip -q -9 -r ../ziran-unsigned.apk lib)

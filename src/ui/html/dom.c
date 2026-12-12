@@ -15,7 +15,7 @@ struct Node {
   HtmlNode html;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
-  ZxValue window, frame, style;
+  ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
   size_t index;
   int closed, isolated;
@@ -52,6 +52,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->entries);
   mark(node->frame);
   mark(node->style);
+  mark(node->listeners);
   mark(node->storage);
   mark(node->content);
   mark(node->value);
@@ -454,6 +455,8 @@ static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_history.h"
 #include "dom_messages.h"
 #include "dom_stream.h"
+#include "dom_transfer.h"
+#include "dom_navigator.h"
 #include "dom_frames.h"
 #include "dom_window.h"
 
@@ -535,6 +538,8 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       other = parent(other);
     }
     result = zx_boolean(other == node);
+  } else if (!strcmp(method, "createEvent")) {
+    return create_event(r, args[0]);
   } else if (!strcmp(method, "createElement")) {
     result = create_element(r, args[0])->self;
   } else if (!strcmp(method, "createTextNode")) {
@@ -568,6 +573,12 @@ static ZxValue method(ZxRuntime *r, Node *node, ZxValue key) {
 }
 
 static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
+  if (token_in("addEventListener removeEventListener dispatchEvent", name)) {
+    if (node->listeners.type == ZX_VOID) {
+      node->listeners = zx_object(r, NULL, NULL, 0);
+    }
+    return listener_method(r, node->self, node->listeners, name);
+  }
   static const char *const methods[] = {
       "append",           "appendChild",  "remove",      "removeChild",
       "contains",         "matches",      "closest",     "querySelector",
@@ -594,7 +605,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return !strcmp(name, "hidden") ? zx_boolean(hidden)
                                      : zx_utf8(r, hidden ? "hidden" : "visible");
     }
-    if (token_in("createDocumentFragment createRange open close write writeln", name)) {
+    if (token_in(
+            "createEvent createDocumentFragment createRange open close write writeln",
+            name)) {
       return method(r, node, key);
     }
     if (!strcmp(name, "defaultView")) {

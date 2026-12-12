@@ -16,59 +16,28 @@ static ZxValue cancel_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+#include "dom_event_target.h"
+
 static int fire_event(ZxRuntime *r, Node *node, const char *handler, int bubbles,
                       int cancelable) {
-  ZxValue path = zx_array(r, NULL, 0), event = zx_object(r, NULL, NULL, 0);
-  for (Node *n = node; n; n = parent(n)) {
-    push(r, path, n->self);
-    if (!bubbles) {
-      break;
-    }
-  }
-  ZxValue key = zx_utf8(r, handler), current = zx_utf8(r, "currentTarget");
-  ZxValue prevented = zx_utf8(r, "defaultPrevented");
-  zx_set(r, event, zx_utf8(r, "target"), node->self);
-  zx_set(r, event, zx_utf8(r, "type"), zx_utf8(r, handler + 2));
-  zx_set(r, event, zx_utf8(r, "cancelable"), zx_boolean(cancelable));
-  zx_set(r, event, zx_utf8(r, "bubbles"), zx_boolean(bubbles));
-  zx_set(r, event, prevented, zx_boolean(0));
-  zx_set(r, event, zx_utf8(r, "preventDefault"),
-         zx_native_closure(r, cancel_event, &event, 1));
-  ZxValue live[] = {path, event, key, current, prevented};
-  ZxRoots roots = {r->roots, live, 5};
-  r->roots = &roots;
+  ZxValue event = new_event(r, !strcmp(handler, "onclick") ? "MouseEvent" : "Event",
+                            zx_utf8(r, handler + 2), zx_void());
+  put(r, event, "bubbles", zx_boolean(bubbles));
+  put(r, event, "cancelable", zx_boolean(cancelable));
+  ZxValue dispatch = listener_method(r, node->self, node->listeners, "dispatchEvent");
   int reset = !strcmp(handler, "onreset");
   if (reset) {
     node->resetting = 1;
   }
-  for (size_t i = 0; i < path.heap->length; i++) {
-    Node *owner = unwrap(path.heap->items[i]);
-    if (owner->handlers.type != ZX_OBJECT) {
-      continue;
-    }
-    ZxValue callback = zx_get(r, owner->handlers, key);
-    if (callback.type == ZX_FUNCTION) {
-      zx_set(r, event, current, owner->self);
-      ZxValue result;
-      if (!zx_protected_call(r, callback, &event, 1, &result)) {
-        zx_set(r, event, current, zx_null());
-        if (reset) {
-          node->resetting = 0;
-        }
-        r->roots = roots.parent;
-        zx_throw(r, result);
-      }
-      if (cancelable && result.type == ZX_BOOLEAN && !zx_truth(result)) {
-        zx_set(r, event, prevented, zx_boolean(1));
-      }
-    }
-  }
+  ZxValue result;
+  int ok = zx_protected_call(r, dispatch, &event, 1, &result);
   if (reset) {
     node->resetting = 0;
   }
-  zx_set(r, event, current, zx_null());
-  r->roots = roots.parent;
-  return !zx_truth(zx_get(r, event, prevented));
+  if (!ok) {
+    zx_throw(r, result);
+  }
+  return zx_truth(result);
 }
 
 static int focusable(Node *node) {

@@ -91,6 +91,10 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   }
   init_history(r, doc, fields);
   init_timers(r, fields);
+  init_events(r, fields);
+  put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, NULL, 0));
+  put(r, fields, "navigator", navigator_object(r));
+  put(r, fields, "find", zx_native_closure(r, find_in_page, &doc->self, 1));
   put(r, fields, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));
   put(r, fields, "EventSource", zx_native_closure(r, event_source, &doc->self, 1));
   put(r, fields, "postMessage", zx_native_closure(r, post_message, &doc->self, 1));

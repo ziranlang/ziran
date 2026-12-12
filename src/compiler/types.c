@@ -719,9 +719,33 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "clearInterval",
                                         "queueMicrotask",
                                         "requestAnimationFrame",
-                                        "cancelAnimationFrame"};
-  static const char *const constructors[] = {"Option", "URL", "MessageChannel",
-                                             "EventSource"};
+                                        "cancelAnimationFrame",
+                                        "navigator",
+                                        "createImageBitmap"};
+  static const char *const constructors[] = {"Option",
+                                             "URL",
+                                             "MessageChannel",
+                                             "EventSource",
+                                             "Event",
+                                             "MouseEvent",
+                                             "DragEvent",
+                                             "MessageEvent",
+                                             "HashChangeEvent",
+                                             "PopStateEvent",
+                                             "PageRevealEvent",
+                                             "PageSwapEvent",
+                                             "PageTransitionEvent",
+                                             "CommandEvent",
+                                             "ToggleEvent",
+                                             "StorageEvent",
+                                             "TrackEvent",
+                                             "CustomEvent",
+                                             "EventTarget",
+                                             "CloseWatcher",
+                                             "DataTransfer",
+                                             "ImageData",
+                                             "Path2D",
+                                             "OffscreenCanvas"};
   static Source source = {"ziran", "", 0, NULL};
   for (int ctor = 0; ctor <= 1; ctor++) {
     const char *const *names = ctor ? constructors : globals;
@@ -742,6 +766,9 @@ static Type *document_type(Frontend *f) {
   node->name = "WebIDL";
   property(f, document, "hidden", frontend_primitive(f, ZX_BOOLEAN), 0);
   property(f, document, "location", node, 0);
+  property(f, document, "addEventListener", node, 0);
+  property(f, document, "removeEventListener", node, 0);
+  property(f, document, "dispatchEvent", node, 0);
   property(f, document, "defaultView", node, 0);
   property(f, document, "body", node, 0);
   property(f, document, "documentElement", node, 0);
@@ -769,7 +796,7 @@ static Type *document_type(Frontend *f) {
   property(f, document, "write", write, 0);
   property(f, document, "writeln", write, 0);
   const char *methods[] = {"createElement", "createTextNode", "querySelector",
-                           "getElementById", "querySelectorAll"};
+                           "createEvent",   "getElementById", "querySelectorAll"};
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     Type *fn = frontend_primitive(f, ZX_FUNCTION);
     fn->arity = fn->required = 1;

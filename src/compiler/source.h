@@ -196,6 +196,7 @@ struct Type {
   Type *symbol_index, *number_index;
   int callable_constructor, takes_arguments;
   Type *receiver;
+  Type *disposal[2];
   Node *syntax;
   Symbol *properties;
   Type **parameters;

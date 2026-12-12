@@ -516,6 +516,55 @@ static Type *error_type(Frontend *f, int id) {
   return type;
 }
 
+int frontend_disposal_key(Node *key) {
+  if (!key || key->kind != N_GET ||
+      frontend_builtin(key) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+    return -1;
+  }
+  return !strcmp(key->text, "dispose")        ? 0
+         : !strcmp(key->text, "asyncDispose") ? 1
+                                              : -1;
+}
+
+int frontend_stack_type(Type *type) {
+  if (!type || !type->library_name) {
+    return -1;
+  }
+  return !strcmp(type->library_name, "DisposableStack")        ? 0
+         : !strcmp(type->library_name, "AsyncDisposableStack") ? 1
+                                                               : -1;
+}
+
+Type *frontend_disposable(Frontend *f, int async, int stack) {
+  Type *type = frontend_primitive(f, ZX_OBJECT),
+       *nothing = frontend_primitive(f, ZX_VOID);
+  type->library_name = stack ? (async ? "AsyncDisposableStack" : "DisposableStack")
+                             : (async ? "AsyncDisposable" : "Disposable");
+  Type *result = async ? frontend_promise(f, nothing) : nothing;
+  Type *dispose = library_function(f, result, 0, NULL, NULL, NULL);
+  type->disposal[async] = dispose;
+  if (!stack) {
+    return type;
+  }
+  Type *unknown = frontend_primitive(f, TYPE_UNKNOWN);
+  Type *completion = async ? frontend_union(f, nothing, result) : nothing;
+  Type *cleanup = library_function(f, completion, 0, NULL, NULL, NULL);
+  Type *adopt = library_function(f, completion, 1, unknown, NULL, NULL);
+  Type *resource =
+      frontend_union(f, frontend_primitive(f, ZX_NULL), frontend_undefined(f));
+  resource = frontend_union(f, resource, frontend_disposable(f, 0, 0));
+  if (async) {
+    resource = frontend_union(f, resource, frontend_disposable(f, 1, 0));
+  }
+  property(f, type, async ? "disposeAsync" : "dispose", dispose, 0);
+  property(f, type, "disposed", frontend_primitive(f, ZX_BOOLEAN), 0);
+  property(f, type, "move", library_function(f, type, 0, NULL, NULL, NULL), 0);
+  property(f, type, "defer", library_function(f, nothing, 1, cleanup, NULL, NULL), 0);
+  property(f, type, "adopt", library_function(f, unknown, 2, unknown, adopt, NULL), 0);
+  property(f, type, "use", library_function(f, resource, 1, resource, NULL, NULL), 0);
+  return type;
+}
+
 static Type *symbol_type(Frontend *f) {
   Type *symbol = frontend_primitive(f, TYPE_SYMBOL),
        *string = frontend_primitive(f, ZX_STRING);
@@ -998,6 +1047,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
         return n->type = !strcmp(name, "IArguments") ? frontend_arguments(f)
                                                      : untyped_function(f);
+      }
+      if (!strcmp(name, "Disposable") || !strcmp(name, "AsyncDisposable") ||
+          !strcmp(name, "DisposableStack") || !strcmp(name, "AsyncDisposableStack")) {
+        if (n->items) {
+          source_error(n->source, n->start, "TS2315: type %s is not generic", name);
+        }
+        return n->type = frontend_disposable(f, !strncmp(name, "Async", 5),
+                                             strstr(name, "Stack") != NULL);
       }
       if (!strcmp(name, "ArrayLike") || !strcmp(name, "ConcatArray")) {
         return n->type =
@@ -1797,6 +1854,9 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return array(f, frontend_primitive(f, TYPE_ANY));
   case ZX_BUILTIN_ARRAY_FROM_ASYNC:
     return frontend_promise(f, array(f, frontend_primitive(f, TYPE_UNKNOWN)));
+  case ZX_BUILTIN_DISPOSABLE_STACK:
+  case ZX_BUILTIN_ASYNC_DISPOSABLE_STACK:
+    return frontend_disposable(f, id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK, 1);
   case ZX_BUILTIN_REGEXP:
     return frontend_regexp(f);
   case ZX_BUILTIN_REGEXP_ESCAPE:
@@ -2126,6 +2186,8 @@ int frontend_builtin(Node *n) {
            !strcmp(s->name, "Promise") || !strcmp(s->name, "Array") ||
            !strcmp(s->name, "Symbol") || !strcmp(s->name, "BigInt") ||
            !strcmp(s->name, "Object"))) ||
+         s->builtin == ZX_BUILTIN_DISPOSABLE_STACK ||
+         s->builtin == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
          ZX_ERROR_CONSTRUCTOR(s->builtin) || s->builtin == ZX_BUILTIN_REGEXP ||
          s->builtin == ZX_BUILTIN_NUMBER || s->builtin == ZX_BUILTIN_BOOLEAN ||
          s->builtin == 2 ||
@@ -2331,6 +2393,14 @@ Type *frontend_builtin_function(Frontend *f, Node *n) {
     return library_function(f, frontend_primitive(f, ZX_BOOLEAN), 1,
                             frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);
   }
+  if (id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK) {
+    Type *fn = library_function(
+        f, frontend_disposable(f, id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK, 1), 0, NULL,
+        NULL, NULL);
+    fn->constructor = 1;
+    property(f, fn, "prototype", fn->result, 0);
+    return fn;
+  }
   if (id == ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
     return symbol_type(f);
   }
@@ -2344,6 +2414,10 @@ Type *frontend_builtin_function(Frontend *f, Node *n) {
   }
   if (id == ZX_BUILTIN_PROTOTYPE) {
     int ctor = frontend_builtin(n->a);
+    if (ctor == ZX_BUILTIN_DISPOSABLE_STACK ||
+        ctor == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK) {
+      return frontend_disposable(f, ctor == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK, 1);
+    }
     if (ctor == ZX_BUILTIN_REGEXP) {
       return frontend_regexp(f);
     }
@@ -2624,6 +2698,10 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       Type *value = frontend_infer(f, scope, p->a);
       if (p->b && p->b->kind != N_STRING) {
         Type *key = frontend_infer(f, scope, p->b);
+        int protocol = frontend_disposal_key(p->b);
+        if (protocol >= 0) {
+          t->disposal[protocol] = value;
+        }
         Type **slot = key->kind == TYPE_SYMBOL ? &t->symbol_index : &t->element;
         *slot = *slot ? frontend_union(f, *slot, value) : value;
       } else {
@@ -2713,6 +2791,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     if (n->a->kind == N_GET) {
       Type *receiver = frontend_infer(f, scope, n->a->a);
       const char *method = n->a->text;
+      if (frontend_stack_type(receiver) >= 0 && n->items &&
+          (!strcmp(method, "use") || !strcmp(method, "adopt"))) {
+        t = frontend_infer(f, scope, n->items);
+        break;
+      }
       Type *atomic = frontend_atomic_overload(f, scope, n, receiver);
       if (atomic) {
         t = atomic->result;

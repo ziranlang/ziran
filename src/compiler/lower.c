@@ -1187,7 +1187,8 @@ static uint32_t expression(Function *f, Node *n) {
       }
       if ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
           id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_REGEXP ||
-          id == ZX_BUILTIN_PROMISE) {
+          id == ZX_BUILTIN_DISPOSABLE_STACK ||
+          id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK || id == ZX_BUILTIN_PROMISE) {
         uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_GET_PROTOTYPE_OF);
         uint32_t expected = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
         uint32_t proto = TEMP(f, CALL, get, value);

@@ -1165,6 +1165,8 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
   return prototype;
 }
 
+#include "disposal.h"
+
 static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     zx_error("cannot convert null or undefined to object");
@@ -1444,6 +1446,10 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_GLOBAL_NAN || id == ZX_BUILTIN_GLOBAL_FINITE) {
     double x = n ? zx_builtin_number(r, args, n).number : NAN;
     return zx_boolean(id == ZX_BUILTIN_GLOBAL_NAN ? isnan(x) : isfinite(x));
+  }
+  if (id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK) {
+    return disposal_stack(r, id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK,
+                          zx_array(r, NULL, 0));
   }
   if (id == ZX_BUILTIN_FUNCTION_WRAP) {
     if (n != 4 || args[0].type != ZX_FUNCTION ||

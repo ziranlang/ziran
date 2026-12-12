@@ -634,6 +634,15 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_call(c, n, id, context);
   }
+  if (id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK) {
+    if (!(n->flags & F_CONSTRUCT)) {
+      source_error(n->source, n->start, "TS2348: stack constructor requires new");
+    }
+    if (n->items || n->a->annotation) {
+      source_error(n->source, n->start, "TS2554: expected no constructor arguments");
+    }
+    return frontend_disposable(c->frontend, id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK, 1);
+  }
   if (id == ZX_BUILTIN_REGEXP || id == ZX_BUILTIN_REGEXP_ESCAPE) {
     int escape = id == ZX_BUILTIN_REGEXP_ESCAPE;
     size_t count = argument_count(n->items);
@@ -974,6 +983,29 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     int kind = frontend_kind(receiver);
     const char *method = member->text;
+    if (frontend_stack_type(receiver) >= 0 &&
+        (!strcmp(method, "use") || !strcmp(method, "adopt"))) {
+      int adopt = !strcmp(method, "adopt");
+      if (argument_count(n->items) != (size_t)(adopt + 1)) {
+        source_error(n->source, n->start, "TS2554: incorrect resource argument count");
+      }
+      Type *signature = check_property(f, receiver, method);
+      Type *item = check_expression(c, n->items, NULL);
+      if (adopt) {
+        Type *fn = primitive(c, ZX_FUNCTION);
+        fn->arity = fn->required = 1;
+        fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
+        fn->parameters[0] = widen(item);
+        fn->result = signature->parameters[1]->result;
+        Node *cleanup = n->items->next;
+        require_type(cleanup, check_expression(c, cleanup, fn), fn);
+      } else {
+        require_type(n->items, item, signature->parameters[0]);
+      }
+      member->type = signature;
+      return (member->flags & F_OPTIONAL) ? check_union(f, item, frontend_undefined(f))
+                                          : item;
+    }
     if (receiver->name && !strcmp(receiver->name, "ArrayIterator") &&
         !strcmp(method, "reduce") && n->items && n->items->next &&
         !n->items->next->next) {
@@ -1296,13 +1328,16 @@ static Type *jsx(Check *c, Node *n) {
 }
 
 static void check_field_write(Node *access, Type *object) {
+  const char *key = access->kind == N_GET         ? access->text
+                    : access->b->kind == N_STRING ? access->b->text
+                                                  : NULL;
+  if (key && !strcmp(key, "disposed") && frontend_stack_type(object) >= 0) {
+    source_error(access->source, access->start, "TS2540: disposed is read only");
+  }
   Node *shape = object->syntax;
   if (!shape || !(shape->flags & F_CLASS)) {
     return;
   }
-  const char *key = access->kind == N_GET         ? access->text
-                    : access->b->kind == N_STRING ? access->b->text
-                                                  : NULL;
   for (Node *field = shape->items; key && field; field = field->next) {
     if ((field->flags & F_READONLY) && !strcmp(key, field->text)) {
       Scope *scope = access->scope;
@@ -1417,8 +1452,12 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         }
         if (p->b->kind != N_STRING) {
           Type **slot = key->kind == TYPE_SYMBOL ? &t->symbol_index : &t->element;
-          *slot =
-              check_union(c->frontend, *slot, widen(check_expression(c, p->a, NULL)));
+          Type *value = widen(check_expression(c, p->a, NULL));
+          int protocol = frontend_disposal_key(p->b);
+          if (protocol >= 0) {
+            t->disposal[protocol] = value;
+          }
+          *slot = check_union(c->frontend, *slot, value);
           continue;
         }
       }
@@ -1474,7 +1513,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     } else if (n->b->kind == N_STRING) {
       t = property(c, n, object, n->b->text);
     } else {
-      t = check_index(c->frontend, object, key);
+      int protocol = frontend_disposal_key(n->b);
+      t = protocol >= 0 && object->disposal[protocol]
+              ? object->disposal[protocol]
+              : check_index(c->frontend, object, key);
       if (!t) {
         source_error(n->source, n->start,
                      "TS7053: value cannot be indexed by this expression");

@@ -14,6 +14,7 @@
 #include <string.h>
 #include <strings.h>
 #include <poll.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "platform.h"
@@ -184,16 +185,13 @@ int platform_window_bounds(int x, int y, int width, int height) {
   return 1;
 }
 
-/* Minimal Xdnd drop target: files dragged from file managers arrive as a
-   text/uri-list selection and are queued as local paths. */
+/* Xdnd source and target share the window but own separate transfer state. */
 static struct {
   Atom aware, enter, position, status, leave, drop, finished, selection;
-  Atom action_copy, uri_list;
+  Atom action_copy, uri_list, types;
 } xdnd;
 
 static Window xdnd_source = None;
-static int xdnd_version;
-static int xdnd_awaiting_data;
 static char **drop_queue;
 static int drop_count;
 static int drop_capacity;
@@ -259,23 +257,262 @@ static void xdnd_parse_uris(const char *text) {
   }
 }
 
-static void xdnd_reply(Atom type, long one, long two, long four) {
-  if (xdnd_source == None) {
+/* A typed consumer drains whole URI lists. Existing UI callers still receive
+ * individual decoded paths when no file-transfer consumer subscribed. */
+typedef struct {
+  char *uris;
+  int x, y;
+} FileDrop;
+
+static FileDrop batches[8];
+static size_t batch_count;
+static int batch_mode;
+static int drop_x, drop_y, accept_uris, drop_allowed;
+
+static struct {
+  Window target;
+  Time released;
+  int active, waiting, accepted, pending;
+  int x, y;
+  Time time;
+  long long deadline;
+} drag;
+
+void platform_file_enable_drops(void) {
+  batch_mode = 1;
+}
+
+char *platform_file_drop(int *x, int *y) {
+  if (!batch_count) {
+    return NULL;
+  }
+  FileDrop batch = batches[0];
+  memmove(batches, batches + 1, --batch_count * sizeof *batches);
+  *x = batch.x;
+  *y = batch.y;
+  return batch.uris;
+}
+
+static int store_drop(const char *uris) {
+  if (!uris || !*uris || strlen(uris) > 1024 * 1024) {
+    return 0;
+  }
+  if (!batch_mode) {
+    int before = drop_count;
+    xdnd_parse_uris(uris);
+    return drop_count > before;
+  }
+  if (batch_count >= sizeof batches / sizeof *batches) {
+    return 0;
+  }
+  char *copy = strdup(uris);
+  if (!copy) {
+    return 0;
+  }
+  batches[batch_count++] = (FileDrop){copy, drop_x, drop_y};
+  return 1;
+}
+
+static void send_dnd(Window to, Atom type, long one, long two, long three, long four) {
+  if (to == None) {
     return;
   }
-  XClientMessageEvent message;
-  memset(&message, 0, sizeof message);
-  message.type = ClientMessage;
-  message.display = x11.d;
-  message.window = xdnd_source;
-  message.message_type = type;
-  message.format = 32;
-  message.data.l[0] = (long)x11.win;
-  message.data.l[1] = one;
-  message.data.l[2] = two;
-  message.data.l[4] = four;
-  XSendEvent(x11.d, xdnd_source, False, NoEventMask, (XEvent *)&message);
+  XEvent event = {0};
+  XClientMessageEvent *message = &event.xclient;
+  message->type = ClientMessage;
+  message->display = x11.d;
+  message->window = to;
+  message->message_type = type;
+  message->format = 32;
+  message->data.l[0] = (long)x11.win;
+  message->data.l[1] = one;
+  message->data.l[2] = two;
+  message->data.l[3] = three;
+  message->data.l[4] = four;
+  XSendEvent(x11.d, to, False, NoEventMask, &event);
   XFlush(x11.d);
+}
+
+static int offers_uris(const XClientMessageEvent *message) {
+  if (!(message->data.l[1] & 1)) {
+    for (int i = 2; i <= 4; i++) {
+      if ((Atom)message->data.l[i] == xdnd.uri_list) {
+        return 1;
+      }
+    }
+    return 0;
+  }
+  Atom type;
+  int format;
+  unsigned long n, left;
+  unsigned char *data = NULL;
+  int found = 0;
+  if (XGetWindowProperty(x11.d, xdnd_source, xdnd.types, 0, 1024, False, XA_ATOM, &type,
+                         &format, &n, &left, &data) == Success &&
+      type == XA_ATOM && format == 32 && !left) {
+    for (unsigned long i = 0; i < n; i++) {
+      if (((Atom *)data)[i] == xdnd.uri_list) {
+        found = 1;
+      }
+    }
+  }
+  XFree(data);
+  return found;
+}
+
+static void end_drag(int leave) {
+  if (leave && drag.active) {
+    send_dnd(drag.target, xdnd.leave, 0, 0, 0, 0);
+  }
+  memset(&drag, 0, sizeof drag);
+  x11_drag_clear();
+}
+
+/* Walk the window tree under the pointer, including reparenting window managers. */
+static Window drag_target(int x, int y, int *version) {
+  Window root = DefaultRootWindow(x11.d), parent = root;
+  for (int depth = 0; depth < 64; depth++) {
+    Window child;
+    int local_x, local_y;
+    if (!XTranslateCoordinates(x11.d, root, parent, x, y, &local_x, &local_y, &child) ||
+        child == None) {
+      break;
+    }
+    Atom type;
+    int format;
+    unsigned long n, left;
+    unsigned char *data = NULL;
+    int supported = 0;
+    if (XGetWindowProperty(x11.d, child, xdnd.aware, 0, 1, False, XA_ATOM, &type,
+                           &format, &n, &left, &data) == Success &&
+        type == XA_ATOM && format == 32 && n) {
+      unsigned long remote = *(unsigned long *)data;
+      if (remote >= 3) {
+        *version = remote > 5 ? 5 : (int)remote;
+        supported = 1;
+      }
+    }
+    XFree(data);
+    if (supported) {
+      return child;
+    }
+    parent = child;
+  }
+  return None;
+}
+
+static long long drag_clock(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (long long)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+/* Xdnd requires a status reply before another position for the same target.
+ * Coalesce intermediate motion but always negotiate the final position. */
+static void send_position(void) {
+  unsigned long point =
+      ((unsigned long)(unsigned short)drag.x << 16) | (unsigned short)drag.y;
+  send_dnd(drag.target, xdnd.position, 0, (long)point, (long)drag.time,
+           (long)xdnd.action_copy);
+  drag.pending = 0;
+  drag.waiting = 1;
+}
+
+static void drag_position(int x, int y, Time time) {
+  int version = 0;
+  Window target = drag_target(x, y, &version);
+  if (target != drag.target) {
+    send_dnd(drag.target, xdnd.leave, 0, 0, 0, 0);
+    drag.target = target;
+    drag.waiting = drag.pending = 0;
+    drag.accepted = 0;
+    send_dnd(target, xdnd.enter, (long)version << 24, xdnd.uri_list, 0, 0);
+  }
+  if (target) {
+    drag.x = x;
+    drag.y = y;
+    drag.time = time;
+    if (drag.waiting) {
+      drag.pending = 1;
+    } else {
+      send_position();
+    }
+  }
+}
+
+int platform_file_drag(const char *uris) {
+  if (!x11.d || !x11.win || drag.active) {
+    return 0;
+  }
+  int x, y, local_x, local_y;
+  unsigned mask;
+  Window root, child;
+  if (!XQueryPointer(x11.d, x11.win, &root, &child, &x, &y, &local_x, &local_y,
+                     &mask) ||
+      !(mask & Button1Mask)) {
+    return 0;
+  }
+  if (!x11_drag_own(uris)) {
+    return 0;
+  }
+  memset(&drag, 0, sizeof drag);
+  drag.active = 1;
+  drag_position(x, y, CurrentTime);
+  return 1;
+}
+
+static void send_drop(void) {
+  if (!drag.accepted) {
+    end_drag(1);
+    return;
+  }
+  send_dnd(drag.target, xdnd.drop, 0, (long)drag.released, 0, 0);
+  drag.active = 0;
+  drag.deadline = drag_clock() + 5000;
+}
+
+static int dnd_message(const XClientMessageEvent *message) {
+  Atom type = message->message_type;
+  Window peer = (Window)message->data.l[0];
+  if (message->format != 32 || !peer) {
+    return 0;
+  }
+  if (type == xdnd.status && drag.active && peer == drag.target) {
+    drag.accepted =
+        (message->data.l[1] & 1) && (Atom)message->data.l[4] == xdnd.action_copy;
+    drag.waiting = 0;
+    if (drag.pending) {
+      send_position();
+    } else if (drag.released) {
+      send_drop();
+    }
+  } else if (type == xdnd.finished && peer == drag.target && !drag.active) {
+    end_drag(0);
+  } else if (type == xdnd.enter) {
+    xdnd_source = peer;
+    drop_allowed = 0;
+    int xdnd_version = (int)(((unsigned long)message->data.l[1] >> 24) & 255);
+    accept_uris = xdnd_version >= 3 && offers_uris(message);
+  } else if (type == xdnd.position && peer == xdnd_source) {
+    int x = (short)((unsigned long)message->data.l[2] >> 16);
+    int y = (short)message->data.l[2];
+    Window child;
+    drop_allowed = accept_uris && batch_count < sizeof batches / sizeof *batches &&
+                   XTranslateCoordinates(x11.d, DefaultRootWindow(x11.d), x11.win, x, y,
+                                         &drop_x, &drop_y, &child);
+    send_dnd(peer, xdnd.status, drop_allowed ? 3 : 2, 0, 0,
+             drop_allowed ? (long)xdnd.action_copy : None);
+  } else if (type == xdnd.leave && peer == xdnd_source) {
+    xdnd_source = None;
+  } else if (type == xdnd.drop && peer == xdnd_source) {
+    int ok = drop_allowed && XGetSelectionOwner(x11.d, xdnd.selection) == peer &&
+             store_drop(x11_drag_read((Time)message->data.l[2]));
+    /* XdndFinished carries the performed action in word 2, unlike XdndStatus. */
+    send_dnd(peer, xdnd.finished, ok, ok ? (long)xdnd.action_copy : None, 0, 0);
+    xdnd_source = None;
+    return ok;
+  }
+  return 0;
 }
 
 static _Noreturn void die_x11(const char *fmt, ...) {
@@ -494,6 +731,7 @@ int platform_open(const App *a) {
     xdnd.selection = atoms[7];
     xdnd.action_copy = atoms[8];
     xdnd.uri_list = atoms[9];
+    xdnd.types = XInternAtom(x11.d, "XdndTypeList", False);
     long version = 5;
     XChangeProperty(x11.d, x11.win, xdnd.aware, XA_ATOM, 32, PropModeReplace,
                     (unsigned char *)&version, 1);
@@ -1478,45 +1716,13 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
       } else if (e.type == ClientMessage) {
         if ((Atom)e.xclient.data.l[0] == x11.wm_delete) {
           ev |= PlatformQuit;
-        } else if ((Atom)e.xclient.message_type == xdnd.enter) {
-          xdnd_source = (Window)e.xclient.data.l[0];
-          /* The protocol version rides in the highest byte of l[1]. */
-          xdnd_version = (int)(((unsigned long)e.xclient.data.l[1] >> 24) & 0xff);
-        } else if ((Atom)e.xclient.message_type == xdnd.position) {
-          /* Accept the drop anywhere and advertise XdndActionCopy. */
-          xdnd_reply(xdnd.status, 1, 0, (long)xdnd.action_copy);
-        } else if ((Atom)e.xclient.message_type == xdnd.leave) {
-          xdnd_source = None;
-          xdnd_awaiting_data = 0;
-        } else if ((Atom)e.xclient.message_type == xdnd.drop) {
-          if (xdnd_version >= 1 && e.xclient.data.l[0]) {
-            xdnd_source = (Window)e.xclient.data.l[0];
-          }
-          xdnd_awaiting_data = 1;
-          XConvertSelection(x11.d, xdnd.selection, xdnd.uri_list, xdnd.selection,
-                            x11.win, CurrentTime);
+        } else if (dnd_message(&e.xclient)) {
+          return ev | PlatformWake;
         }
-      } else if (e.type == SelectionNotify && xdnd_awaiting_data &&
-                 (Atom)e.xselection.selection == xdnd.selection) {
-        xdnd_awaiting_data = 0;
-        Atom type = None;
-        int format = 0;
-        unsigned long count = 0, left = 0;
-        unsigned char *data = NULL;
-        int result =
-            XGetWindowProperty(x11.d, x11.win, xdnd.selection, 0, 1 << 16, False,
-                               AnyPropertyType, &type, &format, &count, &left, &data);
-        if (result == Success && data) {
-          if (count && (type == xdnd.uri_list || type == XA_STRING)) {
-            xdnd_parse_uris((const char *)data);
-          }
-          XFree(data);
-        }
-        XDeleteProperty(x11.d, x11.win, xdnd.selection);
-        if (xdnd_version >= 3) {
-          xdnd_reply(xdnd.finished, 1, 0, (long)xdnd.action_copy);
-          xdnd_source = None;
-        }
+      } else if (e.type == SelectionClear &&
+                 e.xselectionclear.selection == xdnd.selection &&
+                 XGetSelectionOwner(x11.d, xdnd.selection) != x11.win) {
+        end_drag(1);
       } else if (e.type == LeaveNotify) {
         return ev | PlatformLeave;
       } else if (e.type == MotionNotify) {
@@ -1529,6 +1735,9 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
             break;
           }
           XNextEvent(x11.d, &e);
+        }
+        if (drag.active && !drag.released) {
+          drag_position(e.xmotion.x_root, e.xmotion.y_root, e.xmotion.time);
         }
         modifiers(e.xmotion.state);
         if (x) {
@@ -1578,11 +1787,17 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
           }
           memcpy(text, x11.committed_text, (size_t)n + 1);
         }
+        if (drag.active && symbol == XK_Escape) {
+          end_drag(1);
+        }
         if (keysym) {
           *keysym = symbol;
         }
         return ev | PlatformKey;
       } else if (e.type == ButtonPress) {
+        if (e.xbutton.button == Button1 && drag.active && drag.released) {
+          end_drag(1);
+        }
         modifiers(e.xbutton.state);
         if (e.xbutton.button == Button4 || e.xbutton.button == Button5) {
           if (y) {
@@ -1605,6 +1820,16 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         }
         return ev | (e.xbutton.button == Button1 ? PlatformClick : PlatformSecondary);
       } else if (e.type == ButtonRelease) {
+        if (drag.active && e.xbutton.button == Button1) {
+          if (drag.x != e.xbutton.x_root || drag.y != e.xbutton.y_root) {
+            drag_position(e.xbutton.x_root, e.xbutton.y_root, e.xbutton.time);
+          }
+          drag.released = e.xbutton.time;
+          drag.deadline = drag_clock() + 1000;
+          if (!drag.waiting) {
+            send_drop();
+          }
+        }
         if (e.xbutton.button != Button1 && e.xbutton.button != Button2) {
           continue;
         }
@@ -1631,7 +1856,16 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     for (int i = 0; i < wake_count; i++) {
       watch[2 + i] = (struct pollfd){.fd = wake_descriptors[i], .events = POLLIN};
     }
-    if (poll(watch, (nfds_t)(2 + wake_count), timeout_ms) <= 0) {
+    int wait = timeout_ms;
+    if (drag.deadline) {
+      long long remaining = drag.deadline - drag_clock();
+      if (remaining <= 0) {
+        end_drag(1);
+      } else if (wait < 0 || remaining < wait) {
+        wait = (int)remaining;
+      }
+    }
+    if (poll(watch, (nfds_t)(2 + wake_count), wait) <= 0) {
       return 0;
     }
     for (int i = 0; i < wake_count; i++) {
@@ -1654,6 +1888,12 @@ void platform_close(void) {
                     XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False));
     embed_parent = None;
   }
+  end_drag(1);
+  xdnd_source = None;
+  for (size_t i = 0; i < batch_count; i++) {
+    free(batches[i].uris);
+  }
+  batch_count = batch_mode = 0;
   x11_clipboard_close();
   for (int i = 0; i < drop_count; i++) {
     free(drop_queue[i]);

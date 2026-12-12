@@ -5,6 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
+import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
@@ -256,7 +257,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 57 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 58 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -452,6 +453,37 @@ export class Runtime {
           }
           this.focus(args[0], args[1]);
           return undefined;
+        case 57: {
+          const [kind, operation, ...values] = args;
+          if (kind === 1 && operation === 3) {
+            return ArrayBuffer.isView(values[0]);
+          }
+          if (kind === 1 && operation === 0) {
+            return new ArrayBuffer(values[0]);
+          }
+          if (kind === 3 && (operation === 4 || operation === 5)) {
+            return decodeBytes(values[0], operation === 4, values[1]);
+          }
+          const constructor = numericViews[kind - 2];
+          if (!Number.isInteger(kind) || !constructor) {
+            throw Error("invalid typed array format");
+          }
+          if (operation === 0) {
+            return Reflect.construct(constructor, values);
+          }
+          if (operation === 1) {
+            return Reflect.apply(constructor.of, constructor, values);
+          }
+          if (operation === 2) {
+            const callback = values[1];
+            if (typeof callback === "function" && callback.builtin !== undefined) {
+              values[1] = (...items: unknown[]) =>
+                callback(...items.slice(0, callback.arity));
+            }
+            return Reflect.apply(constructor.from, constructor, values);
+          }
+          throw Error("invalid typed array operation");
+        }
         case 56:
           if (!this.documentLookup) {
             throw Error("document access requires a mounted DOM host");
@@ -1159,7 +1191,23 @@ function binary(op, a, b) {
   }
 }
 
+// Numeric kinds 2 through 10 in zx/numeric_views.h. Kind 1 is ArrayBuffer.
+const numericViews = [
+  Int8Array,
+  Uint8Array,
+  Uint8ClampedArray,
+  Int16Array,
+  Uint16Array,
+  Int32Array,
+  Uint32Array,
+  Float32Array,
+  Float64Array
+];
+
 function checkProperty(value, key) {
+  if (ArrayBuffer.isView(value) && typeof key === "number") {
+    return;
+  }
   if (Array.isArray(value) || typeof value === "string") {
     if (key === "length") {
       return;
@@ -1244,6 +1292,37 @@ const arrayMethods = new Set([
 ]);
 
 function method(value, name, args) {
+  if (value instanceof Uint8Array) {
+    if (name === "setFromBase64" || name === "setFromHex") {
+      return decodeBytes(args[0], name === "setFromHex", args[1], value);
+    }
+    if (name === "toHex" || name === "toBase64") {
+      return encodeBytes(value, name === "toHex", args[0]);
+    }
+  }
+  if (
+    !args.length &&
+    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
+    ["keys", "values", "entries"].includes(name)
+  ) {
+    const iterator = (value as any)[name]();
+    return { next: () => iterator.next() };
+  }
+  if (
+    ArrayBuffer.isView(value) &&
+    (arrayMethods.has(name) ||
+      ["join", "toString", "set", "subarray", "valueOf"].includes(name))
+  ) {
+    const callback = args[0];
+    if (
+      typeof callback === "function" &&
+      callback.builtin !== undefined &&
+      arrayCallbacks.has(name)
+    ) {
+      args[0] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
+    }
+    return (value as any)[name](...args);
+  }
   if (
     Array.isArray(value) &&
     ((name === "join" && args.length <= 1) || (name === "toString" && !args.length))

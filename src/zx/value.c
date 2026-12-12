@@ -892,7 +892,12 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
 
 ZxValue zx_builtin_number(ZxRuntime *, const ZxValue *, size_t);
 
+#include "typed_array.h"
+
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_NUMERIC_ARRAY) {
+    return numeric_constructor(r, args, n);
+  }
   if (id == 0) {
     for (size_t i = 0; i < n; i++) {
       size_t length;
@@ -1594,6 +1599,13 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
 
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {
+  if (!n && (v.type == ZX_ARRAY || as_view(v)) &&
+      (named(name, "entries") || named(name, "keys") || named(name, "values"))) {
+    return array_iterator(r, v, name);
+  }
+  if (as_view(v)) {
+    return typed_method(r, v, name, args, n);
+  }
   if (v.type == ZX_ARRAY &&
       ((named(name, "join") && n <= 1) || (named(name, "toString") && !n))) {
     return array_join(r, v, n ? args[0] : zx_void(), NULL);

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Speed up integer and escaped string output in ZX JSON snapshots. Fold identical
+  native code in compact Android builds and use Thumb-2 on ARMv7.
+
 - Compare `.zx` with LÖVE, React Native and WASM-4 in separate benchmark tabs.
   Build WASM-4 style C cartridges for ZX and try the Star Drift example.
 

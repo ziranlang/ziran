@@ -13,10 +13,9 @@
  * host's stack until every task waits or finishes. The collector reaches
  * suspended frames through zx_async_mark.
 
- * A promise is userdata holding its settled value in items[0] and a C state
- * record in data. Waiting tasks and C continuations attach to that record;
- * continuations keep promises retained until they observe settlement so a
- * host pointer can never dangle. */
+ * Promise userdata traces its settlement value. Waiting tasks and C
+ * continuations attach to its waiter list. Retain promises until their
+ * continuations observe settlement so a host pointer can never dangle. */
 
 enum { PROMISE_PENDING, PROMISE_ADOPTING, PROMISE_FULFILLED, PROMISE_REJECTED };
 
@@ -40,6 +39,7 @@ struct Waiter {
 };
 
 struct Promise {
+  ZxValue value;
   Waiter *waiters;
   uint32_t slot; /* One-based index into the runtime's retained promises. */
   int state;
@@ -104,7 +104,7 @@ void zx_async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
 }
 
 static ZxValue promise_value(ZxValue promise) {
-  return promise.heap->items[0];
+  return ((Promise *)promise.heap->data)->value;
 }
 
 static void promise_finalize(void *data) {
@@ -118,14 +118,20 @@ static void promise_finalize(void *data) {
   free(promise);
 }
 
-static const ZxClass promise_class = {"Promise", promise_finalize, NULL};
+static void promise_trace(void *data, void (*mark)(ZxValue)) {
+  mark(((Promise *)data)->value);
+}
+
+static ZxValue promise_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static const ZxClass promise_class = {"Promise", promise_finalize, promise_trace};
 
 ZxValue zx_promise_new(ZxRuntime *r) {
   Promise *promise = calloc(1, sizeof *promise);
   if (!promise) {
     zx_error("out of memory");
   }
-  return zx_userdata(r, &promise_class, promise, zx_void());
+  return zx_userdata(r, &promise_class, promise,
+                     zx_native_closure(r, promise_access, NULL, 0));
 }
 
 static Promise *promise_record(ZxValue value) {
@@ -160,7 +166,7 @@ static Waiter *publish(ZxRuntime *r, ZxValue promise, ZxValue value, int ok,
                        Waiter *next) {
   Promise *record = promise_record(promise);
   record->state = ok ? PROMISE_FULFILLED : PROMISE_REJECTED;
-  promise.heap->items[0] = value;
+  record->value = value;
   if (record->slot) {
     Async *async = r->async;
     ZxHeap *last = async->retained[--async->retained_count];
@@ -370,8 +376,11 @@ static void task_entry(void) {
     Task *task = task_current;
     ZxValue result;
     /* Enter the body without scheduling the async function again. */
-    int ok = zx_protected_body_call(task->runtime, task->function, task->arguments,
-                                    task->count, &result);
+    int ok = task->function.heap->builtin == ZX_HEAP_NATIVE
+                 ? zx_protected_call(task->runtime, task->function, task->arguments,
+                                     task->count, &result)
+                 : zx_protected_body_call(task->runtime, task->function,
+                                          task->arguments, task->count, &result);
     settle(task->runtime, task->promise, result, ok);
     task->state = TASK_DONE;
     zx_fiber_yield(&task->fiber);
@@ -409,7 +418,7 @@ static void resume_task(ZxRuntime *r, Task *task) {
   }
 }
 
-ZxValue zx_await(ZxRuntime *r, ZxValue value) {
+static ZxValue await_value(ZxRuntime *r, ZxValue value, int propagate) {
   Promise *record = promise_record(value);
   if (!record) {
     return value;
@@ -418,7 +427,10 @@ ZxValue zx_await(ZxRuntime *r, ZxValue value) {
     return promise_value(value);
   }
   if (record->state == PROMISE_REJECTED) {
-    zx_throw(r, promise_value(value));
+    if (propagate) {
+      zx_throw(r, promise_value(value));
+    }
+    return promise_value(value);
   }
   Task *task = task_current;
   if (!task || task->runtime != r) {
@@ -435,10 +447,61 @@ ZxValue zx_await(ZxRuntime *r, ZxValue value) {
   task->state = TASK_SUSPENDED;
   zx_fiber_yield(&task->fiber);
   task->awaiting = zx_void();
-  if (record->state == PROMISE_REJECTED) {
+  if (propagate && record->state == PROMISE_REJECTED) {
     zx_throw(r, promise_value(value));
   }
   return promise_value(value);
+}
+
+ZxValue zx_await(ZxRuntime *r, ZxValue value) {
+  return await_value(r, value, 1);
+}
+
+/* Host API results can flow through dynamically typed expressions. Their
+ * continuations must enter the task queue even for already settled values. */
+static ZxValue promise_reaction(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue value = await_value(r, args[0], 0);
+  int rejected = zx_promise_rejected(args[0]);
+  ZxValue callback = args[rejected ? 2 : 1];
+  if (callback.type == ZX_FUNCTION) {
+    return zx_call(r, callback, &value, 1);
+  }
+  if (rejected) {
+    zx_throw(r, value);
+  }
+  return value;
+}
+
+static ZxValue promise_chain(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  ZxValue reaction[] = {fn.heap->items[0], zx_void(), zx_void()};
+  int on_error = zx_truth(fn.heap->items[1]);
+  if (count) {
+    reaction[on_error ? 2 : 1] = args[0];
+  }
+  if (!on_error && count > 1) {
+    reaction[2] = args[1];
+  }
+  return zx_async_call(r, zx_native_closure(r, promise_reaction, NULL, 0), reaction, 3);
+}
+
+static ZxValue promise_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  if (count != 2 || args[1].type != ZX_STRING) {
+    return zx_void();
+  }
+  char *key = zx_to_utf8(r, args[1]);
+  int on_error = !strcmp(key, "catch"), chain = on_error || !strcmp(key, "then");
+  free(key);
+  if (!chain) {
+    return zx_void();
+  }
+  ZxValue captures[] = {args[0], zx_boolean(on_error)};
+  return zx_native_closure(r, promise_chain, captures, 2);
 }
 
 int zx_async_pending(ZxRuntime *r) {

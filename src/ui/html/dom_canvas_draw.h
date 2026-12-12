@@ -1,0 +1,323 @@
+/* Paths live outside the drawing-state stack. Cairo retains them in device
+ * coordinates, including segments built under different transformations. */
+static void canvas_quad(cairo_t *cr, double x1, double y1, double x2, double y2) {
+  double x, y;
+  raster.get_current_point(cr, &x, &y);
+  raster.curve_to(cr, (x + 2 * x1) / 3, (y + 2 * y1) / 3, (x2 + 2 * x1) / 3,
+                  (y2 + 2 * y1) / 3, x2, y2);
+}
+
+static int canvas_svg_path(cairo_t *cr, const char *text) {
+  int command = 0;
+  double x = 0, y = 0, start_x = 0, start_y = 0;
+  while (*text) {
+    while (isspace((unsigned char)*text) || *text == ',') {
+      text++;
+    }
+    if (!*text) {
+      break;
+    }
+    if (isalpha((unsigned char)*text)) {
+      command = *text++;
+    }
+    int op = toupper(command), relative = islower(command);
+    if (op == 'Z') {
+      raster.close_path(cr);
+      x = start_x;
+      y = start_y;
+      command = 0;
+      continue;
+    }
+    int n = op == 'C'                ? 6
+            : op == 'Q'              ? 4
+            : op == 'M' || op == 'L' ? 2
+            : op == 'H' || op == 'V' ? 1
+                                     : 0;
+    if (!n) {
+      return 0;
+    }
+    double v[6];
+    for (int i = 0; i < n; i++) {
+      while (isspace((unsigned char)*text) || *text == ',') {
+        text++;
+      }
+      char *end;
+      v[i] = ascii_strtod(text, &end);
+      if (text == end || !isfinite(v[i])) {
+        return 0;
+      }
+      text = end;
+      if (relative) {
+        v[i] += (op == 'V' || i % 2) ? y : x;
+      }
+    }
+    if (op == 'V') {
+      y = v[0];
+    } else if (op == 'H') {
+      x = v[0];
+    } else {
+      x = v[n - 2];
+      y = v[n - 1];
+    }
+    if (op == 'M') {
+      raster.move_to(cr, x, y);
+      start_x = x;
+      start_y = y;
+      command = relative ? 'l' : 'L';
+    } else if (op == 'C') {
+      raster.curve_to(cr, v[0], v[1], v[2], v[3], x, y);
+    } else if (op == 'Q') {
+      canvas_quad(cr, v[0], v[1], x, y);
+    } else {
+      raster.line_to(cr, x, y);
+    }
+  }
+  return 1;
+}
+
+static void canvas_append(cairo_t *cr, cairo_t *from) {
+  cairo_path_t *path = raster.copy_path(from);
+  raster.append_path(cr, path);
+  raster.path_destroy(path);
+}
+
+static void canvas_restore_path(cairo_t *cr, cairo_path_t *path) {
+  if (path) {
+    raster.new_path(cr);
+    raster.append_path(cr, path);
+    raster.path_destroy(path);
+  }
+}
+
+static void canvas_source_color(cairo_t *cr, CanvasColor color, double alpha) {
+  raster.set_source_rgba(cr, (color.rgb >> 16) / 255., ((color.rgb >> 8) & 255) / 255.,
+                         (color.rgb & 255) / 255., color.alpha * alpha / 255.);
+}
+
+static ZxValue canvas_color_string(ZxRuntime *r, CanvasColor color) {
+  char result[64];
+  if (color.alpha == 255) {
+    snprintf(result, sizeof result, "#%06x", color.rgb);
+  } else {
+    snprintf(result, sizeof result, "rgba(%u, %u, %u, %.3g)", color.rgb >> 16,
+             (color.rgb >> 8) & 255, color.rgb & 255, color.alpha / 255.);
+  }
+  return zx_utf8(r, result);
+}
+
+static int canvas_composite(const char *text) {
+  static const struct {
+    const char *name;
+    cairo_operator_t op;
+  } ops[] = {{"source-over", CAIRO_OPERATOR_OVER},
+             {"source-in", CAIRO_OPERATOR_IN},
+             {"source-out", CAIRO_OPERATOR_OUT},
+             {"source-atop", CAIRO_OPERATOR_ATOP},
+             {"destination-over", CAIRO_OPERATOR_DEST_OVER},
+             {"destination-in", CAIRO_OPERATOR_DEST_IN},
+             {"destination-out", CAIRO_OPERATOR_DEST_OUT},
+             {"destination-atop", CAIRO_OPERATOR_DEST_ATOP},
+             {"lighter", CAIRO_OPERATOR_ADD},
+             {"copy", CAIRO_OPERATOR_SOURCE},
+             {"xor", CAIRO_OPERATOR_XOR},
+             {"multiply", CAIRO_OPERATOR_MULTIPLY},
+             {"screen", CAIRO_OPERATOR_SCREEN},
+             {"overlay", CAIRO_OPERATOR_OVERLAY},
+             {"darken", CAIRO_OPERATOR_DARKEN},
+             {"lighten", CAIRO_OPERATOR_LIGHTEN},
+             {"color-dodge", CAIRO_OPERATOR_COLOR_DODGE},
+             {"color-burn", CAIRO_OPERATOR_COLOR_BURN},
+             {"hard-light", CAIRO_OPERATOR_HARD_LIGHT},
+             {"soft-light", CAIRO_OPERATOR_SOFT_LIGHT},
+             {"difference", CAIRO_OPERATOR_DIFFERENCE},
+             {"exclusion", CAIRO_OPERATOR_EXCLUSION},
+             {"hue", CAIRO_OPERATOR_HSL_HUE},
+             {"saturation", CAIRO_OPERATOR_HSL_SATURATION},
+             {"color", CAIRO_OPERATOR_HSL_COLOR},
+             {"luminosity", CAIRO_OPERATOR_HSL_LUMINOSITY}};
+
+  for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
+    if (!strcmp(text, ops[i].name)) {
+      return ops[i].op;
+    }
+  }
+  return -1;
+}
+
+/* Color-only filters can be applied directly to solid paint. Fragment URLs
+ * resolve against the current DOM, so edited flood nodes take effect at draw. */
+static CanvasColor canvas_filter(Canvas *c, CanvasColor paint) {
+  const char *filter = c->state->filter;
+  if (!strncmp(filter, "url(#", 5)) {
+    Node *owner = zx_userdata_data(c->owner, &node_class);
+    if (!owner) {
+      return paint;
+    }
+    Node *document = tree_root(owner);
+    if (document->html.type != HTML_DOCUMENT) {
+      document = zx_userdata_data(c->document, &node_class);
+    }
+    if (!document) {
+      return paint;
+    }
+    size_t n = strcspn(filter + 5, ")");
+    for (Node *node = first(document); node; node = following(document, node)) {
+      if (node->html.type != HTML_ELEMENT) {
+        continue;
+      }
+      const char *id = attribute(node, "id");
+      if (!id || strlen(id) != n || strncmp(id, filter + 5, n) ||
+          strcasecmp(node->html.name, "filter")) {
+        continue;
+      }
+      for (Node *child = first(node); child; child = next(child)) {
+        if (child->html.type == HTML_ELEMENT &&
+            !strcasecmp(child->html.name, "feFlood")) {
+          const char *color = attribute(child, "flood-color");
+          CanvasColor flood = {0, 255};
+          if (color) {
+            css_color(color, NULL, NULL, &flood.rgb, &flood.alpha);
+          }
+          flood.alpha = (unsigned)round(
+              fmax(0, fmin(1, number_attr(child, "flood-opacity", 1))) * flood.alpha);
+          return flood;
+        }
+      }
+      break;
+    }
+  } else if (strcmp(filter, "none")) {
+    const char *p = strchr(filter, '(');
+    if (!p) {
+      return paint;
+    }
+    char *end;
+    double amount = ascii_strtod(p + 1, &end);
+    if (end == p + 1) {
+      amount = 1;
+    }
+    if (*end == '%') {
+      amount /= 100;
+    }
+    if (!strncmp(filter, "opacity(", 8)) {
+      paint.alpha = (unsigned)round(paint.alpha * fmin(1, amount));
+    } else {
+      unsigned rgb = 0;
+      for (int shift = 0; shift <= 16; shift += 8) {
+        double channel = (paint.rgb >> shift) & 255;
+        if (!strncmp(filter, "invert(", 7)) {
+          channel += (255 - 2 * channel) * fmin(1, amount);
+        }
+        if (!strncmp(filter, "brightness(", 11)) {
+          channel *= amount;
+        }
+        if (!strncmp(filter, "contrast(", 9)) {
+          channel = (channel - 127.5) * amount + 127.5;
+        }
+        rgb |= (unsigned)round(fmax(0, fmin(255, channel))) << shift;
+      }
+      paint.rgb = rgb;
+    }
+  }
+  return paint;
+}
+
+static void canvas_paint_path(Canvas *c, int stroke, int clear) {
+  cairo_t *cr = c->cr;
+  CanvasState *s = c->state;
+  raster.save(cr);
+  if (clear) {
+    raster.set_operator(cr, CAIRO_OPERATOR_CLEAR);
+    raster.fill_preserve(cr);
+  } else {
+    CanvasColor color = canvas_filter(c, stroke ? s->stroke : s->fill);
+    if (s->shadow.alpha && (s->offset_x || s->offset_y)) {
+      raster.save(cr);
+      raster.identity_matrix(cr);
+      cairo_path_t *original = raster.copy_path(cr);
+      raster.translate(cr, s->offset_x, s->offset_y);
+      raster.new_path(cr);
+      raster.append_path(cr, original);
+      canvas_source_color(cr, s->shadow, s->alpha * color.alpha / 255.);
+      if (stroke) {
+        raster.stroke_preserve(cr);
+      } else {
+        raster.fill_preserve(cr);
+      }
+      raster.identity_matrix(cr);
+      canvas_restore_path(cr, original);
+      raster.restore(cr);
+    }
+    canvas_source_color(cr, color, s->alpha);
+    if (stroke) {
+      raster.stroke_preserve(cr);
+    } else {
+      raster.fill_preserve(cr);
+    }
+  }
+  raster.restore(cr);
+}
+
+static int canvas_font(const char *text, cairo_t *cr) {
+  const char *p = text;
+  while (*p && !isdigit((unsigned char)*p)) {
+    p++;
+  }
+  char *end;
+  double px = ascii_strtod(p, &end);
+  if (p == end || !isfinite(px) || px <= 0 || strncmp(end, "px ", 3) || !end[3]) {
+    return 0;
+  }
+  if (cr) {
+    raster.select_font_face(
+        cr, end + 3,
+        strstr(text, "italic") ? CAIRO_FONT_SLANT_ITALIC : CAIRO_FONT_SLANT_NORMAL,
+        strstr(text, "bold") ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+    raster.set_font_size(cr, px);
+  }
+  return 1;
+}
+
+static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
+                           const ZxValue *args, size_t count) {
+  int measure = !strcmp(method, "measureText");
+  if (count < (size_t)(measure ? 1 : 3)) {
+    dom_exception(r, "TypeError", "missing text arguments");
+  }
+  cairo_t *cr = c->cr;
+  char *text = zx_to_utf8(r, args[0]);
+  canvas_font(c->state->font, cr);
+  cairo_text_extents_t ext;
+  raster.text_extents(cr, text, &ext);
+  if (measure) {
+    free(text);
+    ZxValue object = zx_object(r, NULL, NULL, 0);
+    put(r, object, "width", zx_number(ext.x_advance));
+    put(r, object, "actualBoundingBoxAscent", zx_number(-ext.y_bearing));
+    put(r, object, "actualBoundingBoxDescent", zx_number(ext.height + ext.y_bearing));
+    return object;
+  }
+  double x = args[1].number, y = args[2].number;
+  if (!strcmp(c->state->align, "center")) {
+    x -= ext.x_advance / 2;
+  }
+  if (token_in("right end", c->state->align)) {
+    x -= ext.x_advance;
+  }
+  if (token_in("top hanging", c->state->baseline)) {
+    y -= ext.y_bearing;
+  }
+  if (!strcmp(c->state->baseline, "middle")) {
+    y -= ext.y_bearing + ext.height / 2;
+  }
+  if (!strcmp(c->state->baseline, "bottom")) {
+    y -= ext.y_bearing + ext.height;
+  }
+  cairo_path_t *path = raster.copy_path(cr);
+  raster.new_path(cr);
+  raster.move_to(cr, x, y);
+  raster.text_path(cr, text);
+  free(text);
+  canvas_paint_path(c, !strcmp(method, "strokeText"), 0);
+  canvas_restore_path(cr, path);
+  return zx_void();
+}

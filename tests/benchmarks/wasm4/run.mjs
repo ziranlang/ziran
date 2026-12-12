@@ -103,6 +103,7 @@ function build() {
     import {decode} from './src/zx/format.ts';
     const program = decode(new Uint8Array(await (await fetch('/bench.zx')).arrayBuffer()));
     const runtime = new Runtime(program);
+    await runtime.prepare();
     const id = program.strings[program.modules[program.root].id];
     window.cart = {draw:runtime.export(id,'batch'), reset:runtime.export(id,'clear'),checksum:runtime.export(id,'check')};`
     },
@@ -200,7 +201,8 @@ try {
     sha256: {
       "cart.c": hash(path.join(work, "cart.c")),
       "cart.wasm": hash(path.join(work, "cart.wasm")),
-      "bench.zx": hash(path.join(work, "bench.zx"))
+      "bench.zx": hash(path.join(work, "bench.zx")),
+      "zx-browser.js": createHash("sha256").update(script).digest("hex")
     },
     workloads
   };

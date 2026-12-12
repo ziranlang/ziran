@@ -5,6 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
+import { compile } from "./compile.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
@@ -658,6 +659,29 @@ export class Runtime {
             : 1;
     return (this.builtins[id] = fn);
   }
+  private compiled?: (() => Function)[];
+
+  async prepare() {
+    const factory = await compile(this.program);
+    if (factory) {
+      this.compiled = factory(
+        this,
+        binary,
+        getProperty,
+        setProperty,
+        valueType,
+        (id: number, count: number) =>
+          this.missingArguments(this.program.functions[id], count)
+      );
+    }
+  }
+
+  private missingArguments(fn: ZxFunction, count: number): never {
+    throw Error(
+      `${this.program.strings[fn.name]}: expected ${fn.arity} arguments, received ${count}`
+    );
+  }
+
   closure(id, captures = []) {
     const target = this.program.functions[id];
     if (!target || captures.length !== target.captures) {
@@ -668,7 +692,7 @@ export class Runtime {
     const async = target.result === ASYNC_RESULT;
     const fn: any = async
       ? (...args) => this.schedule(frame(args, true))
-      : (...args) => this.execute(id, captures, args);
+      : (this.compiled?.[id]?.() ?? ((...args) => this.execute(id, captures, args)));
     if (!async) {
       this.thunks.set(fn, frame);
     }
@@ -767,9 +791,7 @@ export class Runtime {
   private *executeFrame(id, captures, args, suspend: boolean): Execution {
     const fn = this.program.functions[id];
     if (args.length < fn.arity) {
-      throw Error(
-        `${this.program.strings[fn.name]}: expected ${fn.arity} arguments, received ${args.length}`
-      );
+      this.missingArguments(fn, args.length);
     }
     for (let i = 0; i < fn.arity; i++) {
       if (fn.parameters[i] !== 255 && valueType(args[i]) !== fn.parameters[i]) {
@@ -1002,56 +1024,12 @@ export class Runtime {
           write(a[1], obj);
           break;
         }
-        case OP.GET: {
-          const obj = read(a[2]),
-            key = read(a[3]);
-          if (
-            (typeof obj === "number" && numberMethods.has(key)) ||
-            (typeof obj === "string" && stringMethods.has(key)) ||
-            (Array.isArray(obj) &&
-              (arrayMethods.has(key) ||
-                [
-                  "join",
-                  "toString",
-                  "toLocaleString",
-                  "entries",
-                  "keys",
-                  "values"
-                ].includes(key)))
-          ) {
-            write(a[1], (...args: unknown[]) => method(obj, key, args));
-            break;
-          }
-          checkProperty(obj, key);
-          const member = obj[key];
-          // DOM methods check their receiver, whereas ZX calls pass only arguments.
-          write(
-            a[1],
-            typeof member === "function" &&
-              (obj instanceof DataView ||
-                (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
-                (typeof Node !== "undefined" && obj instanceof Node))
-              ? member.bind(obj)
-              : member
-          );
+        case OP.GET:
+          write(a[1], getProperty(read(a[2]), read(a[3])));
           break;
-        }
-        case OP.SET: {
-          const obj = read(a[1]),
-            key = read(a[2]);
-          checkProperty(obj, key);
-          if (typeof obj === "string") {
-            throw Error("property assignment requires an object");
-          }
-          if (Array.isArray(obj) && key === "length") {
-            throw Error("assigning array length is unsupported");
-          }
-          if (Array.isArray(obj) && key > obj.length) {
-            throw Error("sparse arrays are unsupported");
-          }
-          obj[key] = read(a[3]);
+        case OP.SET:
+          setProperty(read(a[1]), read(a[2]), read(a[3]));
           break;
-        }
         case OP.METHOD:
         case OP.METHOD_SPREAD: {
           const values = op === OP.METHOD ? operands : spreadArguments;
@@ -1329,6 +1307,47 @@ const numericViews = [
   Float64Array,
   (globalThis as any).Float16Array
 ];
+
+function getProperty(obj, key) {
+  if (typeof key === "number" && Array.isArray(obj)) {
+    checkProperty(obj, key);
+    return obj[key];
+  }
+  if (
+    (typeof obj === "number" && numberMethods.has(key)) ||
+    (typeof obj === "string" && stringMethods.has(key)) ||
+    (Array.isArray(obj) &&
+      (arrayMethods.has(key) ||
+        ["join", "toString", "toLocaleString", "entries", "keys", "values"].includes(
+          key
+        )))
+  ) {
+    return (...args: unknown[]) => method(obj, key, args);
+  }
+  checkProperty(obj, key);
+  const member = obj[key];
+  // DOM methods check their receiver, whereas ZX calls pass only arguments.
+  return typeof member === "function" &&
+    (obj instanceof DataView ||
+      (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
+      (typeof Node !== "undefined" && obj instanceof Node))
+    ? member.bind(obj)
+    : member;
+}
+
+function setProperty(obj, key, value) {
+  checkProperty(obj, key);
+  if (typeof obj === "string") {
+    throw Error("property assignment requires an object");
+  }
+  if (Array.isArray(obj) && key === "length") {
+    throw Error("assigning array length is unsupported");
+  }
+  if (Array.isArray(obj) && key > obj.length) {
+    throw Error("sparse arrays are unsupported");
+  }
+  obj[key] = value;
+}
 
 function checkProperty(value, key) {
   if (ArrayBuffer.isView(value) && typeof key === "number") {

@@ -832,6 +832,7 @@ static int is_proxy(ZxValue);
 static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue intl_namespace(ZxRuntime *);
 static ZxValue regexp_builtin(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue uri_builtin(ZxRuntime *, int, ZxValue);
 static ZxValue proxy_reflect(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
@@ -1428,9 +1429,29 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     ZxValue key = zx_utf8(r, "value");
     return zx_object(r, &key, args, 1);
   }
+  if (id >= ZX_BUILTIN_ENCODE_URI && id <= ZX_BUILTIN_DECODE_COMPONENT) {
+    return uri_builtin(r, id, n ? args[0] : zx_void());
+  }
+  if (id == ZX_BUILTIN_BOOLEAN) {
+    return zx_boolean(n && zx_truth(args[0]));
+  }
+  if (id == ZX_BUILTIN_GLOBAL_NAN || id == ZX_BUILTIN_GLOBAL_FINITE) {
+    double x = n ? zx_builtin_number(r, args, n).number : NAN;
+    return zx_boolean(id == ZX_BUILTIN_GLOBAL_NAN ? isnan(x) : isfinite(x));
+  }
+  if (id == ZX_BUILTIN_BOXED_IS) {
+    if (n != 2 || args[0].type != ZX_OBJECT || !args[0].heap->data) {
+      return zx_boolean(0);
+    }
+    ObjectIndex *info = args[0].heap->data;
+    int kind = args[1].number == 2                   ? ZX_STRING
+               : args[1].number == ZX_BUILTIN_NUMBER ? ZX_NUMBER
+                                                     : ZX_BOOLEAN;
+    return zx_boolean(info->boxed.type == kind);
+  }
   if (id == 2) {
-    if (n != 1) {
-      zx_error("String needs one argument");
+    if (!n) {
+      return zx_utf8(r, "");
     }
     return zx_is_symbol(args[0]) ? symbol_text(r, args[0]) : zx_text(r, args[0]);
   }
@@ -2106,6 +2127,7 @@ static long integer(ZxValue v) {
 }
 
 #include "string_methods.h"
+#include "uri.h"
 
 /* Each join converts each member once. Circular references contribute an
  * empty field, while nested arrays use their own comma separator. */

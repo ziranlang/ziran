@@ -1297,6 +1297,10 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case 1:
     return core_type(f, "Signal", args ? frontend_infer(f, scope, args) : NULL);
   case 2:
+  case ZX_BUILTIN_ENCODE_URI:
+  case ZX_BUILTIN_ENCODE_COMPONENT:
+  case ZX_BUILTIN_DECODE_URI:
+  case ZX_BUILTIN_DECODE_COMPONENT:
   case 16:
   case 22:
   case ZX_BUILTIN_FROM_CODE_POINT:
@@ -1358,6 +1362,9 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     property(f, t, "error", frontend_primitive(f, ZX_STRING), 0);
     return t;
   }
+  case ZX_BUILTIN_BOOLEAN:
+  case ZX_BUILTIN_GLOBAL_NAN:
+  case ZX_BUILTIN_GLOBAL_FINITE:
   case ZX_BUILTIN_IS_FINITE:
   case ZX_BUILTIN_IS_INTEGER:
   case ZX_BUILTIN_IS_NAN:
@@ -1720,7 +1727,8 @@ int frontend_builtin(Node *n) {
            !strcmp(s->name, "Symbol") || !strcmp(s->name, "BigInt") ||
            !strcmp(s->name, "Object"))) ||
          ZX_ERROR_CONSTRUCTOR(s->builtin) || s->builtin == ZX_BUILTIN_REGEXP ||
-         s->builtin == ZX_BUILTIN_NUMBER || s->builtin == 2 ||
+         s->builtin == ZX_BUILTIN_NUMBER || s->builtin == ZX_BUILTIN_BOOLEAN ||
+         s->builtin == 2 ||
          (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function")))) {
       return ZX_BUILTIN_PROTOTYPE;
     }
@@ -2266,6 +2274,22 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     int id = frontend_builtin(n->a);
     if (id >= 0) {
       t = builtin_result(f, id, n->items, scope);
+      if ((n->flags & F_CONSTRUCT) &&
+          (id == ZX_BUILTIN_BOOLEAN || id == ZX_BUILTIN_NUMBER || id == 2)) {
+        Type *box = frontend_primitive(f, ZX_OBJECT);
+        box->name = id == ZX_BUILTIN_BOOLEAN  ? "Boolean"
+                    : id == ZX_BUILTIN_NUMBER ? "Number"
+                                              : "String";
+        property(f, box, "valueOf", library_function(f, t, 0, NULL, NULL, NULL), 0);
+        property(
+            f, box, "toString",
+            library_function(f, frontend_primitive(f, ZX_STRING), 0, NULL, NULL, NULL),
+            0);
+        if (id == 2) {
+          property(f, box, "length", frontend_primitive(f, ZX_NUMBER), 0);
+        }
+        t = box;
+      }
       if (id == ZX_BUILTIN_DATE && !(n->flags & F_CONSTRUCT)) {
         t = frontend_primitive(f, ZX_STRING);
       }

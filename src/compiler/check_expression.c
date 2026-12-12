@@ -751,7 +751,8 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     return frontend_infer(c->frontend, c->scope, n);
   }
-  if ((n->flags & F_CONSTRUCT) && id != ZX_BUILTIN_OBJECT) {
+  if ((n->flags & F_CONSTRUCT) && id != ZX_BUILTIN_OBJECT && id != ZX_BUILTIN_NUMBER &&
+      id != ZX_BUILTIN_BOOLEAN && id != 2) {
     Type *callee = check_expression(c, n->a, NULL);
     if (!callee->constructor && !(n->a->kind == N_GET && callee->kind == TYPE_ANY &&
                                   callee->name && !strcmp(callee->name, "WebIDL"))) {
@@ -762,8 +763,18 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (id >= 0) {
     size_t count = argument_count(n->items), min = 0, max = SIZE_MAX;
     switch (id) {
+    case ZX_BUILTIN_GLOBAL_FINITE:
+    case ZX_BUILTIN_GLOBAL_NAN:
+    case ZX_BUILTIN_ENCODE_URI:
+    case ZX_BUILTIN_ENCODE_COMPONENT:
+    case ZX_BUILTIN_DECODE_URI:
+    case ZX_BUILTIN_DECODE_COMPONENT:
+      min = max = 1;
+      break;
     case 1:
     case 2:
+    case ZX_BUILTIN_BOOLEAN:
+    case ZX_BUILTIN_NUMBER:
     case ZX_BUILTIN_IS_FINITE:
     case ZX_BUILTIN_IS_INTEGER:
     case ZX_BUILTIN_IS_NAN:
@@ -888,6 +899,18 @@ static Type *call(Check *c, Node *n, Type *context) {
           id == ZX_BUILTIN_FROM_CODE_POINT || id == 25 ||
           id == ZX_BUILTIN_WINDOW_BOUNDS) {
         expected = primitive(c, ZX_NUMBER);
+      }
+      if (id == ZX_BUILTIN_GLOBAL_NAN || id == ZX_BUILTIN_GLOBAL_FINITE) {
+        expected = primitive(c, ZX_NUMBER);
+      }
+      if (id == ZX_BUILTIN_ENCODE_URI || id == ZX_BUILTIN_DECODE_COMPONENT ||
+          id == ZX_BUILTIN_DECODE_URI) {
+        expected = primitive(c, ZX_STRING);
+      }
+      if (id == ZX_BUILTIN_ENCODE_COMPONENT) {
+        expected = check_union(
+            f, primitive(c, ZX_STRING),
+            check_union(f, primitive(c, ZX_NUMBER), primitive(c, ZX_BOOLEAN)));
       }
       if (id == ZX_BUILTIN_SYMBOL) {
         expected = check_union(

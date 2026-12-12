@@ -295,7 +295,12 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     }
     ZxValue result = zx_object(r, NULL, NULL, 0);
     if (target.type != ZX_VOID && target.type != ZX_NULL) {
-      object_info(r, result)->boxed = target;
+      ObjectIndex *info = object_info(r, result);
+      info->boxed = target;
+      info->prototype = object_prototype(r, target);
+      if (target.type == ZX_STRING) {
+        put_field(r, result, zx_utf8(r, "length"), zx_number(target.heap->length));
+      }
     }
     return result;
   }

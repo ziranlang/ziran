@@ -595,9 +595,3 @@ int css_value_matches(const char *text, const char *grammar) {
   free(parser.items);
   return match;
 }
-
-int css_property_grammar(const char *property, const char *value) {
-  const char *rule = production(property_types, property);
-  return rule && (listed("initial inherit unset revert revert-layer", value) ||
-                  css_value_matches(value, rule));
-}

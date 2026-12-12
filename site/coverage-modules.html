@@ -6,11 +6,11 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Implementation status and inspected source evidence for 63 Ziran modules."
+      content="Browse 63 Ziran modules by category and implementation status, with source evidence for each package."
     />
     <link rel="canonical" href="https://ziran-lang.org/coverage-modules" />
     <title>Ziran · Module inventory</title>
-    <link rel="stylesheet" href="assets/coverage.css?v=3227b38711c4" />
+    <link rel="stylesheet" href="assets/coverage.css?v=71ef42b55948" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -29,8 +29,8 @@
         <p class="eyebrow">Module inventory</p>
         <h1>What each module provides.</h1>
         <p>
-          63 packages, their implementation status and the source evidence behind each
-          label.
+          Browse 63 packages by category, check their implementation status and inspect
+          the source behind each label.
         </p>
         <p class="muted">
           Inspected 2026-12-11. React, MUI, UI and Counter updated 2026-12-12 03:30 UTC.
@@ -58,8 +58,13 @@
             >Find a module<input
               id="module-query"
               type="search"
-              placeholder="Name, description or limitation"
+              placeholder="Name, category or description"
           /></label>
+          <label
+            >Category<select id="module-category">
+              <option value="all">All categories</option>
+            </select></label
+          >
           <label
             >Implementation<select id="module-state">
               <option value="all">All states</option>
@@ -72,16 +77,12 @@
           <button type="button" id="module-reset">Reset</button
           ><output id="module-count" aria-live="polite">63 / 63 modules</output>
         </div>
-        <div
-          class="table-wrap"
-          role="region"
-          aria-label="Module status table; scroll horizontally on small screens"
-          tabindex="0"
-        >
-          <table id="module-table">
+        <div class="table-wrap">
+          <table id="module-table" aria-labelledby="modules-title">
             <thead>
               <tr>
                 <th scope="col">Module</th>
+                <th scope="col">Category</th>
                 <th scope="col">Implementation</th>
                 <th scope="col">Description &amp; evidence</th>
               </tr>
@@ -94,6 +95,7 @@
                     >ziran/app</a
                   ><small>modules/app</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -185,6 +187,7 @@
                     >ziran/argon2id</a
                   ><small>modules/argon2id</small>
                 </th>
+                <td class="module-category">Cryptography</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -258,6 +261,7 @@
                     >ziran/assets</a
                   ><small>modules/assets</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -349,6 +353,7 @@
                     >ziran/audio</a
                   ><small>modules/audio</small>
                 </th>
+                <td class="module-category">Media</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -485,6 +490,7 @@
                     >ziran/avif</a
                   ><small>modules/avif</small>
                 </th>
+                <td class="module-category">Media</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -576,6 +582,7 @@
                     >ziran/bytes</a
                   ><small>modules/bytes</small>
                 </th>
+                <td class="module-category">Data formats</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -658,6 +665,7 @@
                     >ziran/camera</a
                   ><small>modules/camera</small>
                 </th>
+                <td class="module-category">Media</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -741,6 +749,7 @@
                     >ziran/charts</a
                   ><small>modules/charts</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -958,6 +967,7 @@
                     >ziran/clipboard</a
                   ><small>modules/clipboard</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1068,6 +1078,7 @@
                     >ziran/color</a
                   ><small>modules/color</small>
                 </th>
+                <td class="module-category">Graphics &amp; games</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1132,6 +1143,7 @@
                     >ziran/counter</a
                   ><small>modules/counter</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1204,6 +1216,7 @@
                     >ziran/crypto</a
                   ><small>modules/crypto</small>
                 </th>
+                <td class="module-category">Cryptography</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1412,6 +1425,7 @@
                     >ziran/csv</a
                   ><small>modules/csv</small>
                 </th>
+                <td class="module-category">Data formats</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1485,6 +1499,7 @@
                     >ziran/cui</a
                   ><small>modules/cui</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -1576,6 +1591,7 @@
                     >ziran/device-secret</a
                   ><small>modules/device-secret</small>
                 </th>
+                <td class="module-category">Cryptography</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1649,6 +1665,7 @@
                     >ziran/ed25519</a
                   ><small>modules/ed25519</small>
                 </th>
+                <td class="module-category">Cryptography</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1722,6 +1739,7 @@
                     >ziran/embedded-app</a
                   ><small>modules/embedded-app</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1795,6 +1813,7 @@
                     >ziran/files</a
                   ><small>modules/files</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -1967,6 +1986,7 @@
                     >ziran/formula</a
                   ><small>modules/formula</small>
                 </th>
+                <td class="module-category">Productivity</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2067,6 +2087,7 @@
                     >ziran/gltf</a
                   ><small>modules/gltf</small>
                 </th>
+                <td class="module-category">Graphics &amp; games</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2158,6 +2179,7 @@
                     >ziran/gnumeric</a
                   ><small>modules/gnumeric</small>
                 </th>
+                <td class="module-category">Productivity</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2231,6 +2253,7 @@
                     >ziran/graphics</a
                   ><small>modules/graphics</small>
                 </th>
+                <td class="module-category">Graphics &amp; games</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2331,6 +2354,7 @@
                     >ziran/host</a
                   ><small>modules/host</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2440,6 +2464,7 @@
                     >ziran/http</a
                   ><small>modules/http</small>
                 </th>
+                <td class="module-category">Networking</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2549,6 +2574,7 @@
                     >ziran/i18n</a
                   ><small>modules/i18n</small>
                 </th>
+                <td class="module-category">Text &amp; locale</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -2630,6 +2656,7 @@
                     >ziran/icons</a
                   ><small>modules/icons</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2721,6 +2748,7 @@
                     >ziran/image-folders</a
                   ><small>modules/image-folders</small>
                 </th>
+                <td class="module-category">Media</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2812,6 +2840,7 @@
                     >ziran/json</a
                   ><small>modules/json</small>
                 </th>
+                <td class="module-category">Data formats</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -2903,6 +2932,7 @@
                     >ziran/kanban</a
                   ><small>modules/kanban</small>
                 </th>
+                <td class="module-category">Productivity</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -3003,6 +3033,7 @@
                     >ziran/love</a
                   ><small>modules/love</small>
                 </th>
+                <td class="module-category">Graphics &amp; games</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -3283,6 +3314,7 @@
                     >ziran/math</a
                   ><small>modules/math</small>
                 </th>
+                <td class="module-category">Math &amp; statistics</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -3356,6 +3388,7 @@
                     >ziran/mesh</a
                   ><small>modules/mesh</small>
                 </th>
+                <td class="module-category">Networking</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -3969,6 +4002,7 @@
                     >ziran/migrate</a
                   ><small>modules/migrate</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -4060,6 +4094,7 @@
                     >ziran/mldsa44</a
                   ><small>modules/mldsa44</small>
                 </th>
+                <td class="module-category">Cryptography</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -4133,6 +4168,7 @@
                     >ziran/mui</a
                   ><small>modules/mui</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -4692,6 +4728,7 @@
                     >ziran/namespace</a
                   ><small>modules/namespace</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -4783,6 +4820,7 @@
                     >ziran/oqs</a
                   ><small>modules/oqs</small>
                 </th>
+                <td class="module-category">Cryptography</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -4874,6 +4912,7 @@
                     >ziran/paint</a
                   ><small>modules/paint</small>
                 </th>
+                <td class="module-category">Graphics &amp; games</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -4984,6 +5023,7 @@
                     >ziran/place</a
                   ><small>modules/place</small>
                 </th>
+                <td class="module-category">Text &amp; locale</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5075,6 +5115,7 @@
                     >ziran/print</a
                   ><small>modules/print</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -5166,6 +5207,7 @@
                     >ziran/private-storage</a
                   ><small>modules/private-storage</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5266,6 +5308,7 @@
                     >ziran/process</a
                   ><small>modules/process</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5339,6 +5382,7 @@
                     >ziran/qr</a
                   ><small>modules/qr</small>
                 </th>
+                <td class="module-category">Data formats</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5485,6 +5529,7 @@
                     >ziran/raster</a
                   ><small>modules/raster</small>
                 </th>
+                <td class="module-category">Graphics &amp; games</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5576,6 +5621,7 @@
                     >ziran/react</a
                   ><small>modules/react</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -5658,6 +5704,7 @@
                     >ziran/records</a
                   ><small>modules/records</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5731,6 +5778,7 @@
                     >ziran/rpc</a
                   ><small>modules/rpc</small>
                 </th>
+                <td class="module-category">Networking</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5795,6 +5843,7 @@
                     >ziran/scroll</a
                   ><small>modules/scroll</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5886,6 +5935,7 @@
                     >ziran/server</a
                   ><small>modules/server</small>
                 </th>
+                <td class="module-category">Networking</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -5959,6 +6009,7 @@
                     >ziran/sqlite</a
                   ><small>modules/sqlite</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6050,6 +6101,7 @@
                     >ziran/statistics</a
                   ><small>modules/statistics</small>
                 </th>
+                <td class="module-category">Math &amp; statistics</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6114,6 +6166,7 @@
                     >ziran/storage</a
                   ><small>modules/storage</small>
                 </th>
+                <td class="module-category">Files &amp; storage</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6232,6 +6285,7 @@
                     >ziran/sync</a
                   ><small>modules/sync</small>
                 </th>
+                <td class="module-category">Networking</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6305,6 +6359,7 @@
                     >ziran/tasks</a
                   ><small>modules/tasks</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6387,6 +6442,7 @@
                     >ziran/terminal</a
                   ><small>modules/terminal</small>
                 </th>
+                <td class="module-category">Apps &amp; system</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6487,6 +6543,7 @@
                     >ziran/text</a
                   ><small>modules/text</small>
                 </th>
+                <td class="module-category">Text &amp; locale</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6605,6 +6662,7 @@
                     >ziran/theme</a
                   ><small>modules/theme</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6705,6 +6763,7 @@
                     >ziran/three</a
                   ><small>modules/three</small>
                 </th>
+                <td class="module-category">Graphics &amp; games</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -6832,6 +6891,7 @@
                     >ziran/time</a
                   ><small>modules/time</small>
                 </th>
+                <td class="module-category">Text &amp; locale</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -6950,6 +7010,7 @@
                     >ziran/ui</a
                   ><small>modules/ui</small>
                 </th>
+                <td class="module-category">UI</td>
                 <td>
                   <span class="badge in-progress">In progress</span>
                   <p>
@@ -7365,6 +7426,7 @@
                     >ziran/websocket</a
                   ><small>modules/websocket</small>
                 </th>
+                <td class="module-category">Networking</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -7438,6 +7500,7 @@
                     >ziran/x25519</a
                   ><small>modules/x25519</small>
                 </th>
+                <td class="module-category">Cryptography</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -7511,6 +7574,7 @@
                     >ziran/zip</a
                   ><small>modules/zip</small>
                 </th>
+                <td class="module-category">Data formats</td>
                 <td>
                   <span class="badge implemented">Implemented</span>
                   <p>
@@ -7968,6 +8032,6 @@
         ]
       }
     </script>
-    <script src="assets/coverage-modules.js?v=8b5d497c323b"></script>
+    <script src="assets/coverage-modules.js?v=abe3a46455b9"></script>
   </body>
 </html>

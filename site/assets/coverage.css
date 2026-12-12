@@ -275,18 +275,54 @@ tbody tr:last-child > * {
 #module-table {
   min-width: 800px;
 }
-#module-table th {
-  width: 17%;
+#module-table thead th:first-child {
+  width: 18%;
 }
-#module-table td:nth-child(2) {
-  width: 23%;
+#module-table thead th:nth-child(2) {
+  width: 15%;
 }
-#module-table td:nth-child(3) {
-  width: 60%;
+#module-table thead th:nth-child(3) {
+  width: 24%;
 }
 #module-table td p {
   color: var(--muted);
   font-size: 0.8rem;
+}
+@media (max-width: 866px) {
+  #module-table,
+  #module-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  #module-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #module-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  #module-table tbody tr > * {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  #module-table .module-category {
+    text-align: right;
+    color: var(--muted);
+  }
+  #module-table td:not(.module-category) {
+    grid-column: 1 / -1;
+  }
+  #module-table td p {
+    margin-bottom: 0;
+  }
 }
 details {
   margin-top: 0.7rem;

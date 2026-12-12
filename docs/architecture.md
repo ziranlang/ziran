@@ -1,10 +1,8 @@
 # Ziran architecture
 
-The goal is one portable, typed module image that can execute independently of a
-UI and compile to an ordinary native executable. This repository implements the
-new compiler and runtime directly in C; its current app pipeline does not run
-the legacy Ziran compiler or Kryon. TypeScript is the authoring
-language. ZX is the runtime and linking boundary.
+Ziran's compiler and runtime are written in C. The compiler turns source code
+into portable, typed ZX images. The runtime can execute an image without a UI,
+and the compiler can turn the same image into a native executable.
 
 ```
 TypeScript / TSX

@@ -1,10 +1,8 @@
 # Ziran
 
-Ziran is a general-purpose language and runtime with an optional UI. The
-compiler, ZX execution engine and native UI are implemented in C in this repository. The
-current build and application pipeline do not invoke the legacy Ziran compiler
-or Kryon. `ziran` remains the command-line executable name; TypeScript and TSX
-are the application and module source languages.
+Ziran is a general-purpose language and runtime with an optional UI. This
+repository contains the `ziran` command-line compiler, the ZX execution engine
+and the native UI, all written in C.
 
 The long-term goal is a portable operating system inspired by Inferno and
 Limbo, with ZX files as the common executable format for applications, services

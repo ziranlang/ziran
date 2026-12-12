@@ -1,10 +1,8 @@
 # Ziran vision
 
-Ziran's ultimate goal is a portable operating system inspired by Inferno and
-Limbo. Its common executable format is ZX: applications, services and reusable
-modules are authored as typed source and compiled into `.zx` images. ZX takes
-the role that Dis has in that inspiration; Ziran is a new implementation rather
-than a wrapper around the legacy Ziran compiler or Kryon.
+Ziran's long-term goal is a portable operating system inspired by Inferno and
+Limbo. Ziran compiles applications, services and reusable modules into portable
+`.zx` images.
 
 ## Direction
 

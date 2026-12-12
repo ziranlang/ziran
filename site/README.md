@@ -28,8 +28,9 @@ Pages project `ziran` from this directory.
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed page; pushing compiler changes alone
   does not update this saved snapshot.
-- `coverage-modules.html`: the separate module inventory, source hashes and
-  implementation filters. Both Coverage pages share `assets/coverage.css`; their
+- `coverage-modules.html` lists modules by name with category and implementation
+  filters. Each row's `module-category` cell supplies its category to the filter.
+  Both Coverage pages share `assets/coverage.css`; their
   page scripts are `assets/coverage.js` and `assets/coverage-modules.js`.
 - `benchmarks.html` has separate tabs for [LÖVE](../tests/benchmarks/love/README.md),
   [React Native on Android](../tests/benchmarks/react-native/README.md) and

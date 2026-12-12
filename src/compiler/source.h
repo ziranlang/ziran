@@ -119,7 +119,8 @@ enum {
   F_SPREAD = 1024,
   F_REST = 2048,
   F_READONLY = 4096,
-  F_CONSTRUCT = 8192
+  F_CONSTRUCT = 8192,
+  F_CLASS = 16384
 };
 
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
@@ -172,7 +173,7 @@ enum {
 };
 
 struct Type {
-  int kind, optional, readonly_array, numeric_view;
+  int kind, optional, readonly_array, numeric_view, constructor;
   const char *name;
   const char *library_name;
   Type *element, *result, *next;

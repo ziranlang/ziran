@@ -404,7 +404,7 @@ static Type *call(Check *c, Node *n) {
   if (view) {
     return view_constructor(c, n, view, op);
   }
-  if (n->flags & F_CONSTRUCT) {
+  if ((n->flags & F_CONSTRUCT) && !check_expression(c, n->a, NULL)->constructor) {
     source_error(n->source, n->start, "unsupported constructor %s", n->a->text);
   }
   int id = frontend_builtin(n->a);
@@ -613,6 +613,9 @@ static Type *call(Check *c, Node *n) {
     }
   }
   Type *fn = check_expression(c, n->a, NULL);
+  if (fn->constructor && !(n->flags & F_CONSTRUCT)) {
+    source_error(n->source, n->start, "TS2348: class constructor requires new");
+  }
   int optional_call = optional_descent(n->a);
   if (optional_call) {
     fn = strip_nullish(f, fn);
@@ -755,6 +758,29 @@ static Type *jsx(Check *c, Node *n) {
     check_expression(c, child->kind == N_JSX_EXPR ? child->a : child, NULL);
   }
   return primitive(c, TYPE_ELEMENT);
+}
+
+static void check_field_write(Node *access, Type *object) {
+  Node *shape = object->syntax;
+  if (!shape || !(shape->flags & F_CLASS)) {
+    return;
+  }
+  const char *key = access->kind == N_GET         ? access->text
+                    : access->b->kind == N_STRING ? access->b->text
+                                                  : NULL;
+  for (Node *field = shape->items; key && field; field = field->next) {
+    if ((field->flags & F_READONLY) && !strcmp(key, field->text)) {
+      Scope *scope = access->scope;
+      while (scope && scope->owner && scope->owner->kind != N_FUNCTION) {
+        scope = scope->parent;
+      }
+      if (!scope || !scope->owner || scope->owner->annotation != shape ||
+          access->a->kind != N_NAME || strcmp(access->a->text, "this")) {
+        source_error(access->source, access->start, "TS2540: field %s is read only",
+                     key);
+      }
+    }
+  }
 }
 
 Type *check_expression(Check *c, Node *n, Type *expected) {
@@ -939,6 +965,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         // A remembered access can skip its children. Resolve the receiver
         // before looking up the writable field, rather than using its cache.
         Type *object = check_expression(c, n->a->a, NULL);
+        check_field_write(n->a, object);
         if (object->numeric_view && n->a->kind == N_GET) {
           source_error(n->source, n->start,
                        "TS2540: typed array metadata is read only");
@@ -1000,9 +1027,12 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   case N_POSTFIX: {
     Type *value = check_expression(c, n->a, NULL);
     if ((!strcmp(n->text, "++") || !strcmp(n->text, "--")) &&
-        (n->a->kind == N_INDEX || n->a->kind == N_GET) &&
-        frontend_readonly_array(check_expression(c, n->a->a, NULL))) {
-      source_error(n->source, n->start, "TS2542: cannot write to a readonly array");
+        (n->a->kind == N_INDEX || n->a->kind == N_GET)) {
+      Type *object = check_expression(c, n->a->a, NULL);
+      check_field_write(n->a, object);
+      if (frontend_readonly_array(object)) {
+        source_error(n->source, n->start, "TS2542: cannot write to a readonly array");
+      }
     }
     if (!strcmp(n->text, "!")) {
       t = primitive(c, ZX_BOOLEAN);

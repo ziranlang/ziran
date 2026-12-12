@@ -300,8 +300,8 @@ static Node *primary(Parser *p) {
     lex_next(l);
     return n;
   }
-  if (l->token.kind == TOK_STRING) {
-    n->kind = N_STRING;
+  if (l->token.kind == TOK_STRING || l->token.kind == TOK_BIGINT) {
+    n->kind = l->token.kind == TOK_BIGINT ? N_BIGINT : N_STRING;
     n->text = l->token.text;
     n->text_length = l->token.text_length;
     lex_next(l);
@@ -535,7 +535,8 @@ Node *parse_expression(Parser *p, int minimum) {
       left = cast;
       continue;
     }
-    int level = l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER
+    int level = l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER ||
+                        l->token.kind == TOK_BIGINT
                     ? 0
                     : precedence(l->token.text);
     if (!level || level < minimum) {

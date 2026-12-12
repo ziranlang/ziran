@@ -201,10 +201,31 @@ void lex_next(Lexer *l) {
         source_error(s, start, "invalid numeric literal");
       }
     }
+    char *raw = source_text(s->arena, p + start, i - start);
     if (i < n && p[i] == 'n') {
-      source_error(s, start, "BigInt is unsupported");
+      int prefixed = i - start > 2 && raw[0] == '0' && strchr("bBoOxX", raw[1]);
+      size_t first = prefixed ? 2 : 0, used = first;
+      if ((!prefixed && raw[0] == '0' && i - start > 1) ||
+          (i + 1 < n && (name_start(p[i + 1]) || isdigit((unsigned char)p[i + 1])))) {
+        source_error(s, start, "invalid BigInt literal");
+      }
+      for (size_t j = first; raw[j]; j++) {
+        if (raw[j] == '_') {
+          if (j == first || !raw[j + 1] || raw[j + 1] == '_') {
+            source_error(s, start + j, "invalid numeric separator");
+          }
+        } else {
+          if (!prefixed && !isdigit((unsigned char)raw[j])) {
+            source_error(s, start, "invalid BigInt literal");
+          }
+          raw[used++] = raw[j];
+        }
+      }
+      raw[used] = 0;
+      t.kind = TOK_BIGINT;
+      i++;
     }
-    t.text = source_text(s->arena, p + start, i - start);
+    t.text = raw;
   } else if (p[i] == '\'' || p[i] == '"') {
     char quote = p[i++];
     size_t start = i;
@@ -250,7 +271,7 @@ void lex_next(Lexer *l) {
 
 int token_is(Lexer *l, const char *s) {
   return l->token.kind != TOK_STRING && l->token.kind != TOK_NUMBER &&
-         !strcmp(l->token.text, s);
+         l->token.kind != TOK_BIGINT && !strcmp(l->token.text, s);
 }
 
 int token_take(Lexer *l, const char *s) {

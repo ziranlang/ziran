@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 114 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 117 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -496,6 +496,7 @@ export class Runtime {
         case 104: {
           const constructors = {
             Date,
+            BigInt,
             Promise: ZxPromise,
             Map,
             Set,
@@ -833,6 +834,12 @@ export class Runtime {
           return Map.groupBy(args[0], args[1]);
         case 112:
           return new Array(...args);
+        case 114:
+          return BigInt(args[0]);
+        case 115:
+          return BigInt.asIntN(args[0], args[1]);
+        case 116:
+          return BigInt.asUintN(args[0], args[1]);
         case 113: {
           const target = new ZxPromise();
           const collect = async () => {
@@ -898,7 +905,9 @@ export class Runtime {
               id === 77 ||
               id === 84 ||
               id === 89 ||
-              id === 91
+              id === 91 ||
+              id === 115 ||
+              id === 116
             ? 2
             : 1;
     return (this.builtins[id] = fn);
@@ -1216,7 +1225,10 @@ export class Runtime {
           if (a[2] === 0) {
             write(a[1], !value);
           } else {
-            if (typeof value !== "number") {
+            if (
+              typeof value !== "number" &&
+              !(typeof value === "bigint" && a[2] !== 2)
+            ) {
               throw Error("numeric unary operator requires a number");
             }
             write(a[1], a[2] === 1 ? -value : a[2] === 3 ? ~value : value);
@@ -1513,7 +1525,10 @@ function binary(op, a, b) {
   if (op >= 8 && op <= 11 && typeof a === "string" && typeof b === "string") {
     return op === 8 ? a < b : op === 9 ? a <= b : op === 10 ? a > b : a >= b;
   }
-  if (typeof a !== "number" || typeof b !== "number") {
+  if (
+    (typeof a !== "number" && typeof a !== "bigint") ||
+    (typeof b !== "number" && typeof b !== "bigint")
+  ) {
     throw Error("numeric operator requires numbers");
   }
   switch (op) {
@@ -1554,7 +1569,7 @@ function binary(op, a, b) {
   }
 }
 
-// Numeric kinds 2 through 11 in zx/numeric_views.h. DataView has kind 12.
+// Indexed by the numeric kind minus two. DataView occupies kind 12.
 const numericViews = [
   Int8Array,
   Uint8Array,
@@ -1565,10 +1580,19 @@ const numericViews = [
   Uint32Array,
   Float32Array,
   Float64Array,
-  (globalThis as any).Float16Array
+  (globalThis as any).Float16Array,
+  undefined,
+  BigInt64Array,
+  BigUint64Array
 ];
 
 function getProperty(obj, key) {
+  if (
+    typeof obj === "bigint" &&
+    ["valueOf", "toString", "toLocaleString"].includes(key)
+  ) {
+    return obj[key].bind(obj);
+  }
   if (obj instanceof ZxPromise) {
     if (key === "then") {
       return (ok, fail) => obj.chain(ok, fail);

@@ -1,0 +1,485 @@
+/* Immutable sign and magnitude in base 2^32. All arithmetic on a limb and
+ * its carry fits a C99 uint64_t. Only published values belong to the GC. */
+typedef struct {
+  size_t n;
+  int negative;
+  uint32_t words[];
+} BigInt;
+
+static const ZxClass bigint_class = {"BigInt", free, NULL};
+static ZxValue big_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static int named(ZxValue, const char *);
+
+static const BigInt *big_data(ZxValue v) {
+  return zx_userdata_data(v, &bigint_class);
+}
+
+static BigInt *big_new(size_t n) {
+  if (n > (UINT32_MAX / 32)) {
+    zx_error("BigInt is too large");
+  }
+  BigInt *v = allocate(sizeof *v + n * sizeof *v->words);
+  v->n = n;
+  return v;
+}
+
+static BigInt *big_copy(const BigInt *v) {
+  BigInt *a = big_new(v->n);
+  a->negative = v->negative;
+  memcpy(a->words, v->words, v->n * sizeof *v->words);
+  return a;
+}
+
+static BigInt *big_trim(BigInt *a) {
+  while (a->n && !a->words[a->n - 1]) {
+    a->n--;
+  }
+  if (!a->n) {
+    a->negative = 0;
+  }
+  return a;
+}
+
+static ZxValue big_value(ZxRuntime *r, BigInt *v) {
+  r->allocation_bytes += sizeof *v + v->n * sizeof *v->words;
+  return zx_userdata(r, &bigint_class, big_trim(v),
+                     zx_native_closure(r, big_access, NULL, 0));
+}
+
+static BigInt *big_parts(uint64_t magnitude, int negative) {
+  BigInt *a = big_new(2);
+  a->words[0] = (uint32_t)magnitude;
+  a->words[1] = (uint32_t)(magnitude >> 32);
+  a->negative = negative;
+  return big_trim(a);
+}
+
+ZxValue zx_bigint_i64(ZxRuntime *r, int64_t integer) {
+  uint64_t bits = (uint64_t)integer;
+  return big_value(r, big_parts(integer < 0 ? 0 - bits : bits, integer < 0));
+}
+
+static uint64_t big_low64(const BigInt *v) {
+  uint64_t bits = v->n ? v->words[0] : 0;
+  if (v->n > 1) {
+    bits |= (uint64_t)v->words[1] << 32;
+  }
+  return v->negative ? 0 - bits : bits;
+}
+
+static int big_space(uint16_t c) {
+  return (c >= 9 && c <= 13) || c == 32 || c == 160 || c == 0x1680 ||
+         (c >= 0x2000 && c <= 0x200a) || c == 0x2028 || c == 0x2029 || c == 0x202f ||
+         c == 0x205f || c == 0x3000 || c == 0xfeff;
+}
+
+static BigInt *big_parse(ZxValue text) {
+  const uint16_t *s = text.heap->text;
+  size_t i = 0, end = text.heap->length;
+  while (i < end && big_space(s[i])) {
+    i++;
+  }
+  while (end > i && big_space(s[end - 1])) {
+    end--;
+  }
+  if (i == end) {
+    return big_new(0);
+  }
+  unsigned base = 10;
+  int negative = s[i] == '-';
+  if (negative || s[i] == '+') {
+    i++;
+  } else if (i + 1 < end && s[i] == '0') {
+    int prefix = s[i + 1] | 32;
+    base = prefix == 'x' ? 16 : prefix == 'o' ? 8 : prefix == 'b' ? 2 : 10;
+    if (base != 10) {
+      i += 2;
+    }
+  }
+  if (i == end) {
+    zx_error("missing BigInt digits");
+  }
+  BigInt *v = big_new((end - i - 1) / 8 + 1);
+  v->n = 0;
+  v->negative = negative;
+  for (; i < end; i++) {
+    int c = s[i];
+    unsigned digit = c >= '0' && c <= '9'                 ? c - '0'
+                     : (c | 32) >= 'a' && (c | 32) <= 'f' ? (c | 32) - 'a' + 10
+                                                          : 16;
+    if (digit >= base) {
+      free(v);
+      zx_error("invalid BigInt digit");
+    }
+    uint64_t carry = digit;
+    for (size_t j = 0; j < v->n; j++) {
+      carry += (uint64_t)v->words[j] * base;
+      v->words[j] = (uint32_t)carry;
+      carry >>= 32;
+    }
+    if (carry) {
+      v->words[v->n++] = (uint32_t)carry;
+    }
+  }
+  return big_trim(v);
+}
+
+static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
+  if (big_data(v)) {
+    return v;
+  }
+  if (v.type == ZX_BOOLEAN) {
+    return zx_bigint_i64(r, zx_truth(v));
+  }
+  if (v.type == ZX_NUMBER && isfinite(v.number) && trunc(v.number) == v.number) {
+    char digits[320];
+    snprintf(digits, sizeof digits, "%.0f", v.number);
+    v = zx_utf8(r, digits);
+  }
+  if (v.type != ZX_STRING) {
+    zx_error("BigInt requires an integer, boolean or string");
+  }
+  return big_value(r, big_parse(v));
+}
+
+static char *big_digits(const BigInt *a, unsigned base) {
+  BigInt *v = big_copy(a);
+  size_t n = 0;
+  char *s = allocate(v->n * 32 + 3);
+  do {
+    uint64_t rem = 0;
+    for (size_t j = v->n; j--;) {
+      uint64_t x = (rem << 32) | v->words[j];
+      v->words[j] = (uint32_t)(x / base);
+      rem = x % base;
+    }
+    s[n++] = "0123456789abcdefghijklmnopqrstuvwxyz"[rem];
+  } while (big_trim(v)->n);
+  free(v);
+  if (a->negative) {
+    s[n++] = '-';
+  }
+  for (size_t i = 0; i < n / 2; i++) {
+    char tmp = s[i];
+    s[i] = s[n - 1 - i];
+    s[n - 1 - i] = tmp;
+  }
+  return s;
+}
+
+static ZxValue big_text(ZxRuntime *r, const BigInt *a, unsigned base) {
+  char *s = big_digits(a, base);
+  ZxValue result = zx_utf8(r, s);
+  free(s);
+  return result;
+}
+
+static int big_magnitude(const BigInt *a, const BigInt *b) {
+  if (a->n != b->n) {
+    return a->n > b->n ? 1 : -1;
+  }
+  for (size_t i = a->n; i--;) {
+    if (a->words[i] != b->words[i]) {
+      return a->words[i] > b->words[i] ? 1 : -1;
+    }
+  }
+  return 0;
+}
+
+static int big_compare(const BigInt *a, const BigInt *b) {
+  if (a->negative != b->negative) {
+    return a->negative ? -1 : 1;
+  }
+  return a->negative ? -big_magnitude(a, b) : big_magnitude(a, b);
+}
+
+static void big_subtract(BigInt *a, const BigInt *b) {
+  uint64_t borrow = 0;
+  for (size_t i = 0; i < a->n; i++) {
+    uint64_t difference = (uint64_t)a->words[i] - (i < b->n ? b->words[i] : 0) - borrow;
+    a->words[i] = (uint32_t)difference;
+    borrow = difference >> 63;
+  }
+  big_trim(a);
+}
+
+static BigInt *big_sum(const BigInt *a, const BigInt *b, int subtract) {
+  int sign = a->negative, other = b->negative ^ subtract;
+  if (big_magnitude(a, b) < 0) {
+    const BigInt *tmp = a;
+    a = b;
+    b = tmp;
+    int swap = sign;
+    sign = other;
+    other = swap;
+  }
+  if (sign != other) {
+    BigInt *v = big_copy(a);
+    v->negative = sign;
+    big_subtract(v, b);
+    return v;
+  }
+  BigInt *v = big_new(a->n + 1);
+  v->negative = sign;
+  uint64_t carry = 0;
+  for (size_t i = 0; i < a->n; i++) {
+    carry += (uint64_t)a->words[i] + (i < b->n ? b->words[i] : 0);
+    v->words[i] = (uint32_t)carry;
+    carry >>= 32;
+  }
+  v->words[a->n] = (uint32_t)carry;
+  return big_trim(v);
+}
+
+static BigInt *big_product(const BigInt *a, const BigInt *b) {
+  BigInt *v = big_new(a->n + b->n);
+  v->negative = a->negative ^ b->negative;
+  for (size_t i = 0; i < a->n; i++) {
+    uint64_t carry = 0;
+    for (size_t j = 0; j < b->n; j++) {
+      carry += (uint64_t)a->words[i] * b->words[j] + v->words[i + j];
+      v->words[i + j] = (uint32_t)carry;
+      carry >>= 32;
+    }
+    v->words[i + b->n] = (uint32_t)carry;
+  }
+  return big_trim(v);
+}
+
+static BigInt *big_divide(const BigInt *a, const BigInt *b, int remainder) {
+  if (!b->n) {
+    zx_error("BigInt division by zero");
+  }
+  BigInt *q = big_new(a->n), *rem = big_new(b->n + 1);
+  rem->n = 0;
+  for (size_t bit = a->n * 32; bit--;) {
+    uint64_t carry = (a->words[bit / 32] >> (bit % 32)) & 1;
+    for (size_t j = 0; j < rem->n; j++) {
+      carry |= (uint64_t)rem->words[j] << 1;
+      rem->words[j] = (uint32_t)carry;
+      carry >>= 32;
+    }
+    if (carry) {
+      rem->words[rem->n++] = (uint32_t)carry;
+    }
+    if (big_magnitude(rem, b) >= 0) {
+      big_subtract(rem, b);
+      q->words[bit / 32] |= UINT32_C(1) << (bit % 32);
+    }
+  }
+  rem->negative = a->negative;
+  q->negative = a->negative ^ b->negative;
+  free(remainder ? q : rem);
+  return big_trim(remainder ? rem : q);
+}
+
+/* Read and write a finite window of the infinite two's-complement expansion.
+ * The extra sign word on bitwise operations keeps the top bit unambiguous. */
+static void big_complement(BigInt *v) {
+  uint64_t carry = 1;
+  for (size_t i = 0; i < v->n; i++) {
+    carry += (uint32_t)~v->words[i];
+    v->words[i] = (uint32_t)carry;
+    carry >>= 32;
+  }
+}
+
+static BigInt *big_window(const BigInt *a, size_t n) {
+  BigInt *v = big_new(n);
+  memcpy(v->words, a->words, (a->n < n ? a->n : n) * sizeof *a->words);
+  if (a->negative) {
+    big_complement(v);
+  }
+  return v;
+}
+
+static BigInt *big_decode(BigInt *v, size_t width, int is_signed) {
+  if (!width) {
+    return v;
+  }
+  uint32_t sign = UINT32_C(1) << ((width - 1) % 32);
+  uint32_t mask = sign | (sign - 1);
+  if (is_signed && (v->words[v->n - 1] & sign)) {
+    big_complement(v);
+    v->negative = 1;
+  }
+  v->words[v->n - 1] &= mask;
+  return big_trim(v);
+}
+
+static ZxValue big_truncate(ZxRuntime *r, ZxValue width, ZxValue value, int is_signed) {
+  const BigInt *a = big_data(value);
+  double d = trunc(width.number);
+  if (!a || width.type != ZX_NUMBER || d < 0 || d > 9007199254740991.0) {
+    zx_error("invalid BigInt width or value");
+  }
+  if (!d || isnan(d)) {
+    return zx_bigint_i64(r, 0);
+  }
+  if (d > a->n * 32 && (is_signed || !a->negative)) {
+    return value;
+  }
+  if (d > UINT32_MAX - 31) {
+    zx_error("BigInt is too large");
+  }
+  size_t bits = (size_t)d;
+  return big_value(r, big_decode(big_window(a, (bits + 31) / 32), bits, is_signed));
+}
+
+static BigInt *big_shift(const BigInt *a, const BigInt *distance, int right) {
+  right ^= distance->negative;
+  if (!a->n || !distance->n) {
+    return big_copy(a);
+  }
+  uint32_t count = distance->words[0];
+  if (right && (distance->n > 1 || count >= 32 * a->n)) {
+    return big_parts(a->negative, a->negative);
+  }
+  if (distance->n > 1) {
+    zx_error("BigInt shift is too large");
+  }
+  size_t whole = count / 32, part = count % 32;
+  size_t n = right ? a->n + 1 : a->n + whole + 2;
+  BigInt *v = big_new(n);
+  BigInt *x = big_window(a, n);
+  for (size_t i = 0; i < n; i++) {
+    if (right) {
+      size_t k = i + whole;
+      uint32_t fill = a->negative ? UINT32_MAX : 0;
+      uint64_t pair = k < n ? x->words[k] : fill;
+      pair |= (uint64_t)(k + 1 < n ? x->words[k + 1] : fill) << 32;
+      v->words[i] = (uint32_t)(pair >> part);
+    } else if (i >= whole) {
+      size_t k = i - whole;
+      v->words[i] = x->words[k] << part;
+      if (k && part) {
+        v->words[i] |= x->words[k - 1] >> (32 - part);
+      }
+    }
+  }
+  free(x);
+  return big_decode(v, n * 32, 1);
+}
+
+static BigInt *big_power(const BigInt *a, const BigInt *b) {
+  if (b->negative) {
+    zx_error("negative BigInt exponent");
+  }
+  if (!b->n) {
+    return big_parts(1, 0);
+  }
+  if (!a->n || (a->n == 1 && a->words[0] == 1)) {
+    return big_parts(a->n, a->negative && (b->words[0] & 1));
+  }
+  if (b->n > 1) {
+    zx_error("BigInt exponent is too large");
+  }
+  BigInt *power = big_copy(a), *result = big_parts(1, 0);
+  for (uint32_t k = b->words[0]; k; k >>= 1) {
+    if (k & 1) {
+      BigInt *next = big_product(result, power);
+      free(result);
+      result = next;
+    }
+    if (k > 1) {
+      BigInt *next = big_product(power, power);
+      free(power);
+      power = next;
+    }
+  }
+  free(power);
+  return result;
+}
+
+static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right) {
+  const BigInt *a = big_data(left), *b = big_data(right);
+  if (op >= 8 && op <= 11) {
+    int cmp;
+    if (a && b) {
+      cmp = big_compare(a, b);
+    } else {
+      ZxValue other = a ? right : left;
+      if (other.type != ZX_NUMBER || isnan(other.number)) {
+        return zx_boolean(0);
+      }
+      double x = other.number;
+      if (isinf(x)) {
+        cmp = x > 0 ? -1 : 1;
+      } else {
+        ZxValue integral = big_convert(r, zx_number(trunc(x)));
+        cmp = big_compare(a ? a : b, big_data(integral));
+        if (!cmp && trunc(x) != x) {
+          cmp = x > 0 ? -1 : 1;
+        }
+      }
+      if (!a) {
+        cmp = -cmp;
+      }
+    }
+    return zx_boolean(op == 8    ? cmp < 0
+                      : op == 9  ? cmp <= 0
+                      : op == 10 ? cmp > 0
+                                 : cmp >= 0);
+  }
+  if (!a || !b) {
+    zx_error("cannot mix BigInt and other numeric types");
+  }
+  switch (op) {
+  case 0:
+  case 1:
+    return big_value(r, big_sum(a, b, op == 1));
+  case 2:
+    return big_value(r, big_product(a, b));
+  case 3:
+  case 4:
+    return big_value(r, big_divide(a, b, op == 4));
+  case 5:
+    return big_value(r, big_power(a, b));
+  case 12:
+  case 13:
+  case 14: {
+    size_t n = (a->n > b->n ? a->n : b->n) + 1;
+    BigInt *x = big_window(a, n), *y = big_window(b, n);
+    for (size_t i = 0; i < n; i++) {
+      uint32_t p = x->words[i], q = y->words[i];
+      x->words[i] = op == 12 ? p & q : op == 13 ? p | q : p ^ q;
+    }
+    free(y);
+    return big_value(r, big_decode(x, n * 32, 1));
+  }
+  case 15:
+  case 16:
+    return big_value(r, big_shift(a, b, op == 16));
+  default:
+    zx_error("unsupported BigInt operation");
+  }
+}
+
+static ZxValue big_locale(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static ZxValue big_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  ZxValue receiver = fn.heap->items[0], key = fn.heap->items[1];
+  if (named(key, "valueOf")) {
+    return receiver;
+  }
+  if (named(key, "toLocaleString")) {
+    return big_locale(r, receiver, args, n);
+  }
+  double base = !n || args[0].type == ZX_VOID ? 10 : trunc(args[0].number);
+  if (!(base >= 2 && base <= 36)) {
+    zx_error("invalid BigInt radix");
+  }
+  return big_text(r, big_data(receiver), (unsigned)base);
+}
+
+static ZxValue big_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)fn;
+  if (n != 2) {
+    zx_error("cannot set a BigInt property");
+  }
+  if (named(args[1], "valueOf") || named(args[1], "toString") ||
+      named(args[1], "toLocaleString")) {
+    return zx_native_closure(r, big_method, args, 2);
+  }
+  return zx_void();
+}

@@ -76,7 +76,7 @@ static size_t collection_hash(ZxValue key) {
   if (key.type == ZX_STRING) {
     return zx_string_hash(key.heap);
   }
-  uint64_t bits = (uintptr_t)key.heap;
+  uint64_t bits = big_data(key) ? big_low64(big_data(key)) : (uintptr_t)key.heap;
   if (key.type == ZX_NUMBER && key.number != 0 && !isnan(key.number)) {
     memcpy(&bits, &key.number, sizeof bits);
   }
@@ -145,7 +145,7 @@ static void collection_append(Collection *c, ZxValue key, ZxValue value,
 
 static int weak_key(ZxValue key) {
   return key.type == ZX_OBJECT || key.type == ZX_ARRAY || key.type == ZX_FUNCTION ||
-         key.type == ZX_USERDATA;
+         (key.type == ZX_USERDATA && !big_data(key));
 }
 
 void zx_collection_insert(ZxValue receiver, ZxValue key, ZxValue value) {

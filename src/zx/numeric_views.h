@@ -16,6 +16,8 @@ enum {
   ZX_TA_F64,
   ZX_TA_F16,
   ZX_TA_DATA_VIEW,
+  ZX_TA_BIG_I64,
+  ZX_TA_BIG_U64,
   ZX_TA_COUNT
 };
 
@@ -29,8 +31,8 @@ enum {
 };
 
 static inline unsigned zx_typed_bytes(int kind) {
-  static const unsigned char sizes[ZX_TA_COUNT] = {0, 1, 1, 1, 1, 2, 2,
-                                                   4, 4, 4, 8, 2, 0};
+  static const unsigned char sizes[ZX_TA_COUNT] = {0, 1, 1, 1, 1, 2, 2, 4,
+                                                   4, 4, 8, 2, 0, 8, 8};
   return kind > 0 && kind < ZX_TA_COUNT ? sizes[kind] : 0;
 }
 #endif

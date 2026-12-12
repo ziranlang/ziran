@@ -98,6 +98,9 @@ enum {
   ZX_BUILTIN_MAP_GROUP_BY,
   ZX_BUILTIN_ARRAY,
   ZX_BUILTIN_ARRAY_FROM_ASYNC,
+  ZX_BUILTIN_BIGINT,
+  ZX_BUILTIN_BIGINT_AS_INT_N,
+  ZX_BUILTIN_BIGINT_AS_UINT_N,
   ZX_BUILTIN_COUNT
 };
 
@@ -129,7 +132,8 @@ static inline unsigned zx_builtin_arity(unsigned id) {
   }
   return id == 23 || id == ZX_BUILTIN_C_TERMINATE || id == ZX_BUILTIN_C_STREAM ||
                  id == ZX_BUILTIN_PARSE_INT || ZX_BUILTIN_MATH_BINARY(id) ||
-                 id == ZX_BUILTIN_HYPOT
+                 id == ZX_BUILTIN_HYPOT || id == ZX_BUILTIN_BIGINT_AS_INT_N ||
+                 id == ZX_BUILTIN_BIGINT_AS_UINT_N
              ? 2
              : 1;
 }
@@ -376,6 +380,7 @@ int zx_apps_dispatch(ZxRuntime *);
 void zx_apps_dispose(ZxRuntime *);
 ZxValue zx_void(void);
 ZxValue zx_number(double);
+ZxValue zx_bigint_i64(ZxRuntime *, int64_t);
 ZxValue zx_number_bits(uint64_t);
 void zx_format_number(double, char *, size_t);
 ZxValue zx_boolean(int);

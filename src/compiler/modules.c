@@ -831,6 +831,7 @@ static Scope *core(Frontend *f) {
                {"native", ZX_BUILTIN_NATIVE_BINDING},
                {"Math", -2},
                {"JSON", -2},
+               {"BigInt", -2},
                {"Date", -2},
                {"Promise", -2},
                {"document", -2},

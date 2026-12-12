@@ -155,6 +155,38 @@ static ZxValue decimal_number(ZxRuntime *r, double number,
 
 static ZxValue localized_text(ZxRuntime *r, ZxValue value, const DecimalFormat *format,
                               const JoinPath *parent) {
+  if (big_data(value)) {
+    char *digits = big_digits(big_data(value), 10);
+    size_t sign = digits[0] == '-', length = strlen(digits) - sign;
+    if (length > (SIZE_MAX - 104) / 4) {
+      free(digits);
+      zx_error("formatted integer is too long");
+    }
+    char *text = allocate(length * 4 + 104);
+    size_t used = 0;
+    if (sign) {
+      text[used++] = '-';
+    }
+    for (size_t i = 0; i < length; i++) {
+      size_t left = length - i;
+      if (format->grouping && i && length >= (size_t)format->min_group && left >= 3 &&
+          (left - 3) % format->secondary == 0) {
+        size_t width = strlen(format->group);
+        memcpy(text + used, format->group, width);
+        used += width;
+      }
+      text[used++] = digits[sign + i];
+    }
+    if (format->minimum) {
+      text[used++] = *format->decimal;
+      memset(text + used, '0', format->minimum);
+      used += format->minimum;
+    }
+    ZxValue result = zx_utf8_bytes(r, text, used);
+    free(digits);
+    free(text);
+    return result;
+  }
   if (value.type == ZX_NUMBER) {
     return decimal_number(r, value.number, format);
   }

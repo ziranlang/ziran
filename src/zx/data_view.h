@@ -23,7 +23,8 @@ static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   const uint16_t one = 1;
   int reverse = little != *(const unsigned char *)&one;
   unsigned char bytes[8];
-  NumericView element = {.length = 1, .data = bytes, .kind = kind, .width = width};
+  NumericView element = {
+      .length = 1, .data = bytes, .kind = kind, .width = width, .runtime = r};
   if (writing) {
     view_write(&element, 0, args[1]);
   }
@@ -62,12 +63,17 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   static const struct {
     const char *read, *write;
     int kind;
-  } methods[] = {
-      {"getInt8", "setInt8", ZX_TA_I8},        {"getUint8", "setUint8", ZX_TA_U8},
-      {"getInt16", "setInt16", ZX_TA_I16},     {"getUint16", "setUint16", ZX_TA_U16},
-      {"getInt32", "setInt32", ZX_TA_I32},     {"getUint32", "setUint32", ZX_TA_U32},
-      {"getFloat16", "setFloat16", ZX_TA_F16}, {"getFloat32", "setFloat32", ZX_TA_F32},
-      {"getFloat64", "setFloat64", ZX_TA_F64}};
+  } methods[] = {{"getInt8", "setInt8", ZX_TA_I8},
+                 {"getUint8", "setUint8", ZX_TA_U8},
+                 {"getInt16", "setInt16", ZX_TA_I16},
+                 {"getUint16", "setUint16", ZX_TA_U16},
+                 {"getInt32", "setInt32", ZX_TA_I32},
+                 {"getUint32", "setUint32", ZX_TA_U32},
+                 {"getFloat16", "setFloat16", ZX_TA_F16},
+                 {"getFloat32", "setFloat32", ZX_TA_F32},
+                 {"getFloat64", "setFloat64", ZX_TA_F64},
+                 {"getBigInt64", "setBigInt64", ZX_TA_BIG_I64},
+                 {"getBigUint64", "setBigUint64", ZX_TA_BIG_U64}};
 
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     int write = named(key, methods[i].write);
@@ -94,9 +100,9 @@ static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
     zx_error("invalid DataView length");
   }
   NumericView *view = allocate(sizeof *view);
-  *view = (NumericView){args[0],         offset,
-                        length,          buffer->shared ? NULL : buffer->bytes + offset,
-                        ZX_TA_DATA_VIEW, 1};
+  *view = (NumericView){
+      args[0],         offset, length, buffer->shared ? NULL : buffer->bytes + offset,
+      ZX_TA_DATA_VIEW, 1,      r};
   return zx_userdata(r, &data_view_class, view,
                      zx_native_closure(r, data_view_access, NULL, 0));
 }

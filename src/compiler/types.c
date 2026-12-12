@@ -167,6 +167,22 @@ static Type *array_iterator_type(Frontend *f, Type *item) {
 
 #include "collection_types.h"
 
+Type *frontend_bigint(Frontend *f) {
+  if (f->bigint) {
+    return f->bigint;
+  }
+  Type *t = f->bigint = frontend_primitive(f, TYPE_BIGINT);
+  Type *string = frontend_primitive(f, ZX_STRING),
+       *number = frontend_primitive(f, ZX_NUMBER);
+  property(f, t, "valueOf", library_function(f, t, 0, NULL, NULL, NULL), 0);
+  property(f, t, "toString", library_function(f, string, 0, number, NULL, NULL), 0);
+  property(f, t, "toLocaleString",
+           library_function(f, string, 0, frontend_union(f, string, array(f, string)),
+                            frontend_primitive(f, ZX_OBJECT), NULL),
+           0);
+  return t;
+}
+
 /* Model callbacks independently. A void resolver can be called with no
  * argument and a rejection may carry an arbitrary reason. */
 static Type *promise_callback(Frontend *f, Type *value, int reject) {
@@ -199,9 +215,9 @@ Type *frontend_resolvers(Frontend *f, Type *value) {
 }
 
 const char *const frontend_view_names[ZX_TA_COUNT] = {
-    NULL,           "ArrayBuffer",  "Int8Array",  "Uint8Array",  "Uint8ClampedArray",
-    "Int16Array",   "Uint16Array",  "Int32Array", "Uint32Array", "Float32Array",
-    "Float64Array", "Float16Array", "DataView"};
+    NULL,           "ArrayBuffer",  "Int8Array",  "Uint8Array",    "Uint8ClampedArray",
+    "Int16Array",   "Uint16Array",  "Int32Array", "Uint32Array",   "Float32Array",
+    "Float64Array", "Float16Array", "DataView",   "BigInt64Array", "BigUint64Array"};
 
 static int view_kind(const char *name) {
   for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
@@ -244,9 +260,11 @@ int frontend_view_call(Node *callee, int *op) {
 
 Type *frontend_view_type(Frontend *f, int kind) {
   Type *number = frontend_primitive(f, ZX_NUMBER);
-  Type *t = kind == ZX_TA_BUFFER || kind == ZX_TA_DATA_VIEW
-                ? frontend_primitive(f, ZX_OBJECT)
-                : array(f, number);
+  Type *t =
+      kind == ZX_TA_BUFFER || kind == ZX_TA_DATA_VIEW
+          ? frontend_primitive(f, ZX_OBJECT)
+          : array(f, kind == ZX_TA_BIG_I64 || kind == ZX_TA_BIG_U64 ? frontend_bigint(f)
+                                                                    : number);
   t->numeric_view = kind;
   t->name = frontend_view_names[kind];
   property(f, t, "byteLength", number, 0);
@@ -254,12 +272,11 @@ Type *frontend_view_type(Frontend *f, int kind) {
     property(f, t, "buffer", frontend_view_type(f, ZX_TA_BUFFER), 0);
     property(f, t, "byteOffset", number, 0);
     if (kind == ZX_TA_DATA_VIEW) {
-      /* Use the pinned Microsoft signatures for numeric accessors. This host
-       * currently supplies ArrayBuffer and the number-valued element kinds. */
+      /* Use the pinned Microsoft signatures for numeric accessors. */
       Node usage = {.text = "DataView"};
       Type *declaration = frontend_library_type(f, f->library, &usage);
       for (Symbol *p = declaration->properties; p; p = p->next) {
-        if (p->type->kind == ZX_FUNCTION && !strstr(p->name, "Big")) {
+        if (p->type->kind == ZX_FUNCTION) {
           property(f, t, p->name, p->type, 0);
         }
       }
@@ -375,7 +392,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       return n->type = frontend_primitive(f, TYPE_NON_PRIMITIVE);
     }
     if (!strcmp(name, "bigint")) {
-      return n->type = frontend_primitive(f, TYPE_BIGINT);
+      return n->type = frontend_bigint(f);
     }
     if (!strcmp(name, "undefined")) {
       return n->type = frontend_undefined(f);
@@ -1056,6 +1073,10 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return array(f, frontend_primitive(f, TYPE_ANY));
   case ZX_BUILTIN_ARRAY_FROM_ASYNC:
     return frontend_promise(f, array(f, frontend_primitive(f, TYPE_UNKNOWN)));
+  case ZX_BUILTIN_BIGINT:
+  case ZX_BUILTIN_BIGINT_AS_INT_N:
+  case ZX_BUILTIN_BIGINT_AS_UINT_N:
+    return frontend_bigint(f);
   case ZX_BUILTIN_DATE:
     return date_type(f);
   case ZX_BUILTIN_DATE_PARSE:
@@ -1174,6 +1195,9 @@ int frontend_builtin(Node *n) {
     if (s && s->builtin == -2 && !strcmp(s->name, "Array")) {
       return ZX_BUILTIN_ARRAY;
     }
+    if (s && s->builtin == -2 && !strcmp(s->name, "BigInt")) {
+      return ZX_BUILTIN_BIGINT;
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Date")) {
       return ZX_BUILTIN_DATE;
     }
@@ -1188,7 +1212,7 @@ int frontend_builtin(Node *n) {
         ((s->builtin == -2 &&
           (collection_id(s->name) || view_kind(s->name) || !strcmp(s->name, "Date") ||
            !strcmp(s->name, "Promise") || !strcmp(s->name, "Array") ||
-           !strcmp(s->name, "Object"))) ||
+           !strcmp(s->name, "BigInt") || !strcmp(s->name, "Object"))) ||
          s->builtin == ZX_BUILTIN_NUMBER || s->builtin == 2 ||
          (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function")))) {
       return ZX_BUILTIN_PROTOTYPE;
@@ -1245,6 +1269,8 @@ int frontend_builtin(Node *n) {
                    {"Math", "max", 11},
                    {"JSON", "parse", 15},
                    {"JSON", "stringify", 16},
+                   {"BigInt", "asIntN", ZX_BUILTIN_BIGINT_AS_INT_N},
+                   {"BigInt", "asUintN", ZX_BUILTIN_BIGINT_AS_UINT_N},
                    {"Date", "now", 18},
                    {"Map", "groupBy", ZX_BUILTIN_MAP_GROUP_BY},
                    {"Array", "fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
@@ -1488,6 +1514,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   scope = n->scope ? n->scope : scope;
   Type *t = NULL;
   switch (n->kind) {
+  case N_BIGINT:
+    t = frontend_bigint(f);
+    break;
   case N_NUMBER:
     t = frontend_primitive(f, ZX_NUMBER);
     break;
@@ -1716,7 +1745,9 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
                (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {
       t = frontend_primitive(f, ZX_STRING);
     } else {
-      t = frontend_primitive(f, ZX_NUMBER);
+      t = a->kind == TYPE_BIGINT && b->kind == TYPE_BIGINT
+              ? a
+              : frontend_primitive(f, ZX_NUMBER);
     }
     break;
   }
@@ -1724,6 +1755,11 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   case N_POSTFIX:
     if (!strcmp(n->text, "void")) {
       t = frontend_undefined(f);
+      break;
+    }
+    if (strcmp(n->text, "!") && strcmp(n->text, "typeof") &&
+        frontend_infer(f, scope, n->a)->kind == TYPE_BIGINT) {
+      t = frontend_bigint(f);
       break;
     }
     t = frontend_primitive(f, !strcmp(n->text, "!")        ? ZX_BOOLEAN

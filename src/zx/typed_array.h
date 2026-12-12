@@ -1,4 +1,4 @@
-/* Fixed ArrayBuffer storage and number-valued views. Every view traces the
+/* Fixed ArrayBuffer storage and numeric views. Every view traces the
  * same buffer object. Use memcpy for scalar access so mixed views have no
  * alignment or C aliasing requirements. */
 #include "numeric_views.h"
@@ -23,6 +23,7 @@ typedef struct {
   unsigned char *data;
   int kind;
   unsigned width;
+  ZxRuntime *runtime;
 } NumericView;
 
 static void trace_view(void *p, void (*mark)(ZxValue)) {
@@ -81,6 +82,13 @@ static ZxValue view_read(NumericView *view, size_t index) {
     memcpy(&bits, bytes, sizeof bits);
     return zx_number(view->kind == ZX_TA_I32 ? signed32(bits) : (double)bits);
   }
+  case ZX_TA_BIG_I64:
+  case ZX_TA_BIG_U64: {
+    uint64_t bits;
+    memcpy(&bits, bytes, sizeof bits);
+    int negative = view->kind == ZX_TA_BIG_I64 && (bits >> 63);
+    return big_value(view->runtime, big_parts(negative ? 0 - bits : bits, negative));
+  }
   case ZX_TA_F16: {
     uint16_t bits;
     memcpy(&bits, bytes, sizeof bits);
@@ -117,10 +125,18 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
   if (index >= view->length) {
     return;
   }
+  unsigned char *bytes = view_bytes(view) + index * view->width;
+  if (view->kind == ZX_TA_BIG_I64 || view->kind == ZX_TA_BIG_U64) {
+    if (!big_data(value)) {
+      zx_error("BigInt views require BigInt values");
+    }
+    uint64_t bits = big_low64(big_data(value));
+    memcpy(bytes, &bits, sizeof bits);
+    return;
+  }
   if (value.type != ZX_NUMBER) {
     zx_error("numeric typed arrays require numbers");
   }
-  unsigned char *bytes = view_bytes(view) + index * view->width;
   double x = value.number;
   switch (view->kind) {
   case ZX_TA_I8:
@@ -252,9 +268,9 @@ static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
   if (!view) {
     zx_error("out of memory");
   }
-  *view = (NumericView){buffer, offset,
-                        length, storage->shared ? NULL : storage->bytes + offset,
-                        kind,   width};
+  *view = (NumericView){
+      buffer, offset, length, storage->shared ? NULL : storage->bytes + offset,
+      kind,   width,  r};
   return zx_userdata(r, &view_class, view, zx_native_closure(r, view_access, NULL, 0));
 }
 

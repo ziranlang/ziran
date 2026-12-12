@@ -306,10 +306,11 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
   return frontend_array_result(f, method, receiver, mapped, accumulator, n->items);
 }
 
-static Type *check_numeric_source(Check *c, Node *arg, Type *source) {
+static Type *check_numeric_source(Check *c, Node *arg, Type *source, Type *expected) {
   Type *element = frontend_element(c->frontend, source);
-  if (!element || !check_assignable(element, primitive(c, ZX_NUMBER), 0)) {
-    source_error(arg->source, arg->start, "TS2345: expected an array of numbers");
+  if (!element || !check_assignable(element, expected, 0)) {
+    source_error(arg->source, arg->start,
+                 "TS2345: incompatible typed array element type");
   }
   return element;
 }
@@ -337,6 +338,8 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
                  "TS2558: explicit constructor type arguments are unsupported");
   }
   Type *number = primitive(c, ZX_NUMBER);
+  Type *item =
+      kind == ZX_TA_BIG_I64 || kind == ZX_TA_BIG_U64 ? frontend_bigint(f) : number;
   Node *arg = n->items;
   if (op == ZX_TA_FROM_HEX || op == ZX_TA_FROM_BASE64) {
     Type *fn = frontend_byte_codec(
@@ -353,7 +356,7 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
   }
   if (op == ZX_TA_OF) {
     for (; arg; arg = arg->next) {
-      require_type(arg, check_expression(c, arg, number), number);
+      require_type(arg, check_expression(c, arg, item), item);
     }
   } else if (op == ZX_TA_FROM) {
     if (count < 1 || count > 2) {
@@ -362,7 +365,7 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
     }
     Type *source = check_expression(c, arg, NULL);
     if (count == 1) {
-      check_numeric_source(c, arg, source);
+      check_numeric_source(c, arg, source, item);
     } else {
       Type *element = frontend_element(f, source);
       if (!element) {
@@ -373,7 +376,7 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
       callback->parameters = source_alloc(&f->arena, 2 * sizeof *callback->parameters);
       callback->parameters[0] = element;
       callback->parameters[1] = number;
-      callback->result = number;
+      callback->result = item;
       require_type(arg->next, check_expression(c, arg->next, callback), callback);
     }
   } else if (kind == ZX_TA_BUFFER) {
@@ -408,7 +411,7 @@ static Type *view_constructor(Check *c, Node *n, int kind, int op) {
         source_error(n->source, n->start, "TS2554: offsets require an ArrayBuffer");
       }
       if (frontend_kind(first) != ZX_NUMBER) {
-        check_numeric_source(c, arg, first);
+        check_numeric_source(c, arg, first, item);
       }
     }
   }
@@ -439,7 +442,8 @@ static Type *view_method(Check *c, Node *n, Type *receiver, const char *name,
       source_error(n->source, n->start,
                    "TS2554: set requires a source and optional offset");
     }
-    check_numeric_source(c, n->items, check_expression(c, n->items, NULL));
+    check_numeric_source(c, n->items, check_expression(c, n->items, NULL),
+                         receiver->element);
     if (count == 2) {
       Node *offset = n->items->next;
       Type *optional = frontend_union(c->frontend, primitive(c, ZX_NUMBER),
@@ -590,6 +594,25 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   if (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_call(c, n, id, context);
+  }
+  if (id >= ZX_BUILTIN_BIGINT && id <= ZX_BUILTIN_BIGINT_AS_UINT_N) {
+    if ((n->flags & F_CONSTRUCT) || n->a->annotation ||
+        argument_count(n->items) != (id == ZX_BUILTIN_BIGINT ? 1u : 2u)) {
+      source_error(n->source, n->start, "TS2554: invalid BigInt invocation");
+    }
+    Type *first = check_expression(c, n->items, NULL);
+    if (id == ZX_BUILTIN_BIGINT) {
+      int kind = frontend_kind(first);
+      if (kind != ZX_NUMBER && kind != ZX_STRING && kind != ZX_BOOLEAN &&
+          first->kind != TYPE_BIGINT && first->kind != TYPE_ANY) {
+        source_error(n->source, n->start, "TS2345: invalid BigInt conversion");
+      }
+    } else {
+      require_type(n->items, first, primitive(c, ZX_NUMBER));
+      require_type(n->items->next, check_expression(c, n->items->next, NULL),
+                   frontend_bigint(c->frontend));
+    }
+    return frontend_bigint(c->frontend);
   }
   if (id >= ZX_BUILTIN_DATE && id <= ZX_BUILTIN_DATE_UTC) {
     size_t count = argument_count(n->items);
@@ -1047,6 +1070,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   case N_STRING:
     t = literal(c, n, ZX_STRING);
     break;
+  case N_BIGINT:
+    t = frontend_bigint(c->frontend);
+    break;
   case N_NUMBER:
     t = literal(c, n, ZX_NUMBER);
     break;
@@ -1255,7 +1281,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       }
       Type *b = check_expression(c, n->b, a);
       t = b;
-      if (strcmp(op, "=")) {
+      if (strcmp(op, "=") && a->kind == TYPE_BIGINT) {
+        require_type(n->b, b, a);
+        t = a;
+      } else if (strcmp(op, "=")) {
         t = primitive(c, !strcmp(op, "+=") && (frontend_kind(a) == ZX_STRING ||
                                                frontend_kind(b) == ZX_STRING)
                              ? ZX_STRING
@@ -1290,6 +1319,8 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     } else if (!strcmp(op, "+") &&
                (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {
       t = primitive(c, ZX_STRING);
+    } else if (a->kind == TYPE_BIGINT && b->kind == TYPE_BIGINT && strcmp(op, ">>>")) {
+      t = a;
     } else {
       require_type(n->a, widen(a), primitive(c, ZX_NUMBER));
       require_type(n->b, widen(b), primitive(c, ZX_NUMBER));
@@ -1314,6 +1345,8 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       t = frontend_undefined(c->frontend);
     } else if (!strcmp(n->text, "typeof")) {
       t = primitive(c, ZX_STRING);
+    } else if (value->kind == TYPE_BIGINT && strcmp(n->text, "+")) {
+      t = value;
     } else {
       require_type(n->a, widen(value), primitive(c, ZX_NUMBER));
       t = primitive(c, ZX_NUMBER);

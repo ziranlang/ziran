@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Give browser input and rendering time during long async loops. Resolve nested
+  promises without recursion and reuse the browser's math dispatch table.
+
 - Build `libzx.a` for custom hosts with `make runner-portable`. Share error
   recovery between regular and async calls, trace coroutines without global
   hooks, and release promises with multiple listeners after settlement.

@@ -11,17 +11,53 @@ import { popoverHost, type PopoverSurface } from "./popover.ts";
 import { frameHost, invokeHandler, type FrameBinding } from "./frames.ts";
 import { threeHost } from "./three.ts";
 
+// Indexed by the ZX builtin IDs. Share the table across calls and runtimes.
+const mathBuiltins: Record<number, (...args: number[]) => number> = {
+  5: Math.floor,
+  6: Math.ceil,
+  7: Math.trunc,
+  8: Math.abs,
+  9: Math.sqrt,
+  10: Math.min,
+  11: Math.max,
+  33: Math.tan,
+  34: Math.asin,
+  35: Math.acos,
+  36: Math.atan,
+  37: Math.atan2,
+  38: Math.pow,
+  39: Math.exp,
+  40: Math.log,
+  41: Math.log2,
+  42: Math.log10,
+  43: Math.round,
+  44: Math.sign,
+  45: Math.cbrt,
+  46: Math.hypot
+};
+
 type Settlement = { ok: boolean; value: unknown };
+
+type Listener = (result: Settlement) => void;
+type Observer = Listener | ZxPromise;
 
 class ZxPromise {
   result?: Settlement;
-  private waiters: ((result: Settlement) => void)[] = [];
+  private observers?: Observer | Observer[];
 
-  observe(waiter: (result: Settlement) => void) {
+  observe(observer: Observer) {
     if (this.result) {
-      waiter(this.result);
+      if (typeof observer === "function") {
+        observer(this.result);
+      } else {
+        observer.settle(this.result);
+      }
+    } else if (!this.observers) {
+      this.observers = observer;
+    } else if (Array.isArray(this.observers)) {
+      this.observers.push(observer);
     } else {
-      this.waiters.push(waiter);
+      this.observers = [this.observers, observer];
     }
   }
 
@@ -30,14 +66,31 @@ class ZxPromise {
       result = { ok: false, value: Error("a promise cannot settle to itself") };
     }
     if (result.value instanceof ZxPromise) {
-      result.value.observe((settled) => this.settle(settled));
+      result.value.observe(this);
       return;
     }
-    this.result = result;
-    const waiters = this.waiters;
-    this.waiters = [];
-    for (const waiter of waiters) {
-      waiter(result);
+    // An async function can return another promise. Forward its result in
+    // registration order without recursing or allocating for a single observer.
+    let next: Observer = this;
+    let remaining: Observer[] | undefined;
+    while (next) {
+      if (typeof next === "function") {
+        next(result);
+      } else {
+        next.result = result;
+        const observers = next.observers;
+        next.observers = undefined;
+        if (Array.isArray(observers)) {
+          remaining ??= [];
+          for (let i = observers.length - 1; i >= 0; i--) {
+            remaining.push(observers[i]);
+          }
+        } else if (observers) {
+          next = observers;
+          continue;
+        }
+      }
+      next = remaining?.pop();
     }
   }
 }
@@ -105,6 +158,14 @@ export function settle(value: unknown): Promise<unknown> {
 }
 
 type Execution = Generator<ZxPromise, any, Settlement>;
+
+interface Task {
+  frame: Execution;
+  promise: ZxPromise;
+  resume: Listener;
+  input?: Settlement;
+  next?: Task;
+}
 
 export class Runtime {
   program: ZxProgram;
@@ -426,60 +487,17 @@ export class Runtime {
             throw Error("trigonometry requires one number");
           }
           return id === 30 ? Math.sin(args[0]) : Math.cos(args[0]);
-        case 33:
-        case 34:
-        case 35:
-        case 36:
-        case 37:
-        case 38:
-        case 39:
-        case 40:
-        case 41:
-        case 42:
-        case 43:
-        case 44:
-        case 45:
-        case 46: {
-          const math = [
-            Math.tan,
-            Math.asin,
-            Math.acos,
-            Math.atan,
-            Math.atan2,
-            Math.pow,
-            Math.exp,
-            Math.log,
-            Math.log2,
-            Math.log10,
-            Math.round,
-            Math.sign,
-            Math.cbrt,
-            Math.hypot
-          ];
-          const expected = id === 37 || id === 38 ? 2 : id === 46 ? args.length : 1;
-          if (args.length !== expected || args.some((a) => typeof a !== "number")) {
-            throw Error("Math requires numbers");
-          }
-          return math[id - 33](...args);
-        }
         default: {
-          const functions = [
-            Math.floor,
-            Math.ceil,
-            Math.trunc,
-            Math.abs,
-            Math.sqrt,
-            Math.min,
-            Math.max
-          ];
+          const math = mathBuiltins[id];
           if (
-            !functions[id - 5] ||
-            (!args.length && id < 10) ||
+            !math ||
+            (id < 10 && !args.length) ||
+            (id >= 33 && id < 46 && args.length !== math.length) ||
             args.some((a) => typeof a !== "number")
           ) {
             throw Error("Math requires numbers");
           }
-          return functions[id - 5](...args);
+          return math(...args);
         }
       }
     };
@@ -529,26 +547,60 @@ export class Runtime {
     }
   }
 
+  private first?: Task;
+  private last?: Task;
+
   private schedule(frame: Execution) {
-    const promise = new ZxPromise();
-    const resume = (result?: Settlement) => {
-      queueMicrotask(() => {
-        try {
-          const step = this.step(frame, result);
-          if (step.done) {
-            promise.settle({ ok: true, value: step.value });
-          } else {
-            step.value.observe(resume);
-          }
-        } catch (error) {
-          promise.settle({ ok: false, value: error });
-        }
-        this.onAsyncProgress?.();
-      });
+    const task: Task = {
+      frame,
+      promise: new ZxPromise(),
+      resume: (input) => this.enqueue(task, input)
     };
-    resume();
-    return promise;
+    this.enqueue(task);
+    return task.promise;
   }
+
+  private enqueue(task: Task, input?: Settlement) {
+    task.input = input;
+    if (this.last) {
+      this.last.next = task;
+    } else {
+      this.first = task;
+      queueMicrotask(this.drain);
+    }
+    this.last = task;
+  }
+
+  // Give input and rendering a turn during long await loops. Keep the
+  // current task in the queue while stepping so nested calls append once.
+  private drain = () => {
+    const deadline = performance.now() + 4;
+    let steps = 0;
+    while (this.first) {
+      const task = this.first;
+      try {
+        const step = this.step(task.frame, task.input);
+        task.input = undefined;
+        if (step.done) {
+          task.promise.settle({ ok: true, value: step.value });
+        } else {
+          step.value.observe(task.resume);
+        }
+      } catch (error) {
+        task.promise.settle({ ok: false, value: error });
+      }
+      this.first = task.next;
+      task.next = undefined;
+      if (++steps % 64 === 0 && this.first && performance.now() >= deadline) {
+        setTimeout(this.drain, 0);
+        break;
+      }
+    }
+    if (!this.first) {
+      this.last = undefined;
+    }
+    this.onAsyncProgress?.();
+  };
 
   private *callTryThunk(fn: Function, args: any[], suspend: boolean): Execution {
     const frame = this.thunks.get(fn);
@@ -770,12 +822,23 @@ export class Runtime {
           break;
         case OP.RETURN:
           return read(a[1]);
-        case OP.CALL: {
+        case OP.CALL:
+        case OP.CALL_SPREAD: {
           const callee = read(a[2]);
           if (typeof callee !== "function") {
             throw Error("value is not callable");
           }
-          const result = callee(...a.slice(3).map(read));
+          // The common zero- and one-argument calls need no argument array.
+          let result;
+          if (op === OP.CALL_SPREAD) {
+            result = callee(...spreadArguments(read, a, 3));
+          } else if (a.length === 3) {
+            result = callee();
+          } else if (a.length === 4) {
+            result = callee(read(a[3]));
+          } else {
+            result = callee(...operands(read, a, 3));
+          }
           if (this.onSignal && callee.builtin === 1) {
             this.onSignal(fn, result);
           }
@@ -783,13 +846,13 @@ export class Runtime {
           break;
         }
         case OP.CLOSURE:
-          write(a[1], this.closure(a[2], a.slice(3).map(read)));
+          write(a[1], this.closure(a[2], operands(read, a, 3)));
           break;
         case OP.BUILTIN:
           write(a[1], this.builtin(a[2]));
           break;
         case OP.ARRAY:
-          write(a[1], a.slice(2).map(read));
+          write(a[1], operands(read, a, 2));
           break;
         case OP.OBJECT: {
           const obj = Object.create(null);
@@ -823,11 +886,14 @@ export class Runtime {
           break;
         }
         case OP.METHOD:
+        case OP.METHOD_SPREAD: {
+          const values = op === OP.METHOD ? operands : spreadArguments;
           write(
             a[1],
-            method(read(a[2]), this.program.strings[a[3]], a.slice(4).map(read))
+            method(read(a[2]), this.program.strings[a[3]], values(read, a, 4))
           );
           break;
+        }
         case OP.ARGUMENT:
           write(a[1], args[a[2]]);
           break;
@@ -852,22 +918,9 @@ export class Runtime {
           write(a[1], result.value);
           break;
         }
-        case OP.SPREAD_ARRAY: {
-          const out = [];
-          for (let i = 2; i < a.length; i += 2) {
-            const value = read(a[i]);
-            if (read(a[i + 1])) {
-              if (!Array.isArray(value)) {
-                throw Error("spread requires an array");
-              }
-              out.push(...value);
-            } else {
-              out.push(value);
-            }
-          }
-          write(a[1], out);
+        case OP.SPREAD_ARRAY:
+          write(a[1], spreadArguments(read, a, 2));
           break;
-        }
         case OP.SPREAD_OBJECT: {
           const obj = Object.create(null);
           for (let i = 2; i < a.length; i += 3) {
@@ -891,20 +944,6 @@ export class Runtime {
           write(a[1], obj);
           break;
         }
-        case OP.CALL_SPREAD: {
-          const callee = read(a[2]);
-          if (typeof callee !== "function") {
-            throw Error("value is not callable");
-          }
-          write(a[1], callee(...spreadArguments(read, a, 3)));
-          break;
-        }
-        case OP.METHOD_SPREAD:
-          write(
-            a[1],
-            method(read(a[2]), this.program.strings[a[3]], spreadArguments(read, a, 4))
-          );
-          break;
         case OP.TRY: {
           const body = read(a[2]),
             catcher = read(a[3]),
@@ -1130,6 +1169,14 @@ function checkProperty(value, key) {
   }
 }
 
+function operands(read, instruction: number[], start: number) {
+  const values = new Array(instruction.length - start);
+  for (let i = start; i < instruction.length; i++) {
+    values[i - start] = read(instruction[i]);
+  }
+  return values;
+}
+
 function spreadArguments(read, a, first) {
   const args = [];
   for (let i = first; i < a.length; i += 2) {
@@ -1138,7 +1185,9 @@ function spreadArguments(read, a, first) {
       if (!Array.isArray(value)) {
         throw Error("spread requires an array");
       }
-      args.push(...value);
+      for (const item of value) {
+        args.push(item);
+      }
     } else {
       args.push(value);
     }
@@ -1190,14 +1239,17 @@ function method(value, name, args) {
     return value.push(...args);
   }
   if (Array.isArray(value) && name === "map" && args.length === 1) {
-    if (typeof args[0] !== "function") {
+    const callback = args[0];
+    if (typeof callback !== "function") {
       throw Error("map needs a function");
     }
-    return value.map((item, i) =>
-      args[0](
-        ...[item, i, value].slice(0, args[0].builtin === undefined ? 3 : args[0].arity)
-      )
-    );
+    if (callback.builtin === undefined || callback.arity >= 3) {
+      return value.map(callback);
+    }
+    if (callback.arity === 2) {
+      return value.map((item, index) => callback(item, index));
+    }
+    return value.map(callback.arity ? (item) => callback(item) : () => callback());
   }
   throw Error("unsupported method");
 }

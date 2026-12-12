@@ -57,6 +57,7 @@ export async function prepareNatives(
       throw Error("invalid native environment variable");
     }
   }
+  const hasImage = image !== undefined;
   let started = false;
   let entryCompletion:
     { resolve: () => void; reject: (error: unknown) => void } | undefined;
@@ -978,6 +979,8 @@ export async function prepareNatives(
     } finally {
       wasm._zx_web_free(buffer);
     }
+    // The C loader owns the decoded image. Drop the original array buffer.
+    image = undefined;
     const owner = host();
     const indexes = new Map<number, number>();
     for (const [index, data] of (owner.program.resources ?? []).entries()) {
@@ -999,7 +1002,7 @@ export async function prepareNatives(
       if (closed) {
         throw Error("native module runtime is closed");
       }
-      if (!image) {
+      if (!hasImage) {
         throw Error("no ZX image loaded");
       }
       if (started) {

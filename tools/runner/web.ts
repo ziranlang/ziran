@@ -111,6 +111,7 @@ export function install(open: Open) {
     // Fetch and decode inside the guest realm, so closing the frame also
     // releases the entire program, DOM, listeners and any provider heap.
     frame.onload = async () => {
+      frame.onload = null;
       if (generation !== id) {
         return;
       }

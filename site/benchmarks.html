@@ -192,13 +192,14 @@
               <h3>One C cartridge in Chromium</h3>
               <p>
                 Clang builds the cartridge with the stock WASM-4 header. Ziran compiles
-                the same C file with the ZX cartridge module. Both draw into a 160 × 160
-                framebuffer with two bits per pixel.
+                the same C file with the ZX cartridge module. Its browser runtime
+                translates eligible ZX functions into JavaScript before drawing. Both
+                use a 160 × 160 framebuffer with two bits per pixel.
               </p>
               <p>
-                We time 96 drawing calls per batch in the browser. Clearing the buffer,
-                checking its contents, startup and displaying the frame are outside the
-                timer.
+                We time 96 drawing calls per batch in the browser. The timer excludes
+                startup, compilation, clearing the buffer, checking its contents and
+                displaying the frame.
               </p>
             </div>
             <div>
@@ -244,10 +245,10 @@
             <pre><code>tests/benchmarks/wasm4/run --output /tmp/wasm4-benchmarks.json</code></pre>
             <div class="links">
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/acde5e13f18cbfcaf1ba19ab417b39a7611c1e6a/tests/benchmarks/wasm4"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/98e4ffff3659d4afb83fa52c3c177c3706ddb0ed/tests/benchmarks/wasm4"
                 >Source and prerequisites ↗</a
               ><a
-                href="https://git.waozi.xyz/kryon/wasm4/src/commit/4b5799ecbf1aed48ee0e3e66ba0b079aa7053b4c"
+                href="https://git.waozi.xyz/kryon/wasm4/src/commit/708330c3f7f2277bb93672e0818ee9ee02e6b6a7"
                 >WASM-4 module ↗</a
               ><a
                 href="https://git.waozi.xyz/ziran/ziran/src/commit/acde5e13f18cbfcaf1ba19ab417b39a7611c1e6a/examples/wasm4"

@@ -1506,46 +1506,46 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
   zx_error("unsupported method");
 }
 
-static void mark(ZxValue v);
+/* The trace callback ABI passes only a value. Each collection saves the
+   caller's worklist so a host can trace an independent runtime on this thread.
+   The last link points to itself, leaving NULL exclusively for white objects. */
+static _Thread_local ZxHeap *pending;
 
-static void mark_heap(ZxHeap *heap) {
-  if (heap->mark) {
+static void mark(ZxValue value) {
+  ZxHeap *heap = value.heap;
+  if (!heap || heap->mark) {
     return;
   }
-  heap->mark = 1;
-  if (heap->type == ZX_STRING) {
-    return;
-  }
-  if (heap->type == ZX_TABLE) {
-    zx_table_mark(heap, mark);
-    return;
-  }
-  if (heap->type == ZX_USERDATA && heap->userdata_class->trace) {
-    heap->userdata_class->trace(heap->data, mark);
-  }
-  const ZxValue *keys = heap->type == ZX_USERDATA ? NULL : heap->keys;
-  for (size_t i = 0; i < heap->length; i++) {
-    if (heap->items[i].heap) {
-      mark_heap(heap->items[i].heap);
-    }
-    if (keys && keys[i].heap) {
-      mark_heap(keys[i].heap);
-    }
-  }
-}
-
-static void mark(ZxValue v) {
-  if (v.heap) {
-    mark_heap(v.heap);
+  heap->mark = pending ? pending : heap;
+  if (heap->type != ZX_STRING) {
+    pending = heap;
   }
 }
 
 static void mark_values(const ZxValue *values, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    if (values[i].heap) {
-      mark_heap(values[i].heap);
+    mark(values[i]);
+  }
+}
+
+static void trace_pending(void) {
+  ZxHeap *weak = NULL;
+  while (pending) {
+    ZxHeap *heap = pending;
+    pending = heap->mark == heap ? NULL : heap->mark;
+    if (heap->type == ZX_TABLE) {
+      zx_table_mark(heap, mark, &weak);
+      continue;
+    }
+    if (heap->type == ZX_USERDATA && heap->userdata_class->trace) {
+      heap->userdata_class->trace(heap->data, mark);
+    }
+    mark_values(heap->items, heap->length);
+    if (heap->type == ZX_OBJECT) {
+      mark_values(heap->keys, heap->length);
     }
   }
+  zx_table_clear_weak(weak);
 }
 
 static ZxValue userdata_finalizers(ZxRuntime *r, int closing) {
@@ -1590,6 +1590,8 @@ static void run_userdata_finalizers(ZxRuntime *r, ZxValue queue) {
 }
 
 void zx_collect(ZxRuntime *r) {
+  ZxHeap *outer = pending;
+  pending = NULL;
   mark_values(r->program.strings, r->program.string_count);
   for (uint32_t i = 0; i < r->program.resource_count; i++) {
     mark(r->program.resources[i].value);
@@ -1616,17 +1618,18 @@ void zx_collect(ZxRuntime *r) {
   for (ZxRoots *roots = r->roots; roots; roots = roots->parent) {
     mark_values(roots->values, roots->count);
   }
-  zx_table_clear_weak();
+  trace_pending();
   ZxValue finalizers = userdata_finalizers(r, 0);
   if (finalizers.type != ZX_VOID) {
     mark(finalizers);
-    zx_table_clear_weak();
+    trace_pending();
   }
+  pending = outer;
   ZxHeap **p = &r->heap;
   while (*p) {
     ZxHeap *h = *p;
     if (h->mark) {
-      h->mark = 0;
+      h->mark = NULL;
       p = &h->next;
     } else {
       *p = h->next;

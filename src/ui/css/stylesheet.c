@@ -158,6 +158,55 @@ enum { CSS_MAX_DEPTH = 128 };
 
 static Rule *rules;
 static int nrules, rule_capacity;
+
+/* Index each alternative of a selector by one required feature of the
+ * rightmost compound. A collision adds candidates, never drops one. The
+ * regular selector matcher remains authoritative, including for :is() and
+ * selectors without a positive class, ID or tag requirement. */
+typedef struct {
+  uint64_t any, classes[64], tags[32], ids[32];
+} RuleIndex;
+
+static RuleIndex *rule_index;
+
+static unsigned first_bit(uint64_t bits) {
+  return (unsigned)__builtin_ctzll(bits);
+}
+
+static void index_rule(int index, const CssFilter *filter) {
+  RuleIndex *block = &rule_index[index / 64];
+  uint64_t bit = UINT64_C(1) << (index % 64);
+  if (filter->count < 0) {
+    block->any |= bit;
+  }
+  for (int i = 0; i < filter->count; i++) {
+    const CssFilterPart *part = &filter->parts[i];
+    if (part->has_id) {
+      block->ids[part->id % 32] |= bit;
+    } else if (part->classes) {
+      block->classes[first_bit(part->classes)] |= bit;
+    } else if (part->has_tag) {
+      block->tags[part->tag % 32] |= bit;
+    } else {
+      block->any |= bit;
+    }
+  }
+}
+
+static uint64_t candidates(const RuleIndex *block, const CssNodeFilter *node) {
+  uint64_t result = block->any;
+  if (node->has_tag) {
+    result |= block->tags[node->tag % 32];
+  }
+  if (node->has_id) {
+    result |= block->ids[node->id % 32];
+  }
+  for (uint64_t bits = node->classes; bits; bits &= bits - 1) {
+    result |= block->classes[first_bit(bits)];
+  }
+  return result;
+}
+
 static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
 static unsigned observed_states;
@@ -483,6 +532,14 @@ static int add_rule(CP *p, const char *selector) {
       css_die(p, "cannot allocate CSS rules");
     }
     rules = expanded;
+    size_t blocks = ((size_t)capacity + 63) / 64;
+    size_t old_blocks = ((size_t)rule_capacity + 63) / 64;
+    RuleIndex *grown = realloc(rule_index, blocks * sizeof *grown);
+    if (!grown) {
+      css_die(p, "cannot allocate CSS rule index");
+    }
+    rule_index = grown;
+    memset(grown + old_blocks, 0, (blocks - old_blocks) * sizeof *grown);
     rule_capacity = capacity;
   }
   int index = nrules++;
@@ -496,6 +553,7 @@ static int add_rule(CP *p, const char *selector) {
   }
   copy_selector(p, r->selector, trim(buf));
   r->compiled = css_selector_compile(r->selector, &r->filter);
+  index_rule(index, &r->filter);
   for (const char *q = r->selector; *q; q++) {
     if (!strncasecmp(q, ":has(", 5)) {
       needs_tree_info = needs_relatives = 1;
@@ -1151,6 +1209,8 @@ void css_reset(void) {
     css_selector_free(rules[i].compiled);
   }
   free(rules);
+  free(rule_index);
+  rule_index = NULL;
   rules = NULL;
   nrules = 0;
   rule_capacity = 0;
@@ -1552,29 +1612,33 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
   CssNodeFilter filter;
   css_filter_node(node, &filter);
 
-  for (int i = 0; i < nrules; i++) {
-    int spec = 0;
-    Rule *rule = &rules[i];
-    if ((custom_properties_only && !rule->has_custom_properties &&
-         !rule->has_container) ||
-        !css_filter_allows(&rule->filter, &filter) || !active_rule(rule)) {
-      continue;
+  for (int base = 0; base < nrules; base += 64) {
+    uint64_t remaining = candidates(&rule_index[base / 64], &filter);
+    for (; remaining; remaining &= remaining - 1) {
+      int i = base + (int)first_bit(remaining);
+      int spec = 0;
+      Rule *rule = &rules[i];
+      if ((custom_properties_only && !rule->has_custom_properties &&
+           !rule->has_container) ||
+          !css_filter_allows(&rule->filter, &filter) || !active_rule(rule)) {
+        continue;
+      }
+      const CssNode *scope = *rule->scope ? scope_root(node, rule->scope) : NULL;
+      int proximity = INT_MAX;
+      if ((*rule->scope && !scope) ||
+          !rule_context(rule->media, node, &scope, &proximity) ||
+          !css_selector_match(rule->compiled, node, scope, &spec)) {
+        continue;
+      }
+      if (nm >= CSS_MAX_MATCH) {
+        fprintf(stderr, "css: too many matching rules\n");
+        exit(1);
+      }
+      matches[nm].rule = i;
+      matches[nm].spec = spec;
+      matches[nm].proximity = proximity;
+      nm++;
     }
-    const CssNode *scope = *rule->scope ? scope_root(node, rule->scope) : NULL;
-    int proximity = INT_MAX;
-    if ((*rule->scope && !scope) ||
-        !rule_context(rule->media, node, &scope, &proximity) ||
-        !css_selector_match(rule->compiled, node, scope, &spec)) {
-      continue;
-    }
-    if (nm >= CSS_MAX_MATCH) {
-      fprintf(stderr, "css: too many matching rules\n");
-      exit(1);
-    }
-    matches[nm].rule = i;
-    matches[nm].spec = spec;
-    matches[nm].proximity = proximity;
-    nm++;
   }
   order_matches(matches, nm);
   return nm;

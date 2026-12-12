@@ -162,8 +162,8 @@ declare namespace JSX {
     onPointerLeave?: (event: import("ziran").PointerEvent) => boolean | void;
     onWheel?: (event: import("ziran").WheelEvent) => boolean | void;
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
-    /** Monotonic milliseconds while rendered; false skips an unchanged frame. */
-    onFrame?: (time: number) => boolean | void;
+    /** Return false for no change, or a live img's next handle to repaint only its pixels. */
+    onFrame?: (time: number) => boolean | void | import("ziran").ImageHandle;
     onCancel?: () => void;
     /** Handle form submission without browser navigation. */
     onSubmit?: () => void;

@@ -296,6 +296,13 @@ JS
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 
+# Only the launching project contributes a launcher icon. Embedded projects
+# keep their original artwork out of both the APK and the runtime image.
+if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then
+    RES=$BUILD/launcher-res
+    ./ziran icons "$PROJECT/assets/icon.png" -o "$RES"
+fi
+
 ABIS=${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}
 for abi in $ABIS; do
     case $abi in

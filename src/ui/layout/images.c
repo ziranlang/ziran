@@ -57,6 +57,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     }
     AppImage *image = &dst->image[dst->nimage++];
     *image = src->image[i];
+    image->owner_node = 0;
     image->x += ox;
     image->y += oy;
   }
@@ -142,6 +143,7 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
     int inset = border * 2 < iw && border * 2 < ih ? border : 0;
     AppImage *image = &b->scene.image[b->scene.nimage++];
     *image = n->image;
+    image->owner_node = idx + 1;
     image->x = bx + inset;
     image->y = by + inset;
     image->w = iw - inset * 2;

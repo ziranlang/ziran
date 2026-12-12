@@ -317,6 +317,12 @@ while Android and browser hosts use their display frame scheduling. The
 `window` wrapper does not accept this event. Handlers may omit the timestamp;
 an `undefined` handler requests no frames.
 
+On a native `<img>` with a live `ImageHandle` source, `onFrame` can return
+its next handle from the same provider. The host repaints only when the
+handle changes and reuses the existing geometry. Keep `src` in sync for
+future renders. Return `true` for changes to geometry or other UI state.
+A full update from any other callback takes precedence in the same frame.
+
 `modules/charts/lines.tsx` renders independently normalized measurement series,
 with nearest-point/segment selection, exact or percentage axes, and keyboard
 navigation. Shared selection and stroke batching live in `charts/series.ts`;

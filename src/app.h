@@ -95,6 +95,7 @@ typedef struct AppImage {
   void (*result)(void *, int, int);
   void *source;
   int tinted;
+  int owner_node; /* One-based source index for live image frames, or zero. */
   unsigned long tint;
   int sx, sy, sw, sh;
   int x, y, w, h;

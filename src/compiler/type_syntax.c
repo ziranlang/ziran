@@ -19,18 +19,85 @@ void parse_append(Node **head, Node **tail, Node *node) {
 const char *parse_name(Parser *p) {
   if (p->lex.token.kind != TOK_NAME && p->lex.token.kind != TOK_STRING &&
       p->lex.token.kind != TOK_NUMBER) {
-    source_error(p->lex.source, p->lex.token.start, "expected a name");
+    source_error(p->lex.source, p->lex.token.start, "TS1003: Identifier expected.");
   }
   const char *name = p->lex.token.text;
   lex_next(&p->lex);
   return name;
 }
 
-static Node *signature(Parser *p, int constructor, const char *separator) {
+/* Keep a computed key as an expression for evaluation and index typing. A
+ * literal or qualified name also has a stable spelling for member lookup. */
+void parse_member_name(Parser *p, Node *member) {
+  Lexer *l = &p->lex;
+  if (!token_take(l, "[")) {
+    member->text = parse_name(p);
+    return;
+  }
+  if (token_is(l, "...")) {
+    source_error(l->source, l->token.start,
+                 "TS1017: An index signature cannot have a rest parameter.");
+  }
+  Lexer look = *l;
+  lex_next(&look);
+  if (l->token.kind == TOK_NAME && (token_is(&look, ":") || token_is(&look, "in"))) {
+    const char *key = parse_name(p);
+    if (token_take(l, "in")) {
+      member->text = key;
+      member->flags |= F_MAPPED;
+    } else {
+      token_expect(l, ":");
+      member->text = "[]";
+    }
+    member->a = parse_type(p);
+  } else {
+    p->computed_name++;
+    Node *key = member->d = parse_expression(p, 2);
+    p->computed_name--;
+    if (key->kind == N_STRING) {
+      member->d = NULL;
+      member->text = key->text;
+    } else if (key->kind == N_NUMBER) {
+      member->d = NULL;
+      char *number = source_alloc(l->source->arena, 48);
+      snprintf(number, 48, "%.17g", key->number);
+      member->text = number;
+    } else if (key->kind == N_NAME || (key->kind == N_GET && key->a->kind == N_NAME)) {
+      const char *base = key->kind == N_NAME ? "" : key->a->text;
+      size_t length = strlen(base) + strlen(key->text) + 4;
+      char *name = source_alloc(l->source->arena, length);
+      snprintf(name, length, "[%s%s%s]", base, *base ? "." : "", key->text);
+      member->text = name;
+    } else {
+      char *name = source_alloc(l->source->arena, 48);
+      snprintf(name, 48, "[[Computed%zu]]", member->start);
+      member->text = name;
+    }
+  }
+  token_expect(l, "]");
+}
+
+static Node *signature(Parser *p, int constructor, const char *separator,
+                       const char *name) {
   Lexer *l = &p->lex;
   Node *fn = source_node(l->source, N_TYPE_FUNCTION, l->token.start);
   fn->flags = constructor ? F_CONSTRUCT : 0;
+  fn->type_parameters = parse_type_parameters(p);
   fn->items = parse_parameters(p, 1);
+  signature_parameters(fn->items);
+  if (!strcmp(separator, ":") && !token_is(l, ":") &&
+      (token_is(l, ";") || token_is(l, ",") || token_is(l, "}"))) {
+    if (name) {
+      source_error(l->source, fn->start,
+                   "TS7010: '%s' lacks a return-type annotation and implicitly has an "
+                   "'any' return type.",
+                   name);
+    }
+    source_error(
+        l->source, fn->start,
+        constructor ? "TS7013: Construct signature implicitly has an 'any' return type."
+                    : "TS7020: Call signature implicitly has an 'any' return type.");
+  }
   token_expect(l, separator);
   fn->a = parse_type(p);
   return fn;
@@ -91,6 +158,29 @@ static Node *template_type(Parser *p) {
   }
 }
 
+static Node *type_suffix(Parser *p, Node *n) {
+  Lexer *l = &p->lex;
+  while (token_is(l, "[")) {
+    if (l->token.line_break_before) {
+      Lexer look = *l;
+      lex_next(&look);
+      if (!token_is(&look, "]")) {
+        break;
+      }
+    }
+    lex_next(l);
+    Node *index = source_node(l->source, N_TYPE_ARRAY, n->start);
+    index->a = n;
+    if (!token_take(l, "]")) {
+      index->kind = N_TYPE_INDEX;
+      index->b = parse_type(p);
+      token_expect(l, "]");
+    }
+    n = index;
+  }
+  return n;
+}
+
 static Node *type_atom(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = source_node(l->source, N_TYPE_NAME, l->token.start);
@@ -111,10 +201,13 @@ static Node *type_atom(Parser *p) {
       member->a = n;
       n = member;
     }
-    return n;
+    return type_suffix(p, n);
   }
   if (token_take(l, "new")) {
-    return signature(p, 1, "=>");
+    return signature(p, 1, "=>", NULL);
+  }
+  if (token_is(l, "<")) {
+    return signature(p, 0, "=>", NULL);
   }
   if (token_take(l, "keyof")) {
     n->kind = N_TYPE_KEYOF;
@@ -132,56 +225,53 @@ static Node *type_atom(Parser *p) {
   }
   if (token_take(l, "{")) {
     n->kind = N_TYPE_OBJECT;
-    Node *tail = NULL;
+    Node *tail = NULL, *last_call = NULL;
     while (!token_take(l, "}")) {
       if (l->token.kind == TOK_END) {
         source_error(l->source, n->start, "unterminated object type");
       }
-      token_take(l, "readonly");
-      Node *prop = source_node(l->source, N_PROPERTY, l->token.start);
       Lexer look = *l;
       lex_next(&look);
-      int construct = token_is(l, "new") && token_is(&look, "(");
-      if (construct || token_is(l, "(")) {
+      int readonly = token_is(l, "readonly") && !token_is(&look, ":") &&
+                     !token_is(&look, "?") && !token_is(&look, "(");
+      if (readonly) {
+        *l = look;
+        lex_next(&look);
+      }
+      Node *prop = source_node(l->source, N_PROPERTY, l->token.start);
+      if (readonly) {
+        prop->flags |= F_READONLY;
+      }
+      int construct =
+          token_is(l, "new") && (token_is(&look, "(") || token_is(&look, "<"));
+      if (construct || token_is(l, "(") || token_is(l, "<")) {
         if (construct) {
           lex_next(l);
         }
-        if (n->a) {
-          source_error(l->source, prop->start,
-                       "multiple call signatures are unsupported");
-        }
-        n->a = signature(p, construct, ":");
-        if (!token_take(l, ";") && !token_take(l, ",") && !token_is(l, "}")) {
-          source_error(l->source, l->token.start, "expected signature separator");
+        parse_append(&n->a, &last_call, signature(p, construct, ":", NULL));
+        if (!token_take(l, ",")) {
+          parse_semicolon(p);
         }
         continue;
       }
-      if (token_take(l, "[")) {
-        prop->text = "[]";
-        const char *key = parse_name(p);
-        if (token_take(l, "in")) {
-          prop->text = key;
-          prop->flags |= F_MAPPED;
-        } else {
-          token_expect(l, ":");
-        }
-        prop->a = parse_type(p);
-        token_expect(l, "]");
-      } else {
-        prop->text = parse_name(p);
-      }
+      parse_member_name(p, prop);
       if (token_take(l, "?")) {
         prop->flags |= F_OPTIONAL;
       }
-      if (token_is(l, "(")) {
-        prop->annotation = signature(p, 0, ":");
+      if (token_is(l, "(") || token_is(l, "<")) {
+        prop->annotation = signature(p, 0, ":", prop->text);
+      } else if (!token_is(l, ":") &&
+                 (token_is(l, ";") || token_is(l, ",") || token_is(l, "}") ||
+                  l->token.line_break_before)) {
+        source_error(l->source, prop->start,
+                     "TS7008: Member '%s' implicitly has an 'any' type.", prop->text);
       } else {
         token_expect(l, ":");
         prop->annotation = parse_type(p);
       }
       parse_append(&n->items, &tail, prop);
-      if (!token_take(l, ";") && !token_take(l, ",") && !token_is(l, "}")) {
-        source_error(l->source, l->token.start, "expected object type separator");
+      if (!token_take(l, ",")) {
+        parse_semicolon(p);
       }
     }
   } else if (token_take(l, "[")) {
@@ -222,6 +312,16 @@ static Node *type_atom(Parser *p) {
   } else if (token_is(l, "(")) {
     Lexer look = *l;
     lex_next(&look);
+    if (token_is(&look, "public") || token_is(&look, "private") ||
+        token_is(&look, "protected")) {
+      Lexer name = look;
+      lex_next(&name);
+      if (name.token.kind == TOK_NAME) {
+        source_error(l->source, look.token.start,
+                     "TS2369: A parameter property is only allowed in a constructor "
+                     "implementation.");
+      }
+    }
     int function = token_is(&look, ")") || token_is(&look, "...");
     if (look.token.kind == TOK_NAME) {
       lex_next(&look);
@@ -237,6 +337,17 @@ static Node *type_atom(Parser *p) {
       n = parse_type(p);
       token_expect(l, ")");
     }
+  } else if (token_take(l, "-")) {
+    if (l->token.kind != TOK_NUMBER) {
+      source_error(l->source, l->token.start, "TS1110: Type expected.");
+    }
+    char *number = source_alloc(l->source->arena, 48);
+    n->kind = N_TYPE_LITERAL;
+    n->number = -l->token.number;
+    snprintf(number, 48, "%.17g", n->number);
+    n->text = number;
+    n->flags = TOK_NUMBER;
+    lex_next(l);
   } else if (l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER ||
              token_is(l, "true") || token_is(l, "false")) {
     n->kind = N_TYPE_LITERAL;
@@ -272,6 +383,13 @@ static Node *type_atom(Parser *p) {
       p->type_imports = request;
     }
   } else {
+    if (p->class_depth &&
+        (token_is(l, "public") || token_is(l, "private") || token_is(l, "protected"))) {
+      source_error(l->source, l->token.start,
+                   "TS1213: Identifier expected. '%s' is reserved in strict mode "
+                   "within a class.",
+                   l->token.text);
+    }
     n->text = parse_name(p);
     while (token_take(l, ".")) {
       if (l->token.kind != TOK_NAME) {
@@ -300,17 +418,7 @@ static Node *type_atom(Parser *p) {
       token_expect(l, ">");
     }
   }
-  while (token_take(l, "[")) {
-    Node *index = source_node(l->source, N_TYPE_ARRAY, n->start);
-    index->a = n;
-    if (!token_take(l, "]")) {
-      index->kind = N_TYPE_INDEX;
-      index->b = parse_type(p);
-      token_expect(l, "]");
-    }
-    n = index;
-  }
-  return n;
+  return type_suffix(p, n);
 }
 
 static Node *intersection(Parser *p) {
@@ -443,6 +551,15 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       rest = 1;
     }
     Node *n = source_node(l->source, N_PARAM, l->token.start);
+    if (token_take(l, "@")) {
+      parse_expression(p, 2);
+      if (token_is(l, "this")) {
+        source_error(l->source, n->start,
+                     "TS1433: Neither decorators nor modifiers may be applied to "
+                     "'this' parameters.");
+      }
+      source_error(l->source, n->start, "TS1206: Decorators are not valid here.");
+    }
     if (rest) {
       n->flags |= F_REST;
     }
@@ -453,6 +570,10 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       }
       if (token_take(l, "readonly")) {
         n->flags |= F_PARAMETER_PROPERTY | F_READONLY;
+        if (token_is(l, "readonly")) {
+          source_error(l->source, l->token.start,
+                       "TS1030: 'readonly' modifier already seen.");
+        }
       }
     }
     n->a = parse_pattern(p);

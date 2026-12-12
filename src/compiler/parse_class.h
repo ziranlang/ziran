@@ -16,10 +16,21 @@ static Node *class_binding(Node *name, Node *value) {
   return vars;
 }
 
+/* Evaluate a computed name once while defining the class. All instances
+ * close over that key, even when the key expression has side effects. */
+static Node *class_key(Node *member) {
+  char *name = source_alloc(member->source->arena, 48);
+  snprintf(name, 48, "[[ClassKey%zu]]", member->start);
+  return class_node(member, N_NAME, name);
+}
+
 static Node *class_initializer(Node *member, Node *value) {
   Node *statement = class_node(member, N_EXPR, NULL);
   Node *assign = statement->a = class_node(member, N_BINARY, "=");
-  assign->a = class_node(member, N_GET, member->text);
+  assign->a = class_node(member, member->d ? N_INDEX : N_GET, member->text);
+  if (member->d) {
+    assign->a->b = class_key(member);
+  }
   assign->a->a = class_node(member, N_NAME, "this");
   assign->b = value;
   return statement;
@@ -70,13 +81,30 @@ static Node *accessor_definition(Node *member) {
   call->a = class_node(member, N_GET, "defineProperty");
   call->a->a = class_node(member, N_NAME, "Object");
   call->items = class_node(member, N_NAME, "this");
-  Node *key = call->items->next = class_node(member, N_STRING, member->text);
+  Node *key = call->items->next =
+      member->d ? class_key(member) : class_node(member, N_STRING, member->text);
   key->text_length = strlen(key->text);
   member->c = key->next = class_node(member, N_OBJECT, NULL);
   Node *config = member->c->items = class_node(member, N_PROPERTY, "configurable");
   config->a = class_node(member, N_BOOL, NULL);
   config->a->number = 1;
   return expr;
+}
+
+/* A paired setter parameter and a static getter property both use the
+ * inferred result type of the getter. */
+static Node *getter_type(Node *method) {
+  if (method->annotation) {
+    return method->annotation;
+  }
+  Node *index = class_node(method, N_TYPE_INDEX, NULL);
+  index->a = class_node(method, N_TYPE_OBJECT, NULL);
+  Node *prop = index->a->items = class_node(method, N_PROPERTY, "value");
+  prop->b = method;
+  prop->c = class_node(method, N_OBJECT, NULL);
+  index->b = class_node(method, N_TYPE_LITERAL, prop->text);
+  index->b->flags = TOK_STRING;
+  return index;
 }
 
 static void class_accessor(Node *member, const char *kind, Node *method) {
@@ -117,7 +145,71 @@ static void target_parameter(Node *factory, Node *name) {
   target->b = class_node(name, N_NAME, name->text);
 }
 
-static Node *parse_class(Parser *p, int declaration) {
+static int member_prefix(Lexer *l, const char *word) {
+  Lexer look = *l;
+  if (!token_take(&look, word)) {
+    return 0;
+  }
+  if (look.token.kind != TOK_NAME && look.token.kind != TOK_STRING &&
+      look.token.kind != TOK_NUMBER && !token_is(&look, "[") && !token_is(&look, "#") &&
+      !token_is(&look, "*") && (strcmp(word, "static") || !token_is(&look, "{"))) {
+    return 0;
+  }
+  if (look.token.line_break_before) {
+    return 0;
+  }
+  *l = look;
+  return 1;
+}
+
+typedef struct {
+  int flags, is_static, access;
+} ClassModifiers;
+
+static ClassModifiers class_modifiers(Parser *p) {
+  Lexer *l = &p->lex;
+  ClassModifiers m = {0};
+  for (;;) {
+    const char *word = l->token.text;
+    size_t at = l->token.start;
+    int repeated = 0;
+    if (member_prefix(l, "public") || member_prefix(l, "protected") ||
+        member_prefix(l, "private")) {
+      if (m.is_static || (m.flags & F_READONLY)) {
+        source_error(l->source, at, "TS1029: '%s' modifier must precede '%s' modifier.",
+                     word, m.is_static ? "static" : "readonly");
+      }
+      repeated = m.access;
+      m.access = 1;
+      m.flags |= !strcmp(word, "private")     ? F_PRIVATE
+                 : !strcmp(word, "protected") ? F_PROTECTED
+                                              : 0;
+    } else if (member_prefix(l, "static")) {
+      repeated = m.is_static;
+      m.is_static = 1;
+    } else {
+      int flag = member_prefix(l, "readonly")   ? F_READONLY
+                 : member_prefix(l, "declare")  ? F_AMBIENT
+                 : member_prefix(l, "abstract") ? F_ABSTRACT
+                 : member_prefix(l, "async")    ? F_ASYNC
+                                                : 0;
+      if (!flag) {
+        break;
+      }
+      repeated = m.flags & flag;
+      m.flags |= flag;
+    }
+    if (repeated) {
+      source_error(l->source, at, "TS1030: '%s' modifier already seen.", word);
+    }
+  }
+  if (p->ambient) {
+    m.flags |= F_AMBIENT;
+  }
+  return m;
+}
+
+static Node *parse_class(Parser *p, int declaration, int abstract) {
   Lexer *l = &p->lex;
   Node *factory = make(p, N_FUNCTION);
   token_expect(l, "class");
@@ -129,8 +221,14 @@ static Node *parse_class(Parser *p, int declaration) {
   factory->type_parameters = parse_type_parameters(p);
   Node *base = NULL, *parent = NULL, *base_arguments = NULL;
   if (token_take(l, "extends")) {
-    base = make(p, N_NAME);
-    base->text = parse_name(p);
+    if (token_take(l, "(")) {
+      base = parse_expression(p, 1);
+      token_expect(l, ")");
+      check_yield_result(p, base);
+    } else {
+      base = make(p, N_NAME);
+      base->text = parse_name(p);
+    }
     while (token_take(l, ".")) {
       Node *member = make(p, N_GET);
       member->a = base;
@@ -153,17 +251,29 @@ static Node *parse_class(Parser *p, int declaration) {
       token_expect(l, ">");
     }
   }
-  int element = base && (!strcmp(base->text, "HTMLElement") ||
-                         !strcmp(base->text, "HTMLButtonElement"));
+  int element =
+      base && base->text &&
+      (!strcmp(base->text, "HTMLElement") || !strcmp(base->text, "HTMLButtonElement"));
   Node *shape = make(p, N_TYPE_OBJECT), *properties = NULL;
-  shape->flags |= F_CLASS;
-  if (parent) {
+  shape->flags |= F_CLASS | (abstract ? F_ABSTRACT : 0) | (p->ambient ? F_AMBIENT : 0);
+  if (token_take(l, "implements")) {
+    Node *tail = NULL;
+    do {
+      parse_append(&shape->d, &tail, parse_type(p));
+    } while (token_take(l, ","));
+  }
+  if (parent || (p->ambient && base)) {
     shape->c = class_node(base, N_TYPE_NAME, base->text);
     shape->c->items = base->annotation;
   }
   Node *static_body = make(p, N_BLOCK), *static_tail = NULL;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
-  Node *constructor = NULL;
+  Node *constructor = NULL, *keys = NULL, *last_key = NULL;
+  Node *overloads = NULL, *last_overload = NULL;
+  int outer_derived = p->derived, outer_namespace = p->namespace_body;
+  p->class_depth++;
+  p->derived = base != NULL;
+  p->namespace_body = 0;
   int private_fields = 0;
   Node *statics = make(p, N_OBJECT), *last_static = NULL;
   token_expect(l, "{");
@@ -171,77 +281,100 @@ static Node *parse_class(Parser *p, int declaration) {
     if (token_take(l, ";")) {
       continue;
     }
-    token_take(l, "public");
-    if (token_take(l, "static")) {
-      if (token_is(l, "{")) {
-        if (!name || (base && !parent)) {
-          source_error(l->source, l->token.start,
-                       "expected a named source class for a static block");
-        }
-        parse_append(&static_body->items, &static_tail, parse_statement(p));
-        continue;
+    ClassModifiers modifiers = class_modifiers(p);
+    int is_static = modifiers.is_static;
+    if (is_static && token_is(l, "{")) {
+      if (!name || (base && !parent) || p->ambient) {
+        source_error(l->source, l->token.start,
+                     "expected a named source class for a static block");
       }
-      token_take(l, "readonly");
-      Node *property = make(p, N_PROPERTY);
-      property->text = parse_name(p);
-      if (token_take(l, ":")) {
-        property->annotation = parse_type(p);
-      }
-      token_expect(l, "=");
-      property->a = parse_expression(p, 2);
-      parse_append(&statics->items, &last_static, property);
-      if (!base || parent) {
-        parse_append(&static_body->items, &static_tail,
-                     class_initializer(property, property->a));
-      }
-      parse_semicolon(p);
+      parse_append(&static_body->items, &static_tail, parse_statement(p));
       continue;
     }
-    int readonly = token_take(l, "readonly");
     Node *member = make(p, N_PROPERTY);
-    if (token_take(l, "#")) {
-      private_fields = 1;
-      Node *identifier = class_node(member, N_NAME, private_name(p));
-      Node *annotation = token_take(l, ":") ? parse_type(p) : NULL;
-      Node *initial = token_take(l, "=") ? parse_expression(p, 2)
-                                         : class_node(member, N_UNDEFINED, NULL);
-      Node *binding = class_binding(identifier, initial);
-      binding->flags = readonly ? F_CONST : 0;
-      binding->items->annotation = annotation;
-      if (!annotation && initial->kind == N_UNDEFINED) {
-        binding->items->annotation = class_node(member, N_TYPE_NAME, "any");
+    member->flags = modifiers.flags;
+    int readonly = !!(member->flags & F_READONLY);
+    if ((member->flags & F_ABSTRACT) && !abstract) {
+      source_error(
+          l->source, member->start,
+          "TS1244: Abstract methods can only appear within an abstract class.");
+    }
+    int generator = token_take(l, "*");
+    const char *accessor = member_prefix(l, "get")   ? "get"
+                           : member_prefix(l, "set") ? "set"
+                                                     : NULL;
+    /* A private auto-accessor uses the same per-instance storage as a
+     * private field. Its get/set operations are lexical and unobservable. */
+    Lexer auto_accessor = *l;
+    if (member_prefix(&auto_accessor, "accessor") && token_is(&auto_accessor, "#")) {
+      *l = auto_accessor;
+    }
+    int computed = token_is(l, "[");
+    int private_name_token = token_take(l, "#");
+    if (private_name_token) {
+      if (modifiers.access) {
+        source_error(l->source, member->start,
+                     "TS18010: An accessibility modifier cannot be used with a private "
+                     "identifier.");
       }
-      parse_append(&fields, &last_field, binding);
-      parse_semicolon(p);
-      continue;
+      member->text = private_name(p);
+      if (accessor) {
+        source_error(l->source, member->start, "private accessors are unsupported");
+      }
+    } else {
+      parse_member_name(p, member);
+      check_yield_result(p, member->d);
     }
-    const char *accessor = NULL;
-    Lexer look = *l;
-    lex_next(&look);
-    if ((token_is(l, "get") || token_is(l, "set")) && look.token.kind == TOK_NAME) {
-      accessor = parse_name(p);
+    if (token_take(l, "?")) {
+      member->flags |= F_OPTIONAL;
+    } else if (token_take(l, "!")) {
+      member->flags |= F_DEFINITE;
+      if (!token_is(l, ":")) {
+        source_error(
+            l->source, member->start,
+            "TS1264: A definite assignment assertion requires a type annotation.");
+      }
     }
-    member->text = parse_name(p);
+    if (overloads && strcmp(overloads->text, member->text)) {
+      source_error(l->source, overloads->start,
+                   "TS2391: Function implementation is missing or not immediately "
+                   "following the declaration.");
+    }
+    Node **members = is_static ? &statics->items : &shape->items;
+    Node **last = is_static ? &last_static : &properties;
     int paired = 0;
-    for (Node *item = shape->items; item; item = item->next) {
+    for (Node *item = *members; item; item = item->next) {
       if (!strcmp(item->text, member->text)) {
         if (accessor && item->c) {
           member = item;
           paired = 1;
           break;
         }
-        source_error(l->source, member->start, "duplicate class member %s",
+        if (item->b && item->b->kind == N_FUNCTION && token_is(l, "(")) {
+          source_error(l->source, member->start,
+                       "TS2393: Duplicate function implementation.");
+        }
+        source_error(l->source, member->start, "TS2300: duplicate class member %s",
                      member->text);
       }
     }
-    if (token_is(l, "(")) {
+    int is_method = token_is(l, "(") || token_is(l, "<");
+    if (is_method) {
       if (readonly) {
         source_error(l->source, member->start, "methods cannot be readonly");
       }
       Node *method = class_node(member, N_FUNCTION, NULL);
-      int is_constructor = !accessor && !strcmp(member->text, "constructor");
-      method->items =
-          is_constructor ? parse_constructor_parameters(p) : parse_parameters(p, 0);
+      method->flags |= member->flags & F_ASYNC;
+      method->type_parameters = parse_type_parameters(p);
+      int is_constructor =
+          !accessor && !computed && !strcmp(member->text, "constructor");
+      if (is_constructor && is_static) {
+        source_error(
+            l->source, member->start,
+            "TS1089: 'static' modifier cannot appear on a constructor declaration.");
+      }
+      method->items = is_constructor ? parse_constructor_parameters(p)
+                                     : parse_parameters(p, p->ambient);
       if (element) {
         element_parameters(member, method->items);
       }
@@ -249,16 +382,76 @@ static Node *parse_class(Parser *p, int declaration) {
         method->annotation = parse_type(p);
       }
       if (!token_is(l, "{")) {
-        source_error(l->source, member->start, "expected method body");
+        parse_semicolon(p);
+        signature_parameters(method->items);
+        method->kind = N_TYPE_FUNCTION;
+        method->a = method->annotation;
+        method->annotation = NULL;
+        member->annotation = method;
+        if (!(member->flags & (F_AMBIENT | F_ABSTRACT))) {
+          parse_append(&overloads, &last_overload, member);
+          continue;
+        }
+        if (is_constructor) {
+          factory->items = method->items;
+          continue;
+        }
+        if (!method->a) {
+          source_error(l->source, member->start,
+                       "TS7010: '%s' lacks a return-type annotation and implicitly has "
+                       "an 'any' return type.",
+                       member->text);
+        }
+        parse_append(members, last, member);
+        continue;
+      }
+      if (member->flags & (F_AMBIENT | F_ABSTRACT)) {
+        source_error(
+            l->source, member->start,
+            member->flags & F_ABSTRACT
+                ? "TS1245: An abstract method cannot have an implementation."
+                : "TS1183: An implementation cannot be declared in ambient contexts.");
+      }
+      if (is_constructor && !javascript_source(l->source)) {
+        for (Node *param = method->items; param; param = param->next) {
+          if (!param->annotation && !param->b && param->a->kind == N_NAME) {
+            source_error(l->source, param->start,
+                         "TS7006: Parameter '%s' implicitly has an 'any' type.",
+                         param->a->text);
+          }
+        }
+      }
+      if (overloads) {
+        for (Node *sig = overloads; sig; sig = sig->next) {
+          if (!is_constructor && !sig->annotation->a) {
+            source_error(l->source, sig->start,
+                         "TS7010: '%s' lacks a return-type annotation and implicitly "
+                         "has an 'any' return type.",
+                         sig->text);
+          }
+        }
+        method->c = overloads;
+        overloads = last_overload = NULL;
       }
       Node *outer = p->constructor;
       p->constructor = is_constructor ? factory : NULL;
-      method->a = parse_statement(p);
+      method->a = function_body(p, generator ? method : NULL, 0);
       p->constructor = outer;
+      if (generator) {
+        generator_body(method);
+      }
       if (accessor) {
         if (!paired) {
-          parse_append(&methods, &last_method, accessor_definition(member));
-          parse_append(&shape->items, &properties, member);
+          if (member->d) {
+            parse_append(&keys, &last_key, class_binding(class_key(member), member->d));
+          }
+          Node *definition = accessor_definition(member);
+          if (is_static) {
+            parse_append(&static_body->items, &static_tail, definition);
+          } else {
+            parse_append(&methods, &last_method, definition);
+          }
+          parse_append(members, last, member);
         }
         class_accessor(member, accessor, method);
         continue;
@@ -301,24 +494,113 @@ static Node *parse_class(Parser *p, int declaration) {
         continue;
       }
       member->b = method;
-      parse_append(&methods, &last_method, class_initializer(member, method));
     } else {
-      if (readonly) {
-        member->flags |= F_READONLY;
+      if (accessor || generator || (member->flags & F_ASYNC)) {
+        source_error(l->source, l->token.start, "TS1005: '(' expected.");
       }
       if (token_take(l, ":")) {
         member->annotation = parse_type(p);
       }
       if (token_take(l, "=")) {
+        if (member->flags & (F_AMBIENT | F_ABSTRACT | F_DEFINITE)) {
+          source_error(
+              l->source, member->start,
+              member->flags & F_DEFINITE
+                  ? "TS1263: An initialized property cannot have a definite assignment "
+                    "assertion."
+                  : "TS1039: Initializers are not allowed in ambient contexts.");
+        }
         member->b = parse_expression(p, 2);
-        parse_append(&fields, &last_field, class_initializer(member, member->b));
-      } else if (!member->annotation) {
+      } else if (!member->annotation && !javascript_source(l->source)) {
         source_error(l->source, member->start,
-                     "class field needs a type or initializer");
+                     "TS7008: Member '%s' implicitly has an 'any' type.", member->text);
       }
       parse_semicolon(p);
     }
-    parse_append(&shape->items, &properties, member);
+    if (member->d && !(member->flags & (F_AMBIENT | F_ABSTRACT))) {
+      parse_append(&keys, &last_key, class_binding(class_key(member), member->d));
+    }
+    if (private_name_token && !p->ambient) {
+      private_fields |= !is_static;
+      Node *binding =
+          class_binding(class_node(member, N_NAME, member->text), member->b);
+      binding->flags = readonly && member->b ? F_CONST : 0;
+      binding->items->annotation = member->annotation;
+      if (is_static) {
+        parse_append(&static_body->items, &static_tail, binding);
+      } else if (is_method) {
+        parse_append(&methods, &last_method, binding);
+      } else {
+        parse_append(&fields, &last_field, binding);
+      }
+      continue;
+    }
+    if (is_static) {
+      member->a = member->b;
+      member->b = NULL;
+      if (member->a && (!base || parent)) {
+        parse_append(&static_body->items, &static_tail,
+                     class_initializer(member, member->a));
+      }
+    } else if (member->b) {
+      Node *init = class_initializer(member, member->b);
+      if (is_method) {
+        parse_append(&methods, &last_method, init);
+      } else {
+        parse_append(&fields, &last_field, init);
+      }
+    }
+    parse_append(members, last, member);
+  }
+  if (overloads) {
+    source_error(l->source, overloads->start,
+                 "TS2391: Function implementation is missing or not immediately "
+                 "following the declaration.");
+  }
+  for (int is_static = 0; is_static < 2; is_static++) {
+    for (Node *member = is_static ? statics->items : shape->items; member;
+         member = member->next) {
+      if (!member->c || member->annotation) {
+        continue;
+      }
+      if (!member->b) {
+        if (!javascript_source(l->source)) {
+          source_error(l->source, member->start,
+                       "TS7032: Setter '%s' implicitly has an 'any' type.",
+                       member->text);
+        }
+        continue;
+      }
+      for (Node *part = member->c->items; part; part = part->next) {
+        if (!strcmp(part->text, "set")) {
+          part->a->items->annotation = getter_type(member->b);
+          member->flags &= ~F_READONLY;
+        }
+      }
+      if (is_static) {
+        member->annotation = getter_type(member->b);
+      }
+    }
+  }
+  p->class_depth--;
+  p->derived = outer_derived;
+  p->namespace_body = outer_namespace;
+  if (p->ambient) {
+    if (!name) {
+      source_error(l->source, factory->start, "TS1003: Identifier expected.");
+    }
+    Node *instance = class_node(name, N_TYPE, name->text);
+    instance->annotation = shape;
+    instance->type_parameters = factory->type_parameters;
+    instance->flags = F_AMBIENT;
+    statics->kind = N_TYPE_OBJECT;
+    Node *construct = statics->a = class_node(name, N_TYPE_FUNCTION, NULL);
+    construct->flags = F_CONSTRUCT;
+    construct->items = factory->items;
+    construct->a = class_node(name, N_TYPE_NAME, name->text);
+    Node *binding = ambient_binding(name, statics);
+    binding->next = instance;
+    return binding;
   }
   Node *body = factory->a = class_node(factory, N_BLOCK, NULL), *tail = NULL;
   Node *value = factory;
@@ -444,25 +726,25 @@ static Node *parse_class(Parser *p, int declaration) {
     result->a = class_node(factory, N_NAME, "this");
     parse_append(&body->items, &tail, result);
   }
+  if (!name && (keys || static_body->items)) {
+    char *key = source_alloc(l->source->arena, 48);
+    snprintf(key, 48, "[[Class%zu]]", factory->start);
+    name = class_node(factory, N_NAME, key);
+  }
   if (!name) {
-    if (static_body->items) {
-      source_error(factory->source, factory->start,
-                   "static initializers require a class declaration");
-    }
     return value;
   }
   Node *binding = class_binding(name, value);
-  if (static_body->items) {
-    if (!declaration) {
-      source_error(name->source, name->start,
-                   "static initializers require a class declaration");
-    }
+  binding->next = keys;
+  if (statics->items) {
     factory->b = statics;
+  }
+  if (static_body->items) {
     Node *receiver = class_binding(class_node(name, N_NAME, "this"),
                                    class_node(name, N_NAME, name->text));
     receiver->next = static_body->items;
     static_body->items = receiver;
-    binding->next = static_body;
+    (last_key ? last_key : binding)->next = static_body;
   }
   return declaration ? binding : scoped_expression(binding, name->text);
 }

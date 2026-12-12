@@ -107,7 +107,7 @@ char *source_template(Source *s, size_t from, size_t to, size_t *length, int tag
             if (tagged) {
               return NULL;
             }
-            source_error(s, i, "invalid character escape");
+            source_error(s, i, "TS1125: Hexadecimal digit expected.");
           }
           value = value * 16 + hex(s->text[i]);
         }
@@ -137,16 +137,48 @@ static int name_start(unsigned char c) {
   return isalpha(c) || c == '_' || c == '$' || c >= 128;
 }
 
+/* ECMAScript whitespace outside the ASCII range, including the BOM. */
+static size_t unicode_space(const unsigned char *p, size_t length) {
+  if (length >= 2 && p[0] == 0xc2 && p[1] == 0xa0) {
+    return 2;
+  }
+  if (length >= 3 && ((p[0] == 0xe2 && p[1] == 0x80 &&
+                       ((p[2] >= 0x80 && p[2] <= 0x8a) || p[2] == 0xa8 ||
+                        p[2] == 0xa9 || p[2] == 0xaf)) ||
+                      (p[0] == 0xe2 && p[1] == 0x81 && p[2] == 0x9f) ||
+                      (p[0] == 0xe1 && p[1] == 0x9a && p[2] == 0x80) ||
+                      (p[0] == 0xe3 && p[1] == 0x80 && p[2] == 0x80) ||
+                      (p[0] == 0xef && p[1] == 0xbb && p[2] == 0xbf))) {
+    return 3;
+  }
+  return 0;
+}
+
+static int line_terminator(const char *p, size_t remaining) {
+  return *p == '\r' || *p == '\n' ||
+         (remaining >= 3 && (unsigned char)p[0] == 0xe2 &&
+          (unsigned char)p[1] == 0x80 &&
+          ((unsigned char)p[2] == 0xa8 || (unsigned char)p[2] == 0xa9));
+}
+
 void lex_next(Lexer *l) {
   Source *s = l->source;
   const char *p = s->text;
   size_t n = s->length, i = l->at;
+  int line_break = 0;
   for (;;) {
     while (i < n && isspace((unsigned char)p[i])) {
+      line_break |= line_terminator(p + i, n - i);
       i++;
     }
+    size_t width = unicode_space((const unsigned char *)p + i, n - i);
+    if (width) {
+      line_break |= line_terminator(p + i, n - i);
+      i += width;
+      continue;
+    }
     if (i + 1 < n && p[i] == '/' && p[i + 1] == '/') {
-      while (i < n && p[i] != '\n') {
+      while (i < n && !line_terminator(p + i, n - i)) {
         i++;
       }
       continue;
@@ -155,26 +187,35 @@ void lex_next(Lexer *l) {
       size_t start = i;
       i += 2;
       while (i + 1 < n && !(p[i] == '*' && p[i + 1] == '/')) {
+        line_break |= line_terminator(p + i, n - i);
         i++;
       }
-      if (i + 1 == n) {
-        source_error(s, start, "unterminated comment");
+      if (i + 1 >= n) {
+        source_error(s, start, "TS1010: '*/' expected.");
       }
       i += 2;
       continue;
     }
     break;
   }
-  Token t = {.start = i, .end = i, .kind = TOK_END, .text = ""};
+  Token t = {.start = i,
+             .end = i,
+             .kind = TOK_END,
+             .text = "",
+             .line_break_before = line_break};
   if (i == n) {
     l->at = i;
     l->token = t;
     return;
   }
+  if (!p[i] || (p[i] == '\\' && (i + 1 == n || isspace((unsigned char)p[i + 1])))) {
+    source_error(s, i, "TS1127: Invalid character.");
+  }
   if (name_start(p[i])) {
     t.kind = TOK_NAME;
     size_t start = i++;
-    while (i < n && (name_start(p[i]) || isdigit((unsigned char)p[i]))) {
+    while (i < n && (name_start(p[i]) || isdigit((unsigned char)p[i])) &&
+           !unicode_space((const unsigned char *)p + i, n - i)) {
       i++;
     }
     t.text = source_text(s->arena, p + start, i - start);
@@ -207,8 +248,24 @@ void lex_next(Lexer *l) {
       }
       t.number = value;
     } else {
-      while (i < n && (isdigit((unsigned char)p[i]) || p[i] == '_' || p[i] == '.')) {
+      while (i < n && (isdigit((unsigned char)p[i]) || p[i] == '_')) {
         i++;
+      }
+      if (p[start] == '0' && i > start + 1 && isdigit((unsigned char)p[start + 1])) {
+        size_t octal = start + 1;
+        while (octal < i && p[octal] >= '0' && p[octal] <= '7') {
+          octal++;
+        }
+        source_error(s, start,
+                     octal == i
+                         ? "TS1121: Octal literals are not allowed. Use the 0o prefix."
+                         : "TS1489: Decimals with leading zeros are not allowed.");
+      }
+      if (i < n && p[i] == '.') {
+        i++;
+        while (i < n && (isdigit((unsigned char)p[i]) || p[i] == '_')) {
+          i++;
+        }
       }
       if (i < n && (p[i] == 'e' || p[i] == 'E')) {
         i++;
@@ -316,7 +373,7 @@ int token_take(Lexer *l, const char *s) {
 
 void token_expect(Lexer *l, const char *s) {
   if (!token_take(l, s)) {
-    source_error(l->source, l->token.start, "expected '%s', got '%s'", s,
+    source_error(l->source, l->token.start, "TS1005: '%s' expected, got '%s'", s,
                  l->token.text);
   }
 }

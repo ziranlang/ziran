@@ -31,7 +31,7 @@ _Noreturn void source_error(Source *, size_t, const char *, ...);
 enum { TOK_END = 256, TOK_NAME, TOK_NUMBER, TOK_STRING, TOK_OPERATOR, TOK_BIGINT };
 
 typedef struct {
-  int kind;
+  int kind, line_break_before;
   const char *text;
   double number;
   size_t start, end, text_length;
@@ -136,11 +136,17 @@ enum {
   F_CONSTRUCT = 8192,
   F_CLASS = 16384,
   F_WEB_SCRIPT = 32768,
+  F_AMBIENT = 1 << 24,
+  F_DEFINITE = 1 << 25,
+  F_ABSTRACT = 1 << 26,
+  F_PRIVATE = 1 << 27,
+  F_PROTECTED = 1 << 28,
   F_MAPPED = 1 << 23,
   F_PARAMETER_PROPERTY = 1 << 22,
   F_NEW_TARGET = 1 << 21,
   F_DECORATOR = 1 << 20,
   F_OMITTED = 1 << 19,
+  F_TEMPLATE = 1 << 18,
   F_VAR = 1 << 17,
   F_PRIVATE_RECEIVER = 65536
 };

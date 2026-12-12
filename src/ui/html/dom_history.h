@@ -165,8 +165,11 @@ static void navigate_fragment(ZxRuntime *r, Node *doc, ZxValue url) {
     return;
   }
   history_entry(r, doc, url, zx_null(), 0);
+  scroll_fragment(r, doc);
   hash_change(r, doc, old, url);
 }
+
+#include "dom_navigation.h"
 
 static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
@@ -193,44 +196,7 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!count) {
       zx_error("missing navigation URL");
     }
-    ZxValue url = resolve_url(r, args[0], old);
-    check_same_document(r, doc, url);
-    ZxValue event = zx_object(r, NULL, NULL, 0), dest = zx_object(r, NULL, NULL, 0);
-    put(r, dest, "url", url);
-    put(r, dest, "sameDocument", zx_boolean(1));
-    put(r, event, "hashChange", zx_boolean(!zx_truth(zx_binary(r, 6, old, url))));
-    put(r, event, "destination", dest);
-    put(r, event, "cancelable", zx_boolean(1));
-    put(r, event, "preventDefault", zx_native_closure(r, cancel_event, &event, 1));
-    ZxValue pending[] = {event, url, old};
-    ZxRoots pending_roots = {r->roots, pending, 3};
-    r->roots = &pending_roots;
-    notify_handler(r, doc->navigation, "onnavigate", event);
-    ZxValue result = zx_object(r, NULL, NULL, 0), committed = zx_promise_new(r),
-            finished = zx_promise_new(r);
-    put(r, result, "committed", committed);
-    put(r, result, "finished", finished);
-    if (zx_truth(field(r, event, "defaultPrevented"))) {
-      ZxValue error = zx_object(r, NULL, NULL, 0);
-      put(r, error, "name", zx_utf8(r, "AbortError"));
-      zx_promise_reject(r, committed, error);
-      zx_promise_reject(r, finished, error);
-    } else {
-      ZxValue previous = field(r, doc->navigation, "currentEntry");
-      ZxValue entry = history_entry(r, doc, url, zx_null(), 0);
-      ZxValue change = zx_object(r, NULL, NULL, 0);
-      put(r, change, "from", previous);
-      ZxValue live[] = {result, entry, old};
-      ZxRoots roots = {r->roots, live, 3};
-      r->roots = &roots;
-      zx_promise_resolve(r, committed, entry);
-      notify_handler(r, doc->navigation, "oncurrententrychange", change);
-      hash_change(r, doc, old, url);
-      zx_promise_resolve(r, finished, entry);
-      r->roots = roots.parent;
-    }
-    r->roots = pending_roots.parent;
-    return result;
+    return navigate_document(r, doc, fn.heap->items[2], args[0]);
   }
   if (token_in("pushState replaceState", op)) {
     if (count < 2) {
@@ -285,9 +251,13 @@ static void init_history(ZxRuntime *r, Node *doc, ZxValue fields) {
                        "updateCurrentEntry",
                        "navigate"};
   for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
-    ZxValue captures[] = {doc->self, zx_utf8(r, ops[i])};
+    ZxValue captures[] = {doc->self, zx_utf8(r, ops[i]), zx_void()};
+    if (!strcmp(ops[i], "navigate")) {
+      ZxValue pending = zx_void();
+      captures[2] = zx_array(r, &pending, 1);
+    }
     put(r, i < 5 ? doc->history : doc->navigation, ops[i],
-        zx_native_closure(r, history_action, captures, 2));
+        zx_native_closure(r, history_action, captures, 3));
   }
   put(r, fields, "origin", url_part(r, doc->address, "origin"));
   put(r, fields, "location", url_object(r, doc->self));

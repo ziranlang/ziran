@@ -617,8 +617,12 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     return frontend_infer(c->frontend, c->scope, n);
   }
-  if ((n->flags & F_CONSTRUCT) && !check_expression(c, n->a, NULL)->constructor) {
-    source_error(n->source, n->start, "unsupported constructor %s", n->a->text);
+  if (n->flags & F_CONSTRUCT) {
+    Type *callee = check_expression(c, n->a, NULL);
+    if (!callee->constructor && !(n->a->kind == N_GET && callee->kind == TYPE_ANY &&
+                                  callee->name && !strcmp(callee->name, "WebIDL"))) {
+      source_error(n->source, n->start, "unsupported constructor %s", n->a->text);
+    }
   }
   Frontend *f = c->frontend;
   if (id >= 0) {
@@ -830,7 +834,7 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   if (fn->kind == TYPE_ANY) {
     for (Node *a = n->items; a; a = a->next) {
-      check_expression(c, a, a->kind == N_FUNCTION ? fn : NULL);
+      check_expression(c, a, a->kind == N_FUNCTION || a->kind == N_OBJECT ? fn : NULL);
     }
     if (n->flags & F_CLASS) {
       Type *constructor = primitive(c, ZX_FUNCTION);
@@ -1083,6 +1087,11 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         continue;
       }
       Type *target = check_context_property(c->frontend, context, p->text);
+      /* A WebIDL dictionary can contain callbacks, just like an interface. */
+      if (!target && context && context->kind == TYPE_ANY && context->name &&
+          !strcmp(context->name, "WebIDL")) {
+        target = context;
+      }
       Type *value = check_expression(c, p->a, target);
       require_type(p, value, target);
       Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);

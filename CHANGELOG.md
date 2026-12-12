@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Apply independent Lua pixel channel transforms in bulk, speed up byte string
+  conversions and avoid heap scratch space for common Bézier curves.
+
 - Batch exact integer reductions and dense table fills in the ZX interpreter.
   Lua debug hooks and operations with metamethods retain normal dispatch.
 

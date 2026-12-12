@@ -13,7 +13,10 @@ typedef enum {
   IN_BODY,
   IN_TEMPLATE,
   AFTER_BODY,
-  AFTER_AFTER_BODY
+  AFTER_AFTER_BODY,
+  IN_FRAMESET,
+  AFTER_FRAMESET,
+  AFTER_AFTER_FRAMESET
 } HtmlInsertionMode;
 
 typedef struct HtmlFormatting {
@@ -144,6 +147,7 @@ static HtmlTreeNode *insert_element(HtmlTree *tree, HtmlToken token,
   HtmlTreeNode *node = new_node(tree, HTML_ELEMENT, token, parent, before);
   if (push) {
     node->open_parent = tree->open;
+    node->inside_foreign = tree->open->inside_foreign || tree->open->node.ns;
     tree->open = node;
   }
   return node;
@@ -725,6 +729,8 @@ static int heading(const char *name) {
   return ONE_OF(name, "h1", "h2", "h3", "h4", "h5", "h6");
 }
 
+#include "foreign.h"
+
 static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
   if (!strcmp(token.name, "image")) {
     token.name = "img";
@@ -802,6 +808,11 @@ static void body_start(HtmlTree *tree, HtmlToken token, HtmlTreeNode *table) {
   HtmlTreeNode *parent = tree->open;
   if (table && table_children(tree, tree->open)) {
     insertion_location(tree, tree->open, &parent, &before);
+  }
+  if (ONE_OF(name, "svg", "math")) {
+    foreign_element(tree, token, parent, before,
+                    !strcmp(name, "svg") ? HTML_NS_SVG : HTML_NS_MATH);
+    return;
   }
   if (head_element(tree, token, parent)) {
     return;
@@ -997,6 +1008,9 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
       return;
     }
   }
+  if (foreign_token(tree, token)) {
+    return;
+  }
   if (token_is(token, HTML_TOKEN_END, "template")) {
     close_template(tree);
     return;
@@ -1006,7 +1020,7 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
     HtmlTreeNode *parent = tree->open;
     if (tree->mode == AFTER_BODY) {
       parent = tree->html;
-    } else if (tree->mode == AFTER_AFTER_BODY) {
+    } else if (tree->mode == AFTER_AFTER_BODY || tree->mode == AFTER_AFTER_FRAMESET) {
       parent = root(tree);
     }
     HtmlNodeType type =
@@ -1130,6 +1144,11 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
         if (token.type == HTML_TOKEN_END && !ONE_OF(token.name, "body", "html", "br")) {
           return;
         }
+        if (token_is(token, HTML_TOKEN_START, "frameset")) {
+          tree->mode = IN_FRAMESET;
+          insert_element(tree, token, tree->html, NULL, 1);
+          return;
+        }
         tree->mode = IN_BODY;
         if (token_is(token, HTML_TOKEN_START, "body")) {
           tree->body = insert_element(tree, token, tree->html, NULL, 1);
@@ -1148,6 +1167,35 @@ static void insert_token(HtmlTree *tree, HtmlToken token) {
         break;
       }
       template_token(tree, token);
+      return;
+    case IN_FRAMESET:
+    case AFTER_FRAMESET:
+    case AFTER_AFTER_FRAMESET:
+      if (token.type == HTML_TOKEN_TEXT) {
+        for (size_t i = 0; i < token.data_length; ++i) {
+          if (html_space(token.data[i])) {
+            append_text(tree, token.data + i, 1, tree->open, NULL);
+          }
+        }
+      } else if (token_is(token, HTML_TOKEN_START, "html")) {
+        merge_attributes(tree->html, token.attributes);
+      } else if (token_is(token, HTML_TOKEN_START, "noframes")) {
+        head_element(tree, token, tree->open);
+      } else if (tree->mode == IN_FRAMESET) {
+        if (token_is(token, HTML_TOKEN_START, "frameset") ||
+            token_is(token, HTML_TOKEN_START, "frame")) {
+          insert_element(tree, token, tree->open, NULL,
+                         !strcmp(token.name, "frameset"));
+        } else if (token_is(token, HTML_TOKEN_END, "frameset") &&
+                   tree->open != tree->html) {
+          close_through(tree, tree->open);
+          if (!tree->context && tree->open == tree->html) {
+            tree->mode = AFTER_FRAMESET;
+          }
+        }
+      } else if (token_is(token, HTML_TOKEN_END, "html")) {
+        tree->mode = AFTER_AFTER_FRAMESET;
+      }
       return;
     case AFTER_BODY:
     case AFTER_AFTER_BODY:
@@ -1399,6 +1447,7 @@ static int parse_document(HtmlDocument *document, const HtmlNode *context,
   html_preprocess(&parser, bytes, length);
   HtmlToken token;
   do {
+    parser.foreign = adjusted_current(&tree)->ns != HTML_NS_HTML;
     token = html_next_token(&parser);
     insert_token(&tree, token);
   } while (token.type != HTML_TOKEN_EOF);
@@ -1528,7 +1577,7 @@ static void serialize_start(HtmlSerialization *output, const HtmlNode *node) {
     serialize_string(output, ">");
     break;
   case HTML_TEXT:
-    if (node->parent && node->parent->type == HTML_ELEMENT &&
+    if (node->parent && !node->parent->ns && node->parent->type == HTML_ELEMENT &&
         ONE_OF(node->parent->name, "style", "script", "xmp", "iframe", "noembed",
                "noframes", "plaintext")) {
       serialize_bytes(output, node->data, node->data_length);
@@ -1560,7 +1609,7 @@ static void serialize_start(HtmlSerialization *output, const HtmlNode *node) {
 }
 
 static void serialize_end(HtmlSerialization *output, const HtmlNode *node) {
-  if (node->type == HTML_ELEMENT && !void_element(node->name)) {
+  if (node->type == HTML_ELEMENT && (node->ns || !void_element(node->name))) {
     serialize_string(output, "</");
     serialize_string(output, node->name);
     serialize_string(output, ">");
@@ -1568,7 +1617,7 @@ static void serialize_end(HtmlSerialization *output, const HtmlNode *node) {
 }
 
 static const HtmlNode *serialized_children(const HtmlNode *node) {
-  if (node->type == HTML_ELEMENT && void_element(node->name)) {
+  if (node->type == HTML_ELEMENT && !node->ns && void_element(node->name)) {
     return NULL;
   }
   return node->template_content ? node->template_content->first_child

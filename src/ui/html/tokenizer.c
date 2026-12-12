@@ -107,6 +107,7 @@ static HtmlToken tag(HtmlParser *parser, HtmlTokenType type) {
       parser->cursor++;
       if (peek(parser, 0) == '>') {
         parser->cursor++;
+        token.self_closing = 1;
         html_prepare_attributes(parser, token.name, token.attributes);
         return token;
       }
@@ -282,6 +283,16 @@ static HtmlToken markup(HtmlParser *parser) {
     if (prefix(parser, 0, "--", 0)) {
       parser->cursor += 2;
       return comment(parser, 0);
+    }
+    if (parser->foreign && prefix(parser, 0, "[CDATA[", 0)) {
+      parser->cursor += 7;
+      while (parser->cursor < parser->length && !prefix(parser, 0, "]]>", 0)) {
+        append_character(parser, (unsigned char)parser->input[parser->cursor++]);
+      }
+      if (parser->cursor < parser->length) {
+        parser->cursor += 3;
+      }
+      return data_token(parser, HTML_TOKEN_TEXT);
     }
     if (prefix(parser, 0, "doctype", 1)) {
       parser->cursor += 7;
@@ -470,7 +481,7 @@ HtmlToken html_next_token(HtmlParser *parser) {
     parser->cursor++;
     if (byte == '&' && (!parser->text_element || parser->text_references)) {
       html_read_reference(parser, 0);
-    } else if (byte || parser->text_element) {
+    } else if (byte || parser->text_element || parser->foreign) {
       append_character(parser, byte);
     }
   }

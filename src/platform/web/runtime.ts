@@ -6,6 +6,7 @@ import {
   type ZxProgram
 } from "../../zx/format.ts";
 import { compile } from "./compile.ts";
+import { linkNumeric } from "./numeric.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
@@ -659,6 +660,8 @@ export class Runtime {
             : 1;
     return (this.builtins[id] = fn);
   }
+  private functionIds = new WeakMap<Function, number>();
+  private numeric?: ReturnType<typeof linkNumeric>;
   private compiled?: (() => Function)[];
 
   async prepare() {
@@ -695,6 +698,9 @@ export class Runtime {
       : (this.compiled?.[id]?.() ?? ((...args) => this.execute(id, captures, args)));
     if (!async) {
       this.thunks.set(fn, frame);
+      if (this.compiled && !captures.length) {
+        this.functionIds.set(fn, id);
+      }
     }
     fn.arity = target.arity;
     return fn;
@@ -1133,6 +1139,14 @@ export class Runtime {
     this.initialized = true;
     for (const m of this.program.modules) {
       this.closure(m.init)();
+    }
+    if (this.compiled) {
+      this.numeric = linkNumeric(
+        this.program,
+        this.globals,
+        this.functionIds,
+        this.compiled
+      );
     }
   }
   exportAt(module: number, index: number) {

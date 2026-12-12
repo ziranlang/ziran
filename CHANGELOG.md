@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile eligible numeric ZX call graphs into WebAssembly in the browser.
+  Pack integer-only C statics into typed arrays and simplify conditions and
+  byte access across ZX targets. Speed up drawing lines with visible endpoints.
+
 - Remove unused C static initializers and share identical C helper bodies in
   linked apps. Pack large integer tables instead of emitting each assignment.
 - Apply the measured Android viewport before the first draw and reuse recorded

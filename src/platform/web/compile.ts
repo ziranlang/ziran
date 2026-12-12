@@ -1,66 +1,17 @@
 import { ASYNC_RESULT, OP, type ZxFunction, type ZxProgram } from "../../zx/format.ts";
+import { blocks, type Label } from "./flow.ts";
 
-// Turn the branches of a reducible ZX function into structured JavaScript. Each
-// backward edge continues a loop. Each forward edge breaks a block ending at
-// its destination, opened in the innermost loop containing that destination.
-function blocks(code: number[][]) {
-  const loops = new Map<number, number>();
-  const firstJump = new Map<number, number>();
-  for (const [pc, [op, a, b]] of code.entries()) {
-    if (op !== OP.JUMP && op !== OP.BRANCH) {
-      continue;
-    }
-    const target = op === OP.JUMP ? a : b;
-    if (target <= pc) {
-      loops.set(target, pc + 1);
-    } else if (!firstJump.has(target)) {
-      firstJump.set(target, pc);
-    }
+function label({ kind, pc }: Label) {
+  switch (kind) {
+    case "block":
+      return `to${pc}:{\n`;
+    case "loop":
+      return `loop${pc}:while(true){\n`;
+    case "endBlock":
+      return "}\n";
+    case "endLoop":
+      return "break;}\n";
   }
-  if (loops.size + firstJump.size > 128) {
-    return;
-  }
-  const root = { start: 0, end: code.length, labels: [] as number[] };
-  const regions = [root];
-  const before = Array<string>(code.length + 1).fill("");
-  const stack = [root];
-  for (let pc = 0; pc <= code.length; pc++) {
-    while (stack.length > 1 && stack.at(-1).end === pc) {
-      stack.pop();
-      before[pc] += "break;}\n";
-    }
-    const parent = stack.at(-1);
-    const from = firstJump.get(pc);
-    if (from !== undefined) {
-      // An edge entering the middle of a loop cannot be a structured break.
-      if (from < parent.start) {
-        return;
-      }
-      parent.labels.push(pc);
-      before[pc] += "}\n";
-    }
-    const end = loops.get(pc);
-    if (end !== undefined) {
-      if (end > parent.end) {
-        return;
-      }
-      const loop = { start: pc, end, labels: [] };
-      regions.push(loop);
-      stack.push(loop);
-    }
-  }
-  for (const region of regions.reverse()) {
-    const { start, labels } = region;
-    const header = region === root ? "" : `loop${start}:while(true){\n`;
-    const breaks = labels
-      .reverse()
-      .map((pc) => `to${pc}:{\n`)
-      .join("");
-    // At zero the outer forward blocks enclose even a loop starting at zero.
-    before[start] =
-      region === root ? breaks + before[start] : before[start] + header + breaks;
-  }
-  return { before, targets: new Set([...loops.keys(), ...firstJump.keys()]) };
 }
 
 const imul = 77; // ZX_BUILTIN_IMUL
@@ -179,7 +130,12 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       type === 1 ? `typeof l${i}!=="number"` : `valueType(l${i})!==${type}`;
     out.push(`if(${mismatch})throw Error("function argument type mismatch");`);
   });
-  out.push(`vm.depth++;try{`, `let callee,${variables};`);
+  out.push(
+    `const kernel=vm.numeric?.[${id}];`,
+    `if(kernel){const result=kernel(arguments,vm.depth);if(result!==false)return result;}`,
+    `vm.depth++;try{`,
+    `let callee,${variables};`
+  );
   // Facts are local to a straight-line run of instructions. Rejoin with no
   // assumptions, including at the first instruction of every loop.
   const kinds = new Map<number, string>();
@@ -193,8 +149,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       keys.clear();
       constants.clear();
     }
-    if (flow.before[pc]) {
-      out.push(flow.before[pc]);
+    if (flow.before[pc].length) {
+      out.push(...flow.before[pc].map(label));
     }
     expanded += op === OP.CLEAR ? b : instruction.length;
     if (expanded > 16384) {
@@ -414,7 +370,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
     return;
   }
   out.push(
-    flow.before[code.length],
+    ...flow.before[code.length].map(label),
     `throw Error("function has no return");`,
     `}finally{vm.depth--;}};`
   );

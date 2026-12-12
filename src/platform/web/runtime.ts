@@ -628,11 +628,10 @@ export class Runtime {
       }
     }
     const registers = Array(fn.registers);
-    const locals = Array(fn.locals).fill(undefined);
+    // Parameter writes must not change ARGUMENT or VARARGS. Grow the rest of
+    // the frame on demand, including cells for locals captured by closures.
+    const locals = fn.locals ? args.slice(0, fn.arity) : undefined;
     let localCells: Array<{ value: any } | undefined> | undefined;
-    for (let i = 0; i < fn.arity; i++) {
-      locals[i] = args[i];
-    }
     const read = (i) => {
       if (i >= registers.length) {
         throw Error("bad register");
@@ -740,17 +739,7 @@ export class Runtime {
           write(a[1], cell ? cell.value : locals[index]);
           break;
         }
-        case OP.LOCAL_NEW: {
-          const index = a[1];
-          if (index >= fn.locals) {
-            throw Error("bad local");
-          }
-          locals[index] = read(a[2]);
-          if (localCells) {
-            localCells[index] = undefined;
-          }
-          break;
-        }
+        case OP.LOCAL_NEW:
         case OP.LOCAL_SET: {
           const index = a[1];
           if (index >= fn.locals) {
@@ -758,9 +747,12 @@ export class Runtime {
           }
           const cell = localCells?.[index];
           const value = read(a[2]);
-          if (cell) {
+          if (cell && op === OP.LOCAL_SET) {
             cell.value = value;
           } else {
+            if (cell) {
+              localCells[index] = undefined;
+            }
             locals[index] = value;
           }
           break;
@@ -771,12 +763,15 @@ export class Runtime {
         case OP.GLOBAL_SET:
           global(a[1], a[2])[a[2]] = read(a[3]);
           break;
-        case OP.CAPTURE_GET:
-          if (!captures[a[2]]) {
+        case OP.CELL_CAPTURE:
+        case OP.CAPTURE_GET: {
+          const cell = captures[a[2]];
+          if (!cell) {
             throw Error("bad capture");
           }
-          write(a[1], captures[a[2]].value);
+          write(a[1], op === OP.CELL_CAPTURE ? cell : cell.value);
           break;
+        }
         case OP.CAPTURE_SET:
           if (!captures[a[1]]) {
             throw Error("bad capture");
@@ -788,16 +783,11 @@ export class Runtime {
           if (index >= fn.locals) {
             throw Error("bad local capture");
           }
-          localCells ??= Array(fn.locals).fill(undefined);
+          localCells ??= [];
           write(a[1], (localCells[index] ??= { value: locals[index] }));
+          locals[index] = undefined;
           break;
         }
-        case OP.CELL_CAPTURE:
-          if (!captures[a[2]]) {
-            throw Error("bad capture");
-          }
-          write(a[1], captures[a[2]]);
-          break;
         case OP.BINARY:
           write(a[1], binary(a[2], read(a[3]), read(a[4])));
           break;

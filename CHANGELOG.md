@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Grow web interpreter locals and closure storage as they are used. Release
+  the original local reference once its value moves into a captured cell.
+
 - Write Lua string operations and multiple results directly into their final
   buffers. Avoid temporary keys for registry and metamethod lookups. Keep
   `unpack` results alive when a lookup triggers collection.

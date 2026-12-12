@@ -26,6 +26,8 @@ struct CMember {
   const char *name;
   CType *type;
   size_t offset;
+  int bit_field;
+  unsigned bit_width, bit_offset;
   CMember *next;
 };
 

@@ -350,41 +350,39 @@ static CRecord *record_specifier(C99 *c, int is_union, const char *tag) {
       c99_error(c, c->line, c->file, "redefinition of %s %s",
                 is_union ? "union" : "struct", tag ? tag : record->tag);
     }
-    push_scope(c);
     while (!accept(c, '}')) {
       CType *base = parse_type_name(c);
       if (!base) {
         c99_error(c, c->line, c->file, "member type expected");
       }
       for (;;) {
-        CType *member_type = base;
-        while (accept(c, '*')) {
-          member_type = pointer_to(c, member_type);
-        }
+        CType *member_type = NULL;
         const char *member_name = NULL;
-        if (kind(c) == C_TOK_NAME) {
-          member_name = c->tokens[c->at].text;
-          c->at++;
-        }
-        while (accept(c, '[')) {
-          if (kind(c) == ']') {
-            c99_error(c, c->line, c->file,
-                      "flexible array members are not supported yet");
+        declarator(c, base, &member_name, &member_type);
+        int bit_field = accept(c, ':');
+        unsigned bit_width = 0;
+        if (bit_field) {
+          long long width = const_int(c, constant_expression(c));
+          size_t bits = c99_width(member_type) * 8;
+          if (!c99_is_integer(member_type) || bits > 32 || width < 0 ||
+              (unsigned long long)width > bits ||
+              (member_type->kind == C_BOOL && width > 1) || (member_name && !width)) {
+            c99_error(c, c->line, c->file, "invalid bit-field width or type");
           }
-          size_t count = (size_t)const_int(c, constant_expression(c));
-          expect(c, ']', "']'");
-          member_type = array_of(c, member_type, count);
-        }
-        if (!member_name) {
+          bit_width = (unsigned)width;
+        } else if (!member_name) {
           c99_error(c, c->line, c->file, "struct member needs a name");
         }
         for (CMember *m = record->members; m; m = m->next) {
-          if (!strcmp(m->name, member_name)) {
+          if (m->name && member_name && !strcmp(m->name, member_name)) {
             c99_error(c, c->line, c->file, "duplicate member %s", member_name);
           }
         }
         CMember *m = node_memory(c, sizeof *m);
-        *m = (CMember){.name = member_name, .type = member_type};
+        *m = (CMember){.name = member_name,
+                       .type = member_type,
+                       .bit_field = bit_field,
+                       .bit_width = bit_width};
         if (!record->members) {
           record->members = m;
         } else {
@@ -401,7 +399,6 @@ static CRecord *record_specifier(C99 *c, int is_union, const char *tag) {
         break;
       }
     }
-    pop_scope(c);
     c99_complete_record(c, record);
   }
   return record;
@@ -1079,7 +1076,7 @@ static CExpr *postfix_expression(C99 *c) {
       }
       CMember *m = NULL;
       for (CMember *scan = e->type->record->members; scan; scan = scan->next) {
-        if (!strcmp(scan->name, member)) {
+        if (scan->name && !strcmp(scan->name, member)) {
           m = scan;
           break;
         }
@@ -1108,7 +1105,7 @@ static CExpr *postfix_expression(C99 *c) {
       }
       CMember *m = NULL;
       for (CMember *scan = pointed->base->record->members; scan; scan = scan->next) {
-        if (!strcmp(scan->name, member)) {
+        if (scan->name && !strcmp(scan->name, member)) {
           m = scan;
           break;
         }
@@ -1163,6 +1160,10 @@ static CExpr *unary_expression(C99 *c) {
   if (k == '&') {
     c->at++;
     CExpr *operand = cast_expression(c);
+    if (operand->kind == CX_MEMBER && ((CMember *)operand->b)->bit_field) {
+      c99_error(c, operand->line, operand->file,
+                "cannot take the address of a bit-field");
+    }
     if (operand->type->kind == C_FUNCTION) {
       /* Function address decays to the function pointer. */
       return operand;
@@ -1239,6 +1240,10 @@ static CExpr *unary_expression(C99 *c) {
       e->integer = (unsigned long long)c99_sizeof(c, abstract);
     } else {
       CExpr *operand = unary_expression(c);
+      if (operand->kind == CX_MEMBER && ((CMember *)operand->b)->bit_field) {
+        c99_error(c, operand->line, operand->file,
+                  "sizeof cannot be applied to a bit-field");
+      }
       e->integer = (unsigned long long)c99_sizeof(c, operand->type);
     }
     return e;
@@ -1261,7 +1266,10 @@ static CExpr *unary_expression(C99 *c) {
       c99_error(c, c->line, c->file, "offsetof requires a struct type");
     }
     for (CMember *m = record->record->members; m; m = m->next) {
-      if (!strcmp(m->name, member)) {
+      if (m->name && !strcmp(m->name, member)) {
+        if (m->bit_field) {
+          c99_error(c, c->line, c->file, "offsetof cannot be applied to a bit-field");
+        }
         CExpr *e = new_expr(c, CX_INT);
         e->integer = (unsigned long long)m->offset;
         e->type = c99_int_type(C_ULONG);

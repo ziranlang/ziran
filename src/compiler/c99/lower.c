@@ -1163,6 +1163,61 @@ static void store_value(Emit *e, uint32_t addr, uint32_t v, CType *type) {
   }
 }
 
+/* Bit-fields share a little-endian storage unit. Keep loads and read/modify/
+ * writes here so assignments, increments and initializers obey one rule. */
+static CMember *bit_member(CExpr *expr) {
+  return expr->kind == CX_MEMBER && ((CMember *)expr->b)->bit_field ? (CMember *)expr->b
+                                                                    : NULL;
+}
+
+static CType *bit_storage(CMember *member) {
+  size_t bytes = c99_width(member->type);
+  return c99_int_type(bytes == 1 ? C_UCHAR : bytes == 2 ? C_USHORT : C_UINT);
+}
+
+static uint32_t bit_result(Emit *e, uint32_t value, CMember *member) {
+  uint32_t mask = const32(e, (double)(UINT32_MAX >> (32 - member->bit_width)));
+  value = norm_u32(e, TEMP(e, BINARY, BIN_BAND, value, mask));
+  if (!member->type->is_unsigned && member->bit_width < 32) {
+    uint32_t shift = const32(e, 32 - member->bit_width);
+    value = TEMP(e, BINARY, BIN_ASHR, TEMP(e, BINARY, BIN_SHL, value, shift), shift);
+  } else if (!member->type->is_unsigned) {
+    value = norm_i32(e, value);
+  }
+  return value;
+}
+
+static uint32_t load_lvalue(Emit *e, uint32_t addr, CExpr *expr) {
+  CMember *member = bit_member(expr);
+  if (!member) {
+    return load_value(
+        e, addr, expr->kind == CX_MEMBER ? ((CMember *)expr->b)->type : expr->type);
+  }
+  uint32_t value = load_value(e, addr, bit_storage(member));
+  value = TEMP(e, BINARY, BIN_LSHR, value, const32(e, member->bit_offset));
+  return bit_result(e, value, member);
+}
+
+static uint32_t store_member(Emit *e, uint32_t addr, uint32_t value, CMember *member) {
+  uint32_t result = bit_result(e, value, member);
+  uint32_t mask = (UINT32_MAX >> (32 - member->bit_width)) << member->bit_offset;
+  uint32_t old = load_value(e, addr, bit_storage(member));
+  old = TEMP(e, BINARY, BIN_BAND, old, const32(e, (double)(uint32_t)~mask));
+  uint32_t shifted = TEMP(e, BINARY, BIN_SHL, value, const32(e, member->bit_offset));
+  shifted = TEMP(e, BINARY, BIN_BAND, shifted, const32(e, (double)mask));
+  store_value(e, addr, TEMP(e, BINARY, BIN_BOR, old, shifted), bit_storage(member));
+  return result;
+}
+
+static uint32_t store_lvalue(Emit *e, uint32_t addr, uint32_t value, CExpr *expr) {
+  CMember *member = bit_member(expr);
+  if (member) {
+    return store_member(e, addr, value, member);
+  }
+  store_value(e, addr, value, expr->type);
+  return value;
+}
+
 /* The high word identifies a memory block, the low word is its byte offset.
  * Only blocks explicitly converted to integers have to survive as handles.
  * The table is shared across the C translation units of the image. */
@@ -2268,7 +2323,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     uint32_t offset = TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base),
                            const32(e, (double)member->offset));
     uint32_t at = make_object(e, pointer_block(e, base), offset);
-    return load_value(e, at, member->type);
+    return load_lvalue(e, at, expr);
   }
   case CX_UNARY:
     switch (expr->op) {
@@ -2323,10 +2378,9 @@ static uint32_t expression(Emit *e, CExpr *expr) {
         return updated;
       }
       uint32_t at = address_of(e, expr->a);
-      uint32_t old = load_value(e, at, expr->type);
+      uint32_t old = load_lvalue(e, at, expr->a);
       uint32_t updated = increment_value(e, old, expr->type, up);
-      store_value(e, at, updated, expr->type);
-      return updated;
+      return store_lvalue(e, at, updated, expr->a);
     }
     default:
       c99_error(e->m->c, expr->line, expr->file,
@@ -2342,8 +2396,8 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       store_var(e, var, increment_value(e, old, expr->type, up));
     } else {
       uint32_t at = address_of(e, expr->a);
-      old = load_value(e, at, expr->type);
-      store_value(e, at, increment_value(e, old, expr->type, up), expr->type);
+      old = load_lvalue(e, at, expr->a);
+      store_lvalue(e, at, increment_value(e, old, expr->type, up), expr->a);
     }
     return old;
   }
@@ -2397,12 +2451,12 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       if (var) {
         store_var(e, var, v);
       } else {
-        store_value(e, address_of(e, target), v, target->type);
+        v = store_lvalue(e, address_of(e, target), v, target);
       }
       return v;
     }
     uint32_t addr = var ? 0 : address_of(e, target);
-    uint32_t old = var ? load_var(e, var) : load_value(e, addr, target->type);
+    uint32_t old = var ? load_var(e, var) : load_lvalue(e, addr, target);
     CType *right = expr->b->type;
     CType *operation_type = target->type;
     if (c99_is_arithmetic(operation_type)) {
@@ -2417,7 +2471,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     if (var) {
       store_var(e, var, updated);
     } else {
-      store_value(e, addr, updated, target->type);
+      updated = store_lvalue(e, addr, updated, target);
     }
     return updated;
   }
@@ -3813,7 +3867,7 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
       }
       CMember *member = NULL;
       for (CMember *scan = type->record->members; scan; scan = scan->next) {
-        if (!strcmp(scan->name, item->text)) {
+        if (scan->name && !strcmp(scan->name, item->text)) {
           member = scan;
           break;
         }
@@ -3824,7 +3878,13 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
       uint32_t offset = TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base),
                              const32(e, (double)member->offset));
       uint32_t at = make_object(e, pointer_block(e, base), offset);
-      init_aggregate(e, at, member->type, item->c);
+      if (member->bit_field) {
+        store_member(e, at,
+                     convert(e, expression(e, item->c), item->c->type, member->type),
+                     member);
+      } else {
+        init_aggregate(e, at, member->type, item->c);
+      }
       clear_above(e, watermark);
       continue;
     }
@@ -3839,7 +3899,11 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
       init_aggregate(e, at, type->base, value);
     } else {
       CMember *member = type->record->members;
-      for (size_t skip = position; member && skip; skip--) {
+      size_t skip = position;
+      while (member && (!member->name || skip)) {
+        if (member->name) {
+          skip--;
+        }
         member = member->next;
       }
       if (!member) {
@@ -3848,7 +3912,12 @@ static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init) {
       uint32_t offset = TEMP(e, BINARY, BIN_ADD, pointer_offset(e, base),
                              const32(e, (double)member->offset));
       uint32_t at = make_object(e, pointer_block(e, base), offset);
-      init_aggregate(e, at, member->type, item);
+      if (member->bit_field) {
+        store_member(e, at, convert(e, expression(e, item), item->type, member->type),
+                     member);
+      } else {
+        init_aggregate(e, at, member->type, item);
+      }
     }
     clear_above(e, watermark);
     position++;

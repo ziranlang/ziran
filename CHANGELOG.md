@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Release browser view listeners, styles, pending frames and observers when
+  a ZX session ends or a launch fails. Avoid observing static views.
+
 - Match browser UI siblings in order and index only reordered lists. Skip
   unchanged DOM writes and share editing listeners across each mounted view.
 

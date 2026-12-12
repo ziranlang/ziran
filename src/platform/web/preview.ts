@@ -76,6 +76,7 @@ export async function launchPreview(
       await attach(active.runtime, bytes, view!);
     }
   } catch (error) {
+    view?.dispose();
     active.dispose();
     throw error;
   }
@@ -83,6 +84,7 @@ export async function launchPreview(
   addEventListener("pagehide", (event) => {
     if (!event.persisted) {
       closed = true;
+      view?.dispose();
       active?.dispose();
     }
   });

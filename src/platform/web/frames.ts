@@ -13,12 +13,12 @@ const SERVICE_INTERVAL_MS = 250;
 
 // Static views request no frames. A mounted service also needs time to finish
 // app work while a different tab is visible.
-export function frameHost(refresh: () => void) {
+export function frameHost(refresh: () => void, signal: AbortSignal) {
   let bindings: FrameBinding[] = [];
   let request: { id: number; background: boolean } | undefined;
   let serving = false;
   let lastTick = -Infinity;
-  let observed = new Set<Element>();
+  let observer: ResizeObserver | undefined;
   const rendered = (binding: FrameBinding) =>
     binding.element.isConnected && binding.element.getClientRects().length > 0;
   const cancel = () => {
@@ -35,7 +35,15 @@ export function frameHost(refresh: () => void) {
     request = undefined;
     lastTick = time;
     let changed = false;
-    for (const { handler } of bindings.filter(rendered)) {
+    // Snapshot visibility before invoking handlers, which may change the view.
+    const visible =
+      bindings.length === 1 && rendered(bindings[0])
+        ? bindings
+        : bindings.filter(rendered);
+    for (const { handler } of visible) {
+      if (signal.aborted) {
+        return;
+      }
       if (invokeHandler(handler, time) !== false) {
         changed = true;
       }
@@ -47,6 +55,9 @@ export function frameHost(refresh: () => void) {
     }
   };
   const schedule = () => {
+    if (signal.aborted) {
+      return;
+    }
     const background = document.hidden;
     const pending = (!background || serving) && bindings.some(rendered);
     if (request && (!pending || request.background !== background)) {
@@ -62,21 +73,26 @@ export function frameHost(refresh: () => void) {
   };
   // CSS can reveal an element without an application event (for example hover).
   // Observe layout changes rather than polling hidden callbacks every frame.
-  const observer = new ResizeObserver(schedule);
-  document.addEventListener("visibilitychange", schedule);
+  document.addEventListener("visibilitychange", schedule, { signal });
+  signal.addEventListener("abort", () => {
+    cancel();
+    observer?.disconnect();
+    bindings = [];
+  });
   const update = (wanted: FrameBinding[]) => {
-    const next = new Set(wanted.map((binding) => binding.element));
-    for (const element of observed) {
-      if (!next.has(element)) {
-        observer.unobserve(element);
-      }
+    if (!bindings.length && !wanted.length) {
+      return;
     }
-    for (const element of next) {
-      if (!observed.has(element)) {
+    if (
+      bindings.length !== wanted.length ||
+      wanted.some((item, i) => item.element !== bindings[i].element)
+    ) {
+      observer?.disconnect();
+      for (const { element } of wanted) {
+        observer ??= new ResizeObserver(schedule);
         observer.observe(element);
       }
     }
-    observed = next;
     bindings = wanted;
     schedule();
   };

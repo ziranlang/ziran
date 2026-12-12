@@ -1,5 +1,5 @@
 // Controlled HTML dialogs use the browser's top layer and focus isolation.
-export function dialogHost() {
+export function dialogHost(signal: AbortSignal) {
   const opened: HTMLDialogElement[] = [];
   const returnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
   let savedOverflow: string | undefined;
@@ -8,6 +8,7 @@ export function dialogHost() {
   style.textContent =
     ":where(dialog){background:var(--mui-surface-raised,#ffffff)} :where(dialog)::backdrop{background:transparent} :where(dialog:modal){position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}";
   document.head.append(style);
+  signal.addEventListener("abort", () => style.remove());
   let dismissedPointer: number | undefined;
   let dismissedClick = false;
   const consume = (event: Event) => {
@@ -44,7 +45,7 @@ export function dialogHost() {
       consume(event);
       dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
     },
-    true
+    { capture: true, signal }
   );
   for (const type of ["pointermove", "pointerup", "pointercancel"]) {
     document.addEventListener(
@@ -61,7 +62,7 @@ export function dialogHost() {
           dismissedClick = false;
         }
       },
-      true
+      { capture: true, signal }
     );
   }
   for (const type of ["mousedown", "mouseup", "click", "dblclick"]) {
@@ -72,7 +73,7 @@ export function dialogHost() {
           consume(event);
         }
       },
-      true
+      { capture: true, signal }
     );
   }
   document.addEventListener(
@@ -102,7 +103,7 @@ export function dialogHost() {
         (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
       }
     },
-    true
+    { capture: true, signal }
   );
   return (wanted: HTMLDialogElement[]) => {
     const entering = !opened.length && wanted.length > 0;

@@ -488,18 +488,37 @@ export async function attachMountedApp(
   if (typeof caches === "undefined" || !navigator.locks || !isCurrentZxImage(bytes)) {
     return;
   }
-  addEventListener("pagehide", () => {
-    suspended = true;
-    liveApps.dispose();
-  });
-  addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      suspended = false;
-      void refreshInstalledApps();
+  const { signal } = view;
+  suspended = false;
+  addEventListener(
+    "pagehide",
+    () => {
+      suspended = true;
+      liveApps.dispose();
+    },
+    { signal }
+  );
+  addEventListener(
+    "pageshow",
+    (event) => {
+      if (event.persisted) {
+        suspended = false;
+        void refreshInstalledApps();
+      }
+    },
+    { signal }
+  );
+  const digest = await sha256Hex(bytes);
+  if (signal.aborted) {
+    return;
+  }
+  mounted = { runtime, digest, view };
+  signal.addEventListener("abort", () => {
+    if (mounted?.view === view) {
+      liveApps.unbind();
+      mounted = undefined;
     }
   });
-  const digest = await sha256Hex(bytes);
-  mounted = { runtime, digest, view };
   bindMountedApp();
 }
 

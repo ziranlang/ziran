@@ -1246,6 +1246,8 @@ function method(value, name, args) {
 }
 
 export interface MountedView {
+  readonly signal: AbortSignal;
+  dispose(): void;
   replace(next: Runtime): void;
   refresh(): void;
   setServing(active: boolean): void;
@@ -1253,6 +1255,10 @@ export interface MountedView {
 }
 
 export function mount(runtime, container = document.body): MountedView {
+  const previousTitle = document.title;
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
+  let roots: ChildNode[] = [];
   let pendingFocus: string | undefined, pendingCaret: number | undefined;
   runtime.focus = (id: string, caret?: number) => {
     pendingFocus = id;
@@ -1300,17 +1306,17 @@ export function mount(runtime, container = document.body): MountedView {
   const choiceDefaults = new WeakSet<Element>();
   const valueDefaults = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
-  const syncDialogs = dialogHost();
+  const syncDialogs = dialogHost(signal);
   let modal: HTMLDialogElement | undefined;
   let wantedDialogs: HTMLDialogElement[] = [];
   let wantedPopovers: PopoverSurface[] = [];
   let wantedFrames: FrameBinding[] = [];
   let wantedThrees: { element: HTMLElement; value: unknown }[] = [];
-  const frames = frameHost(() => refresh());
+  const frames = frameHost(() => refresh(), signal);
   const syncPopovers = popoverHost((element) => {
     dismissals.get(element)?.();
     refresh();
-  });
+  }, signal);
   const normalize = (value, result: any[] = []) => {
     value = evaluate(value);
     if (Array.isArray(value)) {
@@ -1425,6 +1431,13 @@ export function mount(runtime, container = document.body): MountedView {
     node instanceof Element ? node.localName : node.nodeName;
   const ownedByHost = (node: Node) => Reflect.get(node, hostNode) === true;
   const refresh = () => {
+    if (signal.aborted) {
+      return;
+    }
+    if (pendingRefresh !== undefined) {
+      cancelAnimationFrame(pendingRefresh);
+      pendingRefresh = undefined;
+    }
     const focused = document.activeElement as HTMLInputElement;
     const start = focused?.selectionStart,
       end = focused?.selectionEnd;
@@ -1634,6 +1647,9 @@ export function mount(runtime, container = document.body): MountedView {
         old.remove();
       }
     }
+    if (parent === container) {
+      roots = nodes;
+    }
     let at = parent.firstChild;
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i],
@@ -1794,6 +1810,9 @@ export function mount(runtime, container = document.body): MountedView {
             listener: null as EventListener
           };
           registered.listener = (event) => {
+            if (signal.aborted) {
+              return;
+            }
             if (name === "onCancel" || name === "onSubmit") {
               event.preventDefault();
             }
@@ -2153,65 +2172,80 @@ export function mount(runtime, container = document.body): MountedView {
       new InputEvent("input", { bubbles: true, inputType: "insertText", data: text })
     );
   }
-  container.addEventListener("beforeinput", (event) => {
-    if (
-      !event.isComposing &&
-      ["insertParagraph", "insertLineBreak"].includes(event.inputType)
-    ) {
-      insertText(event, "\n");
-    }
-  });
-  container.addEventListener("paste", (event) =>
-    insertText(event, event.clipboardData?.getData("text/plain") ?? "")
+  container.addEventListener(
+    "beforeinput",
+    (event) => {
+      if (
+        !event.isComposing &&
+        ["insertParagraph", "insertLineBreak"].includes(event.inputType)
+      ) {
+        insertText(event, "\n");
+      }
+    },
+    { signal }
   );
-  container.addEventListener("compositionstart", (event) =>
-    composing.add(event.target as Element)
+  container.addEventListener(
+    "paste",
+    (event) => insertText(event, event.clipboardData?.getData("text/plain") ?? ""),
+    { signal }
   );
-  container.addEventListener("compositionend", (event) => {
-    const field = event.target as HTMLInputElement;
-    composing.delete(field);
-    handlers
-      .get(field)
-      ?.get("onInput")
-      ?.current(field.isContentEditable ? (field.textContent ?? "") : field.value);
-    refresh();
-  });
-  document.addEventListener("selectionchange", () => {
-    const element = document.activeElement;
-    if (
-      !(element instanceof HTMLElement) ||
-      !element.isContentEditable ||
-      restoringSelection
-    ) {
-      return;
-    }
-    const selection = richSelection(element);
-    if (!selection) {
-      return;
-    }
-    const previous = lastSelection.get(element);
-    if (previous && previous[0] === selection[0] && previous[1] === selection[1]) {
-      return;
-    }
-    lastSelection.set(element, selection);
-    handlers
-      .get(element)
-      ?.get("onSelectionChange")
-      ?.current({ anchor: selection[0], caret: selection[1] });
-  });
+  container.addEventListener(
+    "compositionstart",
+    (event) => composing.add(event.target as Element),
+    { signal }
+  );
+  container.addEventListener(
+    "compositionend",
+    (event) => {
+      const field = event.target as HTMLInputElement;
+      composing.delete(field);
+      handlers
+        .get(field)
+        ?.get("onInput")
+        ?.current(field.isContentEditable ? (field.textContent ?? "") : field.value);
+      refresh();
+    },
+    { signal }
+  );
+  document.addEventListener(
+    "selectionchange",
+    () => {
+      const element = document.activeElement;
+      if (
+        !(element instanceof HTMLElement) ||
+        !element.isContentEditable ||
+        restoringSelection
+      ) {
+        return;
+      }
+      const selection = richSelection(element);
+      if (!selection) {
+        return;
+      }
+      const previous = lastSelection.get(element);
+      if (previous && previous[0] === selection[0] && previous[1] === selection[1]) {
+        return;
+      }
+      lastSelection.set(element, selection);
+      handlers
+        .get(element)
+        ?.get("onSelectionChange")
+        ?.current({ anchor: selection[0], caret: selection[1] });
+    },
+    { signal }
+  );
   // A resize, measured scroll and async completion can all land before the
   // same paint. Reconcile once against the final viewport and model state.
-  let pendingRefresh = false;
+  let pendingRefresh: number | undefined;
   function scheduleRefresh() {
-    if (!pendingRefresh) {
-      pendingRefresh = true;
-      requestAnimationFrame(() => {
-        pendingRefresh = false;
+    if (pendingRefresh === undefined && !signal.aborted) {
+      pendingRefresh = requestAnimationFrame(() => {
+        pendingRefresh = undefined;
         refresh();
       });
     }
   }
-  window.addEventListener("resize", scheduleRefresh);
+  window.addEventListener("resize", scheduleRefresh, { signal });
   runtime.onAsyncProgress = scheduleRefresh;
   window.addEventListener(
     "scroll",
@@ -2220,26 +2254,68 @@ export function mount(runtime, container = document.body): MountedView {
         scheduleRefresh();
       }
     },
-    { passive: true, capture: true }
+    { signal, passive: true, capture: true }
   );
   // Keep one set of DOM listeners, frame bindings and keyed elements for the
   // lifetime of the mount. Provider resources belong to the individual VM.
+  function detach() {
+    runtime.onAsyncProgress = undefined;
+    runtime.focus = undefined;
+    runtime.bounds = undefined;
+    runtime.viewport = undefined;
+  }
   function bind(next: Runtime) {
-    three.update([]);
+    three.dispose();
     next.focus = runtime.focus;
     next.bounds = runtime.bounds;
     next.viewport = runtime.viewport;
     next.onAsyncProgress = runtime.onAsyncProgress;
-    runtime.onAsyncProgress = undefined;
+    detach();
     runtime = next;
     three = threeHost(runtime, refresh);
     paintImage = painter();
     sheet.textContent = styles();
     refresh();
   }
-  refresh();
+  function dispose() {
+    if (signal.aborted) {
+      return;
+    }
+    lifetime.abort();
+    if (pendingRefresh !== undefined) {
+      cancelAnimationFrame(pendingRefresh);
+    }
+    detach();
+    if (windowElement && document.title !== previousTitle) {
+      document.title = previousTitle;
+    }
+    syncPopovers([]);
+    syncDialogs([]);
+    sheet.remove();
+    for (const node of roots) {
+      if (node.parentNode === container) {
+        node.remove();
+      }
+    }
+    roots = [];
+    three.dispose();
+  }
+  try {
+    refresh();
+  } catch (error) {
+    dispose();
+    throw error;
+  }
   return {
+    signal,
+    dispose,
     replace(next) {
+      if (signal.aborted) {
+        throw Error("Cannot replace a disposed view");
+      }
+      if (runtime === next) {
+        return refresh();
+      }
       const old = runtime;
       try {
         bind(next);

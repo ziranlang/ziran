@@ -69,10 +69,12 @@ export async function openImage(
   }
   const host = serviceHost(program, () => runtime, lookup);
   const library = program.view < 0 && program.entry < 0 && !lua && names.length > 0;
+  let view: ReturnType<typeof mount> | undefined;
   let closed = false;
   function dispose() {
     if (!closed) {
       closed = true;
+      view?.dispose();
       for (const service of services.values()) {
         service.dispose();
       }
@@ -137,7 +139,7 @@ export async function openImage(
       }
     }
     if (program.view >= 0) {
-      const view = mount(runtime);
+      view = mount(runtime);
       if (mounted) {
         await services.get("apps").attach(runtime, bytes, view);
       }

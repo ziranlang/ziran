@@ -107,7 +107,12 @@ static ZxValue decode_pixels(ZxRuntime *r, const char *mime, const unsigned char
   return image;
 }
 
+static ZxValue network_image(ZxRuntime *, const char *);
+
 static ZxValue load_image_url(ZxRuntime *r, const char *url) {
+  if (!strncasecmp(url, "http://", 7) || !strncasecmp(url, "https://", 8)) {
+    return network_image(r, url);
+  }
   if (!strncmp(url, "blob:", 5)) {
     ZxValue blob = lookup_blob(r, url);
     BlobData *data = zx_userdata_data(blob, &blob_class);

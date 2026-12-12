@@ -117,7 +117,13 @@ static ZxValue post_message(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   put(r, event, "origin", origin);
   put(r, event, "source", source);
   put(r, event, "lastEventId", zx_utf8(r, ""));
-  send_message(r, target, event);
+  if (doc) {
+    ZxValue pair[] = {target, event};
+    document_task(r, doc->self, zx_native_closure(r, deliver_message, pair, 2),
+                  zx_array(r, NULL, 0), 0, 0, 0);
+  } else {
+    send_message(r, target, event);
+  }
   return zx_void();
 }
 

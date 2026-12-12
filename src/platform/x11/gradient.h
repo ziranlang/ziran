@@ -2,5 +2,6 @@
 #define ZIRAN_X11_GRADIENT_H
 #include <X11/Xlib.h>
 #include "../../app.h"
+void x11_gradient_close(void);
 int x11_gradient_draw(Display *, Drawable, int, int, const AppRect *, const AppClip *);
 #endif

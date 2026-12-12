@@ -257,31 +257,42 @@ ZxValue zx_lua_select(ZxValue values, uint32_t index) {
   return index ? zx_void() : values;
 }
 
-static ZxValue *expand(const ZxValue *values, size_t count, int expand_last,
-                       size_t *total) {
-  const ZxValue *extra = NULL;
-  size_t fixed = count, extra_count = 0;
-  if (expand_last && count && zx_lua_is_pack(values[count - 1])) {
-    fixed = count - 1;
-    extra_count = zx_lua_unpack(values[count - 1], &extra);
+/* A Lua expression list expands only its last result. Keep both spans borrowed
+   until we know the final destination (pack, table, call or tail request). */
+typedef struct {
+  const ZxValue *values, *extra;
+  size_t fixed, total;
+} LuaList;
+
+static LuaList expression_list(unsigned flags, const ZxValue *values, size_t count) {
+  LuaList list = {values, NULL, count, count};
+  if ((flags & ZX_LUA_EXPAND) && count && zx_lua_is_pack(values[count - 1])) {
+    list.fixed--;
+    list.total = list.fixed + zx_lua_unpack(values[count - 1], &list.extra);
   }
-  *total = fixed + extra_count;
-  ZxValue *all = allocate((*total ? *total : 1) * sizeof *all);
-  if (fixed) {
-    memcpy(all, values, fixed * sizeof *values);
+  return list;
+}
+
+static void copy_list(ZxValue *out, LuaList list) {
+  if (list.fixed) {
+    memcpy(out, list.values, list.fixed * sizeof *out);
   }
-  if (extra_count) {
-    memcpy(all + fixed, extra, extra_count * sizeof *extra);
+  if (list.total > list.fixed) {
+    memcpy(out + list.fixed, list.extra, (list.total - list.fixed) * sizeof *out);
   }
-  return all;
+}
+
+static ZxValue table_item(LuaList list, size_t i) {
+  ZxValue item = i < list.fixed ? list.values[i] : list.extra[i - list.fixed];
+  return item.type == ZX_NULL ? zx_void() : item;
 }
 
 ZxValue zx_lua_values(ZxRuntime *r, unsigned flags, const ZxValue *values,
                       size_t count) {
-  size_t total;
-  ZxValue *all = expand(values, count, flags & ZX_LUA_EXPAND, &total);
-  ZxValue pack = zx_lua_pack(r, all, total);
-  free(all);
+  LuaList list = expression_list(flags, values, count);
+  ZxValue pack = zx_heap_value(r, ZX_ARRAY, list.total);
+  copy_list(pack.heap->items, list);
+  pack.heap->builtin = ZX_HEAP_PACK;
   return pack;
 }
 
@@ -295,8 +306,8 @@ ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,
   if (array > count || (count - array) % 2) {
     zx_error("invalid table constructor");
   }
-  size_t items;
-  ZxValue *all = expand(values, array, flags & ZX_LUA_EXPAND, &items);
+  LuaList list = expression_list(flags, values, array);
+  size_t items = list.total;
   ZxValue table = zx_table(r, items, (count - array) / 2);
   ZxRoots roots = {r->roots, &table, 1};
   r->roots = &roots;
@@ -308,7 +319,7 @@ ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,
     }
   }
   for (size_t i = 0; i < items; i++) {
-    ZxValue item = all[i].type == ZX_NULL ? zx_void() : all[i];
+    ZxValue item = table_item(list, i);
     zx_table_set(r, table, zx_number((double)i + 1), item);
   }
   if (items > table.heap->length) {
@@ -317,10 +328,9 @@ ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,
     }
     table.heap->length = items;
     for (size_t i = 0; i < items; i++) {
-      table.heap->items[i] = all[i].type == ZX_NULL ? zx_void() : all[i];
+      table.heap->items[i] = table_item(list, i);
     }
   }
-  free(all);
   r->roots = roots.parent;
   return table;
 }
@@ -351,10 +361,10 @@ static int is_lua_function(ZxRuntime *r, ZxValue fn) {
    table: its sequence 1..#t as a zero-based array, or its string keys. */
 static ZxValue table_array(ZxRuntime *r, ZxValue table) {
   size_t length = zx_table_length(table);
-  ZxValue array = zx_array(r, NULL, 0);
+  ZxValue array = zx_heap_value(r, ZX_ARRAY, length);
   for (size_t i = 0; i < length; i++) {
     ZxValue item = zx_lua_text(r, zx_table_get(table, zx_number((double)i + 1)));
-    zx_set(r, array, zx_number((double)i), item);
+    array.heap->items[i] = item;
   }
   return array;
 }
@@ -379,11 +389,12 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count,
       describe(r, what, sizeof what, UINT32_MAX, fn);
       zx_error("attempt to call %s", what);
     }
-    ZxValue *with_self = allocate((count + 1) * sizeof *with_self);
+    ZxScratch scratch;
+    ZxValue *with_self = zx_scratch_begin(r, &scratch, count + 1);
     with_self[0] = fn;
     memcpy(with_self + 1, args, count * sizeof *args);
     ZxValue result = call(r, handler, with_self, count + 1, 0);
-    free(with_self);
+    zx_scratch_end(r, &scratch);
     return result;
   }
   if (fn.heap->builtin == ZX_HEAP_CLOSURE && !is_lua_function(r, fn)) {
@@ -410,6 +421,20 @@ ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t n
   return zx_lua_index(r, object, key);
 }
 
+static ZxValue call_list(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *self,
+                         LuaList list) {
+  size_t count = list.total + (self != NULL);
+  ZxScratch scratch;
+  ZxValue *args = zx_scratch_begin(r, &scratch, count);
+  if (self) {
+    args[0] = *self;
+  }
+  copy_list(args + (self != NULL), list);
+  ZxValue result = call(r, fn, args, count, self || (flags & ZX_LUA_RECEIVER));
+  zx_scratch_end(r, &scratch);
+  return flags & ZX_LUA_KEEP ? result : zx_lua_first(result);
+}
+
 ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *args,
                     size_t count) {
   unsigned name = (flags & ~ZX_LUA_RECEIVER) >> 2;
@@ -420,25 +445,7 @@ ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
       zx_error("attempt to call %s", what);
     }
   }
-  const ZxValue *extra = NULL;
-  size_t fixed = count, extra_count = 0;
-  if ((flags & ZX_LUA_EXPAND) && count && zx_lua_is_pack(args[count - 1])) {
-    fixed = count - 1;
-    extra_count = zx_lua_unpack(args[count - 1], &extra);
-  }
-  ZxStackChunk *chunk = r->stack;
-  size_t used = chunk ? chunk->used : 0;
-  ZxValue *all = zx_stack_values(r, fixed + extra_count);
-  if (fixed) {
-    memcpy(all, args, fixed * sizeof *args);
-  }
-  if (extra_count) {
-    memcpy(all + fixed, extra, extra_count * sizeof *extra);
-  }
-  ZxValue result = call(r, fn, all, fixed + extra_count, flags & ZX_LUA_RECEIVER);
-  r->stack = chunk ? chunk : r->stack_base;
-  r->stack->used = used;
-  return flags & ZX_LUA_KEEP ? result : zx_lua_first(result);
+  return call_list(r, flags, fn, NULL, expression_list(flags, args, count));
 }
 
 ZxValue zx_lua_tail(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *args,
@@ -452,34 +459,22 @@ ZxValue zx_lua_tail(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
       zx_lua_metamethod(r, fn, "__call").type == ZX_VOID) {
     return zx_lua_call(r, flags | ZX_LUA_KEEP, fn, args, count);
   }
-  size_t total;
-  ZxValue *all = expand(args, count, flags & ZX_LUA_EXPAND, &total);
-  ZxValue request = zx_heap_value(r, ZX_ARRAY, total + 1);
+  LuaList list = expression_list(flags, args, count);
+  ZxValue request = zx_heap_value(r, ZX_ARRAY, list.total + 1);
   request.heap->items[0] = fn;
-  if (total) {
-    memcpy(request.heap->items + 1, all, total * sizeof *all);
-  }
+  copy_list(request.heap->items + 1, list);
   request.heap->builtin = ZX_HEAP_TAIL;
-  free(all);
   return request;
 }
 
 ZxValue zx_lua_method(ZxRuntime *r, unsigned flags, ZxValue object, ZxValue name,
                       const ZxValue *args, size_t count) {
   ZxValue fn = zx_lua_index(r, object, name);
-  size_t total;
-  ZxValue *all = expand(args, count, flags & ZX_LUA_EXPAND, &total);
-  ZxValue *with_self = allocate((total + 1) * sizeof *with_self);
-  with_self[0] = object;
-  memcpy(with_self + 1, all, total * sizeof *all);
-  free(all);
   if (fn.type == ZX_VOID) {
     char *text = zx_to_utf8(r, name);
     zx_error("attempt to call method '%s' (a nil value)", text);
   }
-  ZxValue result = call(r, fn, with_self, total + 1, 1);
-  free(with_self);
-  return flags & ZX_LUA_KEEP ? result : zx_lua_first(result);
+  return call_list(r, flags, fn, &object, expression_list(flags, args, count));
 }
 
 static ZxValue call_first(ZxRuntime *r, ZxValue fn, ZxValue a, ZxValue b) {

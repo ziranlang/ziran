@@ -29,23 +29,38 @@ static void *allocate(size_t n) {
   return p;
 }
 
+/* Fixed payloads follow the header. The flexible member also supplies the
+   alignment required by ZxValue on 32-bit hosts. */
+typedef struct {
+  ZxHeap header;
+  ZxValue items[];
+} FixedHeap;
+
+static bool fixed_items(int type) {
+  return type == ZX_FUNCTION || type == ZX_CELL || type == ZX_USERDATA;
+}
+
 static ZxValue heap(ZxRuntime *r, int type, size_t n) {
-  const bool string = type == ZX_STRING;
-  if (string ? n >= (SIZE_MAX - sizeof(ZxHeap)) / sizeof(uint16_t)
-             : n > (SIZE_MAX - sizeof(ZxHeap)) / sizeof(ZxValue)) {
+  const bool string = type == ZX_STRING, fixed = fixed_items(type);
+  size_t header = fixed ? sizeof(FixedHeap) : sizeof(ZxHeap);
+  if (string ? n >= (SIZE_MAX - header) / sizeof(uint16_t)
+             : n > (SIZE_MAX - header) / sizeof(ZxValue)) {
     zx_error("heap allocation size overflow");
   }
-  size_t bytes = string ? (n + 1) * sizeof(uint16_t) : (n ? n : 1) * sizeof(ZxValue);
-  ZxHeap *h = allocate(sizeof *h + (string ? bytes : 0));
+  size_t slots = type == ZX_ARRAY && !n ? 1 : n;
+  size_t bytes = string ? (n + 1) * sizeof(uint16_t) : slots * sizeof(ZxValue);
+  ZxHeap *h = allocate(header + (string || fixed ? bytes : 0));
   h->next = r->heap;
   r->heap = h;
   r->heap_count++;
   h->type = type;
   h->length = h->capacity = n;
-  r->allocation_bytes += sizeof *h + bytes;
+  r->allocation_bytes += header + bytes;
   if (string) {
     h->text = (uint16_t *)(h + 1);
-  } else {
+  } else if (fixed) {
+    h->items = ((FixedHeap *)h)->items;
+  } else if (bytes) {
     h->items = allocate(bytes);
   }
   return (ZxValue){type, 0, h};
@@ -73,7 +88,9 @@ static void release(ZxHeap *h) {
     }
     free(h->keys);
   }
-  free(h->items);
+  if (!fixed_items(h->type)) {
+    free(h->items);
+  }
   free(h);
 }
 
@@ -107,9 +124,8 @@ ZxValue zx_string(ZxRuntime *r, const uint16_t *p, size_t n) {
   return v;
 }
 
-ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
+static size_t decode_utf8(const char *s, size_t n, uint16_t *p) {
   size_t used = 0;
-  uint16_t *p = allocate((n + 1) * 2);
   for (size_t i = 0; i < n;) {
     unsigned c = (unsigned char)s[i++];
     if (c >= 0x80) {
@@ -133,7 +149,9 @@ ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
         c = 0xfffd;
       }
     }
-    if (c > 0xffff) {
+    if (!p) {
+      used += 1 + (c > 0xffff);
+    } else if (c > 0xffff) {
       c -= 0x10000;
       p[used++] = 0xd800 | (c >> 10);
       p[used++] = 0xdc00 | (c & 1023);
@@ -141,8 +159,26 @@ ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
       p[used++] = (uint16_t)c;
     }
   }
-  ZxValue v = zx_string(r, p, used);
-  free(p);
+  return used;
+}
+
+ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
+  /* Count only the multibyte suffix so long translations need no scratch copy. */
+  size_t prefix = 0;
+  while (prefix < n && (unsigned char)s[prefix] < 128) {
+    prefix++;
+  }
+  size_t length = prefix;
+  if (prefix < n) {
+    length += decode_utf8(s + prefix, n - prefix, NULL);
+  }
+  ZxValue v = heap(r, ZX_STRING, length);
+  for (size_t i = 0; i < prefix; i++) {
+    v.heap->text[i] = (unsigned char)s[i];
+  }
+  if (prefix < n) {
+    decode_utf8(s + prefix, n - prefix, v.heap->text + prefix);
+  }
   return v;
 }
 
@@ -233,8 +269,8 @@ ZxValue zx_array(ZxRuntime *r, const ZxValue *p, size_t n) {
 
 ZxValue zx_object(ZxRuntime *r, const ZxValue *keys, const ZxValue *items, size_t n) {
   ZxValue v = heap(r, ZX_OBJECT, n);
-  v.heap->keys = allocate((n ? n : 1) * sizeof *keys);
   if (n) {
+    v.heap->keys = allocate(n * sizeof *keys);
     memcpy(v.heap->keys, keys, n * sizeof *keys);
     memcpy(v.heap->items, items, n * sizeof *items);
   }
@@ -1109,7 +1145,12 @@ static ZxValue *stack_take(ZxRuntime *r, size_t count) {
     if (!chunk->next || chunk->next->capacity < count) {
       size_t growth = chunk->capacity < 2048 ? chunk->capacity * 2 : 4096;
       ZxStackChunk *fresh = stack_chunk(count > growth ? count : growth);
-      fresh->next = chunk->next;
+      /* Later chunks are inactive. Replace an undersized spare so a series
+         of gradually larger calls does not retain every earlier buffer. */
+      if (chunk->next) {
+        fresh->next = chunk->next->next;
+        free(chunk->next);
+      }
       chunk->next = fresh;
     }
     chunk = chunk->next;
@@ -1441,20 +1482,22 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
         zx_error("map needs a function");
       }
       size_t len = v.heap->length;
-      ZxValue out = zx_array(r, NULL, 0);
+      ZxValue callback = args[0];
+      int builtin = callback.heap->builtin;
+      size_t arity = builtin >= 0 ? zx_builtin_arity(builtin) : 3;
+      if (len &&
+          (arity > 3 || (builtin == ZX_HEAP_CLOSURE &&
+                         r->program.functions[callback.heap->function].arity > 3))) {
+        zx_error("map callback has too many parameters");
+      }
+      ZxValue out = heap(r, ZX_ARRAY, len);
+      out.heap->length = 0;
       ZxRoots roots = {r->roots, &out, 1};
       r->roots = &roots;
       for (size_t i = 0; i < len; i++) {
-        ZxValue item = v.heap->items[i];
-        ZxValue a[3] = {item, zx_number((double)i), v};
-        size_t arity =
-            args[0].heap->builtin >= 0 ? zx_builtin_arity(args[0].heap->builtin) : 3;
-        if (arity > 3 || (args[0].heap->builtin == -1 &&
-                          r->program.functions[args[0].heap->function].arity > 3)) {
-          zx_error("map callback has too many parameters");
-        }
-        ZxValue value = zx_call(r, args[0], a, arity);
-        zx_set(r, out, zx_number((double)i), value);
+        ZxValue a[3] = {v.heap->items[i], zx_number((double)i), v};
+        ZxValue value = zx_call(r, callback, a, arity);
+        out.heap->items[out.heap->length++] = value;
       }
       r->roots = roots.parent;
       return out;
@@ -1666,24 +1709,44 @@ ZxValue zx_await_unavailable(ZxRuntime *r, ZxValue value) {
    items have FALSE and expanded arrays TRUE. Object entries additionally
    name their key, which is empty for spread entries. */
 
-ZxValue zx_spread_array(ZxRuntime *r, const ZxValue *entries, size_t count) {
-  ZxValue out = zx_array(r, NULL, 0);
-  ZxRoots roots = {r->roots, &out, 1};
-  r->roots = &roots;
-  for (size_t i = 0; i + 1 < count; i += 2) {
+static size_t spread_count(const ZxValue *entries, size_t count) {
+  if (count % 2) {
+    zx_error("invalid spread operands");
+  }
+  size_t total = 0;
+  for (size_t i = 0; i < count; i += 2) {
+    size_t n = 1;
     if (zx_truth(entries[i + 1])) {
       if (entries[i].type != ZX_ARRAY) {
-        r->roots = roots.parent;
         zx_error("spread requires an array");
       }
-      for (size_t j = 0; j < entries[i].heap->length; j++) {
-        zx_set(r, out, zx_number((double)out.heap->length), entries[i].heap->items[j]);
+      n = entries[i].heap->length;
+    }
+    if (n > SIZE_MAX / sizeof(ZxValue) - total) {
+      zx_error("spread size overflow");
+    }
+    total += n;
+  }
+  return total;
+}
+
+static void spread_into(ZxValue *out, const ZxValue *entries, size_t count) {
+  for (size_t i = 0; i < count; i += 2) {
+    if (zx_truth(entries[i + 1])) {
+      const ZxHeap *array = entries[i].heap;
+      if (array->length) {
+        memcpy(out, array->items, array->length * sizeof *out);
+        out += array->length;
       }
     } else {
-      zx_set(r, out, zx_number((double)out.heap->length), entries[i]);
+      *out++ = entries[i];
     }
   }
-  r->roots = roots.parent;
+}
+
+ZxValue zx_spread_array(ZxRuntime *r, const ZxValue *entries, size_t count) {
+  ZxValue out = heap(r, ZX_ARRAY, spread_count(entries, count));
+  spread_into(out.heap->items, entries, count);
   return out;
 }
 
@@ -1708,80 +1771,33 @@ ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
   return out;
 }
 
-static ZxValue expand(ZxRuntime *r, const ZxValue *entries, size_t count, size_t step,
-                      size_t *used) {
-  size_t size = 0;
-  for (size_t i = 0; i < count; i += step) {
-    if (zx_truth(entries[i + step - 1])) {
-      if (entries[i].type != ZX_ARRAY) {
-        zx_error("spread requires an array");
-      }
-      size += entries[i].heap->length;
-    } else {
-      size++;
+static ZxValue invoke_spread(ZxRuntime *r, ZxValue target, const ZxValue *method,
+                             const ZxValue *entries, size_t count) {
+  size_t n = spread_count(entries, count);
+  /* Missing closure parameters are the zeroed (void) slots at the end. */
+  if (!method && target.type == ZX_FUNCTION &&
+      target.heap->builtin == ZX_HEAP_CLOSURE) {
+    size_t arity = r->program.functions[target.heap->function].arity;
+    if (n < arity) {
+      n = arity;
     }
   }
-  ZxValue *items = malloc((size ? size : 1) * sizeof *items);
-  if (!items) {
-    zx_error("out of memory");
-  }
-  size_t filled = 0;
-  for (size_t i = 0; i < count; i += step) {
-    if (zx_truth(entries[i + step - 1])) {
-      ZxValue array = entries[i];
-      for (size_t j = 0; j < array.heap->length; j++) {
-        items[filled++] = array.heap->items[j];
-      }
-    } else {
-      items[filled++] = entries[i];
-    }
-  }
-  *used = filled;
-  ZxValue out = zx_array(r, items, filled);
-  free(items);
-  return out;
+  ZxScratch scratch;
+  ZxValue *args = zx_scratch_begin(r, &scratch, n);
+  spread_into(args, entries, count);
+  ZxValue result = method ? zx_method(r, target, *method, args, n)
+                          : zx_call_values(r, target, args, n);
+  zx_scratch_end(r, &scratch);
+  return result;
 }
 
 ZxValue zx_call_spread(ZxRuntime *r, ZxValue fn, const ZxValue *entries, size_t count) {
-  size_t used;
-  ZxValue args = expand(r, entries, count, 2, &used);
-  ZxRoots roots = {r->roots, &args, 1};
-  r->roots = &roots;
-  /* Pad the declared arity so native frames never see missing arguments. */
-  size_t arity = 0;
-  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_CLOSURE) {
-    arity = r->program.functions[fn.heap->function].arity;
-  }
-  ZxValue result;
-  if (used >= arity) {
-    result = zx_call_values(r, fn, args.heap->items, used);
-  } else {
-    ZxValue *padded = malloc(arity * sizeof *padded);
-    if (!padded) {
-      zx_error("out of memory");
-    }
-    for (size_t i = 0; i < used; i++) {
-      padded[i] = args.heap->items[i];
-    }
-    for (size_t i = used; i < arity; i++) {
-      padded[i] = zx_void();
-    }
-    result = zx_call_values(r, fn, padded, arity);
-    free(padded);
-  }
-  r->roots = roots.parent;
-  return result;
+  return invoke_spread(r, fn, NULL, entries, count);
 }
 
 ZxValue zx_method_spread(ZxRuntime *r, ZxValue object, ZxValue name,
                          const ZxValue *entries, size_t count) {
-  size_t used;
-  ZxValue args = expand(r, entries, count, 2, &used);
-  ZxRoots roots = {r->roots, &args, 1};
-  r->roots = &roots;
-  ZxValue result = zx_method(r, object, name, args.heap->items, used);
-  r->roots = roots.parent;
-  return result;
+  return invoke_spread(r, object, &name, entries, count);
 }
 
 /* try/catch/finally. BODY, CATCHER and FINISHER are zero-argument closures;

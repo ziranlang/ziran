@@ -2,6 +2,7 @@
  * builtins. One snapshot dispatches before at most one reactive update per frame. */
 #include "frames.h"
 #include "events.h"
+#include "heap.h"
 #include "../ui/tree.h"
 #include <math.h>
 #include <stdlib.h>
@@ -48,17 +49,15 @@ int zx_frames_call(const ZxUiFrames *frames, const Bundle *b, ZxRuntime *r,
   }
   /* Guest callbacks can replace the tree. Snapshot and root their values on
      the reusable VM stack before making the first call. */
-  ZxStackChunk *stack = r->stack;
-  size_t used = stack ? stack->used : 0;
-  ZxValue *callbacks = zx_stack_values(r, frames->count);
+  ZxScratch scratch;
+  ZxValue *callbacks = zx_scratch_begin(r, &scratch, frames->count);
   size_t count = 0;
   for (size_t i = 0; i < frames->count; i++) {
     if (rendered(b, frames->items[i].node)) {
       callbacks[count++] = events.heap->items[frames->items[i].event];
     }
   }
-  ZxRoots roots = {r->roots, callbacks, count};
-  r->roots = &roots;
+  scratch.roots.count = count;
   int changed = 0;
   for (size_t i = 0; i < count; i++) {
     ZxValue result = zx_event_call(r, callbacks[i], zx_number(time));
@@ -66,9 +65,7 @@ int zx_frames_call(const ZxUiFrames *frames, const Bundle *b, ZxRuntime *r,
       changed = 1;
     }
   }
-  r->roots = roots.parent;
-  r->stack = stack ? stack : r->stack_base;
-  r->stack->used = used;
+  zx_scratch_end(r, &scratch);
   return changed;
 }
 

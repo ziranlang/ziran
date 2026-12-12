@@ -1,3 +1,4 @@
+#include "heap.h"
 #include "launch.h"
 
 static ZxModule *root_module(ZxRuntime *r) {
@@ -6,9 +7,9 @@ static ZxModule *root_module(ZxRuntime *r) {
 
 ZxValue zx_launch_exports(ZxRuntime *r) {
   const ZxModule *module = root_module(r);
-  ZxValue names = zx_array(r, NULL, 0);
+  ZxValue names = zx_heap_value(r, ZX_ARRAY, module->export_count);
   for (uint32_t i = 0; i < module->export_count; i++) {
-    zx_set(r, names, zx_number(i), r->program.strings[module->exports[i].name]);
+    names.heap->items[i] = r->program.strings[module->exports[i].name];
   }
   return names;
 }

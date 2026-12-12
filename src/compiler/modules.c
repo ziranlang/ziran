@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "../zx/json.h"
 #include "../zx/lua_ops.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
@@ -583,6 +584,26 @@ static Symbol *module_export(SourceModule *m, const char *name, int is_type) {
   return s;
 }
 
+static void import_namespace(Frontend *f, SourceModule *m, Node *binding,
+                             SourceModule *dependency) {
+  size_t index = 0;
+  Node **tail = &binding->b->items;
+  for (Symbol *s = dependency->scope->symbols; s; s = s->next) {
+    if (s->is_type || !(s->declaration->flags & F_EXPORT)) {
+      continue;
+    }
+    char *alias = source_alloc(&f->arena, 72);
+    snprintf(alias, 72, "[[Namespace%zu.%zu]]", binding->start, index++);
+    Symbol *local = frontend_declare(f, m->scope, alias, binding, 0);
+    local->alias = s;
+    Node *property = *tail = source_node(&m->source, N_PROPERTY, binding->start);
+    property->text = s->name;
+    property->a = source_node(&m->source, N_NAME, binding->start);
+    property->a->text = alias;
+    tail = &property->next;
+  }
+}
+
 static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
                                  int runtime) {
   SourceModule *m = NULL;
@@ -665,6 +686,10 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     return m;
   }
   m->source.text = read_source(f, path, &m->source.length);
+  if (ends(path, ".json")) {
+    zx_json_parse(f->runtime,
+                  zx_utf8_bytes(f->runtime, m->source.text, m->source.length), 0);
+  }
   m->tree = ends(path, ".html") || ends(path, ".htm") ? frontend_html(&m->source)
                                                       : source_parse(&m->source);
   m->tree->scope = m->scope;
@@ -742,6 +767,16 @@ imports:
             continue;
           }
           int is_type = !!((n->flags | b->flags) & F_TYPE_ONLY);
+          if (!strcmp(b->text, "*")) {
+            if (is_type) {
+              source_error(b->source, b->start,
+                           "type-only namespace imports are unsupported");
+            }
+            if (runtime) {
+              import_namespace(f, m, b, dependency);
+            }
+            continue;
+          }
           Symbol *original = module_export(dependency, b->text, is_type);
           if (!original && !is_type) {
             original = module_export(dependency, b->text, 1);

@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 
-- Filter the module inventory by category, implementation status and search text.
+- Browse the module inventory at `/modules` and filter by category,
+  implementation status and search text.
 
 - Compile eligible numeric ZX call graphs into WebAssembly in the browser.
   Pack integer-only C statics into typed arrays and simplify conditions and

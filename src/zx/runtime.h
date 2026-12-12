@@ -96,6 +96,11 @@ typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 typedef struct ZxNumberBatch ZxNumberBatch;
 typedef int (*ZxBatchMethod)(const ZxNumberBatch *);
+typedef struct ZxRows ZxRows;
+typedef int (*ZxRowFunction)(ZxRows *);
+/* Peek at one contiguous span of packed results, then commit only the
+   results consumed. A provider ignores the generic-for state and control. */
+typedef size_t (*ZxIteratorSpan)(ZxRuntime *, const ZxValue **rows, size_t consumed);
 
 /* Describes the C data behind userdata values. The finalizer runs once when
    the collector frees an unreachable value or the runtime is disposed. */
@@ -111,6 +116,8 @@ typedef struct {
   ZxValue value;
   ZxBatchMethod batch;
   int writes;
+  ZxRowFunction rows;
+  ZxIteratorSpan iterator;
 } ZxNativeEntry;
 
 typedef struct {
@@ -315,6 +322,8 @@ void zx_local_time(double seconds, struct tm *local);
 ZxValue zx_service(ZxRuntime *, ZxValue name);
 ZxValue zx_value_service(ZxRuntime *, ZxValue name);
 void zx_register_native(ZxRuntime *, const char *name, ZxNative function);
+void zx_register_rows(ZxRuntime *, ZxNative, ZxRowFunction);
+void zx_register_iterator(ZxRuntime *, ZxNative, ZxIteratorSpan);
 void zx_register_batch_method(ZxRuntime *, ZxNative function, ZxBatchMethod batch,
                               int writes);
 void zx_register_native_with_captures(ZxRuntime *, const char *name, ZxNative function,

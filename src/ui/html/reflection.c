@@ -1,9 +1,9 @@
 #include "internal.h"
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-/* Only static getters are listed. URL resolution, live control values and
-   properties that depend on layout require more than a content attribute. */
+/* These getters reflect the immutable parsed tree before layout. */
 typedef struct {
   const char *elements;
   const char *property;
@@ -12,6 +12,10 @@ typedef struct {
 
 static const Reflection strings[] = {
     {"*", "id", NULL},
+    {"*", "nonce", NULL},
+    {"*", "htmlCustomElementRegistry", "customelementregistry"},
+    {"template", "htmlFor", "for"},
+    {"template", "shadowRootCustomElementRegistry", NULL},
     {"*", "className", "class"},
     {"*", "accessKey", NULL},
     {"*", "lang", NULL},
@@ -66,6 +70,9 @@ static const Reflection booleans[] = {
     {"*", "inert", NULL},
     {"*", "headingReset", NULL},
     {"input", "alpha", NULL},
+    {"input", "switch", NULL},
+    {"img", "controls", NULL},
+    {"link", "disabled", NULL},
     {"audio video", "autoplay", NULL},
     {"audio video", "controls", NULL},
     {"audio video", "loop", NULL},
@@ -109,6 +116,8 @@ static int applies(const char *elements, const char *tag) {
   return 0;
 }
 
+#include "reflected_strings.h"
+
 static HtmlProperty text(const char *value) {
   return (HtmlProperty){.type = value ? HTML_PROPERTY_STRING : HTML_PROPERTY_NULL,
                         .text = value};
@@ -131,8 +140,8 @@ static const IntegerRule integers[] = {
     {"*", "headingOffset", 0, 8, 0, 1},
     {"canvas", "width", 0, INT32_MAX, 300, 0},
     {"canvas", "height", 0, INT32_MAX, 150, 0},
-    {"video source", "width", 0, INT32_MAX, 0, 0},
-    {"video source", "height", 0, INT32_MAX, 0, 0},
+    {"video source img input", "width", 0, INT32_MAX, 0, 0},
+    {"video source img input", "height", 0, INT32_MAX, 0, 0},
     {"col colgroup", "span", 1, 1000, 1, 1},
     {"td th", "colSpan", 1, 1000, 1, 1},
     {"td th", "rowSpan", 0, 65534, 1, 1},
@@ -189,10 +198,25 @@ typedef struct {
   const char *missing;
   const char *invalid;
   const char *empty;
-  const char *keywords[10];
+  const char *keywords[24];
 } KeywordRule;
 
 static const KeywordRule keywords[] = {
+    {"audio video", "preload", "", "", "auto", {"none", "metadata", "auto"}},
+    {"template",
+     "shadowRootSlotAssignment",
+     "named",
+     "named",
+     NULL,
+     {"manual", "named"}},
+    {"link", "as", "", "", NULL, {"audio",         "audioworklet", "document",
+                                  "embed",         "fetch",        "font",
+                                  "frame",         "iframe",       "image",
+                                  "json",          "manifest",     "object",
+                                  "paintworklet",  "report",       "script",
+                                  "serviceworker", "sharedworker", "style",
+                                  "track",         "video",        "worker",
+                                  "xslt"}},
     {"input",
      "colorSpace",
      "limited-srgb",
@@ -328,6 +352,60 @@ HtmlProperty html_reflected_property(const HtmlNode *node, const char *property)
                                                                 : property) != NULL);
   }
   const char *value = html_element_attribute(node, property);
+  if (lookup(urls, sizeof urls / sizeof *urls, node, property) ||
+      (!strcmp(property, "autocomplete") &&
+       applies("input select textarea", node->name))) {
+    for (const HtmlAttribute *a = node->attributes; a; a = a->next) {
+      if (html_ascii_equal(property, a->name)) {
+        return text(a->reflected ? a->reflected : a->value);
+      }
+    }
+    return text("");
+  }
+  if (!strcmp(property, "value") && !strcmp(node->name, "option")) {
+    return text(value ? value : node->option_text ? node->option_text : "");
+  }
+  if (!strcmp(property, "autocapitalize")) {
+    if (!value || !*value) {
+      return text("");
+    }
+    if (html_ascii_equal(value, "none") || html_ascii_equal(value, "off")) {
+      return text("none");
+    }
+    if (html_ascii_equal(value, "words")) {
+      return text("words");
+    }
+    if (html_ascii_equal(value, "characters")) {
+      return text("characters");
+    }
+    return text("sentences");
+  }
+  if (!strcmp(property, "autocorrect") || !strcmp(property, "spellcheck") ||
+      !strcmp(property, "writingSuggestions")) {
+    int spelling = !strcmp(property, "spellcheck");
+    int suggestions = !strcmp(property, "writingSuggestions");
+    for (const HtmlNode *parent = node; parent; parent = parent->parent) {
+      const char *setting = html_element_attribute(parent, property);
+      if (!setting) {
+        continue;
+      }
+      if (html_ascii_equal(setting, spelling || suggestions ? "false" : "off")) {
+        return suggestions ? text("false") : boolean(0);
+      }
+      if (!*setting ||
+          html_ascii_equal(setting, spelling || suggestions ? "true" : "on")) {
+        break;
+      }
+    }
+    return suggestions ? text("true") : boolean(1);
+  }
+  if (!strcmp(node->name, "input") &&
+      (!strcmp(property, "width") || !strcmp(property, "height"))) {
+    const char *type = html_element_attribute(node, "type");
+    if (!type || !html_ascii_equal(type, "image")) {
+      return (HtmlProperty){.type = HTML_PROPERTY_INTEGER};
+    }
+  }
   for (size_t i = 0; i < sizeof integers / sizeof *integers; ++i) {
     const IntegerRule *rule = integers + i;
     if (!strcmp(property, rule->property) && applies(rule->elements, node->name)) {

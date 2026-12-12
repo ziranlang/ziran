@@ -100,12 +100,14 @@ static HtmlToken tag(HtmlParser *parser, HtmlTokenType type) {
     }
     if (byte == '>') {
       parser->cursor++;
+      html_prepare_attributes(parser, token.name, token.attributes);
       return token;
     }
     if (byte == '/') {
       parser->cursor++;
       if (peek(parser, 0) == '>') {
         parser->cursor++;
+        html_prepare_attributes(parser, token.name, token.attributes);
         return token;
       }
       continue;

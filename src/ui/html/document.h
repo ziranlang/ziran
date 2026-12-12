@@ -17,6 +17,8 @@ typedef struct HtmlAttribute {
   const char *name;
   const char *value;
   const struct HtmlAttribute *next;
+  /* Normalized getter spelling, separate from the original content attribute. */
+  const char *reflected;
 } HtmlAttribute;
 
 typedef struct HtmlNode {
@@ -33,6 +35,8 @@ typedef struct HtmlNode {
   const struct HtmlNode *next_sibling;
   /* A template's detached content fragment; null for all other nodes. */
   const struct HtmlNode *template_content;
+  /* The whitespace-normalized text of an option without a value attribute. */
+  const char *option_text;
 } HtmlNode;
 
 typedef struct HtmlDocument HtmlDocument;

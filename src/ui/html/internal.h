@@ -64,6 +64,7 @@ void html_append_byte(HtmlParser *parser, unsigned char byte);
 void html_append_codepoint(HtmlParser *parser, unsigned long codepoint);
 void html_read_reference(HtmlParser *parser, int in_attribute);
 void html_preprocess(HtmlParser *parser, const char *bytes, size_t length);
+void html_prepare_attributes(HtmlParser *, const char *, HtmlAttribute *);
 HtmlToken html_next_token(HtmlParser *parser);
 
 #endif

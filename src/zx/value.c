@@ -95,8 +95,10 @@ ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
   uint16_t *restrict out = value.heap->text;
   size_t i = 0;
   for (; length - i >= 16; i += 16) {
+    unsigned char block[16];
+    memcpy(block, bytes + i, sizeof block);
     for (size_t j = 0; j < 16; j++) {
-      out[i + j] = (unsigned char)bytes[i + j];
+      out[i + j] = block[j];
     }
   }
   for (; i < length; i++) {
@@ -250,9 +252,11 @@ size_t zx_encode_utf8(const ZxHeap *string, char *s) {
     const size_t length = string->length;
     size_t i = 0;
     for (; length - i >= 16; i += 16) {
+      unsigned char block[16];
       for (size_t j = 0; j < 16; j++) {
-        s[i + j] = (char)text[i + j];
+        block[j] = (unsigned char)text[i + j];
       }
+      memcpy(s + i, block, sizeof block);
     }
     for (; i < length; i++) {
       s[i] = (char)text[i];

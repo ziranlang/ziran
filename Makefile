@@ -74,7 +74,7 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
 
-$(BUILD_DIR)/ziran-compile: src/compiler/bind_literal.h src/compiler/parse_generator.h
+$(BUILD_DIR)/ziran-compile: src/compiler/bind_literal.h $(wildcard src/compiler/parse_*.h)
 $(BUILD_DIR)/ziran-compile: src/compiler/collection_check.h src/compiler/collection_types.h src/compiler/atomic_types.h src/compiler/intl_types.h src/compiler/temporal_types.h
 $(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)

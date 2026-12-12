@@ -87,9 +87,10 @@ static void pattern(Check *c, Node *n, Type *t) {
     }
     return;
   }
-  for (Node *b = n->items; b; b = b->next) {
+  size_t index = 0;
+  for (Node *b = n->items; b; b = b->next, index++) {
     if (b->kind != N_EMPTY) {
-      Type *item = n->kind == N_ARRAY ? frontend_element(c->frontend, t)
+      Type *item = n->kind == N_ARRAY ? frontend_index_type(c->frontend, t, index)
                                       : check_property(c->frontend, t, b->text);
       if (!item) {
         item = primitive(c, TYPE_UNKNOWN);

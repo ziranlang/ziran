@@ -172,6 +172,7 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
         source_error(n->source, n->start, "generator local requires a name");
       }
       gen_local(g, b->a->text, NULL, b->annotation);
+      g->locals->flags |= n->flags & F_VAR;
       if (b->b) {
         parse_append(&head, &tail, gen_assign(g, b->a->text, b->b));
       }

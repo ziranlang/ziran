@@ -1542,6 +1542,12 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
     return s->type;
   }
   if (s->checking) {
+    Node *decl = s->declaration;
+    if ((decl->flags & F_VAR) && !decl->annotation && decl->b) {
+      source_error(decl->source, decl->start,
+                   "TS7022: %s is referenced in its own initializer and needs a type",
+                   s->name);
+    }
     return frontend_primitive(f, TYPE_UNKNOWN);
   }
   s->checking = 1;
@@ -2679,7 +2685,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         frontend_resolve(n->symbol ? n->symbol : frontend_find(scope, n->text, 0));
     n->symbol = s;
     if (!s) {
-      source_error(n->source, n->start, "unknown binding %s", n->text);
+      source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
     }
     if (s->builtin >= 0) {
       t = frontend_primitive(f, ZX_FUNCTION);

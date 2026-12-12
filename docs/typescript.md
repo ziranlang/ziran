@@ -52,10 +52,14 @@ this subset. Type declarations cover more operations than the runtime.
   type-only dependency. Cycles between source type declarations are allowed.
   `export type {Name}` and `export type {Name as Alias} from "./module"` expose
   types to importers without introducing local names or binding host services.
-- `const`, `let`, typed parameters, return types, interfaces, aliases and
+- `const`, `let`, `var`, typed parameters, return types, interfaces, aliases and
   destructured parameters/bindings. Types are checked before code generation.
   Optional properties accept explicit `undefined` under the frontend's strict
   non-exact-optional rules, while other supplied values retain their field type.
+- `var` binds in the enclosing function or module. The binding starts as
+  `undefined`. Initializers run in source order and repeating `var x` leaves
+  the current value intact. Closures created in a `for (var i …)` loop share
+  one `i`. Use `let` for a separate binding on each iteration.
 - Indexed property types such as `Records["habits"][number]`, optional fields,
   unions of literal property names, and numeric tuple indices. The checker also
   handles generic calls and aliases, mapped types, conditional types and
@@ -170,8 +174,8 @@ tasks. The browser C executor used for Lua bindings still rejects async code.
 
 Standalone programs can use `eval` and `Function` with literal source strings.
 The compiler parses those strings when it builds the program. It cannot compile
-source assembled at runtime. Other limits include `var`, delegation through
-`yield*`, destructured generator locals and some implicit type conversions.
+source assembled at runtime. Other limits include delegation through `yield*`,
+destructured generator locals and some implicit type conversions.
 Declarations alone do not supply runtime implementations.
 
 The [coverage report](https://ziran-lang.org/coverage#typescript) measures a pinned

@@ -1371,6 +1371,31 @@ static void check_field_write(Node *access, Type *object) {
   }
 }
 
+/* A function can run after its outer scope has initialized a captured var.
+ * Diagnose direct reads in the declaring function only. Known assignments
+ * and narrowing have already been handled by check_known. */
+static void check_var_read(Check *c, Node *n, Type *type) {
+  Symbol *symbol = n->symbol;
+  Node *decl = symbol ? symbol->declaration : NULL;
+  if (!decl || !(decl->flags & F_VAR)) {
+    return;
+  }
+  for (Scope *scope = c->scope; scope != symbol->scope; scope = scope->parent) {
+    if (!scope || (scope->owner && scope->owner->kind == N_FUNCTION)) {
+      return;
+    }
+  }
+  Node *owner = decl->scope ? decl->scope->owner : NULL;
+  int iteration = owner && (owner->kind == N_FOR_OF || owner->kind == N_FOR_IN) &&
+                  owner->a->items == decl;
+  int early = (decl->b && n->start < decl->start) || (!decl->b && decl->annotation);
+  if ((iteration && type->kind != TYPE_ANY && type->kind != ZX_VOID) ||
+      (early && !check_assignable(frontend_undefined(c->frontend), type, 0))) {
+    source_error(n->source, n->start,
+                 "TS2454: variable %s is used before being assigned", n->text);
+  }
+}
+
 Type *check_expression(Check *c, Node *n, Type *expected) {
   if (!n) {
     return primitive(c, ZX_VOID);
@@ -1410,6 +1435,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   case N_NAME:
     n->type = NULL;
     t = frontend_infer(c->frontend, c->scope, n);
+    check_var_read(c, n, t);
     break;
   case N_FUNCTION:
     t = function(c, n, expected);
@@ -1600,7 +1626,14 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         }
       }
     }
-    Type *a = check_expression(c, n->a, NULL);
+    // A simple assignment writes its left side without reading the old value.
+    int write_var = !strcmp(op, "=") && n->a->kind == N_NAME && n->a->symbol &&
+                    (n->a->symbol->declaration->flags & F_VAR);
+    Type *a = write_var ? frontend_symbol_type(c->frontend, n->a->symbol)
+                        : check_expression(c, n->a, NULL);
+    if (write_var) {
+      n->a->type = a;
+    }
     if (assign) {
       if (n->a->kind == N_NAME) {
         Symbol *s = frontend_resolve(n->a->symbol);
@@ -1661,6 +1694,12 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *b = check_expression(c, n->b, NULL);
+    if ((a->kind == TYPE_SYMBOL || b->kind == TYPE_SYMBOL) &&
+        (!strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
+         !strcmp(op, ">="))) {
+      source_error(n->source, n->start,
+                   "TS2469: a symbol cannot be used in an ordered comparison");
+    }
     if (!strcmp(op, "in") || !strcmp(op, "instanceof") || !strcmp(op, "===") ||
         !strcmp(op, "!==") || !strcmp(op, "<") || !strcmp(op, ">") ||
         !strcmp(op, "<=") || !strcmp(op, ">=")) {
@@ -1753,6 +1792,18 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
   return t;
 }
 
+static void remember_iteration(Check *c, Node *target) {
+  if (target->kind == N_NAME) {
+    check_remember(c, target, frontend_symbol_type(c->frontend, target->symbol));
+    return;
+  }
+  for (Node *item = target->items; item; item = item->next) {
+    if (item->kind != N_EMPTY) {
+      remember_iteration(c, item->a);
+    }
+  }
+}
+
 void check_iteration(Check *c, Node *n) {
   Type *source = check_expression(c, n->b, NULL);
   int kind = frontend_kind(source);
@@ -1766,7 +1817,9 @@ void check_iteration(Check *c, Node *n) {
                    "TS2491: for-in does not allow a destructuring pattern");
     }
   } else if (kind == ZX_ARRAY) {
-    value = frontend_element(c->frontend, source);
+    value = n->b->kind == N_ARRAY && !n->b->items
+                ? primitive(c, TYPE_NEVER)
+                : frontend_element(c->frontend, source);
     if (!value) {
       value = primitive(c, TYPE_UNKNOWN);
     }
@@ -1774,7 +1827,17 @@ void check_iteration(Check *c, Node *n) {
     source_error(n->source, n->start,
                  "TS2488: for-of requires an array or string iterable");
   }
-  pattern(c, n->a->items->a, value);
+  Node *target = n->a->items->a;
+  if ((n->a->flags & F_VAR) && target->kind == N_NAME &&
+      target->symbol->declaration != n->a->items) {
+    require_type(target, value, frontend_symbol_type(c->frontend, target->symbol));
+  } else {
+    pattern(c, target, value);
+  }
+  if (n->a->flags & F_VAR) {
+    // The loop may execute zero times. Its body always has an element.
+    remember_iteration(c, target);
+  }
 }
 
 void check_binding(Check *c, Node *n) {
@@ -1785,6 +1848,31 @@ void check_binding(Check *c, Node *n) {
     require_type(n, value, declared);
   } else if (n->flags & F_CONST) {
     source_error(n->source, n->start, "const bindings require an initializer");
+  }
+  if ((n->flags & F_VAR) && n->a->kind == N_NAME) {
+    Symbol *s = n->a->symbol;
+    if (!declared && !n->b) {
+      // An uninitialized declaration performs no assignment, including
+      // when it repeats a parameter or an earlier initialized declaration.
+      if (s->declaration == n) {
+        s->type = primitive(c, TYPE_ANY);
+      }
+      return;
+    }
+    if (s->declaration != n) {
+      Type *previous = frontend_symbol_type(c->frontend, s);
+      Type *next = declared ? declared : widen(value);
+      if (!check_assignable(next, previous, 0) ||
+          !check_assignable(previous, next, 0)) {
+        source_error(
+            n->source, n->start,
+            "TS2403: subsequent variable declarations must have the same type");
+      }
+      if (n->b) {
+        check_remember(c, n->a, next);
+      }
+      return;
+    }
   }
   pattern(c, n->a, declared ? declared : widen(value));
 }

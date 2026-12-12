@@ -141,6 +141,7 @@ enum {
   F_NEW_TARGET = 1 << 21,
   F_DECORATOR = 1 << 20,
   F_OMITTED = 1 << 19,
+  F_VAR = 1 << 17,
   F_PRIVATE_RECEIVER = 65536
 };
 

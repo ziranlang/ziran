@@ -12,6 +12,19 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
   }
   p->scope = scope;
   if (p->kind == N_NAME) {
+    Symbol *existing = frontend_find(scope, p->text, 0);
+    if (existing && existing->scope == scope) {
+      if ((decl->flags & F_VAR) && ((existing->declaration->flags & F_VAR) ||
+                                    existing->declaration->kind == N_PARAM)) {
+        existing->declaration->flags |= decl->flags & F_EXPORT;
+        p->symbol = existing;
+        return;
+      }
+      if (existing->declaration->flags & F_VAR) {
+        source_error(p->source, p->start,
+                     "TS2451: cannot redeclare block-scoped variable %s", p->text);
+      }
+    }
     Symbol *s = frontend_declare(f, scope, p->text, decl, 0);
     p->symbol = s;
     if (global) {
@@ -27,11 +40,79 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
   }
 }
 
+/* Collect only statement children. Function bodies, including functions in
+ * initializers, start their own variable scope. Initializers stay in place. */
+static void hoist_variables(Frontend *f, SourceModule *m, Scope *scope, Node *n,
+                            int global) {
+  if (!n) {
+    return;
+  }
+  switch (n->kind) {
+  case N_VARIABLES:
+    if (n->flags & F_VAR) {
+      for (Node *b = n->items; b; b = b->next) {
+        b->flags |= n->flags;
+        pattern(f, m, scope, b->a, b, global);
+      }
+    }
+    break;
+  case N_BLOCK:
+    for (Node *item = n->items; item; item = item->next) {
+      hoist_variables(f, m, scope, item, global);
+    }
+    break;
+  case N_IF:
+    hoist_variables(f, m, scope, n->b, global);
+    hoist_variables(f, m, scope, n->c, global);
+    break;
+  case N_SWITCH:
+  case N_DO:
+  case N_WHILE:
+    hoist_variables(f, m, scope, n->b, global);
+    break;
+  case N_TRY:
+    hoist_variables(f, m, scope, n->a, global);
+    hoist_variables(f, m, scope, n->c, global);
+    hoist_variables(f, m, scope, n->d, global);
+    break;
+  case N_FOR:
+  case N_FOR_IN:
+  case N_FOR_OF:
+    hoist_variables(f, m, scope, n->a, global);
+    hoist_variables(f, m, scope, n->d, global);
+    break;
+  default:
+    break;
+  }
+}
+
+/* A var cannot cross an intervening lexical declaration. A simple catch
+ * parameter is special: its initializer writes to the catch binding. */
+static void bind_var_pattern(Scope *scope, Node *p) {
+  if (p->kind == N_NAME) {
+    Symbol *visible = frontend_find(scope, p->text, 0);
+    if (visible != p->symbol) {
+      Node *decl = visible ? visible->declaration : NULL;
+      if (!decl || decl->kind != N_TRY || decl->b->kind != N_NAME) {
+        source_error(p->source, p->start,
+                     "TS2451: cannot redeclare block-scoped variable %s", p->text);
+      }
+      p->symbol = visible;
+    }
+    return;
+  }
+  for (Node *b = p->items; b; b = b->next) {
+    if (b->kind != N_EMPTY) {
+      bind_var_pattern(scope, b->a);
+    }
+  }
+}
+
 static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
                        int global) {
   for (Node *n = list; n; n = n->next) {
     n->scope = scope;
-    if (n->kind == N_VARIABLES) {
+    if (n->kind == N_VARIABLES && !(n->flags & F_VAR)) {
       for (Node *b = n->items; b; b = b->next) {
         b->scope = scope;
         b->flags |= n->flags;
@@ -72,6 +153,9 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
 
 static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int global) {
   node->scope = scope;
+  if (global || (scope->owner && scope->owner->kind == N_FUNCTION)) {
+    hoist_variables(f, m, scope, node, global);
+  }
   predeclare(f, m, scope, node->items, global);
   for (Node *n = node->items; n; n = n->next) {
     bind_node(f, m, scope, n);
@@ -112,6 +196,10 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   }
   case N_VARIABLES:
     for (Node *b = n->items; b; b = b->next) {
+      if (n->flags & F_VAR) {
+        b->scope = scope;
+        bind_var_pattern(scope, b->a);
+      }
       bind_node(f, m, scope, b->b);
     }
     return;

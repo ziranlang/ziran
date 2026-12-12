@@ -9,6 +9,7 @@ android/build/
 !/apps/waozi/
 /apps/waozi/*
 !/apps/waozi/README.md
+!/apps/waozi/apps/
 node_modules/
 /bench/habits/
 /tmp/

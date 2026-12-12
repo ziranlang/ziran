@@ -180,6 +180,7 @@ enum {
   ZX_BUILTIN_ASYNC_DISPOSABLE_STACK,
   ZX_BUILTIN_STRING_RAW,
   ZX_BUILTIN_TEMPLATE_OBJECT,
+  ZX_BUILTIN_TEMPORAL,
   ZX_BUILTIN_COUNT
 };
 
@@ -203,7 +204,8 @@ static inline unsigned zx_builtin_arity(unsigned id) {
       id == ZX_BUILTIN_HOST_LOCALE || id == ZX_BUILTIN_DOCUMENT ||
       id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS || id == ZX_BUILTIN_TASK_PROMISE ||
       id == ZX_BUILTIN_RANDOM || id == ZX_BUILTIN_ARRAY_OF ||
-      id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_C_CLOCK) {
+      id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_C_CLOCK ||
+      id == ZX_BUILTIN_TEMPORAL) {
     return 0;
   }
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
@@ -398,7 +400,7 @@ struct ZxRuntime {
   size_t heap_count, next_collection, allocation_bytes, next_collection_bytes;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
   ZxValue prototypes, symbol_registry, well_known_symbols, intl;
-  ZxValue atomics, atomic_waiters;
+  ZxValue atomics, atomic_waiters, temporal;
   void (*promise_rejection)(ZxRuntime *, ZxValue, int handled);
   unsigned depth;
   int initialized;

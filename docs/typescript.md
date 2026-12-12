@@ -23,6 +23,26 @@ Serve web output over HTTP. Its runtime needs a browser, not Node or npm.
 Building a library as a native executable initializes it and exits; exports
 are available for reuse through the ZX image and the C embedding API.
 
+## Temporal dates and times
+
+`Temporal` is available without a document or window. ZX and native programs
+use the C runtime. The web interpreter bundles `@js-temporal/polyfill` and
+keeps its constructors local to the runtime.
+
+```ts
+const date = Temporal.PlainDate.from("2024-02-29");
+const start = new Temporal.Instant(0n).toZonedDateTimeISO("+01:30");
+const elapsed = Temporal.Duration.from("PT1H30M");
+// date.dayOfYear is 60, start.minute is 30, elapsed.total("minutes") is 90.
+```
+
+The shared subset includes ISO date and time fields, comparisons, duration
+strings and totals, nanosecond instants, and rounding in UTC or fixed offsets.
+`Date.toTemporalInstant()` and `Temporal.Now.instant()` produce the same
+instant type. Native support is partial. Named regional time zones, non-ISO
+calendars and the full set of arithmetic and formatting options are outside
+this subset. Type declarations cover more operations than the runtime.
+
 ## Supported source constructs
 
 - Static relative TypeScript/TSX imports and `.zx` imports with embedded public

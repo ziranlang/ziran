@@ -296,47 +296,7 @@ static ZxValue date_string(ZxRuntime *r, double time, const char *method,
   return zx_utf8(r, out);
 }
 
-/* Every Date instant is an integral count of milliseconds. Multiplication
- * in BigInt preserves the full Date range, including dates outside int64
- * nanoseconds. Capture the time at conversion, independently of later setters. */
-static const ZxClass instant_class = {"Temporal.Instant", free, NULL};
-
-static ZxValue instant_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                              size_t count) {
-  (void)args;
-  (void)count;
-  double value = fn.heap->items[0].number;
-  ZxValue iso = date_string(r, value, "toISOString", NULL, 0);
-  size_t n = iso.heap->length - 1;
-  while (n && iso.heap->text[n - 1] == '0') {
-    n--;
-  }
-  if (n && iso.heap->text[n - 1] == '.') {
-    n--;
-  }
-  return zx_binary(r, 0, zx_string(r, iso.heap->text, n), zx_utf8(r, "Z"));
-}
-
-static ZxValue instant_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                              size_t count) {
-  (void)fn;
-  if (count != 2) {
-    zx_error("Instant is immutable");
-  }
-  double value = *(double *)zx_userdata_data(args[0], &instant_class);
-  if (named(args[1], "epochMilliseconds")) {
-    return zx_number(value);
-  }
-  if (named(args[1], "epochNanoseconds")) {
-    ZxValue ms = zx_bigint_i64(r, (int64_t)value);
-    return big_binary(r, 2, ms, zx_bigint_i64(r, 1000000));
-  }
-  if (named(args[1], "toString") || named(args[1], "toJSON")) {
-    ZxValue ms = zx_number(value);
-    return zx_native_closure(r, instant_string, &ms, 1);
-  }
-  return zx_void();
-}
+static ZxValue temporal_from_milliseconds(ZxRuntime *, int64_t);
 
 static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   double *time = zx_userdata_data(fn.heap->items[0], &date_class);
@@ -347,12 +307,10 @@ static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
   }
   if (!strcmp(name, "toTemporalInstant")) {
     if (!isfinite(*time)) {
-      zx_error("invalid Date for Temporal.Instant");
+      ZxValue message = zx_utf8(r, "invalid Date for Temporal.Instant");
+      zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &message, 1));
     }
-    double *value = allocate(sizeof *value);
-    *value = *time;
-    return zx_userdata(r, &instant_class, value,
-                       zx_native_closure(r, instant_access, NULL, 0));
+    return temporal_from_milliseconds(r, (int64_t)*time);
   }
   if (!strcmp(name, "valueOf") || !strcmp(name, "getTime")) {
     return zx_number(*time);

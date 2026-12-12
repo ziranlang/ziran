@@ -951,6 +951,10 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_INTL);
       return TEMP(f, CALL, ns);
     }
+    if (s && s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Temporal")) {
+      uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_TEMPORAL);
+      return TEMP(f, CALL, ns);
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "document")) {
       uint32_t document = TEMP(f, BUILTIN, ZX_BUILTIN_DOCUMENT);
       return TEMP(f, CALL, document);

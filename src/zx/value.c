@@ -277,7 +277,14 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
 #include "errors.h"
 #include "symbols.h"
 
+static ZxValue temporal_namespace(ZxRuntime *);
+static int temporal_kind(ZxValue);
+static ZxValue temporal_string(ZxRuntime *, ZxValue, ZxValue);
+
 ZxValue zx_text(ZxRuntime *r, ZxValue v) {
+  if (v.type == ZX_USERDATA && temporal_kind(v) >= 0) {
+    return temporal_string(r, v, zx_void());
+  }
   char buf[128];
   if (big_data(v)) {
     return big_text(r, big_data(v), 10);
@@ -1293,6 +1300,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   }
   if (id == ZX_BUILTIN_ATOMICS) {
     return atomics_namespace(r);
+  }
+  if (id == ZX_BUILTIN_TEMPORAL) {
+    return temporal_namespace(r);
   }
   if (id == ZX_BUILTIN_INTL) {
     return intl_namespace(r);
@@ -2318,6 +2328,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
 #include "iterators.h"
 #include "object_ops.h"
 #include "reflection.h"
+#include "temporal.h"
 #include "intl.h"
 #include "regexp.h"
 #include "locale_number.h"
@@ -2571,6 +2582,7 @@ void zx_collect(ZxRuntime *r) {
   mark(r->symbol_registry);
   mark(r->well_known_symbols);
   mark(r->intl);
+  mark(r->temporal);
   mark(r->atomics);
   mark(r->atomic_waiters);
   mark_values(r->builtins, ZX_BUILTIN_COUNT);

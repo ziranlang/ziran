@@ -322,7 +322,7 @@ Type *frontend_function_member(Frontend *f, Type *fn, const char *name) {
   }
   int apply = !strcmp(name, "apply"), bind = !strcmp(name, "bind");
   if (!apply && !bind && strcmp(name, "call")) {
-    return NULL;
+    return frontend_object_member(f, fn, name);
   }
   Type *receiver = fn->receiver               ? fn->receiver
                    : fn->constructor && !bind ? fn->result

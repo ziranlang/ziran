@@ -410,6 +410,24 @@ static char *android_service_entry(Driver *d, ZxValue lock, const char *name,
     zx_error("Android service name does not match its descriptor: %s", path);
   }
   ZxValue record = get(d, lock, package);
+  // A linked package owns its Android entries as well as its native module.
+  // Mixing the two revisions can leave Java receivers out of the APK.
+  ZxValue links =
+      package_links(d->runtime, &d->arena, package_lock_root(&d->arena, d->sdk_lock));
+  const char *link = package_link_path(d->runtime, &d->arena, links, package);
+  if (link && record.type == ZX_OBJECT) {
+    char *descriptor = locked_file(d, link, file + 1);
+    char *slash = strrchr(descriptor, '/');
+    ZxValue provider = package_json(d->runtime, &d->arena, descriptor);
+    if (strcmp(slash + 1, "service.json") ||
+        external_service(d, provider, descriptor) ||
+        get(d, provider, "android").type != ZX_OBJECT ||
+        get(d, provider, "c").type != ZX_VOID) {
+      zx_error("project Android service requires an Android provider: %s", descriptor);
+    }
+    *slash = 0;
+    return descriptor;
+  }
   if (record.type != ZX_OBJECT || package_local_record(d->runtime, record)) {
     zx_error("Android service %s requires an installed package: %s", name, package);
   }

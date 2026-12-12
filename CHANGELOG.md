@@ -6,7 +6,8 @@
   Build WASM-4 style C cartridges for ZX and try the Star Drift example.
 
 - Let C providers process counted runs of numeric method calls. LÖVE uses
-  this for transforms, curve sampling, PCM data and image rows.
+  this for transforms, curve sampling, PCM data, image rows, drawing and
+  event queues.
 
 - Reduce native ZX redraw and text layout work. Store smaller UI nodes, reuse
   single-line layouts, and size X11 text metrics and paint buffers to the scene.

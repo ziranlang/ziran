@@ -19,7 +19,8 @@ struct Node {
   double scroll_y;
   ZxValue canvas;
   ZxValue top_layer, previous_focus, return_value, toggle_event;
-  int modal, popover_open, closing;
+  int modal, popover_open, closing, opening;
+  int selection_cleared, option_dirty;
   ZxValue self, storage, content, value, custom_error, collections;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
@@ -151,6 +152,7 @@ static Node *allocate_node(ZxRuntime *r, HtmlNodeType type) {
   return node;
 }
 
+static void options_changed(Node *, Node *);
 static void detach_overlays(Node *, Node *);
 static void remove_overlay(Node *, Node *);
 
@@ -163,6 +165,7 @@ static void detach(Node *node) {
   while (parent(root)) {
     root = parent(root);
   }
+  options_changed(owner, node);
   detach_overlays(root, node);
   for (Node *p = zx_userdata_data(root->focus, &node_class); p; p = parent(p)) {
     if (p == node) {
@@ -214,6 +217,7 @@ static void append(Node *owner, Node *node) {
     owner->html.first_child = &node->html;
   }
   owner->last = node;
+  options_changed(owner, node);
 }
 
 static Node *import_node(ZxRuntime *r, const HtmlNode *source, ZxValue storage,
@@ -254,22 +258,33 @@ static Node *text_node(ZxRuntime *r, ZxValue value) {
 
 /* Walk only this subtree. Templates have a separate fragment and are absent
  * from the containing document's text and selector results. */
-static Node *following(Node *root, Node *node) {
-  if (first(node)) {
-    return first(node);
-  }
+static Node *after_subtree(Node *root, Node *node) {
   while (node != root && !next(node)) {
     node = parent(node);
   }
   return node == root ? NULL : next(node);
 }
 
-static ZxValue text_content(ZxRuntime *r, Node *root) {
+static Node *following(Node *root, Node *node) {
+  return first(node) ? first(node) : after_subtree(root, node);
+}
+
+static Node *next_text_node(Node *root, Node *node, int skip_scripts) {
+  if (skip_scripts && node->html.type == HTML_ELEMENT &&
+      (node->html.ns == HTML_NS_HTML || node->html.ns == HTML_NS_SVG) &&
+      !strcmp(node->html.name, "script")) {
+    return after_subtree(root, node);
+  }
+  return following(root, node);
+}
+
+static ZxValue descendant_text(ZxRuntime *r, Node *root, int skip_scripts) {
   if (root->html.type == HTML_TEXT || root->html.type == HTML_COMMENT) {
     return zx_utf8_bytes(r, root->html.data, root->html.data_length);
   }
   size_t length = 0;
-  for (Node *node = first(root); node; node = following(root, node)) {
+  for (Node *node = first(root); node;
+       node = next_text_node(root, node, skip_scripts)) {
     if (node->html.type == HTML_TEXT) {
       if (node->html.data_length > SIZE_MAX - length) {
         zx_error("text content too large");
@@ -285,7 +300,8 @@ static ZxValue text_content(ZxRuntime *r, Node *root) {
     zx_error("out of memory");
   }
   size_t at = 0;
-  for (Node *node = first(root); node; node = following(root, node)) {
+  for (Node *node = first(root); node;
+       node = next_text_node(root, node, skip_scripts)) {
     if (node->html.type == HTML_TEXT) {
       memcpy(bytes + at, node->html.data, node->html.data_length);
       at += node->html.data_length;
@@ -294,6 +310,10 @@ static ZxValue text_content(ZxRuntime *r, Node *root) {
   ZxValue result = zx_utf8_bytes(r, bytes, length);
   free(bytes);
   return result;
+}
+
+static ZxValue text_content(ZxRuntime *r, Node *root) {
+  return descendant_text(r, root, 0);
 }
 
 static void push(ZxRuntime *, ZxValue, ZxValue);
@@ -587,6 +607,7 @@ static void canvas_attribute_changed(ZxRuntime *, Node *);
 static void image_attribute_changed(ZxRuntime *, Node *, const char *);
 static void custom_attribute(ZxRuntime *, Node *, const char *, ZxValue);
 static void custom_callback(ZxRuntime *, Node *, const char *, const ZxValue *, size_t);
+static void select_attribute_changed(Node *, const char *);
 #include "dom_attributes.h"
 static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
 #include "dom_xml.h"
@@ -713,6 +734,8 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         frame_load(r, child, 1);
       }
     }
+  } else if (!strcmp(method, "remove") && count && element_in(node, "select")) {
+    remove_option(r, node, args[0]);
   } else if (!strcmp(method, "remove")) {
     detach(node);
     custom_tree(r, node, 0);
@@ -1174,6 +1197,10 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
 static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
+  if (count == 2 && args[1].type == ZX_NUMBER &&
+      element_in(unwrap(args[0]), "select")) {
+    return zx_get(r, collect(r, unwrap(args[0]), OPTIONS, NULL), args[1]);
+  }
   if ((count != 2 && count != 3) || args[1].type != ZX_STRING) {
     zx_error("invalid DOM access");
   }
@@ -1226,7 +1253,15 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(name, "returnValue") && element_in(node, "dialog")) {
     node->return_value = zx_text(r, args[2]);
   } else if (!strcmp(name, "selected") && element_in(node, "option")) {
+    node->option_dirty = 1;
     set_option_state(node, zx_truth(args[2]));
+  } else if (element_in(node, "select") &&
+             token_in("value selectedIndex length", name)) {
+    set_select(r, node, name, args[2]);
+  } else if (element_in(node, "option") && token_in("label value", name)) {
+    write_attribute(r, node, name, args[2], 0);
+  } else if (element_in(node, "option") && !strcmp(name, "text")) {
+    replace_content(r, node, zx_text(r, args[2]), 0);
   } else if (!strcmp(name, "checked") && element_in(node, "input")) {
     node->checked = zx_boolean(zx_truth(args[2]));
   } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent") ||

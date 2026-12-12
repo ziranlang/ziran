@@ -28,6 +28,7 @@ static void insert_fragment(Node *owner, Node *before, Node *fragment) {
     }
     child->html.next_sibling = &before->html;
     before->previous = child;
+    options_changed(owner, child);
   }
 }
 
@@ -120,7 +121,7 @@ static ZxValue collapsed_text(ZxRuntime *r, Node *node) {
   if (!node) {
     return zx_utf8(r, "");
   }
-  ZxValue text = text_content(r, node);
+  ZxValue text = descendant_text(r, node, element_in(node, "option"));
   size_t n = 0;
   int gap = 0;
   uint16_t *units = malloc((text.heap->length + 1) * sizeof *units);

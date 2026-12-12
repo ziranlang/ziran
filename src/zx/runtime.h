@@ -89,6 +89,15 @@ enum {
   ZX_BUILTIN_PROMISE_TRY,
   ZX_BUILTIN_GET_PROTOTYPE_OF,
   ZX_BUILTIN_PROTOTYPE,
+  ZX_BUILTIN_MAP,
+  ZX_BUILTIN_SET,
+  ZX_BUILTIN_WEAK_MAP,
+  ZX_BUILTIN_WEAK_SET,
+  ZX_BUILTIN_WEAK_REF,
+  ZX_BUILTIN_FINALIZATION_REGISTRY,
+  ZX_BUILTIN_MAP_GROUP_BY,
+  ZX_BUILTIN_ARRAY,
+  ZX_BUILTIN_ARRAY_FROM_ASYNC,
   ZX_BUILTIN_COUNT
 };
 
@@ -221,6 +230,8 @@ struct ZxHeap {
     ZxValue *keys;
     /* Optional static property object in a native function's traced captures. */
     ZxValue *function_properties;
+    /* Non-default Array prototype, owned by the allocating realm. */
+    ZxHeap *array_prototype;
     const ZxClass *userdata_class;
     ZxHeap *next_weak;
     char *byte_view;
@@ -299,6 +310,7 @@ struct ZxRuntime {
   size_t heap_count, next_collection, allocation_bytes, next_collection_bytes;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
   ZxValue prototypes;
+  void (*promise_rejection)(ZxRuntime *, ZxValue, int handled);
   unsigned depth;
   int initialized;
   void (*write)(void *, const char *, size_t);
@@ -377,6 +389,10 @@ char *zx_to_utf8_bytes(ZxRuntime *, ZxValue, size_t *);
 const char *zx_byte_view(ZxRuntime *, ZxValue);
 ZxValue zx_text(ZxRuntime *, ZxValue);
 ZxValue zx_array(ZxRuntime *, const ZxValue *, size_t);
+int zx_collection_kind(ZxValue);
+ZxValue zx_collection_new(ZxRuntime *, int);
+void zx_collection_insert(ZxValue, ZxValue, ZxValue);
+int zx_collection_next(ZxValue, size_t *, ZxValue *, ZxValue *);
 int zx_buffer_attached(ZxValue);
 void zx_buffer_detach(ZxValue);
 ZxValue zx_buffer_copy(ZxRuntime *, ZxValue);
@@ -579,6 +595,7 @@ ZxValue zx_promise_reject(ZxRuntime *, ZxValue promise, ZxValue error);
 int zx_promise_settled(ZxValue);
 ZxValue zx_promise_value(ZxValue);
 int zx_promise_rejected(ZxValue);
+int zx_promise_notify_unhandled(ZxValue);
 ZxValue zx_async_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count);
 #ifdef ZX_NO_ASYNC
 ZxValue zx_await_unavailable(ZxRuntime *, ZxValue value);

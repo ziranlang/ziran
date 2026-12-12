@@ -1282,7 +1282,38 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return result;
 }
 
+static ZxValue rejection_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)count;
+  int handled = zx_truth(args[1]);
+  if (!handled && !zx_promise_notify_unhandled(args[0])) {
+    return zx_void();
+  }
+  Node *doc = unwrap(host_state(r).heap->items[0]);
+  ZxValue event = new_event(
+      r, "PromiseRejectionEvent",
+      zx_utf8(r, handled ? "rejectionhandled" : "unhandledrejection"), zx_void());
+  put(r, event, "promise", args[0]);
+  put(r, event, "reason", zx_promise_value(args[0]));
+  put(r, event, "cancelable", zx_boolean(!handled));
+  put(r, event, "isTrusted", zx_boolean(1));
+  dispatch_event(r, doc->window, doc->window_listeners, event);
+  return zx_void();
+}
+
+static void queue_rejection(ZxRuntime *r, ZxValue promise, int handled) {
+  ZxValue document = host_state(r).heap->items[0];
+  if (document.type == ZX_VOID) {
+    return;
+  }
+  ZxValue pair[] = {promise, zx_boolean(handled)};
+  document_task(r, document, zx_native_closure(r, rejection_event, NULL, 0),
+                zx_array(r, pair, 2), 0, 0, 0);
+}
+
 void html_dom_install(ZxRuntime *r) {
+  r->promise_rejection = queue_rejection;
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);
   r->builtins[ZX_BUILTIN_PARSE_HTML_UNSAFE] =
       zx_native_closure(r, parse_html_unsafe, NULL, 0);

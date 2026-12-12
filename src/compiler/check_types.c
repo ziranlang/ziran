@@ -94,7 +94,15 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
   return NULL;
 }
 
-int check_assignable(Type *from, Type *to, unsigned depth) {
+/* A structural check of a fluent method can revisit the same receiver pair
+ * through its return type. Only that recursive edge is already accounted for.
+ * Other members and distinct type arguments still need to be checked. */
+typedef struct TypePair {
+  Type *from, *to;
+  const struct TypePair *parent;
+} TypePair;
+
+static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path) {
   if (!from || !to) {
     return 0;
   }
@@ -112,18 +120,18 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
     return 0;
   }
   if (from->kind == TYPE_UNION) {
-    return check_assignable(from->element, to, depth + 1) &&
-           check_assignable(from->result, to, depth + 1);
+    return assignable(from->element, to, depth + 1, path) &&
+           assignable(from->result, to, depth + 1, path);
   }
   if (to->kind == TYPE_UNION) {
-    return check_assignable(from, to->element, depth + 1) ||
-           check_assignable(from, to->result, depth + 1);
+    return assignable(from, to->element, depth + 1, path) ||
+           assignable(from, to->result, depth + 1, path);
   }
   if (from->kind == TYPE_LITERAL) {
     if (to->kind == TYPE_LITERAL) {
       return from->element->kind == to->element->kind && !strcmp(from->name, to->name);
     }
-    return check_assignable(from->element, to, depth + 1);
+    return assignable(from->element, to, depth + 1, path);
   }
   if (to->kind == TYPE_NON_PRIMITIVE) {
     return from->kind == TYPE_NON_PRIMITIVE || from->kind == ZX_OBJECT ||
@@ -138,10 +146,10 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
         (from->readonly_array && !to->readonly_array)) {
       return 0;
     }
-    return check_assignable(from->element, to->element, depth + 1);
+    return assignable(from->element, to->element, depth + 1, path);
   }
   if (from->kind == TYPE_PROMISE && to->kind == TYPE_PROMISE) {
-    return check_assignable(from->element, to->element, depth + 1);
+    return assignable(from->element, to->element, depth + 1, path);
   }
   if (from->kind == ZX_FUNCTION) {
     if (from->required > to->arity && !to->rest) {
@@ -151,22 +159,29 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
     Type *to_rest = to->rest ? to->parameters[to->arity - 1] : NULL;
     size_t count = from->arity < to->arity ? from->arity : to->arity;
     for (size_t i = 0; i < count; i++) {
-      if (!check_assignable(to->parameters[i], from->parameters[i], depth + 1)) {
+      if (!assignable(to->parameters[i], from->parameters[i], depth + 1, path)) {
         return 0;
       }
     }
     for (size_t i = count; from_rest && i < to->arity; i++) {
-      if (!check_assignable(to->parameters[i], from_rest, depth + 1)) {
+      if (!assignable(to->parameters[i], from_rest, depth + 1, path)) {
         return 0;
       }
     }
-    if (from_rest && to_rest && !check_assignable(to_rest, from_rest, depth + 1)) {
+    if (from_rest && to_rest && !assignable(to_rest, from_rest, depth + 1, path)) {
       return 0;
     }
     return to->result->kind == ZX_VOID ||
-           check_assignable(from->result, to->result, depth + 1);
+           assignable(from->result, to->result, depth + 1, path);
   }
   if (from->kind == ZX_OBJECT) {
+    for (const TypePair *seen = path; seen; seen = seen->parent) {
+      if (seen->from == from && seen->to == to) {
+        return 1;
+      }
+    }
+    TypePair pair = {from, to, path};
+    path = &pair;
     for (Symbol *p = to->properties; p; p = p->next) {
       Symbol *q = from->properties;
       for (; q; q = q->next) {
@@ -188,7 +203,7 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
       // under the frontend's strict (non-exact-optional) TypeScript rules.
       Type absent = {.kind = ZX_VOID},
            optional = {.kind = TYPE_UNION, .element = p->type, .result = &absent};
-      if (!check_assignable(value, p->optional ? &optional : p->type, depth + 1)) {
+      if (!assignable(value, p->optional ? &optional : p->type, depth + 1, path)) {
         return 0;
       }
     }
@@ -199,15 +214,19 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
           to->element->kind != TYPE_ANY) {
         return 0;
       }
-      if (from->element && !check_assignable(from->element, to->element, depth + 1)) {
+      if (from->element && !assignable(from->element, to->element, depth + 1, path)) {
         return 0;
       }
       for (Symbol *p = from->properties; p; p = p->next) {
-        if (!check_assignable(p->type, to->element, depth + 1)) {
+        if (!assignable(p->type, to->element, depth + 1, path)) {
           return 0;
         }
       }
     }
   }
   return 1;
+}
+
+int check_assignable(Type *from, Type *to, unsigned depth) {
+  return assignable(from, to, depth, NULL);
 }

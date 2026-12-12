@@ -244,6 +244,11 @@ static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
   if (mapper.type != ZX_VOID && mapper.type != ZX_FUNCTION) {
     zx_error("Array.from mapper must be a function");
   }
+  int collection = zx_collection_kind(source);
+  if (collection == ZX_BUILTIN_MAP || collection == ZX_BUILTIN_SET) {
+    source = collection_iterator(
+        r, source, zx_utf8(r, collection == ZX_BUILTIN_MAP ? "entries" : "values"));
+  }
   bool iterator = source.type == ZX_OBJECT && source.heap->builtin == ZX_ARRAY_ITERATOR;
   bool sequence = source.type == ZX_ARRAY || as_view(source);
   size_t length = 0;

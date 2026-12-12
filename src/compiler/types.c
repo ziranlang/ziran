@@ -165,6 +165,8 @@ static Type *array_iterator_type(Frontend *f, Type *item) {
   return iterator;
 }
 
+#include "collection_types.h"
+
 /* Model callbacks independently. A void resolver can be called with no
  * argument and a rejection may carry an arbitrary reason. */
 static Type *promise_callback(Frontend *f, Type *value, int reject) {
@@ -389,6 +391,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
       return n->type = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    if (collection_id(name)) {
+      return n->type = frontend_collection(
+                 f, name, n->items ? frontend_type(f, scope, n->items) : NULL,
+                 n->items && n->items->next ? frontend_type(f, scope, n->items->next)
+                                            : NULL);
     }
     if (!strcmp(name, "PromiseWithResolvers")) {
       return n->type = frontend_resolvers(f, frontend_type(f, scope, n->items));
@@ -927,7 +935,9 @@ Type *frontend_from_element(Frontend *f, Type *source) {
     return source->element;
   }
   if (source->kind == ZX_OBJECT && source->name &&
-      !strcmp(source->name, "ArrayIterator")) {
+      (!strcmp(source->name, "ArrayIterator") ||
+       collection_id(source->name) == ZX_BUILTIN_SET ||
+       collection_id(source->name) == ZX_BUILTIN_MAP)) {
     return source->result;
   }
   if (source->kind != ZX_OBJECT ||
@@ -1030,6 +1040,21 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
                            : NULL;
     return array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN));
   }
+  case ZX_BUILTIN_MAP:
+  case ZX_BUILTIN_SET:
+  case ZX_BUILTIN_WEAK_MAP:
+  case ZX_BUILTIN_WEAK_SET:
+  case ZX_BUILTIN_WEAK_REF:
+  case ZX_BUILTIN_FINALIZATION_REGISTRY:
+  case ZX_BUILTIN_MAP_GROUP_BY: {
+    static const char *const names[] = {
+        "Map", "Set", "WeakMap", "WeakSet", "WeakRef", "FinalizationRegistry", "Map"};
+    return frontend_collection(f, names[id - ZX_BUILTIN_MAP], NULL, NULL);
+  }
+  case ZX_BUILTIN_ARRAY:
+    return array(f, frontend_primitive(f, TYPE_ANY));
+  case ZX_BUILTIN_ARRAY_FROM_ASYNC:
+    return frontend_promise(f, array(f, frontend_primitive(f, TYPE_UNKNOWN)));
   case ZX_BUILTIN_DATE:
     return date_type(f);
   case ZX_BUILTIN_DATE_PARSE:
@@ -1142,6 +1167,12 @@ int frontend_builtin(Node *n) {
   }
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
+    if (s && s->builtin == -2 && collection_id(s->name)) {
+      return collection_id(s->name);
+    }
+    if (s && s->builtin == -2 && !strcmp(s->name, "Array")) {
+      return ZX_BUILTIN_ARRAY;
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Date")) {
       return ZX_BUILTIN_DATE;
     }
@@ -1154,8 +1185,9 @@ int frontend_builtin(Node *n) {
     Symbol *s = frontend_resolve(n->a->symbol);
     if (s && !strcmp(n->text, "prototype") &&
         ((s->builtin == -2 &&
-          (!strcmp(s->name, "Date") || !strcmp(s->name, "Promise") ||
-           !strcmp(s->name, "Array") || !strcmp(s->name, "Object"))) ||
+          (collection_id(s->name) || view_kind(s->name) || !strcmp(s->name, "Date") ||
+           !strcmp(s->name, "Promise") || !strcmp(s->name, "Array") ||
+           !strcmp(s->name, "Object"))) ||
          s->builtin == ZX_BUILTIN_NUMBER || s->builtin == 2 ||
          (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function")))) {
       return ZX_BUILTIN_PROTOTYPE;
@@ -1213,6 +1245,8 @@ int frontend_builtin(Node *n) {
                    {"JSON", "parse", 15},
                    {"JSON", "stringify", 16},
                    {"Date", "now", 18},
+                   {"Map", "groupBy", ZX_BUILTIN_MAP_GROUP_BY},
+                   {"Array", "fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
                    {"Date", "parse", ZX_BUILTIN_DATE_PARSE},
                    {"Date", "UTC", ZX_BUILTIN_DATE_UTC},
                    {"Object", "getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
@@ -1302,6 +1336,9 @@ int frontend_math_constant(Node *n, double *value) {
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
   if (id == ZX_BUILTIN_PROTOTYPE) {
+    if (!strcmp(n->a->text, "Array")) {
+      return array(f, frontend_primitive(f, TYPE_ANY));
+    }
     return frontend_primitive(f, ZX_OBJECT);
   }
   int predicate = id >= ZX_BUILTIN_IS_FINITE && id <= ZX_BUILTIN_IS_SAFE_INTEGER;

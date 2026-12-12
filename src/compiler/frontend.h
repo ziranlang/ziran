@@ -35,6 +35,7 @@ Type *frontend_infer(Frontend *, Scope *, Node *);
 Type *frontend_primitive(Frontend *, int);
 Type *frontend_undefined(Frontend *);
 Type *frontend_promise(Frontend *, Type *element);
+Type *frontend_collection(Frontend *, const char *, Type *, Type *);
 Type *frontend_promise_executor(Frontend *, Type *);
 Type *frontend_resolvers(Frontend *, Type *);
 Type *frontend_symbol_type(Frontend *, Symbol *);

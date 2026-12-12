@@ -55,6 +55,7 @@ void x11_scene3d_host(void (*draw)(Display *, Drawable, const AppImage *,
 static void (*draw_image)(Display *, Drawable, const AppImage *, const AppClip *);
 static void (*close_images)(Display *);
 static void (*prune_images)(Display *, const App *);
+static int (*prepare_image)(Display *, Window);
 static X11AppearanceDraw draw_appearance;
 static void *appearance_state;
 
@@ -65,9 +66,11 @@ void x11_appearance_host(X11AppearanceDraw draw, void *state) {
 
 void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *,
                                  const AppClip *),
-                    void (*prune)(Display *, const App *), void (*close)(Display *)) {
+                    void (*prune)(Display *, const App *),
+                    int (*prepare)(Display *, Window), void (*close)(Display *)) {
   draw_image = draw;
   prune_images = prune;
+  prepare_image = prepare;
   close_images = close;
 }
 
@@ -1595,6 +1598,14 @@ void platform_redraw(const App *a) {
     x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 0);
     return;
   }
+  if (x11.frame.scroll_dx) {
+    AppClip area = x11.frame.scroll_area;
+    int dx = x11.frame.scroll_dx;
+    int to = area.x + (dx > 0 ? dx : 0);
+    XSetClipMask(x11.d, x11.gc, None);
+    XCopyArea(x11.d, x11.frame.pixels, x11.frame.pixels, x11.gc, to - dx, area.y,
+              (unsigned)(area.w - abs(dx)), (unsigned)area.h, to, area.y);
+  }
   if (x11.frame.scroll_dy) {
     AppClip area = x11.frame.scroll_area;
     int dy = x11.frame.scroll_dy;
@@ -1868,6 +1879,11 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
       return ev;
     }
 
+    // Decode one packaged page image between events, after presentation.
+    // Return to the frame scheduler between layers, even on a quiet display.
+    if (timeout_ms && prepare_image && prepare_image(x11.d, x11.win)) {
+      return 0;
+    }
     struct pollfd watch[2 + WAKE_SLOTS] = {{.fd = fd, .events = POLLIN},
                                            {.fd = service_listener, .events = POLLIN}};
     for (int i = 0; i < wake_count; i++) {

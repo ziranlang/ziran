@@ -64,8 +64,9 @@ static const App *scene;
 static int pan_index = -1;
 static unsigned pan_generation;
 static int pan_eligible;
-static jmethodID measure, height, invalidate, box, label, clipped_label;
-static jmethodID register_image, draw_image, drop_image, draw_svg;
+static jmethodID measure, height, invalidate, invalidate_page, box, label,
+    clipped_label;
+static jmethodID register_image, prepare_image, draw_image, drop_image, draw_svg;
 static jmethodID backdrop, gradient_tile;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
@@ -79,6 +80,7 @@ static ZxRoots playback_callback_root;
 static int picture_enabled;
 static unsigned char *loaded_images;
 static int dynamic_images[7];
+static int page_images[MAX_IMAGE], page_image_count;
 static unsigned input_modifiers;
 static int dispatching_frame;
 void zx_data_prepare(ZxRuntime *);
@@ -229,6 +231,7 @@ int platform_apply(const App *app) {
  * resources are unchanged. A regular redraw always starts a new generation. */
 static int can_record_pan(const App *app) {
   const LayoutContents content = app->pan->content;
+  const int paging = bundle_active()->node[app->pan->index].swipe_threshold > 0;
   int depth = 0;
   for (int i = 0; i < app->npaint; i++) {
     if (depth && (i == content.from.paint || i == content.to.paint)) {
@@ -242,7 +245,7 @@ static int can_record_pan(const App *app) {
   }
   for (int i = 0; i < app->nimage; i++) {
     const AppImage *image = &app->image[i];
-    if (image->scene3d || (!image->svg && image->resource < 0)) {
+    if (image->scene3d || (!paging && !image->svg && image->resource < 0)) {
       return 0;
     }
   }
@@ -257,7 +260,8 @@ void platform_redraw(const App *app) {
     pan_eligible = app->pan && can_record_pan(app);
   }
   if (!dispatching_frame) {
-    (*jni)->CallVoidMethod(jni, activity, invalidate);
+    int page = pan_eligible && bundle_active()->node[pan_index].swipe_threshold > 0;
+    (*jni)->CallVoidMethod(jni, activity, page ? invalidate_page : invalidate);
   }
 }
 
@@ -590,6 +594,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
       (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;III)I");
   height = (*env)->GetMethodID(env, activity_class, "textHeight", "(III)I");
   invalidate = (*env)->GetMethodID(env, activity_class, "requestFrame", "()V");
+  invalidate_page = (*env)->GetMethodID(env, activity_class, "requestPageFrame", "()V");
   picture_available =
       (*env)->GetMethodID(env, activity_class, "pictureInPictureAvailable", "()Z");
   picture_configure =
@@ -610,6 +615,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
       "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIFII)V");
   register_image =
       (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BIZ)Z");
+  prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIII)V");
@@ -668,6 +674,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   memset(heights, 0, sizeof heights);
   free(loaded_images);
   loaded_images = NULL;
+  page_image_count = 0;
   memset(dynamic_images, 0, sizeof dynamic_images);
   (*env)->DeleteGlobalRef(env, activity);
   (*env)->DeleteGlobalRef(env, activity_class);
@@ -1230,7 +1237,51 @@ static int *image_slot(int resource) {
   return free_slot;
 }
 
+// Packaged pager images live only as long as their mounted slides. Dynamic
+// frame providers stay on the UI thread and retain their usual lifetime.
+static void prepare_pages(JNIEnv *env) {
+  for (int i = 0; i < scene->nimage; i++) {
+    const AppImage *image = &scene->image[i];
+    int id = image->resource;
+    if (!app_page_image(image) || (uint32_t)id >= machine.program.resource_count ||
+        loaded_images[id]) {
+      continue;
+    }
+    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
+    if (!bytes) {
+      return;
+    }
+    (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
+                               (const jbyte *)image->bytes);
+    (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes, image->decode_edge);
+    (*env)->DeleteLocalRef(env, bytes);
+    if ((*env)->ExceptionCheck(env)) {
+      return;
+    }
+    loaded_images[id] = 1;
+    page_images[page_image_count++] = id;
+  }
+}
+
 static int prune_images(JNIEnv *env) {
+  for (int slot = 0; slot < page_image_count;) {
+    int id = page_images[slot];
+    int i = 0;
+    while (i < scene->nimage &&
+           (scene->image[i].resource != id || !scene->image[i].bytes)) {
+      i++;
+    }
+    if (i < scene->nimage) {
+      slot++;
+      continue;
+    }
+    (*env)->CallVoidMethod(env, activity, drop_image, id);
+    if ((*env)->ExceptionCheck(env)) {
+      return 0;
+    }
+    loaded_images[id] = 0;
+    page_images[slot] = page_images[--page_image_count];
+  }
   for (size_t slot = 0; slot < sizeof dynamic_images / sizeof *dynamic_images; slot++) {
     int id = dynamic_images[slot];
     if (!id) {
@@ -1309,9 +1360,15 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePan(JNIEnv *env,
   }
   const ScrollBox *pan = bundle_active()->node[pan_index].scroll;
   AppClip port = pan->viewport;
-  jint values[] = {(jint)pan_generation, pan->layout_y,  port.x, port.y,
-                   port.x + port.w,      port.y + port.h};
-  (*env)->SetIntArrayRegion(env, metadata, 0, 6, values);
+  jint values[] = {(jint)pan_generation,
+                   pan->layout_y,
+                   port.x,
+                   port.y,
+                   port.x + port.w,
+                   port.y + port.h,
+                   pan->layout_x,
+                   bundle_active()->node[pan_index].swipe_threshold > 0};
+  (*env)->SetIntArrayRegion(env, metadata, 0, 8, values);
   zx_safepoint(&machine);
   return JNI_TRUE;
 }
@@ -1339,6 +1396,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   if (part != FullFrame) {
     node = &bundle_active()->node[pan_index];
     pan = node->scroll;
+    if (part == PanContents && node->swipe_threshold) {
+      paints = (AppClip){-1 - padding - pan->layout_x, -1, scene->w + 2 + 2 * padding,
+                         scene->h + 2};
+    }
     if (part != BeforePan) {
       from = part == PanContents ? pan->content.from.paint : pan->content.to.paint;
     }
@@ -1530,6 +1591,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
           }
         } else {
           loaded_images[image->resource] = 1;
+          if (image->paged) {
+            page_images[page_image_count++] = image->resource;
+          }
         }
       }
       (*env)->CallVoidMethod(env, activity, draw_image, canvas, (jint)image->resource,
@@ -1545,6 +1609,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
     }
   }
   if (part == FullFrame) {
+    prepare_pages(env);
     zx_safepoint(&machine);
   }
 }

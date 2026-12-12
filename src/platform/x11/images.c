@@ -16,7 +16,7 @@ typedef struct Image {
   const unsigned char *bytes;
   Picture picture;
   Pixmap pixmap;
-  int w, h, resource;
+  int w, h, resource, paged;
   struct Image *next;
 } Image;
 
@@ -25,9 +25,12 @@ static Image *dynamic_images;
 static Picture destination;
 static Drawable destination_drawable;
 static void prune(Display *, const App *);
+static int prepare_page(Display *, Window);
+static AppImage pending[MAX_IMAGE];
+static int pending_count;
 
 void x11_images_prepare(void) {
-  x11_image_host(x11_image_draw, prune, x11_images_close);
+  x11_image_host(x11_image_draw, prune, prepare_page, x11_images_close);
 }
 
 static _Noreturn void fail(const char *message) {
@@ -189,6 +192,32 @@ static int scene_has_image(const App *app, int resource) {
 }
 
 static void prune(Display *d, const App *app) {
+  pending_count = 0;
+  if (!app->pan) {
+    Image **cached = &images;
+    while (*cached) {
+      Image *image = *cached;
+      if (image->paged && !scene_has_image(app, image->resource)) {
+        *cached = image->next;
+        drop(d, image);
+      } else {
+        cached = &image->next;
+      }
+    }
+    for (int i = 0; i < app->nimage; i++) {
+      const AppImage *image = &app->image[i];
+      if (!app_page_image(image)) {
+        continue;
+      }
+      Image *found = images;
+      while (found && found->bytes != image->bytes) {
+        found = found->next;
+      }
+      if (!found) {
+        pending[pending_count++] = *image;
+      }
+    }
+  }
   Image **next = &dynamic_images;
   while (*next) {
     Image *image = *next;
@@ -266,6 +295,7 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   }
   image->bytes = source->bytes;
   image->resource = source->resource;
+  image->paged = source->paged;
   image->w = w;
   image->h = h;
   XImage *pixels = XCreateImage(d, DefaultVisual(d, DefaultScreen(d)), 32, ZPixmap, 0,
@@ -304,6 +334,14 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   image->next = *cache;
   *cache = image;
   return image;
+}
+
+static int prepare_page(Display *d, Window win) {
+  if (!pending_count) {
+    return 0;
+  }
+  load(d, win, &pending[--pending_count]);
+  return 1;
 }
 
 void x11_image_draw(Display *d, Drawable win, const AppImage *source,
@@ -386,6 +424,7 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
 }
 
 void x11_images_close(Display *d) {
+  pending_count = 0;
   x11_image_masks_close(d);
   while (images) {
     Image *next = images->next;

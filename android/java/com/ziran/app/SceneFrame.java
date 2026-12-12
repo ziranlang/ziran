@@ -11,8 +11,8 @@ final class SceneFrame {
         void draw(Canvas canvas, int part, int padding);
     }
 
-    // Shared with nativePan: generation, content offset, and fixed viewport edges.
-    final int[] pan = new int[6];
+    // Shared with nativePan: generation, y, viewport edges, x, paged axis.
+    final int[] pan = new int[8];
     private Layers layers;
 
     void draw(Canvas target, int width, int height, float density, Renderer renderer,
@@ -101,10 +101,13 @@ final class SceneFrame {
         private final Layer after = newLayer("ZX after scroll");
         private int generation, origin, width, height;
 
-        private void record(Layer layer, int part, int padding, Renderer renderer) {
-            Canvas canvas = layer.begin(width, height + 2 * padding);
+        private void record(Layer layer, int part, int padding, Renderer renderer,
+            boolean horizontal, int x) {
+            Canvas canvas = layer.begin(width + (horizontal ? 2 * padding : 0),
+                height + (horizontal ? 0 : 2 * padding));
             try {
-                canvas.translate(0, padding);
+                canvas.translate(
+                    horizontal ? padding + x : 0, horizontal ? 0 : padding);
                 renderer.draw(canvas, part, padding);
             } finally {
                 layer.end();
@@ -117,17 +120,23 @@ final class SceneFrame {
                 width = w;
                 height = h;
                 generation = pan[0];
-                record(before, 1, 0, renderer);
-                record(after, 3, 0, renderer);
+                record(before, 1, 0, renderer, false, 0);
+                record(after, 3, 0, renderer, false, 0);
             }
-            if (changed || !rows.ready() || Math.abs(pan[1] - origin) > PADDING) {
+            // A pager is bounded to one neighbour in either direction. Record
+            // the entire strip once, even if the first move was a large one.
+            boolean horizontal = pan[7] != 0;
+            if (changed || !rows.ready()
+                || (!horizontal && Math.abs(pan[1] - origin) > PADDING)) {
                 origin = pan[1];
-                record(rows, 2, PADDING, renderer);
+                record(rows, 2, horizontal ? width : PADDING, renderer, horizontal,
+                    pan[6]);
             }
             before.draw(target);
             int save = target.save();
             target.clipRect(pan[2], pan[3], pan[4], pan[5]);
-            target.translate(0, origin - pan[1] - PADDING);
+            target.translate(horizontal ? -width - pan[6] : 0,
+                horizontal ? 0 : origin - pan[1] - PADDING);
             rows.draw(target);
             target.restoreToCount(save);
             after.draw(target);

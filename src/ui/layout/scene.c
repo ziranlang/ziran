@@ -196,7 +196,12 @@ static void remember_clip(Bundle *b, ScrollBox *port, int index, AppClip clip) {
 static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port) {
   Node *n = &b->node[index];
   if (port) {
-    if (layout_out_of_flow(&b->style[n->style_id])) {
+    // In a positioned pager, absolutely positioned artwork belongs to the
+    // page. Its paint range has already been validated by layout_clip_contents.
+    // Fixed descendants are anchored to the window.
+    const Style *style = &b->style[n->style_id];
+    if (layout_out_of_flow(style) &&
+        (!b->node[port->index].swipe_threshold || style->position == POSITION_FIXED)) {
       port->retained = SCROLL_STATIC;
     } else if (n->clipped) {
       remember_clip(b, port, index, n->clip);

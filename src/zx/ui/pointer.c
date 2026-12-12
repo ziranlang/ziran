@@ -3,6 +3,7 @@
 #include "../../ui/labels.h"
 #include "../../ui/svg.h"
 #include "../../ui/scene3d.h"
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -102,7 +103,6 @@ void zx_ui_click(int x, int y) {
     if (b->kind == 3) {
       int clicks = ui_pointer_click(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
                                     zx_frame_clock());
-      zx_ui_input_focus(b->arg);
       zx_ui_input_position(b, x, y, (platform_modifiers() & PlatformShift) != 0,
                            clicks);
       zx_ui.selecting = zx_ui.focused_input != NULL;
@@ -254,7 +254,50 @@ static int modal_outside(int x, int y) {
   return 1;
 }
 
+// A paged stage has a centre slide and a neighbour on either side. Keep
+// pointer capture through settling so that a single release updates the model.
+static void finish_page(void) {
+  PageGesture page = zx_ui.page;
+  zx_ui.page = (PageGesture){0};
+  zx_ui_pointer_up(page.end_x, page.end_y, !page.to);
+}
+
+static void move_page(Node *node, int offset) {
+  ScrollBox *box = node->scroll;
+  if (box && box->x != offset) {
+    box->x = offset;
+    zx_ui_present_page(node);
+  }
+}
+
+int zx_ui_page_frame(double time) {
+  PageGesture *page = &zx_ui.page;
+  Node *node = pointer_capture();
+  if (!node || !node->scroll || !node->swipe_threshold) {
+    zx_ui.page = (PageGesture){0};
+    return -1;
+  }
+  if (!page->snapping) {
+    // Pause live image replacement during motion. A held, stationary finger
+    // must not block the application's timers or background work indefinitely.
+    return time - page->started < 180 ? 0 : -1;
+  }
+  double t = (time - page->started) / page->duration;
+  if (node->scroll->layout_x == page->to || t >= 1.25) {
+    finish_page();
+  } else if (t >= 1) {
+    move_page(node, page->to);
+  } else if (t > 0) {
+    double k = 1 - t;
+    move_page(node, page->to + (int)lround((page->from - page->to) * k * k * k));
+  }
+  return 1;
+}
+
 static int pointer_press(int x, int y, const char *type, int refresh) {
+  if (zx_ui.page.snapping) {
+    finish_page();
+  }
   if (zx_ui.pointer_button == 1) {
     zx_ui_pointer_up(x, y, 1);
   }
@@ -341,8 +384,15 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
           ui_capture_name(zx_ui.bundle, (int)(node - zx_ui.bundle->node));
       ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, (int)(node - zx_ui.bundle->node),
                       0);
+      if (node->swipe_threshold > 0 && node->scroll &&
+          node->scroll->retained == SCROLL_PAN && node->w > 0) {
+        zx_ui.page =
+            (PageGesture){.active = 1, .x = x, .y = y, .started = zx_frame_clock()};
+      }
       if (pointer_call(node, 0, x, y) || invoked) {
         zx_ui_update();
+      } else if (zx_ui.page.active) {
+        zx_ui_present_page(node);
       } else {
         zx_ui_update_pointer();
       }
@@ -396,6 +446,20 @@ void zx_ui_pointer_move(int x, int y) {
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = 1;
   Node *captured = pointer_capture();
+  PageGesture *page = &zx_ui.page;
+  if (page->active && captured && captured->swipe_threshold && captured->scroll) {
+    if (!page->snapping) {
+      int dx = page->x - x, dy = page->y - y, width = captured->w;
+      if (!captured->scroll->x && abs(dy) > 12 && abs(dy) >= abs(dx)) {
+        page->vertical = 1;
+      }
+      if (!page->vertical && (captured->scroll->x || abs(dx) > 3)) {
+        page->started = zx_frame_clock();
+        move_page(captured, dx < -width ? -width : dx > width ? width : dx);
+      }
+    }
+    return;
+  }
   if (captured && range_kind(captured)) {
     int changed = 0;
     if (!zx_ui_node_flag(captured, SEM_DISABLED) &&
@@ -458,6 +522,26 @@ void zx_ui_pointer_move(int x, int y) {
 
 void zx_ui_pointer_up(int x, int y, int cancelled) {
   Node *captured = pointer_capture();
+  PageGesture *page = &zx_ui.page;
+  if (page->active && captured && captured->swipe_threshold && captured->scroll) {
+    int dx = page->x - x, dy = page->y - y;
+    int commit = !cancelled && !page->vertical &&
+                 abs(dx) >= captured->swipe_threshold && abs(dx) > 1.3 * abs(dy);
+    page->from = captured->scroll->layout_x;
+    page->to = commit ? (dx > 0 ? captured->w : -captured->w) : 0;
+    if (!cancelled && !page->snapping && page->from != page->to && captured->w > 0) {
+      page->end_x = x;
+      page->end_y = y;
+      page->started = zx_frame_clock();
+      page->duration = 75 + 130.0 * abs(page->from - page->to) / captured->w;
+      page->snapping = 1;
+      zx_ui.pointer.down = 0;
+      zx_ui_present_page(captured);
+      return;
+    }
+    cancelled = !commit;
+  }
+  *page = (PageGesture){0};
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.down = 0;

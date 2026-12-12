@@ -77,6 +77,16 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
       s->overflow_x != OVERFLOW_VISIBLE && content.from.paint < content.to.paint) {
     retained = SCROLL_PAN;
   }
+  // A paged viewport has its current child at the origin and a clipped
+  // neighbour on either side. Its signed offset belongs only to a gesture.
+  if (n->swipe_threshold > 0 && content.from.paint < content.to.paint) {
+    retained = SCROLL_PAN;
+    scroll->x = 0;
+    // Only the mounted pages are candidates for background image decoding.
+    for (int i = content.from.image; i < content.to.image; i++) {
+      b->scene.image[i].paged = 1;
+    }
+  }
   scroll->retained = retained;
   if (retained) {
     scroll->content = content;
@@ -124,10 +134,7 @@ static void reposition_nodes(Bundle *b, Node *n, int dx, int dy, const AppClip *
 ScrollBox *ui_scroll_pan(Bundle *b, UiScroll *state) {
   ScrollBox *move = NULL;
   for (ScrollBox *s = state->first; s; s = s->next) {
-    if (s->x != s->layout_x) {
-      return 0;
-    }
-    if (s->y != s->layout_y) {
+    if (s->x != s->layout_x || s->y != s->layout_y) {
       if (move || s->retained != SCROLL_PAN) {
         return 0;
       }
@@ -142,13 +149,13 @@ ScrollBox *ui_scroll_pan(Bundle *b, UiScroll *state) {
   if (n->clipped) {
     port = app_clip_intersect(port, n->clip);
   }
-  int dy = move->layout_y - move->y;
+  int dx = move->layout_x - move->x, dy = move->layout_y - move->y;
   LayoutContents content = move->content;
-  layout_scene_shift(b, content.from, content.to, 0, dy);
+  layout_scene_shift(b, content.from, content.to, dx, dy);
   for (int i = content.from.paint; i < content.to.paint; i++) {
     b->scene.paint[i].clip = port;
   }
-  reposition_nodes(b, n, 0, dy, &port);
+  reposition_nodes(b, n, dx, dy, &port);
   for (int i = 0; i < move->clip_count; i++) {
     ScrollClip item = move->clips[i];
     item.clip.x += n->x - move->x;
@@ -160,6 +167,7 @@ ScrollBox *ui_scroll_pan(Bundle *b, UiScroll *state) {
       b->node[item.index].clip = clip;
     }
   }
+  move->layout_x = move->x;
   move->layout_y = move->y;
   move->viewport = port;
   return move;

@@ -59,13 +59,14 @@ typedef struct {
   char *popover_anchor;
   int popover_point, popover_x, popover_y;
   int pointer_event[6];
-  int pointer_middle;
+  int pointer_middle, swipe_threshold;
   int wheel_event;
   int context_event;
   struct RangeModel *range;
   int indeterminate;
   unsigned control_state;
   int retained_end;
+  int blur_event;
   struct LayoutCache *layout_cache;
 } Node;
 

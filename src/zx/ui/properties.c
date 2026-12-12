@@ -458,6 +458,7 @@ static int bind_event(ZxValue props, const char *name) {
 }
 
 void zx_ui_bind_events(Node *node, ZxValue props, int id) {
+  node->swipe_threshold = zx_ui_numeric(props, "swipeThreshold", 0);
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
   node->dismiss_event = EVENT_ENTRY;
   size_t i = 0;
@@ -486,5 +487,6 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   node->dismiss_event = bind_event(props, "onDismiss");
   node->input_event = bind_event(props, "onInput");
   node->selection_event = bind_event(props, "onSelectionChange");
+  node->blur_event = bind_event(props, "onBlur");
   node->change_event = bind_event(props, "onChange");
 }

@@ -20,6 +20,11 @@
 #include "../../ui/scroll.h"
 
 typedef struct {
+  int active, snapping, vertical, x, y, end_x, end_y, from, to;
+  double started, duration;
+} PageGesture;
+
+typedef struct {
   Bundle *bundle;
   ZxRuntime *runtime;
   ZxValue events;
@@ -46,12 +51,14 @@ typedef struct {
   UiScroll scrolling;
   const char *pointer_type;
   int pointer_button;
+  PageGesture page;
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
   char *document_id;
 } ZxUiState;
 
 extern ZxUiState zx_ui;
+int zx_ui_page_frame(double time);
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_dispatch_context_menu(int index, int x, int y);
 int zx_ui_pointer_hover(int target, int moving, int *invoked);
@@ -87,6 +94,7 @@ typedef enum { ZX_RESTYLE_REBUILD, ZX_RESTYLE_SAME, ZX_RESTYLE_CHANGED } ZxResty
 ZxRestyle zx_ui_tree_restyle(int keep_scene);
 void zx_ui_update_pointer(void);
 void zx_ui_update_pan(void);
+void zx_ui_present_page(Node *node);
 void zx_ui_update_frame(double time, int refresh);
 void zx_ui_motion_refresh(double time);
 int zx_ui_motion_sample(double time);

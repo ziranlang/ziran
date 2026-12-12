@@ -1,4 +1,5 @@
 #include "frame.h"
+#include "../../ui/scroll.h"
 #include "../../ui/css/css.h"
 #include "../../ui/masks.h"
 #include <limits.h>
@@ -175,10 +176,62 @@ static int retained_port(const X11Frame *frame, const App *app, AppClip *area) {
   return 1;
 }
 
+// A retained page can have many independently clipped image layers. Copy
+// their composited pixels together, then paint just the newly exposed edge.
+static int page_strip(X11Frame *frame, const App *app) {
+  const ScrollBox *pan = app->pan;
+  if (!pan) {
+    frame->pan_index = 0;
+    return 0;
+  }
+  int dx = (frame->pan_index == pan->index + 1 && frame->pan_y == pan->layout_y)
+               ? frame->pan_x - pan->layout_x
+               : 0;
+  frame->pan_index = pan->index + 1;
+  frame->pan_x = pan->layout_x;
+  frame->pan_y = pan->layout_y;
+  if (!dx || !frame->damage.valid || app->editor.visible ||
+      frame->damage.count != app->npaint || frame->damage.background != app->bg) {
+    return 0;
+  }
+  AppClip area =
+      app_clip_intersect(pan->viewport, (AppClip){0, 0, frame->width, frame->height});
+  if (area.w <= abs(dx) || area.h <= 0) {
+    return 0;
+  }
+  int background = -1;
+  for (int i = 0; i < app->npaint; i++) {
+    if (i >= pan->content.from.paint && i < pan->content.to.paint) {
+      continue;
+    }
+    if (ui_paint_intersects(&frame->damage, i, &area)) {
+      if (i >= pan->content.to.paint) {
+        return 0;
+      }
+      background = i;
+    }
+  }
+  if (background >= 0 && !opaque_port_background(app, background, area)) {
+    return 0;
+  }
+  ui_damage_update(&frame->damage, app, &frame->clip);
+  frame->scroll_area = area;
+  frame->scroll_dx = dx;
+  frame->clip = area;
+  frame->clip.w = abs(dx);
+  if (dx < 0) {
+    frame->clip.x += area.w - frame->clip.w;
+  }
+  return 1;
+}
+
 int x11_frame_begin(X11Frame *frame, const App *app) {
-  frame->scroll_dy = 0;
+  frame->scroll_dx = frame->scroll_dy = 0;
   frame->scroll_repair = (AppClip){0};
   AppClip strip, repair;
+  if (page_strip(frame, app)) {
+    return 1;
+  }
   if (can_scroll(frame, app)) {
     frame->scroll_dy = app->scroll_dy;
     frame->scroll_area = (AppClip){0, 0, app->w, app->h};
@@ -208,9 +261,9 @@ void x11_frame_present(X11Frame *frame, Display *display, Window window, GC gc,
   if (!changed && !frame->exposed) {
     return;
   }
-  AppClip clip = frame->exposed     ? (AppClip){0, 0, frame->width, frame->height}
-                 : frame->scroll_dy ? frame->scroll_area
-                                    : frame->clip;
+  AppClip clip = frame->exposed ? (AppClip){0, 0, frame->width, frame->height}
+                 : (frame->scroll_dx || frame->scroll_dy) ? frame->scroll_area
+                                                          : frame->clip;
   frame->exposed = 0;
   /* A hidden window may receive a new frame or backing store before remap. */
   if (frame->unmapped) {

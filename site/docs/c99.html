@@ -92,9 +92,10 @@ export function main(): void {
             Lua requires the module with its extension,
             <code>require("./cmod.c")</code>, and receives an object of its exports,
             like TypeScript modules. C modules initialize before the requiring module,
-            and their static data lives in one per-module block. An entry
-            <code>.c</code> program's <code>main</code> becomes the program entry like a
-            TS <code>main</code>.
+            and their static data lives in one per-module block. A C entry can use
+            <code>main(void)</code> or <code>main(int argc, char **argv)</code>. ZX
+            starts it without application arguments, with <code>argc</code> equal to
+            zero and <code>argv[0]</code> null.
           </p>
           <p>
             C function declarations link to compatible non-static definitions in other C
@@ -104,6 +105,22 @@ export function main(): void {
             compilation. Static functions remain private. Function-pointer initializers
             can reference a function whose unit initializes later without changing
             pointer identity.
+          </p>
+          <p>
+            File-scope objects with external linkage are shared by the C units in the
+            same source graph. Use <code>extern</code> declarations in a header and
+            define each object in one C unit. A tentative definition such as
+            <code>int count;</code> supplies zero-initialized storage if its unit has no
+            initialized definition. Repeated tentative declarations in the same unit
+            refer to one object. Each unit's <code>static</code> objects remain private.
+            Every reference to a shared object uses the definition's storage and
+            address, including pointers stored in file-scope initializers. Incompatible
+            declarations, multiple definitions and referenced objects without a
+            definition fail compilation. Use a C function to expose file-scope state to
+            TypeScript or Lua. String literals and character-array initializers retain
+            their exact bytes, including embedded zeroes. They use a shared ZX copy
+            loop; aggregate initializers reuse temporary registers between fields and
+            elements.
           </p>
           <h2 id="portable-semantics">Portable semantics</h2>
           <ul>
@@ -144,52 +161,147 @@ export function main(): void {
           </ul>
           <h2 id="included-headers">Included headers</h2>
           <p>
-            <code>stdint.h</code>, <code>stddef.h</code>, <code>stdbool.h</code>,
-            <code>limits.h</code>, <code>iso646.h</code>, <code>assert.h</code>,
-            <code>math.h</code> (subset below), <code>string.h</code> (subset below),
-            <code>stdlib.h</code> (subset below), <code>ctype.h</code>, and
-            <code>ziran.h</code> are provided by the compiler. <code>size_t</code> and
-            <code>ptrdiff_t</code> are 32-bit in the portable target. File I/O uses the
-            host service ABI, and variadic calls are outside the portable C subset.
+            The compiler supplies <code>stdint.h</code>, <code>inttypes.h</code>,
+            <code>stddef.h</code>, <code>stdbool.h</code>, <code>limits.h</code>,
+            <code>float.h</code>, <code>iso646.h</code>, <code>assert.h</code>,
+            <code>errno.h</code>, <code>ziran_value.h</code> and <code>ziran.h</code>.
+            Both <code>size_t</code> and <code>ptrdiff_t</code> are 32-bit.
+            <code>uintptr_t</code> and <code>intptr_t</code> encode a block handle and
+            byte offset. An address converted to a 64-bit integer can be converted back
+            in the same image. It has no host address.
           </p>
           <p>
-            <code>stdlib.h</code> provides <code>malloc</code>, <code>calloc</code>,
-            <code>realloc</code>, and <code>free</code>. <code>calloc</code> rejects
-            requests whose byte count overflows <code>size_t</code>.
-            <code>realloc</code> preserves the contents up to the smaller of the old and
-            new sizes. <code>realloc(p, 0)</code> frees a non-null pointer and returns
+            <code>stdarg.h</code> provides <code>va_start</code>, <code>va_arg</code>,
+            <code>va_copy</code> and <code>va_end</code>. C callers promote the trailing
+            arguments and pack them into eight-byte-aligned slots.
+            <code>setjmp.h</code> supports nonlocal jumps between active C call frames.
+            <code>signal.h</code> handles synchronous <code>raise</code> calls within
+            the program.
+          </p>
+          <p>
+            <code>stdlib.h</code> includes allocation, numeric conversions, multibyte
+            conversions, sorting, searching, pseudorandom numbers and exit callbacks.
+            <code>calloc</code> rejects byte counts that overflow <code>size_t</code>.
+            <code>realloc</code> preserves the common prefix.
+            <code>realloc(p, 0)</code> frees a non-null pointer and returns
             <code>NULL</code>.
           </p>
           <p>
-            <code>string.h</code> provides <code>strlen</code>, <code>memcpy</code>,
-            <code>memmove</code>, <code>memset</code> and <code>strncmp</code>.
-            <code>ctype.h</code> provides the C99 classification and case conversion
-            functions for the ASCII C locale. <code>math.h</code> provides
-            <code>fabs</code>, <code>floor</code>, <code>ceil</code>,
-            <code>sqrt</code> (lowered as <code>pow(x, 0.5)</code>, a documented
-            deviation), <code>pow</code>, <code>fmod</code>, <code>sin</code>,
-            <code>cos</code> and <code>atan2</code>.
+            <code>stdio.h</code> supports byte streams, file positions, pushback and
+            formatted integer, character and string I/O. Named files live in an
+            in-memory namespace for the duration of the ZX program. Removing or renaming
+            a file preserves existing open handles. Use the files service to access
+            persistent host files. <code>wchar.h</code>, <code>wctype.h</code>,
+            <code>string.h</code> and <code>ctype.h</code> cover narrow and wide string
+            operations, character classification and UTF-8 conversion.
+            <code>locale.h</code> uses the C locale. <code>time.h</code> provides
+            Gregorian calendar conversion, local time, clock readings and date
+            formatting.
+          </p>
+          <p>
+            <code>math.h</code> includes real arithmetic and special functions.
+            <code>complex.h</code> uses pairs of real components for float and double
+            complex arithmetic. <code>tgmath.h</code> selects unary math functions by
+            argument type. <code>fenv.h</code> records explicitly raised exception flags
+            and controls <code>rint</code> and related rounding functions. Ordinary ZX
+            arithmetic continues to use round-to-nearest.
+          </p>
+          <h2 id="zx-values-in-c">ZX values in C</h2>
+          <p>
+            <code>ziran_value.h</code> provides the opaque scalar
+            <code>zx_value</code> for values shared with TypeScript and Lua. It
+            preserves arrays, objects, strings and functions directly, including when
+            stored in C arrays and structs. It is distinct from a C pointer and from the
+            native runtime's <code>ZxValue</code> struct. Use the <code>zxv_*</code> API
+            to create, inspect and operate on these values; ordinary C arithmetic
+            requires an explicit conversion such as <code>zxv_as_number</code>.
+          </p>
+          <pre><code class="language-c">#include &lt;ziran_value.h&gt;
+
+double first_number(zx_value values) {
+  return zxv_as_number(zxv_get(values, zxv_number(0)));
+}
+</code></pre>
+          <p>
+            The API exposes array/object creation, property access, length, numeric and
+            boolean values, type predicates, equality, string concatenation and UTF-16
+            code units, object keys, text conversion, calls and methods with zero
+            through three arguments, exceptions and printing. Method names and host
+            service names are string literals; <code>zxv_service</code> accesses the
+            existing explicit host service ABI. <code>zxv_string</code> converts a
+            NUL-terminated UTF-8 C string to a ZX string. Operations lower to existing
+            shared ZX instructions and builtins; pure modules need no native provider or
+            Emscripten build. <code>zxv_call</code> calls a function with an argument
+            array, including calls with more than three arguments. The JSON helpers
+            expose the shared stringify and safe-parse builtins; safe parsing returns
+            the existing <code>{ok, value, error}</code> result.
+            <code>zxv_value_service</code> binds the explicit runtime-value host service
+            ABI. A module's TS entry imports its C functions and provides the public
+            types, using a type assertion for opaque results.
+          </p>
+          <p>
+            <code>zxv_bind(function, context)</code> creates a portable callback that
+            captures a ZX value. The C function takes two
+            <code>zx_value</code> parameters: the captured context and an array
+            containing all callback arguments. The callback accepts any argument count
+            and keeps its context alive after the creating C call returns. Store mutable
+            state in the captured object or array. This supports stateful UI properties
+            and handlers without native closures or a provider.
+          </p>
+          <p>
+            <code>zxv_truth</code> uses the runner's ordinary value truth rules. Event
+            handlers receive the event payload and array-map callbacks receive the item,
+            index and source array, including when the callback accepts a variable
+            number of arguments.
+          </p>
+          <p>
+            The platform boundary exposes <code>zxv_now</code> (epoch milliseconds),
+            <code>zxv_local_time</code> (epoch seconds to local calendar fields),
+            <code>zxv_bounds</code>, <code>zxv_viewport</code>,
+            <code>zxv_focus</code> and <code>zxv_focus_caret</code>. These use the same
+            host builtins as TS code. <code>zxv_host_locale</code> reads the raw
+            platform locale: the native locale environment, Android's asset
+            configuration or the browser's language. Locale matching and translation
+            remain module logic in the portable image.
+            <code>zxv_ui_capabilities</code> returns
+            <code>{bounds, viewport, focus}</code> booleans for explicit capability
+            checks; a UI host installs these capabilities when it mounts a view. Calling
+            an unavailable UI capability reports the existing host error.
+          </p>
+          <p>
+            Memory copies preserve complete aligned ZX value slots. Inspecting or
+            modifying the individual bytes of an opaque value is outside this interface.
           </p>
           <h2 id="documented-limitations">Documented limitations</h2>
           <ul>
-            <li>Varargs functions and calls (<code>...</code>) are rejected.</li>
+            <li>Variadic calls use a C-specific ABI. Call them from C.</li>
             <li>
-              Pointer-integer conversions other than the literal zero pointer are
-              rejected.
+              Narrow integer conversions of non-null pointers and function-pointer
+              conversions to integers are unsupported.
             </li>
             <li>
-              Brace elision in nested aggregate initializers is rejected; spell out the
-              inner braces.
+              An aggregate can be zero-initialized with <code>{0}</code>. Other nested
+              aggregate initializers require explicit inner braces.
             </li>
-            <li>Block-scope <code>extern</code> declarations are rejected.</li>
-            <li>External data objects are not yet linked across C units.</li>
+            <li>
+              A block-scope <code>extern</code> needs a visible file-scope declaration.
+            </li>
             <li>
               <code>zx_print</code> accepts one string literal in the portable target.
             </li>
             <li>Static objects initialize at module load, not lazily at first use.</li>
             <li>
-              <code>stdio.h</code>, <code>stdarg.h</code> and <code>complex.h</code> are
-              not provided.
+              Floating-point format directives and user-provided stream buffers are
+              unsupported. The portable floating environment does not trap exceptions.
+            </li>
+            <li>
+              Standard input, process termination, environment access and shell
+              execution depend on the command-line host. A browser has no command
+              processor.
+            </li>
+            <li>
+              Calendar formatting supports the common C locale fields. Time zone names
+              and daylight saving indicators are unavailable.
             </li>
             <li>
               External functions must resolve to compatible definitions in the imported

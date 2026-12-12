@@ -98,6 +98,12 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
   if (!from || !to) {
     return 0;
   }
+  if (from->kind == TYPE_NEVER) {
+    return 1;
+  }
+  if (to->kind == TYPE_NEVER && from->kind != TYPE_UNION) {
+    return 0;
+  }
   if (from == to || to->kind == TYPE_UNKNOWN || to->kind == TYPE_ANY ||
       from->kind == TYPE_ANY) {
     return 1;
@@ -118,6 +124,11 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
       return from->element->kind == to->element->kind && !strcmp(from->name, to->name);
     }
     return check_assignable(from->element, to, depth + 1);
+  }
+  if (to->kind == TYPE_NON_PRIMITIVE) {
+    return from->kind == TYPE_NON_PRIMITIVE || from->kind == ZX_OBJECT ||
+           from->kind == ZX_ARRAY || from->kind == ZX_FUNCTION ||
+           from->kind == TYPE_ELEMENT || from->kind == TYPE_PROMISE;
   }
   if (from->kind != to->kind) {
     return 0;

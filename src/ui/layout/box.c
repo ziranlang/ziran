@@ -1,38 +1,15 @@
 #include "internal.h"
+#include "../tree.h"
 
-static const unsigned char elem_kinds[] = {
-#define X(n, k, m, p, s) k,
-    ELEMENTS(X)
-#undef X
-};
-
-static const short elem_margins[] = {
-#define X(n, k, m, p, s) m,
-    ELEMENTS(X)
-#undef X
-};
-
-static const short elem_paddings[] = {
-#define X(n, k, m, p, s) p,
-    ELEMENTS(X)
-#undef X
-};
-
-static const short elem_sizes[] = {
-#define X(n, k, m, p, s) s,
-    ELEMENTS(X)
-#undef X
-};
-
-static int elem_kind(int tag) {
+static const UiElement *element(int tag) {
   if (!bundle_tag_valid(tag)) {
     bundle_fatal("invalid element tag %d", tag);
   }
-  return elem_kinds[tag - 1];
+  return &ui_elements[tag];
 }
 
 int layout_node_kind(const Bundle *b, const Node *node) {
-  int kind = elem_kind(node->tag);
+  int kind = element(node->tag)->kind;
   const Style *style = &b->style[node->style_id];
   const Style *parent =
       node->parent >= 0 ? &b->style[b->node[node->parent].style_id] : NULL;
@@ -49,12 +26,10 @@ int layout_node_kind(const Bundle *b, const Node *node) {
 }
 
 void layout_elem_defaults(int tag, int *margin, int *padding, int *size) {
-  if (!bundle_tag_valid(tag)) {
-    bundle_fatal("invalid element tag %d", tag);
-  }
-  *margin = elem_margins[tag - 1];
-  *padding = elem_paddings[tag - 1];
-  *size = elem_sizes[tag - 1];
+  const UiElement *defaults = element(tag);
+  *margin = defaults->margin;
+  *padding = defaults->padding;
+  *size = defaults->size;
 }
 
 int layout_limit_height(const Style *s, int height) {

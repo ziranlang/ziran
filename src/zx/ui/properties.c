@@ -9,12 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-const char *const zx_ui_tags[] = {
-#define X(n, k, m, p, s) #n,
-    ELEMENTS(X)
-#undef X
-};
-
 static ZxValue *evaluations;
 static size_t evaluation_count, evaluation_capacity, evaluation_base;
 static ZxRoots evaluation_roots;
@@ -61,8 +55,7 @@ static void remember(ZxValue function, ZxValue result) {
   evaluation_roots.count = evaluation_count;
 }
 
-static int key_is(ZxValue key, const char *name) {
-  size_t length = strlen(name);
+static int key_matches(ZxValue key, const char *name, size_t length) {
   if (key.type != ZX_STRING || key.heap->length != length) {
     return 0;
   }
@@ -72,6 +65,10 @@ static int key_is(ZxValue key, const char *name) {
     }
   }
   return 1;
+}
+
+int zx_ui_key_is(ZxValue key, const char *name) {
+  return key_matches(key, name, strlen(name));
 }
 
 static int key_is_folded(ZxValue key, const char *name) {
@@ -90,8 +87,9 @@ static int key_is_folded(ZxValue key, const char *name) {
 
 ZxValue zx_ui_get(ZxValue value, const char *key) {
   if (value.type == ZX_OBJECT) {
+    size_t length = strlen(key);
     for (size_t i = 0; i < value.heap->length; i++) {
-      if (key_is(value.heap->keys[i], key)) {
+      if (key_matches(value.heap->keys[i], key, length)) {
         return value.heap->items[i];
       }
     }
@@ -143,10 +141,6 @@ unsigned long zx_ui_color(ZxValue value, unsigned long initial) {
   }
   free(s);
   return rgb;
-}
-
-int bundle_tag_valid(int tag) {
-  return tag >= 1 && tag <= (int)(sizeof zx_ui_tags / sizeof *zx_ui_tags);
 }
 
 void css_font_family(Style *style, const char *value) {
@@ -201,99 +195,122 @@ void zx_ui_sem(Node *node, int key, ZxValue value) {
   }
 }
 
-void zx_ui_semantics(Node *node, ZxValue props) {
-  static const char *names[] = {"id",
-                                "role",
-                                "href",
-                                "for",
-                                "alt",
-                                "title",
-                                "aria-label",
-                                "aria-labelledby",
-                                "aria-describedby",
-                                "aria-details",
-                                "aria-disabled",
-                                "aria-checked",
-                                "aria-expanded",
-                                "aria-selected",
-                                "aria-required",
-                                "aria-hidden",
-                                "aria-controls",
-                                "aria-owns",
-                                "aria-activedescendant",
-                                "value",
-                                "placeholder",
-                                "name",
-                                "type",
-                                "target",
-                                "rel",
-                                "lang",
-                                "level",
-                                "aria-valuenow",
-                                "aria-valuemin",
-                                "aria-valuemax",
-                                "aria-valuetext",
-                                "aria-live",
-                                "aria-current",
-                                "aria-pressed",
-                                "aria-orientation",
-                                "readonly",
-                                "disabled",
-                                "checked",
-                                "required"};
-  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-    ZxValue value = zx_ui_evaluate(zx_ui_get(props, names[i]));
-    if (i == SEM_VALUE && (value.type == ZX_NULL || value.type == ZX_BOOLEAN) &&
-        ui_gauge_kind(node)) {
-      value = zx_truth(value) ? zx_utf8(zx_ui.runtime, "") : zx_void();
-    }
-    zx_ui_sem(node, (int)i, value);
-  }
+/* A missing bit rules out a name. Collisions still use exact UTF-16 comparison. */
+static uint64_t property_bit(unsigned first, unsigned last, size_t length) {
+  return UINT64_C(1) << ((first + 3 * last + 7 * length) & 63);
+}
 
+static uint64_t property_mask(ZxValue props) {
+  uint64_t mask = 0;
+  for (size_t i = 0; i < props.heap->length; i++) {
+    ZxValue key = props.heap->keys[i];
+    if (key.type == ZX_STRING && key.heap->length) {
+      size_t length = key.heap->length;
+      mask |= property_bit(key.heap->text[0], key.heap->text[length - 1], length);
+    }
+  }
+  return mask;
+}
+
+void zx_ui_semantics(Node *node, ZxValue props) {
+  /* Preserve evaluation order, including aliases that share a semantic key. */
   static const struct {
     const char *name;
-    int key;
-  } extra[] = {{"htmlFor", SEM_FOR},
-               {"maxLength", SEM_MAXLENGTH},
-               {"minLength", SEM_MINLENGTH},
-               {"min", SEM_MIN},
-               {"max", SEM_MAX},
-               {"step", SEM_STEP},
-               {"pattern", SEM_PATTERN},
-               {"autoComplete", SEM_AUTOCOMPLETE},
-               {"inputMode", SEM_INPUTMODE},
-               {"multiple", SEM_MULTIPLE},
-               {"accept", SEM_ACCEPT},
-               {"autoFocus", SEM_AUTOFOCUS},
-               {"readOnly", SEM_READONLY},
-               {"selected", SEM_SELECTED},
-               {"label", SEM_LABEL},
-               {"maxlength", SEM_MAXLENGTH},
-               {"minlength", SEM_MINLENGTH},
-               {"autocomplete", SEM_AUTOCOMPLETE},
-               {"inputmode", SEM_INPUTMODE},
-               {"autofocus", SEM_AUTOFOCUS},
-               {"tabIndex", SEM_TABINDEX},
-               {"tabindex", SEM_TABINDEX},
-               {"aria-haspopup", SEM_HASPOPUP},
-               {"form", SEM_FORM},
-               {"command", SEM_COMMAND},
-               {"commandfor", SEM_COMMANDFOR},
-               {"commandFor", SEM_COMMANDFOR},
-               {"low", SEM_LOW},
-               {"high", SEM_HIGH},
-               {"optimum", SEM_OPTIMUM}};
+    unsigned char length, key;
+  } fields[] = {
 
-  for (size_t i = 0; i < sizeof extra / sizeof *extra; i++) {
-    ZxValue value = zx_ui_evaluate(zx_ui_get(props, extra[i].name));
-    if (extra[i].key == SEM_FORM &&
-        (value.type == ZX_NULL || value.type == ZX_BOOLEAN)) {
-      if (!zx_truth(value)) {
-        continue;
-      }
-      value = zx_utf8(zx_ui.runtime, "");
+#define FIELD(name, key) {name, sizeof(name) - 1, key}
+      FIELD("id", SEM_ID),
+      FIELD("role", SEM_ROLE),
+      FIELD("href", SEM_HREF),
+      FIELD("for", SEM_FOR),
+      FIELD("alt", SEM_ALT),
+      FIELD("title", SEM_TITLE),
+      FIELD("aria-label", SEM_ARIA_LABEL),
+      FIELD("aria-labelledby", SEM_ARIA_LABELLEDBY),
+      FIELD("aria-describedby", SEM_ARIA_DESCRIBEDBY),
+      FIELD("aria-details", SEM_ARIA_DETAILS),
+      FIELD("aria-disabled", SEM_ARIA_DISABLED),
+      FIELD("aria-checked", SEM_ARIA_CHECKED),
+      FIELD("aria-expanded", SEM_ARIA_EXPANDED),
+      FIELD("aria-selected", SEM_ARIA_SELECTED),
+      FIELD("aria-required", SEM_ARIA_REQUIRED),
+      FIELD("aria-hidden", SEM_ARIA_HIDDEN),
+      FIELD("aria-controls", SEM_ARIA_CONTROLS),
+      FIELD("aria-owns", SEM_ARIA_OWNS),
+      FIELD("aria-activedescendant", SEM_ARIA_ACTIVEDESCENDANT),
+      FIELD("value", SEM_VALUE),
+      FIELD("placeholder", SEM_PLACEHOLDER),
+      FIELD("name", SEM_NAME),
+      FIELD("type", SEM_TYPE),
+      FIELD("target", SEM_TARGET),
+      FIELD("rel", SEM_REL),
+      FIELD("lang", SEM_LANG),
+      FIELD("level", SEM_LEVEL),
+      FIELD("aria-valuenow", SEM_VALUENOW),
+      FIELD("aria-valuemin", SEM_VALUEMIN),
+      FIELD("aria-valuemax", SEM_VALUEMAX),
+      FIELD("aria-valuetext", SEM_VALUETEXT),
+      FIELD("aria-live", SEM_LIVE),
+      FIELD("aria-current", SEM_CURRENT),
+      FIELD("aria-pressed", SEM_PRESSED),
+      FIELD("aria-orientation", SEM_ORIENTATION),
+      FIELD("readonly", SEM_READONLY),
+      FIELD("disabled", SEM_DISABLED),
+      FIELD("checked", SEM_CHECKED),
+      FIELD("required", SEM_REQUIRED),
+      FIELD("htmlFor", SEM_FOR),
+      FIELD("maxLength", SEM_MAXLENGTH),
+      FIELD("minLength", SEM_MINLENGTH),
+      FIELD("min", SEM_MIN),
+      FIELD("max", SEM_MAX),
+      FIELD("step", SEM_STEP),
+      FIELD("pattern", SEM_PATTERN),
+      FIELD("autoComplete", SEM_AUTOCOMPLETE),
+      FIELD("inputMode", SEM_INPUTMODE),
+      FIELD("multiple", SEM_MULTIPLE),
+      FIELD("accept", SEM_ACCEPT),
+      FIELD("autoFocus", SEM_AUTOFOCUS),
+      FIELD("readOnly", SEM_READONLY),
+      FIELD("selected", SEM_SELECTED),
+      FIELD("label", SEM_LABEL),
+      FIELD("maxlength", SEM_MAXLENGTH),
+      FIELD("minlength", SEM_MINLENGTH),
+      FIELD("autocomplete", SEM_AUTOCOMPLETE),
+      FIELD("inputmode", SEM_INPUTMODE),
+      FIELD("autofocus", SEM_AUTOFOCUS),
+      FIELD("tabIndex", SEM_TABINDEX),
+      FIELD("tabindex", SEM_TABINDEX),
+      FIELD("aria-haspopup", SEM_HASPOPUP),
+      FIELD("form", SEM_FORM),
+      FIELD("command", SEM_COMMAND),
+      FIELD("commandfor", SEM_COMMANDFOR),
+      FIELD("commandFor", SEM_COMMANDFOR),
+      FIELD("low", SEM_LOW),
+      FIELD("high", SEM_HIGH),
+      FIELD("optimum", SEM_OPTIMUM),
+#undef FIELD
+  };
+  size_t count = props.heap->length;
+  uint64_t mask = property_mask(props);
+  for (size_t i = 0; mask && i < sizeof fields / sizeof *fields; i++) {
+    const char *name = fields[i].name;
+    size_t length = fields[i].length;
+    if (!(mask & property_bit(name[0], name[length - 1], length))) {
+      continue;
     }
-    zx_ui_sem(node, extra[i].key, value);
+    int key = fields[i].key;
+    ZxValue value = zx_ui_evaluate(zx_ui_get(props, name));
+    if ((value.type == ZX_NULL || value.type == ZX_BOOLEAN) &&
+        (key == SEM_FORM || (key == SEM_VALUE && ui_gauge_kind(node)))) {
+      value = zx_truth(value) ? zx_utf8(zx_ui.runtime, "") : zx_void();
+    }
+    zx_ui_sem(node, key, value);
+    /* A reactive property can append new fields while it is evaluated. */
+    if (props.heap->length != count) {
+      count = props.heap->length;
+      mask = property_mask(props);
+    }
   }
 
   if (ui_form_control(node) && !ui_node_flag(node, SEM_DISABLED) &&
@@ -318,23 +335,17 @@ const char *zx_ui_node_string(const Node *node, int key) {
 }
 
 int zx_ui_node_flag(const Node *node, int key) {
-  for (int i = 0; i < node->nsem; i++) {
-    if (node->sem[i].key == key) {
-      return node->sem[i].type == SEM_BOOL || node->sem[i].type == SEM_INT
-                 ? node->sem[i].int_value != 0
-                 : 1;
-    }
-  }
-  return 0;
+  return ui_node_flag(node, key);
 }
 
-int zx_ui_tag(const char *name) {
-  for (size_t i = 0; i < sizeof zx_ui_tags / sizeof *zx_ui_tags; i++) {
-    if (!strcmp(name, zx_ui_tags[i])) {
-      return (int)i + 1;
+int zx_ui_tag(ZxValue name) {
+  for (int tag = 1; tag < UI_TAG_LIMIT; tag++) {
+    const UiElement *element = &ui_elements[tag];
+    if (key_matches(name, element->name, element->length)) {
+      return tag;
     }
   }
-  zx_error("unsupported UI element %s", name);
+  zx_error("unsupported UI element %s", zx_ui_text_value(name));
 }
 
 void zx_ui_svg_properties(Node *node, const char *name, ZxValue props) {
@@ -446,84 +457,44 @@ void zx_ui_image_properties(Node *node, ZxValue props) {
   }
 }
 
+static int bind_event(ZxValue props, const char *name) {
+  ZxValue handler = zx_ui_get(props, name);
+  if (handler.type != ZX_FUNCTION) {
+    return EVENT_ENTRY;
+  }
+  int index = (int)zx_ui.events.heap->length;
+  zx_set(zx_ui.runtime, zx_ui.events, zx_number(index), handler);
+  return index;
+}
+
 void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
-  static const char *pointer_names[] = {"onPointerDown",  "onPointerMove",
-                                        "onPointerUp",    "onPointerCancel",
-                                        "onPointerEnter", "onPointerLeave"};
-  for (int i = 0; i < 6; i++) {
-    ZxValue handler = zx_ui_get(props, pointer_names[i]);
-    if (handler.type == ZX_FUNCTION) {
-      node->pointer_event[i] = (int)zx_ui.events.heap->length;
-      zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-             handler);
-    }
+  node->dismiss_event = EVENT_ENTRY;
+  size_t i = 0;
+  while (i < props.heap->length && props.heap->items[i].type != ZX_FUNCTION) {
+    i++;
   }
-  ZxValue wheel = zx_ui_get(props, "onWheel");
-  if (wheel.type == ZX_FUNCTION) {
-    node->wheel_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           wheel);
+  if (i == props.heap->length) {
+    return;
   }
-  ZxValue click = zx_ui_get(props, "onClick");
-  if (click.type == ZX_FUNCTION) {
-    node->event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           click);
+  static const char *const pointer_names[] = {"onPointerDown",  "onPointerMove",
+                                              "onPointerUp",    "onPointerCancel",
+                                              "onPointerEnter", "onPointerLeave"};
+  for (size_t p = 0; p < sizeof pointer_names / sizeof *pointer_names; p++) {
+    node->pointer_event[p] = bind_event(props, pointer_names[p]);
   }
-  ZxValue submit = zx_ui_get(props, "onSubmit");
-  if (submit.type == ZX_FUNCTION) {
-    node->submit_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           submit);
+  node->wheel_event = bind_event(props, "onWheel");
+  node->event = bind_event(props, "onClick");
+  node->submit_event = bind_event(props, "onSubmit");
+  node->context_event = bind_event(props, "onContextMenu");
+  node->key_event = bind_event(props, "onKeyDown");
+  int frame = bind_event(props, "onFrame");
+  if (frame != EVENT_ENTRY) {
+    zx_frames_add(&zx_ui.frames, id, frame);
   }
-  ZxValue context = zx_ui_get(props, "onContextMenu");
-  if (context.type == ZX_FUNCTION) {
-    node->context_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           context);
-  }
-  ZxValue keydown = zx_ui_get(props, "onKeyDown");
-  if (keydown.type == ZX_FUNCTION) {
-    node->key_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           keydown);
-  }
-  ZxValue frame = zx_ui_get(props, "onFrame");
-  if (frame.type == ZX_FUNCTION) {
-    zx_frames_add(&zx_ui.frames, id, (int)zx_ui.events.heap->length);
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           frame);
-  }
-  ZxValue cancel = zx_ui_get(props, "onCancel");
-  if (cancel.type == ZX_FUNCTION) {
-    node->cancel_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           cancel);
-  }
-  ZxValue dismiss = zx_ui_get(props, "onDismiss");
-  node->dismiss_event = 0xffff;
-  if (dismiss.type == ZX_FUNCTION) {
-    node->dismiss_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           dismiss);
-  }
-  ZxValue input = zx_ui_get(props, "onInput");
-  if (input.type == ZX_FUNCTION) {
-    node->input_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           input);
-  }
-  ZxValue selection = zx_ui_get(props, "onSelectionChange");
-  if (selection.type == ZX_FUNCTION) {
-    node->selection_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           selection);
-  }
-  ZxValue change = zx_ui_get(props, "onChange");
-  if (change.type == ZX_FUNCTION) {
-    node->change_event = (int)zx_ui.events.heap->length;
-    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
-           change);
-  }
+  node->cancel_event = bind_event(props, "onCancel");
+  node->dismiss_event = bind_event(props, "onDismiss");
+  node->input_event = bind_event(props, "onInput");
+  node->selection_event = bind_event(props, "onSelectionChange");
+  node->change_event = bind_event(props, "onChange");
 }

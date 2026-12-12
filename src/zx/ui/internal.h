@@ -55,7 +55,6 @@ extern ZxUiState zx_ui;
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_dispatch_context_menu(int index, int x, int y);
 int zx_ui_pointer_hover(int target, int moving, int *invoked);
-extern const char *const zx_ui_tags[];
 
 /* Property conversion and node metadata. */
 ZxValue zx_ui_get(ZxValue value, const char *key);
@@ -72,7 +71,8 @@ void zx_ui_sem(Node *node, int key, ZxValue value);
 void zx_ui_semantics(Node *node, ZxValue props);
 const char *zx_ui_node_string(const Node *node, int key);
 int zx_ui_node_flag(const Node *node, int key);
-int zx_ui_tag(const char *name);
+int zx_ui_key_is(ZxValue key, const char *name);
+int zx_ui_tag(ZxValue name);
 void zx_ui_svg_properties(Node *node, const char *name, ZxValue props);
 void zx_ui_image_properties(Node *node, ZxValue props);
 int zx_ui_image_resource(ZxValue source, AppImage *image);

@@ -76,12 +76,7 @@ static void sync_stylesheets(void) {
 }
 
 static int flattens_text(const Node *node, const Style *style) {
-  static const int kinds[] = {
-#define X(n, k, m, p, s) k,
-      ELEMENTS(X)
-#undef X
-  };
-  return kinds[node->tag - 1] == ELEM_INLINE &&
+  return ui_elements[node->tag].kind == ELEM_INLINE &&
          (!(style->flags & STYLE_DISPLAY) || style->display == STYLE_DISPLAY_DEFAULT);
 }
 
@@ -231,11 +226,16 @@ static int same_ancestors(int current, int previous) {
 }
 
 static void rebase_node(Node *node, int offset, int styles, int events) {
-  node->arg += offset;
-  node->parent += offset;
   node->style_id += styles;
-  for (int i = 0; i < node->nkids; i++) {
-    node->kids[i] += offset;
+  if (offset) {
+    node->arg += offset;
+    node->parent += offset;
+    for (int i = 0; i < node->nkids; i++) {
+      node->kids[i] += offset;
+    }
+  }
+  if (!events) {
+    return;
   }
   int *bindings[] = {&node->event,
                      &node->drag_event,
@@ -256,7 +256,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->pointer_event[4],
                      &node->pointer_event[5]};
   for (size_t i = 0; i < sizeof bindings / sizeof *bindings; i++) {
-    if (*bindings[i] != 0xffff) {
+    if (*bindings[i] != EVENT_ENTRY) {
       *bindings[i] += events;
     }
   }
@@ -438,9 +438,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (when.type != ZX_VOID && !zx_truth(when)) {
     return;
   }
-  char *name = zx_ui_text_value(tag);
-  if (!strcmp(name, "dialog") && !zx_truth(zx_ui_evaluate(zx_ui_get(props, "open")))) {
-    free(name);
+  if (zx_ui_key_is(tag, "dialog") &&
+      !zx_truth(zx_ui_evaluate(zx_ui_get(props, "open")))) {
     return;
   }
   ZxValue popover = zx_ui_evaluate(zx_ui_get(props, "popover"));
@@ -451,11 +450,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     }
     free(mode);
     if (!zx_truth(zx_ui_evaluate(zx_ui_get(props, "popoverOpen")))) {
-      free(name);
       return;
     }
   }
-  if (!strcmp(name, "window")) {
+  if (zx_ui_key_is(tag, "window")) {
     if (parent) {
       zx_error("nested windows are unsupported");
     }
@@ -489,7 +487,6 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     ZxValue title = zx_ui_evaluate(zx_ui_get(props, "title"));
     zx_ui.bundle->scene.title =
         title.type == ZX_VOID ? strdup("Ziran") : zx_ui_text_value(title);
-    free(name);
     Node root = {.arg = -1};
     root.text = strdup("");
     static const CssNode body = {.tag = "body", .id = "", .classes = ""};
@@ -522,10 +519,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
   }
-  node->tag = zx_ui_tag(name);
-  zx_ui_svg_properties(node, name, props);
-  zx_ui_scene3d_properties(node, name, props);
-  free(name);
+  node->tag = zx_ui_tag(tag);
+  const char *tag_name = ui_elements[node->tag].name;
+  zx_ui_svg_properties(node, tag_name, props);
+  zx_ui_scene3d_properties(node, tag_name, props);
   node->style_id = zx_ui.bundle->nstyle++;
   ZxValue id_prop = zx_ui_evaluate(zx_ui_get(props, "id"));
   const char *css_id = id_prop.type == ZX_VOID
@@ -542,11 +539,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                             ? ""
                             : zx_css_text(zx_ui.runtime, zx_ui_evaluate(class_prop));
   unsigned control_state = zx_ui.pointer.state[id];
-  const char *tag_name = zx_ui_tags[node->tag - 1];
   zx_ui_semantics(node, props);
-  if ((!strcmp(tag_name, "input") || !strcmp(tag_name, "textarea") ||
-       !strcmp(tag_name, "select") || !strcmp(tag_name, "button") ||
-       !strcmp(tag_name, "dialog")) &&
+  if ((ui_form_control(node) || node->tag == UI_TAG_dialog) &&
       id_prop.type == ZX_VOID) {
     char generated[48];
     snprintf(generated, sizeof generated, "ziran-control-%d", id);
@@ -560,10 +554,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                   zx_ui_evaluate(zx_ui_get(props, "value")).type != ZX_VOID);
     free(initial_text);
   }
-  if (ui_form_control(node) || !strcmp(tag_name, "fieldset")) {
+  if (ui_form_control(node) || node->tag == UI_TAG_fieldset) {
     control_state |= ui_node_flag(node, SEM_DISABLED) ? CSS_DISABLED : CSS_ENABLED;
   }
-  if (!strcmp(tag_name, "progress") && !ui_node_attribute(node, SEM_VALUE)) {
+  if (node->tag == UI_TAG_progress && !ui_node_attribute(node, SEM_VALUE)) {
     control_state |= CSS_INDETERMINATE;
   }
   int choice = choice_kind(node);
@@ -615,7 +609,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (zx_ui_get(props, "data-ziran-scope").type != ZX_VOID) {
     sync_stylesheets();
   }
-  if (!strcmp(tag_name, "input") || !strcmp(tag_name, "textarea")) {
+  if (node->tag == UI_TAG_input || node->tag == UI_TAG_textarea) {
     node->editing = zx_ui.focused_input &&
                     !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
     if (zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
@@ -623,10 +617,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     }
     node->placeholder_style = ++zx_ui.bundle->nstyle;
   }
-  node->dialog_open = !strcmp(tag_name, "dialog");
+  node->dialog_open = node->tag == UI_TAG_dialog;
   apply_style(id);
   zx_ui.bundle->style[node->style_id] = retained[id].base;
-  if (!strcmp(tag_name, "img")) {
+  if (node->tag == UI_TAG_img) {
     zx_ui_image_properties(node, props);
   }
   node->popover_open = zx_truth(zx_ui_evaluate(zx_ui_get(props, "popoverOpen")));
@@ -657,12 +651,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     free(placement);
   }
   zx_ui_bind_events(node, props, id);
-  if (!strcmp(zx_ui_tags[node->tag - 1], "select") &&
-      zx_ui_numeric(props, "size", 1) > 1) {
+  if (node->tag == UI_TAG_select && zx_ui_numeric(props, "size", 1) > 1) {
     zx_error("select listboxes are not implemented");
   }
   ZxValue input_value = zx_ui_evaluate(zx_ui_get(props, "value"));
-  if (!strcmp(tag_name, "input") && !range_kind(node)) {
+  if (node->tag == UI_TAG_input && !range_kind(node)) {
     if (input_value.type == ZX_VOID &&
         !strcasecmp(select_string(node, SEM_TYPE), "submit")) {
       input_value = zx_utf8(zx_ui.runtime, "Submit");
@@ -795,6 +788,24 @@ void zx_ui_tree_clear(void) {
   clear_tree(0);
 }
 
+/* Count each canonical tag within one sibling list for :nth-of-type and
+ * :nth-last-of-type. No sibling walk or per-node scratch space is needed. */
+static void sibling_info(const Bundle *b, const int *kids, int count) {
+  unsigned short totals[UI_TAG_LIMIT] = {0};
+  for (int i = 0; i < count; i++) {
+    const Node *node = &b->node[kids[i]];
+    CssNode *css = &retained[kids[i]].css;
+    css->child_elements = node->nkids;
+    css->child_count = count;
+    css->text = node->text;
+    css->previous_sibling = i ? &retained[kids[i - 1]].css : NULL;
+    css->type_index = totals[node->tag]++;
+  }
+  for (int i = 0; i < count; i++) {
+    retained[kids[i]].css.type_count = totals[b->node[kids[i]].tag];
+  }
+}
+
 void zx_ui_tree_refresh(void) {
   forget_prior_tree();
   int keep = region_count != 0;
@@ -827,37 +838,11 @@ void zx_ui_tree_refresh(void) {
     /* Count-dependent selectors need the finished sibling counts, so styles
      * recompute once with the structural fields filled in. */
     Bundle *b = zx_ui.bundle;
+    sibling_info(b, b->rootkids, b->nrootkids);
     for (int i = 0; i < b->nnode; i++) {
       const Node *node = &b->node[i];
-      CssNode *css = &retained[i].css;
-      css->child_elements = node->nkids;
-      css->child_count = node->parent >= 0 ? b->node[node->parent].nkids : b->nrootkids;
-      css->text = node->text;
-    }
-    int previous[BUNDLE_MAX_NODE + 1];
-    for (int i = 0; i <= BUNDLE_MAX_NODE; i++) {
-      previous[i] = -1;
-    }
-    for (int i = 0; i < b->nnode; i++) {
-      int parent = b->node[i].parent + 1;
-      CssNode *css = &retained[i].css;
-      css->previous_sibling =
-          previous[parent] < 0 ? NULL : &retained[previous[parent]].css;
-      previous[parent] = i;
-      css->type_index = 0;
-      for (const CssNode *p = css->previous_sibling; p; p = p->previous_sibling) {
-        css->type_index += !strcasecmp(css->tag, p->tag);
-      }
-      css->type_count = css->type_index + 1;
-    }
-    for (int i = b->nnode - 1; i >= 0; i--) {
-      CssNode *css = &retained[i].css;
-      for (const CssNode *p = css->previous_sibling; p; p = p->previous_sibling) {
-        if (!strcasecmp(css->tag, p->tag)) {
-          /* Sibling links point into retained, whose storage is stable. */
-          ((CssNode *)p)->type_count = css->type_count;
-          break;
-        }
+      if (node->nkids) {
+        sibling_info(b, node->kids, node->nkids);
       }
     }
     css_cache_tree(1);

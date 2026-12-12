@@ -42,7 +42,6 @@ int ui_dialog_focusable(const Bundle *b, int index) {
     return 0;
   }
   const Node *n = &b->node[index];
-  const Style *s = &b->style[n->style_id];
   int order = 0, explicit = tabindex(n, &order);
   if (ui_node_tag(n, "input")) {
     for (int i = 0; i < n->nsem; i++) {
@@ -52,15 +51,8 @@ int ui_dialog_focusable(const Bundle *b, int index) {
       }
     }
   }
-  int visible = 0;
-  for (int i = 0; i < b->nrootkids; i++) {
-    if (ui_node_visible(b, b->rootkids[i], index)) {
-      visible = 1;
-      break;
-    }
-  }
-  return visible && ui_dialog_allows(b, index) && !ui_node_flag(n, SEM_DISABLED) &&
-         !((s->flags & STYLE_DISPLAY) && s->display == STYLE_DISPLAY_NONE) &&
+  return ui_node_visible(b, index) && ui_dialog_allows(b, index) &&
+         !ui_node_flag(n, SEM_DISABLED) &&
          (explicit || ui_node_tag(n, "button") || ui_node_tag(n, "input") ||
           ui_node_tag(n, "textarea") || ui_node_tag(n, "select") ||
           (n->svg && n->event != 0xffff) ||
@@ -126,13 +118,8 @@ int ui_dialog_tab(DialogState *state, const Bundle *b, int backwards) {
 int ui_dialog_sync(DialogState *state, Bundle *b) {
   int nodes[BUNDLE_MAX_NODE], count = 0;
   for (int i = 0; i < b->nnode; i++) {
-    if (b->node[i].dialog_open) {
-      for (int k = 0; k < b->nrootkids; k++) {
-        if (ui_node_visible(b, b->rootkids[k], i)) {
-          nodes[count++] = i;
-          break;
-        }
-      }
+    if (b->node[i].dialog_open && ui_node_visible(b, i)) {
+      nodes[count++] = i;
     }
   }
   b->modal_root = count ? nodes[count - 1] + 1 : 0;

@@ -5,23 +5,11 @@
 #include <math.h>
 
 #include "accessibility.h"
-#include "elements.h"
+#include "ui/tree.h"
 #include "ui/select.h"
 #include "ui/range.h"
 #include "ui/gauge.h"
 #include "ui/labels.h"
-
-static const char *const tag_names[] = {
-#define X(name, kind, margin, padding, size) #name,
-    ELEMENTS(X)
-#undef X
-};
-
-static const unsigned char elem_kinds[] = {
-#define X(name, kind, margin, padding, size) kind,
-    ELEMENTS(X)
-#undef X
-};
 
 static A11yNode tree[BUNDLE_MAX_NODE + 1];
 static int tree_count;
@@ -34,22 +22,11 @@ static const Node *source_nodes[BUNDLE_MAX_NODE + 1];
 static const char *base_names[BUNDLE_MAX_NODE + 1];
 
 static const char *tag_name(int tag) {
-  return tag >= 1 && tag <= (int)(sizeof tag_names / sizeof tag_names[0])
-             ? tag_names[tag - 1]
-             : "unknown";
-}
-
-static const SemAttr *sem_find(const Node *n, int key) {
-  for (int i = 0; i < n->nsem; i++) {
-    if (n->sem[i].key == key) {
-      return &n->sem[i];
-    }
-  }
-  return NULL;
+  return bundle_tag_valid(tag) ? ui_elements[tag].name : "unknown";
 }
 
 static int sem_bool(const Node *n, int key, int dflt) {
-  const SemAttr *a = sem_find(n, key);
+  const SemAttr *a = ui_node_attribute(n, key);
 
   if (!a) {
     return dflt;
@@ -64,16 +41,16 @@ static int sem_bool(const Node *n, int key, int dflt) {
 }
 
 static const char *sem_str(const Node *n, int key) {
-  const SemAttr *a = sem_find(n, key);
+  const SemAttr *a = ui_node_attribute(n, key);
   return a && a->type == SEM_STRING ? a->str : NULL;
 }
 
 static int sem_exists(const Node *n, int key) {
-  return sem_find(n, key) != NULL;
+  return ui_node_attribute(n, key) != NULL;
 }
 
 static int sem_number(const Node *n, int key, double *out) {
-  const SemAttr *a = sem_find(n, key);
+  const SemAttr *a = ui_node_attribute(n, key);
   if (!a) {
     return 0;
   }
@@ -167,12 +144,9 @@ static const char *default_role(const Node *n) {
 }
 
 static int intrinsic_text_node(const Node *n) {
-  const char *tag = tag_name(n->tag);
-
-  return elem_kinds[n->tag - 1] == ELEM_INLINE ||
-         elem_kinds[n->tag - 1] == ELEM_BUTTON ||
-         elem_kinds[n->tag - 1] == ELEM_INPUT || !strcmp(tag, "meter") ||
-         !strcmp(tag, "progress");
+  int kind = ui_elements[n->tag].kind;
+  return kind == ELEM_INLINE || kind == ELEM_BUTTON || kind == ELEM_INPUT ||
+         n->tag == UI_TAG_meter || n->tag == UI_TAG_progress;
 }
 
 static int visible(Bundle *b, const Node *n) {
@@ -181,10 +155,10 @@ static int visible(Bundle *b, const Node *n) {
   if (!bundle_tag_valid(n->tag)) {
     return 0;
   }
-  if (elem_kinds[n->tag - 1] == ELEM_NONE && !n->select_visible) {
+  if (ui_elements[n->tag].kind == ELEM_NONE && !n->select_visible) {
     return 0;
   }
-  if (elem_kinds[n->tag - 1] == ELEM_OBJECT3D) {
+  if (ui_elements[n->tag].kind == ELEM_OBJECT3D) {
     return 0;
   }
   if (sem_bool(n, SEM_ARIA_HIDDEN, 0)) {

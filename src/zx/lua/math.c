@@ -227,6 +227,7 @@ static const LuaFunctionEntry math_functions[] = {{"abs", lua_abs},
 
 void lua_open_math(ZxRuntime *r, ZxValue globals) {
   r->lua_absolute = lua_abs;
+  r->lua_floor = lua_floor;
   ZxValue table = lua_library(r, globals, "math", math_functions);
   zx_table_set(r, table, lua_text(r, "pi"), zx_number(M_PI));
   zx_table_set(r, table, lua_text(r, "huge"), zx_number(HUGE_VAL));

@@ -14,7 +14,9 @@ enum {
   ZX_SERIES_SUBTRACT,
   ZX_SERIES_REVERSE,
   ZX_SERIES_MULTIPLY,
-  ZX_SERIES_DIVIDE
+  ZX_SERIES_DIVIDE,
+  ZX_SERIES_QUOTIENT,
+  ZX_SERIES_SCALED_QUOTIENT
 };
 
 typedef struct {
@@ -24,6 +26,9 @@ typedef struct {
 
 static inline double zx_series_at(ZxSeries s, uint32_t i) {
   uint32_t value = s.start + s.step * i;
+  if (s.operation == ZX_SERIES_QUOTIENT || s.operation == ZX_SERIES_SCALED_QUOTIENT) {
+    return (value / s.modulus) * s.operand;
+  }
   if (s.modulus) {
     value %= s.modulus;
   }
@@ -50,6 +55,9 @@ static inline double zx_series_at(ZxSeries s, uint32_t i) {
 
 /* A period need not be minimal. A zero means there is no known repetition. */
 static inline uint32_t zx_series_period(ZxSeries s) {
+  if (s.operation == ZX_SERIES_QUOTIENT || s.operation == ZX_SERIES_SCALED_QUOTIENT) {
+    return 0;
+  }
   return s.operation == ZX_SERIES_CONSTANT ? 1 : s.modulus;
 }
 
@@ -58,6 +66,7 @@ static inline uint32_t zx_series_period(ZxSeries s) {
  * A write followed by a read of the same argument prefix can be executed in
  * one pass if the provider recognizes the exact reader function. */
 struct ZxNumberBatch {
+  ZxRuntime *runtime;
   ZxValue receiver;
   ZxSeries args[8];
   unsigned argc, width;

@@ -13,6 +13,12 @@ static ZxSeries series_arithmetic(unsigned op, ZxSeries x, ZxSeries y, uint32_t 
   ZxSeries invalid = {0};
   int reverse = x.operation == ZX_SERIES_CONSTANT;
   ZxSeries s = reverse ? y : x, other = reverse ? x : y;
+  if (other.operation == ZX_SERIES_CONSTANT && s.operation == ZX_SERIES_QUOTIENT &&
+      op == ZX_LUA_MUL) {
+    s.operation = ZX_SERIES_SCALED_QUOTIENT;
+    s.operand = other.operand;
+    return s;
+  }
   if (other.operation != ZX_SERIES_CONSTANT || s.operation != ZX_SERIES_LINEAR) {
     return invalid;
   }
@@ -90,17 +96,43 @@ static int series_method(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
                          ZxSeriesPlan *plan, ZxSeriesSlot *slots,
                          const ZxInstruction *op, ZxSeriesSlot *out) {
   const uint32_t *a = op->args;
-  if (a[1] > ZX_LUA_KEEP || a[2] >= loop->step || a[2] >= loop->limit ||
-      a[2] >= loop->counter || a[3] >= r->program.string_count || op->count > 12) {
+  if (op->count < 4 || op->count > 12) {
     return 0;
   }
-  ZxValue object = frame->registers[a[2]];
-  if (object.type != ZX_USERDATA || object.heap->items[0].type != ZX_OBJECT) {
-    return 0;
+  uint32_t first = loop->first_temp, end = loop->end_temp;
+  ZxValue object, fn;
+  int plain = op->op == ZX_OP_LUA_CALL;
+  if (plain) {
+    /* A module function can take an invariant resource or key followed by
+       numeric arguments. Its return must be discarded by the loop. */
+    if (op != loop->end - 1 ||
+        (a[1] & (ZX_LUA_KEEP | ZX_LUA_EXPAND | ZX_LUA_RECEIVER)) || a[2] < first ||
+        a[2] >= end || a[3] < first || a[3] >= end || plan->method) {
+      return 0;
+    }
+    fn = slots[a[2] - first].invariant;
+    object = slots[a[3] - first].invariant;
+    if (object.type != ZX_USERDATA && object.type != ZX_STRING) {
+      return 0;
+    }
+  } else {
+    if (a[1] > ZX_LUA_KEEP || a[3] >= r->program.string_count) {
+      return 0;
+    }
+    if (a[2] >= first && a[2] < end) {
+      object = slots[a[2] - first].invariant;
+    } else if (a[2] < loop->step && a[2] < loop->limit && a[2] < loop->counter) {
+      object = frame->registers[a[2]];
+    } else {
+      return 0;
+    }
+    if (object.type != ZX_USERDATA || object.heap->items[0].type != ZX_OBJECT) {
+      return 0;
+    }
+    fn = zx_lua_index(r, object, r->program.strings[a[3]]);
   }
-  ZxValue fn = zx_lua_index(r, object, r->program.strings[a[3]]);
   const ZxNativeEntry *entry = series_native(r, fn);
-  if (!entry) {
+  if (!entry || (plain && !entry->writes)) {
     return 0;
   }
   ZxNumberBatch *batch = &plan->batch;
@@ -118,6 +150,7 @@ static int series_method(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
       return 0;
     }
     plan->method = entry;
+    batch->runtime = r;
     batch->receiver = object;
     batch->argc = n;
   }
@@ -238,7 +271,8 @@ static int series_plan(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
           return 0;
         }
       }
-    } else if (op->op == ZX_OP_LUA_METHOD) {
+    } else if (op->op == ZX_OP_LUA_METHOD ||
+               (op->op == ZX_OP_LUA_CALL && op == loop->end - 1)) {
       if (!series_method(r, frame, loop, plan, slots, op, &out)) {
         return 0;
       }
@@ -247,6 +281,8 @@ static int series_plan(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
       out.kind = a[2] ? SERIES_Y : SERIES_X;
     } else if (op->op == ZX_OP_STRING && a[1] < r->program.string_count) {
       out.invariant = r->program.strings[a[1]];
+    } else if (op->op == ZX_OP_LOCAL_GET && a[1] < frame->nlocals) {
+      out.invariant = *zx_local(frame, a[1]);
     } else if (op->op == ZX_OP_CAPTURE_GET && a[1] < frame->closure.heap->length &&
                frame->closure.heap->items[a[1]].type == ZX_CELL) {
       out.invariant = *zx_capture(frame, a[1]);
@@ -258,6 +294,20 @@ static int series_plan(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
         return 0;
       }
       out.invariant = zx_table_get(obj, zx_lua_bytes(r, key));
+    } else if (op->op == ZX_OP_LUA_CALL && op->count == 4 &&
+               !(a[1] & (ZX_LUA_RECEIVER | 3)) && a[2] >= first && a[2] < end &&
+               a[3] >= first && a[3] < end &&
+               slots[a[3] - first].series.operation == ZX_SERIES_DIVIDE) {
+      const ZxNativeEntry *entry = series_native(r, slots[a[2] - first].invariant);
+      ZxSeries s = slots[a[3] - first].series;
+      if (!entry || entry->function != r->lua_floor || s.modulus ||
+          !loop_integer(s.operand) || !s.operand) {
+        return 0;
+      }
+      s.modulus = (uint32_t)s.operand;
+      s.operation = ZX_SERIES_QUOTIENT;
+      s.operand = 1;
+      out.series = s;
     } else if (op->op == ZX_OP_LUA_CALL && op->count == 4 && !(a[1] & 3) &&
                a[2] >= first && a[2] < end && a[3] >= first && a[3] < end &&
                slots[a[3] - first].kind == SERIES_DIFFERENCE) {

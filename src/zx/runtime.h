@@ -259,7 +259,7 @@ struct ZxRuntime {
   void *live_app;
   ZxImageProvider image_providers[ZX_IMAGE_PROVIDERS];
   int interpreted;
-  ZxNative lua_absolute;
+  ZxNative lua_absolute, lua_floor;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
   /* Named binding sets this host can admit for one embedded guest. */

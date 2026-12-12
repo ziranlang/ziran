@@ -11,6 +11,11 @@
 - Reduce ZX allocations for closures, UTF-8 strings, array spreads and maps.
   Reuse argument storage across Lua calls, spread calls and frame callbacks.
 
+- Expand the LÖVE 11.5 runtime with shaders and layered drawing, Theora video,
+  bitmap fonts, audio effects and recording, controller input, channels, binary
+  data and ZIP mounts. Share the underlying codecs, mixer and host utilities
+  across packages and exercise both Linux and browser builds.
+
 - Give browser input and rendering time during long async loops. Resolve nested
   promises without recursion and reuse the browser's math dispatch table.
 

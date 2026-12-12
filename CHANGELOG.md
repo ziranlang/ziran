@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Speed up Base64, LZ4 and deflate data processing, stream SHA-2 blocks, and
+  reduce copying when ZX programs sort numbers or join Lua byte strings.
+
 - Share native element metadata across layout, accessibility and the ZX runner.
   Skip absent properties, avoid temporary tag strings and compute CSS sibling
   positions in linear time. Check visibility once per ancestor chain.

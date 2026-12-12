@@ -11,15 +11,6 @@
 
 /* Strings */
 
-ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
-  ZxValue value = zx_heap_value(r, ZX_STRING, length);
-  for (size_t i = 0; i < length; i++) {
-    value.heap->text[i] = (unsigned char)bytes[i];
-  }
-  value.heap->builtin = ZX_HEAP_BYTES;
-  return value;
-}
-
 static int is_bytes(ZxValue value) {
   return value.type == ZX_STRING && value.heap->builtin == ZX_HEAP_BYTES;
 }

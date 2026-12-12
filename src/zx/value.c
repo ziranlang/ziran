@@ -45,7 +45,7 @@ static size_t item_width(int type) {
   return type == ZX_OBJECT ? 2 * sizeof(ZxValue) : sizeof(ZxValue);
 }
 
-static ZxValue heap(ZxRuntime *r, int type, size_t n) {
+static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string) {
   const bool string = type == ZX_STRING;
   /* An empty array still supplies a valid zero-length span to native calls. */
   const bool fixed = fixed_items(type) || (type == ZX_ARRAY && !n);
@@ -55,7 +55,18 @@ static ZxValue heap(ZxRuntime *r, int type, size_t n) {
     zx_error("heap allocation size overflow");
   }
   size_t bytes = (n + string) * width;
-  ZxHeap *h = allocate(header + (string || fixed ? bytes : 0));
+  ZxHeap *h;
+  if (string && fill_string) {
+    /* The caller writes every unit. Avoid clearing the whole buffer first. */
+    h = malloc(header + bytes);
+    if (!h) {
+      zx_error("out of memory");
+    }
+    memset(h, 0, header);
+    ((uint16_t *)(h + 1))[n] = 0;
+  } else {
+    h = allocate(header + (string || fixed ? bytes : 0));
+  }
   h->next = r->heap;
   r->heap = h;
   r->heap_count++;
@@ -73,6 +84,26 @@ static ZxValue heap(ZxRuntime *r, int type, size_t n) {
     }
   }
   return (ZxValue){type, 0, h};
+}
+
+static ZxValue heap(ZxRuntime *r, int type, size_t n) {
+  return allocate_heap(r, type, n, false);
+}
+
+ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
+  ZxValue value = allocate_heap(r, ZX_STRING, length, true);
+  uint16_t *restrict out = value.heap->text;
+  size_t i = 0;
+  for (; length - i >= 16; i += 16) {
+    for (size_t j = 0; j < 16; j++) {
+      out[i + j] = (unsigned char)bytes[i + j];
+    }
+  }
+  for (; i < length; i++) {
+    out[i] = (unsigned char)bytes[i];
+  }
+  value.heap->builtin = ZX_HEAP_BYTES;
+  return value;
 }
 
 ZxValue zx_heap_value(ZxRuntime *r, int type, size_t n) {
@@ -215,10 +246,18 @@ ZxValue zx_text(ZxRuntime *r, ZxValue v) {
 
 size_t zx_encode_utf8(const ZxHeap *string, char *s) {
   if (string->builtin == ZX_HEAP_BYTES) {
-    for (size_t i = 0; i < string->length; i++) {
-      s[i] = (char)string->text[i];
+    const uint16_t *restrict text = string->text;
+    const size_t length = string->length;
+    size_t i = 0;
+    for (; length - i >= 16; i += 16) {
+      for (size_t j = 0; j < 16; j++) {
+        s[i + j] = (char)text[i + j];
+      }
     }
-    s[string->length] = 0;
+    for (; i < length; i++) {
+      s[i] = (char)text[i];
+    }
+    s[length] = 0;
     return string->length;
   }
   size_t at = 0;
@@ -253,7 +292,13 @@ size_t zx_encode_utf8(const ZxHeap *string, char *s) {
 char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {
   v = zx_text(r, v);
   size_t width = v.heap->builtin == ZX_HEAP_BYTES ? 1 : 3;
-  char *text = allocate(v.heap->length * width + 1);
+  if (v.heap->length > (SIZE_MAX - 1) / width) {
+    zx_error("string conversion size overflow");
+  }
+  char *text = malloc(v.heap->length * width + 1);
+  if (!text) {
+    zx_error("out of memory");
+  }
   size_t used = zx_encode_utf8(v.heap, text);
   if (length) {
     *length = used;

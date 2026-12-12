@@ -1,5 +1,6 @@
 /* Android's platform widgets and Canvas host the same checked ZX UI as X11. */
 #include <android/asset_manager_jni.h>
+#include <android/bitmap.h>
 #include <android/configuration.h>
 #include <android/looper.h>
 #include <jni.h>
@@ -66,7 +67,8 @@ static unsigned pan_generation;
 static int pan_eligible;
 static jmethodID measure, height, invalidate, invalidate_page, box, label,
     clipped_label;
-static jmethodID register_image, prepare_image, draw_image, drop_image, draw_svg;
+static jmethodID register_image, create_rgba, prepare_image, draw_image, drop_image,
+    draw_svg;
 static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
@@ -615,8 +617,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   clipped_label = (*env)->GetMethodID(
       env, activity_class, "drawClippedLabel",
       "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIFII)V");
-  register_image =
-      (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BIZ)Z");
+  register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BI)Z");
+  create_rgba = (*env)->GetMethodID(env, activity_class, "createRgba",
+                                    "(III)Landroid/graphics/Bitmap;");
   prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
@@ -1277,6 +1280,51 @@ JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
   return pixels;
 }
 
+// Providers own straight RGBA until the next render. Fill the Android bitmap
+// synchronously, avoiding a Java byte array and a second ARGB staging array.
+static int register_rgba(JNIEnv *env, const AppImage *image) {
+  if (image->length < 8) {
+    return 0;
+  }
+  const unsigned char *src = image->bytes;
+  unsigned w = src[0] | src[1] << 8 | src[2] << 16 | (unsigned)src[3] << 24;
+  unsigned h = src[4] | src[5] << 8 | src[6] << 16 | (unsigned)src[7] << 24;
+  if (!w || !h || w > 16384 || h > 16384 || w * h > 16777216 ||
+      image->length - 8 != (size_t)w * h * 4) {
+    return 0;
+  }
+  jobject bmp = (*env)->CallObjectMethod(env, activity, create_rgba, image->resource,
+                                         (jint)w, (jint)h);
+  if (!bmp) {
+    return 0;
+  }
+  AndroidBitmapInfo info;
+  void *pixels;
+  int ok = AndroidBitmap_getInfo(env, bmp, &info) == ANDROID_BITMAP_RESULT_SUCCESS &&
+           info.format == ANDROID_BITMAP_FORMAT_RGBA_8888 && info.width == w &&
+           info.height == h && info.stride >= w * 4 &&
+           AndroidBitmap_lockPixels(env, bmp, &pixels) == ANDROID_BITMAP_RESULT_SUCCESS;
+  if (ok) {
+    src += 8;
+    for (unsigned y = 0; y < h; y++) {
+      unsigned char *row = (unsigned char *)pixels + y * (size_t)info.stride;
+      for (unsigned x = 0; x < w; x++, src += 4, row += 4) {
+        unsigned alpha = src[3];
+        row[0] = (src[0] * alpha + 127) / 255;
+        row[1] = (src[1] * alpha + 127) / 255;
+        row[2] = (src[2] * alpha + 127) / 255;
+        row[3] = alpha;
+      }
+    }
+    ok = AndroidBitmap_unlockPixels(env, bmp) == ANDROID_BITMAP_RESULT_SUCCESS;
+  }
+  (*env)->DeleteLocalRef(env, bmp);
+  if (!ok && !(*env)->ExceptionCheck(env)) {
+    (*env)->CallVoidMethod(env, activity, drop_image, image->resource);
+  }
+  return ok;
+}
+
 static int *image_slot(int resource) {
   int *free_slot = NULL;
   for (size_t i = 0; i < sizeof dynamic_images / sizeof *dynamic_images; i++) {
@@ -1617,22 +1665,26 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
         continue;
       }
       if (dynamic ? *slot != image->resource : !loaded_images[image->resource]) {
-        jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
-        if (!bytes) {
-          if (dynamic) {
-            (*env)->ExceptionClear(env);
-            app_image_result(image, 0);
-            continue;
+        jboolean decoded;
+        if (!strcmp(image->mime, "image/x-ziran-rgba")) {
+          decoded = register_rgba(env, image);
+        } else {
+          jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
+          if (!bytes) {
+            if (dynamic) {
+              (*env)->ExceptionClear(env);
+              app_image_result(image, 0);
+              continue;
+            }
+            return;
           }
-          return;
+          (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
+                                     (const jbyte *)image->bytes);
+          decoded = (*env)->CallBooleanMethod(env, activity, register_image,
+                                              (jint)image->resource, bytes,
+                                              (jint)image->decode_edge);
+          (*env)->DeleteLocalRef(env, bytes);
         }
-        (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
-                                   (const jbyte *)image->bytes);
-        jboolean decoded = (*env)->CallBooleanMethod(
-            env, activity, register_image, (jint)image->resource, bytes,
-            (jint)image->decode_edge,
-            (jboolean)!strcmp(image->mime, "image/x-ziran-rgba"));
-        (*env)->DeleteLocalRef(env, bytes);
         if ((*env)->ExceptionCheck(env)) {
           return;
         }

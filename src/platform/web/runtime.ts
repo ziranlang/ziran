@@ -380,7 +380,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 174 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 175 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (id === 144) {
@@ -577,6 +577,8 @@ export class Runtime {
           return Reflect.apply(Reflect.preventExtensions, Reflect, args);
         case 168:
           return Reflect.apply(Reflect.apply, Reflect, args);
+        case 174:
+          return atomicsNamespace;
         case 173:
           return intlNamespace;
         case 171:
@@ -1749,6 +1751,22 @@ const numericViews = [
   BigInt64Array,
   BigUint64Array
 ];
+
+// Convert a genuinely asynchronous host wait into a ZX promise so that
+// awaiting its value resumes the same task as other runtime promises.
+const atomicsNamespace = Object.create(Atomics);
+atomicsNamespace.waitAsync = (...args: unknown[]) => {
+  const result = Reflect.apply(Atomics.waitAsync, Atomics, args);
+  if (!result.async) {
+    return result;
+  }
+  const promise = new ZxPromise();
+  result.value.then(
+    (value) => promise.settle({ ok: true, value }),
+    (value) => promise.settle({ ok: false, value })
+  );
+  return { async: true, value: promise };
+};
 
 // ZX calls pass arguments only. Preserve the host constructor brand and bind
 // Intl instance methods to the receiver, including the Segments object.

@@ -53,7 +53,7 @@ ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/pro
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/lua/context.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
-ZX_HEADERS += src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/date_methods.h src/zx/locale_number.h
+ZX_HEADERS += src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/date_methods.h src/zx/locale_number.h
 
 COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
@@ -74,7 +74,7 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
 
-$(BUILD_DIR)/ziran-compile: src/compiler/collection_check.h src/compiler/collection_types.h src/compiler/intl_types.h src/compiler/temporal_types.h
+$(BUILD_DIR)/ziran-compile: src/compiler/collection_check.h src/compiler/collection_types.h src/compiler/atomic_types.h src/compiler/intl_types.h src/compiler/temporal_types.h
 $(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.

@@ -1041,6 +1041,12 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
   }
   Type *fn = check_expression(c, n->a, NULL);
+  if (n->a->kind == N_GET && n->a->a->type) {
+    Type *overload = frontend_atomic_overload(f, c->scope, n, n->a->a->type);
+    if (overload) {
+      fn = overload;
+    }
+  }
   if (fn->constructor && !(n->flags & F_CONSTRUCT)) {
     source_error(n->source, n->start, "TS2348: class constructor requires new");
   }

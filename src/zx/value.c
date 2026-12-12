@@ -1119,6 +1119,7 @@ ZxValue zx_radix_string(ZxRuntime *, double, double);
 ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 
 #include "typed_array.h"
+#include "atomics.h"
 static ZxValue reflection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue object_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
@@ -1204,6 +1205,9 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_ATOMICS) {
+    return atomics_namespace(r);
+  }
   if (id == ZX_BUILTIN_INTL) {
     return intl_namespace(r);
   }
@@ -2389,6 +2393,8 @@ void zx_collect(ZxRuntime *r) {
   mark(r->symbol_registry);
   mark(r->well_known_symbols);
   mark(r->intl);
+  mark(r->atomics);
+  mark(r->atomic_waiters);
   mark_values(r->builtins, ZX_BUILTIN_COUNT);
   zx_natives_mark(r, mark);
   mark(r->lua);

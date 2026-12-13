@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Compile TypeScript classes that extend `Error`, `TypeError` and the other
+  standard error constructors. The class constructs the native error, passes
+  it the `super()` arguments and adds its own fields and methods, so
+  `instanceof Error`, `message` and `cause` behave as in JavaScript.
+
 - Keep Windows runners linked against msvcrt.dll working when they format or
   parse a fractional number. That runtime has no per-thread locale, and
   `print(5 / 2)` exited with `cannot select thread numeric locale`; it now

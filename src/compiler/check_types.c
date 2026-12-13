@@ -223,9 +223,11 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         (from->readonly_array && !to->readonly_array)) {
       return 0;
     }
-    /* Numeric views get their members from the view kind above. Tuple
-     * positions are indexed elements, not additional named properties. */
-    for (Symbol *field = to->numeric_view ? NULL : to->properties; field;
+    /* Numeric views get their members from the view kind above, apart from
+     * those an interface declares on top of one. Tuple positions are indexed
+     * elements, not additional named properties. */
+    int declared = to->syntax && to->syntax->kind == N_INTERFACE;
+    for (Symbol *field = to->numeric_view && !declared ? NULL : to->properties; field;
          field = field->next) {
       if (field->name[0] && !field->name[strspn(field->name, "0123456789")]) {
         continue;

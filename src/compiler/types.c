@@ -35,6 +35,21 @@ int frontend_kind(Type *t) {
   return t->kind > ZX_NULL ? TYPE_UNKNOWN : t->kind;
 }
 
+/* A method that an interface declares on top of an array type is called
+ * as a property of the value. Built-in methods keep their own path. */
+int frontend_declared_method(Type *receiver, const char *name) {
+  if (!receiver || receiver->kind != ZX_ARRAY || !receiver->syntax ||
+      receiver->syntax->kind != N_INTERFACE) {
+    return 0;
+  }
+  for (Symbol *member = receiver->properties; member; member = member->next) {
+    if (!strcmp(member->name, name)) {
+      return member->type && member->type->kind == ZX_FUNCTION;
+    }
+  }
+  return 0;
+}
+
 /* The type of a string, number or boolean literal node. */
 Type *frontend_literal(Frontend *f, Node *n, int kind) {
   Type *t = frontend_primitive(f, TYPE_LITERAL);
@@ -1940,7 +1955,24 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
       }
       if (n->a) {
         Type *base = frontend_type(f, scope, n->a);
-        if (n->kind == N_INTERFACE) {
+        if (n->kind == N_INTERFACE && base->kind == ZX_ARRAY && t->kind == ZX_OBJECT) {
+          /* An array or typed array with further declared members keeps its
+           * element access and built-in methods. The declared members are
+           * properties of the value. Keep the type's identity for members
+           * that refer back to the interface. */
+          Symbol *own = t->properties, *last = own;
+          while (last && last->next) {
+            last = last->next;
+          }
+          *t = *base;
+          t->syntax = n;
+          if (last) {
+            last->next = base->properties;
+            t->properties = own;
+          }
+          base = t;
+        }
+        if (n->kind == N_INTERFACE && base != t) {
           if (base->kind == ZX_FUNCTION && t->kind == ZX_FUNCTION &&
               !check_assignable(t, base, 0)) {
             source_error(n->source, n->start,
@@ -1969,7 +2001,7 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
             }
           }
         }
-        for (Symbol *p = base->properties; p; p = p->next) {
+        for (Symbol *p = base == t ? NULL : base->properties; p; p = p->next) {
           Symbol *own = t->properties;
           while (own && strcmp(own->name, p->name)) {
             own = own->next;

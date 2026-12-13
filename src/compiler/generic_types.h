@@ -274,6 +274,10 @@ static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signatu
     case N_UNDEFINED:
     case N_NAME:
     case N_GET:
+    case N_INDEX:
+    case N_CALL:
+    case N_CAST:
+    case N_NON_NULL:
       value = frontend_infer(f, scope, arg);
       break;
     case N_OBJECT:
@@ -292,8 +296,10 @@ static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signatu
                            : check_assignable(value, parameter, 0))) {
       return 0;
     }
-    if (kind && frontend_kind(parameter) != kind &&
-        frontend_kind(parameter) != TYPE_UNKNOWN) {
+    /* An array literal also fits an object type such as ArrayLike. */
+    int target = frontend_kind(parameter);
+    if (kind && target != kind && target != TYPE_UNKNOWN &&
+        !(kind == ZX_ARRAY && target == ZX_OBJECT)) {
       return 0;
     }
   }

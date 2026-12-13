@@ -813,6 +813,9 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     }
   }
 imports:
+  if (!runtime && !m->scope->queries) {
+    m->scope->queries = frontend_scope(f, m->scope, NULL);
+  }
   if (runtime && frontend_javascript(m)) {
     // Browser modules install evaluators during initialization. Assign their
     // public ids before linking even a dynamic import back into this module.
@@ -939,9 +942,29 @@ imports:
           if (!original && !is_type) {
             original = module_export(dependency, b->text, 1);
           }
-          // Value-only bindings are irrelevant while reading type dependencies.
-          // A later value import promotes the module and resolves them
-          // normally.
+          /* A type-only import can name a function or variable for typeof.
+           * Its alias never enters runtime name lookup or module emission. */
+          if ((is_type || !runtime) && (!original || !original->is_type)) {
+            Symbol *value = module_export(dependency, b->text, 0);
+            if (!value && dependency->scope->queries) {
+              Symbol *local = frontend_find(dependency->scope->queries, b->text, 0);
+              if (local && local->scope == dependency->scope->queries &&
+                  (local->declaration->flags & F_EXPORT)) {
+                value = local;
+              }
+            }
+            if (value) {
+              if (!m->scope->queries) {
+                m->scope->queries = frontend_scope(f, m->scope, NULL);
+              }
+              Symbol *alias = frontend_declare(f, m->scope->queries, b->a->text, b, 0);
+              alias->alias = value;
+              if (is_type) {
+                b->a->symbol = alias;
+              }
+              continue;
+            }
+          }
           if (!runtime && !is_type && !original) {
             continue;
           }
@@ -990,6 +1013,8 @@ imports:
       append_module(f, m);
     }
     frontend_bind(f, m);
+  } else {
+    frontend_bind_queries(f, m);
   }
   m->state = 2;
   return m;

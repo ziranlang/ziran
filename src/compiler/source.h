@@ -178,6 +178,7 @@ Node *source_parse(Source *);
 
 struct Scope {
   Scope *parent;
+  Scope *queries; /* Value declarations visible only through typeof. */
   Symbol *symbols;
   Node *owner;
 };

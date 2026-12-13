@@ -857,6 +857,20 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   }
 }
 
+/* A server declaration may expose typeof a helper without importing its
+ * implementation. Keep these lexical bindings out of the module's ZX slots.
+ * A subsequent runtime import binds the ordinary module scope independently. */
+void frontend_bind_queries(Frontend *f, SourceModule *m) {
+  Scope *scope = m->scope->queries;
+  hoist_variables(f, m, scope, m->tree, 0);
+  predeclare(f, m, scope, m->tree->items, 0);
+  for (Node *n = m->tree->items; n; n = n->next) {
+    if (n->kind == N_FUNCTION || n->kind == N_VARIABLES) {
+      bind_node(f, m, scope, n);
+    }
+  }
+}
+
 void frontend_bind(Frontend *f, SourceModule *m) {
   ZxModule *module = &f->runtime->program.modules[m->index];
   for (Symbol *s = m->scope->symbols; s; s = s->next) {

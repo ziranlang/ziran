@@ -795,6 +795,9 @@ export class Runtime {
             throw Error("JSON parsing requires a string");
           }
           try {
+            if (id === 15 && typeof args[1] === "function") {
+              return JSON.parse(args[0], args[1]);
+            }
             const value = jsonValue(JSON.parse(args[0]));
             return id === 17 ? { ok: true, value, error: "" } : value;
           } catch (error) {

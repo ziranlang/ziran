@@ -17,6 +17,8 @@ typedef struct {
   ZxValue keys[64];
   ZxValue pending_keys[64], pending_values[64];
   size_t pending_count;
+  int track_source;
+  ZxValue record;
 } Parser;
 
 static void *memory(size_t n) {
@@ -237,7 +239,7 @@ static int literal(Parser *p, const char *word) {
 }
 
 typedef struct {
-  ZxValue container, key;
+  ZxValue container, key, children;
   size_t start;
   int object;
 } ParseFrame;
@@ -279,7 +281,7 @@ static void add_member(Parser *p, ParseFrame *frame, ZxValue item) {
     }
     frame->container = flush_object(p, frame->start);
   }
-  zx_set(p->runtime, frame->container, key, item);
+  zx_json_member(p->runtime, frame->container, key, item);
 }
 
 static ZxValue atom(Parser *p, unsigned c) {
@@ -299,6 +301,13 @@ static ZxValue atom(Parser *p, unsigned c) {
     return zx_null();
   }
   return fail(p, "unexpected token");
+}
+
+/* The reviver sees the original token, including precision that could not be
+ * represented by a double. Retain records only for parses with a reviver. */
+static void parse_record(Parser *p, ZxValue value, ZxValue source) {
+  ZxValue pair[] = {value, source};
+  p->record = zx_array(p->runtime, pair, 2);
 }
 
 static ZxValue parse_value(Parser *p) {
@@ -323,6 +332,9 @@ static ZxValue parse_value(Parser *p) {
       if (take(p, object ? '}' : ']')) {
         result = object ? zx_object(p->runtime, NULL, NULL, 0)
                         : zx_array(p->runtime, NULL, 0);
+        if (p->track_source) {
+          parse_record(p, result, zx_void());
+        }
       } else {
         if (frames == local && depth == JSON_LOCAL_FRAMES) {
           frames = memory((JSON_DEPTH_LIMIT + 1) * sizeof *frames);
@@ -330,20 +342,32 @@ static ZxValue parse_value(Parser *p) {
         }
         ZxValue container = object ? zx_void() : zx_array(p->runtime, NULL, 0);
         ParseFrame *frame = &frames[depth++];
-        *frame = (ParseFrame){container, zx_void(), p->pending_count, object};
+        ZxValue children =
+            p->track_source ? zx_object(p->runtime, NULL, NULL, 0) : zx_void();
+        *frame = (ParseFrame){container, zx_void(), children, p->pending_count, object};
         if (object) {
           read_key(p, frame);
         }
         continue;
       }
     } else {
+      size_t start = p->at;
       result = atom(p, c);
       if (p->error) {
         break;
       }
+      if (p->track_source) {
+        parse_record(p, result, zx_string(p->runtime, p->text + start, p->at - start));
+      }
     }
     while (depth) {
       ParseFrame *frame = &frames[depth - 1];
+      if (p->track_source) {
+        ZxValue key = frame->object ? frame->key
+                                    : zx_text(p->runtime,
+                                              zx_number(frame->container.heap->length));
+        zx_json_member(p->runtime, frame->children, key, p->record);
+      }
       if (frame->object) {
         add_member(p, frame, result);
       } else {
@@ -361,6 +385,9 @@ static ZxValue parse_value(Parser *p) {
       }
       result = frame->container.type == ZX_VOID ? flush_object(p, frame->start)
                                                 : frame->container;
+      if (p->track_source) {
+        parse_record(p, result, frame->children);
+      }
       depth--;
     }
     if (!depth) {
@@ -373,11 +400,12 @@ static ZxValue parse_value(Parser *p) {
   return p->error ? zx_void() : result;
 }
 
-ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
+static ZxValue parse_json(ZxRuntime *r, ZxValue input, int safe, ZxValue reviver) {
   if (input.type != ZX_STRING) {
     zx_error("JSON parsing requires a string");
   }
   Parser p = {.runtime = r, .text = input.heap->text, .length = input.heap->length};
+  p.track_source = reviver.type == ZX_FUNCTION;
   ZxValue result = parse_value(&p);
   skip(&p);
   if (!p.error && p.at != p.length) {
@@ -390,7 +418,7 @@ ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
       ZxValue message = zx_utf8(r, error);
       zx_throw(r, zx_call(r, zx_builtin(r, ZX_BUILTIN_SYNTAX_ERROR), &message, 1));
     }
-    return result;
+    return p.track_source ? zx_json_revive(r, result, p.record, reviver) : result;
   }
   ZxValue keys[] = {zx_utf8(r, "ok"), zx_utf8(r, "value"), zx_utf8(r, "error")};
   char error[128] = {0};
@@ -402,10 +430,30 @@ ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
   return zx_object(r, keys, values, 3);
 }
 
+ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
+  return parse_json(r, input, safe, zx_void());
+}
+
+ZxValue zx_json_parse_reviver(ZxRuntime *r, ZxValue input, ZxValue reviver) {
+  return parse_json(r, input, 0, reviver);
+}
+
 typedef struct {
   uint16_t *text;
   size_t length, capacity;
+  ZxValue gap, replacer;
+  void *frames;
 } Writer;
+
+static void release_writer(void *data) {
+  Writer *w = data;
+  free(w->text);
+  free(w->frames);
+  free(w);
+}
+
+/* A getter, toJSON or replacer may throw while storage is live. */
+static const ZxClass writer_class = {"JsonWriter", release_writer, NULL};
 
 static void reserve(Writer *w, size_t extra) {
   if (extra > SIZE_MAX / sizeof *w->text - w->length) {
@@ -573,14 +621,18 @@ ZxValue zx_object_names(ZxRuntime *r, ZxValue value, int include_hidden) {
 }
 
 typedef struct {
-  ZxHeap *heap;
-  ZxValue keys;
-  size_t next;
+  ZxValue holder, keys;
+  size_t next, length;
   int object, separated;
 } WriteFrame;
 
 static int write_scalar(Writer *w, ZxValue value) {
-  if (value.type == ZX_STRING) {
+  ZxValue raw = zx_json_raw_text(value);
+  if (raw.type == ZX_STRING) {
+    reserve(w, raw.heap->length);
+    memcpy(w->text + w->length, raw.heap->text, raw.heap->length * sizeof *w->text);
+    w->length += raw.heap->length;
+  } else if (value.type == ZX_STRING) {
     quoted(w, value);
   } else if (value.type == ZX_NUMBER && isfinite(value.number)) {
     char number[128];
@@ -588,7 +640,8 @@ static int write_scalar(Writer *w, ZxValue value) {
     ascii(w, number);
   } else if (value.type == ZX_BOOLEAN) {
     ascii(w, value.number ? "true" : "false");
-  } else if (value.type != ZX_ARRAY && value.type != ZX_OBJECT) {
+  } else if (value.type != ZX_ARRAY && value.type != ZX_OBJECT &&
+             value.type != ZX_USERDATA) {
     ascii(w, "null");
   } else {
     return 0;
@@ -596,26 +649,44 @@ static int write_scalar(Writer *w, ZxValue value) {
   return 1;
 }
 
-static int write_next(ZxRuntime *r, Writer *w, WriteFrame *frame, ZxValue *value) {
-  while (frame->next <
-         (frame->object ? frame->keys.heap->length : frame->heap->length)) {
+static void indent(Writer *w, size_t depth) {
+  if (w->gap.type != ZX_STRING || !w->gap.heap->length) {
+    return;
+  }
+  put(w, '\n');
+  size_t width = w->gap.heap->length;
+  reserve(w, depth * width);
+  for (size_t i = 0; i < depth; i++) {
+    memcpy(w->text + w->length, w->gap.heap->text, width * sizeof *w->text);
+    w->length += width;
+  }
+}
+
+static int write_next(ZxRuntime *r, Writer *w, WriteFrame *frame, size_t depth,
+                      ZxValue *value) {
+  while (frame->next < frame->length) {
     size_t index = frame->next++;
-    ZxValue key = frame->object ? frame->keys.heap->items[index] : zx_void();
-    ZxValue item = frame->object ? zx_get(r, (ZxValue){ZX_OBJECT, 0, frame->heap}, key)
-                                 : frame->heap->items[index];
-    if (zx_is_symbol(item)) {
-      item = zx_void();
-    }
-    if (frame->object && (item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
+    ZxValue key =
+        frame->object ? frame->keys.heap->items[index] : zx_text(r, zx_number(index));
+    ZxRoots roots = {r->roots, &key, 1};
+    r->roots = &roots;
+    ZxValue item = zx_get(r, frame->holder, key);
+    item = zx_json_property(r, frame->holder, key, item, w->replacer);
+    r->roots = roots.parent;
+    if (frame->object && item.type == ZX_VOID) {
       continue;
     }
     if (frame->separated) {
       put(w, ',');
     }
     frame->separated = 1;
+    indent(w, depth);
     if (frame->object) {
       quoted(w, key);
       put(w, ':');
+      if (w->gap.type == ZX_STRING && w->gap.heap->length) {
+        put(w, ' ');
+      }
     }
     *value = item;
     return 1;
@@ -637,7 +708,7 @@ static const char *write_value(ZxRuntime *r, Writer *w, ZxValue value) {
         break;
       }
       for (size_t i = 0; i < depth; i++) {
-        if (frames[i].heap == value.heap) {
+        if (frames[i].holder.heap == value.heap) {
           error = "cyclic JSON value";
           break;
         }
@@ -646,41 +717,65 @@ static const char *write_value(ZxRuntime *r, Writer *w, ZxValue value) {
         break;
       }
       if (frames == local && depth == JSON_LOCAL_FRAMES) {
-        frames = memory((JSON_DEPTH_LIMIT + 1) * sizeof *frames);
+        w->frames = frames = memory((JSON_DEPTH_LIMIT + 1) * sizeof *frames);
         memcpy(frames, local, sizeof local);
       }
-      int object = value.type == ZX_OBJECT;
-      ZxValue keys = object ? zx_object_keys(r, value) : zx_void();
       live[depth * 2] = value;
+      roots.count = 2 * depth + 1;
+      size_t length;
+      int object = !zx_json_array_length(r, value, &length);
+      ZxValue keys = zx_void();
+      if (object) {
+        keys = w->replacer.type == ZX_ARRAY ? w->replacer
+                                            : zx_call(r, zx_builtin(r, 21), &value, 1);
+        length = keys.heap->length;
+      }
       live[depth * 2 + 1] = keys;
-      frames[depth++] = (WriteFrame){value.heap, keys, 0, object, 0};
+      frames[depth++] = (WriteFrame){value, keys, 0, length, object, 0};
       roots.count = 2 * depth;
       put(w, object ? '{' : '[');
     }
-    while (depth && !write_next(r, w, &frames[depth - 1], &value)) {
+    while (depth && !write_next(r, w, &frames[depth - 1], depth, &value)) {
       WriteFrame *frame = &frames[--depth];
+      if (frame->separated) {
+        indent(w, depth);
+      }
       put(w, frame->object ? '}' : ']');
       roots.count = 2 * depth;
     }
   } while (depth);
   r->roots = roots.parent;
-  if (frames != local) {
-    free(frames);
-  }
   return error;
 }
 
-ZxValue zx_json_stringify(ZxRuntime *r, ZxValue value) {
-  if (value.type == ZX_VOID || value.type == ZX_FUNCTION) {
+ZxValue zx_json_write(ZxRuntime *r, ZxValue value, ZxValue replacer, ZxValue gap) {
+  ZxValue key = zx_utf8(r, "");
+  ZxValue holder = zx_object(r, &key, &value, 1);
+  ZxValue live[] = {holder, replacer, gap, zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 5};
+  r->roots = &roots;
+  live[3] = zx_json_property(r, holder, key, value, replacer);
+  if (live[3].type == ZX_VOID) {
+    r->roots = roots.parent;
     return zx_void();
   }
-  Writer w = {0};
-  const char *error = write_value(r, &w, value);
+  Writer *w = memory(sizeof *w);
+  *w = (Writer){.gap = gap, .replacer = replacer};
+  live[4] = zx_userdata(r, &writer_class, w, zx_void());
+  const char *error = write_value(r, w, live[3]);
+  ZxValue result = error ? zx_void() : zx_string(r, w->text, w->length);
+  free(w->text);
+  free(w->frames);
+  w->text = NULL;
+  w->frames = NULL;
+  r->roots = roots.parent;
   if (error) {
-    free(w.text);
-    zx_error("%s", error);
+    ZxValue message = zx_utf8(r, error);
+    zx_throw(r, zx_call(r, zx_builtin(r, ZX_BUILTIN_TYPE_ERROR), &message, 1));
   }
-  ZxValue result = zx_string(r, w.text, w.length);
-  free(w.text);
   return result;
+}
+
+ZxValue zx_json_stringify(ZxRuntime *r, ZxValue value) {
+  return zx_json_write(r, value, zx_void(), zx_void());
 }

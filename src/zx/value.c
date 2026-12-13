@@ -922,7 +922,12 @@ static int sequence_method_name(int type, ZxValue key) {
   return 0;
 }
 
-enum { ZX_ARRAY_ITERATOR = 1, ZX_NULL_PROTOTYPE = 2, ZX_TEMPLATE_ARRAY = 3 };
+enum {
+  ZX_ARRAY_ITERATOR = 1,
+  ZX_NULL_PROTOTYPE = 2,
+  ZX_TEMPLATE_ARRAY = 3,
+  ZX_JSON_RAW = 4
+};
 
 static bool template_array(ZxValue v) {
   return v.type == ZX_ARRAY && v.heap->builtin == ZX_TEMPLATE_ARRAY;
@@ -1334,6 +1339,9 @@ ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 static ZxValue reflection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue object_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue json_stringify_options(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+static ZxValue json_raw(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue json_is_raw(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 #include "date.h"
 
 /* Intrinsics belong to a runtime. GetPrototypeOf and constructor.prototype
@@ -1361,6 +1369,11 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
     if (named(key, "Math")) {
       math_namespace(r, prototype);
     } else if (named(key, "JSON")) {
+      builtin_field(r, prototype, "rawJSON", zx_native_closure(r, json_raw, NULL, 0),
+                    PROP_WRITE | PROP_CONFIG);
+      builtin_field(r, prototype, "isRawJSON",
+                    zx_native_closure(r, json_is_raw, NULL, 0),
+                    PROP_WRITE | PROP_CONFIG);
       builtin_field(r, prototype, "parse", zx_builtin(r, 15), PROP_WRITE | PROP_CONFIG);
       builtin_field(r, prototype, "stringify", zx_builtin(r, 16),
                     PROP_WRITE | PROP_CONFIG);
@@ -1913,17 +1926,22 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     zx_set(r, r->styles, zx_number((double)r->styles.heap->length), args[0]);
     return zx_void();
   }
-  if (id == 15 || id == 17) {
+  if (id == 15) {
+    ZxValue input = zx_text(r, n ? args[0] : zx_void());
+    return n > 1 && args[1].type == ZX_FUNCTION
+               ? zx_json_parse_reviver(r, input, args[1])
+               : zx_json_parse(r, input, 0);
+  }
+  if (id == 17) {
     if (n != 1) {
       zx_error("JSON parsing requires one argument");
     }
-    return zx_json_parse(r, args[0], id == 17);
+    return zx_json_parse(r, args[0], 1);
   }
   if (id == 16) {
-    if (n != 1) {
-      zx_error("JSON.stringify requires one argument");
-    }
-    return zx_json_stringify(r, args[0]);
+    return json_stringify_options(r, n ? args[0] : zx_void(),
+                                  n > 1 ? args[1] : zx_void(),
+                                  n > 2 ? args[2] : zx_void());
   }
   if (id == 18) {
     if (n) {
@@ -2527,6 +2545,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
 #include "iterators.h"
 #include "math_namespace.h"
 #include "object_ops.h"
+#include "json_methods.h"
 #include "reflection.h"
 #include "realm.h"
 #include "temporal.h"

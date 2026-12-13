@@ -180,6 +180,12 @@ unsigned char *x11_image_pixels(const AppImage *source, int *w, int *h) {
   return decode(source, w, h);
 }
 
+static uint32_t premultiplied_pixel(const unsigned char *p) {
+  unsigned a = p[3];
+  return (a << 24) | (((p[0] * a + 127) / 255) << 16) |
+         (((p[1] * a + 127) / 255) << 8) | ((p[2] * a + 127) / 255);
+}
+
 static void drop(Display *d, Image *image) {
   XRenderFreePicture(d, image->picture);
   XFreePixmap(d, image->pixmap);
@@ -343,8 +349,15 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   image->h = h;
   XImage *pixels = XCreateImage(d, DefaultVisual(d, DefaultScreen(d)), 32, ZPixmap, 0,
                                 NULL, (unsigned)w, (unsigned)h, 32, 0);
+  // The decoded allocation already has one RGBA word per pixel. Reuse it
+  // when the server's row layout matches, with XDestroyImage owning it.
+  const uint16_t one = 1;
+  int order = *(const unsigned char *)&one ? LSBFirst : MSBFirst;
+  int packed = pixels && pixels->bits_per_pixel == 32 && pixels->byte_order == order &&
+               pixels->bytes_per_line == w * 4;
   if (pixels) {
-    pixels->data = calloc((size_t)pixels->bytes_per_line, (size_t)h);
+    pixels->data =
+        packed ? (char *)rgba : calloc((size_t)pixels->bytes_per_line, (size_t)h);
   }
   if (!pixels || !pixels->data) {
     if (pixels) {
@@ -358,16 +371,24 @@ static Image *load(Display *d, Window win, const AppImage *source) {
     fail("cannot allocate X image");
   }
   image->pixmap = XCreatePixmap(d, win, (unsigned)w, (unsigned)h, 32);
-  for (int y = 0; y < h; y++) {
-    for (int x = 0; x < w; x++) {
-      const unsigned char *p = rgba + ((size_t)y * w + x) * 4;
-      unsigned a = p[3];
-      unsigned long pixel = (a << 24) | (((p[0] * a + 127) / 255) << 16) |
-                            (((p[1] * a + 127) / 255) << 8) | ((p[2] * a + 127) / 255);
-      XPutPixel(pixels, x, y, pixel);
+  if (packed) {
+    // XRender expects premultiplied ARGB. Convert in place, without calling
+    // the XImage pixel writer for each pixel of each live frame.
+    size_t length = (size_t)w * h * 4;
+    for (size_t i = 0; i < length; i += 4) {
+      unsigned char *p = rgba + i;
+      uint32_t pixel = premultiplied_pixel(p);
+      memcpy(p, &pixel, sizeof pixel);
     }
+  } else {
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        const unsigned char *p = rgba + ((size_t)y * w + x) * 4;
+        XPutPixel(pixels, x, y, premultiplied_pixel(p));
+      }
+    }
+    free(rgba);
   }
-  free(rgba);
   GC gc = XCreateGC(d, image->pixmap, 0, NULL);
   XPutImage(d, image->pixmap, gc, pixels, 0, 0, 0, 0, (unsigned)w, (unsigned)h);
   XFreeGC(d, gc);

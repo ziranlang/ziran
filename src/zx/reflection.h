@@ -622,8 +622,7 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       return id == ZX_BUILTIN_DELETE ? zx_boolean(1) : target;
     }
   }
-  if (reflect && target.type != ZX_OBJECT && target.type != ZX_ARRAY &&
-      target.type != ZX_FUNCTION && target.type != ZX_USERDATA) {
+  if (reflect && !proxy_object(target)) {
     property_error(r, "Reflect requires an object");
   }
   if (target.type == ZX_USERDATA &&
@@ -789,6 +788,13 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     if (target.type != ZX_FUNCTION || constructor.type != ZX_FUNCTION ||
         arg.type != ZX_ARRAY) {
       property_error(r, "expected a constructor and argument list");
+    }
+    /* Built-in functions that are not constructors have no [[Construct]]. */
+    if (zx_promise_resolver(r, target) ||
+        native_function_is(r, target, promise_element) ||
+        native_function_is(r, target, promise_method) ||
+        native_function_is(r, target, iterator_call)) {
+      property_error(r, "target is not a constructor");
     }
     /* BoundFunction.[[Construct]] prepends the captured arguments, ignores
      * bound this and substitutes newTarget at every matching bound layer. */

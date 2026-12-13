@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Throw `TypeError` for `new` on built-in functions that are not
+  constructors, such as promise resolving functions and iterator helper
+  methods, and for `Reflect` calls whose target is a symbol.
+
 - Apply CSS transforms (`translate`, `rotate`, `scale` with
   `transform-origin`) and basic-shape clips (`border-radius` with
   `overflow: hidden`, `clip-path: circle()`) in the native renderer, with

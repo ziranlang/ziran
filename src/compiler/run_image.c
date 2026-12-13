@@ -7,7 +7,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
-#include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/utsname.h>
@@ -149,14 +148,16 @@ static void include_dependencies(Driver *compile, Driver *d,
   }
 }
 
-static char *package_flags(Driver *d, ZxValue names) {
+static char *package_flags(Driver *d, ZxValue names, int libraries) {
   if (!names.heap->length) {
     return NULL;
   }
   Driver pkg = {.runtime = d->runtime, .root = d->root};
   driver_argument(&pkg, "pkg-config");
   driver_argument(&pkg, "--cflags");
-  driver_argument(&pkg, "--libs");
+  if (libraries) {
+    driver_argument(&pkg, "--libs");
+  }
   for (size_t i = 0; i < names.heap->length; i++) {
     driver_argument(&pkg, string(d, names.heap->items[i]));
   }
@@ -165,14 +166,6 @@ static char *package_flags(Driver *d, ZxValue names) {
   source_free(&pkg.arena);
   free(pkg.args);
   return flags;
-}
-
-static const char *temporary_library;
-
-static void discard_partial_library(void) {
-  if (temporary_library) {
-    unlink(temporary_library);
-  }
 }
 
 static int ready(const char *path) {
@@ -189,38 +182,29 @@ static int ready(const char *path) {
   return 1;
 }
 
-static void compile_library(Driver *d, const HostProviders *providers,
-                            const CachedLibrary *libraries, size_t index,
-                            const char *path, const char *lock_path,
-                            char *flags_from_packages) {
-  if (ready(path)) {
-    return;
+static ZxValue arguments(Driver *command) {
+  ZxValue args = zx_array(command->runtime, NULL, 0);
+  for (size_t i = 0; i < command->count; i++) {
+    key_text(command, args, command->args[i]);
   }
-  int lock = open(lock_path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
-  if (lock < 0 || flock(lock, LOCK_EX)) {
-    zx_error("cannot lock native cache entry %s", path);
-  }
-  if (ready(path)) {
-    close(lock);
-    return;
-  }
-  size_t length = strlen(path);
-  /* mkstemp takes regular filesystem paths and creates a private output file. */
-  char *temporary = source_alloc(&d->arena, length + sizeof ".XXXXXX");
-  snprintf(temporary, length + sizeof ".XXXXXX", "%s.XXXXXX", path);
-  int fd = mkstemp(temporary);
-  if (fd < 0) {
-    zx_error("cannot stage native cache entry %s", path);
-  }
-  close(fd);
-  temporary_library = temporary;
+  free(command->args);
+  return args;
+}
 
+/* Only cache misses enter the build plan. Compile independent C files together
+   and link libraries in the dependency order established by the driver. */
+static void plan_library(Driver *d, const HostProviders *providers,
+                         const CachedLibrary *libraries, size_t index, const char *path,
+                         char *flags_from_packages, ZxValue plan) {
+  if (ready(path)) {
+    return;
+  }
   const HostProvider *provider = &providers->items[index];
   Driver compile = {.runtime = d->runtime, .root = d->root};
   const char *cc = getenv("CC");
   driver_argument(&compile, cc && *cc ? cc : "cc");
-  const char *flags[] = {"-std=gnu11",     "-O2",   "-Wall",   "-Wextra",
-                         "-DZIRAN_NATIVE", "-fPIC", "-shared", "-I"};
+  const char *flags[] = {"-std=gnu11",     "-O2",   "-Wall", "-Wextra",
+                         "-DZIRAN_NATIVE", "-fPIC", "-I"};
   for (size_t i = 0; i < sizeof flags / sizeof *flags; i++) {
     driver_argument(&compile, flags[i]);
   }
@@ -238,49 +222,74 @@ static void compile_library(Driver *d, const HostProviders *providers,
     include_dependencies(&compile, d, providers, index, included);
     free(included);
   }
+  Driver sources = {.runtime = d->runtime, .root = d->root};
+  Driver link = {.runtime = d->runtime, .root = d->root};
+  driver_argument(&link, "-shared");
   for (size_t i = 0; i < provider->sources.heap->length; i++) {
-    driver_argument(&compile, string(d, provider->sources.heap->items[i]));
+    driver_argument(&sources, string(d, provider->sources.heap->items[i]));
   }
   if (provider->ui) {
-    driver_ui_sources(&compile);
-    driver_ui_libraries(&compile);
+    driver_ui_sources(&sources);
+    driver_ui_libraries(&compile, &link);
   }
   for (size_t j = 0; dependencies.type == ZX_ARRAY && j < dependencies.heap->length;
        j++) {
     size_t dep = dependency(d, providers, dependencies.heap->items[j]);
-    driver_argument(&compile, libraries[dep].path);
+    driver_argument(&link, libraries[dep].path);
   }
   if (flags_from_packages) {
-    driver_package_flags(&compile, flags_from_packages);
+    driver_package_flags(&compile, package_flags(d, provider->packages, 0));
+    driver_package_flags(&link, flags_from_packages);
   }
   const char *name = strrchr(path, '/') + 1;
   char soname[128];
   snprintf(soname, sizeof soname, "-Wl,-soname,%s", name);
-  driver_argument(&compile, soname);
-  driver_argument(&compile, "-Wl,-rpath,$ORIGIN");
-  driver_argument(&compile, "-lm");
-  driver_argument(&compile, "-o");
-  driver_argument(&compile, temporary);
-  driver_run(&compile);
+  driver_argument(&link, soname);
+  driver_argument(&link, "-Wl,-rpath,$ORIGIN");
+  driver_argument(&link, "-lm");
+  ZxValue job[] = {zx_utf8(d->runtime, path), arguments(&compile), arguments(&sources),
+                   arguments(&link)};
+  append(d->runtime, plan, zx_array(d->runtime, job, 4));
   source_free(&compile.arena);
-  free(compile.args);
-  if (rename(temporary, path)) {
-    zx_error("cannot publish native cache entry %s", path);
+  source_free(&sources.arena);
+  source_free(&link.arena);
+}
+
+static void build_libraries(Driver *d, ZxValue plan) {
+  if (!plan.heap->length) {
+    return;
   }
-  temporary_library = NULL;
-  close(lock);
+  const char *scratch = driver_build_scratch(d);
+  const char *file = driver_path(d, scratch, "providers.json");
+  size_t length;
+  char *bytes =
+      zx_to_utf8_bytes(d->runtime, zx_json_stringify(d->runtime, plan), &length);
+  write_bytes(file, bytes, length);
+  free(bytes);
+  const char *cache = package_project_cache(&d->arena, d->root);
+  driver_argument(d, "python3");
+  driver_argument(d, driver_path(d, d->root, "tools/compiler-cache.py"));
+  driver_argument(d, "--providers");
+  driver_argument(d, driver_path(d, cache, "compiler/providers"));
+  driver_argument(d, file);
+  int status = driver_run_status(d);
+  driver_remove_build(scratch);
+  if (status) {
+    zx_error("native provider build exited with status %d", status);
+  }
 }
 
 static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
                                     const CachedLibrary *libraries, size_t index,
-                                    const char *directory, const char *abi) {
+                                    const char *directory, const char *abi,
+                                    ZxValue plan) {
   const HostProvider *provider = &providers->items[index];
   ZxValue key = zx_array(d->runtime, NULL, 0);
   key_text(d, key, abi);
   key_text(d, key, provider->name);
   key_text(d, key, provider->entry);
   append(d->runtime, key, provider->packages);
-  char *flags_from_packages = package_flags(d, provider->packages);
+  char *flags_from_packages = package_flags(d, provider->packages, 1);
   if (flags_from_packages) {
     key_text(d, key, "pkg-config-runtime-paths");
     key_text(d, key, flags_from_packages);
@@ -326,12 +335,10 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
     key_text(d, key, libraries[dep].digest);
   }
   char *digest = key_digest(d, key);
-  char output[80], lock[80];
+  char output[80];
   snprintf(output, sizeof output, "%s.so", digest);
-  snprintf(lock, sizeof lock, "%s.lock", digest);
   const char *path = driver_path(d, directory, output);
-  compile_library(d, providers, libraries, index, path, driver_path(d, directory, lock),
-                  flags_from_packages);
+  plan_library(d, providers, libraries, index, path, flags_from_packages, plan);
   return (CachedLibrary){path, digest};
 }
 
@@ -340,19 +347,21 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
 static CachedLibrary *cache_providers(Driver *d, const HostProviders *providers,
                                       const char *directory, const char *abi) {
   CachedLibrary *libraries = calloc(providers->count, sizeof *libraries);
-  if (!libraries || atexit(discard_partial_library)) {
+  if (!libraries) {
     zx_error("cannot prepare native cache");
   }
+  ZxValue plan = zx_array(d->runtime, NULL, 0);
   for (size_t i = 0; i < providers->count; i++) {
     if (providers->items[i].native) {
-      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi);
+      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi, plan);
     }
   }
   for (size_t i = 0; i < providers->count; i++) {
     if (!providers->items[i].native) {
-      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi);
+      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi, plan);
     }
   }
+  build_libraries(d, plan);
   return libraries;
 }
 

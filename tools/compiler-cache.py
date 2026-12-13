@@ -1,6 +1,7 @@
-"""Build the compiler's private static library incrementally outside the checkout."""
+"""Build the compiler, native runner and provider archives outside the checkout."""
 
 import concurrent.futures
+from contextlib import ExitStack
 import fcntl
 import hashlib
 import json
@@ -8,6 +9,7 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -18,69 +20,174 @@ def checksum(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build(cache, output, cc, sources):
-    cache.mkdir(parents=True, exist_ok=True)
-    # Several editors and checks can notice the same source change at once.
-    with (cache / "lock").open("a") as lock, tempfile.TemporaryDirectory(dir=cache) as tmp:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        started = time.time_ns()
-        archive = cache / "compiler.a"
-        manifest = cache / "compiler.json"
+def lock_file(stack, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    stack.callback(os.close, fd)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+
+
+class Archive:
+    """Keep one dependency manifest and archive per set of translation units."""
+
+    def __init__(self, cache, cc, sources, stack, hashes):
+        self.tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=cache)))
+        self.started = time.time_ns()
+        self.archive = cache / "compiler.a"
+        self.manifest = cache / "compiler.json"
         tool = Path(shutil.which(cc[0]) or cc[0]).resolve()
-        config = [cc, str(tool), tool.stat().st_mtime_ns, sources]
-        previous = json.loads(manifest.read_text()) if manifest.exists() else {}
-        reusable = (
-            previous.get("config") == config
-            and archive.exists()
-            and previous["digest"] == checksum(archive)
+        self.cc = cc
+        self.config = [cc, str(tool), tool.stat().st_mtime_ns, sources]
+        previous = json.loads(self.manifest.read_text()) if self.manifest.exists() else {}
+        self.reusable = (
+            previous.get("config") == self.config
+            and self.archive.exists()
+            and previous["digest"] == checksum(self.archive)
         )
-        units = previous["units"] if reusable else {}
+        self.units = previous["units"] if self.reusable else {}
+        self.hashes = hashes
+        self.dirty = [file for file in sources if self.changed(file)]
+
+    def digest(self, file):
+        if file not in self.hashes:
+            path = Path(file)
+            self.hashes[file] = checksum(path) if path.is_file() else None
+        return self.hashes[file]
+
+    def changed(self, file):
+        return file not in self.units or any(
+            value is None or self.digest(dep) != value
+            for dep, value in self.units[file].items()
+        )
+
+    def compile_unit(self, file):
+        # Provider paths are absolute and may exceed the archive member name limit.
+        name = (
+            hashlib.sha256(os.fsencode(file)).hexdigest()
+            if os.path.isabs(file)
+            else file.replace("/", "-")
+        )
+        obj = self.tmp / (name + ".o")
+        depfile = obj.with_suffix(".d")
+        subprocess.run(
+            [*self.cc, "-MD", "-MF", depfile, "-MT", "unit", "-c", file, "-o", obj],
+            check=True,
+        )
+        rule = depfile.read_text().replace("\\\n", " ").replace("$$", "$")
+        return obj, shlex.split(rule.split(":", 1)[1])
+
+    def finish(self, pending):
+        if not self.dirty:
+            return
+        # Preserve source order regardless of which compiler process finished first.
+        compiled = [pending[self, file].result() for file in self.dirty]
+        library = self.tmp / "compiler.a"
+        if self.reusable:
+            shutil.copyfile(self.archive, library)
+        subprocess.run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True)
+        for file, (_, deps) in zip(self.dirty, compiled):
+            # An edit during compilation must still be visible to the next make.
+            self.units[file] = {
+                dep: self.digest(dep) if Path(dep).stat().st_mtime_ns <= self.started else None
+                for dep in deps
+            }
+        saved = self.tmp / "compiler.json"
+        data = {"config": self.config, "units": self.units, "digest": checksum(library)}
+        saved.write_text(json.dumps(data))
+        os.replace(library, self.archive)
+        os.replace(saved, self.manifest)
+
+
+def compile_archives(archives, workers):
+    # Long translation units first. All providers share this one worker limit.
+    jobs = [(archive, file) for archive in archives for file in dict.fromkeys(archive.dirty)]
+    jobs.sort(key=lambda item: os.stat(item[1]).st_size, reverse=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = {
+            (group, file): pool.submit(group.compile_unit, file)
+            for group, file in jobs
+        }
+        try:
+            for group in archives:
+                group.finish(pending)
+        except BaseException:
+            for task in pending.values():
+                task.cancel()
+            raise
+
+
+def link(group, output, flags):
+    # Providers and the runner expose symbols looked up dynamically at runtime.
+    inputs = [group.archive]
+    if flags is not None:
+        inputs = ["-Wl,--whole-archive", *inputs, "-Wl,--no-whole-archive", *flags]
+    else:
+        inputs.append("-lm")
+    subprocess.run([*group.cc, "-o", output, *inputs], check=True)
+
+
+def build(cache, output, cc, sources, link_flags):
+    with ExitStack() as stack:
+        lock_file(stack, cache / "lock")
+        archive = Archive(cache, cc, sources, stack, {})
+        compile_archives([archive], 4)
+        link(archive, output, link_flags)
+        os.utime(output, ns=(archive.started, archive.started))
+
+
+def providers(cache, plan):
+    with ExitStack() as stack:
+        # Different programs may request overlapping libraries in different orders.
+        # Lock in filename order, then link in the driver's dependency order.
+        outputs = {Path(item[0]) for item in plan}
+        for path in sorted(outputs):
+            lock_file(stack, path.with_suffix(".lock"))
+        work = []
+        groups = {}
+        for output, cc, sources, flags in plan:
+            path = Path(output)
+            try:
+                existing = path.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                if not stat.S_ISREG(existing.st_mode) or not existing.st_size:
+                    raise ValueError(f"invalid native cache entry {path}")
+                continue
+            key = hashlib.sha256(json.dumps([cc, sources]).encode()).hexdigest()
+            groups[key] = (cc, sources)
+            work.append((path, key, flags))
+        if not work:
+            return
+        archives = {}
         hashes = {}
+        for key in sorted(groups):
+            lock_file(stack, cache / key / "lock")
+            archives[key] = Archive(cache / key, *groups[key], stack, hashes)
+        compile_archives(archives.values(), min(8, len(os.sched_getaffinity(0))))
+        with tempfile.TemporaryDirectory(dir=work[0][0].parent) as tmp:
+            for path, key, flags in work:
+                staged = Path(tmp) / path.name
+                link(archives[key], staged, flags)
+                os.replace(staged, path)
 
-        def digest(file):
-            if file not in hashes:
-                path = Path(file)
-                hashes[file] = checksum(path) if path.is_file() else None
-            return hashes[file]
 
-        def changed(file):
-            return file not in units or any(
-                digest(dep) != value for dep, value in units[file].items()
-            )
-
-        def compile_unit(file):
-            obj = Path(tmp) / (file.replace("/", "-") + ".o")
-            depfile = obj.with_suffix(".d")
-            subprocess.run(
-                [*cc, "-MD", "-MF", depfile, "-MT", "unit", "-c", file, "-o", obj],
-                check=True,
-            )
-            rule = depfile.read_text().replace("\\\n", " ")
-            return file, obj, shlex.split(rule.split(":", 1)[1])
-
-        dirty = [file for file in sources if changed(file)]
-        if dirty:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-                compiled = list(pool.map(compile_unit, dirty))
-            library = Path(tmp) / "compiler.a"
-            if reusable:
-                shutil.copyfile(archive, library)
-            subprocess.run(["ar", "rcs", library, *(obj for _, obj, _ in compiled)], check=True)
-            for file, _, deps in compiled:
-                # An edit during compilation must still be visible to the next make.
-                units[file] = {
-                    dep: digest(dep) if Path(dep).stat().st_mtime_ns <= started else None
-                    for dep in deps
-                }
-            data = {"config": config, "units": units, "digest": checksum(library)}
-            saved = Path(tmp) / "compiler.json"
-            saved.write_text(json.dumps(data))
-            os.replace(library, archive)
-            os.replace(saved, manifest)
-        subprocess.run([*cc, "-o", output, archive, "-lm"], check=True)
-        os.utime(output, ns=(started, started))
+def main():
+    if sys.argv[1] == "--providers":
+        providers(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
+    else:
+        split = sys.argv.index("--")
+        sources = sys.argv[split + 1:]
+        flags = None
+        if "--link" in sources:
+            end = sources.index("--link")
+            sources, flags = sources[:end], sources[end + 1:]
+        build(Path(sys.argv[1]), sys.argv[2], sys.argv[3:split], sources, flags)
 
 
 if __name__ == "__main__":
-    split = sys.argv.index("--")
-    build(Path(sys.argv[1]), sys.argv[2], sys.argv[3:split], sys.argv[split + 1:])
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        # The compiler or linker has already written its diagnostic to stderr.
+        sys.exit(error.returncode)

@@ -17,7 +17,7 @@ void driver_add_provider(HostProviders *, HostProvider);
 void driver_host_providers(Driver *, HostProviders *);
 void driver_ui_core_sources(Driver *, ZxValue sources);
 void driver_ui_sources(Driver *);
-void driver_ui_libraries(Driver *);
+void driver_ui_libraries(Driver *compile, Driver *link);
 int driver_web(Driver *, const char *output);
 void driver_package_flags(Driver *, char *);
 _Noreturn void driver_run_image(Driver *, const char *, CompilerImage, char **, int);

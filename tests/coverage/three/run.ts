@@ -1,3 +1,4 @@
+import { solids } from "./solids.ts";
 import { loaders } from "./loaders.ts";
 import { motion } from "./motion.ts";
 import { views } from "./views.ts";
@@ -30,7 +31,8 @@ const operations = [
   spatial,
   views,
   motion,
-  loaders
+  loaders,
+  solids
 ];
 
 function sharedSource(operation: () => Record<string, unknown>) {

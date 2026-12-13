@@ -713,6 +713,11 @@ int platform_open(const App *a) {
   if (!x11.ic) {
     die_x11("cannot create text input context");
   }
+  long filter_events = 0;
+  if (XGetICValues(x11.ic, XNFilterEvents, &filter_events, NULL)) {
+    die_x11("cannot query text input events");
+  }
+  XSelectInput(x11.d, x11.win, swa.event_mask | filter_events);
   XSetICFocus(x11.ic);
   set_title(a->title);
   x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
@@ -1685,12 +1690,14 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     while (XPending(x11.d)) {
       XEvent e;
       XNextEvent(x11.d, &e);
+      /* XIM servers such as IBus send replies to a separate protocol window.
+       * Let Xlib choose the filter registered for the event's own destination. */
+      if (XFilterEvent(&e, None)) {
+        continue;
+      }
       int clipboard = x11_clipboard_event(&e);
       if (clipboard) {
         return ev | clipboard;
-      }
-      if (XFilterEvent(&e, x11.win)) {
-        continue;
       }
       if (e.type == Expose) {
         x11.frame.exposed = 1;

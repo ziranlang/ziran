@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Route X11 input method events to their own windows so apps receive
+  keyboard input when IBus is running.
+- Start Terminal in Home by default. Restore saved tabs only when requested
+  and honor folders opened from Explorer.
 - Let Android carousels prepare packaged artwork for direct tab jumps. Practice
   uses this for the first visit to each category. Cache large cropped layers
   as textures on accelerated Android 9 and newer displays.

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Restore incoming Android carousel artwork before caching the pages leaving
+  the screen, so rapid category changes keep the next image available.
 - Keep recently displayed carousel artwork on the X11 display when switching
   screens. Reuse up to 16 MiB of packaged images and discard unused previews
   and live frames when their pages unmount.

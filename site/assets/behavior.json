@@ -42639,7 +42639,7 @@
       "inputs": [
         {
           "path": "Makefile",
-          "sha256": "35c4b6d3ca01ddbcbf2b358a122070b1881c327a94d08c993ba328e112c8d1b1"
+          "sha256": "1df241faa65a4df831cba344ed4faac2da855993031de65c3654a6afe0386a9f"
         },
         {
           "path": "modules/avif/avif.ts",
@@ -42715,7 +42715,7 @@
         },
         {
           "path": "modules/host/android.c",
-          "sha256": "64da26e56d2387330b729c6f33c8a52d278ffe3f49733cef0ea654fd7ce4defb"
+          "sha256": "241621055f152542109ec88931f84ddea212a1d25c6f3de8aa49b1b005af87b9"
         },
         {
           "path": "modules/host/android.h",
@@ -42775,7 +42775,7 @@
         },
         {
           "path": "modules/host/services.h",
-          "sha256": "5ec0d6bdf7d3fdd0a4c341e4ea77d52d37c10f7419e76c2f524a32bab7c51ca1"
+          "sha256": "d782f3793077aee21298a5696797c029a7a98db3b5ed4ef6f89eccdc7121ee24"
         },
         {
           "path": "modules/host/zx-package.json",
@@ -42795,7 +42795,7 @@
         },
         {
           "path": "modules/three/buffers.c",
-          "sha256": "fa01140f3081efd8f25fa57040ee6b96592c1c4fbc41f7bbe66723ac42cc0a36"
+          "sha256": "b0ef5f7e9390c45160660b0518e7ef5ea74f916c271466d2776730b1592753cb"
         },
         {
           "path": "modules/three/buffers.c.d.ts",
@@ -42803,11 +42803,11 @@
         },
         {
           "path": "modules/three/canvas.c",
-          "sha256": "e0a1655519b9420423ee50c9194e97418f01f6724d9f1fbb0ddaff90bc593f05"
+          "sha256": "7f6603f29850ee450e5f72914ad58f0e4d69b14361dd919cfffa9d78f4e4ab86"
         },
         {
           "path": "modules/three/canvas.c.d.ts",
-          "sha256": "acf6516f09cf0d535dd4eb7618d6d1e9698ed2ac443abcdd89197008df09a8ab"
+          "sha256": "62f15356d766a20bb03acab28c67afd32d733dd95053acc321ce9cc76b933e78"
         },
         {
           "path": "modules/three/color.h",
@@ -42851,7 +42851,7 @@
         },
         {
           "path": "modules/three/fiber.tsx",
-          "sha256": "4094b83816b34086ee2a887753402b30ef30c9bd5d3a8fa28f07cf0cbb3d31d3"
+          "sha256": "f55a225733fba494c8808fe53ce7c431dcfd700486d53a8cc01198a738470b26"
         },
         {
           "path": "modules/three/loaders.c",
@@ -42899,7 +42899,7 @@
         },
         {
           "path": "modules/three/nodes.h",
-          "sha256": "311d21434e20f54b3a020a9fc0ef756cd2497ae544227a6ea4d7a0b769e4f3fb"
+          "sha256": "edae382c9585ca12994608f0070c23983ee4aae20c2076a88519d61ffd9c609f"
         },
         {
           "path": "modules/three/numerics.c",
@@ -42943,7 +42943,7 @@
         },
         {
           "path": "modules/three/renderer.c",
-          "sha256": "15e791b9363b612863fa026ef478e7775c6d3e26bf5a8f85a2648978983017d0"
+          "sha256": "a018e0956d207fec06775962b8929478e4843c753d5f9ee97ba9d0ba44715ab7"
         },
         {
           "path": "modules/three/renderer.h",
@@ -42995,7 +42995,7 @@
         },
         {
           "path": "modules/three/three.ts",
-          "sha256": "3b41a3a1e90988c608aeab211cc0f65c34fe03be885a354c280752b2a35fbf9f"
+          "sha256": "1a7ea7b4710584a37698ff0c2208295733ea5c0c1dd616c18e1b6e20e0066896"
         },
         {
           "path": "modules/three/uniforms.h",
@@ -43015,7 +43015,7 @@
         },
         {
           "path": "modules/three/world.h",
-          "sha256": "865e082bf889c8b51fb920f5abcaaf460541d8a9544bfe72f3e0c33d35238c96"
+          "sha256": "24d6f8a1050496259b4b731b41d593f11f95fc7be341b3992568025567928bcb"
         },
         {
           "path": "modules/three/x11.c",
@@ -43035,15 +43035,15 @@
         },
         {
           "path": "src/app.h",
-          "sha256": "ef1be689037b5de898dae9335b8b605ee219b59be1932192442303fd85a17e49"
+          "sha256": "27714ca55bb56f1f1c289f361ccde86e07a017f23d8d45d81584036068f1ea5b"
         },
         {
           "path": "src/bundle_format.h",
-          "sha256": "8ba486b97b447e0dfdeecbded4351c82e7208f7b84b90e577c92d1912ca6d1f4"
+          "sha256": "7fdc9577635f417b0eacae2b107efdbf04c9d96441c38af771a88fd6b6040db1"
         },
         {
           "path": "src/bundle_internal.h",
-          "sha256": "38b151ba18d5c468ce17fd895e89dec878a2095196699b5ef456b17bf6402a29"
+          "sha256": "082483d490210a862c1b825b8a12ceef8506e28421e1e16361e622bc960c4e34"
         },
         {
           "path": "src/compiler/android_crypto/main.c",
@@ -43063,7 +43063,7 @@
         },
         {
           "path": "src/compiler/bind.c",
-          "sha256": "324972f84f5d12a9cf42977ff964f2a2c087c1538bccbd995203f57b7bf422d0"
+          "sha256": "ca9ea43dad43ad0bf48665a59ce66748039175baae6a0b8ec58336161ee282ae"
         },
         {
           "path": "src/compiler/bind_literal.h",
@@ -43203,7 +43203,7 @@
         },
         {
           "path": "src/compiler/c99/include/ziran_value.h",
-          "sha256": "afd5680e032d29900171f428ee9fd3ed8c93eb92ef7085d26cfba623c44d9445"
+          "sha256": "c36e70493aa9392a9e2eb13e2b9f60bc724c95411a6319d2e4bfe6a8536bdd06"
         },
         {
           "path": "src/compiler/c99/include/zx.h",
@@ -43215,7 +43215,7 @@
         },
         {
           "path": "src/compiler/c99/lower.c",
-          "sha256": "7aef91bc13eff66cc89efeae3b14a1f362d955f403bbed9ec924fcae5c8a58b7"
+          "sha256": "4f08b9a2360487cfa3a3a8587cb7b1108ba9db99b1b392e110d6e1c6519adfa7"
         },
         {
           "path": "src/compiler/c99/parser.c",
@@ -43231,11 +43231,11 @@
         },
         {
           "path": "src/compiler/check.c",
-          "sha256": "738cd220261601744fef8c305cd61e6ba797731cbd921d55bd4410d610cbbf1d"
+          "sha256": "e66f56a34afec8bc52669dd7a1d30381c853197ed83637e6f5adc7ce172570d9"
         },
         {
           "path": "src/compiler/check.h",
-          "sha256": "8315aeafe15cb72f9097a351aa8552f7d0552901f0c799fc5e2b7f8f8bb03d5f"
+          "sha256": "d6331e37a5ae3f3e1beb6cf9fc77cf2868f28288830b7c4a326ca4211b667a74"
         },
         {
           "path": "src/compiler/check_discriminant.c",
@@ -43243,7 +43243,7 @@
         },
         {
           "path": "src/compiler/check_expression.c",
-          "sha256": "dff3e7b6d21de0af7fac93211f57ec1f6b4fb96531015fc568d463f43997e74d"
+          "sha256": "aed49792271ba08d12cb8e34f9c7ab9dadbdea78cd79a42bbe229e8bc5e4efa7"
         },
         {
           "path": "src/compiler/check_flow.c",
@@ -43251,7 +43251,7 @@
         },
         {
           "path": "src/compiler/check_types.c",
-          "sha256": "54493cc8f5c0536c8081b40b77602323a2fde3805cd3378c93377e7844fdec94"
+          "sha256": "ee1b1864dc8bbe1cbfba4724e96128c900c92c2d55080aaaf2c7eff460bebd93"
         },
         {
           "path": "src/compiler/collection_check.h",
@@ -43271,11 +43271,11 @@
         },
         {
           "path": "src/compiler/frontend.h",
-          "sha256": "52b4cc028345128be39cb2145ba1cfe294d0a509702b1f6fa64dddfef3ebdc40"
+          "sha256": "18dc7727b9f338c1570d29a785bf3c0e5bf16a531ae3d0ad1361001453d3951e"
         },
         {
           "path": "src/compiler/generic_types.h",
-          "sha256": "68330fee8f221ab32d001e7e0305f8af5ad751dcde1efc90e3bbb4d3f0f54060"
+          "sha256": "3b7a579a715ee71a349674f34455aa8b116879f106910ad1d190541249545607"
         },
         {
           "path": "src/compiler/html.c",
@@ -43307,11 +43307,11 @@
         },
         {
           "path": "src/compiler/jsx.c",
-          "sha256": "9874afb5bfa69a3607ed32dae5910255e17f384607875f3c87f0e1b45ecf2603"
+          "sha256": "28a1a4cc39811c8fa620721e7b30a1c2625d5ab944c47e274f3e9e0e9ab1c89f"
         },
         {
           "path": "src/compiler/lexer.c",
-          "sha256": "3430c8d912a17898faa20c1303ea2c754a40405999ec0b57794c018a1ea3f923"
+          "sha256": "5911191900708c16cd9af32d6e1b1e8e7bf8864f5bcf890fe8d9004210274151"
         },
         {
           "path": "src/compiler/library.c",
@@ -43327,7 +43327,7 @@
         },
         {
           "path": "src/compiler/lower.c",
-          "sha256": "828a5aa8793536d2e1ed8257e24cd5cc510b40d9b694b0c1a5308a1c2aefaa63"
+          "sha256": "b0911c234a933176d1cd35d4947bb7e5d5123aaf3963f257cd2db9a05aec8dd9"
         },
         {
           "path": "src/compiler/lua/lexer.c",
@@ -43355,11 +43355,11 @@
         },
         {
           "path": "src/compiler/modules.c",
-          "sha256": "cdec919328eadd7d77578b76c90622d90135a26ac5a6636419e6698d896be3c6"
+          "sha256": "bf85aa4970fc17bbd2bf3e43b9d15da0feb108fc4c841963eb206d4fec13b430"
         },
         {
           "path": "src/compiler/native.c",
-          "sha256": "48a35d34b70879a3d02b9271a452d6aaf7365c43214da64e1e3166d131230467"
+          "sha256": "2c35e1ef0716311d02fe0d7db8abcaa6c415181d1a9d73034a5c88700bac9059"
         },
         {
           "path": "src/compiler/native_counts.c",
@@ -43375,19 +43375,19 @@
         },
         {
           "path": "src/compiler/package_update.c",
-          "sha256": "a65f2b54f5f1c89b1feb9d8225c67ecdaf3d1130ce70f00ac3a60a70a1b57235"
+          "sha256": "bfb302f2aaa3b20859d2190f28224c63e88a0e7f874281860a786f989035bc24"
         },
         {
           "path": "src/compiler/packages.c",
-          "sha256": "151fc84cc8e8bc9c0e09820904fddef3a352319f267d56689337c6f62874a9b3"
+          "sha256": "ff57e46bb7c7310f7e28e8fda2db579eed3e80c0e0f2b01b2b97647b9e454c9a"
         },
         {
           "path": "src/compiler/packages.h",
-          "sha256": "48b773bbe1054964a4f4df0a65c55be32f0e09d6c327883a0848e0e397b7887d"
+          "sha256": "f325f3d282e9a2762840c072e590d09fc719a811128f28dffa751f6efae8e92c"
         },
         {
           "path": "src/compiler/parse_class.h",
-          "sha256": "4c6bff2b26f5b088f909c0a63836129ce2e7be53c1af9c5f34c01f2bbe659230"
+          "sha256": "0804d4d6ed551e83cc01d20b59ad3bd8ba1f18e8561cc130ef8eaa7422aed62a"
         },
         {
           "path": "src/compiler/parse_declarations.h",
@@ -43395,15 +43395,15 @@
         },
         {
           "path": "src/compiler/parse_generator.h",
-          "sha256": "cdf92cec8751099e1d3f11032f679176bcd250fd2cc50ad9d5b61979a13479fb"
+          "sha256": "080b1019dab311154471d5293a2c75d5097097787d6468e44df70c9163ee9b4b"
         },
         {
           "path": "src/compiler/parser.c",
-          "sha256": "58c35368886d0403df3e4d3bcddab1b76992608ba657589d8fcb86cab5d64f41"
+          "sha256": "47f96b3c17e0f13cbd0c562f5c1840d4350b13f1dcc32889d89a041bad18b02e"
         },
         {
           "path": "src/compiler/parser.h",
-          "sha256": "27ad10d66a4f947be15f55d426a9584859896a1f4c88080adee40e1e2184c2db"
+          "sha256": "72e8be68c0174e1e4d319a18b2cf7eba2f8610d445735ca700d22e4626e438b6"
         },
         {
           "path": "src/compiler/process.c",
@@ -43439,11 +43439,11 @@
         },
         {
           "path": "src/compiler/type_syntax.c",
-          "sha256": "31bcb8a861dda96163cbdc0abace42caf0fe68714bfa484c62e9dc379db2b016"
+          "sha256": "307ef7d6a3ffe2f10e51a69c95b8868dee60fe4f23e7fba832b5123ea37613e0"
         },
         {
           "path": "src/compiler/types.c",
-          "sha256": "663c14dd759c6243a074a39881a87735afb7a3239ba0d2effe8556a66448438e"
+          "sha256": "0e94bb33011a13554949a69bf4bff66005e672569ec46868bf15435539d4fc0b"
         },
         {
           "path": "src/compiler/utility_types.h",
@@ -43459,7 +43459,7 @@
         },
         {
           "path": "src/elements.h",
-          "sha256": "b858a682e49c035935473254764a22f2cd0bfe99a4778b0cf664ca5f210b2f7e"
+          "sha256": "9ca76abf8c9dba0a51cd578ae7787caccc35d62ad7490d7209e3d446ff22763f"
         },
         {
           "path": "src/numeric_text.h",
@@ -43499,7 +43499,7 @@
         },
         {
           "path": "src/platform/x11/frame.c",
-          "sha256": "808fe226cd03f85541edcdea97a6bd6d90931934f51aa05803c833ea37b1e2ba"
+          "sha256": "9b513f31d3605f1e97c01dd9a0a57edce28dabf51b7cb6d2bcf199bc7c22bd06"
         },
         {
           "path": "src/platform/x11/frame.h",
@@ -43523,7 +43523,7 @@
         },
         {
           "path": "src/platform/x11/images.c",
-          "sha256": "e0f3e56e9ca048091149f6e07aecafbaa57094f0f9725a9b885f31722ede387a"
+          "sha256": "40b1b96e217b5cb7ca5e8d114ed171c415e2ca1ceda63e1e4ecc28d82d08c525"
         },
         {
           "path": "src/platform/x11/images.h",
@@ -43531,7 +43531,7 @@
         },
         {
           "path": "src/platform/x11/platform.c",
-          "sha256": "05d69407c5bd53775c383a55a0d126719e99e9e9e8c22df8fb7ee9273ea89d6b"
+          "sha256": "dba13009f6e912d5882e5ff3f6f0f41442527f584712d83130df82ae9ef49a23"
         },
         {
           "path": "src/platform/x11/runner.c",
@@ -43799,11 +43799,11 @@
         },
         {
           "path": "src/ui/css/values.c",
-          "sha256": "b01235f63bffcfd76deaa1f89077b3240354f7949f54d61c1f12f4f6a395a053"
+          "sha256": "caa12a7b4cf2c46c7569813b6faecbdb4e38c2fa6419895d57390c5eba50a145"
         },
         {
           "path": "src/ui/damage.c",
-          "sha256": "16d60571e486e756df08dc70841b21d22832413c69ca9fe20efaf09341841af9"
+          "sha256": "6862ef22080de53b24c3de17058ec50db3da1a24629239e55b9a8d21e7895d1a"
         },
         {
           "path": "src/ui/damage.h",
@@ -43843,7 +43843,7 @@
         },
         {
           "path": "src/ui/html/dom.c",
-          "sha256": "5b18b696f989b3f9e0fbd1e7d3c946598e031f05e3b383b53ef6534b4148cfea"
+          "sha256": "844a19d1d90e877f9fbe3e86e203b0607c0c46103a7e91b9cf26fe01f937af6b"
         },
         {
           "path": "src/ui/html/dom.h",
@@ -43851,7 +43851,7 @@
         },
         {
           "path": "src/ui/html/dom_attributes.h",
-          "sha256": "45c0acd1e06ac0ae595ad17ff3d5e659b48fc1a07822a83794fefbc780937328"
+          "sha256": "f9b3948f00ed9613f728c05f827a81fb757aed05507ba2dfbbc34ff184572caa"
         },
         {
           "path": "src/ui/html/dom_audio_worklet.h",
@@ -43859,7 +43859,7 @@
         },
         {
           "path": "src/ui/html/dom_blob.h",
-          "sha256": "f2fe3eeeed54b7f499ae834bdf536d3222e9c8a759f20b122c6d4915a56be9bb"
+          "sha256": "59ec5007f331be7cda957ad19f9bef95f6853f3bdc5ca381f563c08916f1a5f5"
         },
         {
           "path": "src/ui/html/dom_canvas.h",
@@ -43878,8 +43878,12 @@
           "sha256": "8dc50396f7b6a2c4dc54e0fb672f7f06252c6d05971d1c1bbab24bdeaf5e4573"
         },
         {
+          "path": "src/ui/html/dom_computed.h",
+          "sha256": "8e8e02bdd60ba0e9ab0b3231cd5a82bf12c49ee652639391d251f08958a40951"
+        },
+        {
           "path": "src/ui/html/dom_controls.h",
-          "sha256": "27533818ffcb28b7b9384c9e55462f3021e297f7fcc3a7e70052474100a813ad"
+          "sha256": "b025a468c830fc1c2af6045ed0557d759a6e878a08aca83ea30cc6114b4c2f0e"
         },
         {
           "path": "src/ui/html/dom_cookies.h",
@@ -43887,7 +43891,7 @@
         },
         {
           "path": "src/ui/html/dom_custom.h",
-          "sha256": "f69418f72b59abb89424952e992dfbd1c3515adb3190fee91bc56f94260b74d9"
+          "sha256": "2a6aeae53426b53febbb4e83795f06551ce794434d9baafe88a5f31aa3decd6f"
         },
         {
           "path": "src/ui/html/dom_editing.h",
@@ -43899,11 +43903,11 @@
         },
         {
           "path": "src/ui/html/dom_events.h",
-          "sha256": "9bc021a9f835b5d9a9717ffb376bd8e0d1d601aea4dd116ecf3b9b7fb1f76186"
+          "sha256": "7ee642c7143ceaf0ecb546f9eae9595e49a1d2d2f51232eaac83347cd87f056e"
         },
         {
           "path": "src/ui/html/dom_fetch.h",
-          "sha256": "b7f2f6ad5b677e3cccf835e9ab8e12493bd323ae8f74ec75e2862e6dbfa1aa1b"
+          "sha256": "231112d0603927f004a00a303e56d8d128f03e9923b485a75c4bb29ea7e242f9"
         },
         {
           "path": "src/ui/html/dom_form_data.h",
@@ -43935,7 +43939,7 @@
         },
         {
           "path": "src/ui/html/dom_inner_text.h",
-          "sha256": "ea8a78ff29d529c5d71e439b0316629a8cc0b40a80c4e2ead59584ab6baea4fa"
+          "sha256": "c5591c9c76cef6c3f3c5edc603bef425e5d5a6a988f08b2c9f3536438b7a03ce"
         },
         {
           "path": "src/ui/html/dom_input.h",
@@ -43943,7 +43947,7 @@
         },
         {
           "path": "src/ui/html/dom_markup.h",
-          "sha256": "72ac30a29822ccacf83b43a2d1fc7da0335dd30f2f89ab594637a94086b7af67"
+          "sha256": "8c8925b823832d1009a8f729e566cd92d261a6fba707f75669bbd045282e4285"
         },
         {
           "path": "src/ui/html/dom_media.h",
@@ -43960,6 +43964,10 @@
         {
           "path": "src/ui/html/dom_modules.h",
           "sha256": "394e01435fd86b37f8e0dec8d53a7e9875d404b1678a0b48b016982e35ce9247"
+        },
+        {
+          "path": "src/ui/html/dom_mutations.h",
+          "sha256": "e4025ccadec21d066242a7b4ce4d17c15105c3386228499a531705e3f0cda070"
         },
         {
           "path": "src/ui/html/dom_navigation.h",
@@ -43983,11 +43991,15 @@
         },
         {
           "path": "src/ui/html/dom_sanitize.h",
-          "sha256": "bb12b0386dc1690af488e3373c8665296b1d030f6eb3166fba9b5715846a01be"
+          "sha256": "743ec776a928f211d8ede0dde7518c4531b7547fc8cdd9d3e0d4231e5c0e754b"
         },
         {
           "path": "src/ui/html/dom_selectors.h",
           "sha256": "7be30cd3e5092693010264518e0619fdc77b1b92bbff7906c0e1840bc7a59d9e"
+        },
+        {
+          "path": "src/ui/html/dom_socket.h",
+          "sha256": "cffbd2ef44fd9887f8f0589d2c5acad3d5cb449a2e3141ca7f098da123740dbf"
         },
         {
           "path": "src/ui/html/dom_storage.h",
@@ -43999,11 +44011,11 @@
         },
         {
           "path": "src/ui/html/dom_style.h",
-          "sha256": "8f38324b6228cb6464ecb0b466f0f7fbffd321cfbbde21fa0ef7a2b55e4f8527"
+          "sha256": "a4721dd7efbde50a9e37566a83c9bf6bf499804e750135b8d3e66d2e7d35dd8b"
         },
         {
           "path": "src/ui/html/dom_tasks.h",
-          "sha256": "cdfad346866b66a7386f0ef74ce291bc97bc1c88a493a3d0cae94439448373a8"
+          "sha256": "9042991c8d5572a2557fa65f84086165bdc82a48ed5b5096a8bec5e68daf0361"
         },
         {
           "path": "src/ui/html/dom_transfer.h",
@@ -44015,7 +44027,7 @@
         },
         {
           "path": "src/ui/html/dom_window.h",
-          "sha256": "edb60964bb64545f79f8139c57ef609b2b9a74d68df44d637929f6a1d73a7974"
+          "sha256": "7d7f703a65aae00465783c05cb4b6c71761ee2225cbc21e21918ad2ad166169f"
         },
         {
           "path": "src/ui/html/dom_worker_script.h",
@@ -44027,7 +44039,7 @@
         },
         {
           "path": "src/ui/html/dom_xml.h",
-          "sha256": "7d158a4a351f7c35bf82b55096212dbbc24970f3fdbd64d3eeb57ed05bd9ae84"
+          "sha256": "d158c831dced01fef65b9a831d4a3a746c31f54e5c6842092403de6d3ff81e56"
         },
         {
           "path": "src/ui/html/foreign.h",
@@ -44095,11 +44107,11 @@
         },
         {
           "path": "src/ui/layout/internal.h",
-          "sha256": "245d6b185ad2a58133be6dbbd8fdce181b458c93a939046725ef6f1416801082"
+          "sha256": "70ec8e22c4f369e64cff787b923bce2a9b3fe306142519ed49a1d6c55444664e"
         },
         {
           "path": "src/ui/layout/node.c",
-          "sha256": "5f711a684ed6608ec8d3488898151f57ec1d808c0759b70da7654a4d3ee015ba"
+          "sha256": "b8fa82a14ade51a949ff4c45b4d290ee84ca510e466d1cdddd5d5f2dd316827c"
         },
         {
           "path": "src/ui/layout/overlays.c",
@@ -44107,7 +44119,7 @@
         },
         {
           "path": "src/ui/layout/scene.c",
-          "sha256": "de61d8f65debd50fbd4a58a411f816b3fcc851c4fd24d21370ace5c268a6a5e7"
+          "sha256": "9513ef7c1f34c3abe0c3036122fb1ada19d72633a130afb4d066f0c2acc99df6"
         },
         {
           "path": "src/ui/layout/scroll.c",
@@ -44118,16 +44130,20 @@
           "sha256": "37ccb799aaa2adc3dda8133dc13b7b8b2ef1b5461f85a1ba7eae8f796a238fd6"
         },
         {
+          "path": "src/ui/layout/transform.c",
+          "sha256": "6db2db2ebec0d6ef70222707f0b83fd333415d026b700a8870a310a3955a35d3"
+        },
+        {
           "path": "src/ui/masks.c",
-          "sha256": "ea18678f578858f619133e3503c58bf78b8856ac58553c1d868f49db0ec94d5e"
+          "sha256": "f323f8c54538297db0c4aa3642694702729cc25c49e1472e9a51cea43c6b6572"
         },
         {
           "path": "src/ui/masks.h",
-          "sha256": "28a398b96fdf0912fee71bd3018bd6dc1e64707ac5d2340dbf1688a77897df8e"
+          "sha256": "c7e248d2845178006406013eb51bbb4151a68127fb0e416fcf647d308b10fcf8"
         },
         {
           "path": "src/ui/pointer.c",
-          "sha256": "46de0dbf9de6faef88369e67fdc07ac57300d86df46affcf428e9ae865a2f934"
+          "sha256": "c487215503e7d602b647935c8390267c62fcd6aa3c6eb3f46c519088a0b1f677"
         },
         {
           "path": "src/ui/pointer.h",
@@ -44159,11 +44175,11 @@
         },
         {
           "path": "src/ui/scene3d.c",
-          "sha256": "dbb3697eb4d390c94abb899de409e840bf4f6504094d5cbdecab5bbc4782c0cb"
+          "sha256": "080df738d37481ebb96dd46f3fd1840336b25660eac4cafbf8ccaf6b3278111f"
         },
         {
           "path": "src/ui/scene3d.h",
-          "sha256": "c85e91706a613fe8302657feb4f513c0ffe6ee3196487cac86063614f7814f8d"
+          "sha256": "b4db22779c414e478d63e9132473193a6f9393996a914efa10e4a7bafad4ebfa"
         },
         {
           "path": "src/ui/scene3d_color.c",
@@ -44171,15 +44187,15 @@
         },
         {
           "path": "src/ui/scene3d_geometry.c",
-          "sha256": "65ad2a0000f2785cad349bfabfade9971ce78fbd08eb29ad9eaccd812fa5e8b1"
+          "sha256": "4b9e868c1023769a9deac6163fc077dcdb0dcf88d39ba64787626926231c0000"
         },
         {
           "path": "src/ui/scene3d_internal.h",
-          "sha256": "4188f11b36955c5a92db28f99e94fe6c651f90983e93c09ff912324a07470df8"
+          "sha256": "ae7cbe8c5b26f862f9a86a5dcf03bbb323fa1170e938ba7b2b641936931d0e2d"
         },
         {
           "path": "src/ui/scene3d_layout.c",
-          "sha256": "a32f9b877bdf8b57b14ec415deeaf7b9114d80a3a3938bca92117b496f1f7e26"
+          "sha256": "243bbe70038dd674fbaf294737726cdf33221e862375900e480c8aba75040bf1"
         },
         {
           "path": "src/ui/scene3d_math.c",
@@ -44255,11 +44271,11 @@
         },
         {
           "path": "src/zx/array_methods.h",
-          "sha256": "caaf8a625018f408460a0dcdaa8a74ca1f94cd5e986a16942a863095b17b04f3"
+          "sha256": "06fdabcce22e163c6bcc34447f387636479fdc15534a60a72bf0b3d2c0322cf8"
         },
         {
           "path": "src/zx/async.c",
-          "sha256": "ecccd997a8250ec44404e3785490ed2158da07413fa225b916deec5a7520c158"
+          "sha256": "faa30d5737f0d8cd526a0b2b32a813db550ee4a24db2a1aef04f72f146f56757"
         },
         {
           "path": "src/zx/atomic_ops.h",
@@ -44271,7 +44287,7 @@
         },
         {
           "path": "src/zx/bigint.h",
-          "sha256": "8fb72f7cfaa1715f21f6963c199f37c539834380c23d4cac9f5224442852ec9e"
+          "sha256": "a721f7a120c024034bdd28f0b0f08327f3a312d4c19d4c6cc78f8bb4be27b130"
         },
         {
           "path": "src/zx/byte_map.h",
@@ -44279,7 +44295,7 @@
         },
         {
           "path": "src/zx/collections.h",
-          "sha256": "36be28b7fe99f4475c3025c844d35779f8c5b7de7da16740fb3a4f35a7bd2ad7"
+          "sha256": "17da713d0841f9c1cf88a17df2be99c8d7f0b0a6d6123d486d2c8a6106860db2"
         },
         {
           "path": "src/zx/data_view.h",
@@ -44315,7 +44331,7 @@
         },
         {
           "path": "src/zx/fiber.c",
-          "sha256": "ce0ea113cf1aa7d93b0e74924a021e0dd6e366ee982849c4386d8af78b48c515"
+          "sha256": "afb136a8bd88ff31e4cc3ea9fa61724e06814e757ecd04079794c4344cca984a"
         },
         {
           "path": "src/zx/float16.h",
@@ -44335,7 +44351,7 @@
         },
         {
           "path": "src/zx/function_members.h",
-          "sha256": "4d4d3bc10b60b30a16b10d1e1931628a62db063be3d78d83f89f79a047d79348"
+          "sha256": "48c001d87e44b55e56bb933a1d84b1ceb5867251112633b5bee05557f6714d53"
         },
         {
           "path": "src/zx/heap.h",
@@ -44415,7 +44431,7 @@
         },
         {
           "path": "src/zx/lua/context.h",
-          "sha256": "7b1cc1fc54fbce3c5ec6d41747a20a925549a7f7df5a7439fc49c883232c0db2"
+          "sha256": "dc2e197589e0372ce2d159d3e746b3de09cd29870b80ea21cf7508d0c518d944"
         },
         {
           "path": "src/zx/lua/coroutine.c",
@@ -44495,7 +44511,7 @@
         },
         {
           "path": "src/zx/main.c",
-          "sha256": "ba7a2a9a9e771e0f22df2004553d417ce3f1c71d68dc96a83d1ffbca2194677f"
+          "sha256": "43e7a9b225b5c8a7bed711787ac3835ed3fdbfd9c43fee664968946d9e1b0392"
         },
         {
           "path": "src/zx/math_namespace.h",
@@ -44515,7 +44531,7 @@
         },
         {
           "path": "src/zx/number.c",
-          "sha256": "1f497ad0065650928e40a10a99111cf692e3f164a2f9850b5b377009d196bcaa"
+          "sha256": "66354da11f780fb8edffa7001d69a2047fb4fd030b0c9d0a23d5d08ab704f422"
         },
         {
           "path": "src/zx/numeric_views.h",
@@ -44523,7 +44539,7 @@
         },
         {
           "path": "src/zx/object_ops.h",
-          "sha256": "b3f20ebe44b789401ed738df8a01365efef18c6ba914de1728d077923e24b1d1"
+          "sha256": "2ac07029d46eb46c3a2141f468cbf4265dec384586a5acbccb7587d6918c5003"
         },
         {
           "path": "src/zx/opcodes.h",
@@ -44535,11 +44551,11 @@
         },
         {
           "path": "src/zx/promise_methods.h",
-          "sha256": "f7a97c71f7f284955a7fcf770f30e3a68a9121a1dbf7e85094fb6cbb34ba5d56"
+          "sha256": "509c8c8b66a06a3963b5f9cbc57982def67ea65e907751704527257ffe86629f"
         },
         {
           "path": "src/zx/properties.h",
-          "sha256": "e3a98783d501dd4d76e64cffd3d6afd7f5c4fe87de18cb866bebe15d73f33123"
+          "sha256": "6fde75d581dd96859895f3ac8ceb03fb349d1cdb80b44da945af0ba015d4444b"
         },
         {
           "path": "src/zx/protect.c",
@@ -44587,11 +44603,11 @@
         },
         {
           "path": "src/zx/runtime.h",
-          "sha256": "bb4852a03e5026a91889ce900cce156424abe8bba71f01e8bb41c8358054f623"
+          "sha256": "5785a88806526ea2f5901b19a62de16884b6d2e84c77d6e676505ac5702f98d9"
         },
         {
           "path": "src/zx/scene3d_values.c",
-          "sha256": "f0a05320d9cb180993ada84c2a03fb953e2e7614bbb61c880a482297d4cb5db5"
+          "sha256": "7a5864cfa35a95c79572d100b2e49c675e62936009cd0554f33d7097925eaaea"
         },
         {
           "path": "src/zx/scene3d_values.h",
@@ -44623,7 +44639,7 @@
         },
         {
           "path": "src/zx/string_methods.h",
-          "sha256": "f898595476999a54b0baed391d8cc8f96369f6b20f2b8e2e69b3b380f20a7d5e"
+          "sha256": "aeab956769a04e25caf8b9ffa4b777735de9e33a4969e51e0152d860bd11eab4"
         },
         {
           "path": "src/zx/string_replace.h",
@@ -44647,23 +44663,23 @@
         },
         {
           "path": "src/zx/temporal.h",
-          "sha256": "d2731447df21fd9839647d078438212bb60e7a7ffe6dc3cee6c1ba6bf64bd7c5"
+          "sha256": "e29fa3914fd319d9a427d35a8e94e7ddd1906359826f3b79b8cbb94aef9a0239"
         },
         {
           "path": "src/zx/temporal_duration.h",
-          "sha256": "4cde0bdda8df0f2650a26ba203c3b0e182b5f11504eff874250ff130b0d695bd"
+          "sha256": "194769f4ffdef238d8d50427ccc80f5c050b364e2a7b50803aaea7f51865bea4"
         },
         {
           "path": "src/zx/temporal_iso.h",
-          "sha256": "9a0bbdb2b32769efa33d508eac85ab46c77264d8c64ff99f4f0e3fea1bcb76c1"
+          "sha256": "6e707abf8aa3cc466fd30201f3a9c693e6738f1d0a33543f541b93c5672cc772"
         },
         {
           "path": "src/zx/typed_array.h",
-          "sha256": "2d10c219be93ba4b333c7abf01baaef0722566cf16e0be01abdc98be1423aeb0"
+          "sha256": "aa4460377608fdd74984d8f8d43dc36bb3f98d5b6e5045448bc9920a9bfb0dd4"
         },
         {
           "path": "src/zx/typed_encoding.h",
-          "sha256": "c312b2cb1cda1401367cb231b22a75e081f0600c6e9cb15a9ee4593c60529210"
+          "sha256": "6014ea89e7094b84488389b3aee3267e7ba7c7c8276b4e0dd59abfb62c80f0d6"
         },
         {
           "path": "src/zx/ui/builder.h",
@@ -44731,7 +44747,7 @@
         },
         {
           "path": "src/zx/value.c",
-          "sha256": "2cc4e26f3e922824f87fc62f8efaaa475085b9f82f050a33afe2dbc6105b351f"
+          "sha256": "cad904602f73fe9556c7ba3911f321de2ebfe7bb19c00b8160aabe6ad79f3bde"
         },
         {
           "path": "src/zx_embed.c",
@@ -44775,7 +44791,7 @@
         },
         {
           "path": "tools/native-env",
-          "sha256": "8ba5d78fd349e808af4b1950fe4e515df9f704bf84c26bdcc3eb861cd2a3eb1d"
+          "sha256": "dd09559569554c7431b9ae2b19d619de1bcfb9f0a2419cce162a113dfa42f935"
         },
         {
           "path": "ziran",
@@ -44857,26 +44873,26 @@
         },
         {
           "id": "transform-translate-360px",
-          "status": "fail",
-          "detail": "#cc5511 bounds (12, 190, 52, 210), 800 pixels. Expected (28, 202, 68, 222), 800 pixels.",
+          "status": "pass",
+          "detail": "#cc5511 bounds (28, 202, 68, 222), 800 pixels. Expected (28, 202, 68, 222), 800 pixels.",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "transform-rotate-center-360px",
-          "status": "fail",
-          "detail": "#54aa31 bounds (120, 190, 160, 210), 800 pixels. Expected (130, 180, 150, 220), 800 pixels.",
+          "status": "pass",
+          "detail": "#54aa31 bounds (130, 180, 150, 220), 800 pixels. Expected (130, 180, 150, 220), 800 pixels.",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "transform-scale-origin-360px",
-          "status": "fail",
-          "detail": "#5555ee bounds (220, 190, 260, 210), 800 pixels. Expected (220, 190, 300, 220), 2400 pixels.",
+          "status": "pass",
+          "detail": "#5555ee bounds (220, 190, 300, 220), 2400 pixels. Expected (220, 190, 300, 220), 2400 pixels.",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -44889,18 +44905,18 @@
         },
         {
           "id": "rounded-overflow-clip-360px",
-          "status": "fail",
-          "detail": "Pixels (102,262) #11aa99 expected #ffffff, (157,317) #11aa99 expected #ffffff, (130,262) #11aa99, (104,290) #11aa99",
+          "status": "pass",
+          "detail": "Pixels (102,262) #ffffff, (157,317) #ffffff, (130,262) #11aa99, (104,290) #11aa99",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "clip-path-circle-360px",
-          "status": "fail",
-          "detail": "Pixels (218,290) #cc7744, (240,290) #cc7744, (244,290) #cc7744 expected #ffffff, (199,271) #cc7744 expected #ffffff",
+          "status": "pass",
+          "detail": "Pixels (218,290) #cc7744, (240,290) #cc7744, (244,290) #ffffff, (199,271) #ffffff",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -44970,7 +44986,7 @@
         {
           "id": "animation-negative-delay-paused-360px",
           "status": "pass",
-          "detail": "Observed 1 distinct shapes across 32 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
+          "detail": "Observed 1 distinct shapes across 34 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
           "backends": {
             "native": "pass"
           }
@@ -44978,7 +44994,7 @@
         {
           "id": "animation-linear-progress-360px",
           "status": "pass",
-          "detail": "32 frames from 24 to 120px, 14 middle samples, 114.4px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
+          "detail": "34 frames from 24 to 120px, 15 middle samples, 120.5px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
           "backends": {
             "native": "pass"
           }
@@ -45105,26 +45121,26 @@
         },
         {
           "id": "transform-translate-1080px",
-          "status": "fail",
-          "detail": "#cc5511 bounds (12, 190, 52, 210), 800 pixels. Expected (28, 202, 68, 222), 800 pixels.",
+          "status": "pass",
+          "detail": "#cc5511 bounds (28, 202, 68, 222), 800 pixels. Expected (28, 202, 68, 222), 800 pixels.",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "transform-rotate-center-1080px",
-          "status": "fail",
-          "detail": "#54aa31 bounds (120, 190, 160, 210), 800 pixels. Expected (130, 180, 150, 220), 800 pixels.",
+          "status": "pass",
+          "detail": "#54aa31 bounds (130, 180, 150, 220), 800 pixels. Expected (130, 180, 150, 220), 800 pixels.",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "transform-scale-origin-1080px",
-          "status": "fail",
-          "detail": "#5555ee bounds (220, 190, 260, 210), 800 pixels. Expected (220, 190, 300, 220), 2400 pixels.",
+          "status": "pass",
+          "detail": "#5555ee bounds (220, 190, 300, 220), 2400 pixels. Expected (220, 190, 300, 220), 2400 pixels.",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -45137,18 +45153,18 @@
         },
         {
           "id": "rounded-overflow-clip-1080px",
-          "status": "fail",
-          "detail": "Pixels (102,262) #11aa99 expected #ffffff, (157,317) #11aa99 expected #ffffff, (130,262) #11aa99, (104,290) #11aa99",
+          "status": "pass",
+          "detail": "Pixels (102,262) #ffffff, (157,317) #ffffff, (130,262) #11aa99, (104,290) #11aa99",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "clip-path-circle-1080px",
-          "status": "fail",
-          "detail": "Pixels (218,290) #cc7744, (240,290) #cc7744, (244,290) #cc7744 expected #ffffff, (199,271) #cc7744 expected #ffffff",
+          "status": "pass",
+          "detail": "Pixels (218,290) #cc7744, (240,290) #cc7744, (244,290) #ffffff, (199,271) #ffffff",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -45218,7 +45234,7 @@
         {
           "id": "animation-negative-delay-paused-1080px",
           "status": "pass",
-          "detail": "Observed 1 distinct shapes across 31 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
+          "detail": "Observed 1 distinct shapes across 34 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
           "backends": {
             "native": "pass"
           }
@@ -45226,7 +45242,7 @@
         {
           "id": "animation-linear-progress-1080px",
           "status": "pass",
-          "detail": "31 frames from 24 to 120px, 15 middle samples, 119.5px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
+          "detail": "34 frames from 24 to 120px, 16 middle samples, 122.5px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
           "backends": {
             "native": "pass"
           }
@@ -45280,8 +45296,27 @@
           }
         }
       ],
-      "measured": "2026-12-13T19:27:03+00:00",
-      "base": "c556e490248a2635a3d2dfd38e9d27bc76f12ec4"
+      "measured": "2026-12-13T22:38:34+00:00",
+      "base": "52adf002044806ac767a8e304eb529d62e772fd8",
+      "comparison": {
+        "previous": "2026-12-13T19:27:03+00:00",
+        "compared": 62,
+        "regressed": [],
+        "recovered": [
+          "clip-path-circle-1080px",
+          "clip-path-circle-360px",
+          "rounded-overflow-clip-1080px",
+          "rounded-overflow-clip-360px",
+          "transform-rotate-center-1080px",
+          "transform-rotate-center-360px",
+          "transform-scale-origin-1080px",
+          "transform-scale-origin-360px",
+          "transform-translate-1080px",
+          "transform-translate-360px"
+        ],
+        "added": 0,
+        "removed": 0
+      }
     },
     {
       "name": "sdk",

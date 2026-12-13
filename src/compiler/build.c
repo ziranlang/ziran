@@ -3,7 +3,9 @@
 #include "../zx/opcodes.h"
 #include "../zx/sha256.h"
 #include "packages.h"
+#include <sys/file.h>
 #include <sys/stat.h>
+#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -16,14 +18,38 @@ static char *suffix(Driver *d, const char *file, const char *extension) {
   return out;
 }
 
+/* VS Code prepends its own tools to PATH. Key on the selected executables so
+   the SDK and the editor can share a host when they use the same toolchain. */
+static const char *preview_executable(Driver *d, const char *command) {
+  const char *path = getenv("PATH");
+  const char *file = command;
+  if (!strchr(command, '/') && path) {
+    char *paths = source_text(&d->arena, path, strlen(path));
+    char *directory;
+    while ((directory = strsep(&paths, ":"))) {
+      file = driver_path(d, *directory ? directory : ".", command);
+      if (access(file, X_OK) == 0) {
+        break;
+      }
+    }
+  }
+  char *resolved = realpath(file, NULL);
+  if (!resolved) {
+    return NULL;
+  }
+  const char *result = source_text(&d->arena, resolved, strlen(resolved));
+  free(resolved);
+  return result;
+}
+
 /* For editor previews, only the application image changes on most builds.
    Match the host choices made in tools/web/build.ts before reusing its output.
    Service adapters and async validation still go through the full web builder. */
 static const char *preview_record(Driver *d, const char *output, const char *services,
-                                  const char *natives) {
+                                  const char *natives, const char **host) {
   const char *preview = getenv("ZIRAN_WEB_PREVIEW");
-  if (!preview || strcmp(preview, "1") || output[0] != '/' ||
-      getenv("ZIRAN_WEB_ASSETS")) {
+  if (!preview || (strcmp(preview, "1") && strcmp(preview, "prepare")) ||
+      output[0] != '/' || getenv("ZIRAN_WEB_ASSETS") || getenv("ZIRAN_WEB_RUNNER")) {
     return NULL;
   }
   ZxProgram *p = &d->runtime->program;
@@ -40,19 +66,23 @@ static const char *preview_record(Driver *d, const char *output, const char *ser
     }
   }
   ZxSha256 hash = zx_sha256_begin();
-  /* The editor adjusts PATH when it starts. An explicitly configured absolute
-     Emscripten executable does not depend on that search path. */
   const char *emcc = getenv("EMCC");
-  const char *inputs[] = {"preview-v2",
+  const char *compiler = preview_executable(d, emcc && *emcc ? emcc : "emcc");
+  /* Keep the same default SDK location as emscriptenCompiler() in natives.ts. */
+  if (!compiler && (!emcc || !*emcc) && getenv("HOME")) {
+    compiler = preview_executable(
+        d, driver_path(d, getenv("HOME"), "emsdk/upstream/emscripten/emcc"));
+  }
+  const char *inputs[] = {"preview-v3",
                           d->root,
-                          output,
                           services,
                           natives,
                           p->view >= 0 ? "view" : "command",
-                          emcc && emcc[0] == '/' ? "" : getenv("PATH"),
-                          emcc,
+                          preview_executable(d, "node"),
+                          compiler ? compiler : emcc,
                           getenv("EMCC_CFLAGS"),
                           getenv("EM_CONFIG"),
+                          getenv("EM_CACHE"),
                           getenv("HOME")};
   for (size_t i = 0; i < sizeof inputs / sizeof *inputs; i++) {
     const char *value = inputs[i] ? inputs[i] : "";
@@ -68,6 +98,11 @@ static const char *preview_record(Driver *d, const char *output, const char *ser
     }
   }
   char digest[65];
+  zx_sha256_finish(hash, digest);
+  const char *sdk = package_project_cache(&d->arena, d->root);
+  *host =
+      driver_path(d, driver_path(d, sdk, "web-artifacts"), suffix(d, digest, ".host"));
+  zx_sha256_update(&hash, output, strlen(output) + 1);
   zx_sha256_finish(hash, digest);
   const char *project = d->project_root ? d->project_root : d->root;
   const char *cache = package_project_cache(&d->arena, project);
@@ -114,8 +149,10 @@ int driver_web(Driver *d, const char *output) {
   int site = program->resource_count &&
              !strcmp(program->resources[program->resource_count - 1].mime,
                      "application/vnd.ziran.site+json");
-  const char *record = site ? NULL : preview_record(d, output, services, natives);
-  if (record && preview_current(record)) {
+  const char *host = NULL;
+  const char *record =
+      site ? NULL : preview_record(d, output, services, natives, &host);
+  if (record && !strcmp(getenv("ZIRAN_WEB_PREVIEW"), "1") && preview_current(record)) {
     driver_write_image(&d->runtime->program, suffix(d, output, "-web.zx"));
     return 0;
   }
@@ -129,16 +166,33 @@ int driver_web(Driver *d, const char *output) {
     }
     source_free(&arena);
   }
+  /* Serialize publication and replacement of a given shared host. Other
+     previews and builds with current output files need no lock. */
+  int lock = -1;
+  if (host) {
+    driver_directory(host);
+    lock = open(suffix(d, host, ".lock"), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (lock < 0 || flock(lock, LOCK_EX)) {
+      zx_error("cannot lock web preview host %s", host);
+    }
+  }
   driver_argument(d, "node");
-  driver_argument(d, driver_path(d, d->root, "tools/web/build.ts"));
+  driver_argument(d, driver_path(d, d->root, "tools/web/publish.mjs"));
   driver_argument(d, scratch);
   driver_argument(d, output);
   driver_argument(d, services);
   driver_argument(d, natives);
   if (record) {
     driver_argument(d, record);
+    driver_argument(d, host);
+    if (preview_current(suffix(d, host, ".preview"))) {
+      driver_argument(d, "current");
+    }
   }
   int status = driver_run_status(d);
+  if (lock >= 0) {
+    close(lock);
+  }
   driver_remove_build(scratch);
   return status;
 }

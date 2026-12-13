@@ -218,6 +218,12 @@ ziran: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 
 .PHONY: ziran
 
+# Build the reusable LÖVE browser host with the same provider selection as Play.
+.PHONY: preview-host
+preview-host: $(BUILD_DIR)/ziran-compile
+	@ZIRAN_ROOT="$(CURDIR)" ZIRAN_WEB_PREVIEW=prepare $(BUILD_DIR)/ziran-compile \
+	build tools/web/love.lua --target web -o "$(PROJECT_CACHE)/preview/index" >/dev/null
+
 # Both commands use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin
 .PHONY: install-cli

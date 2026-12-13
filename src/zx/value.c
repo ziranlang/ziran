@@ -2693,7 +2693,7 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
     return array_method(r, v, name, args, n);
   }
   if (v.type == ZX_OBJECT || v.type == ZX_NUMBER || v.type == ZX_BOOLEAN ||
-      v.type == ZX_STRING) {
+      v.type == ZX_STRING || v.type == ZX_USERDATA || v.type == ZX_PROMISE) {
     ZxValue method = zx_get(r, v, name);
     if (method.type == ZX_FUNCTION && !sequence_method_name(v.type, name)) {
       return invoke_with_receiver(r, method, v, args, n);

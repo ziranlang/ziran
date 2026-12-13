@@ -192,11 +192,11 @@ static void custom_append(ZxRuntime *r, Node *owner, Node *child) {
     dom_exception(r, "HierarchyRequestError", "cannot append a shadow root");
   }
   if (child->html.type == HTML_DOCUMENT_FRAGMENT) {
-    append(owner, child);
+    append(r, owner, child);
     custom_tree(r, owner, 0);
   } else {
     int moving = parent(child) && custom_is_connected(child);
-    append(owner, child);
+    append(r, owner, child);
     custom_tree(r, child, moving ? CE_MOVE_RECONNECT : 0);
   }
 }
@@ -569,8 +569,8 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
     }
     if (child != before) {
       Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
-      append(fragment, child);
-      insert_fragment(node, before, fragment);
+      append(r, fragment, child);
+      insert_fragment(r, node, before, fragment);
       custom_tree(r, child, CE_MOVE_PRESERVE);
     }
     return zx_void();

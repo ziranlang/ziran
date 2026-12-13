@@ -136,16 +136,22 @@ static ZxValue timer_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   }
   int micro = !strcmp(op, "queueMicrotask"),
       frame = !strcmp(op, "requestAnimationFrame");
+  /* Microtask callbacks share the promise-job FIFO so they run between
+   * then-reactions exactly as the event loop processing model requires. */
+  if (micro) {
+    zx_async_call(r, args[0], NULL, 0);
+    return zx_void();
+  }
   double ms = count > 1 && args[1].type == ZX_NUMBER ? args[1].number : 0;
   if (!(ms >= 0 && ms <= 2147483647)) {
     ms = 0;
   }
-  double delay = micro ? -1 : frame ? 1000.0 / 60 : trunc(ms);
+  double delay = frame ? 1000.0 / 60 : trunc(ms);
   double interval = !strcmp(op, "setInterval") ? fmax(1, delay) : 0;
-  ZxValue arguments = count > 2 && !micro && !frame ? zx_array(r, args + 2, count - 2)
-                                                    : zx_array(r, NULL, 0);
+  ZxValue arguments =
+      count > 2 && !frame ? zx_array(r, args + 2, count - 2) : zx_array(r, NULL, 0);
   ZxValue id = queue_task(r, args[0], arguments, delay, interval, frame);
-  return micro ? zx_void() : id;
+  return id;
 }
 
 static void init_timers(ZxRuntime *r, ZxValue fields) {

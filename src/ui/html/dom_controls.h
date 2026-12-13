@@ -68,7 +68,9 @@ typedef enum {
   AREAS,
   ROWS,
   CELLS,
-  LABELS
+  LABELS,
+  CHILD_ELEMENTS,
+  CHILD_NODES
 } CollectionKind;
 
 /* Option descendants may have wrappers, but never cross another select,
@@ -128,6 +130,10 @@ static int belongs(Node *node, Node *owner, CollectionKind kind) {
     return element_in(node, "td th") && parent(node) == owner;
   case LABELS:
     return element_in(node, "label") && label_control(node) == owner;
+  case CHILD_ELEMENTS:
+    return node->html.type == HTML_ELEMENT && parent(node) == owner;
+  case CHILD_NODES:
+    return parent(node) == owner;
   }
   return 0;
 }
@@ -301,8 +307,8 @@ static void add_option(ZxRuntime *r, Node *select, ZxValue value, ZxValue refere
     }
   }
   Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
-  append(fragment, child);
-  insert_fragment(owner, before, fragment);
+  append(r, fragment, child);
+  insert_fragment(r, owner, before, fragment);
   if (element_in(child, "option") && selected_option(child)) {
     set_option_state(child, 1);
   }
@@ -312,7 +318,7 @@ static void add_option(ZxRuntime *r, Node *select, ZxValue value, ZxValue refere
 static void remove_option(ZxRuntime *r, Node *select, ZxValue value) {
   Node *node = option_at(r, select, value);
   if (node) {
-    detach(node);
+    detach(r, node);
     custom_tree(r, node, 0);
   }
 }
@@ -327,10 +333,10 @@ static void set_select(ZxRuntime *r, Node *select, const char *name, ZxValue val
     }
     size_t length = (size_t)index;
     for (size_t i = items.heap->length; i > length; i--) {
-      detach(unwrap(items.heap->items[i - 1]));
+      detach(r, unwrap(items.heap->items[i - 1]));
     }
     for (size_t i = items.heap->length; i < length; i++) {
-      append(select, create_element(r, zx_utf8(r, "option")));
+      append(r, select, create_element(r, zx_utf8(r, "option")));
     }
     return;
   }
@@ -467,16 +473,17 @@ static ZxValue collection_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue collection(ZxRuntime *r, Node *owner, CollectionKind kind) {
-  static const ZxClass cls = {"HTMLCollection", NULL, NULL};
+  static const ZxClass cls = {"HTMLCollection", NULL, NULL},
+                       list = {"NodeList", NULL, NULL};
   if (owner->collections.type == ZX_VOID) {
-    ZxValue empty[LABELS + 1] = {0};
-    owner->collections = zx_array(r, empty, LABELS + 1);
+    ZxValue empty[CHILD_NODES + 1] = {0};
+    owner->collections = zx_array(r, empty, CHILD_NODES + 1);
   }
   ZxValue key = zx_number(kind);
   ZxValue current = zx_get(r, owner->collections, key);
   if (current.type == ZX_VOID) {
     ZxValue captures[] = {owner->self, key};
-    current = zx_userdata(r, &cls, NULL,
+    current = zx_userdata(r, kind == CHILD_NODES ? &list : &cls, NULL,
                           zx_native_closure(r, collection_access, captures, 2));
     zx_set(r, owner->collections, key, current);
   }

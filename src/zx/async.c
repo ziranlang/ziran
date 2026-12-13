@@ -586,10 +586,49 @@ static ZxValue promise_reaction(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return value;
 }
 
+/* A .then continuation for a still-pending promise must not occupy the
+ * runnable FIFO before its turn. Register the continuation task as a waiter;
+ * publish enqueues it when the promise settles, behind every job queued
+ * before settlement. */
+static ZxValue defer_reaction(ZxRuntime *r, ZxValue source, ZxValue fulfilled,
+                              ZxValue rejected) {
+  ZxValue reaction[] = {source, fulfilled, rejected};
+  Task *task = calloc(1, sizeof *task + sizeof reaction);
+  if (!task) {
+    zx_error("out of memory");
+  }
+  task->runtime = r;
+  task->function = zx_native_closure(r, promise_reaction, NULL, 0);
+  task->count = 3;
+  memcpy(task->arguments, reaction, sizeof reaction);
+  task->promise = zx_promise_new(r);
+  task->state = TASK_SUSPENDED;
+  Async *async = state(r);
+  task->next = async->tasks;
+  if (task->next) {
+    task->next->previous = task;
+  }
+  async->tasks = task;
+  Promise *record = promise_record(source);
+  Waiter *waiter = calloc(1, sizeof *waiter);
+  if (!waiter) {
+    zx_error("out of memory");
+  }
+  waiter->task = task;
+  waiter->next = record->waiters;
+  record->waiters = waiter;
+  retain(r, source, record);
+  return task->promise;
+}
+
 ZxValue zx_promise_react(ZxRuntime *r, ZxValue source, ZxValue fulfilled,
                          ZxValue rejected) {
-  ZxValue reaction[] = {source, fulfilled, rejected};
   observe_promise(r, source, promise_record(source));
+  Promise *record = promise_record(source);
+  if (record && record->state < PROMISE_FULFILLED) {
+    return defer_reaction(r, source, fulfilled, rejected);
+  }
+  ZxValue reaction[] = {source, fulfilled, rejected};
   return zx_async_call(r, zx_native_closure(r, promise_reaction, NULL, 0), reaction, 3);
 }
 

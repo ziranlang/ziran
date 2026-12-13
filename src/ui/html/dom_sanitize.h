@@ -115,7 +115,7 @@ static void sanitize_children(ZxRuntime *r, Node *fragment, ZxValue config) {
         element_in(node, "script iframe frame frameset object embed base link meta "
                          "style noscript noembed noframes xmp plaintext") ||
         !sanitizer_allowed(r, config, node->html.name, 1)) {
-      detach(node);
+      detach(r, node);
       continue;
     }
     /* Iterate the immutable parser list while removals update the live copy. */
@@ -159,7 +159,7 @@ static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count
     node = unwrap(node->content);
   }
   while (first(node)) {
-    detach(first(node));
+    detach(r, first(node));
   }
-  append(node, fragment);
+  append(r, node, fragment);
 }

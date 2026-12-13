@@ -11,14 +11,14 @@ static Node *parse_fragment(ZxRuntime *r, Node *context, ZxValue value) {
   return import_tree(r, parsed);
 }
 
-static void insert_fragment(Node *owner, Node *before, Node *fragment) {
+static void insert_fragment(ZxRuntime *r, Node *owner, Node *before, Node *fragment) {
   if (!before) {
-    append(owner, fragment);
+    append(r, owner, fragment);
     return;
   }
   while (first(fragment)) {
     Node *child = first(fragment);
-    detach(child);
+    detach(r, child);
     child->html.parent = &owner->html;
     child->previous = before->previous;
     if (child->previous) {
@@ -29,6 +29,7 @@ static void insert_fragment(Node *owner, Node *before, Node *fragment) {
     child->html.next_sibling = &before->html;
     before->previous = child;
     options_changed(owner, child);
+    mutation_children(r, owner, child, 1, child->previous, next(child));
   }
 }
 
@@ -56,9 +57,9 @@ static void insert_markup(ZxRuntime *r, Node *node, const char *position,
   if (!position && markup.type == ZX_NULL) {
     markup = zx_utf8(r, "");
   }
-  insert_fragment(owner, before, parse_fragment(r, owner, markup));
+  insert_fragment(r, owner, before, parse_fragment(r, owner, markup));
   if (!position) {
-    detach(node);
+    detach(r, node);
     custom_tree(r, node, 0);
   }
   custom_tree(r, owner, 0);
@@ -112,7 +113,7 @@ static void set_title(ZxRuntime *r, Node *document, ZxValue value) {
       return;
     }
     title = create_element(r, zx_utf8(r, "title"));
-    append(unwrap(head), title);
+    append(r, unwrap(head), title);
   }
   replace_content(r, title, zx_text(r, value), 0);
 }
@@ -242,7 +243,7 @@ static void run_parser_scripts(ZxRuntime *r, Node *doc) {
     }
     if (written.type == ZX_STRING && written.heap->length) {
       Node *owner = parent(n);
-      insert_fragment(owner, next(n), parse_fragment(r, owner, written));
+      insert_fragment(r, owner, next(n), parse_fragment(r, owner, written));
     }
     r->roots = roots.parent;
   }
@@ -263,10 +264,10 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
       free(bytes);
       Node *source = import_tree(r, parsed);
       while (first(doc)) {
-        detach(first(doc));
+        detach(r, first(doc));
       }
       while (first(source)) {
-        append(doc, first(source));
+        append(r, doc, first(source));
       }
       doc->stream = zx_void();
       run_parser_scripts(r, doc);
@@ -279,7 +280,7 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
   }
   if (!strcmp(method, "open") || doc->stream.type == ZX_VOID) {
     while (first(doc)) {
-      detach(first(doc));
+      detach(r, first(doc));
     }
     doc->stream = zx_utf8(r, "");
     if (!strcmp(method, "open")) {

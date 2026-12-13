@@ -121,10 +121,10 @@ static void set_inner_text(ZxRuntime *r, Node *node, ZxValue value) {
       continue;
     }
     if (i > start) {
-      append(fragment, text_node(r, zx_string(r, units + start, i - start)));
+      append(r, fragment, text_node(r, zx_string(r, units + start, i - start)));
     }
     if (i < text.heap->length) {
-      append(fragment, create_element(r, zx_utf8(r, "br")));
+      append(r, fragment, create_element(r, zx_utf8(r, "br")));
       if (units[i] == '\r' && i + 1 < text.heap->length && units[i + 1] == '\n') {
         i++;
       }
@@ -134,6 +134,6 @@ static void set_inner_text(ZxRuntime *r, Node *node, ZxValue value) {
   ZxRoots roots = {r->roots, &fragment->self, 1};
   r->roots = &roots;
   replace_content(r, node, zx_utf8(r, ""), 0);
-  append(node, fragment);
+  append(r, node, fragment);
   r->roots = roots.parent;
 }

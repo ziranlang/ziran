@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Fix web builds that compile the native module without async support by
+  keeping references to Promise helpers out of those builds.
+
 - Match more of the pinned TypeScript upstream corpus: enum, namespace,
   class and interface declaration merging, ambient function overload
   chains, labelled statements, `for...in` and `for...of` header errors,

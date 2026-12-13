@@ -1,6 +1,8 @@
 /* Shared ZX value adapter for the C scene parser, independent of the UI host.
  */
 #include "scene3d_values.h"
+#include "numeric_views.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,6 +49,68 @@ static double *scene3d_number_array(ZxScene3dValues *values, ZxValue array,
   return numbers;
 }
 
+/* The numbers of a Float32Array or another real-valued typed array, read
+ * straight from its storage. NULL for any other value. */
+static double *scene3d_typed_numbers(ZxValue value, const char *key, size_t *count) {
+  int kind;
+  const unsigned char *bytes = zx_numeric_elements(value, &kind, count);
+  if (!bytes) {
+    return NULL;
+  }
+  double *numbers = malloc((*count ? *count : 1) * sizeof *numbers);
+  if (!numbers) {
+    zx_error("cannot allocate 3D property %s", key);
+  }
+  for (size_t i = 0; i < *count; i++) {
+    switch (kind) {
+    case ZX_TA_F32: {
+      float item;
+      memcpy(&item, bytes + i * sizeof item, sizeof item);
+      numbers[i] = item;
+      break;
+    }
+    case ZX_TA_F64:
+      memcpy(&numbers[i], bytes + i * sizeof(double), sizeof(double));
+      break;
+    case ZX_TA_U32: {
+      uint32_t item;
+      memcpy(&item, bytes + i * sizeof item, sizeof item);
+      numbers[i] = item;
+      break;
+    }
+    case ZX_TA_I32: {
+      int32_t item;
+      memcpy(&item, bytes + i * sizeof item, sizeof item);
+      numbers[i] = item;
+      break;
+    }
+    case ZX_TA_U16: {
+      uint16_t item;
+      memcpy(&item, bytes + i * sizeof item, sizeof item);
+      numbers[i] = item;
+      break;
+    }
+    case ZX_TA_I16: {
+      int16_t item;
+      memcpy(&item, bytes + i * sizeof item, sizeof item);
+      numbers[i] = item;
+      break;
+    }
+    case ZX_TA_U8:
+    case ZX_TA_CLAMPED:
+      numbers[i] = bytes[i];
+      break;
+    case ZX_TA_I8:
+      numbers[i] = (int8_t)bytes[i];
+      break;
+    default:
+      free(numbers);
+      zx_error("3D property %s needs a real-valued typed array", key);
+    }
+  }
+  return numbers;
+}
+
 static void scene3d_arguments(ZxScene3dValues *values, Scene3dNode *scene,
                               ZxValue args) {
   if (args.type != ZX_ARRAY) {
@@ -65,6 +129,14 @@ static void scene3d_arguments(ZxScene3dValues *values, Scene3dNode *scene,
       double *numbers = scene3d_number_array(values, item, "args", &count);
       if (!numbers) {
         zx_error("three element args arrays must contain numbers");
+      }
+      scene3d_argument_numbers(scene, i, numbers, count);
+      free(numbers);
+    } else if (item.type == ZX_USERDATA) {
+      size_t count;
+      double *numbers = scene3d_typed_numbers(item, "args", &count);
+      if (!numbers) {
+        zx_error("three element args must be numbers, strings or number arrays");
       }
       scene3d_argument_numbers(scene, i, numbers, count);
       free(numbers);
@@ -128,6 +200,14 @@ static void scene3d_property(ZxScene3dValues *values, Scene3dNode *scene,
     double *numbers = scene3d_number_array(values, value, key, &count);
     if (!numbers) {
       zx_error("3D property %s must contain numbers", key);
+    }
+    scene3d_numbers(scene, key, numbers, count);
+    free(numbers);
+  } else if (value.type == ZX_USERDATA) {
+    size_t count;
+    double *numbers = scene3d_typed_numbers(value, key, &count);
+    if (!numbers) {
+      zx_error("unsupported value for 3D property %s", key);
     }
     scene3d_numbers(scene, key, numbers, count);
     free(numbers);

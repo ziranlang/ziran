@@ -322,7 +322,7 @@
 	branch = master
 [submodule "apps/taiji"]
 	path = apps/taiji
-	url = https://git.waozi.xyz/ziran/taiji.git
+	url = https://git.waozi.xyz/taijios/taiji.git
 	branch = master
 [submodule "apps/autotrade"]
 	path = apps/autotrade

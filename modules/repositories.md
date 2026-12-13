@@ -1,9 +1,12 @@
 # Repository boundaries
 
-Tao keeps the C compiler, execution engine, native UI and platform adapters in
-`ziran/ziran`. Every generic SDK module is maintained in its own repository and mounted
-under `modules/` as a pinned Git submodule. New generic visual modules live in
-`kryon`. The SDK package names still share the `ziran` registry namespace.
+Ziran keeps the C compiler, execution engine, native UI and platform adapters in
+`ziran/ziran`. Each generic SDK module has its own repository, pinned under
+`modules/` as a Git submodule. All modules in `ziran` are public, including
+library forks such as [libvterm](https://git.waozi.xyz/ziran/libvterm).
+New generic visual modules live in `kryon`. The SDK package names still share
+the `ziran` registry namespace. [Taiji](https://git.waozi.xyz/taijios/taiji)
+uses the Ziran runtime from its checkout under `apps/taiji/`.
 Released Waozi applications have separate repositories in `waozi-apps` and are
 mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 
@@ -83,16 +86,16 @@ git submodule update --init --recursive
 ```
 
 Develop on `master` in the real module or app directory. Verify and push that
-repository first, then commit its new Git pointer in Tao. A source checkout
+repository first, then commit its new Git pointer in Ziran. A source checkout
 stays pinned until its pointer is explicitly updated. Module repositories
-retain the history extracted from their original paths in Tao. App
+retain the history extracted from their original paths in Ziran. App
 repositories retain their original branches and release tags.
 
 ## Published ZX packages
 
 Each generic module declares public entries, dependencies, host providers and
 assets in `zx-package.json`. Its Gitea workflow builds a candidate using
-Tao's current compiler. Tao publishes the cohort pinned in its Git tree as
+Ziran's current compiler. Ziran publishes the cohort pinned in its Git tree as
 commit-addressed packages. One owner index advances the cohort's `latest`
 versions atomically after the artifacts pass byte verification.
 

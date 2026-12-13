@@ -396,6 +396,22 @@ static void set_view(ZxRuntime *r, NumericView *dest, size_t offset, ZxValue sou
   if (other && other->buffer.heap == dest->buffer.heap) {
     source = view_snapshot(r, other);
   }
+  // C word snapshots and 32-bit typed arrays store the same bit pattern.
+  // Resolve the view once per span and avoid a modulo for in-range words.
+  if (count && source.type == ZX_ARRAY &&
+      (dest->kind == ZX_TA_I32 || dest->kind == ZX_TA_U32)) {
+    unsigned char *bytes = view_bytes(dest) + offset * sizeof(uint32_t);
+    for (size_t i = 0; i < count; i++) {
+      ZxValue item = array_item(source.heap, i);
+      if (item.type != ZX_NUMBER) {
+        zx_error("numeric typed arrays require numbers");
+      }
+      double x = item.number;
+      uint32_t bits = x >= 0 && x <= UINT32_MAX ? (uint32_t)x : uint32(x);
+      memcpy(bytes + i * sizeof bits, &bits, sizeof bits);
+    }
+    return;
+  }
   for (size_t i = 0; i < count; i++) {
     view_write(dest, offset + i, sequence_item(source, i));
   }

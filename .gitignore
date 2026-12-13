@@ -68,3 +68,5 @@ __pycache__/
 /site/assets/cui-runtime/
 /site/cui.html
 /site/cui/
+/site/assets/framework-runtime/
+/site/examples/

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 
-from site_gallery import ASSETS, ROOT, Gallery, compile_preview, language_examples, slug, source_panel
+from site_gallery import ASSETS, ROOT, Gallery, compile_preview, gallery_runtimes, language_examples, slug, source_panel
 
 EXAMPLES = ROOT / 'examples/material-gallery'
 TEMPLATES = ROOT / 'scripts/mui'
@@ -167,16 +167,18 @@ def render_pages(demos, count, runtime):
     variants = language_examples('mui', sources)
     setup = ('<span id="entry-note">Save the entry and stylesheet together under <code>examples/my-demo/</code> '
              'in the current Ziran SDK. Run <code>./ziran run examples/my-demo/<span id="entry-file">main.tsx</span></code>.</span>')
+    stylesheet = preview + '\n' + (EXAMPLES / 'showcase.css').read_text()
+    runtimes = gallery_runtimes('mui', runtime, variants['Showcase'], stylesheet)
     showcase = example.substitute(
         layout='', view='Showcase', runtime=runtime,
         customize='<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
         settings=f'<div id="options" hidden>{theme}</div>',
         source_title='Showcase source',
         # Keep the two displayed TSX components identical apart from imports.
-        panel=source_panel('Showcase', public_source, variants['Showcase'], react=react, css='showcase.css')
+        panel=source_panel('Showcase', public_source, variants['Showcase'], react=react, css='showcase.css', runtimes=runtimes)
               + f'<template id="tsx-entry">{escape(source)}</template>',
         file_note=setup.replace('Save the entry', 'Download the runnable entry'),
-        base_css=escape(preview + '\n' + (EXAMPLES / 'showcase.css').read_text()),
+        base_css=escape(stylesheet),
         filename='showcase.css', related='')
     write('', 'Components', 'Browse Material UI components, live examples and themes in Ziran.',
           overview.substitute(count=count, cards='\n'.join(cards), showcase=showcase))

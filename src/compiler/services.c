@@ -534,20 +534,26 @@ char *driver_web_natives(Driver *d) {
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
                  zx_void(), NULL);
   ZxValue features = zx_array(r, NULL, 0);
-  if (driver_native_ui_host(d, "web")) {
+  int c_executor = driver_native_ui_host(d, "web");
+  if (c_executor) {
     driver_ui_core_sources(d, sources);
-    zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "c-executor"));
   }
   for (size_t i = 0; i < initializers.heap->length; i++) {
     char *name = zx_to_utf8(r, zx_get(r, initializers, zx_number(i)));
     if (!strcmp(name, "zx_lua_register")) {
-      zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "c-executor"));
+      c_executor = 1;
       zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "lua-fibers"));
     }
     if (!strcmp(name, "zx_love_register")) {
+      /* love.open returns a live ZX table. Keep the entry and its callbacks
+       * in the same C executor even when the caller is C or TypeScript. */
+      c_executor |= compiler_uses_native(&r->program, "love.open");
       zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "webgl2"));
     }
     free(name);
+  }
+  if (c_executor) {
+    zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "c-executor"));
   }
   if (compiler_ui_features(&r->program) & COMPILER_UI_3D) {
     zx_set(r, initializers, zx_number(initializers.heap->length),

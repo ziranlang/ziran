@@ -19,9 +19,9 @@ ASSETS = SITE / 'assets'
 CUI_REFERENCE = 'https://yappologistic.github.io/CUI/#/'
 
 
-def compile_preview(library, entry, native=False):
+def compile_preview(library, entry, *, group=None):
     stem = f'{library}-gallery'
-    output = ASSETS / f'{library}-runtime'
+    output = ASSETS / f'{group or library}-runtime'
     subprocess.run(['./ziran', 'build', entry, '--target', 'web', '-o', ROOT / 'build' / stem],
                    cwd=ROOT, check=True)
     output.mkdir(exist_ok=True)
@@ -40,8 +40,12 @@ def compile_preview(library, entry, native=False):
         return f'{name}?v={hashlib.sha256(data).hexdigest()[:12]}'
 
     imports = [publish('-web.zx')]
-    if native:
+    if (ROOT / 'build' / (stem + '-native-module.mjs')).is_file():
         imports.append(publish('-native-module.mjs', publish('.wasm')))
+        for suffix in ('-native-derive-worker.js', '-native-theora-licenses.txt'):
+            extra = ROOT / 'build' / (stem + suffix)
+            if extra.is_file():
+                shutil.copyfile(extra, output / extra.name)
     script = publish('.js', *imports)
     return f'/assets/{output.name}/{script}'
 
@@ -134,19 +138,38 @@ def language_examples(library, sources):
     return variants
 
 
-def source_panel(name, source, variants, *, react=None, css=None):
+def gallery_runtimes(library, runtime, variants, stylesheet=None):
+    """Compile the C and Lua downloads for the featured gallery preview."""
+    runtimes = {'tsx': runtime}
+    with TemporaryDirectory(prefix='ziran-gallery-') as directory:
+        modules = os.path.relpath(ROOT / 'modules', directory)
+        if stylesheet is not None:
+            (Path(directory) / 'showcase.css').write_text(stylesheet)
+        for language in ('c', 'lua'):
+            entry = Path(directory) / f'main.{language}'
+            prefix = 'ziran/cui/' if library == 'cui' else '../../modules/'
+            local = modules + ('/cui/' if library == 'cui' else '/')
+            entry.write_text(variants[language].replace('"' + prefix, '"' + local))
+            runtimes[language] = compile_preview(f'{library}-{language}', entry, group=library)
+    return runtimes
+
+
+def source_panel(name, source, variants, *, react=None, css=None, runtimes=None, extension='tsx'):
     examples = {'tsx': ('TSX', source), 'lua': ('Lua', variants['lua']), 'c': ('C', variants['c'])}
     if react:
         examples['react'] = ('React', react)
     if css:
         examples['css'] = ('CSS', '')
+    if runtimes:
+        examples['tsx'] = ('TypeScript', source)
     tabs, panels = [], []
     for key, (label, text) in examples.items():
         active = key == 'tsx'
         selected = 'true' if active else 'false'
-        filename = {'react': 'Showcase.tsx', 'css': css}.get(key, f'main.{key}')
+        filename = {'react': 'Showcase.tsx', 'css': css, 'tsx': f'main.{extension}'}.get(key, f'main.{key}')
+        runtime = f' data-runtime="{runtimes[key]}"' if runtimes and key in runtimes else ''
         tabs.append(f'<button type="button" role="tab" id="tab-{key}" aria-selected="{selected}" '
-                    f'aria-controls="{key}" tabindex="{0 if active else -1}" data-tab="{key}">{label}</button>')
+                    f'aria-controls="{key}" tabindex="{0 if active else -1}" data-tab="{key}"{runtime}>{label}</button>')
         hidden = '' if active else ' hidden'
         panels.append(f'<pre role="tabpanel" tabindex="0" id="{key}" aria-labelledby="tab-{key}" '
                       f'data-file="{filename}"{hidden}><code>{highlight(text, name)}</code></pre>')

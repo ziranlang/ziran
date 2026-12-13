@@ -244,6 +244,8 @@ struct StaticInit {
   StaticInit *next;
 };
 
+enum ScriptEntry { SCRIPT_DEPENDENCY, SCRIPT_IMPORT, SCRIPT_HANDLER, SCRIPT_TAG };
+
 struct SourceModule {
   Scope *type_exports;
   Source source;
@@ -252,6 +254,11 @@ struct SourceModule {
   char *path;
   const char *image_origin;
   int index, state;
+  // Browser scripts publish a callable body. Normal VM initialization only
+  // installs that closure, so pages can share imports without starting each other.
+  int script, classic, inline_script;
+  enum ScriptEntry script_entry;
+  uint32_t evaluator;
   void *lua;
   void *c99;
   StaticInit *initializers;
@@ -277,6 +284,7 @@ struct SourceOverlay {
 
 struct Frontend {
   struct PackageBinding *bindings;
+  struct Website *website;
   SourceOverlay *overlays;
   Arena arena;
   ZxRuntime *runtime;

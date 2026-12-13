@@ -640,7 +640,7 @@ static void import_namespace(Frontend *f, SourceModule *m, Node *binding,
 }
 
 static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
-                                 int runtime) {
+                                 int runtime, const char *inline_source) {
   SourceModule *m = NULL;
   for (m = f->modules; m; m = m->next) {
     if (!strcmp(m->path, path)) {
@@ -720,13 +720,23 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     m->state = 2;
     return m;
   }
-  m->source.text = read_source(f, path, &m->source.length);
+  if (inline_source) {
+    m->source.length = strlen(inline_source);
+    m->source.text = source_text(&f->arena, inline_source, m->source.length);
+  } else {
+    m->source.text = read_source(f, path, &m->source.length);
+  }
+  m->script = f->website && (ends(path, ".js") || ends(path, ".mjs"));
+  m->inline_script = inline_source != NULL;
   if (ends(path, ".json")) {
     zx_json_parse(f->runtime,
                   zx_utf8_bytes(f->runtime, m->source.text, m->source.length), 0);
   }
   m->tree = ends(path, ".html") || ends(path, ".htm") ? frontend_html(&m->source)
                                                       : source_parse(&m->source);
+  if (m->script && (m->tree->flags & F_WEB_SCRIPT)) {
+    source_error(&m->source, 0, "reserved host script extension in website");
+  }
   m->tree->scope = m->scope;
   // Type declarations exist before traversing imports, including type cycles.
   for (Node *n = m->tree->items; n; n = n->next) {
@@ -761,7 +771,8 @@ imports:
                      ends(n->text, ".png") || ends(n->text, ".webp") ||
                      ends(n->text, ".avif") || ends(n->text, ".opus") ||
                      ends(n->text, ".wav") || ends(n->text, ".bin");
-      char *target = resolve_path(f, m, n, n->text, !resource);
+      const char *target = m->script ? frontend_script_path(f, m, n)
+                                     : resolve_path(f, m, n, n->text, !resource);
       n->a = source_node(&m->source, N_STRING, n->start);
       n->a->text = target;
       if (resource) {
@@ -796,7 +807,8 @@ imports:
             values = 1;
           }
         }
-        SourceModule *dependency = load_module(f, target, builtins, runtime && values);
+        SourceModule *dependency =
+            load_module(f, target, builtins, runtime && values, NULL);
         for (Node *b = n->items; b; b = b->next) {
           if (b->a->symbol) {
             continue;
@@ -842,7 +854,8 @@ imports:
       m->type_exports = frontend_scope(f, NULL, NULL);
     }
     SourceModule *dependency =
-        n->text ? load_module(f, resolve_path(f, m, n, n->text, 1), builtins, 0) : m;
+        n->text ? load_module(f, resolve_path(f, m, n, n->text, 1), builtins, 0, NULL)
+                : m;
     for (Node *e = n->items; e; e = e->next) {
       if (e->symbol) {
         continue;
@@ -870,7 +883,28 @@ imports:
 }
 
 SourceModule *frontend_load_path(Frontend *f, const char *path, int runtime) {
-  return load_module(f, path, f->builtins, runtime);
+  return load_module(f, path, f->builtins, runtime, NULL);
+}
+
+SourceModule *frontend_script(Frontend *f, const char *path, const char *source,
+                              int classic) {
+  SourceModule *m = load_module(f, path, f->builtins, 1, source);
+  if (!m->script || (m->script_entry && m->classic != classic)) {
+    zx_error("incompatible script type: %s", path);
+  }
+  if (classic) {
+    for (Node *n = m->tree->items; n; n = n->next) {
+      if (n->kind == N_IMPORT || n->kind == N_EXPORT || (n->flags & F_EXPORT)) {
+        source_error(n->source, n->start,
+                     "imports and exports require a module script");
+      }
+    }
+  }
+  if (!m->script_entry) {
+    m->script_entry = SCRIPT_IMPORT;
+  }
+  m->classic = classic;
+  return m;
 }
 
 static Scope *core(Frontend *f) {
@@ -979,7 +1013,8 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   f.entry_dir = source_text(&f.arena, resolved, slash - resolved);
   Scope *builtins = core(&f);
   f.builtins = builtins;
-  f.entry = load_module(&f, resolved, builtins, 1);
+  f.entry = load_module(&f, resolved, builtins, 1, NULL);
+  frontend_website(&f);
   free(resolved);
   /* Dependency initialization follows program module order, not registry order.
    */

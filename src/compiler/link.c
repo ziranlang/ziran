@@ -743,8 +743,23 @@ void frontend_link(Frontend *f, int external) {
     m->callbacks = source_alloc(&f->arena, p->modules[i].export_count);
     analyze_init(&link, i, c_init);
   }
+  // The document parser calls each script entry by name. These roots are
+  // outside the static view's instruction graph, like service callbacks.
+  for (SourceModule *source = f->modules; source; source = source->next) {
+    if (!source->script_entry) {
+      continue;
+    }
+    uint32_t i = source->index;
+    Module *m = &link.modules[i];
+    mark_module(&link, i);
+    for (uint32_t j = 0; j < p->modules[i].export_count; j++) {
+      m->callbacks[j] = 1;
+      m->slots[p->modules[i].exports[j].slot] = 1;
+      m->dirty = 1;
+    }
+  }
   index_statics(&link);
   trace(&link, library && !external);
   compact(&link, library && !external);
-  frontend_website(f);
+  frontend_pack_website(f);
 }

@@ -63,17 +63,25 @@ lock. Module repositories are pinned under `modules/` — see
     ./ziran build build/site.zx --target web -o exported/index
 
 Serve `exported/` as the web root. The first command uses the directory of
-`index.html` as the source root. The ZX file includes the entry document,
-linked local pages, stylesheets, scripts, fonts, media and web manifest assets.
-The second command restores their original URLs and bytes, including the HTML
-head, inline handlers and content available before JavaScript runs. Use a
-separate output directory so the build can manage its own files.
+`index.html` as the source root. It collects linked local pages, stylesheets,
+fonts, media and web manifest assets. It compiles local JavaScript files,
+inline scripts and HTML event handlers to ZX functions with the same compiler
+and linker used for TypeScript. The image contains the linked modules and
+public files, so the second command works without the source tree.
 
-Page scripts run in the browser. The native ZX view only represents the static
-layout. External services, server routes and resources addressed solely by
-computed URLs still need to be provided by the site. For a standalone script,
-build its `.js` entry to ZX and then use `--target web` to generate a browser
-module that runs the compiled code against the current document.
+The web target writes HTML and assets at their public URLs. It reserves
+`/_zx/` for the browser runtime, compiled code and script entry points. The
+browser schedules the script tags and supplies the DOM. The ZX runtime runs
+page code, shares classic globals within a document and evaluates each module
+once. The native view renders the static layout. Use a separate output folder
+so the build can manage its own files.
+
+Use local `.js` or `.mjs` files and literal module URLs. Remote scripts,
+computed `import()` targets and cyclic module initialization are unsupported.
+Server routes, external services and assets addressed only by computed URLs
+remain the site's responsibility. Rebuild earlier website images from HTML
+to compile their scripts. A standalone `.js` entry can also be built to ZX
+and exported with `--target web` for use in an existing document.
 
 ## Modules and apps
 

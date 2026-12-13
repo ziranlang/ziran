@@ -151,7 +151,7 @@ static Node *page_children(HtmlPage *page, const HtmlNode *parent, unsigned dept
     }
     const char *tag = child->name;
     // Scripts and browsing contexts belong to the browser document, never
-    // to the native layout tree. frontend_website retains the full document.
+    // to the native layout tree. frontend_website links the page scripts.
     if (!strcmp(tag, "script") || !strcmp(tag, "iframe") || !strcmp(tag, "base") ||
         !strcmp(tag, "frameset")) {
       continue;
@@ -199,7 +199,7 @@ static Node *page_children(HtmlPage *page, const HtmlNode *parent, unsigned dept
     Node **props = &element->items;
     for (const HtmlAttribute *a = child->attributes; a; a = a->next) {
       const char *name = a->name;
-      if (html_event_handler(child, a).target != HTML_NO_HANDLER) {
+      if (!strncmp(name, "on", 2) && name[2]) {
         continue;
       }
       Node *value;

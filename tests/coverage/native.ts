@@ -17,6 +17,13 @@ export function nativeCompiler(
   if (!core.length || core.some((file) => !/^src\/[\w/]+\.c$/.test(file))) {
     throw Error("Cannot resolve native ZX runtime sources");
   }
+  const { cc, flags } = nativeFlags(includeDirectory);
+  const runtime = path.join(directory, "runtime.o");
+  run(cc, [...flags, "-r", "-nostdlib", ...core, "src/zx/execute.c", "-o", runtime]);
+  return nativeLinker(directory, run, compiler, includeDirectory, runtime);
+}
+
+function nativeFlags(includeDirectory: string) {
   const cc = process.env.CC ?? "cc";
   const flags = [
     "-std=gnu11",
@@ -26,8 +33,18 @@ export function nativeCompiler(
     "-DZIRAN_NATIVE",
     `-I${includeDirectory}`
   ];
-  const runtime = path.join(directory, "runtime.o");
-  run(cc, [...flags, "-r", "-nostdlib", ...core, "src/zx/execute.c", "-o", runtime]);
+  return { cc, flags };
+}
+
+// Each worker writes to its own directory and links the same frozen runtime.
+export function nativeLinker(
+  directory: string,
+  run: (executable: string, args: string[]) => string,
+  compiler: string,
+  includeDirectory: string,
+  runtime: string
+) {
+  const { cc, flags } = nativeFlags(includeDirectory);
   return (image: string) => {
     const source = path.join(directory, "program.c");
     const binary = path.join(directory, "program");

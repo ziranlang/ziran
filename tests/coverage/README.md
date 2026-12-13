@@ -79,7 +79,9 @@ pixel fidelity, full class behavior or add-ons. Refresh the inventory with
 
 `npm run coverage:javascript` selects 256 eligible files deterministically with
 seed 262. Use `-- --limit 16 --seed 262` for a short measurement, or raise the
-limit explicitly for a broader run. Cases compile as JavaScript `.mjs`, without
+limit explicitly for a broader run. Set `ZIRAN_COVERAGE_JOBS` to run cases in
+parallel (default 1). Workers share frozen compiler and runtime artifacts and
+use separate directories for generated programs. Cases compile as JavaScript `.mjs`, without
 TypeScript checking. The shared [conformance adapter](conformance/README.md)
 runs the pinned Test262 Node reference, then compares its completed assertion
 count with the C ZX interpreter, generated native executable and portable ZX

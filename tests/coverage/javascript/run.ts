@@ -2,10 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { spawnSync } from "node:child_process";
+import { Worker } from "node:worker_threads";
+import { availableParallelism } from "node:os";
+import { commands } from "./commands.ts";
 import { buildSync } from "esbuild";
 import { nativeCompiler } from "../native.ts";
-import { prepareReference, runtimeAdapter } from "../conformance/adapter.ts";
+import { prepareReference, type Result } from "../conformance/adapter.ts";
 
 type Inventory = {
   sources: { version: string; sha256: string }[];
@@ -13,7 +15,7 @@ type Inventory = {
   excluded: { reason?: string; count?: number }[];
 };
 
-export function javascript(
+export async function javascript(
   reference: Inventory,
   scratch: string,
   env: NodeJS.ProcessEnv,
@@ -26,43 +28,12 @@ export function javascript(
   const runner = path.join(scratch, "javascript-run");
   const worker = path.join(scratch, "javascript-execute.mjs");
   const builtins = path.join(scratch, "javascript-reference.js");
-  function command(
-    executable: string,
-    args: string[],
-    input?: string,
-    timeout = 10000
-  ) {
-    const result = spawnSync(executable, args, {
-      cwd: root,
-      env: { ...env, ZIRAN_ROOT: root, PYTHONDONTWRITEBYTECODE: "1" },
-      input,
-      timeout,
-      killSignal: "SIGKILL",
-      maxBuffer: 4 * 1024 * 1024
-    });
-    if (result.error) {
-      throw result.error;
-    }
-    if (result.signal) {
-      throw Error(`${path.basename(executable)} terminated by ${result.signal}`);
-    }
-    return result;
-  }
-  function requireCommand(
-    executable: string,
-    args: string[],
-    input?: string,
-    timeout = 120000
-  ) {
-    const result = command(executable, args, input, timeout);
-    if (result.status !== 0) {
-      throw Error(
-        result.stderr.toString() ||
-          result.stdout.toString() ||
-          `${executable} exited ${result.status}`
-      );
-    }
-    return result.stdout.toString();
+  const { requireCommand } = commands(root, env);
+  const jobs = Number(process.env.ZIRAN_COVERAGE_JOBS ?? 1);
+  if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
+    throw Error(
+      "ZIRAN_COVERAGE_JOBS must be a positive integer within the available CPU count"
+    );
   }
   const hash = (value: string | Buffer) =>
     createHash("sha256").update(value).digest("hex");
@@ -148,13 +119,7 @@ export function javascript(
     platform: "node",
     outfile: worker
   });
-  const build = nativeCompiler(
-    root,
-    scratch,
-    requireCommand,
-    compiler,
-    path.join(frozenRoot, "src")
-  );
+  nativeCompiler(root, scratch, requireCommand, compiler, path.join(frozenRoot, "src"));
   const after = capture("javascript-inputs-after.json");
   const hashes = (value: typeof captured) =>
     value.inputs.map((item: { path: string; sha256: string }) => [
@@ -195,29 +160,62 @@ export function javascript(
     )
   });
   const frozen = fingerprint();
-  const detail = (error: unknown) =>
-    (error instanceof Error ? error.message : String(error))
-      .replaceAll(scratch, "<case>")
-      .replaceAll(root + "/", "")
-      .trim()
-      .slice(0, 320);
-  const compare = runtimeAdapter({
-    scratch,
-    compiler,
-    runner,
-    worker,
-    test262Node,
-    builtins,
-    corpus,
-    build,
-    command,
-    requireCommand,
-    detail
-  });
-  const results = corpus.cases.map((item: { id: string; source: string }) => ({
-    ...compare(item, true),
-    feature: item.id
-  }));
+  // Share only immutable inputs. Keep corpus order stable irrespective of the
+  // order in which compilers and reference processes finish.
+  const results: (Result & { feature: string })[] = new Array(corpus.cases.length);
+  let completed = 0;
+  const count = Math.min(jobs, corpus.cases.length);
+  const workers: Worker[] = [];
+  const runs = Array.from(
+    { length: count },
+    (_, index) =>
+      new Promise<void>((resolve, reject) => {
+        const directory = path.join(scratch, `cases-${index}`);
+        fs.mkdirSync(directory);
+        const task = new Worker(new URL("./cases.ts", import.meta.url), {
+          env,
+          workerData: {
+            root,
+            scratch,
+            directory,
+            compiler,
+            runner,
+            worker,
+            test262Node,
+            builtins,
+            includeDirectory: path.join(frozenRoot, "src"),
+            harness: corpus.harness,
+            cases: corpus.cases.filter((_: unknown, i: number) => i % count === index)
+          }
+        });
+        workers.push(task);
+        let next = index;
+        task.on("message", (result: Result) => {
+          if (result.id !== corpus.cases[next]?.id) {
+            reject(Error(`Unexpected JavaScript result: ${result.id}`));
+            return;
+          }
+          results[next] = { ...result, feature: result.id };
+          next += count;
+          if (++completed % 250 === 0) {
+            process.stderr.write(`Test262 ${completed}/${results.length}\n`);
+          }
+        });
+        task.once("error", reject);
+        task.once("exit", (code) => {
+          if (code !== 0 || next < results.length) {
+            reject(Error(`JavaScript worker ${index} exited early (${code})`));
+          } else {
+            resolve();
+          }
+        });
+      })
+  );
+  try {
+    await Promise.all(runs);
+  } finally {
+    await Promise.all(workers.map((task) => task.terminate()));
+  }
   if (!isDeepStrictEqual(frozen, fingerprint())) {
     throw Error("Frozen JavaScript artifacts changed during measurement");
   }

@@ -167,7 +167,8 @@ static void chain_guard(Function *f, uint32_t base, Chain *chain) {
  * and key once, then the arguments, keeping `this` out of the argument list. */
 static int needs_receiver(Function *f, Node *call) {
   return frontend_javascript(f->module) ||
-         frontend_infer(f->frontend, call->scope, call->a)->receiver;
+         frontend_infer(f->frontend, call->scope, call->a)->receiver ||
+         frontend_infer(f->frontend, call->scope, call->a->a)->kind == TYPE_PROMISE;
 }
 
 /* SuperProperty retains the method's receiver independently of the object
@@ -845,7 +846,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     /* Allocate each hoisted cell before creating any nested closures. A
      * redeclared parameter already owns a cell in the parameter list. */
     for (Symbol *s = node->scope->symbols; s; s = s->next) {
-      if (!s->is_type && (s->declaration->flags & F_VAR)) {
+      if (!s->is_type && !s->module && (s->declaration->flags & F_VAR)) {
         uint32_t slot = local(&child, s), value = undefined(&child);
         EMIT(&child, LOCAL_NEW, slot, value);
       }
@@ -1236,6 +1237,47 @@ static void numeric_operand(Function *f, uint32_t value, uint32_t *unit) {
   output(f)->code[ready].args[0] = output(f)->length;
 }
 
+/* A standalone image has no host evaluator. An indirect eval value calls
+ * the compiled script for its source argument, in the global environment.
+ * Evaluating the callee normally preserves ordinary property replacement. */
+static uint32_t indirect_eval(Function *f, Node *n) {
+  Function child;
+  start(&child, f->frontend, f->module, f, "eval", n->start);
+  child.locals = 1;
+  ZxFunction *fn = output(&child);
+  fn->arity = 1;
+  fn->parameters = resize(NULL, 1, 1);
+  fn->parameters[0] = TYPE_UNKNOWN;
+  uint32_t source = TEMP(&child, LOCAL_GET, 0);
+  for (Node *body = n->items; body; body = body->next) {
+    uint32_t literal = TEMP(
+        &child, STRING, frontend_string(f->frontend, body->text, body->text_length));
+    uint32_t match = TEMP(&child, BINARY, binary_id("==="), source, literal);
+    uint32_t next = EMIT(&child, BRANCH, match, 0);
+    for (Symbol *s = body->a->scope->symbols; s; s = s->next) {
+      if (s->lexical_ready) {
+        EMIT(&child, GLOBAL_SET, s->module->index, s->lexical_ready,
+             TEMP(&child, BOOLEAN, 1));
+      }
+    }
+    uint32_t result = expression(&child, body);
+    EMIT(&child, RETURN, result);
+    output(&child)->code[next].args[1] = output(&child)->length;
+  }
+  uint32_t kind = TEMP(&child, CALL, TEMP(&child, BUILTIN, 19), source);
+  uint32_t is_text =
+      TEMP(&child, BINARY, binary_id("==="), kind, string(&child, "string"));
+  uint32_t other = EMIT(&child, BRANCH, is_text, 0);
+  uint32_t error = TEMP(&child, BUILTIN, ZX_BUILTIN_EVAL_ERROR);
+  EMIT(&child, THROW,
+       TEMP(&child, CALL, error,
+            string(&child, "Script source was not known at compile time")));
+  output(&child)->code[other].args[1] = output(&child)->length;
+  EMIT(&child, RETURN, source);
+  finish(&child);
+  return close_child(f, &child, n);
+}
+
 static uint32_t expression(Function *f, Node *n) {
   if (!n) {
     return undefined(f);
@@ -1331,6 +1373,10 @@ static uint32_t expression(Function *f, Node *n) {
     if (s && s->builtin == -2 && !strcmp(s->name, "Intl")) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_INTL);
       return TEMP(f, CALL, ns);
+    }
+    if (s && s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "eval") &&
+        frontend_javascript(f->module) && !f->module->script) {
+      return indirect_eval(f, n);
     }
     if (s && s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Temporal")) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_TEMPORAL);
@@ -1750,9 +1796,17 @@ static uint32_t expression(Function *f, Node *n) {
       write_reference(f, ref, next);
       return n->kind == N_POSTFIX ? before : next;
     }
-    if (!strcmp(n->text, "typeof") && n->a->kind == N_NAME && !n->a->symbol &&
+    if (!strcmp(n->text, "typeof") && n->a->kind == N_NAME &&
         frontend_javascript(f->module)) {
-      return string(f, "undefined");
+      Symbol *s = n->a->symbol;
+      if (!s) {
+        return string(f, "undefined");
+      }
+      /* Before execution a script's global names are still unresolvable. */
+      if (s->lexical_ready && s->scope == f->module->scope->parent) {
+        uint32_t value = TEMP(f, GLOBAL_GET, s->module->index, s->slot);
+        return TEMP(f, CALL, TEMP(f, BUILTIN, 19), value);
+      }
     }
     uint32_t value = expression(f, n->a);
     if (!strcmp(n->text, "[[ToPropertyKey]]")) {
@@ -1816,7 +1870,7 @@ static void allocate_pattern(Function *f, Node *n, int renew) {
 static void block_declarations(Function *f, Node *node, int global) {
   if (!global) {
     for (Node *n = node->items; n; n = n->next) {
-      if (n->kind == N_FUNCTION && n->symbol->declaration == n) {
+      if (n->kind == N_FUNCTION && !n->symbol->module && n->symbol->declaration == n) {
         uint32_t slot = local(f, n->symbol), value = undefined(f);
         EMIT(f, LOCAL_NEW, slot, value);
       }

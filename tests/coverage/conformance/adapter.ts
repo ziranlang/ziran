@@ -129,7 +129,7 @@ export function runtimeAdapter({
       return { ...fixture, status: "unresolved", detail: detail(error) };
     }
     const body = upstream
-      ? `const $262 = {createRealm() {return {global: createRealm()};}};
+      ? `const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};
       let __checks = 0;
       const assert = {sameValue(a, b, message) {
         if (!Object.is(a,b)) throw new Error('SameValue mismatch');

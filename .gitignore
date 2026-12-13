@@ -60,3 +60,6 @@ __pycache__/
 
 # Local profiles (test keys, Harmony kanban profile); never tracked.
 /profiles/
+
+# Compiled by scripts/site_assets.py for Cloudflare Pages
+/site/assets/mui-runtime/

@@ -8,6 +8,9 @@ import {
 import loadTemporal from "./temporal.cjs";
 import {
   ZxPromise,
+  asyncContext,
+  inContext,
+  swapAsyncContext,
   promiseConstructor,
   promiseState,
   fromHost,
@@ -207,6 +210,7 @@ export function settle(value: unknown): Promise<unknown> {
 type Execution = Generator<ZxPromise, any, Settlement>;
 
 interface Task {
+  context: typeof asyncContext;
   frame: Execution;
   promise: ZxPromise;
   resume: Listener;
@@ -715,7 +719,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 194 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 196 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     // Return the intrinsic itself where identity is observable through a
@@ -1412,6 +1416,14 @@ export class Runtime {
           );
           return target;
         }
+        case 194:
+          return asyncContext?.get(args[0]);
+        case 195:
+          return inContext(
+            new Map(asyncContext).set(args[0], args[1]),
+            args[2],
+            args[3]
+          );
         case 193: {
           const keys: string[] = [];
           for (const key in args[0]) {
@@ -1445,7 +1457,7 @@ export class Runtime {
       3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
     ].includes(id)
       ? 0
-      : id === 49
+      : id === 49 || id === 195
         ? 4
         : id === 4 || id === 12 || id === 13 || id === 24 || id === 192
           ? 3
@@ -1646,6 +1658,7 @@ export class Runtime {
 
   private schedule(frame: Execution) {
     const task: Task = {
+      context: asyncContext,
       frame,
       promise: new ZxPromise(),
       resume: (input) => this.enqueue(task, input)
@@ -1656,6 +1669,7 @@ export class Runtime {
 
   private runTask(task: Task) {
     const previous = this.currentTask;
+    const previousContext = swapAsyncContext(task.context);
     this.currentTask = task;
     try {
       const step = this.step(task.frame, task.input);
@@ -1668,6 +1682,7 @@ export class Runtime {
     } catch (error) {
       promiseState(task.promise).settle({ ok: false, value: error });
     } finally {
+      swapAsyncContext(previousContext);
       this.currentTask = previous;
     }
   }
@@ -2785,6 +2800,9 @@ function getProperty(obj, key) {
   if (dateSetters.has(member)) {
     return dateSetters.get(member);
   }
+  if (typeof window !== "undefined" && obj === window && timerNames.has(key)) {
+    return (...args: unknown[]) => callTimer(member, args);
+  }
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
     key !== "constructor" &&
@@ -2973,7 +2991,28 @@ const numberMethods = new Set([
   "valueOf"
 ]);
 
+const timerNames = new Set([
+  "setTimeout",
+  "setInterval",
+  "queueMicrotask",
+  "requestAnimationFrame"
+]);
+
+function callTimer(timer: Function, args: unknown[]) {
+  const callback = args[0];
+  const context = asyncContext;
+  if (context && typeof callback === "function") {
+    args[0] = function (this: unknown, ...values: unknown[]) {
+      return inContext(context, callback, values, this);
+    };
+  }
+  return Reflect.apply(timer, window, args);
+}
+
 function method(value, name, args) {
+  if (typeof window !== "undefined" && value === window && timerNames.has(name)) {
+    return callTimer(value[name], args);
+  }
   if (
     typeof NodeList !== "undefined" &&
     value instanceof NodeList &&

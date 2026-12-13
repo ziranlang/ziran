@@ -48,7 +48,7 @@ struct Promise {
 struct Task {
   struct Task *next, *previous, *ready_next;
   ZxRuntime *runtime;
-  ZxValue promise, function, awaiting;
+  ZxValue promise, function, awaiting, context;
   int state, async_body;
   ZxFiber fiber;
   size_t count;
@@ -63,6 +63,7 @@ struct Hook {
 };
 
 struct Async {
+  ZxValue context;
   Task *tasks, *ready, *tail;
   ZxFiber idle[IDLE_FIBERS];
   unsigned idle_count;
@@ -102,7 +103,9 @@ void zx_async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
   if (!async) {
     return;
   }
+  mark(async->context);
   for (Task *task = async->tasks; task; task = task->next) {
+    mark(task->context);
     mark(task->promise);
     mark(task->function);
     for (size_t i = 0; i < task->count; i++) {
@@ -424,7 +427,61 @@ static ZxValue array_from_async(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return live[1];
 }
 
+ZxValue zx_async_context(ZxRuntime *r) {
+  Async *async = r->async;
+  return async ? async->context : zx_void();
+}
+
+int zx_context_call(ZxRuntime *r, ZxValue context, ZxValue callback,
+                    const ZxValue *args, size_t count, ZxValue *result) {
+  if (context.type == ZX_VOID && !r->async) {
+    return zx_protected_call(r, callback, args, count, result);
+  }
+  Async *async = state(r);
+  ZxValue caller = async->context;
+  ZxRoots roots = {r->roots, &caller, 1};
+  r->roots = &roots;
+  async->context = context;
+  int ok = zx_protected_call(r, callback, args, count, result);
+  async->context = caller;
+  r->roots = roots.parent;
+  return ok;
+}
+
+/* Snapshot on rebinding, never on scheduling. Replace an existing entry so
+   recursively queued jobs cannot retain all their ancestors' stores. */
+static ZxValue context_binding(ZxRuntime *r, int id, const ZxValue *args,
+                               size_t count) {
+  if (!count || args[0].type != ZX_OBJECT) {
+    zx_error("async context requires an object key");
+  }
+  ZxValue context = zx_async_context(r);
+  size_t length = context.type == ZX_ARRAY ? context.heap->length : 0;
+  size_t index = 0;
+  while (index < length && context.heap->items[index].heap != args[0].heap) {
+    index += 2;
+  }
+  if (id == ZX_BUILTIN_ASYNC_GET) {
+    return index < length ? context.heap->items[index + 1] : zx_void();
+  }
+  if (count != 4 || args[2].type != ZX_FUNCTION || args[3].type != ZX_ARRAY) {
+    zx_error("async context requires a callback and an argument array");
+  }
+  ZxValue next = zx_array(r, length ? context.heap->items : NULL, length);
+  zx_set(r, next, zx_number(index), args[0]);
+  zx_set(r, next, zx_number(index + 1), args[1]);
+  ZxValue result;
+  if (!zx_context_call(r, next, args[2], args[3].heap->items, args[3].heap->length,
+                       &result)) {
+    zx_throw(r, result);
+  }
+  return result;
+}
+
 ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t count) {
+  if (id == ZX_BUILTIN_ASYNC_GET || id == ZX_BUILTIN_ASYNC_RUN) {
+    return context_binding(r, id, args, count);
+  }
   if (id == ZX_BUILTIN_ARRAY_FROM_ASYNC && count) {
     return zx_async_call(r, zx_native_closure(r, array_from_async, NULL, 0), args,
                          count);
@@ -506,6 +563,7 @@ static ZxValue create_task(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
     zx_error("out of memory");
   }
   task->runtime = r;
+  task->context = async->context;
   task->function = fn;
   task->count = n;
   if (n) {
@@ -559,7 +617,14 @@ static void resume_task(ZxRuntime *r, Task *task) {
   Task *previous = task_current;
   task->state = TASK_RUNNING;
   task_current = task;
+  ZxValue caller = async->context;
+  ZxRoots roots = {r->roots, &caller, 1};
+  r->roots = &roots;
+  async->context = task->context;
   zx_fiber_resume(r, &task->fiber, task_entry);
+  task->context = async->context;
+  async->context = caller;
+  r->roots = roots.parent;
   task_current = previous;
   if (task->state == TASK_DONE) {
     if (task->previous) {
@@ -661,6 +726,7 @@ static ZxValue defer_reaction(ZxRuntime *r, ZxValue source, ZxValue fulfilled,
     zx_error("out of memory");
   }
   task->runtime = r;
+  task->context = zx_async_context(r);
   task->function = zx_native_closure(r, promise_reaction, NULL, 0);
   task->count = 3;
   memcpy(task->arguments, reaction, sizeof reaction);

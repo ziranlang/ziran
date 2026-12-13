@@ -950,6 +950,10 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
                                                     : zx_void();
   }
   if (v.type == ZX_USERDATA) {
+    ZxValue proto = v.heap->items[1];
+    if (proto.type == ZX_OBJECT && zx_has(r, proto, key)) {
+      return read_record_as(r, proto, key, v);
+    }
     return zx_userdata_get(r, v, key);
   }
   if (v.type == ZX_TABLE) {
@@ -1258,6 +1262,9 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     zx_error("cannot convert null or undefined to object");
   }
+  if (value.type == ZX_USERDATA && value.heap->items[1].type != ZX_VOID) {
+    return value.heap->items[1];
+  }
   if (value.type == ZX_FUNCTION && ZX_ERROR_CONSTRUCTOR(value.heap->builtin) &&
       value.heap->builtin != ZX_BUILTIN_ERROR) {
     return zx_builtin(r, ZX_BUILTIN_ERROR);
@@ -1326,6 +1333,7 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue string_raw(ZxRuntime *, const ZxValue *, size_t);
+static ZxValue create_realm(ZxRuntime *);
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   if (id == ZX_BUILTIN_STRING_RAW) {
@@ -1345,6 +1353,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   }
   if (id == ZX_BUILTIN_ATOMICS) {
     return atomics_namespace(r);
+  }
+  if (id == ZX_BUILTIN_CREATE_REALM) {
+    return create_realm(r);
   }
   if (id == ZX_BUILTIN_TEMPORAL) {
     return temporal_namespace(r);
@@ -2376,6 +2387,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
 #include "math_namespace.h"
 #include "object_ops.h"
 #include "reflection.h"
+#include "realm.h"
 #include "temporal.h"
 #include "intl.h"
 #include "regexp.h"

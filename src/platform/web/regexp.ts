@@ -115,3 +115,33 @@ export function portableRegExp(pattern: unknown, flags?: string): RegExp {
   });
   return re;
 }
+
+// Each realm installs its own copy of this self-contained intrinsic. Escape
+// the first alphanumeric so it cannot extend an adjacent backreference.
+export function escapeRegExp(text: unknown): string {
+  if (typeof text !== "string") {
+    throw new TypeError("RegExp.escape requires a string");
+  }
+  let result = "";
+  for (const char of text) {
+    const unit = char.charCodeAt(0);
+    const control = "\t\n\v\f\r".indexOf(char);
+    if (control >= 0) {
+      result += "\\" + "tnvfr"[control];
+    } else if ("^$\\.*+?()[]{}|/".includes(char)) {
+      result += "\\" + char;
+    } else if (
+      (!result && /[A-Za-z0-9]/.test(char)) ||
+      ",-=<>#&!%:;@~'`\"".includes(char) ||
+      /\s/.test(char) ||
+      (char.length === 1 && unit >= 0xd800 && unit <= 0xdfff)
+    ) {
+      result +=
+        (unit <= 0xff ? "\\x" : "\\u") +
+        unit.toString(16).padStart(unit <= 0xff ? 2 : 4, "0");
+    } else {
+      result += char;
+    }
+  }
+  return result;
+}

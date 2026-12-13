@@ -1,5 +1,14 @@
 /* Descriptor conversion and ordinary internal operations. The descriptors
  * exposed to user code are snapshots, never references to the side table. */
+static ZxValue empty_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static ZxValue construct_buffer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t n) {
+  ZxValue values[] = {fn.heap->items[0], zx_number(ZX_TA_NEW),
+                      n ? args[0] : zx_number(0), n > 1 ? args[1] : zx_void()};
+  return numeric_constructor(r, values, 4);
+}
+
 static int has_field(ZxRuntime *r, ZxValue obj, const char *name) {
   return zx_has(r, obj, zx_utf8(r, name));
 }
@@ -26,16 +35,20 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
   if (equal(object_prototype(r, obj), parent)) {
     return 1;
   }
-  if (obj.type != ZX_OBJECT || !extensible(obj) ||
-      equal(obj, known_prototype(r, "Object"))) {
+  if ((obj.type != ZX_OBJECT && (obj.type != ZX_USERDATA || !proxy_object(obj))) ||
+      !extensible(obj) || equal(obj, known_prototype(r, "Object"))) {
     return 0;
   }
-  for (ZxValue v = parent; v.type == ZX_OBJECT; v = record_parent(r, v)) {
+  for (ZxValue v = parent; proxy_object(v); v = object_prototype(r, v)) {
     if (equal(obj, v)) {
       return 0;
     }
   }
-  object_info(r, obj)->prototype = parent;
+  if (obj.type == ZX_USERDATA) {
+    obj.heap->items[1] = parent;
+  } else {
+    object_info(r, obj)->prototype = parent;
+  }
   return 1;
 }
 
@@ -658,9 +671,15 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     }
     if (proxy_object(prototype)) {
       object_info(r, receiver)->prototype = prototype;
+    } else if (native_function_is(r, constructor, empty_function)) {
+      /* GetPrototypeFromConstructor uses the constructor's realm. */
+      object_info(r, receiver)->prototype = constructor.heap->items[0];
     }
-    ZxValue result =
-        invoke_with_receiver(r, target, receiver, arg.heap->items, arg.heap->length);
+    ZxValue result = invoke_with_context(r, target, receiver, arg.heap->items,
+                                         arg.heap->length, constructor);
+    if (native_function_is(r, target, construct_buffer) && proxy_object(prototype)) {
+      result.heap->items[1] = prototype;
+    }
     r->roots = roots.parent;
     return proxy_object(result) ? result : receiver;
   }
@@ -722,11 +741,19 @@ static ZxValue empty_function(ZxRuntime *r, ZxValue fn, const ZxValue *args, siz
 
 static ZxValue standalone_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                    size_t n) {
-  (void)fn;
   if (n > 1 || (n && !named(args[0], ""))) {
     property_error(r, "Function source must be known at compile time");
   }
-  return zx_native_closure(r, empty_function, NULL, 0);
+  ZxValue object_proto = fn.heap->items[1];
+  ZxValue created = zx_native_closure(r, empty_function, &object_proto, 1);
+  ZxValue proto = zx_object(r, NULL, NULL, 0);
+  object_info(r, proto)->prototype = object_proto;
+  builtin_field(r, proto, "constructor", created, PROP_WRITE | PROP_CONFIG);
+  ZxValue fields = function_fields(r, created, 1);
+  builtin_field(r, fields, "prototype", proto, PROP_WRITE);
+  builtin_field(r, fields, "name", zx_utf8(r, "anonymous"), PROP_CONFIG);
+  builtin_field(r, fields, "length", zx_number(0), PROP_CONFIG);
+  return created;
 }
 
 static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
@@ -740,7 +767,16 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
       break;
     }
   }
-  if (named(name, "Object")) {
+  if (named(name, "ArrayBuffer") || named(name, "SharedArrayBuffer")) {
+    ZxValue kind =
+        zx_number(named(name, "ArrayBuffer") ? ZX_TA_BUFFER : ZX_TA_SHARED_BUFFER);
+    ZxValue ctor = zx_native_closure(r, construct_buffer, &kind, 1);
+    builtin_field(r, proto, "constructor", ctor, method);
+    ZxValue fields = function_fields(r, ctor, 1);
+    builtin_field(r, fields, "prototype", proto, 0);
+    builtin_field(r, fields, "name", name, PROP_CONFIG);
+    builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+  } else if (named(name, "Object")) {
     object_info(r, proto)->prototype = zx_null();
     const char *const names[] = {
         "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable",
@@ -759,7 +795,8 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
       builtin_field(r, fields, "prototype", proto, 0);
       builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
       builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
-      ZxValue ctor = zx_native_closure(r, standalone_function, &fields, 1);
+      ZxValue captures[] = {fields, intrinsic_prototype(r, zx_utf8(r, "Object"))};
+      ZxValue ctor = zx_native_closure(r, standalone_function, captures, 2);
       ctor.heap->function_properties = ctor.heap->items;
       builtin_field(r, proto, "constructor", ctor, method);
     }

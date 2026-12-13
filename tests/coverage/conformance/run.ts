@@ -348,7 +348,8 @@ function runtimeTests(
       return { ...fixture, status: "unresolved", detail: detail(error) };
     }
     const body = upstream
-      ? `let __checks = 0;
+      ? `const $262 = {createRealm() {return {global: createRealm()};}};
+      let __checks = 0;
       const assert = {sameValue(a, b, message) {
         if (!Object.is(a,b)) throw new Error('SameValue mismatch');
         __checks++;
@@ -357,7 +358,7 @@ function runtimeTests(
       : source;
     fs.writeFileSync(
       file,
-      `import { print } from "ziran";\nexport function main() {\n${body}\n}\n`
+      `import { print, createRealm } from "ziran";\nexport function main() {\n${body}\n}\n`
     );
     try {
       const result = command(compiler, ["source", file]);

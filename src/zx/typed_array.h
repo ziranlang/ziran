@@ -214,6 +214,19 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue key = args[1];
   NumericBuffer *buffer = as_buffer(args[0]);
   if (buffer && count == 2) {
+    /* Buffer accessors belong to the intrinsic prototype. A custom newTarget
+     * can allocate real storage without inheriting those accessors. */
+    ZxValue proto = args[0].heap->items[1];
+    if (proto.type != ZX_VOID) {
+      ZxValue expected =
+          known_prototype(r, buffer->shareable ? "SharedArrayBuffer" : "ArrayBuffer");
+      while (proxy_object(proto) && !equal(proto, expected)) {
+        proto = object_prototype(r, proto);
+      }
+      if (!equal(proto, expected)) {
+        return zx_void();
+      }
+    }
     if (named(key, "byteLength")) {
       return zx_number(buffer->size);
     }

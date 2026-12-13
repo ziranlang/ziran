@@ -71,6 +71,8 @@ void signature_parameters(Node *params) {
   }
 }
 
+static int javascript_source(Source *);
+
 static Node *function(Parser *p, int declaration, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
@@ -127,7 +129,21 @@ static Node *function(Parser *p, int declaration, int is_async) {
     source_error(l->source, l->token.start,
                  "TS1183: An implementation cannot be declared in ambient contexts.");
   }
+  Node *outer_constructor = p->constructor;
+  p->constructor = !generator && !is_async && javascript_source(n->source) ? n : NULL;
   n->a = function_body(p, generator ? n : NULL, 0);
+  p->constructor = outer_constructor;
+  if (n->flags & F_NEW_TARGET) {
+    /* The runtime supplies the actual new target in a hidden leading slot,
+     * leaving the declared arity and arguments object unchanged. */
+    Node *param = source_node(n->source, N_PARAM, n->start);
+    param->a = source_node(n->source, N_NAME, n->start);
+    param->a->text = "[[NewTarget]]";
+    param->annotation = source_node(n->source, N_TYPE_NAME, n->start);
+    param->annotation->text = "any";
+    param->next = n->items;
+    n->items = param;
+  }
   if (generator) {
     generator_body(n);
   }
@@ -294,6 +310,7 @@ static void check_yield_result(Parser *p, Node *value) {
   }
 }
 
+static int web_script(Source *s);
 #include "parse_class.h"
 
 /* Web scripts have a host-supplied global environment and no TS declaration
@@ -998,7 +1015,18 @@ Node *parse_expression(Parser *p, int minimum) {
     left->end = l->token.start;
     return left;
   }
-  if (token_is(l, "await")) {
+  int await_operator = token_is(l, "await");
+  if (await_operator && javascript_source(l->source)) {
+    Lexer next = *l;
+    lex_next(&next);
+    /* In script code await is also a valid identifier. An expression
+     * terminator cannot start the operand of an await operation. */
+    if (token_is(&next, ")") || token_is(&next, "]") || token_is(&next, ",") ||
+        token_is(&next, ";") || token_is(&next, "}") || next.token.kind == TOK_END) {
+      await_operator = 0;
+    }
+  }
+  if (await_operator) {
     left = make(p, N_AWAIT);
     lex_next(l);
     left->a = parse_expression(p, 15);

@@ -567,11 +567,45 @@ static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
   return live[0];
 }
 
+static ZxValue concat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *args,
+                                 size_t count) {
+  ZxValue result = array_species_create(r, source, 0);
+  ZxRoots roots = {r->roots, &result, 1};
+  r->roots = &roots;
+  size_t written = 0;
+  for (size_t i = 0; i <= count; i++) {
+    ZxValue item = i ? args[i - 1] : source;
+    int spread = 0;
+    if (proxy_object(item)) {
+      ZxValue flag = zx_get(r, item, well_known_key(r, "isConcatSpreadable"));
+      spread = flag.type == ZX_VOID ? is_array_object(r, item) : zx_truth(flag);
+    }
+    size_t length = spread ? array_like_length(r, item) : 1;
+    if (length > SIZE_MAX - written || (double)length + written > 9007199254740991.0) {
+      property_error(r, "invalid concatenated length");
+    }
+    for (size_t j = 0; j < length; ++j) {
+      if (!spread || array_like_has(r, item, j)) {
+        zx_set(r, result, zx_number(written + j),
+               spread ? array_like_item(r, item, j) : item);
+      }
+    }
+    written += length;
+  }
+  zx_set(r, result, zx_utf8(r, "length"), zx_number(written));
+  r->roots = roots.parent;
+  return result;
+}
+
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                             size_t n) {
   if (v.heap->data && own_field(r, array_fields(r, v, 0), name)) {
     ZxValue method = zx_get(r, v, name);
-    return invoke_with_receiver(r, method, v, args, n);
+    if (!native_function_is(r, method, bound_sequence_call) ||
+        method.heap->items[2].number != ZX_ARRAY ||
+        !equal(method.heap->items[1], name)) {
+      return invoke_with_receiver(r, method, v, args, n);
+    }
   }
   size_t length = v.heap->length;
   if (template_array(v) &&
@@ -693,25 +727,15 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
   if (n <= 1 && (named(name, "sort") || named(name, "toSorted"))) {
     return sort_array(r, v, n ? args[0] : zx_void(), named(name, "toSorted"), false);
   }
-  if (named(name, "concat") || (named(name, "flat") && n <= 1)) {
+  if (named(name, "concat")) {
+    return concat_array_like(r, v, args, n);
+  }
+  if (named(name, "flat") && n <= 1) {
     ZxValue out = heap(r, ZX_ARRAY, 0);
-    if (named(name, "concat")) {
-      for (size_t i = 0; i <= n; i++) {
-        ZxValue item = i ? args[i - 1] : v;
-        if (item.type == ZX_ARRAY) {
-          for (size_t j = 0; j < item.heap->length; j++) {
-            zx_set(r, out, zx_number(out.heap->length), item.heap->items[j]);
-          }
-        } else {
-          zx_set(r, out, zx_number(out.heap->length), item);
-        }
-      }
-    } else {
-      long depth = array_offset(r, args, n, 0, 1);
-      for (size_t i = 0; i < length; i++) {
-        if (!is_hole(v.heap->items[i])) {
-          append_flat(r, out, v.heap->items[i], depth, 0);
-        }
+    long depth = array_offset(r, args, n, 0, 1);
+    for (size_t i = 0; i < length; i++) {
+      if (!is_hole(v.heap->items[i])) {
+        append_flat(r, out, v.heap->items[i], depth, 0);
       }
     }
     return out;
@@ -851,6 +875,9 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
 
 static ZxValue generic_array_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
                                     const ZxValue *args, size_t n) {
+  if (named(name, "concat")) {
+    return concat_array_like(r, receiver, args, n);
+  }
   if (splice_method(name)) {
     return splice_array_like(r, receiver, name, args, n);
   }

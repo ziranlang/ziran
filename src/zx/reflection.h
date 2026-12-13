@@ -631,17 +631,23 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     }
     return target;
   }
-  case ZX_BUILTIN_REFLECT_GET:
-    /* A data property's identity is independent of the supplied receiver. */
-    if (target.type == ZX_OBJECT && own_field(r, target, arg) &&
-        !(property_state(r, target, arg).flags & PROP_ACCESSOR)) {
-      return raw_field(r, target, arg);
+  case ZX_BUILTIN_REFLECT_GET: {
+    ZxValue key = property_key(r, arg), receiver = n > 2 ? third : target;
+    if (target.type == ZX_FUNCTION) {
+      return function_get_as(r, target, key, receiver);
     }
-    return target.type == ZX_OBJECT
-               ? read_record_as(r, target, property_key(r, arg), n > 2 ? third : target)
-               : zx_get(r, target, arg);
-  case ZX_BUILTIN_REFLECT_SET:
     if (target.type == ZX_OBJECT) {
+      /* A data property's identity is independent of the supplied receiver. */
+      if (own_field(r, target, key) &&
+          !(property_state(r, target, key).flags & PROP_ACCESSOR)) {
+        return raw_field(r, target, key);
+      }
+      return read_record_as(r, target, key, receiver);
+    }
+    return zx_get(r, target, key);
+  }
+  case ZX_BUILTIN_REFLECT_SET:
+    if (target.type == ZX_OBJECT || target.type == ZX_FUNCTION) {
       return zx_boolean(record_write(r, target, property_key(r, arg), third,
                                      n > 3 ? args[3] : target));
     }
@@ -847,10 +853,45 @@ static ZxValue standalone_function(ZxRuntime *r, ZxValue fn, const ZxValue *args
 }
 
 static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
+  const int method = PROP_WRITE | PROP_CONFIG;
+  if (proto.type == ZX_ARRAY) {
+    ZxValue fields = array_fields(r, proto, 1);
+    builtin_field(r, fields, "constructor", zx_builtin(r, ZX_BUILTIN_ARRAY), method);
+    for (size_t i = 0; i < sizeof array_method_names / sizeof *array_method_names;
+         ++i) {
+      const char *key = array_method_names[i];
+      ZxValue fn = sequence_member(r, ZX_ARRAY, proto, zx_utf8(r, key));
+      builtin_field(r, fields, key, fn, method);
+      if (!strcmp(key, "values")) {
+        ZxValue iterator = well_known_key(r, "iterator");
+        put_field(r, fields, iterator, fn);
+        save_state(r, fields, iterator, (PropertyState){.flags = method});
+      }
+    }
+    return;
+  }
   if (proto.type != ZX_OBJECT) {
     return;
   }
-  const int method = PROP_WRITE | PROP_CONFIG;
+  if (named(name, "GeneratorFunction") || named(name, "AsyncGeneratorFunction")) {
+    int async = named(name, "AsyncGeneratorFunction");
+    object_info(r, proto)->prototype = intrinsic_prototype(r, zx_utf8(r, "Function"));
+    ZxValue instance =
+        intrinsic_prototype(r, zx_utf8(r, async ? "AsyncGenerator" : "Generator"));
+    builtin_field(r, proto, "prototype", instance, PROP_CONFIG);
+    builtin_field(r, instance, "constructor", proto, PROP_CONFIG);
+  } else if (named(name, "Generator") || named(name, "AsyncGenerator")) {
+    int async = named(name, "AsyncGenerator");
+    object_info(r, proto)->prototype =
+        intrinsic_prototype(r, zx_utf8(r, async ? "AsyncIterator" : "Iterator"));
+  }
+  if (named(name, "Generator") || named(name, "AsyncGenerator") ||
+      named(name, "GeneratorFunction") || named(name, "AsyncGeneratorFunction")) {
+    ZxValue tag = well_known_key(r, "toStringTag");
+    put_field(r, proto, tag, name);
+    save_state(r, proto, tag, (PropertyState){.flags = PROP_CONFIG});
+    return;
+  }
   for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
     if (named(name, constructors[i].name)) {
       builtin_field(r, proto, "constructor", zx_builtin(r, constructors[i].id), method);

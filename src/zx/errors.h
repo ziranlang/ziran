@@ -57,12 +57,10 @@ static ZxValue error_new(ZxRuntime *r, int id, const ZxValue *args, size_t count
   size_t index = id == ZX_BUILTIN_AGGREGATE_ERROR    ? 1
                  : id == ZX_BUILTIN_SUPPRESSED_ERROR ? 2
                                                      : 0;
-  if (count < index) {
-    zx_error("missing error arguments");
-  }
   ZxValue errors = zx_void();
   if (id == ZX_BUILTIN_AGGREGATE_ERROR) {
-    errors = zx_call(r, zx_builtin(r, ZX_BUILTIN_ARRAY_FROM), args, 1);
+    ZxValue iterable = count ? args[0] : zx_void();
+    errors = zx_call(r, zx_builtin(r, ZX_BUILTIN_ARRAY_FROM), &iterable, 1);
   }
   ZxValue result = zx_object(r, NULL, NULL, 0);
   result.heap->builtin = id;
@@ -72,8 +70,8 @@ static ZxValue error_new(ZxRuntime *r, int id, const ZxValue *args, size_t count
                         : zx_utf8(r, "");
   zx_set(r, result, zx_utf8(r, "message"), message);
   if (id == ZX_BUILTIN_SUPPRESSED_ERROR) {
-    zx_set(r, result, zx_utf8(r, "error"), args[0]);
-    zx_set(r, result, zx_utf8(r, "suppressed"), args[1]);
+    zx_set(r, result, zx_utf8(r, "error"), count ? args[0] : zx_void());
+    zx_set(r, result, zx_utf8(r, "suppressed"), count > 1 ? args[1] : zx_void());
   } else if (count > index + 1 && args[index + 1].type == ZX_OBJECT) {
     ZxValue key = zx_utf8(r, "cause");
     if (zx_has(r, args[index + 1], key)) {

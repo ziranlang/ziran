@@ -155,7 +155,11 @@ static void put_field(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
 
 static int record_write(ZxRuntime *r, ZxValue target, ZxValue key, ZxValue value,
                         ZxValue receiver) {
-  for (ZxValue v = target; v.type == ZX_OBJECT; v = record_parent(r, v)) {
+  for (ZxValue v = target; v.type == ZX_OBJECT || v.type == ZX_FUNCTION;
+       v = record_parent(r, v)) {
+    if (v.type == ZX_FUNCTION) {
+      v = function_fields(r, v, 1);
+    }
     if (object_key(r, v.heap, key, NULL) == v.heap->length) {
       continue;
     }
@@ -211,6 +215,9 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
       ZxValue value = v.heap->items[index];
       if (value.type == ZX_FUNCTION && !equal(v, receiver)) {
         if (native_function_is(r, value, bound_sequence_call)) {
+          if (equal(value.heap->items[0], receiver)) {
+            return value;
+          }
           return sequence_member(r, (int)value.heap->items[2].number, receiver,
                                  value.heap->items[1]);
         }

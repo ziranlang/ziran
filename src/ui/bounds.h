@@ -12,6 +12,7 @@ typedef struct {
   UiBox box;
   uint32_t hash;
   int found, read, seen, duplicate, node_index;
+  unsigned char remember, requested, predicted;
 } UiMeasurement;
 
 typedef struct {
@@ -23,6 +24,8 @@ typedef struct {
 } UiBounds;
 
 void ui_bounds_begin(UiBounds *, int scroll);
+/* An explicitly remounted probe can seed layout from its last settled box. */
+void ui_bounds_probe(UiBounds *, const char *id);
 int ui_bounds_read(UiBounds *, const char *id, UiBox *);
 /* Keep measured descendants current when a pending scroll offset changes. */
 void ui_bounds_move_contents(UiBounds *, const Bundle *, int parent, int dx, int dy);

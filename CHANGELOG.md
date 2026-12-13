@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Reuse measured sizes when returning to a native list and verify the new
+  layout before painting. This avoids a second render on unchanged Habits visits.
 - Update Terminal selections by row, drag through scrollback and toggle the
   menubar. Explorer now queues icons by visible range and edits paths inline.
   Rill reuses window frames while moving them.

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Lead the Material UI gallery with its live showcase and run every example
+  on its category page. Previews use the module's dark palette, the
+  JavaScript showcase loads its stylesheet and the category icons show again.
+  Material buttons accept `color="inherit"`, and disabled text and icon
+  buttons stay transparent.
+
 - Parse `import.source(specifier)` in JavaScript and run `import('')` when
   the code reaches it. A JavaScript module has no source representation, so
   `import.source` evaluates its specifier and returns a promise that rejects

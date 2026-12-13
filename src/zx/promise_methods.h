@@ -266,3 +266,42 @@ static ZxValue promise_static(ZxRuntime *r, int id, ZxValue ctor, const ZxValue 
   r->roots = roots.parent;
   return read_field(r, cap, "promise");
 }
+
+static ZxValue promise_then_reader(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t n) {
+  (void)args;
+  (void)n;
+  return read_field(r, fn.heap->items[0], "then");
+}
+
+/* Resolving with an object reads its then property once. A getter that
+ * throws rejects instead of escaping the resolve call. Returns 2 for a
+ * promise using the intrinsic then, 1 for another callable then, 0 for a
+ * plain value and -1 when reading then threw (the error is in *then). */
+int zx_promise_thenable(ZxRuntime *r, ZxValue value, ZxValue *then) {
+  if (value.type != ZX_OBJECT && value.type != ZX_FUNCTION && value.type != ZX_ARRAY &&
+      value.type != ZX_USERDATA) {
+    return 0;
+  }
+  ZxValue reader = zx_native_closure(r, promise_then_reader, &value, 1);
+  ZxRoots roots = {r->roots, &reader, 1};
+  r->roots = &roots;
+  int ok = zx_protected_call(r, reader, NULL, 0, then);
+  r->roots = roots.parent;
+  if (!ok) {
+    return -1;
+  }
+  if (then->type != ZX_FUNCTION) {
+    return 0;
+  }
+  if (zx_is_promise(value) && native_function_is(r, *then, promise_method) &&
+      named(then->heap->items[0], "then")) {
+    return 2;
+  }
+  return 1;
+}
+
+ZxValue zx_call_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
+                         const ZxValue *args, size_t n) {
+  return invoke_with_receiver(r, fn, receiver, args, n);
+}

@@ -109,7 +109,11 @@ static int preview_current(const char *record) {
 int driver_web(Driver *d, const char *output) {
   const char *services = driver_web_services(d);
   const char *natives = driver_web_natives(d);
-  const char *record = preview_record(d, output, services, natives);
+  const ZxProgram *program = &d->runtime->program;
+  int site = program->resource_count &&
+             !strcmp(program->resources[program->resource_count - 1].mime,
+                     "application/vnd.ziran.site+json");
+  const char *record = site ? NULL : preview_record(d, output, services, natives);
   if (record && preview_current(record)) {
     driver_write_image(&d->runtime->program, suffix(d, output, "-web.zx"));
     return 0;

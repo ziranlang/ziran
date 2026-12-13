@@ -12,7 +12,37 @@ typedef struct {
   Node **imports;
   Node *window;
   size_t images;
+  const char *base;
 } HtmlPage;
+
+int frontend_html_document(const char *path) {
+  const char *suffix = path ? strrchr(path, '.') : NULL;
+  return suffix && (!strcmp(suffix, ".html") || !strcmp(suffix, ".htm"));
+}
+
+/* Resolve metadata before walking the page. The first base applies even to
+ * relative links preceding it in the document. */
+const char *frontend_html_head_url(const HtmlNode *root, const char *tag,
+                                   const char *rel) {
+  for (const HtmlNode *n = root->first_child; n; n = n->next_sibling) {
+    if (n->type != HTML_ELEMENT) {
+      continue;
+    }
+    if (!strcmp(n->name, "html") || !strcmp(n->name, "head")) {
+      const char *value = frontend_html_head_url(n, tag, rel);
+      if (value) {
+        return value;
+      }
+    } else if (!strcmp(n->name, tag)) {
+      const char *kind = html_element_attribute(n, "rel");
+      const char *url = html_element_attribute(n, "href");
+      if (url && (!rel || (kind && !strcasecmp(kind, rel)))) {
+        return url;
+      }
+    }
+  }
+  return NULL;
+}
 
 static Node *literal(Source *s, const char *text, size_t length) {
   Node *value = source_node(s, N_STRING, 0);
@@ -34,8 +64,9 @@ static Node *resource(HtmlPage *page, const char *url) {
   *page->imports = import;
   page->imports = &import->next;
   if (url) {
-    if (!*url || *url == '/' || strpbrk(url, ":?#")) {
-      source_error(s, 0, "HTML resources must use local relative paths: %s", url);
+    // A leading slash is relative to the HTML entry's document root.
+    if (*url == '/') {
+      url++;
     }
     char *path = source_alloc(s->arena, strlen(url) + 3);
     strcpy(path, "./");
@@ -47,11 +78,13 @@ static Node *resource(HtmlPage *page, const char *url) {
 
 static Node *image_source(HtmlPage *page, const char *url) {
   Source *s = page->source;
-  const char *ext = strrchr(url, '.');
+  const char *path = frontend_html_path(s->arena, url, page->base);
+  const char *ext = path ? strrchr(path, '.') : NULL;
   if (!ext || (strcmp(ext, ".png") && strcmp(ext, ".webp") && strcmp(ext, ".avif"))) {
-    source_error(s, 0, "unsupported HTML image resource: %s", url);
+    // The browser resolves URL images against the published document.
+    return literal(s, url, strlen(url));
   }
-  Node *import = resource(page, url);
+  Node *import = resource(page, path);
   char name[48];
   snprintf(name, sizeof name, "image%zu", ++page->images);
   Node *binding = import->items = source_node(s, N_BIND, 0);
@@ -117,9 +150,11 @@ static Node *page_children(HtmlPage *page, const HtmlNode *parent, unsigned dept
       continue;
     }
     const char *tag = child->name;
+    // Scripts and browsing contexts belong to the browser document, never
+    // to the native layout tree. frontend_website retains the full document.
     if (!strcmp(tag, "script") || !strcmp(tag, "iframe") || !strcmp(tag, "base") ||
         !strcmp(tag, "frameset")) {
-      source_error(s, 0, "unsupported <%s> in a static HTML entry", tag);
+      continue;
     }
     if (!strcmp(tag, "title") && child->ns == HTML_NS_HTML) {
       if (!page->window->items) {
@@ -138,17 +173,17 @@ static Node *page_children(HtmlPage *page, const HtmlNode *parent, unsigned dept
       }
       if ((media && *media && strcasecmp(media, "all")) ||
           (type && *type && strcasecmp(type, "text/css"))) {
-        source_error(s, 0, "unsupported stylesheet type or media attribute");
+        continue;
       }
       if (!strcmp(tag, "style")) {
         resource(page, NULL)->b = text_content(s, child);
       } else {
-        const char *url = html_element_attribute(child, "href");
+        const char *url = frontend_html_path(
+            s->arena, html_element_attribute(child, "href"), page->base);
         const char *ext = url ? strrchr(url, '.') : NULL;
-        if (!ext || strcmp(ext, ".css")) {
-          source_error(s, 0, "HTML stylesheet links require a local .css file");
+        if (ext && !strcmp(ext, ".css")) {
+          resource(page, url);
         }
-        resource(page, url);
       }
       continue;
     }
@@ -159,16 +194,13 @@ static Node *page_children(HtmlPage *page, const HtmlNode *parent, unsigned dept
     if (!strcmp(tag, "meta") || !strcmp(tag, "template")) {
       continue;
     }
-    if (!strcmp(tag, "img") && !html_element_attribute(child, "src")) {
-      source_error(s, 0, "static HTML images require a local src");
-    }
     Node *element = source_node(s, N_JSX, 0);
     element->text = source_text(s->arena, tag, strlen(tag));
     Node **props = &element->items;
     for (const HtmlAttribute *a = child->attributes; a; a = a->next) {
       const char *name = a->name;
       if (html_event_handler(child, a).target != HTML_NO_HANDLER) {
-        source_error(s, 0, "unsupported HTML event handler %s in static entry", name);
+        continue;
       }
       Node *value;
       if (!strcmp(tag, "img") && !strcmp(name, "src")) {
@@ -212,7 +244,8 @@ Node *frontend_html(Source *s) {
   entry->flags = F_EXPORT | F_DEFAULT;
   entry->a = source_node(s, N_JSX, 0);
   entry->a->text = "window";
-  HtmlPage page = {s, &tree->items, entry->a, 0};
+  const char *base = frontend_html_head_url(html_document_root(doc), "base", NULL);
+  HtmlPage page = {s, &tree->items, entry->a, 0, base};
   entry->a->a = page_children(&page, html_document_root(doc), 0);
   *page.imports = entry;
   html_document_free(doc);

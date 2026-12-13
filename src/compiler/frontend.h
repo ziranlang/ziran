@@ -14,6 +14,12 @@ enum { FRONTEND_WINDOW_MEMBER = -4, FRONTEND_WINDOW_CONSTRUCTOR = -5 };
 
 void frontend_web_globals(Frontend *, Scope *);
 Node *frontend_html(Source *);
+struct HtmlNode;
+int frontend_html_document(const char *path);
+const char *frontend_html_head_url(const struct HtmlNode *, const char *tag,
+                                   const char *rel);
+char *frontend_html_path(Arena *, const char *url, const char *base);
+void frontend_website(Frontend *);
 
 SourceModule **frontend_package_imports(Frontend *, ZxRuntime *input);
 void frontend_bind_package(Frontend *, uint32_t module, SourceModule *target);

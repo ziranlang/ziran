@@ -746,4 +746,5 @@ void frontend_link(Frontend *f, int external) {
   index_statics(&link);
   trace(&link, library && !external);
   compact(&link, library && !external);
+  frontend_website(f);
 }

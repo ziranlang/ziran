@@ -52,6 +52,24 @@
     and Lua share Ziran’s libvterm engine. Cases compare observable results with
     xterm.js, including buffer contents, events and option values.
   </p>
+  <h2>Behavior and regression evidence</h2>
+  <p>
+    <a href="/coverage/behavior">Behavior checks</a> compare observations such as painted pixels,
+    keyboard focus, queued screen reader speech, API responses and compiler diagnostics.
+    Each profile describes its targets and limits. The same input can be checked in multiple
+    profiles. Adding the counts would double-count that work.
+  </p>
+  <p>
+    Single-case counts describe the inventory alone. The CSS query and HTML handler filters
+    isolate declaration checks. Computed styles, visual output and event dispatch have separate
+    results. A target that has no observation earns no credit.
+  </p>
+  <p>
+    A regression is a previously passing case that now fails. Recovery is the reverse.
+    Comparisons require the same case ID, reference, recorded expected value and target set,
+    with a resolved outcome in both runs. Added and removed cases stay separate.
+    New profiles show no comparison until there is a previous measurement.
+  </p>
   <h2>Reproducing a measurement</h2>
   <p>
     Each suite page lists its measured inputs and source hashes. The complete report and

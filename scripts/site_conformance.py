@@ -67,16 +67,26 @@ def validate(report):
 
 
 def render(report, suites, digest):
+    def eligible_link(key, label):
+        targets = {'test262': '/coverage/javascript#javascript-features',
+                   'typescript': '/coverage/behavior?suite=ts-corpus#observations'}
+        return f'<a href="{targets[key]}">{label}</a>' if key in targets else label
+
     def row(key, title):
         suite = suites[key]
+        def link(state, value):
+            if not value:
+                return '0'
+            return (f'<a href="/coverage/conformance?suite={key}&amp;state={state}#conformance-cases">'
+                    f'{value:,}</a>')
         failures = suite['failed']
         unresolved = suite['unresolved']
         return f'''<tr>
           <th scope="row">{title}</th>
-          <td data-label="Selected / eligible">{suite['selected']:,} / {suite['eligible']:,}</td>
-          <td data-label="Passed" class="success-count">{suite['passed']:,}</td>
-          <td data-label="Failed" class="{'failure-count' if failures else 'muted'}">{failures:,}</td>
-          <td data-label="Unresolved" class="{'uncertain-count' if unresolved else 'muted'}">{unresolved:,}</td>
+          <td data-label="Selected / eligible">{link('all', suite['selected'])} / {eligible_link(key, format(suite['eligible'], ','))}</td>
+          <td data-label="Passed" class="success-count">{link('pass', suite['passed'])}</td>
+          <td data-label="Failed" class="{'failure-count' if failures else 'muted'}">{link('fail', failures)}</td>
+          <td data-label="Unresolved" class="{'uncertain-count' if unresolved else 'muted'}">{link('unresolved', unresolved)}</td>
         </tr>'''
 
     def link(key, text):
@@ -86,7 +96,8 @@ def render(report, suites, digest):
     def profile(key):
         suite = suites[key]
         return (f"{suite['total']:,} files scanned, {suite['total'] - suite['eligible']:,} outside "
-                f"the profile and {suite['eligible'] - suite['selected']:,} eligible files left unsampled.")
+                f"the profile and {suite['eligible'] - suite['selected']:,} eligible files outside this sample. "
+                + eligible_link(key, 'Inspect the full eligible set.'))
 
     options = ''.join(f'<option value="{key}">{name}</option>' for key, name in LABELS.items())
     rows = ''.join(row(key, name) for key, name in LABELS.items())
@@ -123,6 +134,7 @@ def render(report, suites, digest):
         <p>Local tests · <time datetime="{timestamp}">{timestamp[:10]}</time> · Seed {report['seed']}</p>
       </div>
       <p>These samples measure behavior separately from the <a href="/coverage">feature inventories</a>.
+        The <a href="/coverage/behavior">behavior report</a> includes full eligible TypeScript results, diagnostic positions and additional runtime profiles.
         Selected counts show how many eligible cases were tried. An unresolved case has no usable reference result.</p>
       <div class="table-wrap">
         <table id="conformance-summary" aria-label="Conformance results by test profile">

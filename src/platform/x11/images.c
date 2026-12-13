@@ -17,7 +17,7 @@ typedef struct Image {
   Picture picture;
   Pixmap pixmap;
   int w, h, resource, paged, displayed;
-  int original_w, original_h, reduction;
+  int original_w, original_h, edge;
   struct Image *next;
 } Image;
 
@@ -192,10 +192,41 @@ static void drop(Display *d, Image *image) {
   free(image);
 }
 
-static int scene_has_image(const App *app, int resource) {
+/* Render whole pages near their actual size. Shared 128-pixel buckets keep
+ * resizes from creating a pixmap per pixel and leave room for other pages in
+ * the same cache. Sprite-sheet coordinates always refer to original pixels. */
+static int raster_edge(const AppImage *source, int w, int h) {
+  if (source->sx || source->sy || source->sw || source->sh || source->w <= 0 ||
+      source->h <= 0 || source->w >= w || source->h >= h) {
+    return 0;
+  }
+  int longest = w > h ? w : h;
+  if (app_page_image(source)) {
+    int horizontal = (source->w * longest + w - 1) / w;
+    int vertical = (source->h * longest + h - 1) / h;
+    int edge = ((horizontal > vertical ? horizontal : vertical) + 127) & ~127;
+    return edge < longest ? edge : 0;
+  }
+  /* HTML uses whole powers of two to prefilter bilinear sampling. */
+  int scale = 1;
+  if (source->html) {
+    while (w / (scale * 2) >= source->w && h / (scale * 2) >= source->h) {
+      scale *= 2;
+    }
+  }
+  return scale > 1 ? (longest + scale / 2) / scale : 0;
+}
+
+static int matches(const Image *image, const AppImage *source) {
+  return image->bytes == source->bytes &&
+         image->edge == raster_edge(source, image->original_w, image->original_h);
+}
+
+static int scene_has_image(const App *app, const Image *image) {
   for (int i = 0; i < app->nimage; i++) {
     AppImage source = app->image[i];
-    if (source.resource == resource && app_load_image(&source)) {
+    if (source.resource == image->resource && app_load_image(&source) &&
+        (image->resource < 0 || matches(image, &source))) {
       return 1;
     }
   }
@@ -212,7 +243,7 @@ static void prune(Display *d, const App *app) {
     Image **cached = &images;
     while (*cached) {
       Image *image = *cached;
-      if (image->paged && !scene_has_image(app, image->resource)) {
+      if (image->paged && !scene_has_image(app, image)) {
         size_t bytes = (size_t)image->w * image->h * 4;
         if (!image->displayed || !slots || bytes > remaining) {
           *cached = image->next;
@@ -230,7 +261,7 @@ static void prune(Display *d, const App *app) {
         continue;
       }
       Image *found = images;
-      while (found && found->bytes != image->bytes) {
+      while (found && !matches(found, image)) {
         found = found->next;
       }
       if (!found) {
@@ -241,7 +272,7 @@ static void prune(Display *d, const App *app) {
   Image **next = &dynamic_images;
   while (*next) {
     Image *image = *next;
-    if (scene_has_image(app, image->resource)) {
+    if (scene_has_image(app, image)) {
       next = &image->next;
     } else {
       *next = image->next;
@@ -286,28 +317,12 @@ static unsigned char *thumbnail(unsigned char *rgba, int *w, int *h, int edge) {
   return pixels;
 }
 
-/* Bilinear sampling aliases a large source into sparse single pixels.
- * Filter whole powers of two first, sharing a bounded set of resolutions
- * across layout sizes. Keep sprite-sheet coordinates in source pixels. */
-static int reduction(const AppImage *source, int w, int h) {
-  int scale = 1;
-  if (source->html && !source->sw && !source->sh && source->w > 0 && source->h > 0) {
-    while (w / (scale * 2) >= source->w && h / (scale * 2) >= source->h) {
-      scale *= 2;
-    }
-  }
-  return scale;
-}
-
 static Image *load(Display *d, Window win, const AppImage *source) {
   int dynamic = source->resource < 0;
   Image **cache = dynamic ? &dynamic_images : &images;
   for (Image **slot = cache; *slot; slot = &(*slot)->next) {
     Image *image = *slot;
-    if (dynamic ? image->resource == source->resource
-                : image->bytes == source->bytes &&
-                      image->reduction ==
-                          reduction(source, image->original_w, image->original_h)) {
+    if (dynamic ? image->resource == source->resource : matches(image, source)) {
       if (image->paged && !dynamic && slot != cache) {
         *slot = image->next;
         image->next = *cache;
@@ -318,9 +333,9 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   }
   int w = 0, h = 0;
   unsigned char *rgba = decode(source, &w, &h);
-  int original_w = w, original_h = h, scale = rgba ? reduction(source, w, h) : 1;
-  if (rgba && scale > 1) {
-    rgba = thumbnail(rgba, &w, &h, ((w > h ? w : h) + scale / 2) / scale);
+  int original_w = w, original_h = h, edge = rgba ? raster_edge(source, w, h) : 0;
+  if (edge) {
+    rgba = thumbnail(rgba, &w, &h, edge);
   }
   if (rgba && source->decode_edge > 0) {
     rgba = thumbnail(rgba, &w, &h, source->decode_edge);
@@ -341,7 +356,7 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   }
   image->original_w = original_w;
   image->original_h = original_h;
-  image->reduction = scale;
+  image->edge = edge;
   image->bytes = source->bytes;
   image->resource = source->resource;
   image->paged = source->paged;

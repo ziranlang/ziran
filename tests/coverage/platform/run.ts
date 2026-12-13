@@ -77,6 +77,13 @@ const INPUT_SOURCES = [
   "modules/files/workspace.c",
   "modules/http/text.ts",
   "modules/websocket/websocket.ts",
+  "modules/websocket/websocket.c",
+  "modules/websocket/android.c",
+  "modules/websocket/WebSocket.java",
+  "modules/http/android.c",
+  "modules/http/Http.java",
+  "modules/host/android.c",
+  "src/zx/fiber.c",
   "modules/audio/audio.ts",
   "modules/json/json.ts",
   "modules/csv/csv.ts",
@@ -437,20 +444,26 @@ async function main(): Promise<void> {
     await execute(programs.socket, "socket");
 
     if (options.android !== undefined) {
-      const androidRun = await runOnAndroid({
-        image: programs.all,
-        scratch,
-        serial: options.android,
-        packageName: "org.ziranlang.platformprobe",
-        namespace: "platform-parity",
-        port: options.port,
-        timeoutMs: 900000
-      });
-      record("all", "android", {
-        status: androidRun.status,
-        lines: parseLines(androidRun.lines.join("\n")),
-        reason: androidRun.reason
-      });
+      const names = websocketAndroidDiagnostic
+        ? (["all"] as const)
+        : (["all", "socket"] as const);
+
+      for (const name of names) {
+        const androidRun = await runOnAndroid({
+          image: programs[name],
+          scratch,
+          serial: options.android,
+          packageName: "org.ziranlang.platformprobe",
+          namespace: "platform-parity",
+          port: options.port,
+          timeoutMs: 900000
+        });
+        record(name, "android", {
+          status: androidRun.status,
+          lines: parseLines(androidRun.lines.join("\n")),
+          reason: androidRun.reason
+        });
+      }
     }
   } finally {
     await server.close();

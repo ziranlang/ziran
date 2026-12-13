@@ -49,8 +49,9 @@ function adb(serial: string, args: string[], timeoutMs: number): Promise<string>
 }
 
 function buildProbeApk(options: AndroidOptions): string {
-  const build = path.join(options.scratch, "android-build");
-  const apk = path.join(options.scratch, "probe.apk");
+  const name = path.basename(options.image, ".zx");
+  const build = path.join(options.scratch, `android-build-${name}`);
+  const apk = path.join(options.scratch, `${name}.apk`);
   fs.mkdirSync(build, { recursive: true });
   execFileSync(
     "sh",

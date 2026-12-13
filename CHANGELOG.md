@@ -24,6 +24,10 @@
   runs on its own stack, and Android's runtime rejected Java calls made there
   with a stack overflow, so every request failed before it was sent.
 
+- Use WebSockets on Android. The `ziran/websocket` module adds a Java provider
+  with the same messages, binary frames and closing handshake as Linux and
+  browsers.
+
 - Add a JavaScript source to every live example. The framework pages and the
   Material UI and CUI galleries show and run a `.jsx` or `.js` entry next to
   TypeScript, Lua and C. A `.jsx` file compiles as JavaScript.

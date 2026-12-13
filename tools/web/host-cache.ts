@@ -48,6 +48,20 @@ export function hostCache(
     hash.update(file).update("\0").update(fs.readFileSync(file)).update("\0");
   }
   const digest = hash.digest("hex");
+  // The SDK has many unrelated headers. Keep the search directories (so
+  // adding a shadowing header invalidates the host) and the files Clang read.
+  // Explicit sources, including embedded files, are always dependencies.
+  function trackHeaders(used?: string[]) {
+    if (!inputs || !used) {
+      return;
+    }
+    const required = new Set([...sources, ...used]);
+    for (const file of files) {
+      if (!required.has(file)) {
+        inputs.delete(file);
+      }
+    }
+  }
   const manifest = path.join(directory, "host.json");
   return {
     restore() {
@@ -58,12 +72,31 @@ export function hostCache(
       if (saved.digest !== digest) {
         return false;
       }
+      trackHeaders(saved.used);
       for (const name of saved.files) {
         fs.copyFileSync(path.join(directory, name), path.join(output, name));
       }
       return true;
     },
-    save(names: string[]) {
+    save(names: string[], dependencies?: string) {
+      let used: string[] | undefined;
+      if (dependencies) {
+        const rules = dependencies
+          .replace(/\\\r?\n/g, " ")
+          .trim()
+          .split(/\r?\n/);
+        const paths = rules.flatMap((line) => {
+          if (!line.startsWith("zx: ")) {
+            throw Error("Invalid native dependency list");
+          }
+          return (line.slice(4).match(/(?:\\.|[^\s\\])+/g) ?? []).map((file) =>
+            path.resolve(file.replace(/\\(.)/g, "$1").replaceAll("$$", "$"))
+          );
+        });
+        const included = new Set(paths);
+        used = [...files].filter((file) => included.has(file));
+        trackHeaders(used);
+      }
       fs.mkdirSync(path.dirname(directory), { recursive: true });
       const staging = fs.mkdtempSync(directory + "-");
       try {
@@ -73,7 +106,7 @@ export function hostCache(
         }
         fs.writeFileSync(
           path.join(staging, "host.json"),
-          JSON.stringify({ digest, files })
+          JSON.stringify({ digest, files, used })
         );
         fs.rmSync(directory, { recursive: true, force: true });
         fs.renameSync(staging, directory);

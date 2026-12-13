@@ -93,6 +93,9 @@ function stamps(files, started, generated) {
         stat.ctimeMs >= BigInt(started) &&
         generated.get(file) !== stat.ctimeNs)
     ) {
+      if (started && process.env.ZIRAN_WEB_PREVIEW === "prepare") {
+        console.error(`Preview input changed during preparation: ${file}`);
+      }
       return null;
     }
     rows.push(`${stat.ctimeNs} ${stat.size} ${path.resolve(file)}\n`);
@@ -107,6 +110,32 @@ function recordPreview(record, inputs, outputs) {
     fs.writeFileSync(temporary, inputs + files + "end\n");
     fs.renameSync(temporary, record);
   }
+}
+
+// A browser edit can also change the timestamp of a C include directory.
+// Compare the names in those directories and the contents of native inputs
+// separately from the JavaScript bundle before deciding to run Emscripten.
+function nativeDigest(sources) {
+  const hash = createHash("sha256");
+  for (const file of sources) {
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (!stat) {
+      return null;
+    }
+    hash.update(file).update("\0");
+    if (stat.isDirectory()) {
+      const entries = fs
+        .readdirSync(file, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() || /\.(h|inc|def)$/.test(entry.name))
+        .map((entry) => entry.name)
+        .sort();
+      hash.update(JSON.stringify(entries));
+    } else {
+      hash.update(fs.readFileSync(file));
+    }
+    hash.update("\0");
+  }
+  return hash.digest("hex");
 }
 
 // Keep the optimized host with the SDK, independent of XDG_CACHE_HOME. Its
@@ -125,7 +154,14 @@ function packHost(host, staging, inputs, started) {
       files.push([name, fs.statSync(file).mode & 0o777, fs.readFileSync(file)]);
     }
   }
-  const bytes = serialize({ sources, rows, files });
+  const native = inputs.native;
+  if (native) {
+    native.digest = nativeDigest(native.sources);
+    if (!native.digest || stamps(sources) !== rows) {
+      return false;
+    }
+  }
+  const bytes = serialize({ sources, rows, files, native });
   const key = Buffer.from(path.basename(host));
   const digest = createHash("sha256").update(key).update(bytes).digest();
   const temporary = `${sdkHost}.${process.pid}`;
@@ -138,7 +174,7 @@ function packHost(host, staging, inputs, started) {
   return true;
 }
 
-function restoreHost(host, staging) {
+function restoreHost(host, staging, reuse) {
   if (!fs.existsSync(sdkHost)) {
     return null;
   }
@@ -152,8 +188,11 @@ function restoreHost(host, staging) {
   if (!archive.subarray(key.length, key.length + 32).equals(digest)) {
     throw Error(`Preview SDK checksum mismatch: ${sdkHost}`);
   }
-  const { sources, rows, files } = deserialize(bytes);
+  const { sources, rows, files, native } = deserialize(bytes);
   if (stamps(sources) !== rows) {
+    if (native && nativeDigest(native.sources) === native.digest) {
+      reuse.prepared = { ...native, files };
+    }
     return null;
   }
   for (const [name, mode, contents] of files) {
@@ -239,22 +278,24 @@ async function publish() {
     );
   }
   const prepare = process.env.ZIRAN_WEB_PREVIEW === "prepare";
+  const started = Date.now();
+  const reuse = {};
   let rows = null;
   if (current) {
     // The driver validated every dependency and holds the host lock.
     rows = fs.readFileSync(host + ".preview", "utf8").replace(/end\n$/, "");
   } else if (host && !prepare) {
-    rows = restoreHost(host, staging);
+    rows = restoreHost(host, staging, reuse);
   }
   if (rows === null) {
-    const started = Date.now();
     const { compileWeb } = await import("./build.ts");
     const { site, inputs } = await compileWeb(
       staging,
       output,
       directories,
       natives,
-      !!record
+      !!record,
+      reuse.prepared
     );
     if (site) {
       return;

@@ -15,6 +15,10 @@ typedef enum {
 float ui_mask_coverage(float x, float y, float w, float h, float r,
                        UiMaskSamples samples);
 
+/* Pixel span of a clip shape on one pixel row, clamped to [x0, x1). */
+int ui_shape_row(const AppShape *shape, int y, int x0, int x1, int *span_x,
+                 int *span_w);
+
 /* Box blur of an alpha mask along one axis; IN and OUT may not alias. */
 void ui_mask_blur(const unsigned char *in, unsigned char *out, int w, int h, int radius,
                   int vertical);

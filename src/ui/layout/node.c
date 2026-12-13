@@ -762,6 +762,14 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
       b->scene.rect[rect] = outline;
     }
   }
+  /* The clip applies in the element's own space and the transform maps the
+   * whole clipped group, so both run over the finished command range. */
+  int painted_end = b->scene.npaint;
+  if (layout_node_visible(b, idx)) {
+    ui_layout_clip_path(b, idx, first_paint, painted_end, all_from);
+    painted_end = b->scene.npaint;
+    ui_layout_transform(b, idx, first_paint, painted_end);
+  }
   if (group) {
     if (b->scene.npaint > first_paint) {
       layout_paint(b, PaintOpacityEnd, 0);
@@ -780,6 +788,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
 typedef struct {
   int x, y, w, h, clipped;
   AppClip clip;
+  unsigned char shape_count;
+  AppShape shape;
   int scrolling, sx, sy, max_x, max_y;
   Style style;
 } CachedGeometry;
@@ -915,6 +925,8 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
                                           .h = node->h,
                                           .clipped = node->clipped,
                                           .clip = node->clip,
+                                          .shape_count = node->shape_count,
+                                          .shape = node->shape,
                                           .scrolling = scroll != NULL,
                                           .sx = scroll ? scroll->x : 0,
                                           .sy = scroll ? scroll->y : 0,
@@ -995,6 +1007,10 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
     node->clipped = box->clipped;
     if (box->clipped) {
       node->clip = box->clip;
+    }
+    node->shape_count = box->shape_count;
+    if (box->shape_count) {
+      node->shape = box->shape;
     }
     if (node->scroll) {
       node->scroll->max_x = box->max_x;
@@ -1130,6 +1146,7 @@ void bundle_layout_all(Bundle *b) {
   a11y_layout_changed();
   for (int i = 0; i < b->nnode; i++) {
     b->node[i].clipped = 0;
+    b->node[i].shape_count = 0;
     if (b->node[i].scroll) {
       b->node[i].scroll->retained = 0;
     }

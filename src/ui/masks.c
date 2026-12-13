@@ -1,4 +1,5 @@
 #include "masks.h"
+#include "../app.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -8,6 +9,73 @@
    shadows: love paints them as textures, the X11 host uploads them as A8
    pixmaps and the Android host draws them as bitmaps. The hosts sample at
    different densities, so each keeps its exact current pixels. */
+
+/* Pixel span of a clip shape on one pixel row, sampled at the row's pixel
+ * centers and clamped to [x0, x1). Solid fills use it to cut rounded
+ * corners and circles without antialiasing. */
+int ui_shape_row(const AppShape *shape, int y, int x0, int x1, int *span_x,
+                 int *span_w) {
+  if (!shape->kind || shape->w <= 0 || shape->h <= 0 || x1 <= x0) {
+    return 0;
+  }
+  double py = y + 0.5;
+  if (py < shape->y || py >= shape->y + shape->h) {
+    return 0;
+  }
+  double left = shape->x, right = shape->x + shape->w;
+  if (shape->kind == APP_SHAPE_CIRCLE) {
+    double cy = shape->y + shape->h / 2.0;
+    double dy = (py - cy) / (shape->h / 2.0);
+    double inner = 1 - dy * dy;
+    if (inner < 0) {
+      return 0;
+    }
+    double half = shape->w / 2.0 * sqrt(inner);
+    left = shape->x + shape->w / 2.0 - half;
+    right = shape->x + shape->w / 2.0 + half;
+  } else if (shape->kind == APP_SHAPE_ROUND) {
+    int r = shape->radius;
+    if (2 * r > shape->w) {
+      r = shape->w / 2;
+    }
+    if (2 * r > shape->h) {
+      r = shape->h / 2;
+    }
+    if (r > 0) {
+      double dy;
+      if (py < shape->y + r) {
+        dy = shape->y + r - py;
+      } else if (py > shape->y + shape->h - r) {
+        dy = py - (shape->y + shape->h - r);
+      } else {
+        dy = 0;
+      }
+      if (dy >= r) {
+        return 0;
+      }
+      double cut = r - sqrt(r * (double)r - dy * dy);
+      left += cut;
+      right -= cut;
+    }
+  } else {
+    return 0;
+  }
+  int start = x0 > (int)floor(left - 0.5) ? x0 : (int)floor(left - 0.5);
+  int end = x1 < (int)ceil(right + 0.5) ? x1 : (int)ceil(right + 0.5);
+  while (start < end && !app_shape_contains(shape, start + 0.5f, (float)py)) {
+    start++;
+  }
+  while (end > start &&
+         !app_shape_contains(shape, end - 1 + 0.5f, (float)py)) {
+    end--;
+  }
+  if (end <= start) {
+    return 0;
+  }
+  *span_x = start;
+  *span_w = end - start;
+  return 1;
+}
 
 float ui_mask_coverage(float x, float y, float w, float h, float r,
                        UiMaskSamples samples) {

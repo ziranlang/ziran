@@ -690,7 +690,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   begin_frame = (*env)->GetMethodID(env, activity_class, "beginFrame",
                                     "(Landroid/graphics/Canvas;IZ)V");
   paint_clip = (*env)->GetMethodID(env, activity_class, "paintClip",
-                                   "(Landroid/graphics/Canvas;IIIIZ)V");
+                                   "(Landroid/graphics/Canvas;IIIIZII)V");
   paint_opacity = (*env)->GetMethodID(env, activity_class, "paintOpacity",
                                       "(Landroid/graphics/Canvas;I)V");
   if (!begin_frame || !paint_clip || !paint_opacity || !gradient_tile ||
@@ -1811,6 +1811,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   }
   int clipped = 0;
   AppClip active = {0};
+  int painted_shape = 0;
+  AppShape shape_active = {0};
   for (int at = from; at < end; at++) {
     AppPaint command = scene->paint[at];
     if (part == PanContents) {
@@ -1836,13 +1838,19 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       }
       continue;
     }
-    if (clipped != command.clipped ||
-        (clipped && memcmp(&active, &command.clip, sizeof active))) {
+    if (clipped != command.clipped || painted_shape != command.shape_count ||
+        (clipped && memcmp(&active, &command.clip, sizeof active)) ||
+        (command.shape_count &&
+         memcmp(&shape_active, &command.shape, sizeof shape_active))) {
       (*env)->CallVoidMethod(env, activity, paint_clip, canvas, command.clip.x,
                              command.clip.y, command.clip.w, command.clip.h,
-                             (jboolean)command.clipped);
+                             (jboolean)command.clipped,
+                             (jint)(command.shape_count ? command.shape.kind : 0),
+                             (jint)command.shape.radius);
       clipped = command.clipped;
       active = command.clip;
+      painted_shape = command.shape_count;
+      shape_active = command.shape;
       if ((*env)->ExceptionCheck(env)) {
         return;
       }

@@ -43,6 +43,9 @@ static int can_scroll(const X11Frame *frame, const App *app) {
   }
   for (int i = 0; i < app->npaint; i++) {
     const AppPaint *command = &app->paint[i];
+    if (command->shape_count) {
+      return 0;
+    }
     if (command->kind == PaintText) {
       continue;
     }
@@ -98,6 +101,9 @@ static int scrollable_shadows(const BoxShadows *shadows, int x, int y, int w, in
 }
 
 static int scrollable_paint(const App *app, AppPaint p, AppClip overlap, int dy) {
+  if (p.shape_count) {
+    return 0;
+  }
   if (p.kind == PaintText) {
     return 1;
   }
@@ -121,6 +127,9 @@ static int scrollable_paint(const App *app, AppPaint p, AppClip overlap, int dy)
 static int opaque_port_background(const App *app, int at, AppClip port) {
   AppPaint p = app->paint[at];
   if (p.kind != PaintRect) {
+    return 0;
+  }
+  if (p.shape_count) {
     return 0;
   }
   const AppRect *rect = &app->rect[p.index];
@@ -153,6 +162,9 @@ static int retained_port(const X11Frame *frame, const App *app, AppClip *area) {
   for (int i = 0; i < app->npaint; i++) {
     AppPaint p = app->paint[i];
     if (p.kind >= PaintBackdrop) {
+      return 0;
+    }
+    if (p.shape_count) {
       return 0;
     }
     if (i >= scroll.first && i < scroll.end) {

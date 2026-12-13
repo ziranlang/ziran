@@ -28,6 +28,7 @@
 #include "frame.h"
 #include "shadows.h"
 #include "gradient.h"
+#include "../../ui/masks.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
 #include "../../ui/text_input.h"
@@ -1413,15 +1414,42 @@ static void paint_region(const App *a, const AppClip *damage) {
     if (paint_clip.w <= 0 || paint_clip.h <= 0) {
       continue;
     }
-    XRectangle command_clip = {paint_clip.x, paint_clip.y, (unsigned short)paint_clip.w,
-                               (unsigned short)paint_clip.h};
-    if (memcmp(&active, &paint_clip, sizeof active)) {
-      XSetClipRectangles(x11.d, x11.gc, 0, 0, &command_clip, 1, Unsorted);
-      XftDrawSetClipRectangles(x11.draw, 0, 0, &command_clip, 1);
-      text_clip_set(&command_clip);
-      active = paint_clip;
-    }
     int i = command.index;
+    AppClip area = paint_clip;
+    /* A shape clip is not a rectangle, so each merged run of rows with the
+     * same covered span becomes one clipped paint. */
+    for (int run_y = paint_clip.y; run_y <= area.y + area.h;) {
+      if (command.shape_count) {
+        int span_x = 0, span_w = 0;
+        if (!ui_shape_row(&command.shape, run_y, area.x, area.x + area.w, &span_x,
+                          &span_w)) {
+          run_y++;
+          continue;
+        }
+        int bottom = run_y + 1;
+        while (bottom < area.y + area.h) {
+          int next_x = 0, next_w = 0;
+          if (!ui_shape_row(&command.shape, bottom, area.x, area.x + area.w, &next_x,
+                            &next_w) ||
+              next_x != span_x || next_w != span_w) {
+            break;
+          }
+          bottom++;
+        }
+        paint_clip = (AppClip){span_x, run_y, span_w, bottom - run_y};
+        run_y = bottom;
+      } else {
+        run_y = area.y + area.h + 1;
+      }
+      XRectangle command_clip = {paint_clip.x, paint_clip.y,
+                                 (unsigned short)paint_clip.w,
+                                 (unsigned short)paint_clip.h};
+      if (memcmp(&active, &paint_clip, sizeof active)) {
+        XSetClipRectangles(x11.d, x11.gc, 0, 0, &command_clip, 1, Unsorted);
+        XftDrawSetClipRectangles(x11.draw, 0, 0, &command_clip, 1);
+        text_clip_set(&command_clip);
+        active = paint_clip;
+      }
     if (command.kind == PaintBackdrop) {
       unsigned int paint = (unsigned int)i, alpha = (paint & 255) * 257;
       XRenderColor color = {(unsigned short)(((paint >> 24) & 255) * alpha / 255),
@@ -1568,6 +1596,10 @@ static void paint_region(const App *a, const AppClip *damage) {
         die_x11("image renderer module is unavailable");
       }
       draw_image(x11.d, x11.frame.pixels, &a->image[i], &paint_clip);
+    }
+      if (!command.shape_count) {
+        break;
+      }
     }
   }
   if (opacity_copy) {

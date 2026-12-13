@@ -53,9 +53,43 @@ static inline int app_clip_contains(AppClip box, int x, int y) {
   return x >= box.x && y >= box.y && x < box.x + box.w && y < box.y + box.h;
 }
 
+/* Membership samples the pixel center, matching the renderer's fills.
+ * An empty shape contains nothing. */
+static inline int app_shape_contains(const AppShape *shape, float px, float py) {
+  if (!shape->kind || shape->w <= 0 || shape->h <= 0 || px < shape->x ||
+      py < shape->y || px >= shape->x + shape->w || py >= shape->y + shape->h) {
+    return 0;
+  }
+  if (shape->kind == APP_SHAPE_CIRCLE) {
+    float dx = px - (shape->x + shape->w * 0.5f);
+    float dy = py - (shape->y + shape->h * 0.5f);
+    float rx = shape->w * 0.5f, ry = shape->h * 0.5f;
+    return dx * dx / (rx * rx) + dy * dy / (ry * ry) <= 1.0f;
+  }
+  int r = shape->radius;
+  if (2 * r > shape->w) {
+    r = shape->w / 2;
+  }
+  if (2 * r > shape->h) {
+    r = shape->h / 2;
+  }
+  if (r <= 0) {
+    return 1;
+  }
+  float dx = px < shape->x + r               ? shape->x + r - px
+             : px > shape->x + shape->w - r ? px - (shape->x + shape->w - r)
+                                            : 0;
+  float dy = py < shape->y + r               ? shape->y + r - py
+             : py > shape->y + shape->h - r ? py - (shape->y + shape->h - r)
+                                            : 0;
+  return !(dx > 0 && dy > 0 && dx * dx + dy * dy > (float)r * r);
+}
+
 typedef struct {
   int kind, index, clipped;
   AppClip clip;
+  unsigned char shape_count;
+  AppShape shape;
 } AppPaint;
 
 typedef struct {

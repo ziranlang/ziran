@@ -139,6 +139,10 @@ void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int d
       b->scene.paint[i].clip.x += dx;
       b->scene.paint[i].clip.y += dy;
     }
+    if (b->scene.paint[i].shape_count) {
+      b->scene.paint[i].shape.x += dx;
+      b->scene.paint[i].shape.y += dy;
+    }
   }
   for (int i = from.text; i < to.text; i++) {
     b->scene.text[i].x += dx;
@@ -170,6 +174,10 @@ void layout_shift_nodes(Bundle *b, int index, int dx, int dy) {
     n->clip.x += dx;
     n->clip.y += dy;
   }
+  if (n->shape_count) {
+    n->shape.x += dx;
+    n->shape.y += dy;
+  }
   for (int i = 0; i < n->nkids; i++) {
     layout_shift_nodes(b, n->kids[i], dx, dy);
   }
@@ -194,7 +202,8 @@ static void remember_clip(Bundle *b, ScrollBox *port, int index, AppClip clip) {
   port->clips[port->clip_count++] = (ScrollClip){index, clip};
 }
 
-static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port) {
+static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port,
+                      const AppShape *inherit) {
   Node *n = &b->node[index];
   if (port) {
     // In a positioned pager, absolutely positioned artwork belongs to the
@@ -208,16 +217,21 @@ static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port) {
       remember_clip(b, port, index, n->clip);
     }
   }
+  if (inherit && inherit->kind && !n->shape_count) {
+    n->shape = *inherit;
+    n->shape_count = 1;
+  }
   n->clip = n->clipped ? app_clip_intersect(n->clip, clip) : clip;
   n->clipped = 1;
   for (int i = 0; i < n->nkids; i++) {
-    clip_node(b, n->kids[i], clip, port);
+    clip_node(b, n->kids[i], clip, port, n->shape_count ? &n->shape : inherit);
   }
 }
 
 void layout_clear_clips(Bundle *b, int index) {
   Node *n = &b->node[index];
   n->clipped = 0;
+  n->shape_count = 0;
   for (int i = 0; i < n->nkids; i++) {
     layout_clear_clips(b, n->kids[i]);
   }
@@ -254,8 +268,9 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
   Node *n = &b->node[index];
   AppClip clip = layout_content_clip(b, index);
   const Style *style = &b->style[n->style_id];
+  ScrollBox *port = n->scroll;
   int radius = 0;
-  if (style->html && (style->border_css.radius_set || style->radius)) {
+  if (style->border_css.radius_set || style->radius) {
     CssBorderPaint border;
     css_border_prepare(style, n->w, n->h, style->color, &border);
     /* A uniform inner curve can be carried by the image mask when the
@@ -267,8 +282,19 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
         radius = 0;
       }
     }
+    if (radius > 0) {
+      if (2 * radius > clip.w) {
+        radius = clip.w / 2;
+      }
+      if (2 * radius > clip.h) {
+        radius = clip.h / 2;
+      }
+    }
   }
-  ScrollBox *port = n->scroll;
+  /* Corner rounding rides the clip only while the element stays put, so a
+   * retained pan keeps its plain clips and this subtree repaints in full. */
+  int rounded = radius > 0 && clip.w > 0 && clip.h > 0 && clip.x > INT_MIN / 8 &&
+                clip.y > INT_MIN / 8;
   if (port && port->retained == SCROLL_PAN) {
     if (first_paint > port->content.from.paint ||
         port->content.to.paint != b->scene.npaint) {
@@ -280,12 +306,16 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
   } else {
     port = NULL;
   }
+  if (rounded && port) {
+    port->retained = SCROLL_STATIC;
+    port = NULL;
+  }
   for (int i = first_paint; i < b->scene.npaint; i++) {
     AppPaint *p = &b->scene.paint[i];
     if (port && i >= port->content.from.paint && p->clipped) {
       remember_clip(b, port, i, p->clip);
     }
-    if (radius > 0 && p->kind == PaintImage) {
+    if (style->html && radius > 0 && p->kind == PaintImage) {
       AppImage *image = &b->scene.image[p->index];
       if (image->x == clip.x && image->y == clip.y && image->w == clip.w &&
           image->h == clip.h && image->radius < radius) {
@@ -294,11 +324,33 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
     }
     p->clip = p->clipped ? app_clip_intersect(p->clip, clip) : clip;
     p->clipped = 1;
+    if (rounded && !p->shape_count) {
+      p->shape = (AppShape){.kind = APP_SHAPE_ROUND,
+                            .x = clip.x,
+                            .y = clip.y,
+                            .w = clip.w,
+                            .h = clip.h,
+                            .radius = radius};
+      p->shape_count = 1;
+    }
   }
   if (port) {
     port->paint_clips = port->clip_count;
   }
+  AppShape inherit = {0};
+  if (rounded) {
+    inherit = (AppShape){.kind = APP_SHAPE_ROUND,
+                         .x = clip.x,
+                         .y = clip.y,
+                         .w = clip.w,
+                         .h = clip.h,
+                         .radius = radius};
+    if (!n->shape_count) {
+      n->shape = inherit;
+      n->shape_count = 1;
+    }
+  }
   for (int i = 0; i < n->nkids; i++) {
-    clip_node(b, n->kids[i], clip, port);
+    clip_node(b, n->kids[i], clip, port, rounded ? &inherit : NULL);
   }
 }

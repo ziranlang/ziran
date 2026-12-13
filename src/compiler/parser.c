@@ -1432,6 +1432,30 @@ static Node *using_scope(Node *block) {
   return scope;
 }
 
+/* GeneratorFunction parses its parameter list and body as separate inputs.
+ * No generated wrapper text can change tokenization at their boundaries. */
+Node *parse_generator_literal(Source *s, Node *parameters, int async) {
+  Node *fn = source_node(s, N_FUNCTION, 0);
+  fn->text = "anonymous";
+  fn->items = parameters;
+  fn->flags = async ? F_ASYNC : 0;
+  fn->a = source_node(s, N_BLOCK, 0);
+  Parser p = {
+      .lex = {.source = s}, .generator = fn, .async_body = async, .function_depth = 1};
+  lex_next(&p.lex);
+  Node *tail = NULL;
+  while (p.lex.token.kind != TOK_END) {
+    Node *item = parse_statement(&p);
+    if (item->kind == N_IMPORT || item->kind == N_EXPORT || (item->flags & F_EXPORT)) {
+      source_error(s, item->start, "invalid statement in generator body");
+    }
+    parse_append(&fn->a->items, &tail, item);
+  }
+  fn->a = using_scope(fn->a);
+  generator_body(fn);
+  return fn;
+}
+
 static Node *variables(Parser *p, int terminator) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_VARIABLES);

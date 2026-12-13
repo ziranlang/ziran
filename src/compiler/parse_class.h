@@ -1043,6 +1043,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   if (dynamic_base && !constructor) {
     factory->items = base_parameters(factory);
+    /* The default constructor forwards every argument to this captured
+     * base, including literal source for a generator constructor. */
+    if (base->kind == N_NAME) {
+      factory->d = class_node(base, N_NAME, base->text);
+    }
   }
   if (js_class && !name) {
     char *key = source_alloc(l->source->arena, 48);

@@ -16,6 +16,7 @@ typedef struct {
 int parse_assignment_operator(const char *);
 Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);
+Node *parse_generator_literal(Source *, Node *parameters, int async);
 Node *parse_type(Parser *);
 Node *parse_type_parameters(Parser *);
 Node *parse_parameters(Parser *, int allow_rest);

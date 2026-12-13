@@ -188,7 +188,20 @@ static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
     uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_GET);
     return TEMP(f, CALL, get, base, key, receiver);
   }
-  return TEMP(f, GET, receiver, key);
+  uint32_t value = TEMP(f, GET, receiver, key);
+  Symbol *ctor = member->symbol;
+  if (ctor && ctor->declaration && ctor->declaration->kind == N_GET &&
+      (ctor->declaration->flags & F_GENERATOR)) {
+    /* Keep overrides observable. Only the intrinsic constructor itself is
+     * provided by the module's compiled generator factory. */
+    uint32_t pair = TEMP(f, GLOBAL_GET, ctor->module->index, ctor->slot);
+    uint32_t original = TEMP(f, GET, pair, number(f, 0));
+    uint32_t intrinsic = TEMP(f, BINARY, 6, original, value);
+    uint32_t changed = EMIT(f, BRANCH, intrinsic, 0);
+    EMIT(f, MOVE, value, TEMP(f, GET, pair, number(f, 1)));
+    output(f)->code[changed].args[1] = output(f)->length;
+  }
+  return value;
 }
 
 static uint32_t call_member(Function *f, Node *call, uint32_t receiver, Chain *chain) {
@@ -1237,6 +1250,70 @@ static void numeric_operand(Function *f, uint32_t value, uint32_t *unit) {
   output(f)->code[ready].args[0] = output(f)->length;
 }
 
+/* Generator constructors are ordinary first-class functions. Select a
+ * precompiled parameter/body pair by argument count and string values,
+ * then create a fresh generator closure and prototype on each call. */
+static uint32_t generator_constructor(Function *f, Node *ctor) {
+  Function child;
+  start(&child, f->frontend, f->module, f, ctor->text, ctor->start);
+  child.locals = 2;
+  ZxFunction *fn = output(&child);
+  fn->arity = 2;
+  fn->parameters = resize(NULL, 2, 1);
+  fn->parameters[0] = TYPE_UNKNOWN;
+  fn->parameters[1] = ZX_OBJECT;
+  uint32_t target = TEMP(&child, LOCAL_GET, 0);
+  uint32_t args = TEMP(&child, LOCAL_GET, 1);
+  uint32_t length = TEMP(&child, GET, args, string(&child, "length"));
+  for (Node *entry = ctor->items; entry; entry = entry->next) {
+    size_t count = 0;
+    for (Node *arg = entry->items; arg; arg = arg->next) {
+      count++;
+    }
+    Words skip = {0};
+    uint32_t same = TEMP(&child, BINARY, 6, length, number(&child, count));
+    push(&skip, EMIT(&child, BRANCH, same, 0));
+    size_t index = 0;
+    for (Node *arg = entry->items; arg; arg = arg->next) {
+      uint32_t actual = TEMP(&child, GET, args, number(&child, index++));
+      same = TEMP(&child, BINARY, 6, actual, expression(&child, arg));
+      push(&skip, EMIT(&child, BRANCH, same, 0));
+    }
+    uint32_t result = closure(&child, entry->a, "anonymous");
+    uint32_t direct = EMIT(&child, BRANCH, target, 0);
+    uint32_t proto = TEMP(&child, GET, target, string(&child, "prototype"));
+    uint32_t box = TEMP(&child, BUILTIN, ZX_BUILTIN_OBJECT);
+    uint32_t object = TEMP(&child, BINARY, 6, proto, TEMP(&child, CALL, box, proto));
+    uint32_t primitive = EMIT(&child, BRANCH, object, 0);
+    uint32_t set = TEMP(&child, BUILTIN, ZX_BUILTIN_OBJECT_SET_PROTOTYPE);
+    TEMP(&child, CALL, set, result, proto);
+    output(&child)->code[primitive].args[1] = output(&child)->length;
+    output(&child)->code[direct].args[1] = output(&child)->length;
+    EMIT(&child, RETURN, result);
+    for (size_t i = 0; i < skip.count; i++) {
+      output(&child)->code[skip.data[i]].args[1] = output(&child)->length;
+    }
+    free(skip.data);
+  }
+  uint32_t error = TEMP(&child, BUILTIN, ZX_BUILTIN_EVAL_ERROR);
+  EMIT(&child, THROW,
+       TEMP(&child, CALL, error,
+            string(&child, "Generator source was not known at compile time")));
+  finish(&child);
+  uint32_t raw = close_child(f, &child, ctor);
+  uint32_t wrap = TEMP(f, BUILTIN, ZX_BUILTIN_FUNCTION_WRAP);
+  uint32_t constructor =
+      TEMP(f, CALL, wrap, raw, number(f, 2), number(f, 1), number(f, 1));
+  uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+  uint32_t proto = TEMP(f, CALL, get, string(f, ctor->text));
+  uint32_t original = TEMP(f, GET, proto, string(f, "constructor"));
+  uint32_t desc = TEMP(f, OBJECT, frontend_name(f->frontend, "value"), proto,
+                       frontend_name(f->frontend, "writable"), TEMP(f, BOOLEAN, 0));
+  uint32_t define = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE);
+  TEMP(f, CALL, define, constructor, string(f, "prototype"), desc);
+  return TEMP(f, ARRAY, original, constructor);
+}
+
 /* A standalone image has no host evaluator. An indirect eval value calls
  * the compiled script for its source argument, in the global environment.
  * Evaluating the callee normally preserves ordinary property replacement. */
@@ -1360,8 +1437,11 @@ static uint32_t expression(Function *f, Node *n) {
           string(f, !strcmp(s->name, "Iterator") ? "IteratorConstructor" : s->name));
     }
     int view_op;
-    if (s && s->builtin == -2 &&
-        (frontend_view_call(n, &view_op) || !strcmp(s->name, "Promise"))) {
+    if (s &&
+        ((s->builtin == -2 &&
+          (frontend_view_call(n, &view_op) || !strcmp(s->name, "Promise"))) ||
+         (s->builtin == FRONTEND_WINDOW_CONSTRUCTOR && !strcmp(s->name, "Function") &&
+          frontend_javascript(f->module) && !f->module->script))) {
       uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
       uint32_t proto = TEMP(f, CALL, get, string(f, s->name));
       return TEMP(f, GET, proto, string(f, "constructor"));
@@ -2482,6 +2562,8 @@ void frontend_lower(Frontend *frontend, SourceModule *module) {
       Node *decl = s->declaration;
       if (decl->kind == N_BIND && decl->b && decl->b->scope == frontend->builtins) {
         write_symbol(&f, s, expression(&f, decl->b), decl);
+      } else if (decl->kind == N_GET && (decl->flags & F_GENERATOR)) {
+        write_symbol(&f, s, generator_constructor(&f, decl), decl);
       }
     }
   }

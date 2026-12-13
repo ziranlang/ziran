@@ -28,6 +28,15 @@ enum {
   Scene3dNoBlending,
 };
 
+/* How a draw connects its vertices. Only triangles take part in picking. */
+enum {
+  Scene3dTriangles,
+  Scene3dLineList,
+  Scene3dLineStrip,
+  Scene3dLineRing,
+  Scene3dPointList,
+};
+
 enum {
   Scene3dMaterialBasic,
   Scene3dMaterialLambert,
@@ -80,6 +89,10 @@ typedef struct {
   float roughness;
   float metalness;
   float emissive_intensity;
+  /* Point diameter and line width in canvas pixels. */
+  float size;
+  float line_width;
+  int size_attenuation;
   int transparent;
   int side;
   int blending;
@@ -100,6 +113,9 @@ typedef struct {
   float world[16];
   const Scene3dGeometry *geometry;
   const Scene3dMaterial *material;
+  /* Multiplies the material color. Instances use it for their own color. */
+  float tint[3];
+  int primitive;
   int render_order;
   int node;
 } Scene3dDraw;

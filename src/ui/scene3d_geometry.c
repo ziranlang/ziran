@@ -382,7 +382,8 @@ static float *attribute_floats(const Scene3dNode *attribute, int item_size,
   return floats;
 }
 
-static void build_buffer(Bundle *bundle, int index, Scene3dGeometry *geometry) {
+static void build_buffer(Bundle *bundle, int index, Scene3dGeometry *geometry,
+                         int primitive) {
   const Node *owner = &bundle->node[index];
   size_t positions = 0, normals = 0, uvs = 0, colors = 0;
 
@@ -432,11 +433,16 @@ static void build_buffer(Bundle *bundle, int index, Scene3dGeometry *geometry) {
       scene3d_fail("bufferGeometry index %u is out of range", geometry->indices[i]);
     }
   }
-  if (!geometry->index_count && positions % 3) {
-    scene3d_fail("non-indexed bufferGeometry needs whole triangles");
-  }
-  if (geometry->index_count % 3) {
-    scene3d_fail("bufferGeometry index needs whole triangles");
+  if (primitive == Scene3dTriangles) {
+    if (!geometry->index_count && positions % 3) {
+      scene3d_fail("non-indexed bufferGeometry needs whole triangles");
+    }
+    if (geometry->index_count % 3) {
+      scene3d_fail("bufferGeometry index needs whole triangles");
+    }
+  } else if (primitive == Scene3dLineList &&
+             (geometry->index_count ? geometry->index_count : positions) % 2) {
+    scene3d_fail("lineSegments geometry needs pairs of positions");
   }
 }
 
@@ -483,7 +489,7 @@ void scene3d_geometry_build(Bundle *bundle, int index, Scene3dNode *node) {
 
   if (node->kind == Scene3dBufferGeometry) {
     check_arguments(node, 0);
-    build_buffer(bundle, index, &node->geometry);
+    build_buffer(bundle, index, &node->geometry, node->primitive);
   } else {
     if (bundle->node[index].nkids) {
       scene3d_fail("%s does not take children", scene3d_tag_name(node->kind));

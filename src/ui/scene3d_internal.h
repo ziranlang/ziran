@@ -7,6 +7,11 @@ enum {
   Scene3dRoot,
   Scene3dGroup,
   Scene3dMesh,
+  Scene3dLine,
+  Scene3dLineSegments,
+  Scene3dLineLoop,
+  Scene3dPoints,
+  Scene3dInstancedMesh,
   Scene3dPerspectiveCamera,
   Scene3dOrthographicCamera,
   Scene3dAmbientLight,
@@ -28,6 +33,8 @@ enum {
   Scene3dStandardMaterial,
   Scene3dShaderMaterial,
   Scene3dRawShaderMaterial,
+  Scene3dLineBasicMaterial,
+  Scene3dPointsMaterial,
   Scene3dColor,
   Scene3dFog,
   Scene3dKindCount
@@ -106,6 +113,17 @@ struct Scene3dNode {
   int flat;
   int linear;
 
+  /* The primitive of the object that owns this geometry. */
+  int primitive;
+
+  /* instancedMesh data: column-major matrices and optional linear colors. */
+  double *instance_matrices;
+  size_t instance_matrix_count;
+  float *instance_colors;
+  size_t instance_color_count;
+  size_t instance_limit;
+  int has_instance_limit;
+
   /* bufferAttribute data. */
   double *array;
   size_t array_count;
@@ -128,6 +146,8 @@ void *scene3d_allocate(size_t count, size_t size);
 const char *scene3d_tag_name(int kind);
 
 int scene3d_is_object(int kind);
+/* The primitive a mesh, line or points object draws, or -1 for other kinds. */
+int scene3d_primitive(int kind);
 int scene3d_is_geometry(int kind);
 int scene3d_is_material(int kind);
 int scene3d_is_light(int kind);

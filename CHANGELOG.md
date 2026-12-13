@@ -47,6 +47,11 @@
 - Benchmark Kryon apps and Rill on isolated displays. Skip redundant Workbook
   grid redraws and index Kanban filters and module catalog searches.
 
+- Load prepared native libraries directly from the SDK. Start X11 graphics
+  alongside controller and font discovery, and overlap browser audio device
+  discovery with WebAssembly loading. Batch new glyphs and compile the array
+  shader on first use. Lua builds now emit only the ZX image.
+
 - Prepare LÖVE libraries with `make native-host`. The first `zx run` or
   `ziran run` can then use them with an empty user cache. `make preview-host`
   optimizes the shared WebAssembly runtime for faster editor previews.

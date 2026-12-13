@@ -30,8 +30,9 @@ select the project's `[package] entry`, `[app] source` or a named `[entries]`
 source (directory name, `main` or the only entry). Pass arguments with `zx run -- args`.
 
 For LÖVE development, run `make install-cli native-host` with the native
-libraries installed. This builds `build/ziran-native.zip` alongside the SDK.
-`run` and `package` reuse matching libraries even with an empty user cache.
+libraries installed. This builds `build/ziran-native.pack` alongside the SDK.
+`run` and `package` load matching libraries directly from this archive when
+the user cache is empty, without starting Python or a C compiler.
 Each game still compiles its own ZX image. A provider with changed inputs
 builds from source. Run `make native-host` to refresh the SDK archive.
 
@@ -41,7 +42,8 @@ JavaScript and HTML. If two extensions match, specify the source explicitly.
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
 
-A library build writes `name.zx` plus a `.zx.d.ts` interface:
+A Lua build writes only the `name.zx` image. A TypeScript library build also
+writes a `.zx.d.ts` interface.
 
     ./ziran build examples/greetings/functions.ts -o build/functions.zx
     ./ziran inspect build/functions.zx

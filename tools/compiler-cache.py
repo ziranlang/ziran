@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import zipfile
 
 
 def checksum(path):
@@ -152,12 +151,25 @@ def prepare_native_host(build, profile):
         libraries = sorted((app / "providers").glob("*.so"))
         if not libraries:
             raise ValueError(f"no native providers for {profile}")
-        output = build / "ziran-native.zip"
+        output = build / "ziran-native.pack"
         staged = tempfile.NamedTemporaryFile(dir=build, delete=False)
         try:
-            with staged, zipfile.ZipFile(staged, "w") as bundle:
+            # The driver reads this flat archive directly, without running a
+            # build tool. Cover both the index keys and data with one digest.
+            with staged:
+                digest = hashlib.sha256()
+                staged.write(b"ZIRAN-NATIVE-1\n")
                 for path in libraries:
-                    bundle.write(path, path.name)
+                    data = path.read_bytes()
+                    key = path.stem.encode("ascii")
+                    if len(key) != 64 or not data:
+                        raise ValueError(f"invalid native provider {path.name}")
+                    header = key + len(data).to_bytes(4, "little")
+                    digest.update(header)
+                    digest.update(data)
+                    staged.write(header)
+                    staged.write(data)
+                staged.write(digest.hexdigest().encode("ascii"))
             os.replace(staged.name, output)
         finally:
             Path(staged.name).unlink(missing_ok=True)
@@ -172,17 +184,6 @@ def providers(cache, plan):
         outputs = {Path(item[0]) for item in plan}
         for path in sorted(outputs):
             lock_file(stack, path.with_suffix(".lock"))
-        # The SDK archive contains only content-addressed provider libraries.
-        # Use the driver-selected filenames, including for partial matches.
-        sdk = Path(__file__).resolve().parents[1]
-        build = sdk / (os.environ.get("BUILD_DIR") or "build")
-        bundle = build / "ziran-native.zip"
-        members = set()
-        if not os.environ.get("ZIRAN_PREPARE_NATIVE") and bundle.is_file():
-            prepared = stack.enter_context(zipfile.ZipFile(bundle))
-            members = set(prepared.namelist())
-        directory = Path(plan[0][0]).parent
-        staging = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=directory)))
         work = []
         groups = {}
         for output, cc, sources, flags in plan:
@@ -195,15 +196,6 @@ def providers(cache, plan):
                 if not stat.S_ISREG(existing.st_mode) or not existing.st_size:
                     raise ValueError(f"invalid native cache entry {path}")
                 continue
-            if path.name in members:
-                # Read through ZipFile to verify the CRC before publication.
-                staged = staging / path.name
-                with prepared.open(path.name) as src, staged.open("wb") as dst:
-                    shutil.copyfileobj(src, dst)
-                if not staged.stat().st_size:
-                    raise ValueError(f"empty SDK provider {path.name}")
-                os.replace(staged, path)
-                continue
             key = hashlib.sha256(json.dumps([cc, sources]).encode()).hexdigest()
             groups[key] = (cc, sources)
             work.append((path, key, flags))
@@ -215,10 +207,11 @@ def providers(cache, plan):
             lock_file(stack, cache / key / "lock")
             archives[key] = Archive(cache / key, *groups[key], stack, hashes)
         compile_archives(archives.values(), min(8, len(os.sched_getaffinity(0))))
-        for path, key, flags in work:
-            staged = staging / path.name
-            link(archives[key], staged, flags)
-            os.replace(staged, path)
+        with tempfile.TemporaryDirectory(dir=work[0][0].parent) as tmp:
+            for path, key, flags in work:
+                staged = Path(tmp) / path.name
+                link(archives[key], staged, flags)
+                os.replace(staged, path)
 
 
 def main():

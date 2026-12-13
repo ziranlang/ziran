@@ -1,0 +1,2919 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "xterm",
+  "sources": [
+    {
+      "name": "@xterm/xterm typings/xterm.d.ts",
+      "version": "6.0.0",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts",
+      "sha256": "99028aeff2d441798b242790750ee385ba621b460db5a7e2341ae1cab7f3e2af",
+      "license": "MIT"
+    },
+    {
+      "name": "@xterm/xterm lib/xterm.js",
+      "version": "6.0.0",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.js",
+      "sha256": "14903579ff54664cd72f8e8699e6961a6272c21863ec1c3b118cdc8af5d4a972",
+      "license": "MIT"
+    },
+    {
+      "name": "@xterm/xterm src/common/data/Charsets.ts",
+      "version": "6.0.0",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/data/Charsets.ts",
+      "sha256": "bac7104ffb2887b9871a08a294ba08ebf6d848774189474d1ec52e3da8c5f37e",
+      "license": "MIT"
+    },
+    {
+      "name": "@xterm/xterm src/common/InputHandler.ts",
+      "version": "6.0.0",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts",
+      "sha256": "b03afd5d38dd708440699e81135f1735626d55ffdf24621fbd54cfbc41320925",
+      "license": "MIT"
+    },
+    {
+      "name": "@xterm/headless typings/xterm-headless.d.ts",
+      "version": "6.0.0",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/headless@6.0.0/typings/xterm-headless.d.ts",
+      "sha256": "d157ac3b7ddd0c72fb522631860ebd8b12009a55c1fd8f4730c72c244f6b9640",
+      "license": "MIT"
+    },
+    {
+      "name": "@xterm/headless lib-headless/xterm-headless.js",
+      "version": "6.0.0",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/headless@6.0.0/lib-headless/xterm-headless.js",
+      "sha256": "17a90b650cf6b77cce2b98c4063884d43545e4ce177a54b76ccfc906f1aacaed",
+      "license": "MIT"
+    }
+  ],
+  "features": [
+    {
+      "id": "Types.FontWeight",
+      "name": "Types.FontWeight",
+      "category": "Types",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L16"
+    },
+    {
+      "id": "Types.LogLevel",
+      "name": "Types.LogLevel",
+      "category": "Types",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L21"
+    },
+    {
+      "id": "ITerminalOptions.allowProposedApi",
+      "name": "ITerminalOptions.allowProposedApi",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L32"
+    },
+    {
+      "id": "ITerminalOptions.allowTransparency",
+      "name": "ITerminalOptions.allowTransparency",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L40"
+    },
+    {
+      "id": "ITerminalOptions.altClickMovesCursor",
+      "name": "ITerminalOptions.altClickMovesCursor",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L46"
+    },
+    {
+      "id": "ITerminalOptions.convertEol",
+      "name": "ITerminalOptions.convertEol",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L58"
+    },
+    {
+      "id": "ITerminalOptions.cursorBlink",
+      "name": "ITerminalOptions.cursorBlink",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L63"
+    },
+    {
+      "id": "ITerminalOptions.cursorStyle",
+      "name": "ITerminalOptions.cursorStyle",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L68"
+    },
+    {
+      "id": "ITerminalOptions.cursorWidth",
+      "name": "ITerminalOptions.cursorWidth",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L73"
+    },
+    {
+      "id": "ITerminalOptions.cursorInactiveStyle",
+      "name": "ITerminalOptions.cursorInactiveStyle",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L78"
+    },
+    {
+      "id": "ITerminalOptions.customGlyphs",
+      "name": "ITerminalOptions.customGlyphs",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L87"
+    },
+    {
+      "id": "ITerminalOptions.disableStdin",
+      "name": "ITerminalOptions.disableStdin",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L92"
+    },
+    {
+      "id": "ITerminalOptions.documentOverride",
+      "name": "ITerminalOptions.documentOverride",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L103"
+    },
+    {
+      "id": "ITerminalOptions.drawBoldTextInBrightColors",
+      "name": "ITerminalOptions.drawBoldTextInBrightColors",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L108"
+    },
+    {
+      "id": "ITerminalOptions.fastScrollSensitivity",
+      "name": "ITerminalOptions.fastScrollSensitivity",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L113"
+    },
+    {
+      "id": "ITerminalOptions.fontSize",
+      "name": "ITerminalOptions.fontSize",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L118"
+    },
+    {
+      "id": "ITerminalOptions.fontFamily",
+      "name": "ITerminalOptions.fontFamily",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L123"
+    },
+    {
+      "id": "ITerminalOptions.fontWeight",
+      "name": "ITerminalOptions.fontWeight",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L128"
+    },
+    {
+      "id": "ITerminalOptions.fontWeightBold",
+      "name": "ITerminalOptions.fontWeightBold",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L133"
+    },
+    {
+      "id": "ITerminalOptions.ignoreBracketedPasteMode",
+      "name": "ITerminalOptions.ignoreBracketedPasteMode",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L140"
+    },
+    {
+      "id": "ITerminalOptions.letterSpacing",
+      "name": "ITerminalOptions.letterSpacing",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L145"
+    },
+    {
+      "id": "ITerminalOptions.lineHeight",
+      "name": "ITerminalOptions.lineHeight",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L150"
+    },
+    {
+      "id": "ITerminalOptions.linkHandler",
+      "name": "ITerminalOptions.linkHandler",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L163"
+    },
+    {
+      "id": "ITerminalOptions.logLevel",
+      "name": "ITerminalOptions.logLevel",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L176"
+    },
+    {
+      "id": "ITerminalOptions.logger",
+      "name": "ITerminalOptions.logger",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L181"
+    },
+    {
+      "id": "ITerminalOptions.macOptionIsMeta",
+      "name": "ITerminalOptions.macOptionIsMeta",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L186"
+    },
+    {
+      "id": "ITerminalOptions.macOptionClickForcesSelection",
+      "name": "ITerminalOptions.macOptionClickForcesSelection",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L195"
+    },
+    {
+      "id": "ITerminalOptions.minimumContrastRatio",
+      "name": "ITerminalOptions.minimumContrastRatio",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L207"
+    },
+    {
+      "id": "ITerminalOptions.reflowCursorLine",
+      "name": "ITerminalOptions.reflowCursorLine",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L214"
+    },
+    {
+      "id": "ITerminalOptions.rescaleOverlappingGlyphs",
+      "name": "ITerminalOptions.rescaleOverlappingGlyphs",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L231"
+    },
+    {
+      "id": "ITerminalOptions.rightClickSelectsWord",
+      "name": "ITerminalOptions.rightClickSelectsWord",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L237"
+    },
+    {
+      "id": "ITerminalOptions.screenReaderMode",
+      "name": "ITerminalOptions.screenReaderMode",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L244"
+    },
+    {
+      "id": "ITerminalOptions.scrollback",
+      "name": "ITerminalOptions.scrollback",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L251"
+    },
+    {
+      "id": "ITerminalOptions.scrollOnEraseInDisplay",
+      "name": "ITerminalOptions.scrollOnEraseInDisplay",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L258"
+    },
+    {
+      "id": "ITerminalOptions.scrollOnUserInput",
+      "name": "ITerminalOptions.scrollOnUserInput",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L264"
+    },
+    {
+      "id": "ITerminalOptions.scrollSensitivity",
+      "name": "ITerminalOptions.scrollSensitivity",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L269"
+    },
+    {
+      "id": "ITerminalOptions.smoothScrollDuration",
+      "name": "ITerminalOptions.smoothScrollDuration",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L275"
+    },
+    {
+      "id": "ITerminalOptions.tabStopWidth",
+      "name": "ITerminalOptions.tabStopWidth",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L280"
+    },
+    {
+      "id": "ITerminalOptions.theme",
+      "name": "ITerminalOptions.theme",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L285"
+    },
+    {
+      "id": "ITerminalOptions.windowsPty",
+      "name": "ITerminalOptions.windowsPty",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L303"
+    },
+    {
+      "id": "ITerminalOptions.wordSeparator",
+      "name": "ITerminalOptions.wordSeparator",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L309"
+    },
+    {
+      "id": "ITerminalOptions.windowOptions",
+      "name": "ITerminalOptions.windowOptions",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L315"
+    },
+    {
+      "id": "ITerminalOptions.overviewRuler",
+      "name": "ITerminalOptions.overviewRuler",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L321"
+    },
+    {
+      "id": "ITerminalInitOnlyOptions.cols",
+      "name": "ITerminalInitOnlyOptions.cols",
+      "category": "ITerminalInitOnlyOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L332"
+    },
+    {
+      "id": "ITerminalInitOnlyOptions.rows",
+      "name": "ITerminalInitOnlyOptions.rows",
+      "category": "ITerminalInitOnlyOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L337"
+    },
+    {
+      "id": "ITheme.foreground",
+      "name": "ITheme.foreground",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L345"
+    },
+    {
+      "id": "ITheme.background",
+      "name": "ITheme.background",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L347"
+    },
+    {
+      "id": "ITheme.cursor",
+      "name": "ITheme.cursor",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L349"
+    },
+    {
+      "id": "ITheme.cursorAccent",
+      "name": "ITheme.cursorAccent",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L351"
+    },
+    {
+      "id": "ITheme.selectionBackground",
+      "name": "ITheme.selectionBackground",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L353"
+    },
+    {
+      "id": "ITheme.selectionForeground",
+      "name": "ITheme.selectionForeground",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L355"
+    },
+    {
+      "id": "ITheme.selectionInactiveBackground",
+      "name": "ITheme.selectionInactiveBackground",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L360"
+    },
+    {
+      "id": "ITheme.scrollbarSliderBackground",
+      "name": "ITheme.scrollbarSliderBackground",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L365"
+    },
+    {
+      "id": "ITheme.scrollbarSliderHoverBackground",
+      "name": "ITheme.scrollbarSliderHoverBackground",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L370"
+    },
+    {
+      "id": "ITheme.scrollbarSliderActiveBackground",
+      "name": "ITheme.scrollbarSliderActiveBackground",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L375"
+    },
+    {
+      "id": "ITheme.overviewRulerBorder",
+      "name": "ITheme.overviewRulerBorder",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L381"
+    },
+    {
+      "id": "ITheme.black",
+      "name": "ITheme.black",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L383"
+    },
+    {
+      "id": "ITheme.red",
+      "name": "ITheme.red",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L385"
+    },
+    {
+      "id": "ITheme.green",
+      "name": "ITheme.green",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L387"
+    },
+    {
+      "id": "ITheme.yellow",
+      "name": "ITheme.yellow",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L389"
+    },
+    {
+      "id": "ITheme.blue",
+      "name": "ITheme.blue",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L391"
+    },
+    {
+      "id": "ITheme.magenta",
+      "name": "ITheme.magenta",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L393"
+    },
+    {
+      "id": "ITheme.cyan",
+      "name": "ITheme.cyan",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L395"
+    },
+    {
+      "id": "ITheme.white",
+      "name": "ITheme.white",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L397"
+    },
+    {
+      "id": "ITheme.brightBlack",
+      "name": "ITheme.brightBlack",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L399"
+    },
+    {
+      "id": "ITheme.brightRed",
+      "name": "ITheme.brightRed",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L401"
+    },
+    {
+      "id": "ITheme.brightGreen",
+      "name": "ITheme.brightGreen",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L403"
+    },
+    {
+      "id": "ITheme.brightYellow",
+      "name": "ITheme.brightYellow",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L405"
+    },
+    {
+      "id": "ITheme.brightBlue",
+      "name": "ITheme.brightBlue",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L407"
+    },
+    {
+      "id": "ITheme.brightMagenta",
+      "name": "ITheme.brightMagenta",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L409"
+    },
+    {
+      "id": "ITheme.brightCyan",
+      "name": "ITheme.brightCyan",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L411"
+    },
+    {
+      "id": "ITheme.brightWhite",
+      "name": "ITheme.brightWhite",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L413"
+    },
+    {
+      "id": "ITheme.extendedAnsi",
+      "name": "ITheme.extendedAnsi",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L415"
+    },
+    {
+      "id": "IWindowsPty.backend",
+      "name": "IWindowsPty.backend",
+      "category": "IWindowsPty",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L425"
+    },
+    {
+      "id": "IWindowsPty.buildNumber",
+      "name": "IWindowsPty.buildNumber",
+      "category": "IWindowsPty",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L429"
+    },
+    {
+      "id": "ILogger.trace",
+      "name": "ILogger.trace",
+      "category": "ILogger",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L440"
+    },
+    {
+      "id": "ILogger.debug",
+      "name": "ILogger.debug",
+      "category": "ILogger",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L445"
+    },
+    {
+      "id": "ILogger.info",
+      "name": "ILogger.info",
+      "category": "ILogger",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L450"
+    },
+    {
+      "id": "ILogger.warn",
+      "name": "ILogger.warn",
+      "category": "ILogger",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L455"
+    },
+    {
+      "id": "ILogger.error",
+      "name": "ILogger.error",
+      "category": "ILogger",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L460"
+    },
+    {
+      "id": "IDisposable.dispose",
+      "name": "IDisposable.dispose",
+      "category": "IDisposable",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L467"
+    },
+    {
+      "id": "IEvent.subscribe",
+      "name": "IEvent.subscribe",
+      "category": "IEvent",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L475"
+    },
+    {
+      "id": "IMarker.id",
+      "name": "IMarker.id",
+      "category": "IMarker",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L487"
+    },
+    {
+      "id": "IMarker.line",
+      "name": "IMarker.line",
+      "category": "IMarker",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L493"
+    },
+    {
+      "id": "IDisposableWithEvent.onDispose",
+      "name": "IDisposableWithEvent.onDispose",
+      "category": "IDisposableWithEvent",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L503"
+    },
+    {
+      "id": "IDisposableWithEvent.isDisposed",
+      "name": "IDisposableWithEvent.isDisposed",
+      "category": "IDisposableWithEvent",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L508"
+    },
+    {
+      "id": "IDecoration.marker",
+      "name": "IDecoration.marker",
+      "category": "IDecoration",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L519"
+    },
+    {
+      "id": "IDecoration.onRender",
+      "name": "IDecoration.onRender",
+      "category": "IDecoration",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L526"
+    },
+    {
+      "id": "IDecoration.element",
+      "name": "IDecoration.element",
+      "category": "IDecoration",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L533"
+    },
+    {
+      "id": "IDecoration.options",
+      "name": "IDecoration.options",
+      "category": "IDecoration",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L540"
+    },
+    {
+      "id": "IDecorationOverviewRulerOptions.color",
+      "name": "IDecorationOverviewRulerOptions.color",
+      "category": "IDecorationOverviewRulerOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L548"
+    },
+    {
+      "id": "IDecorationOverviewRulerOptions.position",
+      "name": "IDecorationOverviewRulerOptions.position",
+      "category": "IDecorationOverviewRulerOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L549"
+    },
+    {
+      "id": "IDecorationOptions.marker",
+      "name": "IDecorationOptions.marker",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L560"
+    },
+    {
+      "id": "IDecorationOptions.anchor",
+      "name": "IDecorationOptions.anchor",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L566"
+    },
+    {
+      "id": "IDecorationOptions.x",
+      "name": "IDecorationOptions.x",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L571"
+    },
+    {
+      "id": "IDecorationOptions.width",
+      "name": "IDecorationOptions.width",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L577"
+    },
+    {
+      "id": "IDecorationOptions.height",
+      "name": "IDecorationOptions.height",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L582"
+    },
+    {
+      "id": "IDecorationOptions.backgroundColor",
+      "name": "IDecorationOptions.backgroundColor",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L589"
+    },
+    {
+      "id": "IDecorationOptions.foregroundColor",
+      "name": "IDecorationOptions.foregroundColor",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L596"
+    },
+    {
+      "id": "IDecorationOptions.layer",
+      "name": "IDecorationOptions.layer",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L603"
+    },
+    {
+      "id": "IDecorationOptions.overviewRulerOptions",
+      "name": "IDecorationOptions.overviewRulerOptions",
+      "category": "IDecorationOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L612"
+    },
+    {
+      "id": "ILocalizableStrings.promptLabel",
+      "name": "ILocalizableStrings.promptLabel",
+      "category": "ILocalizableStrings",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L622"
+    },
+    {
+      "id": "ILocalizableStrings.tooMuchOutput",
+      "name": "ILocalizableStrings.tooMuchOutput",
+      "category": "ILocalizableStrings",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L628"
+    },
+    {
+      "id": "IOverviewRulerOptions.width",
+      "name": "IOverviewRulerOptions.width",
+      "category": "IOverviewRulerOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L638"
+    },
+    {
+      "id": "IOverviewRulerOptions.showTopBorder",
+      "name": "IOverviewRulerOptions.showTopBorder",
+      "category": "IOverviewRulerOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L644"
+    },
+    {
+      "id": "IOverviewRulerOptions.showBottomBorder",
+      "name": "IOverviewRulerOptions.showBottomBorder",
+      "category": "IOverviewRulerOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L650"
+    },
+    {
+      "id": "IWindowOptions.restoreWin",
+      "name": "IWindowOptions.restoreWin",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L685"
+    },
+    {
+      "id": "IWindowOptions.minimizeWin",
+      "name": "IWindowOptions.minimizeWin",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L690"
+    },
+    {
+      "id": "IWindowOptions.setWinPosition",
+      "name": "IWindowOptions.setWinPosition",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L696"
+    },
+    {
+      "id": "IWindowOptions.setWinSizePixels",
+      "name": "IWindowOptions.setWinSizePixels",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L704"
+    },
+    {
+      "id": "IWindowOptions.raiseWin",
+      "name": "IWindowOptions.raiseWin",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L709"
+    },
+    {
+      "id": "IWindowOptions.lowerWin",
+      "name": "IWindowOptions.lowerWin",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L714"
+    },
+    {
+      "id": "IWindowOptions.refreshWin",
+      "name": "IWindowOptions.refreshWin",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L716"
+    },
+    {
+      "id": "IWindowOptions.setWinSizeChars",
+      "name": "IWindowOptions.setWinSizeChars",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L724"
+    },
+    {
+      "id": "IWindowOptions.maximizeWin",
+      "name": "IWindowOptions.maximizeWin",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L732"
+    },
+    {
+      "id": "IWindowOptions.fullscreenWin",
+      "name": "IWindowOptions.fullscreenWin",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L739"
+    },
+    {
+      "id": "IWindowOptions.getWinState",
+      "name": "IWindowOptions.getWinState",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L745"
+    },
+    {
+      "id": "IWindowOptions.getWinPosition",
+      "name": "IWindowOptions.getWinPosition",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L751"
+    },
+    {
+      "id": "IWindowOptions.getWinSizePixels",
+      "name": "IWindowOptions.getWinSizePixels",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L757"
+    },
+    {
+      "id": "IWindowOptions.getScreenSizePixels",
+      "name": "IWindowOptions.getScreenSizePixels",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L762"
+    },
+    {
+      "id": "IWindowOptions.getCellSizePixels",
+      "name": "IWindowOptions.getCellSizePixels",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L767"
+    },
+    {
+      "id": "IWindowOptions.getWinSizeChars",
+      "name": "IWindowOptions.getWinSizeChars",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L772"
+    },
+    {
+      "id": "IWindowOptions.getScreenSizeChars",
+      "name": "IWindowOptions.getScreenSizeChars",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L777"
+    },
+    {
+      "id": "IWindowOptions.getIconTitle",
+      "name": "IWindowOptions.getIconTitle",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L782"
+    },
+    {
+      "id": "IWindowOptions.getWinTitle",
+      "name": "IWindowOptions.getWinTitle",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L787"
+    },
+    {
+      "id": "IWindowOptions.pushTitle",
+      "name": "IWindowOptions.pushTitle",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L794"
+    },
+    {
+      "id": "IWindowOptions.popTitle",
+      "name": "IWindowOptions.popTitle",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L801"
+    },
+    {
+      "id": "IWindowOptions.setWinLines",
+      "name": "IWindowOptions.setWinLines",
+      "category": "IWindowOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L807"
+    },
+    {
+      "id": "Terminal.element",
+      "name": "Terminal.element",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L817"
+    },
+    {
+      "id": "Terminal.textarea",
+      "name": "Terminal.textarea",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L822"
+    },
+    {
+      "id": "Terminal.rows",
+      "name": "Terminal.rows",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L829"
+    },
+    {
+      "id": "Terminal.cols",
+      "name": "Terminal.cols",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L836"
+    },
+    {
+      "id": "Terminal.buffer",
+      "name": "Terminal.buffer",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L841"
+    },
+    {
+      "id": "Terminal.markers",
+      "name": "Terminal.markers",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L847"
+    },
+    {
+      "id": "Terminal.parser",
+      "name": "Terminal.parser",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L852"
+    },
+    {
+      "id": "Terminal.unicode",
+      "name": "Terminal.unicode",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L858"
+    },
+    {
+      "id": "Terminal.modes",
+      "name": "Terminal.modes",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L863"
+    },
+    {
+      "id": "Terminal.options",
+      "name": "Terminal.options",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L899"
+    },
+    {
+      "id": "Terminal.strings",
+      "name": "Terminal.strings",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L904"
+    },
+    {
+      "id": "Terminal.constructor",
+      "name": "Terminal.constructor",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L911"
+    },
+    {
+      "id": "Terminal.onBell",
+      "name": "Terminal.onBell",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L917"
+    },
+    {
+      "id": "Terminal.onBinary",
+      "name": "Terminal.onBinary",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L928"
+    },
+    {
+      "id": "Terminal.onCursorMove",
+      "name": "Terminal.onCursorMove",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L934"
+    },
+    {
+      "id": "Terminal.onData",
+      "name": "Terminal.onData",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L943"
+    },
+    {
+      "id": "Terminal.onKey",
+      "name": "Terminal.onKey",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L951"
+    },
+    {
+      "id": "Terminal.onLineFeed",
+      "name": "Terminal.onLineFeed",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L957"
+    },
+    {
+      "id": "Terminal.onRender",
+      "name": "Terminal.onRender",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L965"
+    },
+    {
+      "id": "Terminal.onWriteParsed",
+      "name": "Terminal.onWriteParsed",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L976"
+    },
+    {
+      "id": "Terminal.onResize",
+      "name": "Terminal.onResize",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L983"
+    },
+    {
+      "id": "Terminal.onScroll",
+      "name": "Terminal.onScroll",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L990"
+    },
+    {
+      "id": "Terminal.onSelectionChange",
+      "name": "Terminal.onSelectionChange",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L996"
+    },
+    {
+      "id": "Terminal.onTitleChange",
+      "name": "Terminal.onTitleChange",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1003"
+    },
+    {
+      "id": "Terminal.blur",
+      "name": "Terminal.blur",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1008"
+    },
+    {
+      "id": "Terminal.focus",
+      "name": "Terminal.focus",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1013"
+    },
+    {
+      "id": "Terminal.input",
+      "name": "Terminal.input",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1025"
+    },
+    {
+      "id": "Terminal.resize",
+      "name": "Terminal.resize",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1034"
+    },
+    {
+      "id": "Terminal.open",
+      "name": "Terminal.open",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1043"
+    },
+    {
+      "id": "Terminal.attachCustomKeyEventHandler",
+      "name": "Terminal.attachCustomKeyEventHandler",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1072"
+    },
+    {
+      "id": "Terminal.attachCustomWheelEventHandler",
+      "name": "Terminal.attachCustomWheelEventHandler",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1094"
+    },
+    {
+      "id": "Terminal.registerLinkProvider",
+      "name": "Terminal.registerLinkProvider",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1102"
+    },
+    {
+      "id": "Terminal.registerCharacterJoiner",
+      "name": "Terminal.registerCharacterJoiner",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1133"
+    },
+    {
+      "id": "Terminal.deregisterCharacterJoiner",
+      "name": "Terminal.deregisterCharacterJoiner",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1140"
+    },
+    {
+      "id": "Terminal.registerMarker",
+      "name": "Terminal.registerMarker",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1147"
+    },
+    {
+      "id": "Terminal.registerDecoration",
+      "name": "Terminal.registerDecoration",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1157"
+    },
+    {
+      "id": "Terminal.hasSelection",
+      "name": "Terminal.hasSelection",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1162"
+    },
+    {
+      "id": "Terminal.getSelection",
+      "name": "Terminal.getSelection",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1168"
+    },
+    {
+      "id": "Terminal.getSelectionPosition",
+      "name": "Terminal.getSelectionPosition",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1173"
+    },
+    {
+      "id": "Terminal.clearSelection",
+      "name": "Terminal.clearSelection",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1178"
+    },
+    {
+      "id": "Terminal.select",
+      "name": "Terminal.select",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1186"
+    },
+    {
+      "id": "Terminal.selectAll",
+      "name": "Terminal.selectAll",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1191"
+    },
+    {
+      "id": "Terminal.selectLines",
+      "name": "Terminal.selectLines",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1198"
+    },
+    {
+      "id": "Terminal.dispose",
+      "name": "Terminal.dispose",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1205"
+    },
+    {
+      "id": "Terminal.scrollLines",
+      "name": "Terminal.scrollLines",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1211"
+    },
+    {
+      "id": "Terminal.scrollPages",
+      "name": "Terminal.scrollPages",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1217"
+    },
+    {
+      "id": "Terminal.scrollToTop",
+      "name": "Terminal.scrollToTop",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1222"
+    },
+    {
+      "id": "Terminal.scrollToBottom",
+      "name": "Terminal.scrollToBottom",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1227"
+    },
+    {
+      "id": "Terminal.scrollToLine",
+      "name": "Terminal.scrollToLine",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1233"
+    },
+    {
+      "id": "Terminal.clear",
+      "name": "Terminal.clear",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1238"
+    },
+    {
+      "id": "Terminal.write",
+      "name": "Terminal.write",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1253"
+    },
+    {
+      "id": "Terminal.writeln",
+      "name": "Terminal.writeln",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1268"
+    },
+    {
+      "id": "Terminal.paste",
+      "name": "Terminal.paste",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1275"
+    },
+    {
+      "id": "Terminal.refresh",
+      "name": "Terminal.refresh",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1283"
+    },
+    {
+      "id": "Terminal.clearTextureAtlas",
+      "name": "Terminal.clearTextureAtlas",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1291"
+    },
+    {
+      "id": "Terminal.reset",
+      "name": "Terminal.reset",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1296"
+    },
+    {
+      "id": "Terminal.loadAddon",
+      "name": "Terminal.loadAddon",
+      "category": "Terminal",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1302"
+    },
+    {
+      "id": "ITerminalAddon.activate",
+      "name": "ITerminalAddon.activate",
+      "category": "ITerminalAddon",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1312"
+    },
+    {
+      "id": "IViewportRange.start",
+      "name": "IViewportRange.start",
+      "category": "IViewportRange",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1322"
+    },
+    {
+      "id": "IViewportRange.end",
+      "name": "IViewportRange.end",
+      "category": "IViewportRange",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1327"
+    },
+    {
+      "id": "IViewportRangePosition.x",
+      "name": "IViewportRangePosition.x",
+      "category": "IViewportRangePosition",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1341"
+    },
+    {
+      "id": "IViewportRangePosition.y",
+      "name": "IViewportRangePosition.y",
+      "category": "IViewportRangePosition",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1347"
+    },
+    {
+      "id": "ILinkHandler.activate",
+      "name": "ILinkHandler.activate",
+      "category": "ILinkHandler",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1360"
+    },
+    {
+      "id": "ILinkHandler.hover",
+      "name": "ILinkHandler.hover",
+      "category": "ILinkHandler",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1371"
+    },
+    {
+      "id": "ILinkHandler.leave",
+      "name": "ILinkHandler.leave",
+      "category": "ILinkHandler",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1379"
+    },
+    {
+      "id": "ILinkHandler.allowNonHttpProtocols",
+      "name": "ILinkHandler.allowNonHttpProtocols",
+      "category": "ILinkHandler",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1387"
+    },
+    {
+      "id": "ILinkProvider.provideLinks",
+      "name": "ILinkProvider.provideLinks",
+      "category": "ILinkProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1401"
+    },
+    {
+      "id": "ILink.range",
+      "name": "ILink.range",
+      "category": "ILink",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1411"
+    },
+    {
+      "id": "ILink.text",
+      "name": "ILink.text",
+      "category": "ILink",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1416"
+    },
+    {
+      "id": "ILink.decorations",
+      "name": "ILink.decorations",
+      "category": "ILink",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1423"
+    },
+    {
+      "id": "ILink.activate",
+      "name": "ILink.activate",
+      "category": "ILink",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1430"
+    },
+    {
+      "id": "ILink.hover",
+      "name": "ILink.hover",
+      "category": "ILink",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1440"
+    },
+    {
+      "id": "ILink.leave",
+      "name": "ILink.leave",
+      "category": "ILink",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1447"
+    },
+    {
+      "id": "ILink.dispose",
+      "name": "ILink.dispose",
+      "category": "ILink",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1452"
+    },
+    {
+      "id": "ILinkDecorations.pointerCursor",
+      "name": "ILinkDecorations.pointerCursor",
+      "category": "ILinkDecorations",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1462"
+    },
+    {
+      "id": "ILinkDecorations.underline",
+      "name": "ILinkDecorations.underline",
+      "category": "ILinkDecorations",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1467"
+    },
+    {
+      "id": "IBufferRange.start",
+      "name": "IBufferRange.start",
+      "category": "IBufferRange",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1477"
+    },
+    {
+      "id": "IBufferRange.end",
+      "name": "IBufferRange.end",
+      "category": "IBufferRange",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1482"
+    },
+    {
+      "id": "IBufferCellPosition.x",
+      "name": "IBufferCellPosition.x",
+      "category": "IBufferCellPosition",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1492"
+    },
+    {
+      "id": "IBufferCellPosition.y",
+      "name": "IBufferCellPosition.y",
+      "category": "IBufferCellPosition",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1497"
+    },
+    {
+      "id": "IBuffer.type",
+      "name": "IBuffer.type",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1507"
+    },
+    {
+      "id": "IBuffer.cursorY",
+      "name": "IBuffer.cursorY",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1514"
+    },
+    {
+      "id": "IBuffer.cursorX",
+      "name": "IBuffer.cursorX",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1520"
+    },
+    {
+      "id": "IBuffer.viewportY",
+      "name": "IBuffer.viewportY",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1525"
+    },
+    {
+      "id": "IBuffer.baseY",
+      "name": "IBuffer.baseY",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1531"
+    },
+    {
+      "id": "IBuffer.length",
+      "name": "IBuffer.length",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1536"
+    },
+    {
+      "id": "IBuffer.getLine",
+      "name": "IBuffer.getLine",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1548"
+    },
+    {
+      "id": "IBuffer.getNullCell",
+      "name": "IBuffer.getNullCell",
+      "category": "IBuffer",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1555"
+    },
+    {
+      "id": "IBufferElementProvider.provideBufferElements",
+      "name": "IBufferElementProvider.provideBufferElements",
+      "category": "IBufferElementProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1563"
+    },
+    {
+      "id": "IBufferNamespace.active",
+      "name": "IBufferNamespace.active",
+      "category": "IBufferNamespace",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1573"
+    },
+    {
+      "id": "IBufferNamespace.normal",
+      "name": "IBufferNamespace.normal",
+      "category": "IBufferNamespace",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1578"
+    },
+    {
+      "id": "IBufferNamespace.alternate",
+      "name": "IBufferNamespace.alternate",
+      "category": "IBufferNamespace",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1584"
+    },
+    {
+      "id": "IBufferNamespace.onBufferChange",
+      "name": "IBufferNamespace.onBufferChange",
+      "category": "IBufferNamespace",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1590"
+    },
+    {
+      "id": "IBufferLine.isWrapped",
+      "name": "IBufferLine.isWrapped",
+      "category": "IBufferLine",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1600"
+    },
+    {
+      "id": "IBufferLine.length",
+      "name": "IBufferLine.length",
+      "category": "IBufferLine",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1608"
+    },
+    {
+      "id": "IBufferLine.getCell",
+      "name": "IBufferLine.getCell",
+      "category": "IBufferLine",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1622"
+    },
+    {
+      "id": "IBufferLine.translateToString",
+      "name": "IBufferLine.translateToString",
+      "category": "IBufferLine",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1632"
+    },
+    {
+      "id": "IBufferCell.getWidth",
+      "name": "IBufferCell.getWidth",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1646"
+    },
+    {
+      "id": "IBufferCell.getChars",
+      "name": "IBufferCell.getChars",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1655"
+    },
+    {
+      "id": "IBufferCell.getCode",
+      "name": "IBufferCell.getCode",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1661"
+    },
+    {
+      "id": "IBufferCell.getFgColorMode",
+      "name": "IBufferCell.getFgColorMode",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1669"
+    },
+    {
+      "id": "IBufferCell.getBgColorMode",
+      "name": "IBufferCell.getBgColorMode",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1677"
+    },
+    {
+      "id": "IBufferCell.getFgColor",
+      "name": "IBufferCell.getFgColor",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1690"
+    },
+    {
+      "id": "IBufferCell.getBgColor",
+      "name": "IBufferCell.getBgColor",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1703"
+    },
+    {
+      "id": "IBufferCell.isBold",
+      "name": "IBufferCell.isBold",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1706"
+    },
+    {
+      "id": "IBufferCell.isItalic",
+      "name": "IBufferCell.isItalic",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1708"
+    },
+    {
+      "id": "IBufferCell.isDim",
+      "name": "IBufferCell.isDim",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1710"
+    },
+    {
+      "id": "IBufferCell.isUnderline",
+      "name": "IBufferCell.isUnderline",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1712"
+    },
+    {
+      "id": "IBufferCell.isBlink",
+      "name": "IBufferCell.isBlink",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1714"
+    },
+    {
+      "id": "IBufferCell.isInverse",
+      "name": "IBufferCell.isInverse",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1716"
+    },
+    {
+      "id": "IBufferCell.isInvisible",
+      "name": "IBufferCell.isInvisible",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1718"
+    },
+    {
+      "id": "IBufferCell.isStrikethrough",
+      "name": "IBufferCell.isStrikethrough",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1720"
+    },
+    {
+      "id": "IBufferCell.isOverline",
+      "name": "IBufferCell.isOverline",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1722"
+    },
+    {
+      "id": "IBufferCell.isFgRGB",
+      "name": "IBufferCell.isFgRGB",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1725"
+    },
+    {
+      "id": "IBufferCell.isBgRGB",
+      "name": "IBufferCell.isBgRGB",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1727"
+    },
+    {
+      "id": "IBufferCell.isFgPalette",
+      "name": "IBufferCell.isFgPalette",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1729"
+    },
+    {
+      "id": "IBufferCell.isBgPalette",
+      "name": "IBufferCell.isBgPalette",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1731"
+    },
+    {
+      "id": "IBufferCell.isFgDefault",
+      "name": "IBufferCell.isFgDefault",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1733"
+    },
+    {
+      "id": "IBufferCell.isBgDefault",
+      "name": "IBufferCell.isBgDefault",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1735"
+    },
+    {
+      "id": "IBufferCell.isAttributeDefault",
+      "name": "IBufferCell.isAttributeDefault",
+      "category": "IBufferCell",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1738"
+    },
+    {
+      "id": "IFunctionIdentifier.prefix",
+      "name": "IFunctionIdentifier.prefix",
+      "category": "IFunctionIdentifier",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1772"
+    },
+    {
+      "id": "IFunctionIdentifier.intermediates",
+      "name": "IFunctionIdentifier.intermediates",
+      "category": "IFunctionIdentifier",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1777"
+    },
+    {
+      "id": "IFunctionIdentifier.final",
+      "name": "IFunctionIdentifier.final",
+      "category": "IFunctionIdentifier",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1782"
+    },
+    {
+      "id": "IParser.registerCsiHandler",
+      "name": "IParser.registerCsiHandler",
+      "category": "IParser",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1817"
+    },
+    {
+      "id": "IParser.registerDcsHandler",
+      "name": "IParser.registerDcsHandler",
+      "category": "IParser",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1835"
+    },
+    {
+      "id": "IParser.registerEscHandler",
+      "name": "IParser.registerEscHandler",
+      "category": "IParser",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1847"
+    },
+    {
+      "id": "IParser.registerOscHandler",
+      "name": "IParser.registerOscHandler",
+      "category": "IParser",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1864"
+    },
+    {
+      "id": "IUnicodeVersionProvider.version",
+      "name": "IUnicodeVersionProvider.version",
+      "category": "IUnicodeVersionProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1875"
+    },
+    {
+      "id": "IUnicodeVersionProvider.wcwidth",
+      "name": "IUnicodeVersionProvider.wcwidth",
+      "category": "IUnicodeVersionProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1880"
+    },
+    {
+      "id": "IUnicodeVersionProvider.charProperties",
+      "name": "IUnicodeVersionProvider.charProperties",
+      "category": "IUnicodeVersionProvider",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1881"
+    },
+    {
+      "id": "IUnicodeHandling.register",
+      "name": "IUnicodeHandling.register",
+      "category": "IUnicodeHandling",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1891"
+    },
+    {
+      "id": "IUnicodeHandling.versions",
+      "name": "IUnicodeHandling.versions",
+      "category": "IUnicodeHandling",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1896"
+    },
+    {
+      "id": "IUnicodeHandling.activeVersion",
+      "name": "IUnicodeHandling.activeVersion",
+      "category": "IUnicodeHandling",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1901"
+    },
+    {
+      "id": "IModes.applicationCursorKeysMode",
+      "name": "IModes.applicationCursorKeysMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1911"
+    },
+    {
+      "id": "IModes.applicationKeypadMode",
+      "name": "IModes.applicationKeypadMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1915"
+    },
+    {
+      "id": "IModes.bracketedPasteMode",
+      "name": "IModes.bracketedPasteMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1919"
+    },
+    {
+      "id": "IModes.insertMode",
+      "name": "IModes.insertMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1923"
+    },
+    {
+      "id": "IModes.mouseTrackingMode",
+      "name": "IModes.mouseTrackingMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1932"
+    },
+    {
+      "id": "IModes.originMode",
+      "name": "IModes.originMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1936"
+    },
+    {
+      "id": "IModes.reverseWraparoundMode",
+      "name": "IModes.reverseWraparoundMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1940"
+    },
+    {
+      "id": "IModes.sendFocusMode",
+      "name": "IModes.sendFocusMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1944"
+    },
+    {
+      "id": "IModes.synchronizedOutputMode",
+      "name": "IModes.synchronizedOutputMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1951"
+    },
+    {
+      "id": "IModes.wraparoundMode",
+      "name": "IModes.wraparoundMode",
+      "category": "IModes",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts#L1955"
+    },
+    {
+      "id": "VT.CSI.@",
+      "name": "VT.CSI.@",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L219"
+    },
+    {
+      "id": "VT.CSI. @",
+      "name": "VT.CSI. @",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L220"
+    },
+    {
+      "id": "VT.CSI.A",
+      "name": "VT.CSI.A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L221"
+    },
+    {
+      "id": "VT.CSI. A",
+      "name": "VT.CSI. A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L222"
+    },
+    {
+      "id": "VT.CSI.B",
+      "name": "VT.CSI.B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L223"
+    },
+    {
+      "id": "VT.CSI.C",
+      "name": "VT.CSI.C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L224"
+    },
+    {
+      "id": "VT.CSI.D",
+      "name": "VT.CSI.D",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L225"
+    },
+    {
+      "id": "VT.CSI.E",
+      "name": "VT.CSI.E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L226"
+    },
+    {
+      "id": "VT.CSI.F",
+      "name": "VT.CSI.F",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L227"
+    },
+    {
+      "id": "VT.CSI.G",
+      "name": "VT.CSI.G",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L228"
+    },
+    {
+      "id": "VT.CSI.H",
+      "name": "VT.CSI.H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L229"
+    },
+    {
+      "id": "VT.CSI.I",
+      "name": "VT.CSI.I",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L230"
+    },
+    {
+      "id": "VT.CSI.J",
+      "name": "VT.CSI.J",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L231"
+    },
+    {
+      "id": "VT.CSI.?J",
+      "name": "VT.CSI.?J",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L232"
+    },
+    {
+      "id": "VT.CSI.K",
+      "name": "VT.CSI.K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L233"
+    },
+    {
+      "id": "VT.CSI.?K",
+      "name": "VT.CSI.?K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L234"
+    },
+    {
+      "id": "VT.CSI.L",
+      "name": "VT.CSI.L",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L235"
+    },
+    {
+      "id": "VT.CSI.M",
+      "name": "VT.CSI.M",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L236"
+    },
+    {
+      "id": "VT.CSI.P",
+      "name": "VT.CSI.P",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L237"
+    },
+    {
+      "id": "VT.CSI.S",
+      "name": "VT.CSI.S",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L238"
+    },
+    {
+      "id": "VT.CSI.T",
+      "name": "VT.CSI.T",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L239"
+    },
+    {
+      "id": "VT.CSI.X",
+      "name": "VT.CSI.X",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L240"
+    },
+    {
+      "id": "VT.CSI.Z",
+      "name": "VT.CSI.Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L241"
+    },
+    {
+      "id": "VT.CSI.`",
+      "name": "VT.CSI.`",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L242"
+    },
+    {
+      "id": "VT.CSI.a",
+      "name": "VT.CSI.a",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L243"
+    },
+    {
+      "id": "VT.CSI.b",
+      "name": "VT.CSI.b",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L244"
+    },
+    {
+      "id": "VT.CSI.c",
+      "name": "VT.CSI.c",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L245"
+    },
+    {
+      "id": "VT.CSI.>c",
+      "name": "VT.CSI.>c",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L246"
+    },
+    {
+      "id": "VT.CSI.d",
+      "name": "VT.CSI.d",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L247"
+    },
+    {
+      "id": "VT.CSI.e",
+      "name": "VT.CSI.e",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L248"
+    },
+    {
+      "id": "VT.CSI.f",
+      "name": "VT.CSI.f",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L249"
+    },
+    {
+      "id": "VT.CSI.g",
+      "name": "VT.CSI.g",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L250"
+    },
+    {
+      "id": "VT.CSI.h",
+      "name": "VT.CSI.h",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L251"
+    },
+    {
+      "id": "VT.CSI.?h",
+      "name": "VT.CSI.?h",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L252"
+    },
+    {
+      "id": "VT.CSI.l",
+      "name": "VT.CSI.l",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L253"
+    },
+    {
+      "id": "VT.CSI.?l",
+      "name": "VT.CSI.?l",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L254"
+    },
+    {
+      "id": "VT.CSI.m",
+      "name": "VT.CSI.m",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L255"
+    },
+    {
+      "id": "VT.CSI.n",
+      "name": "VT.CSI.n",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L256"
+    },
+    {
+      "id": "VT.CSI.?n",
+      "name": "VT.CSI.?n",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L257"
+    },
+    {
+      "id": "VT.CSI.!p",
+      "name": "VT.CSI.!p",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L258"
+    },
+    {
+      "id": "VT.CSI. q",
+      "name": "VT.CSI. q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L259"
+    },
+    {
+      "id": "VT.CSI.r",
+      "name": "VT.CSI.r",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L260"
+    },
+    {
+      "id": "VT.CSI.s",
+      "name": "VT.CSI.s",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L261"
+    },
+    {
+      "id": "VT.CSI.t",
+      "name": "VT.CSI.t",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L262"
+    },
+    {
+      "id": "VT.CSI.u",
+      "name": "VT.CSI.u",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L263"
+    },
+    {
+      "id": "VT.CSI.'}",
+      "name": "VT.CSI.'}",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L264"
+    },
+    {
+      "id": "VT.CSI.'~",
+      "name": "VT.CSI.'~",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L265"
+    },
+    {
+      "id": "VT.CSI.\"q",
+      "name": "VT.CSI.\"q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L266"
+    },
+    {
+      "id": "VT.CSI.$p",
+      "name": "VT.CSI.$p",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L267"
+    },
+    {
+      "id": "VT.CSI.?$p",
+      "name": "VT.CSI.?$p",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L268"
+    },
+    {
+      "id": "VT.C0.BEL",
+      "name": "VT.C0.BEL",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L273"
+    },
+    {
+      "id": "VT.C0.LF",
+      "name": "VT.C0.LF",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L274"
+    },
+    {
+      "id": "VT.C0.VT",
+      "name": "VT.C0.VT",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L275"
+    },
+    {
+      "id": "VT.C0.FF",
+      "name": "VT.C0.FF",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L276"
+    },
+    {
+      "id": "VT.C0.CR",
+      "name": "VT.C0.CR",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L277"
+    },
+    {
+      "id": "VT.C0.BS",
+      "name": "VT.C0.BS",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L278"
+    },
+    {
+      "id": "VT.C0.HT",
+      "name": "VT.C0.HT",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L279"
+    },
+    {
+      "id": "VT.C0.SO",
+      "name": "VT.C0.SO",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L280"
+    },
+    {
+      "id": "VT.C0.SI",
+      "name": "VT.C0.SI",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L281"
+    },
+    {
+      "id": "VT.C1.IND",
+      "name": "VT.C1.IND",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L284"
+    },
+    {
+      "id": "VT.C1.NEL",
+      "name": "VT.C1.NEL",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L285"
+    },
+    {
+      "id": "VT.C1.HTS",
+      "name": "VT.C1.HTS",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L286"
+    },
+    {
+      "id": "VT.OSC.0",
+      "name": "VT.OSC.0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L292"
+    },
+    {
+      "id": "VT.OSC.1",
+      "name": "VT.OSC.1",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L294"
+    },
+    {
+      "id": "VT.OSC.2",
+      "name": "VT.OSC.2",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L296"
+    },
+    {
+      "id": "VT.OSC.4",
+      "name": "VT.OSC.4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L299"
+    },
+    {
+      "id": "VT.OSC.8",
+      "name": "VT.OSC.8",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L304"
+    },
+    {
+      "id": "VT.OSC.10",
+      "name": "VT.OSC.10",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L306"
+    },
+    {
+      "id": "VT.OSC.11",
+      "name": "VT.OSC.11",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L308"
+    },
+    {
+      "id": "VT.OSC.12",
+      "name": "VT.OSC.12",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L310"
+    },
+    {
+      "id": "VT.OSC.104",
+      "name": "VT.OSC.104",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L323"
+    },
+    {
+      "id": "VT.OSC.110",
+      "name": "VT.OSC.110",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L327"
+    },
+    {
+      "id": "VT.OSC.111",
+      "name": "VT.OSC.111",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L329"
+    },
+    {
+      "id": "VT.OSC.112",
+      "name": "VT.OSC.112",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L331"
+    },
+    {
+      "id": "VT.ESC.7",
+      "name": "VT.ESC.7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L343"
+    },
+    {
+      "id": "VT.ESC.8",
+      "name": "VT.ESC.8",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L344"
+    },
+    {
+      "id": "VT.ESC.D",
+      "name": "VT.ESC.D",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L345"
+    },
+    {
+      "id": "VT.ESC.E",
+      "name": "VT.ESC.E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L346"
+    },
+    {
+      "id": "VT.ESC.H",
+      "name": "VT.ESC.H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L347"
+    },
+    {
+      "id": "VT.ESC.M",
+      "name": "VT.ESC.M",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L348"
+    },
+    {
+      "id": "VT.ESC.=",
+      "name": "VT.ESC.=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L349"
+    },
+    {
+      "id": "VT.ESC.>",
+      "name": "VT.ESC.>",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L350"
+    },
+    {
+      "id": "VT.ESC.c",
+      "name": "VT.ESC.c",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L351"
+    },
+    {
+      "id": "VT.ESC.n",
+      "name": "VT.ESC.n",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L352"
+    },
+    {
+      "id": "VT.ESC.o",
+      "name": "VT.ESC.o",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L353"
+    },
+    {
+      "id": "VT.ESC.|",
+      "name": "VT.ESC.|",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L354"
+    },
+    {
+      "id": "VT.ESC.}",
+      "name": "VT.ESC.}",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L355"
+    },
+    {
+      "id": "VT.ESC.~",
+      "name": "VT.ESC.~",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L356"
+    },
+    {
+      "id": "VT.ESC.%@",
+      "name": "VT.ESC.%@",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L357"
+    },
+    {
+      "id": "VT.ESC.%G",
+      "name": "VT.ESC.%G",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L358"
+    },
+    {
+      "id": "VT.ESC.(0",
+      "name": "VT.ESC.(0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(A",
+      "name": "VT.ESC.(A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(B",
+      "name": "VT.ESC.(B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(4",
+      "name": "VT.ESC.(4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(C",
+      "name": "VT.ESC.(C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(5",
+      "name": "VT.ESC.(5",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(R",
+      "name": "VT.ESC.(R",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(Q",
+      "name": "VT.ESC.(Q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(K",
+      "name": "VT.ESC.(K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(Y",
+      "name": "VT.ESC.(Y",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(E",
+      "name": "VT.ESC.(E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(6",
+      "name": "VT.ESC.(6",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(Z",
+      "name": "VT.ESC.(Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(H",
+      "name": "VT.ESC.(H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(7",
+      "name": "VT.ESC.(7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.(=",
+      "name": "VT.ESC.(=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L360"
+    },
+    {
+      "id": "VT.ESC.)0",
+      "name": "VT.ESC.)0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)A",
+      "name": "VT.ESC.)A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)B",
+      "name": "VT.ESC.)B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)4",
+      "name": "VT.ESC.)4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)C",
+      "name": "VT.ESC.)C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)5",
+      "name": "VT.ESC.)5",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)R",
+      "name": "VT.ESC.)R",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)Q",
+      "name": "VT.ESC.)Q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)K",
+      "name": "VT.ESC.)K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)Y",
+      "name": "VT.ESC.)Y",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)E",
+      "name": "VT.ESC.)E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)6",
+      "name": "VT.ESC.)6",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)Z",
+      "name": "VT.ESC.)Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)H",
+      "name": "VT.ESC.)H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)7",
+      "name": "VT.ESC.)7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.)=",
+      "name": "VT.ESC.)=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L361"
+    },
+    {
+      "id": "VT.ESC.*0",
+      "name": "VT.ESC.*0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*A",
+      "name": "VT.ESC.*A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*B",
+      "name": "VT.ESC.*B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*4",
+      "name": "VT.ESC.*4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*C",
+      "name": "VT.ESC.*C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*5",
+      "name": "VT.ESC.*5",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*R",
+      "name": "VT.ESC.*R",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*Q",
+      "name": "VT.ESC.*Q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*K",
+      "name": "VT.ESC.*K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*Y",
+      "name": "VT.ESC.*Y",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*E",
+      "name": "VT.ESC.*E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*6",
+      "name": "VT.ESC.*6",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*Z",
+      "name": "VT.ESC.*Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*H",
+      "name": "VT.ESC.*H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*7",
+      "name": "VT.ESC.*7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.*=",
+      "name": "VT.ESC.*=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L362"
+    },
+    {
+      "id": "VT.ESC.+0",
+      "name": "VT.ESC.+0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+A",
+      "name": "VT.ESC.+A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+B",
+      "name": "VT.ESC.+B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+4",
+      "name": "VT.ESC.+4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+C",
+      "name": "VT.ESC.+C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+5",
+      "name": "VT.ESC.+5",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+R",
+      "name": "VT.ESC.+R",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+Q",
+      "name": "VT.ESC.+Q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+K",
+      "name": "VT.ESC.+K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+Y",
+      "name": "VT.ESC.+Y",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+E",
+      "name": "VT.ESC.+E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+6",
+      "name": "VT.ESC.+6",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+Z",
+      "name": "VT.ESC.+Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+H",
+      "name": "VT.ESC.+H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+7",
+      "name": "VT.ESC.+7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.+=",
+      "name": "VT.ESC.+=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L363"
+    },
+    {
+      "id": "VT.ESC.-0",
+      "name": "VT.ESC.-0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-A",
+      "name": "VT.ESC.-A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-B",
+      "name": "VT.ESC.-B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-4",
+      "name": "VT.ESC.-4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-C",
+      "name": "VT.ESC.-C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-5",
+      "name": "VT.ESC.-5",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-R",
+      "name": "VT.ESC.-R",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-Q",
+      "name": "VT.ESC.-Q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-K",
+      "name": "VT.ESC.-K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-Y",
+      "name": "VT.ESC.-Y",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-E",
+      "name": "VT.ESC.-E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-6",
+      "name": "VT.ESC.-6",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-Z",
+      "name": "VT.ESC.-Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-H",
+      "name": "VT.ESC.-H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-7",
+      "name": "VT.ESC.-7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC.-=",
+      "name": "VT.ESC.-=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L364"
+    },
+    {
+      "id": "VT.ESC..0",
+      "name": "VT.ESC..0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..A",
+      "name": "VT.ESC..A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..B",
+      "name": "VT.ESC..B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..4",
+      "name": "VT.ESC..4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..C",
+      "name": "VT.ESC..C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..5",
+      "name": "VT.ESC..5",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..R",
+      "name": "VT.ESC..R",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..Q",
+      "name": "VT.ESC..Q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..K",
+      "name": "VT.ESC..K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..Y",
+      "name": "VT.ESC..Y",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..E",
+      "name": "VT.ESC..E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..6",
+      "name": "VT.ESC..6",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..Z",
+      "name": "VT.ESC..Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..H",
+      "name": "VT.ESC..H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..7",
+      "name": "VT.ESC..7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC..=",
+      "name": "VT.ESC..=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L365"
+    },
+    {
+      "id": "VT.ESC./0",
+      "name": "VT.ESC./0",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./A",
+      "name": "VT.ESC./A",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./B",
+      "name": "VT.ESC./B",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./4",
+      "name": "VT.ESC./4",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./C",
+      "name": "VT.ESC./C",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./5",
+      "name": "VT.ESC./5",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./R",
+      "name": "VT.ESC./R",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./Q",
+      "name": "VT.ESC./Q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./K",
+      "name": "VT.ESC./K",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./Y",
+      "name": "VT.ESC./Y",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./E",
+      "name": "VT.ESC./E",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./6",
+      "name": "VT.ESC./6",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./Z",
+      "name": "VT.ESC./Z",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./H",
+      "name": "VT.ESC./H",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./7",
+      "name": "VT.ESC./7",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC./=",
+      "name": "VT.ESC./=",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L366"
+    },
+    {
+      "id": "VT.ESC.#8",
+      "name": "VT.ESC.#8",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L368"
+    },
+    {
+      "id": "VT.DCS.$q",
+      "name": "VT.DCS.$q",
+      "category": "VT",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/src/common/InputHandler.ts#L381"
+    },
+    {
+      "id": "ITerminalOptions.fastScrollModifier",
+      "name": "ITerminalOptions.fastScrollModifier",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/headless@6.0.0/typings/xterm-headless.d.ts#L89"
+    },
+    {
+      "id": "ITerminalOptions.windowsMode",
+      "name": "ITerminalOptions.windowsMode",
+      "category": "ITerminalOptions",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/headless@6.0.0/typings/xterm-headless.d.ts#L234"
+    },
+    {
+      "id": "ITheme.selection",
+      "name": "ITheme.selection",
+      "category": "ITheme",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/headless@6.0.0/typings/xterm-headless.d.ts#L296"
+    }
+  ],
+  "excluded": []
+}

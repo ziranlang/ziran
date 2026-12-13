@@ -1105,6 +1105,28 @@ static unsigned compound_states(const char *text) {
   return states;
 }
 
+/* A state outside a selector-list argument belongs to the element itself.
+ * Only an argument with a combinator can observe a different element, e.g.
+ * :is(.menu:hover .item), as opposed to .item:not([disabled]):hover. */
+static unsigned nested_states(const char *text) {
+  unsigned states = 0;
+  for (const char *q = text; (q = strchr(q, ':')); q++) {
+    if (strncmp(q, ":where(", 7) && strncmp(q, ":is(", 4) && strncmp(q, ":not(", 5)) {
+      continue;
+    }
+    char args[CSS_MAX_SELECTOR];
+    const char *end = functional_argument(strchr(q, '(') + 1, args, sizeof args);
+    if (!end) {
+      return compound_states(text);
+    }
+    if (strpbrk(args, " \t\r\n\f>+~") || strstr(args, "||")) {
+      states |= compound_states(args);
+    }
+    q = end - 1;
+  }
+  return states;
+}
+
 unsigned css_observed_states(const char *selector, int custom_properties) {
   unsigned states = 0;
   while (*selector) {
@@ -1118,10 +1140,8 @@ unsigned css_observed_states(const char *selector, int custom_properties) {
       continue;
     }
     for (int i = 0; i < nc; i++) {
-      if (i < nc - 1 || custom_properties || strstr(c[i].text, ":where(") ||
-          strstr(c[i].text, ":is(") || strstr(c[i].text, ":not(")) {
-        states |= compound_states(c[i].text);
-      }
+      states |= i < nc - 1 || custom_properties ? compound_states(c[i].text)
+                                                : nested_states(c[i].text);
     }
   }
   return states;
@@ -1295,10 +1315,7 @@ CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
       part->count = nc;
       for (int i = 0; i < nc; i++) {
         c[i].states = compound_states(c[i].text);
-        c[i].nested_states = (strstr(c[i].text, ":where(") ||
-                              strstr(c[i].text, ":is(") || strstr(c[i].text, ":not("))
-                                 ? c[i].states
-                                 : 0;
+        c[i].nested_states = c[i].states ? nested_states(c[i].text) : 0;
       }
       memcpy(part->compounds, c, bytes);
       compiled = part;

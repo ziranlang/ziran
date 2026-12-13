@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Map names that existing code uses without importing them to package
+  exports with a `[globals]` table in `ziran.toml`. `ziran update` records the
+  table in the lock, and each project source that uses a name receives it.
+
 - Choose between overloaded call signatures by the argument types as well as
   their count, and declare the same method several times in an interface, as
   in `on("data", listener)` and `on("end", listener)`. Generic calls infer

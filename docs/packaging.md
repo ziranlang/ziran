@@ -56,6 +56,17 @@ react = "ziran/react"
 "react-dom/client" = "ziran/react/client"
 ```
 
+`[globals]` supplies names that existing code uses without importing them.
+Each name maps to the package entry that exports it. A project source that
+uses the name and does not declare it receives that export, together with a
+type or namespace types exported under the same name. A local declaration
+takes precedence. Sources inside installed packages always import explicitly.
+
+```toml
+[globals]
+homedir = "ziran/process/os"
+```
+
 For an SDK under development, `[sources]` can name Git repositories relative to
 the project, for example `"ziran/react" = "../../../modules/react"`. Supply exact
 commits in `[dependencies]` for these packages and for any of their peers marked

@@ -35,6 +35,8 @@ ZxValue package_manifest_dependencies(ZxRuntime *runtime, ZxValue manifest,
 ZxValue package_map(ZxRuntime *, Arena *, const char *root, const char *table);
 void package_validate_imports(ZxRuntime *, Arena *, ZxValue imports, ZxValue records,
                               ZxValue links);
+void package_validate_globals(ZxRuntime *, Arena *, ZxValue globals, ZxValue records,
+                              ZxValue links);
 ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root);
 ZxValue package_android_entries(ZxRuntime *, Arena *, const char *lock);
 /* The [entries] table of a project's ziran.toml: output name to source path. */
@@ -66,6 +68,9 @@ void package_check(ZxRuntime *runtime, Arena *arena, const char *root, int annou
 typedef enum { PACKAGE_RESOURCE, PACKAGE_SOURCE, PACKAGE_TYPES } PackageImport;
 
 int package_has_mapping(Frontend *frontend, const char *import);
+/* The locked [globals] table: free names mapped to package entries. */
+ZxValue package_globals(Frontend *frontend);
+int package_project_source(Frontend *frontend, const char *path);
 char *package_resolve(Frontend *frontend, const char *import, PackageImport kind);
 char *package_type_interface(Frontend *frontend, const char *image,
                              const char **image_origin);

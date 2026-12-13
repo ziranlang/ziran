@@ -697,6 +697,74 @@ static int type_mentions(Node *type, const char *name) {
   return 0;
 }
 
+/* Whether a tree names a binding as a value, a type or a namespace
+ * qualifier. A nested declaration of the same name counts as a use. */
+static int names_binding(Node *tree, const char *name) {
+  size_t length = strlen(name);
+  for (Node *n = tree; n; n = n->next) {
+    if (n->text &&
+        (n->kind == N_NAME || n->kind == N_TYPE_NAME || n->kind == N_TYPE_QUERY) &&
+        !strncmp(n->text, name, length) &&
+        (!n->text[length] || (n->kind != N_NAME && n->text[length] == '.'))) {
+      return 1;
+    }
+    if (names_binding(n->annotation, name) || names_binding(n->items, name) ||
+        names_binding(n->a, name) || names_binding(n->b, name) ||
+        names_binding(n->c, name) || names_binding(n->d, name) ||
+        names_binding(n->type_parameters, name)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int declares_binding(Node *tree, const char *name) {
+  for (Node *n = tree->items; n; n = n->next) {
+    if ((n->kind == N_FUNCTION || n->kind == N_TYPE || n->kind == N_INTERFACE) &&
+        n->text && !strcmp(n->text, name)) {
+      return 1;
+    }
+    if (n->kind != N_VARIABLES && n->kind != N_IMPORT) {
+      continue;
+    }
+    for (Node *b = n->items; b; b = b->next) {
+      if (b->a && b->a->kind == N_NAME && b->a->text && !strcmp(b->a->text, name)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+/* A project source receives each [globals] name it uses and does not declare,
+ * as if it imported that name from the mapped package entry. */
+static void import_globals(Frontend *f, SourceModule *m) {
+  if (!ends(m->path, ".ts") && !ends(m->path, ".tsx")) {
+    return;
+  }
+  ZxValue globals = package_globals(f);
+  if (globals.type != ZX_OBJECT || !globals.heap->length ||
+      !package_project_source(f, m->path)) {
+    return;
+  }
+  for (size_t i = 0; i < globals.heap->length; i++) {
+    const char *name =
+        package_string(f->runtime, &f->arena, globals.heap->keys[i], "global name");
+    if (declares_binding(m->tree, name) || !names_binding(m->tree->items, name)) {
+      continue;
+    }
+    Node *request = source_node(&m->source, N_IMPORT, 0);
+    request->text =
+        package_string(f->runtime, &f->arena, globals.heap->items[i], "global target");
+    Node *binding = request->items = source_node(&m->source, N_BIND, 0);
+    binding->text = name;
+    binding->a = source_node(&m->source, N_NAME, 0);
+    binding->a->text = name;
+    request->next = m->tree->items;
+    m->tree->items = request;
+  }
+}
+
 /* A declaration-only visit follows references in signatures, not provider
    imports used by executable bodies. Promotion to a value revisits all edges. */
 static int declaration_import(Node *tree, Node *request) {
@@ -881,6 +949,9 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     source_error(&m->source, 0, "reserved host script extension in website");
   }
   m->tree->scope = m->scope;
+  if (!m->script) {
+    import_globals(f, m);
+  }
   // Type declarations exist before traversing imports, including type cycles.
   for (Node *n = m->tree->items; n; n = n->next) {
     if (n->kind == N_TYPE || n->kind == N_INTERFACE) {

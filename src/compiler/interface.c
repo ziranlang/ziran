@@ -239,40 +239,52 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     return;
   }
   if (t->kind == ZX_FUNCTION) {
-    Scope *scope = out->scope;
-    if (t->constructor) {
-      append(out, "new ");
+    int overloaded = t->next != NULL;
+    if (overloaded) {
+      append(out, "{ ");
     }
-    parameters(out, t->syntax, seen, depth);
-    append(out, "(");
-    for (size_t i = 0; i < t->arity; i++) {
-      char name[32];
-      int rest = t->rest && i + 1 == t->arity;
-      snprintf(name, sizeof name, "%s%sarg%zu%s: ", i ? ", " : "", rest ? "..." : "", i,
-               !rest && i >= t->required ? "?" : "");
-      append(out, name);
-      if (rest) {
-        append(out, "Array<");
+    for (; t; t = t->next) {
+      Scope *scope = out->scope;
+      if (t->constructor) {
+        append(out, "new ");
       }
-      signature(out, t->parameters[i], node, seen, depth);
-      if (rest) {
-        append(out, ">");
+      parameters(out, t->syntax, seen, depth);
+      append(out, "(");
+      for (size_t i = 0; i < t->arity; i++) {
+        char name[32];
+        int rest = t->rest && i + 1 == t->arity;
+        snprintf(name, sizeof name, "%s%sarg%zu%s: ", i ? ", " : "", rest ? "..." : "",
+                 i, !rest && i >= t->required ? "?" : "");
+        append(out, name);
+        if (rest) {
+          append(out, "Array<");
+        }
+        signature(out, t->parameters[i], node, seen, depth);
+        if (rest) {
+          append(out, ">");
+        }
+      }
+      append(out, overloaded ? "): " : ") => ");
+      if (t->predicate || t->assertion) {
+        char name[32];
+        snprintf(name, sizeof name, "%sarg%zu", t->assertion ? "asserts " : "",
+                 t->predicate_parameter);
+        append(out, name);
+        if (t->predicate) {
+          append(out, " is ");
+          signature(out, t->predicate, node, seen, depth);
+        }
+      } else {
+        signature(out, t->result, node, seen, depth);
+      }
+      out->scope = scope;
+      if (overloaded) {
+        append(out, "; ");
       }
     }
-    append(out, ") => ");
-    if (t->predicate || t->assertion) {
-      char name[32];
-      snprintf(name, sizeof name, "%sarg%zu", t->assertion ? "asserts " : "",
-               t->predicate_parameter);
-      append(out, name);
-      if (t->predicate) {
-        append(out, " is ");
-        signature(out, t->predicate, node, seen, depth);
-      }
-    } else {
-      signature(out, t->result, node, seen, depth);
+    if (overloaded) {
+      append(out, "}");
     }
-    out->scope = scope;
     return;
   }
   if (t->kind == ZX_VOID && t->name) {

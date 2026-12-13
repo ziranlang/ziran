@@ -70,7 +70,8 @@ static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *valu
   return check_assignable(value, frontend_type(f, scope, pattern), 0);
 }
 
-static Type *infer_argument(Node *pattern, const char *param, Type *value) {
+static Type *infer_argument(Frontend *f, Node *pattern, const char *param,
+                            Type *value) {
   if (!pattern || !value) {
     return NULL;
   }
@@ -82,24 +83,30 @@ static Type *infer_argument(Node *pattern, const char *param, Type *value) {
       first = pattern->b;
       second = pattern->a;
     }
-    Type *candidate = infer_argument(first, param, value);
-    return candidate ? candidate : infer_argument(second, param, value);
+    Type *candidate = infer_argument(f, first, param, value);
+    return candidate ? candidate : infer_argument(f, second, param, value);
   }
   if (pattern->kind == N_TYPE_FUNCTION && value->kind == ZX_FUNCTION) {
-    return infer_argument(pattern->a, param, value->result);
+    return infer_argument(f, pattern->a, param, value->result);
   }
   if (pattern->kind == N_TYPE_NAME && value->kind == TYPE_PROMISE &&
       !strcmp(pattern->text, "Promise")) {
-    return infer_argument(pattern->items, param, value->element);
+    return infer_argument(f, pattern->items, param, value->element);
   }
-  if (pattern->kind == N_TYPE_ARRAY && value->kind == ZX_ARRAY) {
-    return infer_argument(pattern->a, param, value->element);
+  // An array union, including arrays from distinct JSON records, contributes
+  // the element types of every alternative to the callback signature.
+  if (pattern->kind == N_TYPE_ARRAY ||
+      (pattern->kind == N_TYPE_NAME && pattern->items &&
+       (!strcmp(pattern->text, "Array") || !strcmp(pattern->text, "ReadonlyArray")))) {
+    return infer_argument(f,
+                          pattern->kind == N_TYPE_ARRAY ? pattern->a : pattern->items,
+                          param, frontend_element(f, value));
   }
   if (pattern->kind == N_TYPE_OBJECT && value->kind == ZX_OBJECT) {
     for (Node *field = pattern->items; field; field = field->next) {
       for (Symbol *actual = value->properties; actual; actual = actual->next) {
         if (field->text && !strcmp(field->text, actual->name)) {
-          Type *candidate = infer_argument(field->annotation, param, actual->type);
+          Type *candidate = infer_argument(f, field->annotation, param, actual->type);
           if (candidate) {
             return candidate;
           }
@@ -219,7 +226,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
           }
           if (element || !param->a) {
             value = infer_argument(
-                p->annotation, param->text,
+                f, p->annotation, param->text,
                 array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN)));
           }
           break;
@@ -227,7 +234,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
         if (!actual) {
           break;
         }
-        value = infer_argument(p->annotation, param->text,
+        value = infer_argument(f, p->annotation, param->text,
                                frontend_infer(f, scope, actual));
         if (value) {
           break;

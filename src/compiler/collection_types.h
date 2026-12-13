@@ -60,6 +60,11 @@ Type *frontend_collection(Frontend *f, const char *name, Type *key, Type *value)
   if (!value) {
     value = frontend_primitive(f, TYPE_UNKNOWN);
   }
+  // Preserve the generic arguments for exported signatures. Walking the
+  // methods structurally would recurse into the receiver of set/add/forEach.
+  t->collection_arguments = source_alloc(&f->arena, 2 * sizeof(Type *));
+  t->collection_arguments[0] = key;
+  t->collection_arguments[1] = map ? value : NULL;
   if (kind == ZX_BUILTIN_WEAK_REF) {
     property(f, t, "deref",
              library_function(f, frontend_union(f, key, frontend_undefined(f)), 0, NULL,

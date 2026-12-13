@@ -130,3 +130,15 @@ void html_read_reference(HtmlParser *parser, int in_attribute) {
     html_append_byte(parser, '&');
   }
 }
+
+size_t html_terminated_reference(const char *input, size_t length, char output[8],
+                                 size_t *written) {
+  HtmlParser parser = {
+      .input = input, .length = length, .buffer = output, .buffer_capacity = 8};
+  html_read_reference(&parser, 1);
+  if (!parser.cursor || input[parser.cursor - 1] != ';') {
+    return 0;
+  }
+  *written = parser.buffer_length;
+  return parser.cursor;
+}

@@ -3,10 +3,10 @@
 #include "template_types.h"
 
 Type *check_union(Frontend *f, Type *a, Type *b) {
-  if (!a) {
+  if (!a || (b && a->kind == TYPE_NEVER)) {
     return b;
   }
-  if (!b) {
+  if (!b || b->kind == TYPE_NEVER) {
     return a;
   }
   if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT) {

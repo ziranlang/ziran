@@ -44,6 +44,12 @@ typedef struct HtmlNode {
 
 typedef struct HtmlDocument HtmlDocument;
 
+/* Decode one semicolon-terminated character reference starting after '&'.
+ * Return the number of consumed bytes or zero. At most two Unicode scalars
+ * are written as UTF-8 into the caller's eight-byte buffer. */
+size_t html_terminated_reference(const char *input, size_t length, char output[8],
+                                 size_t *written);
+
 /* Parse a complete UTF-8 document with scripting disabled. The document owns all
    node, attribute and string storage. A null result means allocation failed. */
 HtmlDocument *html_document_parse(const char *bytes, size_t length);

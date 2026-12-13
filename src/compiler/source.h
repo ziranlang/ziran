@@ -224,6 +224,7 @@ struct Type {
   Node *syntax;
   Symbol *properties;
   Type **parameters;
+  Type **collection_arguments; // Key and optional value of a built-in collection.
   size_t arity, required;
   int rest;
   Scope *scope;

@@ -42,6 +42,11 @@ void layout_shift_nodes(Bundle *b, int index, int dx, int dy);
 AppClip layout_content_clip(const Bundle *, int index);
 void layout_clip_contents(Bundle *b, int index, int first_paint);
 void layout_clear_clips(Bundle *b, int index);
+/* Paint-time transform and basic-shape clip application. */
+void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
+                         LayoutMark all_from);
+void ui_layout_transform(Bundle *b, int index, int first_paint, int end_paint);
+void ui_shape_propagate(Bundle *b, int index, const AppShape *shape);
 void layout_scroll_contents(Bundle *, int index, LayoutContents);
 int layout_scroll_reveal(Bundle *, int index);
 void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);

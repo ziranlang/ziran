@@ -176,6 +176,13 @@ static UiPaintState paint(const App *a, AppPaint p) {
     result.box = app_clip_intersect(result.box, p.clip);
     result.edge = 0;
   }
+  if (p.shape_count) {
+    AppShape shape = p.shape;
+    result.content = hash(result.content, &shape, sizeof shape);
+    result.box = app_clip_intersect(result.box, (AppClip){shape.x, shape.y, shape.w,
+                                                          shape.h});
+    result.edge = 0;
+  }
   return result;
 }
 

@@ -194,6 +194,16 @@ typedef struct {
   BoxShadow layers[3];
 } BoxShadows;
 
+/* Clip shapes shared by styles and paint commands. A circle is inscribed
+ * in its box; a rounded box clips its corners with radius arcs. */
+enum { APP_SHAPE_NONE = 0, APP_SHAPE_ROUND, APP_SHAPE_CIRCLE };
+
+typedef struct {
+  unsigned char kind;
+  int x, y, w, h;
+  int radius;
+} AppShape;
+
 typedef struct {
   const struct CssWidth *width_expression;
   float aspect_ratio;
@@ -277,6 +287,18 @@ typedef struct {
   unsigned char decoration_color_set;
   CssOutline outline_css;
   CssShadowValues shadow_css;
+  /* Paint transform and basic-shape clip. The matrix holds CSS column
+   * order a b c d e f, so x' = a x + c y + e and y' = b x + d y + f.
+   * Origin and circle fields keep their unit mode: zero means the CSS
+   * default (50%), one pixels and two a percentage of the border box. */
+  unsigned char transform_set;
+  float transform[6];
+  float translate_percent[2];
+  unsigned char origin_x_mode, origin_y_mode;
+  float origin_x, origin_y;
+  unsigned char clip_shape;
+  unsigned char clip_radius_mode, clip_center_x_mode, clip_center_y_mode;
+  float clip_radius, clip_center_x, clip_center_y;
 } Style;
 
 enum {

@@ -755,10 +755,20 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    public void paintClip(Canvas canvas, int x, int y, int w, int h, boolean clipped) {
+    public void paintClip(Canvas canvas, int x, int y, int w, int h, boolean clipped,
+        int shapeKind, int shapeRadius) {
         canvas.restoreToCount(paintClipSave);
         paintClipSave = canvas.save();
-        if (clipped)
+        if (shapeKind == 2) {
+            Path oval = new Path();
+            oval.addOval(x, y, x + w, y + h, Path.Direction.CW);
+            canvas.clipPath(oval);
+        } else if (shapeKind == 1) {
+            Path round = new Path();
+            round.addRoundRect(
+                x, y, x + w, y + h, shapeRadius, shapeRadius, Path.Direction.CW);
+            canvas.clipPath(round);
+        } else if (clipped)
             canvas.clipRect(x, y, x + w, y + h);
     }
     public void paintOpacity(Canvas canvas, int alpha) {

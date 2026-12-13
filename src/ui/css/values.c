@@ -432,6 +432,340 @@ static int overflow_parse(Style *style, const char *property, const char *value)
   return valid;
 }
 
+#define TRANSFORM_PI 3.14159265358979323846
+
+static int transform_read(const char **cursor, CssLexeme *token) {
+  do {
+    css_token_next(cursor, token);
+    if (token->truncated) {
+      return 0;
+    }
+  } while (token->kind == CSS_TOKEN_WHITESPACE);
+  return 1;
+}
+
+/* One numeric component. Kind zero resolves to pixels, one is a bare
+ * percentage and two an angle in degrees. */
+static int transform_number(const char **cursor, double *value, int *kind) {
+  CssLexeme token;
+  if (!transform_read(cursor, &token)) {
+    return 0;
+  }
+  *kind = 0;
+  if (token.kind == CSS_TOKEN_NUMBER) {
+    *value = token.number;
+  } else if (token.kind == CSS_TOKEN_PERCENTAGE) {
+    *value = token.number;
+    *kind = 1;
+  } else if (token.kind == CSS_TOKEN_DIMENSION) {
+    *value = token.number;
+    if (!strcasecmp(token.text, "px")) {
+    } else if (!strcasecmp(token.text, "em")) {
+      *value *= em_base;
+    } else if (!strcasecmp(token.text, "rem")) {
+      *value *= root_font;
+    } else if (!strcasecmp(token.text, "deg")) {
+      *kind = 2;
+    } else if (!strcasecmp(token.text, "grad")) {
+      *value *= 0.9;
+      *kind = 2;
+    } else if (!strcasecmp(token.text, "rad")) {
+      *value *= 180 / TRANSFORM_PI;
+      *kind = 2;
+    } else if (!strcasecmp(token.text, "turn")) {
+      *value *= 360;
+      *kind = 2;
+    } else if (!strcasecmp(token.text, "pt")) {
+      *value *= 96.0 / 72.0;
+    } else if (!strcasecmp(token.text, "pc")) {
+      *value *= 16;
+    } else if (!strcasecmp(token.text, "in")) {
+      *value *= 96;
+    } else if (!strcasecmp(token.text, "cm")) {
+      *value *= 96 / 2.54;
+    } else if (!strcasecmp(token.text, "mm")) {
+      *value *= 96 / 25.4;
+    } else if (!strcasecmp(token.text, "q")) {
+      *value *= 96 / 101.6;
+    } else {
+      return 0;
+    }
+  } else {
+    return 0;
+  }
+  return isfinite(*value) && fabs(*value) <= 1e9;
+}
+
+/* Transform lists post-multiply: each function maps the space the earlier
+ * functions produced, so points see the list from right to left. */
+static void transform_compose(float *m, float a, float b, float c, float d, float e,
+                              float f) {
+  float result[6] = {m[0] * a + m[2] * b, m[1] * a + m[3] * b,
+                     m[0] * c + m[2] * d, m[1] * c + m[3] * d,
+                     m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]};
+  memcpy(m, result, sizeof result);
+}
+
+static int transform_parse(Style *style, const char *v) {
+  const char *cursor = v;
+  CssLexeme token;
+  float matrix[6] = {1, 0, 0, 1, 0, 0};
+  float percent[2] = {0, 0};
+  int translation_only = 1, functions = 0;
+  for (;;) {
+    if (!transform_read(&cursor, &token)) {
+      return 0;
+    }
+    if (token.kind == CSS_TOKEN_EOF) {
+      break;
+    }
+    if (token.kind == CSS_TOKEN_IDENT) {
+      if (strcasecmp(token.text, "none") || functions) {
+        return 0;
+      }
+      style->transform_set = 0;
+      return 1;
+    }
+    if (token.kind != CSS_TOKEN_FUNCTION || strlen(token.text) > 15) {
+      return 0;
+    }
+    char name[16];
+    strcpy(name, token.text);
+    double arg[6];
+    int unit[6];
+    int count = 0;
+    for (;;) {
+      if (!transform_number(&cursor, &arg[count], &unit[count])) {
+        return 0;
+      }
+      count++;
+      if (!transform_read(&cursor, &token)) {
+        return 0;
+      }
+      if (token.kind == ')') {
+        break;
+      }
+      if (token.kind != ',' || count == 6) {
+        return 0;
+      }
+    }
+    int rotate = !strcasecmp(name, "rotate") && count == 1 && unit[0] == 2;
+    int skew = !strcasecmp(name, "skew") && count >= 1 && count <= 2 &&
+               unit[0] == 2 && (count < 2 || unit[1] == 2);
+    int scale = !strcasecmp(name, "scale") && count >= 1 && count <= 2 &&
+                !unit[0] && !unit[1];
+    int scale_axis = (!strcasecmp(name, "scalex") || !strcasecmp(name, "scaley")) &&
+                     count == 1 && !unit[0];
+    int translate = !strcasecmp(name, "translate") && count >= 1 && count <= 2 &&
+                    unit[0] != 2 && (count < 2 || unit[1] != 2);
+    int translate_axis = (!strcasecmp(name, "translatex") ||
+                          !strcasecmp(name, "translatey")) &&
+                         count == 1 && unit[0] != 2;
+    int full = !strcasecmp(name, "matrix") && count == 6 &&
+               !unit[0] && !unit[1] && !unit[2] && !unit[3] && !unit[4] && !unit[5];
+    if (rotate) {
+      double radians = arg[0] * TRANSFORM_PI / 180;
+      transform_compose(matrix, (float)cos(radians), (float)sin(radians),
+                        (float)-sin(radians), (float)cos(radians), 0, 0);
+    } else if (skew) {
+      transform_compose(matrix, 1,
+                        (float)(count > 1 ? tan(arg[1] * TRANSFORM_PI / 180) : 0),
+                        (float)tan(arg[0] * TRANSFORM_PI / 180), 1, 0, 0);
+    } else if (scale) {
+      transform_compose(matrix, (float)arg[0], 0, 0,
+                        (float)(count > 1 ? arg[1] : arg[0]), 0, 0);
+    } else if (scale_axis) {
+      if (name[5] == 'x' || name[5] == 'X') {
+        transform_compose(matrix, (float)arg[0], 0, 0, 1, 0, 0);
+      } else {
+        transform_compose(matrix, 1, 0, 0, (float)arg[0], 0, 0);
+      }
+    } else if (translate) {
+      if (unit[0] == 1) {
+        percent[0] += (float)arg[0];
+      } else {
+        matrix[4] += (float)arg[0];
+      }
+      if (count > 1) {
+        if (unit[1] == 1) {
+          percent[1] += (float)arg[1];
+        } else {
+          matrix[5] += (float)arg[1];
+        }
+      }
+    } else if (translate_axis) {
+      int vertical = name[9] == 'y' || name[9] == 'Y';
+      if (unit[0] == 1) {
+        percent[vertical] += (float)arg[0];
+      } else if (vertical) {
+        matrix[5] += (float)arg[0];
+      } else {
+        matrix[4] += (float)arg[0];
+      }
+    } else if (full) {
+      transform_compose(matrix, (float)arg[0], (float)arg[1], (float)arg[2],
+                        (float)arg[3], (float)arg[4], (float)arg[5]);
+    } else {
+      return 0;
+    }
+    functions++;
+    if (!translate && !translate_axis) {
+      translation_only = 0;
+    }
+    if (!translation_only && (percent[0] || percent[1])) {
+      return 0;
+    }
+  }
+  style->transform_set = 1;
+  memcpy(style->transform, matrix, sizeof matrix);
+  style->translate_percent[0] = percent[0];
+  style->translate_percent[1] = percent[1];
+  return 1;
+}
+
+/* One position component for transform-origin and circle centers. */
+static int position_component(CssLexeme *token, float *value, unsigned char *mode,
+                              int vertical) {
+  if (token->kind == CSS_TOKEN_IDENT) {
+    if (!strcasecmp(token->text, "center")) {
+      *value = 50;
+      *mode = 0;
+      return 1;
+    }
+    int start = !strcasecmp(token->text, vertical ? "top" : "left");
+    int end = !strcasecmp(token->text, vertical ? "bottom" : "right");
+    if (!start && !end) {
+      return 0;
+    }
+    *value = end ? 100 : 0;
+    *mode = 2;
+    return 1;
+  }
+  const char *cursor_at = token->start;
+  double number;
+  int unit;
+  if (!transform_number(&cursor_at, &number, &unit) || unit == 2 || number < -1e6 ||
+      number > 1e6) {
+    return 0;
+  }
+  *value = (float)number;
+  *mode = unit == 1 ? 2 : 1;
+  return 1;
+}
+
+/* A one or two component position. Mode zero keeps the 50% default, one
+ * stores pixels and two a percentage of the box. */
+static int position_pair(const char **cursor, float *x, unsigned char *x_mode,
+                         float *y, unsigned char *y_mode, int *count, int paren) {
+  CssLexeme token;
+  int assigned[2] = {0, 0}, centers = 0;
+  float values[2] = {50, 50};
+  unsigned char modes[2] = {0, 0};
+  *count = 0;
+  for (;;) {
+    if (!transform_read(cursor, &token)) {
+      return 0;
+    }
+    if (token.kind == CSS_TOKEN_EOF) {
+      break;
+    }
+    if (token.kind == ')') {
+      /* A basic-shape position ends at its function's closing paren. */
+      if (!paren || !*count) {
+        return 0;
+      }
+      break;
+    }
+    if (*count == 2) {
+      return 0;
+    }
+    int vertical = token.kind == CSS_TOKEN_IDENT &&
+                   (!strcasecmp(token.text, "top") || !strcasecmp(token.text, "bottom"));
+    int horizontal = token.kind == CSS_TOKEN_IDENT &&
+                     (!strcasecmp(token.text, "left") || !strcasecmp(token.text, "right"));
+    if (token.kind == CSS_TOKEN_IDENT && !strcasecmp(token.text, "center")) {
+      centers++;
+      (*count)++;
+      continue;
+    }
+    int axis = vertical ? 1 : horizontal ? 0 : !assigned[0] ? 0 : 1;
+    if (assigned[axis]) {
+      return 0;
+    }
+    if (!position_component(&token, &values[axis], &modes[axis], axis == 1)) {
+      return 0;
+    }
+    assigned[axis] = 1;
+    (*count)++;
+  }
+  while (centers-- > 0) {
+    if (assigned[0]) {
+      if (assigned[1]) {
+        return 0;
+      }
+      assigned[1] = 1;
+    } else {
+      assigned[0] = 1;
+    }
+  }
+  *x = values[0];
+  *x_mode = modes[0];
+  *y = values[1];
+  *y_mode = modes[1];
+  return assigned[0] || assigned[1];
+}
+
+static int transform_origin_parse(Style *style, const char *v) {
+  const char *cursor = v;
+  int count;
+  if (!position_pair(&cursor, &style->origin_x, &style->origin_x_mode, &style->origin_y,
+                     &style->origin_y_mode, &count, 0)) {
+    return 0;
+  }
+  return 1;
+}
+
+static int clip_path_parse(Style *style, const char *v) {
+  const char *cursor = v;
+  CssLexeme token;
+  if (!transform_read(&cursor, &token)) {
+    return 0;
+  }
+  if (token.kind == CSS_TOKEN_IDENT && !strcasecmp(token.text, "none")) {
+    style->clip_shape = APP_SHAPE_NONE;
+    return 1;
+  }
+  if (token.kind != CSS_TOKEN_FUNCTION || strcasecmp(token.text, "circle")) {
+    return 0;
+  }
+  double number;
+  int unit;
+  if (!transform_number(&cursor, &number, &unit) || unit == 2 || number < 0) {
+    return 0;
+  }
+  style->clip_radius = (float)number;
+  style->clip_radius_mode = unit == 1 ? 2 : 1;
+  if (!transform_read(&cursor, &token)) {
+    return 0;
+  }
+  if (token.kind == ')' || token.kind == CSS_TOKEN_EOF) {
+    style->clip_center_x_mode = style->clip_center_y_mode = 0;
+    style->clip_center_x = style->clip_center_y = 50;
+    style->clip_shape = APP_SHAPE_CIRCLE;
+    return 1;
+  }
+  if (token.kind != CSS_TOKEN_IDENT || strcasecmp(token.text, "at")) {
+    return 0;
+  }
+  int count;
+  if (!position_pair(&cursor, &style->clip_center_x, &style->clip_center_x_mode,
+                     &style->clip_center_y, &style->clip_center_y_mode, &count, 1)) {
+    return 0;
+  }
+  style->clip_shape = APP_SHAPE_CIRCLE;
+  return 1;
+}
+
 typedef struct {
   char name[64];
   char value[512];
@@ -1366,6 +1700,19 @@ static int reset_property(const char *p, const char *v, Style *style,
   }
   if (!strcasecmp(p, "text-transform")) {
     style->text_transform = TEXT_TRANSFORM_NONE;
+    return 1;
+  }
+  if (!strcasecmp(p, "transform")) {
+    style->transform_set = 0;
+    return 1;
+  }
+  if (!strcasecmp(p, "transform-origin")) {
+    style->origin_x = style->origin_y = 50;
+    style->origin_x_mode = style->origin_y_mode = 0;
+    return 1;
+  }
+  if (!strcasecmp(p, "clip-path")) {
+    style->clip_shape = APP_SHAPE_NONE;
     return 1;
   }
   if (!strcasecmp(p, "visibility")) {
@@ -3754,6 +4101,18 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (!strcasecmp(p, "overflow") || !strcasecmp(p, "overflow-x") ||
              !strcasecmp(p, "overflow-y")) {
     if (!overflow_parse(style, p, v)) {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "transform")) {
+    if (!transform_parse(style, v)) {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "transform-origin")) {
+    if (!transform_origin_parse(style, v)) {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "clip-path")) {
+    if (!clip_path_parse(style, v)) {
       goto bad;
     }
   } else if (!strcasecmp(p, "pointer-events")) {

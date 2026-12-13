@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Apply CSS transforms (`translate`, `rotate`, `scale` with
+  `transform-origin`) and basic-shape clips (`border-radius` with
+  `overflow: hidden`, `clip-path: circle()`) in the native renderer, with
+  matching hit testing, damage tracking and Android clipping.
+
 - Queue async generator requests: `next`, `return` and `throw` calls made
   while an earlier request is still running wait for it to settle, so two
   quick `next()` calls receive consecutive results instead of the same one.

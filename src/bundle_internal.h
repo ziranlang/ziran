@@ -43,6 +43,8 @@ typedef struct {
   int x, y, w, h;
   int clipped;
   AppClip clip;
+  unsigned char shape_count;
+  AppShape shape;
   SemAttr sem[BUNDLE_MAX_SEM];
   int nsem;
   struct Bundle *child;

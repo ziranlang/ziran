@@ -402,8 +402,13 @@ static ZxValue function_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue function_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
                                  size_t);
 
+static ZxValue temporal_new(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t n, ZxValue new_target) {
+  if (native_function_is(r, fn, temporal_construct) && new_target.type != ZX_VOID) {
+    return temporal_new(r, fn, args, n);
+  }
   if (native_function_is(r, fn, shadow_constructor) && new_target.type != ZX_VOID) {
     return shadow_construct(r, receiver);
   }

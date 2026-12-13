@@ -9,7 +9,8 @@ enum {
   T_INSTANT,
   T_ZONED,
   T_DURATION,
-  T_ZONE_ID
+  T_ZONE_ID,
+  T_RELATIVE
 };
 
 static const ZxClass temporal_classes[] = {
@@ -23,6 +24,7 @@ static const int temporal_limits[] = {24, 60, 60, 1000, 1000, 1000};
 
 #include "temporal_iso.h"
 static IsoTime temporal_from_iso(ZxRuntime *, int, ZxValue);
+static IsoTime temporal_bag(ZxRuntime *, int, ZxValue, ZxValue, const IsoTime *, int *);
 #include "temporal_duration.h"
 
 static int temporal_kind(ZxValue value) {
@@ -38,7 +40,17 @@ static int temporal_kind(ZxValue value) {
 
 static ZxValue temporal_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+/* A date-time starts one nanosecond after the first midnight of the range. */
+static void temporal_limit(ZxRuntime *r, int kind, const IsoTime *t) {
+  if (kind == T_DATETIME && !t->time && iso_day(t->date) == -100000001) {
+    temporal_range(r, "date-time outside the Temporal range");
+  }
+}
+
 static ZxValue temporal_create(ZxRuntime *r, int kind, const void *source) {
+  if (kind != T_DURATION) {
+    temporal_limit(r, kind, source);
+  }
   size_t bytes = kind == T_DURATION ? sizeof(TemporalDuration) : sizeof(IsoTime);
   void *data = allocate(bytes);
   memcpy(data, source, bytes);
@@ -85,7 +97,7 @@ static void temporal_calendar(ZxRuntime *r, ZxValue calendar, int allow_date) {
 }
 
 static int temporal_reject(ZxRuntime *r, ZxValue options) {
-  ZxValue overflow = temporal_option(r, options, "overflow");
+  ZxValue overflow = temporal_string_option(r, options, "overflow");
   if (overflow.type == ZX_VOID || named(overflow, "constrain")) {
     return 0;
   }
@@ -98,11 +110,21 @@ static int temporal_reject(ZxRuntime *r, ZxValue options) {
 /* ISO bag fields are constrained by default. Constructors always reject
  * overflow, and month/day must be positive even in constrain mode. */
 static int temporal_component(ZxRuntime *r, ZxValue v, int min, int max, int reject) {
-  double x = trunc(zx_builtin_number(r, &v, 1).number);
+  double x = trunc(property_number(r, v));
   if (!isfinite(x) || (min && x < min) || (reject && (x < min || x > max))) {
     temporal_range(r, "Temporal component out of range");
   }
   return x < min ? min : x > max ? max : (int)x;
+}
+
+/* A field converts to a finite integer when it is read. Date fields other
+ * than the year are positive. */
+static double temporal_truncated(ZxRuntime *r, ZxValue v, int positive) {
+  double x = trunc(property_number(r, v));
+  if (!isfinite(x) || (positive && x < 1)) {
+    temporal_range(r, "Temporal component out of range");
+  }
+  return x;
 }
 
 static int64_t temporal_clock(ZxRuntime *r, const ZxValue *args, size_t n, int reject,
@@ -118,13 +140,22 @@ static int64_t temporal_clock(ZxRuntime *r, const ZxValue *args, size_t n, int r
   return time;
 }
 
+static ZxValue temporal_number_field(ZxRuntime *r, ZxValue bag, const char *key,
+                                     int positive) {
+  ZxValue value = read_field(r, bag, key);
+  return value.type == ZX_VOID ? value
+                               : zx_number(temporal_truncated(r, value, positive));
+}
+
+/* PrepareCalendarFields reads and converts each property in lexicographic
+ * order. Resolve required fields before constraining the calendar values. */
 static IsoTime temporal_bag(ZxRuntime *r, int kind, ZxValue value, ZxValue options,
-                            const IsoTime *base) {
+                            const IsoTime *base, int *zoned) {
   if (!proxy_object(value) || (base && temporal_kind(value) >= 0)) {
     property_error(r, "expected a Temporal property bag");
   }
   IsoTime t = base ? *base : (IsoTime){.date = {1972, 1, 1}};
-  int supplied = 0, reject = temporal_reject(r, options);
+  int supplied = 0;
   if (base) {
     if (read_field(r, value, "calendar").type != ZX_VOID ||
         read_field(r, value, "timeZone").type != ZX_VOID) {
@@ -133,74 +164,128 @@ static IsoTime temporal_bag(ZxRuntime *r, int kind, ZxValue value, ZxValue optio
   } else if (kind != T_TIME) {
     temporal_calendar(r, read_field(r, value, "calendar"), 1);
   }
-  if (kind != T_TIME) {
-    ZxValue day = kind == T_YEAR_MONTH ? zx_void() : read_field(r, value, "day");
-    ZxValue month = read_field(r, value, "month");
-    ZxValue code = read_field(r, value, "monthCode");
-    ZxValue year = read_field(r, value, "year");
-    supplied = day.type != ZX_VOID || month.type != ZX_VOID || code.type != ZX_VOID ||
-               year.type != ZX_VOID;
-    if (year.type != ZX_VOID) {
-      t.date.year = temporal_int(r, year, -271821, 275760);
-    } else if (!base && kind != T_MONTH_DAY) {
-      property_error(r, "year is required");
+  int date = kind != T_TIME;
+  int time =
+      kind == T_TIME || kind == T_DATETIME || kind == T_ZONED || kind == T_RELATIVE;
+  int zone = kind == T_ZONED || kind == T_RELATIVE;
+  ZxValue day = date && kind != T_YEAR_MONTH ? temporal_number_field(r, value, "day", 1)
+                                             : zx_void();
+  ZxValue clock[6];
+  if (time) {
+    const int order[] = {0, 4, 3, 1};
+    for (int i = 0; i < 4; i++) {
+      int slot = order[i];
+      clock[slot] = temporal_number_field(r, value, temporal_clock_fields[slot], 0);
     }
-    if (month.type != ZX_VOID) {
-      t.date.month =
-          temporal_component(r, month, 1, 12, reject || code.type != ZX_VOID);
-    } else if (!base && code.type == ZX_VOID) {
-      property_error(r, "month or monthCode is required");
+  }
+  ZxValue month = date ? temporal_number_field(r, value, "month", 1) : zx_void();
+  ZxValue code = date ? read_field(r, value, "monthCode") : zx_void();
+  int code_month = 0, leap = 0;
+  if (code.type != ZX_VOID) {
+    char buffer[8];
+    const char *p =
+        temporal_ascii(r, ordinary_primitive(r, code, 1), buffer, sizeof buffer);
+    size_t length = strlen(p);
+    leap = length == 4 && p[3] == 'L';
+    if (p[0] != 'M' || length < 3 || p[1] < '0' || p[1] > '9' || p[2] < '0' ||
+        p[2] > '9' || (length != 3 && !leap) || (!leap && !strcmp(p, "M00"))) {
+      temporal_range(r, "invalid month code");
+    }
+    code_month = (p[1] - '0') * 10 + p[2] - '0';
+  }
+  if (time) {
+    clock[5] = temporal_number_field(r, value, "nanosecond", 0);
+  }
+  ZxValue offset = zone ? read_field(r, value, "offset") : zx_void();
+  int64_t offset_ns = 0;
+  if (offset.type != ZX_VOID) {
+    char text[40];
+    const char *p =
+        temporal_ascii(r, ordinary_primitive(r, offset, 1), text, sizeof text);
+    offset_ns = iso_offset_ns(r, &p, 1);
+    if (*p) {
+      temporal_range(r, "invalid offset");
+    }
+    supplied = 1;
+  }
+  if (time) {
+    clock[2] = temporal_number_field(r, value, "second", 0);
+  }
+  if (zone && !base) {
+    ZxValue id = read_field(r, value, "timeZone");
+    if (kind == T_RELATIVE) {
+      *zoned = id.type != ZX_VOID;
+      kind = *zoned ? T_ZONED : T_DATE;
+    }
+    if (kind == T_ZONED) {
+      iso_set_zone(r, &t, id);
+    }
+  }
+  ZxValue year = date ? temporal_number_field(r, value, "year", 0) : zx_void();
+  ZxValue mode = kind == T_ZONED ? temporal_zone_options(r, options) : zx_void();
+  int reject = temporal_reject(r, options);
+  if (date) {
+    supplied |= day.type != ZX_VOID || month.type != ZX_VOID || code.type != ZX_VOID ||
+                year.type != ZX_VOID;
+    double d = day.number, m = month.number, y = year.number;
+    if (!base) {
+      if (year.type == ZX_VOID && kind != T_MONTH_DAY) {
+        property_error(r, "year is required");
+      }
+      if (month.type == ZX_VOID && code.type == ZX_VOID) {
+        property_error(r, "month or monthCode is required");
+      }
+      if (day.type == ZX_VOID && kind != T_YEAR_MONTH) {
+        property_error(r, "day is required");
+      }
+    }
+    if (year.type != ZX_VOID) {
+      if (y < -271821 || y > 275760) {
+        temporal_range(r, "Temporal component out of range");
+      }
+      t.date.year = (int)y;
     }
     if (code.type != ZX_VOID) {
-      char buffer[8];
-      const char *p = temporal_ascii(r, code, buffer, sizeof buffer);
-      if (*p++ != 'M') {
+      if (leap || code_month < 1 || code_month > 12 ||
+          (month.type != ZX_VOID && m != code_month)) {
         temporal_range(r, "invalid ISO month code");
       }
-      int m = date_digits(&p, 2);
-      if (*p || m < 1 || m > 12 || (month.type != ZX_VOID && m != t.date.month)) {
-        temporal_range(r, "invalid ISO month code");
+      t.date.month = code_month;
+    } else if (month.type != ZX_VOID) {
+      if (reject && m > 12) {
+        temporal_range(r, "Temporal component out of range");
       }
-      t.date.month = m;
+      t.date.month = m > 12 ? 12 : (int)m;
     }
     int last = iso_days(t.date.year, t.date.month);
     if (kind == T_YEAR_MONTH) {
       t.date.day = 1;
     } else if (day.type != ZX_VOID) {
-      t.date.day = temporal_component(r, day, 1, last, reject);
-    } else if (!base) {
-      property_error(r, "day is required");
+      if (reject && d > last) {
+        temporal_range(r, "Temporal component out of range");
+      }
+      t.date.day = d > last ? last : (int)d;
     } else if (!reject && t.date.day > last) {
       t.date.day = last;
     }
-    iso_validate(r, t.date);
+    if (kind == T_YEAR_MONTH) {
+      iso_validate_month(r, t.date);
+    } else {
+      iso_validate(r, t.date);
+    }
     if (kind == T_MONTH_DAY) {
       t.date.year = 1972;
     }
   }
-  if (kind == T_TIME || kind == T_DATETIME || kind == T_ZONED) {
-    ZxValue clock[6];
+  if (time && kind != T_DATE) {
     for (int i = 0; i < 6; i++) {
-      clock[i] = read_field(r, value, temporal_clock_fields[i]);
       supplied |= clock[i].type != ZX_VOID;
     }
     t.time = temporal_clock(r, clock, 6, reject, t.time);
   }
   if (kind == T_ZONED) {
-    ZxValue offset = read_field(r, value, "offset");
-    if (!base) {
-      iso_set_zone(r, &t, read_field(r, value, "timeZone"));
-    }
     if (offset.type != ZX_VOID) {
-      supplied = 1;
-      char text[40];
-      const char *p = temporal_ascii(r, offset, text, sizeof text);
-      int64_t ns = iso_offset_ns(r, &p, 1);
-      if (*p) {
-        temporal_range(r, "invalid offset");
-      }
-      ZxValue mode = temporal_option(r, options, "offset");
-      iso_resolve_offset(r, &t, ns,
+      iso_resolve_offset(r, &t, offset_ns,
                          base && mode.type == ZX_VOID ? zx_utf8(r, "prefer") : mode);
     }
     iso_utc(r, t);
@@ -214,7 +299,13 @@ static IsoTime temporal_bag(ZxRuntime *r, int kind, ZxValue value, ZxValue optio
 static IsoTime temporal_convert(ZxRuntime *r, int kind, ZxValue value,
                                 ZxValue options) {
   int source = temporal_kind(value);
+  /* The overflow option is validated even when the input needs no
+   * constraining. */
   if (source == kind) {
+    if (kind == T_ZONED) {
+      temporal_zone_options(r, options);
+    }
+    temporal_reject(r, options);
     return *(IsoTime *)value.heap->data;
   }
   if (source == T_ZONED && kind == T_INSTANT) {
@@ -223,6 +314,7 @@ static IsoTime temporal_convert(ZxRuntime *r, int kind, ZxValue value,
   if (((source == T_ZONED || source == T_DATETIME) &&
        (kind == T_TIME || kind == T_DATE || kind == T_DATETIME)) ||
       (source == T_DATE && kind == T_DATETIME)) {
+    temporal_reject(r, options);
     IsoTime t = *(IsoTime *)value.heap->data;
     t.utc = t.offset = 0;
     if (kind == T_DATE) {
@@ -234,13 +326,23 @@ static IsoTime temporal_convert(ZxRuntime *r, int kind, ZxValue value,
   }
   if (value.type == ZX_STRING) {
     char text[1024];
-    ZxValue mode = kind == T_ZONED ? temporal_option(r, options, "offset") : zx_void();
-    return iso_parse(r, temporal_ascii(r, value, text, sizeof text), kind, mode);
+    IsoTime t =
+        iso_parse(r, temporal_ascii(r, value, text, sizeof text), kind, options);
+    temporal_reject(r, options);
+    temporal_limit(r, kind, &t);
+    return t;
   }
   if (kind == T_INSTANT) {
-    property_error(r, "expected an instant or ISO string");
+    /* An instant has no fields. Any other object converts to a string. */
+    ZxValue text = proxy_object(value) ? ordinary_primitive(r, value, 1) : value;
+    if (text.type != ZX_STRING) {
+      property_error(r, "expected an instant or ISO string");
+    }
+    return temporal_convert(r, kind, text, options);
   }
-  return temporal_bag(r, kind, value, options, NULL);
+  IsoTime t = temporal_bag(r, kind, value, options, NULL, NULL);
+  temporal_limit(r, kind, &t);
+  return t;
 }
 
 static IsoTime temporal_from_iso(ZxRuntime *r, int kind, ZxValue value) {
@@ -253,12 +355,19 @@ static ZxValue temporal_arg(const ZxValue *args, size_t n, size_t i) {
 
 static ZxValue temporal_construct(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                   size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  property_error(r, "Temporal constructor requires new");
+}
+
+static ZxValue temporal_new(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   int kind = (int)fn.heap->items[0].number;
   if (kind == T_DURATION) {
     TemporalDuration d = {0};
     for (size_t i = 0; i < n && i < 10; i++) {
       if (args[i].type != ZX_VOID) {
-        d.fields[i] = zx_builtin_number(r, &args[i], 1).number + 0.0;
+        d.fields[i] = property_number(r, args[i]) + 0.0;
       }
     }
     duration_validate(r, &d);
@@ -273,7 +382,8 @@ static ZxValue temporal_construct(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         property_error(r, "time zone identifier must be a string");
       }
       temporal_calendar(r, temporal_arg(args, n, 2), 0);
-      iso_set_zone(r, &t, zone);
+      char id[512];
+      iso_zone(r, &t, temporal_ascii(r, zone, id, sizeof id));
       iso_shift(r, &t, t.offset * NS_MINUTE);
     }
   } else if (kind == T_TIME) {
@@ -291,7 +401,11 @@ static ZxValue temporal_construct(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!ym || reference.type != ZX_VOID) {
       t.date.day = temporal_int(r, ym ? reference : args[md ? 1 : 2], 1, 31);
     }
-    iso_validate(r, t.date);
+    if (ym) {
+      iso_validate_month(r, t.date);
+    } else {
+      iso_validate(r, t.date);
+    }
     if (kind == T_DATETIME) {
       t.time = temporal_clock(r, args + 3, n - 3, 1, 0);
     }
@@ -325,12 +439,11 @@ static ZxValue temporal_static(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return temporal_create(r, T_INSTANT, &t);
   }
   if (named(method, "fromEpochMilliseconds")) {
-    if (first.type != ZX_NUMBER || !isfinite(first.number) ||
-        trunc(first.number) != first.number ||
-        fabs(first.number) > 8640000000000000.0) {
+    double ms = property_number(r, first);
+    if (!isfinite(ms) || trunc(ms) != ms || fabs(ms) > 8640000000000000.0) {
       temporal_range(r, "invalid epoch milliseconds");
     }
-    return temporal_from_milliseconds(r, (int64_t)first.number);
+    return temporal_from_milliseconds(r, (int64_t)ms);
   }
   if (kind == T_DURATION) {
     TemporalDuration d = duration_from(r, first);
@@ -375,9 +488,32 @@ static void temporal_round(ZxRuntime *r, int kind, IsoTime *t, int64_t step,
   } else {
     iso_shift(r, t, delta);
   }
+  temporal_limit(r, kind, t);
   if (kind == T_ZONED || kind == T_INSTANT) {
     iso_utc(r, *t);
   }
+}
+
+/* fractionalSecondDigits is "auto" or a number that floors to 0 through 9.
+ * It is validated even when smallestUnit decides the precision. */
+static int temporal_fraction_digits(ZxRuntime *r, ZxValue value) {
+  if (value.type == ZX_VOID) {
+    return -1;
+  }
+  if (value.type != ZX_NUMBER) {
+    if (zx_is_symbol(value)) {
+      property_error(r, "cannot convert a symbol to a string");
+    }
+    if (!named(value, "auto")) {
+      temporal_range(r, "invalid fractionalSecondDigits");
+    }
+    return -1;
+  }
+  double digits = floor(value.number);
+  if (!(digits >= 0 && digits <= 9)) {
+    temporal_range(r, "fractionalSecondDigits out of range");
+  }
+  return (int)digits;
 }
 
 static ZxValue temporal_string(ZxRuntime *r, ZxValue value, ZxValue options) {
@@ -397,7 +533,8 @@ static ZxValue temporal_string(ZxRuntime *r, ZxValue value, ZxValue options) {
   }
   if (kind == T_TIME || kind == T_DATETIME || kind == T_ZONED || kind == T_INSTANT ||
       kind == T_DURATION) {
-    ZxValue fraction = temporal_option(r, options, "fractionalSecondDigits");
+    int precision = temporal_fraction_digits(
+        r, temporal_option(r, options, "fractionalSecondDigits"));
     ZxValue mode = temporal_option(r, options, "roundingMode");
     ZxValue unit = temporal_option(r, options, "smallestUnit");
     int64_t step = 1;
@@ -409,8 +546,8 @@ static ZxValue temporal_string(ZxRuntime *r, ZxValue value, ZxValue options) {
       minute = index == 5;
       digits = (index - 6) * 3;
       step = temporal_sizes[index];
-    } else if (fraction.type != ZX_VOID && !named(fraction, "auto")) {
-      digits = temporal_int(r, fraction, 0, 9);
+    } else if (precision >= 0) {
+      digits = precision;
       for (int i = digits; i < 9; i++) {
         step *= 10;
       }
@@ -492,6 +629,13 @@ static ZxValue temporal_string(ZxRuntime *r, ZxValue value, ZxValue options) {
 static IsoTime temporal_add(ZxRuntime *r, int kind, IsoTime t,
                             const TemporalDuration *d, int subtract, ZxValue options) {
   int sign = subtract ? -1 : 1;
+  if (kind == T_YEAR_MONTH) {
+    for (int i = 2; i < 10; i++) {
+      if (d->fields[i]) {
+        temporal_range(r, "year-month arithmetic requires years or months");
+      }
+    }
+  }
   if (kind == T_INSTANT && duration_largest(d) < 4) {
     temporal_range(r, "instant arithmetic requires time units");
   }
@@ -636,10 +780,17 @@ static ZxValue temporal_duration_method(ZxRuntime *r, const TemporalDuration *d,
     }
   } else if (named(name, "round")) {
     int direct = arg.type == ZX_STRING;
-    ZxValue small = direct ? arg : temporal_option(r, arg, "smallestUnit");
-    ZxValue large = direct ? zx_void() : temporal_option(r, arg, "largestUnit");
+    if (arg.type == ZX_VOID) {
+      property_error(r, "rounding options are required");
+    }
+    ZxValue options = direct ? zx_void() : arg;
+    ZxValue large = temporal_string_option(r, options, "largestUnit");
+    DurationRelative relative = duration_relative(r, options);
+    ZxValue increment = temporal_option(r, options, "roundingIncrement");
+    ZxValue mode = temporal_string_option(r, options, "roundingMode");
+    ZxValue small = direct ? arg : temporal_string_option(r, options, "smallestUnit");
     if (small.type == ZX_VOID && large.type == ZX_VOID) {
-      property_error(r, "a rounding unit is required");
+      temporal_range(r, "a rounding unit is required");
     }
     int smallest = small.type == ZX_VOID ? 9 : temporal_unit(r, small);
     int largest = duration_largest(d);
@@ -648,16 +799,38 @@ static ZxValue temporal_duration_method(ZxRuntime *r, const TemporalDuration *d,
     } else if (smallest < largest) {
       largest = smallest;
     }
-    if (largest < 3 || largest > smallest || duration_largest(d) < 3) {
-      temporal_range(r, "duration rounding requires day or time units");
+    if (largest > smallest) {
+      temporal_range(r, "invalid rounding units");
     }
-    int64_t step = temporal_round_step(
-        r, smallest, direct ? zx_void() : temporal_option(r, arg, "roundingIncrement"));
-    ZxValue mode = direct ? zx_void() : temporal_option(r, arg, "roundingMode");
-    ZxValue ns =
-        duration_round_ns(r, duration_ns(r, d, 3), step,
-                          mode.type == ZX_VOID ? zx_utf8(r, "halfExpand") : mode);
-    result = duration_balance(r, ns, largest);
+    ZxValue ns = duration_relative_ns(r, d, relative, largest);
+    if (mode.type == ZX_VOID) {
+      mode = zx_utf8(r, "halfExpand");
+    }
+    int64_t step = temporal_round_step(r, smallest, increment);
+    ns = duration_round_ns(r, ns, step, mode);
+    if (largest < 2) {
+      /* Find the last whole month from the original anchor. Adding each
+       * month in turn would drift for dates at the end of the month. */
+      IsoDate start = relative.start.date;
+      int64_t days =
+          (int64_t)big_low64(big_data(big_binary(r, 3, ns, zx_bigint_i64(r, NS_DAY))));
+      IsoDate end = iso_date(r, iso_day(start) + days);
+      int months = (end.year - start.year) * 12 + end.month - start.month;
+      int anchor = iso_day(iso_add_months(r, start, months)) - iso_day(start);
+      if ((anchor - days) * duration_sign(d) > 0) {
+        months -= duration_sign(d);
+        anchor = iso_day(iso_add_months(r, start, months)) - iso_day(start);
+      }
+      ns = big_binary(r, 1, ns, duration_day_ns(r, anchor));
+      result = duration_balance(r, ns, 3);
+      if (!largest) {
+        result.fields[0] = months / 12;
+        months %= 12;
+      }
+      result.fields[1] = months;
+    } else {
+      result = duration_balance(r, ns, largest);
+    }
     duration_validate(r, &result);
   } else {
     TemporalDuration other = duration_from(r, arg);
@@ -674,8 +847,9 @@ static ZxValue temporal_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     property_error(r, "incompatible Temporal receiver");
   }
   ZxValue arg = temporal_arg(args, n, 0);
-  if (named(name, "toString") || named(name, "toJSON")) {
-    return temporal_string(r, self, named(name, "toJSON") ? zx_void() : arg);
+  if (named(name, "toString") || named(name, "toJSON") ||
+      named(name, "toLocaleString")) {
+    return temporal_string(r, self, named(name, "toString") ? arg : zx_void());
   }
   if (named(name, "valueOf")) {
     property_error(r, "cannot convert a Temporal value to a number");
@@ -698,7 +872,7 @@ static ZxValue temporal_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     TemporalDuration d = duration_from(r, arg);
     t = temporal_add(r, kind, t, &d, named(name, "subtract"), temporal_arg(args, n, 1));
   } else if (named(name, "with")) {
-    t = temporal_bag(r, kind, arg, temporal_arg(args, n, 1), &t);
+    t = temporal_bag(r, kind, arg, temporal_arg(args, n, 1), &t, NULL);
   } else if (named(name, "withCalendar")) {
     if (arg.type == ZX_VOID) {
       property_error(r, "calendar is required");
@@ -723,17 +897,16 @@ static ZxValue temporal_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     iso_set_zone(r, &t, zone);
     if (kind == T_DATETIME) {
-      ZxValue mode = temporal_option(r, temporal_arg(args, n, 1), "disambiguation");
-      if (mode.type != ZX_VOID && !named(mode, "compatible") &&
-          !named(mode, "earlier") && !named(mode, "later") && !named(mode, "reject")) {
-        temporal_range(r, "invalid disambiguation");
-      }
+      temporal_disambiguation(r, temporal_arg(args, n, 1));
     }
     iso_utc(r, t);
     kind = T_ZONED;
   } else if (named(name, "getTimeZoneTransition")) {
     ZxValue direction =
         arg.type == ZX_STRING ? arg : temporal_option(r, arg, "direction");
+    if (arg.type == ZX_VOID || zx_is_symbol(direction)) {
+      property_error(r, "transition direction is required");
+    }
     if (!named(direction, "next") && !named(direction, "previous")) {
       temporal_range(r, "invalid transition direction");
     }
@@ -768,7 +941,7 @@ static ZxValue temporal_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     kind = T_DATE;
   } else if (named(name, "round")) {
     int direct = arg.type == ZX_STRING;
-    int unit = temporal_unit(r, direct ? arg : temporal_option(r, arg, "smallestUnit"));
+    int unit = temporal_required_unit(r, arg, "smallestUnit");
     if (unit < 3 || (unit == 3 && (kind == T_TIME || kind == T_INSTANT))) {
       temporal_range(r, "invalid rounding unit");
     }
@@ -780,6 +953,9 @@ static ZxValue temporal_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if ((kind == T_INSTANT ? (NS_DAY / temporal_sizes[unit]) % increment
                            : max % increment || (max > 1 && increment == max))) {
       temporal_range(r, "invalid rounding increment");
+    }
+    if (kind == T_ZONED && unit == 3) {
+      iso_day_boundaries(r, t);
     }
     temporal_round(r, kind, &t, increment * temporal_sizes[unit],
                    direct ? zx_void() : temporal_option(r, arg, "roundingMode"), 1);
@@ -884,6 +1060,7 @@ static ZxValue temporal_field(ZxRuntime *r, ZxValue self, ZxValue key) {
     return zx_number(365 + iso_leap(date.year));
   }
   if (named(key, "hoursInDay")) {
+    iso_day_boundaries(r, t);
     return zx_number(24);
   }
   for (int i = 0; i < 6; i++) {
@@ -1062,7 +1239,7 @@ static ZxValue temporal_namespace(ZxRuntime *r) {
       temporal_put(r, fields, statics[j],
                    zx_native_closure(r, temporal_static, captures, 2));
     }
-    temporal_properties(r, proto, kind, 0, "toString toJSON valueOf");
+    temporal_properties(r, proto, kind, 0, "toString toJSON toLocaleString valueOf");
     if (kind == T_DURATION) {
       temporal_properties(r, proto, kind, 1,
                           "years months weeks days hours minutes seconds milliseconds "

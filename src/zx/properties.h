@@ -369,7 +369,7 @@ static int loose_equal(ZxRuntime *r, ZxValue a, ZxValue b) {
   }
   if (big_data(a)) {
     if (b.type == ZX_STRING) {
-      BigInt *parsed = big_parse(b, 1);
+      BigInt *parsed = big_parse(b);
       int same = parsed && !big_compare(big_data(a), parsed);
       free(parsed);
       return same;

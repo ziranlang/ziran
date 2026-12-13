@@ -17,21 +17,19 @@ passes on ZX, native and portable web, so the public number does not regress.
 
 - [ ] **Genuine assert harness profile.** 14,918 more files become eligible
   when the Ziran wrapper compiles the genuine `sta.js` and `assert.js` and both
-  sides count every completed `assert` call. A 1,960-file sample passes 85.9%
-  on ZX and portable. Remaining groups in that sample:
-  - Array patterns read by index unless a rest element is present. They need
-    the iterator protocol and IteratorClose, also on abrupt completion
-    (`bind_pattern` in `src/compiler/lower.c`).
-  - Computed keys in binding patterns do not parse (`parse_pattern` in
-    `src/compiler/type_syntax.c`). The checker and `pattern_type` read the
-    entry's `text`, so a computed entry needs a placeholder and its own field.
-  - `import("")`, `import.meta`, `import.source` and `import.defer` inside
-    functions that are never called must compile.
-  - `new` on an arrow, method or async function must throw on ZX and native.
-    Portable already throws.
-  - Temporal option and range validation: wrong option types must throw
-    `TypeError`, out-of-range values and invalid annotations `RangeError`.
-    This is the largest built-in group.
+  sides count every completed `assert` call. The current local ZX measurement
+  passes 13,935 / 14,918 files (93.4%): 646 throw, 183 fail compilation,
+  125 have no reference result, 28 fail at runtime and one differs in count.
+  All 1,596 reference-resolved Temporal files pass on ZX; seven more have no
+  reference result. Eight typed and JavaScript constructor probes agree on
+  ZX, native and portable runners. Remaining work includes:
+  - Eleven known portable Temporal failures: mixed offset separators,
+    `relativeTo` date limits, and `PlainYearMonth.add`/`subtract` lower units.
+    Re-measure the full wider profile on portable and native before publishing.
+  - Nine generator cases that passed in `result-g[1-6].json` now fail lowering
+    (`yield-spread-obj.js` variants and the computed-property yield case).
+    The earlier `result-f` comparison misses these regressions.
+  - IteratorClose on abrupt completion in destructuring.
   - RegExp modifiers: early errors for `(?i-i:)`, `(?-:)` and repeated flags,
     and portable must not hand modifier syntax to the host RegExp.
   - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a
@@ -53,6 +51,8 @@ passes on ZX, native and portable web, so the public number does not regress.
 ## Measuring
 
 `python3 tests/coverage/javascript/refresh.py --sample FILE --limit 6633` writes
-the published corpus outside the checkout. The wider sample was measured with
+the published corpus outside the checkout. The published regression sweep
+still passes 6,633 / 6,633 locally on ZX and portable after the Temporal batch.
+The wider sample was measured with
 scratch scripts under `/mnt/storage/Projects/tmp/ziran-js-wide/`, which are not
 part of the repository and go away when this work ends.

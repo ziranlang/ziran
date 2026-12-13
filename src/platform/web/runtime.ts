@@ -2354,8 +2354,8 @@ atomicsNamespace.waitAsync = (...args: unknown[]) => {
   return { async: true, value: promise };
 };
 
-// The portable target uses the same implementation on every host. ZX calls
-// constructors as factories and retrieves methods separately from their receiver.
+// The portable target uses the same implementation on every host. ZX
+// retrieves methods separately from their receiver.
 const temporalInstances = new WeakSet<object>();
 const temporalConstructors = new Map<object, Function>();
 
@@ -2410,7 +2410,10 @@ function createTemporal() {
     }
     // A derived class forwards its own new.target through super().
     const create = function (...args) {
-      return temporalResult(Reflect.construct(ctor, args, new.target ?? ctor));
+      if (!new.target) {
+        throw new TypeError("Temporal constructor requires new");
+      }
+      return temporalResult(Reflect.construct(ctor, args, new.target));
     };
     temporalConstructors.set(ctor.prototype, create);
     Object.defineProperties(create, {

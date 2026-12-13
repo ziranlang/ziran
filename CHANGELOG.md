@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Validate Temporal options, calendar fields, ISO annotations and range limits
+  with typed errors. Preserve exact duration totals and relative-date arithmetic,
+  and require construction with `new` in JavaScript and typed sources.
+
 - Carry request-local values through async functions, promise handlers and
   timers on native and web runners. The process module now exposes
   `AsyncLocalStorage.run` and `getStore`. Resolving a promise with a typed

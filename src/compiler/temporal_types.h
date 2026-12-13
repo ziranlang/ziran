@@ -59,6 +59,7 @@ static Type *temporal_namespace(Frontend *f) {
     Type *declaration = temporal_interface(f, signatures[i].declaration);
     Type *fn = frontend_primitive(f, ZX_FUNCTION);
     fn->constructor = 1;
+    fn->library_name = signatures[i].declaration;
     fn->properties = declaration->properties;
     fn->result = get_property(f, declaration, "prototype");
     fn->required = signatures[i].required;

@@ -599,8 +599,9 @@ static void check_lexical(Function *f, Symbol *symbol, Node *use) {
   }
   if (use && dead_zone(f, s, use)) {
     uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
-    EMIT(f, THROW,
-         TEMP(f, CALL, error, string(f, "Cannot access binding before initialization")));
+    EMIT(
+        f, THROW,
+        TEMP(f, CALL, error, string(f, "Cannot access binding before initialization")));
     return;
   }
   if (!s->lexical_ready) {
@@ -1209,7 +1210,8 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
     if (frontend_javascript(f->module) && target && target->declaration &&
         target->declaration->kind == N_BIND && (target->declaration->flags & F_CONST)) {
       uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
-      EMIT(f, THROW, TEMP(f, CALL, error, string(f, "Assignment to constant variable")));
+      EMIT(f, THROW,
+           TEMP(f, CALL, error, string(f, "Assignment to constant variable")));
       return;
     }
     check_lexical(f, r.symbol, r.node);
@@ -1967,15 +1969,21 @@ static uint32_t expression(Function *f, Node *n) {
     }
     Symbol *target_symbol =
         n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
+    /* Temporal constructors require [[Construct]] in typed code too, even
+     * when the constructor is reached through a local alias. */
+    Type *ctor = (n->flags & F_CONSTRUCT) && id < 0
+                     ? frontend_infer(f->frontend, n->scope, n->a)
+                     : NULL;
     if ((n->flags & F_CONSTRUCT) &&
-        (id == ZX_BUILTIN_REGEXP ||
+        ((ctor && ctor->constructor && ctor->library_name &&
+          !strncmp(ctor->library_name, "Temporal.", 9)) ||
+         id == ZX_BUILTIN_REGEXP ||
          (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
          id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
          (id < 0 &&
           ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
            (frontend_javascript(f->module) && !typed_import(n->a) &&
-            (!f->module->script ||
-             !frontend_infer(f->frontend, n->scope, n->a)->constructor)))))) {
+            (!f->module->script || !ctor->constructor)))))) {
       /* A class value may pass through a Proxy or a bound constructor.
        * Preserve [[Construct]] and new.target even for a known class type. */
       uint32_t target = expression(f, n->a);

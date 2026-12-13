@@ -95,11 +95,12 @@
   playback, a renderer that draws through the native canvas, and audio objects
   that drive a host-supplied audio graph.
 
-- Draw lines, points and instanced meshes in the native 3D renderer. Use the
-  `threeLine`, `lineSegments`, `lineLoop`, `points` and `instancedMesh`
-  elements with `lineBasicMaterial` and `pointsMaterial`, or the Three
-  constructors `Line`, `LineLoop`, `LineSegments`, `Points` and
-  `InstancedMesh`. All thirteen Three helpers are drawn the same way.
+- Draw lines, points, sprites and instanced meshes in the native 3D renderer.
+  Use the `threeLine`, `lineSegments`, `lineLoop`, `points`, `sprite` and
+  `instancedMesh` elements with `lineBasicMaterial`, `pointsMaterial` and
+  `spriteMaterial`, or the Three constructors `Line`, `LineLoop`,
+  `LineSegments`, `Points`, `Sprite` and `InstancedMesh`. All thirteen Three
+  helpers are drawn the same way.
 
 - Pass C99 functions such as `void reverse(void)` and `void update(double dt)`
   directly to ZX modules with `zxv_callback`. Use `zxv_bind` for captured state.

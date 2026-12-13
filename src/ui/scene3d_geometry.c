@@ -481,6 +481,22 @@ static uint64_t geometry_key(const Scene3dNode *node, const Scene3dGeometry *geo
   return hash ? hash : 1;
 }
 
+void scene3d_geometry_sprite(Scene3dNode *node) {
+  if (node->geometry_ready) {
+    return;
+  }
+  Builder builder = {0};
+  build_plane(&builder, node);
+  node->geometry.positions = builder.positions;
+  node->geometry.normals = builder.normals;
+  node->geometry.uvs = builder.uvs;
+  node->geometry.indices = builder.indices;
+  node->geometry.vertex_count = builder.vertex_count;
+  node->geometry.index_count = builder.index_count;
+  node->geometry.key = geometry_key(node, &node->geometry);
+  node->geometry_ready = 1;
+}
+
 void scene3d_geometry_build(Bundle *bundle, int index, Scene3dNode *node) {
   if (node->geometry_ready) {
     return;

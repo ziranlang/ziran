@@ -231,6 +231,7 @@ static void add_draw(Layout *layout, int index, const double world[16],
     draw->tint[i] = tint ? tint[i] : 1;
   }
   draw->primitive = primitive;
+  draw->billboard = layout->bundle->node[index].scene3d->kind == Scene3dSprite;
   draw->render_order = layout->bundle->node[index].scene3d->render_order;
   draw->node = index;
 }
@@ -303,6 +304,10 @@ static void traverse_children(Layout *layout, int index, const double world[16],
     traverse(layout, child, world, pickable);
   }
 
+  if (node->scene3d->kind == Scene3dSprite) {
+    scene3d_geometry_sprite(node->scene3d);
+    geometry = &node->scene3d->geometry;
+  }
   if (mesh && geometry && geometry->vertex_count) {
     static const Scene3dMaterial default_material = {.kind = Scene3dMaterialBasic,
                                                      .color = {1, 1, 1},
@@ -440,6 +445,48 @@ static void traverse(Layout *layout, int index, const double parent[16], int pic
   traverse_children(layout, index, world, pickable, scene3d_primitive(s->kind));
 }
 
+/* Turn each sprite's quad to the camera, as three.js does in its sprite
+ * vertex shader: scale by the object's world scale, rotate around the view
+ * axis and anchor the chosen center on the object's position. */
+static void face_camera(const Layout *layout, Scene3dDraw *draw) {
+  const Scene3dNode *sprite = layout->bundle->node[draw->node].scene3d;
+  const Scene3dMaterial *material = draw->material;
+  const double *camera = layout->camera_world;
+  double axes[3][3], position[3], scale[2];
+  for (int axis = 0; axis < 3; axis++) {
+    for (int i = 0; i < 3; i++) {
+      axes[axis][i] = camera[axis * 4 + i];
+    }
+    vec3_normalize(axes[axis]);
+  }
+  for (int i = 0; i < 3; i++) {
+    position[i] = draw->world[12 + i];
+  }
+  for (int column = 0; column < 2; column++) {
+    double axis[3] = {draw->world[column * 4], draw->world[column * 4 + 1],
+                      draw->world[column * 4 + 2]};
+    scale[column] = vec3_length(axis);
+  }
+  if (!material->size_attenuation && !layout->camera_orthographic) {
+    double depth = 0;
+    for (int i = 0; i < 3; i++) {
+      depth -= (position[i] - camera[12 + i]) * axes[2][i];
+    }
+    scale[0] *= depth;
+    scale[1] *= depth;
+  }
+  double c = cos(material->rotation), s = sin(material->rotation), world[16] = {0};
+  for (int i = 0; i < 3; i++) {
+    world[i] = (c * axes[0][i] + s * axes[1][i]) * scale[0];
+    world[4 + i] = (c * axes[1][i] - s * axes[0][i]) * scale[1];
+    world[8 + i] = axes[2][i];
+    world[12 + i] = position[i] - (sprite->center[0] - 0.5) * world[i] -
+                    (sprite->center[1] - 0.5) * world[4 + i];
+  }
+  world[15] = 1;
+  mat4_to_float(draw->world, world);
+}
+
 static void default_camera(Layout *layout) {
   Scene3dNode *root = layout->root;
   const Scene3dCameraSettings *settings = &root->camera;
@@ -495,6 +542,11 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   }
   if (!layout.has_camera) {
     default_camera(&layout);
+  }
+  for (size_t i = 0; i < scene->draw_count; i++) {
+    if (scene->draws[i].billboard) {
+      face_camera(&layout, &scene->draws[i]);
+    }
   }
   if (width <= 0 || height <= 0) {
     return;
@@ -747,7 +799,7 @@ static uint64_t hash_material(uint64_t hash, const Scene3dMaterial *m) {
   float values[] = {
       m->color[0],           m->color[1], m->color[2],   m->emissive[0], m->emissive[1],
       m->emissive[2],        m->opacity,  m->alpha_test, m->roughness,   m->metalness,
-      m->emissive_intensity, m->size,     m->line_width};
+      m->emissive_intensity, m->size,     m->line_width, m->rotation};
   hash = mix(hash, flags, sizeof flags);
   hash = mix(hash, values, sizeof values);
   if (m->has_map) {

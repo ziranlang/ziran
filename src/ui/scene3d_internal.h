@@ -12,6 +12,7 @@ enum {
   Scene3dLineLoop,
   Scene3dPoints,
   Scene3dInstancedMesh,
+  Scene3dSprite,
   Scene3dPerspectiveCamera,
   Scene3dOrthographicCamera,
   Scene3dAmbientLight,
@@ -35,6 +36,7 @@ enum {
   Scene3dRawShaderMaterial,
   Scene3dLineBasicMaterial,
   Scene3dPointsMaterial,
+  Scene3dSpriteMaterial,
   Scene3dColor,
   Scene3dFog,
   Scene3dKindCount
@@ -124,6 +126,9 @@ struct Scene3dNode {
   size_t instance_limit;
   int has_instance_limit;
 
+  /* The point of a sprite's quad that sits on its position; 0.5 is the middle. */
+  double center[2];
+
   /* bufferAttribute data. */
   double *array;
   size_t array_count;
@@ -154,6 +159,8 @@ int scene3d_is_light(int kind);
 int scene3d_is_camera(int kind);
 
 void scene3d_geometry_build(struct Bundle *, int index, Scene3dNode *);
+/* The unit quad a sprite draws. */
+void scene3d_geometry_sprite(Scene3dNode *);
 void scene3d_geometry_clear(Scene3dGeometry *);
 
 #endif

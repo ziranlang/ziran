@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Read JavaScript array patterns through the iterator of the value, so sets,
+  maps, generators and other iterables destructure like arrays. A pattern that
+  ends before its source calls the iterator's `return` method.
+
 - Return an exit status from the command-line runner after a program and its
   pending work finish. C99 modules can define accessor properties with
   `zxv_define_property`.

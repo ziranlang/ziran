@@ -375,6 +375,8 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
 typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL } BindMode;
 
 static void bind_pattern(Function *, Node *, uint32_t, BindMode);
+static uint32_t named_value(Function *, Node *, const char *);
+static uint32_t closure(Function *, Node *, const char *);
 static void start(Function *, Frontend *, SourceModule *, Function *, const char *,
                   size_t);
 static void finish(Function *);
@@ -617,11 +619,8 @@ static uint32_t thunk(Function *f, Node *node) {
 
 static int binary_id(const char *);
 
-/* Copy only enumerable own properties, including symbols. Check exclusions
- * before reading the value so a destructured getter is not invoked twice. */
-static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
-  uint32_t result = temporary(f, ZX_OP_OBJECT, NULL, 0);
-  /* Object(null) and Object(undefined) would silently produce empty objects. */
+/* An object pattern that reads no property still rejects null and undefined. */
+static void require_object_coercible(Function *f, uint32_t value) {
   uint32_t nonnull = TEMP(f, BINARY, binary_id("!=="), value, TEMP(f, NULL));
   uint32_t missing = EMIT(f, BRANCH, nonnull, 0);
   uint32_t absent = TEMP(f, BINARY, binary_id("==="), value, undefined(f));
@@ -631,6 +630,14 @@ static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
   EMIT(f, THROW,
        TEMP(f, CALL, error, string(f, "Cannot destructure null or undefined")));
   output(f)->code[valid].args[1] = output(f)->length;
+}
+
+/* Copy only enumerable own properties, including symbols. Check exclusions
+ * before reading the value so a destructured getter is not invoked twice. */
+static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
+  uint32_t result = temporary(f, ZX_OP_OBJECT, NULL, 0);
+  /* Object(null) and Object(undefined) would silently produce empty objects. */
+  require_object_coercible(f, value);
   uint32_t box = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT);
   uint32_t source = TEMP(f, CALL, box, value);
   uint32_t own = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_KEYS);
@@ -719,6 +726,10 @@ typedef struct {
 static Reference reference(Function *, Node *);
 static void write_reference(Function *, Reference, uint32_t);
 
+static const char *binding_name(Node *target) {
+  return target && target->kind == N_NAME ? target->text : NULL;
+}
+
 static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   if (p->kind == N_NAME) {
     if (mode == BIND_LEXICAL) {
@@ -729,6 +740,10 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
       local(f, p->symbol);
     }
     write_symbol(f, p->symbol, value, p);
+    return;
+  }
+  if (p->kind == N_OBJECT && !p->items) {
+    require_object_coercible(f, value);
     return;
   }
   /* Pull the prefix in order, interleaving its defaults with iterator steps.
@@ -788,7 +803,7 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
     if (b->b) {
       uint32_t absent = undefined(f), condition = TEMP(f, BINARY, 6, item, absent),
                skip = EMIT(f, BRANCH, condition, 0);
-      uint32_t initial = expression(f, b->b);
+      uint32_t initial = named_value(f, b->b, binding_name(b->a));
       EMIT(f, MOVE, item, initial);
       output(f)->code[skip].args[1] = output(f)->length;
     }
@@ -798,6 +813,24 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
       bind_pattern(f, b->a, item, mode);
     }
   }
+}
+
+/* An anonymous JavaScript function takes the name of the binding or property
+ * it initializes. An arrow or method keeps the lambda marker that leaves it
+ * without a prototype, followed by that name. Bindings the compiler made for
+ * itself, written in double brackets, name nothing. */
+static uint32_t named_value(Function *f, Node *value, const char *name) {
+  if (!value || !name || !strncmp(name, "[[", 2) || !frontend_javascript(f->module) ||
+      value->kind != N_FUNCTION || value->text || (value->flags & F_CLASS)) {
+    return expression(f, value);
+  }
+  if (value->flags & (F_CONSTRUCT | F_GENERATOR)) {
+    return closure(f, value, name);
+  }
+  size_t size = strlen(name) + sizeof "<lambda>";
+  char *marked = source_alloc(&f->frontend->arena, size);
+  snprintf(marked, size, "<lambda>%s", name);
+  return closure(f, value, marked);
 }
 
 /* A generator captures its own function identity. Its public binding may be
@@ -890,7 +923,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
       uint32_t absent = undefined(&child),
                condition = TEMP(&child, BINARY, 6, value, absent),
                skip = EMIT(&child, BRANCH, condition, 0);
-      value = expression(&child, p->b);
+      value = named_value(&child, p->b, binding_name(p->a));
       EMIT(&child, LOCAL_SET, i, value);
       output(&child)->code[skip].args[1] = output(&child)->length;
       value = TEMP(&child, LOCAL_GET, i);
@@ -1672,7 +1705,7 @@ static uint32_t expression(Function *f, Node *n) {
         } else {
           push(&entries, TEMP(f, BOOLEAN, 0));
           push(&entries, item->b ? expression(f, item->b) : string(f, item->text));
-          push(&entries, expression(f, item->a));
+          push(&entries, named_value(f, item->a, item->b ? NULL : item->text));
         }
       }
       uint32_t result = temporary(f, ZX_OP_SPREAD_OBJECT, entries.data, entries.count);
@@ -1681,7 +1714,8 @@ static uint32_t expression(Function *f, Node *n) {
     }
     Words args = {0};
     for (Node *item = n->items; item; item = item->next) {
-      uint32_t value = expression(f, n->kind == N_OBJECT ? item->a : item);
+      uint32_t value = n->kind == N_OBJECT ? named_value(f, item->a, item->text)
+                                           : expression(f, item);
       if (n->kind == N_OBJECT) {
         uint32_t key = frontend_name(f->frontend, item->text);
         /* A later initializer replaces the value in the first key's slot.
@@ -1989,10 +2023,9 @@ static uint32_t expression(Function *f, Node *n) {
         output(f)->code[done].args[0] = output(f)->length;
       }
       uint32_t skip = EMIT(f, BRANCH, test, 0);
-      uint32_t right =
-          assignment && ref.symbol && n->b->kind == N_FUNCTION && !n->b->text
-              ? closure(f, n->b, ref.node->text)
-              : expression(f, n->b);
+      uint32_t right = assignment && ref.symbol
+                           ? named_value(f, n->b, binding_name(ref.node))
+                           : expression(f, n->b);
       if (assignment) {
         write_reference(f, ref, right);
       }
@@ -2379,11 +2412,7 @@ static void statement(Function *f, Node *n, int global) {
       if ((n->flags & F_VAR) && !b->b) {
         continue;
       }
-      uint32_t value = frontend_javascript(f->module) && b->a->kind == N_NAME && b->b &&
-                               b->b->kind == N_FUNCTION && !b->b->text &&
-                               (b->b->flags & (F_CONSTRUCT | F_GENERATOR))
-                           ? closure(f, b->b, b->a->text)
-                           : expression(f, b->b);
+      uint32_t value = named_value(f, b->b, binding_name(b->a));
       BindMode mode = global || (n->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL;
       if (global && (f->module->script || f->module->cycle) && !(n->flags & F_VAR)) {
         mode = BIND_LEXICAL;

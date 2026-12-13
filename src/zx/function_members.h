@@ -631,6 +631,26 @@ static unsigned static_method_length(int id) {
   }
 }
 
+/* Returns the length of PREFIX when NAME starts with it, otherwise zero. */
+static size_t name_prefix(ZxValue name, const char *prefix) {
+  size_t length = strlen(prefix);
+  if (name.type != ZX_STRING || name.heap->length < length) {
+    return 0;
+  }
+  for (size_t i = 0; i < length; i++) {
+    if (name.heap->text[i] != (unsigned char)prefix[i]) {
+      return 0;
+    }
+  }
+  return length;
+}
+
+/* Arrows and methods have no prototype. Their record name starts with
+   "<lambda>", followed by the name inferred from the binding they initialize. */
+static size_t lambda_marker(ZxValue name) {
+  return name_prefix(name, "<lambda>");
+}
+
 static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
   if (named(key, "arguments") || named(key, "caller")) {
     return restricted_function_property(r, fn, NULL, 0);
@@ -733,13 +753,18 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
   ZxFunction *body = &r->program.functions[raw.heap->function];
   if (named(key, "name")) {
     ZxValue name = r->program.strings[body->name];
-    return named(name, "<lambda>") ? zx_utf8(r, "") : name;
+    size_t marker = lambda_marker(name);
+    if (marker) {
+      return zx_string(r, name.heap->text + marker, name.heap->length - marker);
+    }
+    /* An anonymous class keeps only the private key the compiler gave it. */
+    return name_prefix(name, "[[Class") ? zx_utf8(r, "") : name;
   }
   if (named(key, "length")) {
     return wrapped ? fn.heap->items[3] : zx_number(body->arity);
   }
   if (named(key, "prototype")) {
-    if (named(r->program.strings[body->name], "<lambda>") ||
+    if (lambda_marker(r->program.strings[body->name]) ||
         body->result == ZX_RESULT_ASYNC) {
       return zx_void();
     }

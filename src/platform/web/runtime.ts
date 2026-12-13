@@ -1581,11 +1581,20 @@ export class Runtime {
     }
     const frame = (args: any[], suspend: boolean) =>
       this.executeFrame(id, captures, args, suspend);
-    const name = this.program.strings[target.name];
+    // Arrows and methods have no prototype. Their record name starts with
+    // "<lambda>", followed by the name inferred from the binding they initialize.
+    const recorded = this.program.strings[target.name];
+    const lambda = recorded.startsWith("<lambda>");
+    // An anonymous class keeps only the private key the compiler gave it.
+    const name = lambda
+      ? recorded.slice("<lambda>".length)
+      : recorded.startsWith("[[Class")
+        ? ""
+        : recorded;
     const async = target.result === ASYNC_RESULT;
     const fn: any = async
       ? (...args) => this.schedule(frame(args, true))
-      : this.synchronousFunction(id, captures, name !== "<lambda>");
+      : this.synchronousFunction(id, captures, !lambda);
     if (async) {
       // The tag and constructor are inherited and may be redefined there.
       Object.setPrototypeOf(fn, asyncFunctionPrototype);
@@ -1597,7 +1606,7 @@ export class Runtime {
       }
     }
     Object.defineProperties(fn, {
-      name: { value: name === "<lambda>" ? "" : name, configurable: true },
+      name: { value: name, configurable: true },
       length: { value: target.arity, configurable: true }
     });
     Object.defineProperty(fn, "arity", { value: target.arity });

@@ -125,7 +125,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   const variables = [...names("l", fn.locals, fn.arity), ...names("r", fn.registers)];
   // A concise method has its own arguments and no [[Construct]]. Generating
   // it directly avoids a forwarding closure for every lambda invocation.
-  const lambda = program.strings[fn.name] === "<lambda>";
+  const lambda = program.strings[fn.name].startsWith("<lambda>");
   const head = lambda ? "({" : "function ";
   out.push(
     `compiled[${id}]=${fn.captures ? "captures=>" : ""}${head}zx${id}(${params}){`,

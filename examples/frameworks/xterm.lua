@@ -1,9 +1,13 @@
 --!view
 local xterm = require("../../modules/terminal/xterm")
 local terminal = xterm.Terminal(table.torecord({
+  allowProposedApi = true,
   cols = 34, rows = 9, scrollback = 80, fontSize = 14,
   theme = table.torecord({ foreground = "#dfebe8", background = "#101e25", cursor = "#78e8bb" })
 }))
+terminal.unicode.register(xterm.unicode15)
+terminal.unicode.activeVersion = xterm.unicode15.version
+
 local prompt = "\x1b[1;38;2;120;232;187mzx > \x1b[0m"
 
 local function reset()

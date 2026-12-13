@@ -13,7 +13,8 @@ local function editor()
   local source = react.useState(sample)
   local inline = react.useState(false)
   local gfm = react.useState(true)
-  local parse = inline[1] and marked.parseInline or marked.parse
+  local document = react.useState(marked.createDocument)[1]
+  local parse = inline[1] and document.parseInline or document.parse
   local html = parse(source[1], table.torecord({ gfm = gfm[1] }))
 
   local function reset()

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Publish all text and terminal entries from C99. Generate editor declarations
+  with `npm run bindings` and check them with `npm run bindings:check`.
+  Reuse unchanged xterm rows and Marked blocks, share Unicode 15.1 widths
+  and measure edit latency, memory and throughput with `npm run bench:modules`.
+
 - Judge Test262 files that V8 cannot complete on the pinned JavaScriptCore and
   then on engine262, so JavaScript coverage no longer leaves them unresolved.
   Count a file that completes without reaching an assertion when the reference

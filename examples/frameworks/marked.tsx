@@ -1,5 +1,5 @@
 import { createRoot, useState } from "../../modules/react";
-import { parse, parseInline } from "../../modules/text/marked";
+import { createDocument } from "../../modules/text/marked";
 
 const sample = "# Field notes\n\n**Route** · ~~North~~ South";
 const button =
@@ -10,7 +10,10 @@ function Editor() {
   const [source, write] = useState<string>(sample);
   const [inline, setInline] = useState(false);
   const [gfm, setGfm] = useState(true);
-  const html = inline ? parseInline(source, { gfm }) : parse(source, { gfm });
+  const [document] = useState(createDocument);
+  const html = inline
+    ? document.parseInline(source, { gfm })
+    : document.parse(source, { gfm });
   return (
     <section style="padding:16px;margin:auto;max-width:720px;background:#fff;color:#183a32;font:16px system-ui">
       <div style="display:flex;flex-wrap:wrap;gap:8px">

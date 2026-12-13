@@ -28,7 +28,8 @@ static Value editor(void) {
   Value mode = zx_call(REACT(useState), zx_bool(0));
   Value gfm = zx_call(REACT(useState), zx_bool(1));
   int isInline = zx_truth(zx_get(mode, 0));
-  Value parse = isInline ? MARKED(parseInline) : MARKED(parse);
+  Value document = zx_get(zx_call(REACT(useState), MARKED(createDocument)), 0);
+  Value parse = zx_get(document, isInline ? "parseInline" : "parse");
   Value html = zx_call(parse, zx_get(source, 0), zx_props("gfm", zx_get(gfm, 0)));
   Value setters = zx_props("source", zx_get(source, 1), "mode", zx_get(mode, 1), "gfm",
                            zx_get(gfm, 1));

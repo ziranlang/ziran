@@ -51,6 +51,7 @@
   "devDependencies": {
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
+    "@engine262/engine262": "0.0.1-647dc4ad005057984782ed2047ff3d85b3679392",
     "@mui/material": "9.6.0",
     "@types/node": "22.20.7",
     "@xterm/headless": "6.0.0",

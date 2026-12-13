@@ -39,6 +39,22 @@ static Type *assigned_alternatives(Frontend *f, Type *target, Type *value) {
   return left && right ? frontend_union(f, left, right) : left ? left : right;
 }
 
+/* An assigned union keeps its primitive alternatives. Each object or array
+ * alternative takes the declared alternatives that accept it, so a binding
+ * keeps one identity for a type that reaches it through several modules. */
+static Type *assigned_union(Frontend *f, Type *target, Type *value) {
+  if (value->kind == TYPE_UNION) {
+    Type *left = assigned_union(f, target, value->element);
+    Type *right = assigned_union(f, target, value->result);
+    return left && right ? check_union(f, left, right) : left ? left : right;
+  }
+  if (value->kind != ZX_OBJECT && value->kind != ZX_ARRAY) {
+    return value;
+  }
+  Type *accepting = assigned_alternatives(f, target, value);
+  return accepting ? accepting : value;
+}
+
 static Type *widen(Type *t) {
   if (t && t->kind == TYPE_UNION && frontend_kind(t) <= ZX_STRING) {
     return widen(t->element);
@@ -2300,10 +2316,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       if (a &&
           (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION)) {
         known = a;
-      } else if (a && a->kind == TYPE_UNION &&
-                 (t->kind == ZX_OBJECT || t->kind == ZX_ARRAY)) {
-        Type *accepting = assigned_alternatives(c->frontend, a, t);
-        known = accepting ? accepting : t;
+      } else if (a && a->kind == TYPE_UNION) {
+        known = assigned_union(c->frontend, a, t);
       }
       check_remember(c, n->a, known);
       break;

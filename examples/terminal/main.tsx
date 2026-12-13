@@ -15,7 +15,7 @@ import "./screen.css";
 const appearance = systemTheme();
 
 function Shell() {
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState<TerminalSession | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Opening shell…");
 

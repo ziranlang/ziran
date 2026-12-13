@@ -10,7 +10,10 @@
     "lib": [
       "ES2022"
     ],
-    "types": []
+    "types": [],
+    "paths": {
+      "ziran/*": ["./modules/*"]
+    }
   },
   "include": [
     "examples/**/*.ts",

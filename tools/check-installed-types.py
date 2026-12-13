@@ -22,12 +22,12 @@ def main():
     snapshot = cache / 'ziran/projects' / key / 'packages' / stamp
     if not snapshot.is_dir():
         raise SystemExit('Package declarations missing. Run ziran install in the project.')
-    # Retain explicit local source mappings and the parent's include/exclude rules.
-    paths = json.loads(config.read_text())['compilerOptions']['paths']
-    for name, entries in paths.items():
-        paths[name] = [str(snapshot / path.removeprefix('./modules/'))
-                       if path.startswith('./modules/') else str((project / path).resolve())
-                       for path in entries]
+    # Replace the editor's source aliases entirely. Unlinked packages must be
+    # checked against the installed interfaces, even in an SDK checkout.
+    paths = {
+        f'{owner.name}/*': [str(owner / '*.zx.d.ts'), str(owner / '*')]
+        for owner in snapshot.iterdir() if owner.is_dir()
+    }
     # Development builds resolve linked entries before consulting the snapshot.
     # Use the package manifest, since public names can differ from source paths.
     local = project / 'ziran.local.toml'
@@ -38,11 +38,12 @@ def main():
             for entry, descriptor in manifest['entries'].items():
                 source = directory / descriptor['source']
                 if source.suffix in ('.ts', '.tsx'):
-                    paths.setdefault(f'{package}/{entry}', [str(source)])
+                    paths[f'{package}/{entry}'] = [str(source)]
+    tsc = Path(__file__).resolve().parents[1] / 'node_modules/.bin/tsc'
     with tempfile.TemporaryDirectory(prefix='ziran-types-') as temp:
         mapped = Path(temp) / 'tsconfig.json'
         mapped.write_text(json.dumps({'extends': str(config), 'compilerOptions': {'paths': paths}}))
-        return subprocess.run(['tsc', '-p', mapped]).returncode
+        return subprocess.run([tsc, '-p', mapped]).returncode
 
 
 if __name__ == '__main__':

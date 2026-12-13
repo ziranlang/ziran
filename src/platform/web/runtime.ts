@@ -63,13 +63,31 @@ class ZxPromise {
   result?: Settlement;
   private observers?: Observer | Observer[];
 
+  // Browser APIs such as fetch() and Response.text() produce native promises.
+  // Keep ZX continuations on the VM's normal suspension and rejection path.
+  static fromHost(value: unknown) {
+    if (!(value instanceof Promise)) {
+      return value;
+    }
+    const promise = new ZxPromise();
+    value.then(
+      (value) => promise.settle({ ok: true, value }),
+      (value) => promise.settle({ ok: false, value })
+    );
+    return promise;
+  }
+
+  then(fulfilled?: Function, rejected?: Function) {
+    return this.chain(fulfilled, rejected);
+  }
+
   chain(fulfilled?: Function, rejected?: Function, cleanup?: Function) {
     const next = new ZxPromise();
     this.observe((result) =>
       queueMicrotask(() => {
         try {
           if (typeof cleanup === "function") {
-            const completion = cleanup();
+            const completion = ZxPromise.fromHost(cleanup());
             if (completion instanceof ZxPromise) {
               completion.observe((done) => next.settle(done.ok ? result : done));
               return;
@@ -126,8 +144,9 @@ class ZxPromise {
           finish();
         }
       };
-      if (item instanceof ZxPromise) {
-        item.observe(accept);
+      const pending = ZxPromise.fromHost(item);
+      if (pending instanceof ZxPromise) {
+        pending.observe(accept);
       } else {
         accept({ ok: true, value: item });
       }
@@ -155,8 +174,9 @@ class ZxPromise {
     if (result.ok && result.value === this) {
       result = { ok: false, value: Error("a promise cannot settle to itself") };
     }
-    if (result.ok && result.value instanceof ZxPromise) {
-      result.value.observe(this);
+    const pending = result.ok && ZxPromise.fromHost(result.value);
+    if (pending instanceof ZxPromise) {
+      pending.observe(this);
       return;
     }
     // An async function can return another promise. Forward its result in
@@ -1865,7 +1885,7 @@ export class Runtime {
         case OP.THROW:
           throw read(a[1]);
         case OP.AWAIT: {
-          const value = read(a[2]);
+          const value = ZxPromise.fromHost(read(a[2]));
           if (!(value instanceof ZxPromise)) {
             write(a[1], value);
             break;
@@ -1889,14 +1909,11 @@ export class Runtime {
             const spread = read(a[i]),
               keyOrObject = read(a[i + 1]);
             if (spread) {
-              if (
-                typeof keyOrObject !== "object" ||
-                keyOrObject === null ||
-                Array.isArray(keyOrObject)
-              ) {
-                throw Error("object spread requires an object");
+              // CopyDataProperties skips null and undefined and boxes primitives.
+              if (keyOrObject == null) {
+                continue;
               }
-              for (const key of Reflect.ownKeys(keyOrObject)) {
+              for (const key of Reflect.ownKeys(Object(keyOrObject))) {
                 if (!Object.prototype.propertyIsEnumerable.call(keyOrObject, key)) {
                   continue;
                 }
@@ -2447,6 +2464,9 @@ function getProperty(obj, key) {
     return member.bind(obj);
   }
   if (typeof obj === "function") {
+    if (key === "@@hasInstance" && !(key in obj)) {
+      return (value) => value instanceof obj;
+    }
     if (key === "call" || key === "apply" || key === "bind") {
       return obj[key].bind(obj);
     }
@@ -2533,6 +2553,7 @@ function getProperty(obj, key) {
       obj instanceof Boolean ||
       obj instanceof Map ||
       obj instanceof Set ||
+      obj instanceof Promise ||
       obj instanceof WeakMap ||
       obj instanceof WeakSet ||
       obj instanceof WeakRef ||
@@ -2546,7 +2567,27 @@ function getProperty(obj, key) {
       (typeof SharedArrayBuffer !== "undefined" && obj instanceof SharedArrayBuffer) ||
       obj instanceof DataView ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
-      (typeof Node !== "undefined" && obj instanceof Node))
+      (typeof Node !== "undefined" && obj instanceof Node) ||
+      (typeof window !== "undefined" &&
+        obj === window &&
+        typeof key === "string" &&
+        /^[a-z]/.test(key) &&
+        !Object.hasOwn(member, "prototype")) ||
+      (typeof NodeList !== "undefined" && obj instanceof NodeList) ||
+      (typeof TreeWalker !== "undefined" && obj instanceof TreeWalker) ||
+      (typeof NodeIterator !== "undefined" && obj instanceof NodeIterator) ||
+      (typeof DOMTokenList !== "undefined" && obj instanceof DOMTokenList) ||
+      (typeof History !== "undefined" && obj instanceof History) ||
+      (typeof Location !== "undefined" && obj instanceof Location) ||
+      (typeof Storage !== "undefined" && obj instanceof Storage) ||
+      (typeof ResizeObserver !== "undefined" && obj instanceof ResizeObserver) ||
+      (typeof IntersectionObserver !== "undefined" &&
+        obj instanceof IntersectionObserver) ||
+      (typeof MutationObserver !== "undefined" && obj instanceof MutationObserver) ||
+      (typeof AbortController !== "undefined" && obj instanceof AbortController) ||
+      (typeof Event !== "undefined" && obj instanceof Event) ||
+      (typeof Response !== "undefined" && obj instanceof Response) ||
+      (typeof Headers !== "undefined" && obj instanceof Headers))
     ? member.bind(obj)
     : member;
 }
@@ -2692,6 +2733,13 @@ const numberMethods = new Set([
 ]);
 
 function method(value, name, args) {
+  if (
+    typeof NodeList !== "undefined" &&
+    value instanceof NodeList &&
+    ["forEach", "entries", "keys", "values"].includes(name)
+  ) {
+    return Reflect.apply((value as any)[name], value, args);
+  }
   if (Array.isArray(value) && Object.hasOwn(value, name)) {
     return Reflect.apply(value[name], value, args);
   }
@@ -2832,6 +2880,39 @@ export function mount(runtime, container = document.body): MountedView {
     }
     return found;
   };
+  // Ordinary resources are replaced elements. Let the browser handle natural
+  // dimensions, src changes, image CSS, alt text and lazy decoding. Only crops,
+  // masks and live pixel sources need the canvas painter.
+  const imageURLs = new Map<number, string>();
+  function imageSource(props) {
+    const src = evaluate(props.src);
+    const index = src?.__ziranResource;
+    const resource = Number.isInteger(index) && runtime.program.resources?.[index];
+    if (
+      !resource ||
+      ![
+        "image/png",
+        "image/webp",
+        "image/avif",
+        "image/svg+xml",
+        "image/jpeg",
+        "image/gif"
+      ].includes(resource.mime) ||
+      ["srcX", "srcY", "srcWidth", "srcHeight", "imageColor"].some(
+        (key) => props[key] !== undefined
+      )
+    ) {
+      return src;
+    }
+    let url = imageURLs.get(index);
+    if (!url) {
+      url = URL.createObjectURL(
+        new Blob([Uint8Array.from(resource.bytes)], { type: resource.mime })
+      );
+      imageURLs.set(index, url);
+    }
+    return url;
+  }
   const sheet = document.createElement("style");
   const styles = () =>
     [
@@ -2971,13 +3052,11 @@ export function mount(runtime, container = document.body): MountedView {
           portalChildren.push(value.children);
           return result;
         }
-        // Resolve the source once per refresh. A URL belongs to an HTML
-        // image element, while a ZX resource uses the canvas image painter.
-        if (value.tag === "img" && typeof value.props.src === "function") {
-          value = {
-            ...value,
-            props: { ...value.props, src: evaluate(value.props.src) }
-          };
+        if (value.tag === "img") {
+          const src = imageSource(value.props);
+          if (src !== value.props.src) {
+            value = { ...value, props: { ...value.props, src } };
+          }
         }
         if (value.props.popover !== undefined) {
           if (evaluate(value.props.popover) !== "manual") {
@@ -3424,7 +3503,7 @@ export function mount(runtime, container = document.body): MountedView {
         y: evaluate(props.popoverY)
       });
     }
-    let style = paintedImage ? "width:100px;height:60px;" : "";
+    let style = "";
     let inlineStyle = "";
     let inputIndeterminate: boolean | undefined;
     let inputValue: unknown;
@@ -3730,6 +3809,16 @@ export function mount(runtime, container = document.body): MountedView {
         inlineStyle = v + ";";
       } else if ((name === "bg" || name === "color") && typeof v === "number") {
         style += `${name === "bg" ? "background" : name}:#${((v >>> 0) & 0xffffff).toString(16).padStart(6, "0")};`;
+      } else if (
+        value.tag === "img" &&
+        (name === "width" || name === "height") &&
+        /^\d+$/.test(String(v))
+      ) {
+        if (paintedImage) {
+          style += `${name}:${v}px;`;
+        } else {
+          attribute(name, String(v));
+        }
       } else if ((!svg || !["width", "height"].includes(name)) && css.has(name)) {
         style += `${name === "bg" ? "background" : name}:${typeof v === "number" && !["flex-grow", "flex-shrink", "font-weight"].includes(name) ? `${v}px` : String(v)};`;
       } else if (name === "richText") {
@@ -4037,6 +4126,10 @@ export function mount(runtime, container = document.body): MountedView {
   // Keep one set of DOM listeners, frame bindings and keyed elements for the
   // lifetime of the mount. Provider resources belong to the individual VM.
   function detach() {
+    for (const url of imageURLs.values()) {
+      URL.revokeObjectURL(url);
+    }
+    imageURLs.clear();
     runtime.onAsyncProgress = undefined;
     runtime.focus = undefined;
     runtime.bounds = undefined;

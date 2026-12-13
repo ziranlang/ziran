@@ -13,6 +13,7 @@ import {
 import { buildCService } from "./c-service.ts";
 import { buildNatives, nativeArtifacts, type NativeBuild } from "./natives.ts";
 import { webServices } from "./services.ts";
+import { publishSite } from "./site.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -109,6 +110,11 @@ export async function buildWeb(
       })
       .join(",")}]));\n` +
     `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor ? "syncServiceResources?.();" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
+    // Standalone ZX scripts can initialize against an existing page. A mounted
+    // application installs its own scoped lookup in mount().
+    (program.view < 0
+      ? `runtime.documentLookup=(query,byId)=>byId?document.getElementById(query):document.querySelector(query);\n`
+      : "") +
     // Live editor previews replace the image in a webview that forbids blob scripts.
     (cExecutor || preview ? "" : `await runtime.prepare();\n`) +
     (hasNatives
@@ -355,25 +361,28 @@ try {
     throw Error("usage: build.ts STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD");
   }
   const services: Record<string, string | null> = JSON.parse(directories);
-  const hasC = await buildWeb(
-    decode(fs.readFileSync(path.join(staging, "app.zx"))),
-    staging,
-    services,
-    JSON.parse(natives),
-    inputs
-  );
-  const outputs = publishWeb(staging, output);
-  if (record && inputs && !hasC) {
-    for (const directory of Object.values(services)) {
-      if (directory) {
-        inputs.add(directory);
-        const manifest = path.join(directory, "service.json");
-        if (fs.existsSync(manifest)) {
-          inputs.add(manifest);
+  const program = decode(fs.readFileSync(path.join(staging, "app.zx")));
+  if (process.env.ZIRAN_WEB_RUNNER === "1" || !publishSite(program, staging, output)) {
+    const hasC = await buildWeb(
+      program,
+      staging,
+      services,
+      JSON.parse(natives),
+      inputs
+    );
+    const outputs = publishWeb(staging, output);
+    if (record && inputs && !hasC) {
+      for (const directory of Object.values(services)) {
+        if (directory) {
+          inputs.add(directory);
+          const manifest = path.join(directory, "service.json");
+          if (fs.existsSync(manifest)) {
+            inputs.add(manifest);
+          }
         }
       }
+      recordPreview(record, inputs, outputs, started);
     }
-    recordPreview(record, inputs, outputs, started);
   }
 } catch (error) {
   console.error(error.message);

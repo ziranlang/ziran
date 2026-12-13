@@ -810,7 +810,10 @@ static uint32_t jsx(Function *f, Node *n) {
   if (svg) {
     tag_name += 4;
   }
-  if (intrinsic && !fragment && !intrinsic_tag(tag_name, svg)) {
+  // The browser owns custom elements, MathML and the full SVG vocabulary
+  // in an HTML document. Keep JSX validation for authored application views.
+  if (intrinsic && !fragment && !intrinsic_tag(tag_name, svg) &&
+      !frontend_html_document(n->source->path)) {
     source_error(n->source, n->start, "unsupported JSX element %s", n->text);
   }
   uint32_t member = n->b ? expression(f, n->b) : 0;
@@ -1254,8 +1257,12 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
       return TEMP(f, CALL, apply, target, receiver, values);
     }
-    if (id < 0 && (n->flags & F_CONSTRUCT) && frontend_javascript(f->module) &&
-        !frontend_infer(f->frontend, n->scope, n->a)->constructor) {
+    Symbol *target_symbol =
+        n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
+    if (id < 0 && (n->flags & F_CONSTRUCT) &&
+        ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
+         (frontend_javascript(f->module) &&
+          !frontend_infer(f->frontend, n->scope, n->a)->constructor))) {
       /* Ordinary constructors allocate from fn.prototype. Class factories
        * already perform their own allocation and base initialization. */
       uint32_t target = expression(f, n->a);

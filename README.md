@@ -57,6 +57,24 @@ lock. Module repositories are pinned under `modules/` — see
 [module boundaries](modules/repositories.md) and
 [application ownership](apps/README.md).
 
+## Round-trip a website through ZX
+
+    ./ziran build public/index.html -o build/site.zx
+    ./ziran build build/site.zx --target web -o exported/index
+
+Serve `exported/` as the web root. The first command uses the directory of
+`index.html` as the source root. The ZX file includes the entry document,
+linked local pages, stylesheets, scripts, fonts, media and web manifest assets.
+The second command restores their original URLs and bytes, including the HTML
+head, inline handlers and content available before JavaScript runs. Use a
+separate output directory so the build can manage its own files.
+
+Page scripts run in the browser. The native ZX view only represents the static
+layout. External services, server routes and resources addressed solely by
+computed URLs still need to be provided by the site. For a standalone script,
+build its `.js` entry to ZX and then use `--target web` to generate a browser
+module that runs the compiled code against the current document.
+
 ## Modules and apps
 
 - [Modules](modules/README.md) — JSON, byte codecs, hashing, authenticated

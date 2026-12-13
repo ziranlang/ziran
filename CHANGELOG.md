@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Export linked HTML pages, scripts, styles and media from a single ZX image.
+  Keep browser metadata and no-script content intact. Use intrinsic image
+  dimensions and responsive CSS in web views, and let compiled scripts use
+  DOM collections, browser constructors and asynchronous navigation.
 - Speed up bursts of plain text in Terminal by scrolling whole lines together
   in the portable ZX engine. The Linux provider no longer ships a second screen
   implementation.

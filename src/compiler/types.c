@@ -1903,7 +1903,19 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "history",
                                         "navigation",
                                         "location",
+                                        "scrollX",
                                         "scrollY",
+                                        "Node",
+                                        "NodeFilter",
+                                        "Element",
+                                        "AbortSignal",
+                                        "innerWidth",
+                                        "innerHeight",
+                                        "scrollTo",
+                                        "scrollBy",
+                                        "addEventListener",
+                                        "removeEventListener",
+                                        "dispatchEvent",
                                         "pageYOffset",
                                         "structuredClone",
                                         "isSecureContext",
@@ -1928,6 +1940,10 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
   static const char *const constructors[] = {"Option",
                                              "Function",
                                              "XMLSerializer",
+                                             "ResizeObserver",
+                                             "IntersectionObserver",
+                                             "MutationObserver",
+                                             "AbortController",
                                              "BroadcastChannel",
                                              "Response",
                                              "URL",
@@ -2002,6 +2018,8 @@ static Type *document_type(Frontend *f) {
   property(f, document, "cookie", frontend_primitive(f, ZX_STRING), 0);
   property(f, document, "implementation", node, 0);
   property(f, document, "getElementsByTagName", node, 0);
+  property(f, document, "createTreeWalker", node, 0);
+  property(f, document, "createNodeIterator", node, 0);
   property(f, document, "evaluate", node, 0);
   const char *metadata[] = {"title",        "designMode", "readyState",
                             "characterSet", "charset",    "inputEncoding",

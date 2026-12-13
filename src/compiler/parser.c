@@ -1835,6 +1835,18 @@ Node *source_parse(Source *s) {
     parse_append(&root->items, &tail, parse_statement(&p));
   }
   parse_append(&root->items, &tail, p.type_imports);
+  // A browser cache key is not part of the name on disk. Document modules
+  // have their own URL resolver and keep the complete specifier.
+  if (javascript_source(s) && !web_script(s)) {
+    for (Node *item = root->items; item; item = item->next) {
+      if (item->kind == N_IMPORT && item->text && item->text[0] == '.') {
+        const char *suffix = strpbrk(item->text, "?#");
+        if (suffix) {
+          item->text = source_text(s->arena, item->text, suffix - item->text);
+        }
+      }
+    }
+  }
   if (web_script(s)) {
     Node *body = root;
     root = source_node(s, N_BLOCK, 0);

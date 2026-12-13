@@ -23,7 +23,7 @@ struct Loop {
   Loop *parent;
   Words breaks, continues;
   const char *label;
-  int tries, is_switch;
+  int tries, is_switch, label_only;
 };
 typedef struct Function Function;
 
@@ -167,11 +167,28 @@ static int needs_receiver(Function *f, Node *call) {
          frontend_infer(f->frontend, call->scope, call->a)->receiver;
 }
 
-static uint32_t call_member(Function *f, Node *call, uint32_t receiver, Chain *chain) {
-  Node *member = call->a;
+/* SuperProperty retains the method's receiver independently of the object
+ * where lookup begins. Evaluate the key expression before GetSuperBase,
+ * and leave its conversion to a property key until after that lookup. */
+static uint32_t super_base(Function *f, Node *member) {
+  uint32_t home = expression(f, member->c);
+  uint32_t prototype = TEMP(f, BUILTIN, ZX_BUILTIN_GET_PROTOTYPE_OF);
+  return TEMP(f, CALL, prototype, home);
+}
+
+static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
   uint32_t key =
       member->kind == N_GET ? string(f, member->text) : expression(f, member->b);
-  uint32_t target = TEMP(f, GET, receiver, key);
+  if (member->c) {
+    uint32_t base = super_base(f, member);
+    uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_GET);
+    return TEMP(f, CALL, get, base, key, receiver);
+  }
+  return TEMP(f, GET, receiver, key);
+}
+
+static uint32_t call_member(Function *f, Node *call, uint32_t receiver, Chain *chain) {
+  uint32_t target = member_read(f, call->a, receiver);
   if (chain && (call->flags & F_OPTIONAL)) {
     chain_guard(f, target, chain);
   }
@@ -199,6 +216,12 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
     chain_guard(f, base, chain);
   }
   if (n == chain->deletion) {
+    if (n->c) {
+      expression(f, n->b);
+      uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
+      EMIT(f, THROW, TEMP(f, CALL, error, string(f, "Cannot delete super property")));
+      return undefined(f);
+    }
     uint32_t key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
     /* Box primitives for property deletion. Object(null) and Object(undefined)
      * allocate a fresh object, so keep those invalid bases for the TypeError. */
@@ -214,10 +237,8 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
     if (!(n->flags & F_OPTIONAL) && frontend_math_constant(n, &constant)) {
       return number(f, constant);
     }
-    return TEMP(f, GET, base, string(f, n->text));
   }
-  uint32_t key = expression(f, n->b);
-  return TEMP(f, GET, base, key);
+  return member_read(f, n, base);
 }
 
 static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
@@ -354,12 +375,29 @@ static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param
   return close_child(f, &child, body);
 }
 
+/* Preserve a pending exception across an inline finally block. A normal
+ * finally completion rethrows it, an abrupt one replaces it. */
+static uint32_t pending_exception(Function *f, Node *body) {
+  Function child;
+  start(&child, f->frontend, f->module, f, "<pending exception>", body->start);
+  child.locals = 1;
+  ZxFunction *fn = output(&child);
+  fn->arity = 1;
+  fn->parameters = resize(NULL, 1, 1);
+  fn->parameters[0] = 255;
+  uint32_t error = TEMP(&child, LOCAL_GET, 0);
+  EMIT(&child, RETURN, protocol(&child, 1, error));
+  finish(&child);
+  return close_child(f, &child, body);
+}
+
 /* A switch handles break but passes continue through to its enclosing loop.
  * Propagate transfers out of a try thunk until we reach the target function. */
 static Loop *control_target(Function *f, int is_break, const char *label) {
   Loop *target = f->loop;
-  while (target && ((target->is_switch && !is_break) ||
-                    (label && (!target->label || strcmp(label, target->label))))) {
+  while (target &&
+         ((target->label_only && !label) || (target->is_switch && !is_break) ||
+          (label && (!target->label || strcmp(label, target->label))))) {
     target = target->parent;
   }
   return target;
@@ -389,7 +427,7 @@ static void try_dispatch(Function *f, uint32_t tag, uint32_t value) {
     c = TEMP(f, BINARY, 6, tag, number(f, action));
     skip = EMIT(f, BRANCH, c, 0);
     Loop *nearest = control_target(f, action == 3, NULL);
-    for (Loop *target = nearest; target; target = target->parent) {
+    for (Loop *target = f->loop; target; target = target->parent) {
       if ((!target->label && target != nearest) || (target->is_switch && action != 3)) {
         continue;
       }
@@ -776,7 +814,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     length++;
   }
   uint32_t wrapper = TEMP(f, BUILTIN, ZX_BUILTIN_FUNCTION_WRAP),
-           receiver = number(f, (node->flags & F_NEW_TARGET) && !(node->flags & F_CLASS)
+           receiver = number(f, (node->flags & F_NEW_TARGET) && type->receiver
                                     ? 2
                                     : !!type->receiver),
            arguments = number(f, type->takes_arguments || type->rest),
@@ -799,7 +837,7 @@ static int binary_id(const char *op) {
 typedef struct {
   Symbol *symbol;
   Node *node;
-  uint32_t object, key;
+  uint32_t object, key, receiver;
 } Reference;
 
 static Reference reference(Function *f, Node *n) {
@@ -821,6 +859,10 @@ static Reference reference(Function *f, Node *n) {
   if (n->kind == N_GET || n->kind == N_INDEX) {
     ref.object = expression(f, n->a);
     ref.key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
+    if (n->c) {
+      ref.receiver = ref.object;
+      ref.object = super_base(f, n);
+    }
     return ref;
   }
   source_error(n->source, n->start, "unsupported assignment target");
@@ -840,6 +882,10 @@ static uint32_t property_key(Function *f, uint32_t key) {
 }
 
 static uint32_t read_reference(Function *f, Reference r) {
+  if (r.node->c) {
+    uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_GET);
+    return TEMP(f, CALL, get, r.object, r.key, r.receiver);
+  }
   return r.symbol ? read_symbol(f, r.symbol, r.node) : TEMP(f, GET, r.object, r.key);
 }
 
@@ -853,6 +899,14 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
     }
     check_lexical(f, r.symbol);
     write_symbol(f, r.symbol, value, r.node);
+  } else if (r.node->c) {
+    uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_SET);
+    uint32_t ok = TEMP(f, CALL, set, r.object, r.key, value, r.receiver);
+    uint32_t failed = TEMP(f, UNARY, 0, ok);
+    uint32_t skip = EMIT(f, BRANCH, failed, 0);
+    uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+    EMIT(f, THROW, TEMP(f, CALL, error, string(f, "Cannot set super property")));
+    output(f)->code[skip].args[1] = output(f)->length;
   } else {
     EMIT(f, SET, r.object, r.key, value);
   }
@@ -1242,9 +1296,31 @@ static uint32_t expression(Function *f, Node *n) {
     return read_symbol(f, n->symbol, n);
   }
   case N_FUNCTION:
-    return closure(f, n, n->flags & F_CLASS ? n->text : NULL);
+    /* Anonymous ordinary functions have an empty name and a prototype.
+     * Arrows and concise methods use the non-constructible lambda form. */
+    return closure(f, n,
+                   n->flags & F_CLASS       ? n->text
+                   : n->flags & F_CONSTRUCT ? ""
+                                            : NULL);
   case N_ARRAY:
   case N_OBJECT: {
+    if (n->kind == N_OBJECT && n->b) {
+      /* A literal __proto__: initializer only accepts objects and null.
+       * Computed names and shorthand properties use ordinary definitions. */
+      uint32_t object = expression(f, n->a), proto = expression(f, n->b);
+      uint32_t kind = TEMP(f, CALL, TEMP(f, BUILTIN, 19), proto);
+      uint32_t is_object = TEMP(f, BINARY, 6, kind, string(f, "object"));
+      uint32_t is_function = TEMP(f, BINARY, 6, kind, string(f, "function"));
+      uint32_t check_function = EMIT(f, BRANCH, is_object, 0);
+      uint32_t accepted = EMIT(f, JUMP, 0);
+      output(f)->code[check_function].args[1] = output(f)->length;
+      uint32_t skip = EMIT(f, BRANCH, is_function, 0);
+      output(f)->code[accepted].args[0] = output(f)->length;
+      uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_SET_PROTOTYPE);
+      TEMP(f, CALL, set, object, proto);
+      output(f)->code[skip].args[1] = output(f)->length;
+      return object;
+    }
     if (n->kind == N_ARRAY && n->b) {
       /* Each template site has one immutable value per module instance. */
       uint32_t module = f->module->index;
@@ -1326,9 +1402,7 @@ static uint32_t expression(Function *f, Node *n) {
     if (frontend_math_constant(n, &constant)) {
       return number(f, constant);
     }
-    uint32_t object = expression(f, n->a),
-             key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
-    return TEMP(f, GET, object, key);
+    return member_read(f, n, expression(f, n->a));
   }
   case N_AWAIT: {
     uint32_t value = expression(f, n->a);
@@ -1480,6 +1554,13 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_BINARY: {
     const char *op = n->text;
+    if ((n->flags & F_TEMPLATE) && frontend_javascript(f->module)) {
+      /* Template substitutions use ToString, whereas + first requests the
+       * default primitive hint. The prefix is always a primitive string. */
+      uint32_t prefix = expression(f, n->a);
+      uint32_t value = expression(f, n->b);
+      return TEMP(f, METHOD, prefix, frontend_name(f->frontend, "concat"), value);
+    }
     if (!strcmp(op, ",")) {
       expression(f, n->a);
       return expression(f, n->b);
@@ -1811,7 +1892,18 @@ static void statement(Function *f, Node *n, int global) {
   }
   switch (n->kind) {
   case N_BLOCK:
-    block(f, n, 0);
+    if (n->text) {
+      Loop label = {.parent = f->loop,
+                    .label = n->text,
+                    .tries = f->tries,
+                    .is_switch = 1,
+                    .label_only = 1};
+      f->loop = &label;
+      block(f, n, 0);
+      patch_loop(f, &label, 0);
+    } else {
+      block(f, n, 0);
+    }
     return;
   case N_VARIABLES:
     if (n->flags & F_AMBIENT) {
@@ -1854,11 +1946,26 @@ static void statement(Function *f, Node *n, int global) {
     return;
   }
   case N_TRY: {
-    uint32_t body = try_thunk(f, n->a, "<try>", NULL, 0),
-             catcher = n->c ? try_thunk(f, n->c, "<catch>", n->b, 0) : undefined(f),
-             finisher = n->d ? try_thunk(f, n->d, "<finally>", NULL, 1) : undefined(f);
-    uint32_t result = TEMP(f, TRY, body, catcher, finisher),
-             tag = TEMP(f, GET, result, number(f, 0)),
+    uint32_t result;
+    if (n->d && frontend_javascript(f->module)) {
+      /* The ZX finisher callback discards its result. Run finally in the
+       * enclosing function instead, after protecting both try and catch. */
+      Node inner = *n;
+      inner.d = inner.next = NULL;
+      Node protected = {
+          .kind = N_BLOCK, .source = n->source, .start = n->start, .items = &inner};
+      uint32_t body = try_thunk(f, n->c ? &protected : n->a, "<try>", NULL, 0);
+      uint32_t catcher = pending_exception(f, n);
+      result = TEMP(f, TRY, body, catcher, undefined(f));
+      block(f, n->d, 0);
+    } else {
+      uint32_t body = try_thunk(f, n->a, "<try>", NULL, 0),
+               catcher = n->c ? try_thunk(f, n->c, "<catch>", n->b, 0) : undefined(f),
+               finisher =
+                   n->d ? try_thunk(f, n->d, "<finally>", NULL, 1) : undefined(f);
+      result = TEMP(f, TRY, body, catcher, finisher);
+    }
+    uint32_t tag = TEMP(f, GET, result, number(f, 0)),
              value = TEMP(f, GET, result, number(f, 1));
     try_dispatch(f, tag, value);
     return;

@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "frontend.h"
 #include <ctype.h>
 #include <string.h>
 
@@ -71,16 +72,19 @@ void signature_parameters(Node *params) {
   }
 }
 
-static int javascript_source(Source *);
-
 static Node *function(Parser *p, int declaration, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
+  Node *outer_home = p->home;
+  p->home = NULL;
   if (is_async) {
     n->flags |= F_ASYNC;
   }
   token_expect(l, "function");
   int generator = token_take(l, "*");
+  if (!is_async && !generator && frontend_javascript_source(l->source)) {
+    n->flags |= F_CONSTRUCT;
+  }
   if (l->token.kind == TOK_NAME) {
     n->text = parse_name(p);
   }
@@ -90,6 +94,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
     n->annotation = parse_type(p);
   }
   if (declaration && n->text && !token_is(l, "{") && !token_is(l, "=>")) {
+    p->home = outer_home;
     parse_semicolon(p);
     signature_parameters(n->items);
     if (p->ambient && !n->annotation) {
@@ -130,9 +135,11 @@ static Node *function(Parser *p, int declaration, int is_async) {
                  "TS1183: An implementation cannot be declared in ambient contexts.");
   }
   Node *outer_constructor = p->constructor;
-  p->constructor = !generator && !is_async && javascript_source(n->source) ? n : NULL;
+  p->constructor =
+      !generator && !is_async && frontend_javascript_source(n->source) ? n : NULL;
   n->a = function_body(p, generator ? n : NULL, 0);
   p->constructor = outer_constructor;
+  p->home = outer_home;
   if (n->flags & F_NEW_TARGET) {
     /* The runtime supplies the actual new target in a hidden leading slot,
      * leaving the declared arity and arguments object unchanged. */
@@ -150,6 +157,42 @@ static Node *function(Parser *p, int declaration, int is_async) {
   return !declaration && n->text ? scoped_expression(n, n->text) : n;
 }
 
+/* Parentheses in a template, including regexp character classes inside a
+ * substitution, do not close an enclosing arrow parameter list. */
+static void template_ahead(Lexer *l, unsigned depth) {
+  Source *s = l->source;
+  if (depth > 512) {
+    source_error(s, l->token.start, "template nesting too deep");
+  }
+  while (l->at < s->length) {
+    char c = s->text[l->at++];
+    if (c == '`') {
+      lex_next(l);
+      return;
+    }
+    if (c == '\\' && l->at < s->length) {
+      l->at++;
+    } else if (c == '$' && l->at < s->length && s->text[l->at] == '{') {
+      l->at++;
+      lex_next(l);
+      unsigned braces = 1;
+      while (l->token.kind != TOK_END) {
+        if (token_is(l, "`")) {
+          template_ahead(l, depth + 1);
+          continue;
+        }
+        if (token_is(l, "{")) {
+          braces++;
+        } else if (token_is(l, "}") && !--braces) {
+          break;
+        }
+        lex_next(l);
+      }
+    }
+  }
+  source_error(s, l->token.start, "unterminated template");
+}
+
 static int arrow_ahead(Lexer from) {
   Lexer l = from;
   if (!token_is(&l, "(")) {
@@ -164,6 +207,10 @@ static int arrow_ahead(Lexer from) {
   }
   unsigned depth = 0;
   do {
+    if (token_is(&l, "`")) {
+      template_ahead(&l, 1);
+      continue;
+    }
     if (token_is(&l, "(")) {
       depth++;
     }
@@ -293,17 +340,11 @@ static Node *template(Parser *p, Node *tag) {
   }
 }
 
-/* Plain JS modules and host web scripts both allow unannotated members. */
-static int javascript_source(Source *source) {
-  const char *extension = strrchr(source->path, '.');
-  return extension && (!strcmp(extension, ".js") || !strcmp(extension, ".mjs"));
-}
-
 /* Without a declared generator result or a contextual type, a consumed
  * yield has no type for the value supplied by the next call. */
 static void check_yield_result(Parser *p, Node *value) {
   if (value && value->kind == N_YIELD && p->generator && !p->generator->annotation &&
-      !javascript_source(value->source)) {
+      !frontend_javascript_source(value->source)) {
     source_error(value->source, value->start,
                  "TS7057: 'yield' implicitly results in an 'any' type because its "
                  "containing generator lacks a return-type annotation.");
@@ -426,12 +467,12 @@ static void literal_field(Node *field, Node *value) {
   }
 }
 
-static Node *literal_accessors(Node *object) {
+static Node *literal_accessors(Node *object, Node *prototype) {
   Node *shape = class_node(object, N_TYPE_OBJECT, NULL), *last = NULL;
   Node *result = object, **end = &object->items;
   Node *receiver = class_node(object, N_TYPE_OBJECT, NULL), *last_field = NULL;
   for (Node *prop = object->items; prop; prop = prop->next) {
-    if (!prop->c && !(prop->flags & F_SPREAD) &&
+    if (prop != prototype && !prop->c && !(prop->flags & F_SPREAD) &&
         (!prop->b || prop->b->kind == N_STRING)) {
       Node *field = class_node(prop, N_PROPERTY, prop->text);
       literal_field(field, prop->a);
@@ -441,6 +482,17 @@ static Node *literal_accessors(Node *object) {
   int explicit_shape = 1;
   while (*end) {
     Node *prop = *end;
+    if (prop == prototype) {
+      /* Keep the prototype setter between the preceding and following
+       * property definitions, including computed keys and accessors. */
+      *end = prop->next;
+      Node *set = class_node(prop, N_OBJECT, NULL);
+      set->a = result;
+      set->b = prop->a;
+      result = set;
+      explicit_shape = 0;
+      continue;
+    }
     Node *descriptor = prop->c;
     if ((prop->flags & F_SPREAD) || (prop->b && prop->b->kind != N_STRING)) {
       explicit_shape = 0;
@@ -542,6 +594,10 @@ static Node *primary(Parser *p) {
   if (token_take(l, "new")) {
     if (token_take(l, ".")) {
       token_expect(l, "target");
+      if (!p->constructor && p->home && frontend_javascript_source(l->source)) {
+        n->kind = N_UNDEFINED;
+        return n;
+      }
       if (!p->constructor) {
         source_error(l->source, n->start, "TS17013: new.target requires a constructor");
       }
@@ -668,6 +724,7 @@ static Node *primary(Parser *p) {
   if (token_take(l, "{")) {
     n->kind = N_OBJECT;
     Node *tail = NULL;
+    Node *prototype = NULL, *duplicate = NULL, *home = class_node(n, N_NAME, NULL);
     int accessors = 0, shorthand_default = 0;
     while (!token_take(l, "}")) {
       if (token_is(l, "...")) {
@@ -701,25 +758,37 @@ static Node *primary(Parser *p) {
         source_error(l->source, l->token.start, "TS1005: '(' expected.");
       }
       if (token_take(l, ":")) {
+        if (!prop->b && !strcmp(prop->text, "__proto__") &&
+            frontend_javascript_source(l->source)) {
+          if (prototype) {
+            duplicate = prop;
+          }
+          prototype = prop;
+        }
         prop->a = parse_expression(p, 2);
       } else if (token_is(l, "(") || token_is(l, "<")) {
         Node *method = make(p, N_FUNCTION);
         if (async_method) {
           method->flags |= F_ASYNC;
         }
+        Node *outer_home = p->home, *outer_constructor = p->constructor;
+        p->home = home;
+        p->constructor = NULL;
         method->type_parameters = parse_type_parameters(p);
         method->items = parse_parameters(p, 1);
         if (token_take(l, ":")) {
           method->annotation = parse_type(p);
         }
         method->a = function_body(p, generator ? method : NULL, 0);
+        p->home = outer_home;
+        p->constructor = outer_constructor;
         if (method->a->kind != N_BLOCK) {
           source_error(l->source, method->start, "expected a method body");
         }
         if (generator) {
           generator_body(method);
         }
-        if (!accessor && javascript_source(l->source)) {
+        if (!accessor && frontend_javascript_source(l->source)) {
           /* Concise methods receive the invocation target separately from
            * their arguments, including any arguments collected by rest. */
           Node *self = class_node(prop, N_PARAM, NULL);
@@ -741,7 +810,7 @@ static Node *primary(Parser *p) {
                              ? "TS1049: A set accessor must have exactly one parameter."
                              : "TS1054: A get accessor cannot have parameters.");
           }
-          if (!javascript_source(l->source) && !setter && !method->a->items) {
+          if (!frontend_javascript_source(l->source) && !setter && !method->a->items) {
             source_error(l->source, prop->start,
                          "TS2378: A 'get' accessor must return a value.");
           }
@@ -773,7 +842,7 @@ static Node *primary(Parser *p) {
           l->source, n->start,
           "TS1312: shorthand property initializers require an assignment pattern");
     }
-    if (accessors && !javascript_source(l->source)) {
+    if (accessors && !frontend_javascript_source(l->source)) {
       for (Node *prop = n->items; prop; prop = prop->next) {
         if (!prop->c || strcmp(prop->c->text, "set") || prop->a->items->annotation) {
           continue;
@@ -790,7 +859,21 @@ static Node *primary(Parser *p) {
         prop->a->items->annotation = getter_type(getter->a);
       }
     }
-    return accessors ? literal_accessors(n) : n;
+    /* Assignment patterns read ordinary properties, including repeated
+     * __proto__ entries. Only object initializers can set a prototype. */
+    if (token_is(l, "=") || token_is(l, "of") || token_is(l, "in")) {
+      prototype = NULL;
+    } else if (duplicate) {
+      source_error(l->source, duplicate->start, "duplicate __proto__ setter");
+    }
+    Node *result = accessors || prototype ? literal_accessors(n, prototype) : n;
+    if (home->text) {
+      /* Each evaluation of the literal gets a fresh home binding. Copying
+       * the method changes its receiver but leaves this binding intact. */
+      result = scoped_expression(class_binding(home, result), home->text);
+      result->a->flags |= F_ARROW;
+    }
+    return result;
   }
   if (l->token.kind == TOK_NUMBER) {
     n->kind = N_NUMBER;
@@ -835,6 +918,32 @@ static Node *primary(Parser *p) {
   if (token_is(l, "super") && p->computed_name) {
     source_error(l->source, n->start,
                  "TS2466: 'super' cannot be referenced in a computed property name.");
+  }
+  if (token_is(l, "super") && p->home && frontend_javascript_source(l->source)) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (token_is(&look, ".") || token_is(&look, "[")) {
+      if (!p->home->text) {
+        char *binding = source_alloc(l->source->arena, 48);
+        snprintf(binding, 48, "[[Home%zu]]", p->home->start);
+        p->home->text = binding;
+      }
+      /* Keep the dynamic receiver in a and the lexical home object in c.
+       * The prototype lookup must occur each time the expression runs. */
+      *l = look;
+      n->a = class_node(n, N_NAME, "this");
+      n->c = class_node(n, N_NAME, p->home->text);
+      if (token_take(l, ".")) {
+        n->kind = N_GET;
+        n->text = parse_name(p);
+      } else {
+        n->kind = N_INDEX;
+        lex_next(l);
+        n->b = parse_expression(p, 1);
+        token_expect(l, "]");
+      }
+      return n;
+    }
   }
   if (token_is(l, "super") && p->class_depth && !p->derived) {
     source_error(l->source, n->start,
@@ -1020,7 +1129,7 @@ Node *parse_expression(Parser *p, int minimum) {
     return left;
   }
   int await_operator = token_is(l, "await");
-  if (await_operator && javascript_source(l->source)) {
+  if (await_operator && frontend_javascript_source(l->source)) {
     Lexer next = *l;
     lex_next(&next);
     /* In script code await is also a valid identifier. An expression
@@ -1165,7 +1274,8 @@ Node *parse_expression(Parser *p, int minimum) {
                         l->token.kind == TOK_BIGINT
                     ? 0
                     : precedence(l->token.text);
-    if (!level || level < minimum) {
+    if (!level || level < minimum ||
+        (p->depth == p->for_head_depth && token_is(l, "in"))) {
       break;
     }
     const char *op = l->token.text;
@@ -1202,13 +1312,17 @@ Node *parse_expression(Parser *p, int minimum) {
     /* A class expression has a private binding distinct from its inferred
      * display name. Preserve that binding when assigning an anonymous class. */
     Node *rhs = binary->b;
-    if (level == 2 && left->kind == N_NAME && javascript_source(l->source) &&
+    if (level == 2 && left->kind == N_NAME && frontend_javascript_source(l->source) &&
         (!strcmp(op, "=") || !strcmp(op, "&&=") || !strcmp(op, "||=") ||
          !strcmp(op, "?"
                      "?=")) &&
         rhs->kind == N_CALL && rhs->a->kind == N_FUNCTION &&
         rhs->a->a->kind == N_BLOCK) {
       Node *first = rhs->a->a->items;
+      if (first && first->kind == N_VARIABLES && first->items->a->kind == N_NAME &&
+          !strncmp(first->items->a->text, "[[Base", 6)) {
+        first = first->next;
+      }
       if (first && first->kind == N_VARIABLES && first->items->b &&
           (first->items->b->flags & F_CLASS) && first->items->a->kind == N_NAME &&
           !strncmp(first->items->a->text, "[[Class", 7)) {
@@ -1532,8 +1646,15 @@ Node *parse_statement(Parser *p) {
     if (target->kind != N_FOR && target->kind != N_WHILE && target->kind != N_DO &&
         target->kind != N_FOR_OF && target->kind != N_FOR_IN &&
         target->kind != N_SWITCH) {
-      /* A label is also legal on a statement which is not a loop. */
-      return target;
+      if (!frontend_javascript_source(l->source)) {
+        return target;
+      }
+      /* A labelled statement supplies a named break target, without
+       * capturing an unlabelled break from an enclosing loop. */
+      n->kind = N_BLOCK;
+      n->items = target;
+      n->next = NULL;
+      return n;
     }
     target->text = label;
     return target;
@@ -1692,9 +1813,16 @@ Node *parse_statement(Parser *p) {
     n->kind = N_FOR;
     token_expect(l, "(");
     if (!token_is(l, ";")) {
-      n->a = token_is(l, "let") || token_is(l, "const") || token_is(l, "var")
-                 ? variables(p, 0)
-                 : parse_expression(p, 1);
+      if (token_is(l, "let") || token_is(l, "const") || token_is(l, "var")) {
+        n->a = variables(p, 0);
+      } else {
+        unsigned enclosing = p->for_head_depth;
+        if (frontend_javascript_source(l->source)) {
+          p->for_head_depth = p->depth + 1;
+        }
+        n->a = parse_expression(p, 1);
+        p->for_head_depth = enclosing;
+      }
     }
     if (n->a && n->a->kind == N_BINARY && !strcmp(n->a->text, "in") &&
         (n->a->a->kind == N_ARRAY || n->a->a->kind == N_OBJECT) && token_is(l, ")")) {
@@ -1858,7 +1986,7 @@ Node *source_parse(Source *s) {
   parse_append(&root->items, &tail, p.type_imports);
   // A browser cache key is not part of the name on disk. Document modules
   // have their own URL resolver and keep the complete specifier.
-  if (javascript_source(s) && !web_script(s)) {
+  if (frontend_javascript_source(s) && !web_script(s)) {
     for (Node *item = root->items; item; item = item->next) {
       if (item->kind == N_IMPORT && item->text && item->text[0] == '.') {
         const char *suffix = strpbrk(item->text, "?#");

@@ -4,11 +4,11 @@
 
 typedef struct {
   Lexer lex;
-  unsigned depth;
+  unsigned depth, for_head_depth;
   int ambient, class_depth, derived, computed_name, namespace_body;
   unsigned function_depth;
   Node *labels, *generator;
-  Node *local_classes, *constructor;
+  Node *local_classes, *constructor, *home;
   Node *type_imports;
   struct PrivateSlot *private_slots;
 } Parser;

@@ -135,13 +135,18 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
   }
   const char *manifest_hash = text(d, get(d, record, "manifest_sha256"));
   size_t length;
-  char *bytes = package_verified(&d->arena, locked_file(d, root, "manifest.json"),
+  /* Source pins contain the Git tree and record all file hashes in the lock.
+     Published bundles keep the commit and host hashes in their manifest. */
+  int source_pin = get(d, record, "source").type == ZX_STRING;
+  const char *manifest_name = source_pin ? "zx-package.json" : "manifest.json";
+  char *bytes = package_verified(&d->arena, locked_file(d, root, manifest_name),
                                  manifest_hash, &length);
   ZxValue manifest =
               zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0),
-          hosts = get(d, manifest, "hosts"), files = get(d, hosts, "files");
+          hosts = get(d, manifest, "hosts"),
+          files = get(d, source_pin ? record : hosts, "files");
   if (strcmp(package, text(d, get(d, manifest, "name"))) ||
-      strcmp(commit, text(d, get(d, manifest, "commit"))) ||
+      (!source_pin && strcmp(commit, text(d, get(d, manifest, "commit")))) ||
       (record_key && strcmp(relative, text(d, get(d, hosts, kind)))) ||
       files.type != ZX_OBJECT || get(d, files, relative).type != ZX_STRING) {
     zx_error("locked %s provider differs from its publication: %s", kind, package);

@@ -94,6 +94,7 @@ export default <div>{{render()}}</div>;
 ''')
         runtime = compile_preview('cui', entry)
 
+    runtimes = gallery_runtimes('cui', runtime, variants)
     module = ROOT / 'modules/cui'
     assets = json.loads((module / 'zx-package.json').read_text())['assets']
     notices = [path.read_text() for pattern in assets for path in sorted(module.glob(pattern))]
@@ -139,7 +140,6 @@ export default <div>{{render()}}</div>;
             if name == 'textarea':
                 signature += '<p>This example requires the <a href="/cui#sdk">current SDK source</a>.</p>'
         related = ''.join(link(other) for other in used if other != name)
-        runtimes = gallery_runtimes('cui', runtime, variants[demo]) if name == 'Playground' else None
         content = example.substitute(crumb=crumb, name=name, note=escape(note),
                                      signature=signature, panel=source_panel(name, source, variants[demo], runtimes=runtimes),
                                      stage=stage.substitute(view=demo, runtime=runtime,

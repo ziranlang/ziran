@@ -129,6 +129,13 @@ function mount(stage, configure) {
   </script></body></html>`;
   frame.addEventListener("preview-ready", () => {
     const doc = frame.contentDocument;
+    // The C and Lua gallery bundles receive the selected view through the
+    // portable input event. This also works in the Wasm executor without DOM APIs.
+    const selector = doc.getElementById("gallery-view");
+    if (selector) {
+      selector.value = stage.dataset.view;
+      selector.dispatchEvent(new Event("input", { bubbles: true }));
+    }
     configure(doc);
     const view = doc.querySelector(stage.dataset.view === "love" ? "canvas" : "main");
     const resize = () => {

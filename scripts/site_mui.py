@@ -168,7 +168,7 @@ def render_pages(demos, count, runtime):
     setup = ('<span id="entry-note">Save the entry and stylesheet together under <code>examples/my-demo/</code> '
              'in the current Ziran SDK. Run <code>./ziran run examples/my-demo/<span id="entry-file">main.tsx</span></code>.</span>')
     stylesheet = preview + '\n' + (EXAMPLES / 'showcase.css').read_text()
-    runtimes = gallery_runtimes('mui', runtime, variants['Showcase'], stylesheet)
+    runtimes = gallery_runtimes('mui', runtime, variants, {'showcase.css': stylesheet, 'preview.css': preview})
     showcase = example.substitute(
         layout='', view='Showcase', runtime=runtime,
         customize='<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
@@ -204,7 +204,7 @@ def render_pages(demos, count, runtime):
             customize='' if editor else '<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
             settings=f'<div id="options" {"" if editor else "hidden"}>{theme}</div>',
             source_title='Source code',
-            panel=source_panel(name, demo['source'], variants[view], css='preview.css'),
+            panel=source_panel(name, demo['source'], variants[view], css='preview.css', runtimes=runtimes),
             file_note=setup + ('<a id="theme-download" download="theme.css">Download theme.css ↓</a>' if editor else ''),
             base_css=escape(preview), filename='preview.css', related=related)
         write(name, heading, note, intro + content)

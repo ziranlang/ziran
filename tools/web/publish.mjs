@@ -2,7 +2,6 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { deserialize, serialize } from "node:v8";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const sdkHost = path.resolve(
@@ -30,18 +29,25 @@ function webFiles(files, entry) {
   }
   const escaped = files.map((file) => file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const references = new RegExp(`(?<![\\w.-])(?:${escaped.join("|")})(?![\\w.-])`, "g");
-  function writeText(file, source, destination) {
+  function rewrite(file, data) {
     if (!/\.(?:js|mjs|html)$/.test(file)) {
       return false;
     }
-    const text = fs.readFileSync(source, "utf8");
-    fs.writeFileSync(
-      destination,
-      text.replace(references, (value) => names.get(value))
+    return Buffer.from(
+      data()
+        .toString("utf8")
+        .replace(references, (value) => names.get(value))
     );
+  }
+  function writeText(file, source, destination) {
+    const text = rewrite(file, () => fs.readFileSync(source));
+    if (!text) {
+      return false;
+    }
+    fs.writeFileSync(destination, text);
     return true;
   }
-  return { names, writeText };
+  return { names, rewrite, writeText };
 }
 
 /* Compile in the project cache, then publish only final entry-owned files. */
@@ -147,12 +153,33 @@ function packHost(host, staging, inputs, started) {
   if (!rows) {
     return false;
   }
-  const files = [];
-  for (const name of fs.readdirSync(staging)) {
-    if (name !== "app.zx") {
-      const file = path.join(staging, name);
-      files.push([name, fs.statSync(file).mode & 0o777, fs.readFileSync(file)]);
+  // The C driver reads the stat record and editor plan directly. The second
+  // JSON line describes the original filenames for custom output stems. Both
+  // plans reference the same payload, so the Wasm module occurs only once.
+  const { names, rewrite } = webFiles(fs.readdirSync(staging), "index");
+  const editor = { manifest: JSON.stringify([...names.values()]), files: {} };
+  const artifacts = [],
+    chunks = [];
+  let offset = 0;
+  function append(data) {
+    const position = offset;
+    chunks.push(data);
+    offset += data.length;
+    return position;
+  }
+  for (const [file, name] of names) {
+    if (file === "app.zx") {
+      continue;
     }
+    const source = path.join(staging, file);
+    const mode = fs.statSync(source).mode & 0o777;
+    const raw = fs.readFileSync(source);
+    const position = append(raw);
+    artifacts.push([file, mode, position, raw.length]);
+    const text = rewrite(file, () => raw);
+    editor.files[name] = text
+      ? `${append(text)} ${text.length} -1`
+      : `${position} ${raw.length} ${mode}`;
   }
   const native = inputs.native;
   if (native) {
@@ -161,9 +188,15 @@ function packHost(host, staging, inputs, started) {
       return false;
     }
   }
-  const bytes = serialize({ sources, rows, files, native });
+  const metadata = JSON.stringify({ sources, artifacts, native });
+  const bytes = Buffer.concat([
+    Buffer.from(`${rows}end\n${JSON.stringify(editor)}\n${metadata}\n`),
+    ...chunks
+  ]);
   const key = Buffer.from(path.basename(host));
-  const digest = createHash("sha256").update(key).update(bytes).digest();
+  const digest = Buffer.from(
+    createHash("sha256").update(key).update(bytes).digest("hex")
+  );
   const temporary = `${sdkHost}.${process.pid}`;
   try {
     fs.writeFileSync(temporary, Buffer.concat([key, digest, bytes]));
@@ -183,12 +216,36 @@ function restoreHost(host, staging, reuse) {
   if (!archive.subarray(0, key.length).equals(key)) {
     return null;
   }
-  const bytes = archive.subarray(key.length + 32);
-  const digest = createHash("sha256").update(key).update(bytes).digest();
-  if (!archive.subarray(key.length, key.length + 32).equals(digest)) {
+  const bytes = archive.subarray(key.length + 64);
+  const digest = Buffer.from(
+    createHash("sha256").update(key).update(bytes).digest("hex")
+  );
+  if (!archive.subarray(key.length, key.length + 64).equals(digest)) {
     throw Error(`Preview SDK checksum mismatch: ${sdkHost}`);
   }
-  const { sources, rows, files, native } = deserialize(bytes);
+  const rowEnd = bytes.indexOf("\nend\n");
+  const planEnd = bytes.indexOf(10, rowEnd + 5);
+  const metaEnd = bytes.indexOf(10, planEnd + 1);
+  if (rowEnd < 0 || planEnd < 0 || metaEnd < 0) {
+    throw Error("Invalid preview SDK index");
+  }
+  const rows = bytes.toString("utf8", 0, rowEnd + 1);
+  const { sources, artifacts, native } = JSON.parse(
+    bytes.toString("utf8", planEnd + 1, metaEnd)
+  );
+  const payload = bytes.subarray(metaEnd + 1);
+  const files = artifacts.map(([name, mode, offset, size]) => {
+    if (
+      !Number.isSafeInteger(offset) ||
+      !Number.isSafeInteger(size) ||
+      offset < 0 ||
+      size < 0 ||
+      offset + size > payload.length
+    ) {
+      throw Error("Invalid preview SDK artifact range");
+    }
+    return [name, mode, payload.subarray(offset, offset + size)];
+  });
   if (stamps(sources) !== rows) {
     if (native && nativeDigest(native.sources) === native.digest) {
       reuse.prepared = { ...native, files };

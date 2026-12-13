@@ -25,6 +25,7 @@ void frontend_pack_website(Frontend *);
 ZxProgram frontend_website_scripts(Arena *, ZxRuntime *);
 ZxProgram frontend_script_image(Arena *, const ZxProgram *,
                                 const unsigned char *selected);
+SourceModule *frontend_import(Frontend *, SourceModule *from, const char *name);
 SourceModule *frontend_script(Frontend *, const char *path, const char *source,
                               int classic);
 const char *frontend_script_path(Frontend *, SourceModule *, Node *);

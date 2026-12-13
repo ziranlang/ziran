@@ -1061,6 +1061,19 @@ static CExpr *postfix_expression(C99 *c) {
       if (position < fn->param_count) {
         c99_error(c, call->line, call->file, "too few arguments to function");
       }
+      if (e->kind == CX_NAME &&
+          (!strcmp(e->text, "__zxv_import") || !strcmp(e->text, "__zxv_load"))) {
+        int side_effect = !strcmp(e->text, "__zxv_load");
+        CExpr *path = call->args;
+        if (position != (side_effect ? 1u : 2u) || path->kind != CX_STRING ||
+            memchr(path->text, 0, path->length) ||
+            (!side_effect && (path->next->kind != CX_STRING ||
+                              memchr(path->next->text, 0, path->next->length)))) {
+          c99_error(c, call->line, call->file, "imports require string literals");
+        }
+        const char *name = source_text(&c->frontend->arena, path->text, path->length);
+        call->import = frontend_import(c->frontend, c->module, name);
+      }
       e = call;
       continue;
     }

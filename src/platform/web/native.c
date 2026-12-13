@@ -630,6 +630,14 @@ static ZxValue find_export(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return *zx_global(r, module, r->program.modules[module].exports[index].slot);
 }
 
+EMSCRIPTEN_KEEPALIVE int zx_web_view(void) {
+  return put(runtime.root);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_styles(void) {
+  return put(runtime.styles);
+}
+
 EMSCRIPTEN_KEEPALIVE int zx_web_export(unsigned module, unsigned index) {
   ZxValue args[] = {zx_number(module), zx_number(index)};
   return call(zx_native_closure(&runtime, find_export, NULL, 0), args, 2);

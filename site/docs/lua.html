@@ -88,7 +88,11 @@
               requiring file. Found modules are compiled into the program and initialize
               before the requiring module.
             </li>
-            <li>A TypeScript module required from Lua is an object of its exports.</li>
+            <li>
+              Requiring a TypeScript or C module returns an object of its exports. Use
+              <code>require("./widget.c")</code> for C and
+              <code>require("./preview.css")</code> for stylesheets.
+            </li>
             <li>
               TypeScript imports a Lua module's returned value with
               <code>import thing from "./thing.lua"</code>; it has type
@@ -106,6 +110,20 @@
               Ziran native providers for C extensions.
             </li>
           </ul>
+          <p>
+            To start a UI directly from Lua, put <code>--!view</code> on the first line
+            of the entry file and return its root element. A plain Lua entry still runs
+            as a script. See the Lua tab in the
+            <a href="https://ziran-lang.org/cui/button">CUI button</a> and
+            <a href="https://ziran-lang.org/mui/button">Material UI button</a> examples.
+          </p>
+          <p>
+            For dynamically typed parameters or nested properties,
+            <code>table.array(a, b, c)</code> builds a ZX array and preserves
+            <code>nil</code> positions. <code>table.torecord(t)</code> copies string
+            keys into a ZX object. Both operations are shallow. Convert nested tables
+            explicitly.
+          </p>
           <p>
             A Lua program that uses a global provided by a module, such as
             <code>love</code>, gets that module automatically. The module's

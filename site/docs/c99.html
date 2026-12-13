@@ -98,9 +98,30 @@ export function main(): void {
             zero and <code>argv[0]</code> null.
           </p>
           <p>
+            For a UI entry, export <code>zx_value zx_view(void)</code> and return the
+            root element. The runner creates the root once. Attach render callbacks for
+            dynamic children. See the
+            <a href="https://ziran-lang.org/cui/button">CUI button</a> and
+            <a href="https://ziran-lang.org/mui/button">Material UI button</a> examples
+            under the C tab.
+          </p>
+          <p>
+            With <code>&lt;ziran_value.h&gt;</code>,
+            <code>zxv_import("./widgets", "Button")</code> reads a named export using
+            the same module resolver as TypeScript.
+            <code>zxv_load("./preview.css")</code>
+            loads a stylesheet for its side effects. Both imports require string
+            literals and initialize their dependencies before the importing module runs.
+            <code>zxv_invoke(fn, ...)</code> calls a ZX function with individual ZX
+            values. <code>zxv_record("label", label, "onClick", handler)</code> builds
+            an object from literal keys and values. <code>zxv_list(a, b)</code> creates
+            an array. Use <code>zxv_object()</code> or <code>zxv_array()</code> for
+            empty containers.
+          </p>
+          <p>
             C function declarations link to compatible non-static definitions in other C
-            units included in the same source graph. Import each unit from TS or Lua;
-            including a header alone does not add another source file. Duplicate
+            units included in the same source graph. Import each unit from TS, Lua or C.
+            Including a header alone does not add another source file. Duplicate
             definitions, incompatible declarations and unresolved references fail
             compilation. Static functions remain private. Function-pointer initializers
             can reference a function whose unit initializes later without changing

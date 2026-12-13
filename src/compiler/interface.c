@@ -49,7 +49,16 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
   }
   for (size_t i = 0; i < depth; i++) {
     if (seen[i] == t) {
-      source_error(node->source, node->start, "recursive public types are unsupported");
+      /* A named recursive edge can refer to the declaration exported alongside
+       * the value. Keep the outer definition structural for all consumers. */
+      Node *decl = t->syntax;
+      if (decl && decl->kind == N_INTERFACE && (decl->flags & F_EXPORT) &&
+          !decl->type_parameters && decl->source == node->source) {
+        append(out, decl->text);
+        return;
+      }
+      source_error(node->source, node->start,
+                   "recursive public type needs an exported interface");
     }
   }
   if (depth == 128) {

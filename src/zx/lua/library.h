@@ -12,6 +12,8 @@ typedef struct {
   ZxNative function;
 } LuaFunctionEntry;
 
+ZxValue zx_lua_table_record(ZxRuntime *, ZxValue);
+
 /* pcall, xpcall and resume prepend status and expand successful results. */
 static inline ZxValue lua_status_result(ZxRuntime *r, int ok, ZxValue result) {
   ZxValue values[] = {zx_boolean(ok), result};

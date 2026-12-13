@@ -217,6 +217,7 @@ struct CExpr {
   CType *cast;
   CExpr *a, *b, *c;
   CExpr *args;
+  SourceModule *import;
   CExpr *next;
   size_t line;
   const char *file;

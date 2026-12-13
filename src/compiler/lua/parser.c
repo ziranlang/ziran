@@ -208,7 +208,7 @@ static int has_extension(const char *text) {
   const char *dot = strrchr(text, '.');
   return dot && (!slash || dot > slash) && strlen(dot) <= 5 && dot[1] != '.' &&
          (!strcmp(dot, ".lua") || !strcmp(dot, ".ts") || !strcmp(dot, ".tsx") ||
-          !strcmp(dot, ".zx"));
+          !strcmp(dot, ".zx") || !strcmp(dot, ".c") || !strcmp(dot, ".css"));
 }
 
 static char *search(Parser *p, const char *base) {

@@ -26,7 +26,8 @@ and the value it returns is the module's default export.
   under `modules/`. `require("./x")` is relative to the requiring file.
   Found modules are compiled into the program and initialize before the
   requiring module.
-- A TypeScript module required from Lua is an object of its exports.
+- Requiring a TypeScript or C module returns an object of its exports. Use
+  `require("./widget.c")` for C and `require("./preview.css")` for stylesheets.
 - TypeScript imports a Lua module's returned value with
   `import thing from "./thing.lua"`; it has type `any`.
 - Other `require` calls use `package.loaded` and `package.loaders` at run time.
@@ -34,6 +35,16 @@ and the value it returns is the module's default export.
   Lua files. `module` and `package.seeall` are available for Lua 5.1 modules.
 - Stock Lua 5.1 shared libraries need the `lua_State` ABI. Use Ziran native
   providers for C extensions.
+
+To start a UI directly from Lua, put `--!view` on the first line of the entry
+file and return its root element. A plain Lua entry still runs as a script.
+See the Lua tab in the [CUI button](https://ziran-lang.org/cui/button) and
+[Material UI button](https://ziran-lang.org/mui/button) examples.
+
+For dynamically typed parameters or nested properties, `table.array(a, b, c)`
+builds a ZX array and preserves `nil` positions. `table.torecord(t)` copies
+string keys into a ZX object. Both operations are shallow. Convert nested tables
+explicitly.
 
 A Lua program that uses a global provided by a module, such as `love`, gets
 that module automatically. The module's `native.json` declares it under

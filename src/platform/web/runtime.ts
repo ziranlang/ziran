@@ -6,6 +6,14 @@ import {
   type ZxProgram
 } from "../../zx/format.ts";
 import { Temporal, toTemporalInstant } from "@js-temporal/polyfill";
+import {
+  ZxPromise,
+  promiseConstructor,
+  promiseState,
+  fromHost,
+  type Listener,
+  type Settlement
+} from "./promise.ts";
 import { compile } from "./compile.ts";
 import { linkNumeric } from "./numeric.ts";
 import { escapeRegExp, portableRegExp } from "./regexp.ts";
@@ -53,157 +61,6 @@ const mathBuiltins: Record<number, (...args: number[]) => number> = {
   77: Math.imul,
   78: Math.random
 };
-
-type Settlement = { ok: boolean; value: unknown };
-
-type Listener = (result: Settlement) => void;
-type Observer = Listener | ZxPromise;
-
-class ZxPromise {
-  result?: Settlement;
-  private observers?: Observer | Observer[];
-
-  // Browser APIs such as fetch() and Response.text() produce native promises.
-  // Keep ZX continuations on the VM's normal suspension and rejection path.
-  static fromHost(value: unknown) {
-    if (!(value instanceof Promise)) {
-      return value;
-    }
-    const promise = new ZxPromise();
-    value.then(
-      (value) => promise.settle({ ok: true, value }),
-      (value) => promise.settle({ ok: false, value })
-    );
-    return promise;
-  }
-
-  then(fulfilled?: Function, rejected?: Function) {
-    return this.chain(fulfilled, rejected);
-  }
-
-  chain(fulfilled?: Function, rejected?: Function, cleanup?: Function) {
-    const next = new ZxPromise();
-    this.observe((result) =>
-      queueMicrotask(() => {
-        try {
-          if (typeof cleanup === "function") {
-            const completion = ZxPromise.fromHost(cleanup());
-            if (completion instanceof ZxPromise) {
-              completion.observe((done) => next.settle(done.ok ? result : done));
-              return;
-            }
-          }
-          const callback = result.ok ? fulfilled : rejected;
-          next.settle(
-            typeof callback === "function"
-              ? { ok: true, value: callback(result.value) }
-              : result
-          );
-        } catch (value) {
-          next.settle({ ok: false, value });
-        }
-      })
-    );
-    return next;
-  }
-
-  static group(mode: number, source: Iterable<unknown>) {
-    const target = new ZxPromise();
-    const values = Array.from(source);
-    let remaining = values.length;
-    const finish = () => {
-      if (mode === 100) {
-        target.settle({
-          ok: false,
-          value: new AggregateError(values, "All promises were rejected")
-        });
-      } else if (mode !== 101) {
-        target.settle({ ok: true, value: values });
-      }
-    };
-    if (!remaining) {
-      finish();
-    }
-    values.forEach((item, index) => {
-      const accept = (result: Settlement) => {
-        if (target.result) {
-          return;
-        }
-        const { ok, value } = result;
-        if (mode === 101 || (mode === 98 && !ok) || (mode === 100 && ok)) {
-          target.settle(result);
-          return;
-        }
-        values[index] =
-          mode !== 99
-            ? value
-            : ok
-              ? { status: "fulfilled", value }
-              : { status: "rejected", reason: value };
-        if (!--remaining) {
-          finish();
-        }
-      };
-      const pending = ZxPromise.fromHost(item);
-      if (pending instanceof ZxPromise) {
-        pending.observe(accept);
-      } else {
-        accept({ ok: true, value: item });
-      }
-    });
-    return target;
-  }
-
-  observe(observer: Observer) {
-    if (this.result) {
-      if (typeof observer === "function") {
-        observer(this.result);
-      } else {
-        observer.settle(this.result);
-      }
-    } else if (!this.observers) {
-      this.observers = observer;
-    } else if (Array.isArray(this.observers)) {
-      this.observers.push(observer);
-    } else {
-      this.observers = [this.observers, observer];
-    }
-  }
-
-  settle(result: Settlement) {
-    if (result.ok && result.value === this) {
-      result = { ok: false, value: Error("a promise cannot settle to itself") };
-    }
-    const pending = result.ok && ZxPromise.fromHost(result.value);
-    if (pending instanceof ZxPromise) {
-      pending.observe(this);
-      return;
-    }
-    // An async function can return another promise. Forward its result in
-    // registration order without recursing or allocating for a single observer.
-    let next: Observer = this;
-    let remaining: Observer[] | undefined;
-    while (next) {
-      if (typeof next === "function") {
-        next(result);
-      } else {
-        next.result = result;
-        const observers = next.observers;
-        next.observers = undefined;
-        if (Array.isArray(observers)) {
-          remaining ??= [];
-          for (let i = observers.length - 1; i >= 0; i--) {
-            remaining.push(observers[i]);
-          }
-        } else if (observers) {
-          next = observers;
-          continue;
-        }
-      }
-      next = remaining?.pop();
-    }
-  }
-}
 
 // Both the packaged web app and the document runner resolve portable callbacks
 // in the owning VM, after provider preparation and only on the first call.
@@ -261,7 +118,7 @@ export function settle(value: unknown): Promise<unknown> {
     return Promise.resolve(value);
   }
   return new Promise((resolve, reject) => {
-    value.observe((result) =>
+    promiseState(value).observe((result) =>
       result.ok ? resolve(result.value) : reject(result.value)
     );
   });
@@ -385,16 +242,16 @@ class ZxAsyncDisposableStack extends ZxResourceStack {
     let result: Settlement = { ok: true, value: undefined };
     const next = () => {
       if (!entries.length) {
-        completion.settle(result);
+        promiseState(completion).settle(result);
         return;
       }
       const current = new ZxPromise();
       try {
-        current.settle({ ok: true, value: entries.pop()!() });
+        promiseState(current).settle({ ok: true, value: entries.pop()!() });
       } catch (value) {
-        current.settle({ ok: false, value });
+        promiseState(current).settle({ ok: false, value });
       }
-      current.chain(next, (error: unknown) => {
+      current.then(next, (error: unknown) => {
         result = cleanupFailure(result, error);
         next();
       });
@@ -704,29 +561,24 @@ export class Runtime {
     if (this.builtins[id]) {
       return this.builtins[id];
     }
-    if (id === 61) {
-      const construct = this.builtin(170);
-      const allocate = this.builtin(58);
-      const capability = function withResolvers(this: any) {
-        let resolve, reject;
-        const executor = (ok, fail) => {
-          if (resolve !== undefined || reject !== undefined) {
-            throw new TypeError("promise executor called twice");
-          }
-          resolve = ok;
-          reject = fail;
-        };
-        const promise =
-          this === undefined || this === ZxPromise
-            ? allocate(executor)
-            : construct(this, [executor]);
-        if (typeof resolve !== "function" || typeof reject !== "function") {
-          throw new TypeError("promise constructor did not provide resolvers");
-        }
-        return { promise, resolve, reject };
-      };
-      this.builtins[id] = capability;
-      return capability;
+    if (id === 58) {
+      return promiseConstructor;
+    }
+    if (id >= 59 && id <= 61) {
+      return [
+        promiseConstructor.resolve,
+        promiseConstructor.reject,
+        promiseConstructor.withResolvers
+      ][id - 59];
+    }
+    if (id >= 98 && id <= 102) {
+      return [
+        promiseConstructor.all,
+        promiseConstructor.allSettled,
+        promiseConstructor.any,
+        promiseConstructor.race,
+        promiseConstructor.try
+      ][id - 98];
     }
     const fn: any = (...args) => {
       if (id === 127) {
@@ -820,20 +672,6 @@ export class Runtime {
           return Reflect.apply(Date.UTC, Date, args);
         case 97:
           return new Date(Math.floor(this.now() * 1000)).toString();
-        case 98:
-        case 99:
-        case 100:
-        case 101:
-          return ZxPromise.group(id, args[0]);
-        case 102: {
-          const promise = new ZxPromise();
-          try {
-            promise.settle({ ok: true, value: args[0](...args.slice(1)) });
-          } catch (value) {
-            promise.settle({ ok: false, value });
-          }
-          return promise;
-        }
         case 128:
           return Symbol(args[0]);
         case 129:
@@ -1214,42 +1052,11 @@ export class Runtime {
           }
           this.focus(args[0], args[1]);
           return undefined;
-        case 58:
-        case 59:
-        case 60: {
-          if (id === 59 && args[0] instanceof ZxPromise) {
-            return args[0];
-          }
-          const promise = new ZxPromise();
-          // The pair is spent even when the first result is still pending.
-          let called = false;
-          const complete = (ok: boolean, value: unknown) => {
-            if (!called) {
-              called = true;
-              promise.settle({ ok, value });
-            }
-          };
-          const resolve = (value?: unknown) => complete(true, value);
-          const reject = (value?: unknown) => complete(false, value);
-          if (id === 58) {
-            if (typeof args[0] !== "function" || args.length !== 1) {
-              throw Error("Promise needs an executor");
-            }
-            try {
-              args[0](resolve, reject);
-            } catch (reason) {
-              reject(reason);
-            }
-          } else {
-            complete(id === 59, args[0]);
-          }
-          return promise;
-        }
         case 62: {
           if (!(args[0] instanceof ZxPromise)) {
             return undefined;
           }
-          const result = args[0].result;
+          const result = promiseState(args[0]).result;
           return result
             ? [result.ok ? "fulfilled" : "rejected", result.value]
             : ["pending", undefined];
@@ -1432,8 +1239,8 @@ export class Runtime {
             return result;
           };
           collect().then(
-            (value) => target.settle({ ok: true, value }),
-            (value) => target.settle({ ok: false, value })
+            (value) => promiseState(target).settle({ ok: true, value }),
+            (value) => promiseState(target).settle({ ok: false, value })
           );
           return target;
         }
@@ -1598,12 +1405,12 @@ export class Runtime {
       const step = this.step(task.frame, task.input);
       task.input = undefined;
       if (step.done) {
-        task.promise.settle({ ok: true, value: step.value });
+        promiseState(task.promise).settle({ ok: true, value: step.value });
       } else {
-        step.value.observe(task.resume);
+        promiseState(step.value).observe(task.resume);
       }
     } catch (error) {
-      task.promise.settle({ ok: false, value: error });
+      promiseState(task.promise).settle({ ok: false, value: error });
     } finally {
       this.currentTask = previous;
     }
@@ -1917,7 +1724,7 @@ export class Runtime {
         case OP.THROW:
           throw read(a[1]);
         case OP.AWAIT: {
-          const value = ZxPromise.fromHost(read(a[2]));
+          const value = fromHost(read(a[2]));
           let awaited: ZxPromise;
           if (value instanceof ZxPromise) {
             awaited = value;
@@ -1927,12 +1734,12 @@ export class Runtime {
               break;
             }
             awaited = new ZxPromise();
-            awaited.settle({ ok: true, value });
+            promiseState(awaited).settle({ ok: true, value });
           }
-          if (!suspend && !awaited.result) {
+          if (!suspend && !promiseState(awaited).result) {
             throw Error("await requires a pending promise inside an async function");
           }
-          const result = suspend ? yield awaited : awaited.result!;
+          const result = suspend ? yield awaited : promiseState(awaited).result!;
           if (!result.ok) {
             throw result.value;
           }
@@ -2288,8 +2095,8 @@ atomicsNamespace.waitAsync = (...args: unknown[]) => {
   }
   const promise = new ZxPromise();
   result.value.then(
-    (value) => promise.settle({ ok: true, value }),
-    (value) => promise.settle({ ok: false, value })
+    (value) => promiseState(promise).settle({ ok: true, value }),
+    (value) => promiseState(promise).settle({ ok: false, value })
   );
   return { async: true, value: promise };
 };
@@ -2339,6 +2146,40 @@ for (const name of Object.getOwnPropertyNames(Temporal)) {
     }
   }
   temporalNamespace[name] = create;
+}
+
+// The polyfill applies overflow to the reference day, but ISO year-month
+// arithmetic never overflows. Keep the option's validation and force its
+// constrained behavior.
+for (const name of ["add", "subtract"] as const) {
+  const method = (Temporal.PlainYearMonth.prototype as any)[name];
+  if (typeof method === "function") {
+    Object.defineProperty(Temporal.PlainYearMonth.prototype, name, {
+      value: {
+        [name](duration: unknown, options: any = undefined) {
+          if (options === undefined) {
+            return Reflect.apply(method, this, [duration]);
+          }
+          if (
+            options === null ||
+            (typeof options !== "object" && typeof options !== "function")
+          ) {
+            throw new TypeError("options must be an object");
+          }
+          const overflow = options.overflow;
+          if (
+            overflow !== undefined &&
+            !["constrain", "reject"].includes(String(overflow))
+          ) {
+            throw new RangeError("invalid overflow");
+          }
+          return Reflect.apply(method, this, [duration, { overflow: "constrain" }]);
+        }
+      }[name],
+      writable: true,
+      configurable: true
+    });
+  }
 }
 
 // ZX calls pass arguments only. Preserve the host constructor brand and bind
@@ -2512,28 +2353,6 @@ function getProperty(obj, key) {
     ["valueOf", "toString", "toLocaleString"].includes(key)
   ) {
     return obj[key].bind(obj);
-  }
-  if (obj instanceof ZxPromise) {
-    if (key === "then") {
-      return (ok, fail) => obj.chain(ok, fail);
-    }
-    if (key === "catch") {
-      return (fail) => obj.chain(undefined, fail);
-    }
-    if (key === "finally") {
-      return (cleanup) => obj.chain(undefined, undefined, cleanup);
-    }
-    // Expose subclass members without exposing the runtime's settlement state.
-    for (
-      let proto = Object.getPrototypeOf(obj);
-      proto && proto !== ZxPromise.prototype;
-      proto = Object.getPrototypeOf(proto)
-    ) {
-      if (Object.hasOwn(proto, key)) {
-        return Reflect.get(proto, key, obj);
-      }
-    }
-    return key === "constructor" ? ZxPromise : undefined;
   }
   if (typeof key === "number" && Array.isArray(obj)) {
     checkProperty(obj, key);

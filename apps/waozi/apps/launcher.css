@@ -23,23 +23,19 @@
 }
 .apps-heading h1 {
   margin: 0;
-  font-size: 25px;
-  font-weight: 600;
   flex: 1;
 }
 .apps-group h2 {
-  font-size: 15px;
-  font-weight: 600;
   margin: 3px 0 1px;
 }
 .apps-launcher .apps-search {
   background: var(--mui-surface);
   border: 1px solid var(--mui-divider);
-  border-radius: 16px;
+  border-radius: var(--mui-radius);
   padding: 0 8px 0 14px;
   color: var(--mui-text-secondary);
   gap: 4px;
-  min-height: 46px;
+  min-height: var(--mui-control-height);
 }
 .apps-launcher .apps-search input {
   appearance: none;
@@ -50,36 +46,21 @@
   box-shadow: none;
   padding: 9px;
   color: var(--mui-text);
-  font-size: 15px;
+  font-size: var(--mui-font-15);
 }
 .apps-launcher .apps-cell {
-  background: var(--mui-surface);
-  border: 1px solid var(--mui-divider);
-  border-radius: 18px;
+  padding: 0;
   overflow: hidden;
   gap: 0;
 }
 .apps-launcher button.apps-open,
 .apps-launcher button.apps-icon {
-  appearance: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  color: var(--mui-text);
-  box-shadow: none;
-  border: 0;
-  padding: 6px;
-  min-width: 0;
-  min-height: 40px;
-  border-radius: 14px;
-}
-.apps-launcher button.apps-icon {
-  width: 42px;
-  height: 42px;
-  font-size: 20px;
 }
 .apps-launcher button.apps-open {
+  min-width: 0;
   min-height: 92px;
   flex-direction: column;
   gap: 7px;
@@ -97,18 +78,8 @@
   min-height: 62px;
   padding: 8px 13px;
 }
-.apps-launcher button.apps-open:hover,
-.apps-launcher button.apps-icon:hover {
-  background: var(--mui-hover);
-}
-.apps-launcher .apps-open:focus-visible,
-.apps-launcher .apps-icon:focus-visible {
-  outline: 2px solid var(--mui-tone);
-  outline-offset: -3px;
-}
 .apps-name {
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--mui-text);
   text-align: center;
 }
 .apps-detail,

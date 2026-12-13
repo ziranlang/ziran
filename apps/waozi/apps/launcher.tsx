@@ -49,13 +49,13 @@ export function Apps(props: {
       aria-label={words.title}
     >
       <header className="apps-row apps-heading">
-        <h1>{words.title}</h1>
+        <h1 className="mui-h5">{words.title}</h1>
         {props.toolbar}
         {props.changeLayout === undefined ? undefined : (
           <button
             type="button"
             id={props.prefix + "layout"}
-            className="apps-icon"
+            className="mui-icon-button apps-icon"
             title={props.grid ? words.list : words.grid}
             aria-label={props.grid ? words.list : words.grid}
             onClick={() => props.changeLayout?.(!props.grid)}
@@ -109,7 +109,7 @@ export function Apps(props: {
           />
           {query ? (
             <button
-              className="apps-icon"
+              className="mui-icon-button apps-icon"
               aria-label={words.clear}
               onClick={() => props.search?.("")}
             >
@@ -119,7 +119,7 @@ export function Apps(props: {
         </div>
       )}
       {groups.length ? undefined : (
-        <p className="apps-empty" role="status">
+        <p className="mui-body2 apps-empty" role="status">
           {words.empty}
         </p>
       )}
@@ -129,23 +129,25 @@ export function Apps(props: {
           className={props.grid ? "apps-group apps-grid" : "apps-group apps-list"}
         >
           {props.pins === undefined || query.trim() ? undefined : (
-            <h2>{group.pinned ? words.pinned : words.more}</h2>
+            <h2 className="mui-subtitle1">
+              {group.pinned ? words.pinned : words.more}
+            </h2>
           )}
           {appTiles({
             items: group.items,
             columns,
             prefix: props.prefix + "open-",
             rowClass: "apps-row",
-            buttonClass: "apps-open",
+            buttonClass: "mui-text apps-open",
             style: props.grid ? "width:" + (width - 2) + "px" : undefined,
-            cellClass: "apps-cell",
+            cellClass: "mui-card mui-card-outlined apps-cell",
             cellStyle: "width:" + width + "px",
             open: props.open,
             content: (item) => [
               props.icon(item.id),
-              <span className="apps-name">{item.name}</span>,
+              <span className="mui-button apps-name">{item.name}</span>,
               <span
-                className="apps-detail"
+                className="mui-caption apps-detail"
                 when={props.showDetail === true && !!item.detail}
               >
                 {item.detail ?? ""}

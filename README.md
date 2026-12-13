@@ -48,11 +48,12 @@ writes a `.zx.d.ts` interface.
     ./ziran build examples/greetings/functions.ts -o build/functions.zx
     ./ziran inspect build/functions.zx
 
-VS Code Play shares the compiled browser host between previews with matching
-providers and tools. Run `make preview-host` with the web SDK installed to
-optimize the LÖVE WebAssembly host before opening a game. The first Play
-without a prepared host uses a faster, unoptimized build. Each build compiles
-the project’s own ZX image.
+VS Code Play shares the browser host between previews with matching providers
+and tools. Run `make preview-host` with the web SDK installed to create
+`build/ziran-preview.pack`. The first preview can then use the optimized LÖVE
+WebAssembly host even with an empty user cache. Without a matching host, Play
+builds one with optimizations disabled to shorten compilation. Each preview
+build compiles the project's own ZX image.
 
 ## Runners
 

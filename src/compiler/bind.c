@@ -56,7 +56,6 @@ static void resolve_globals(Node *n, Scope *globals) {
     if (cell && cell->scope == globals) {
       n->symbol = cell;
     }
-    return;
   }
   resolve_globals(n->a, globals);
   resolve_globals(n->b, globals);
@@ -65,6 +64,122 @@ static void resolve_globals(Node *n, Scope *globals) {
   for (Node *item = n->items; item; item = item->next) {
     resolve_globals(item, globals);
   }
+}
+
+/* Indirect eval calls can pass through a const binding or a property of a
+ * const object. Record the available script bodies on the original eval
+ * value, leaving the actual property lookup and call intact at run time. */
+static Node *eval_reference(Node *target) {
+  Node *value = NULL;
+  if (target->kind == N_BINARY && !strcmp(target->text, ",")) {
+    /* The comma operator strips the reference, making eval indirect. */
+    value = target->b;
+  } else {
+    Node *name = target;
+    const char *key = NULL;
+    if (target->kind == N_GET ||
+        (target->kind == N_INDEX && target->b->kind == N_STRING &&
+         target->b->text_length == strlen(target->b->text))) {
+      name = target->a;
+      key = target->kind == N_GET ? target->text : target->b->text;
+    }
+    if (name->kind != N_NAME || !name->symbol) {
+      return NULL;
+    }
+    Node *decl = name->symbol->declaration;
+    if (!decl || decl->kind != N_BIND || !(decl->flags & F_CONST) || !decl->b) {
+      return NULL;
+    }
+    if (!key) {
+      value = decl->b;
+    } else if (decl->b->kind == N_OBJECT) {
+      for (Node *prop = decl->b->items; prop; prop = prop->next) {
+        if (!(prop->flags & F_SPREAD) && !prop->b && !strcmp(prop->text, key)) {
+          value = prop->a;
+        }
+      }
+    }
+  }
+  if (!value || value->kind != N_NAME) {
+    return NULL;
+  }
+  Symbol *s = frontend_resolve(value->symbol);
+  return s && s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "eval") ? value
+                                                                               : NULL;
+}
+
+/* Fold only string literals, with no coercion or execution of guest code. */
+static int script_text(Node *n, char *out, size_t *offset) {
+  if (n->kind == N_BINARY && !strcmp(n->text, "+")) {
+    return script_text(n->a, out, offset) && script_text(n->b, out, offset);
+  }
+  if (n->kind != N_STRING || n->text_length >= SIZE_MAX - *offset) {
+    return 0;
+  }
+  if (out) {
+    memcpy(out + *offset, n->text, n->text_length);
+  }
+  *offset += n->text_length;
+  return 1;
+}
+
+static Node *constant_script(Node *arg) {
+  size_t length = 0;
+  if (!arg || !script_text(arg, NULL, &length)) {
+    return NULL;
+  }
+  Node *literal = source_node(arg->source, N_STRING, arg->start);
+  char *text = source_alloc(arg->source->arena, length + 1);
+  script_text(arg, text, &literal->text_length);
+  literal->text = text;
+  return literal;
+}
+
+static void bind_indirect_eval(Frontend *f, SourceModule *m, Node *call) {
+  Node *target = eval_reference(call->a);
+  Node *literal = target ? constant_script(call->items) : NULL;
+  if (!literal) {
+    return;
+  }
+  size_t length = literal->text_length;
+  const char *text = literal->text;
+  for (Node *body = target->items; body; body = body->next) {
+    if (body->text_length == length && !memcmp(body->text, text, length)) {
+      return;
+    }
+  }
+  Node *body = source_node(call->source, N_CALL, call->start);
+  body->a = source_node(call->source, N_NAME, call->start);
+  body->a->text = "eval";
+  body->items = literal;
+  body->text = text;
+  body->text_length = length;
+  Scope *globals = script_globals(f, m);
+  body->scope = globals;
+  if (!bind_literal_call(f, m, globals, body)) {
+    source_error(call->source, call->start, "cannot compile indirect eval source");
+  }
+  /* Reuse the literal binder's duplicate declaration and hoisting rules,
+   * but publish var/function declarations in the script environment. Each
+   * script retains its own lexical bindings and declaration order. */
+  for (Symbol *s = body->a->scope->symbols; s; s = s->next) {
+    if (s->is_type ||
+        (s->declaration->kind != N_FUNCTION && !(s->declaration->flags & F_VAR))) {
+      continue;
+    }
+    Symbol *cell = frontend_find(globals, s->name, 0);
+    if (!cell || cell->scope != globals) {
+      cell = frontend_declare(f, globals, s->name, s->declaration, 0);
+      declare_global(f, m, cell);
+      cell->type = frontend_primitive(f, TYPE_ANY);
+      cell->lexical_ready = f->runtime->program.modules[m->index].slots++;
+    }
+    s->module = m;
+    s->slot = cell->slot;
+    s->lexical_ready = cell->lexical_ready;
+  }
+  body->next = target->items;
+  target->items = body;
 }
 
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
@@ -440,6 +555,15 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     }
     break;
   case N_CALL:
+    if (n->a->kind == N_NAME && !strcmp(n->a->text, "eval") && n->items &&
+        n->items->kind == N_BINARY && !n->items->next && frontend_javascript(m) &&
+        !m->script &&
+        frontend_find(scope, "eval", 0) == frontend_find(f->builtins, "eval", 0)) {
+      Node *source = constant_script(n->items);
+      if (source) {
+        n->items = source;
+      }
+    }
     if (bind_literal_call(f, m, scope, n)) {
       return;
     }
@@ -577,6 +701,9 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   bind_node(f, m, scope, n->d);
   for (Node *item = n->items; item; item = item->next) {
     bind_node(f, m, scope, item);
+  }
+  if (n->kind == N_CALL && frontend_javascript(m) && !m->script) {
+    bind_indirect_eval(f, m, n);
   }
 }
 

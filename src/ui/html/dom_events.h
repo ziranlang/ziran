@@ -5,7 +5,26 @@ static int supports_handler(Node *node, const char *name) {
     return 1;
   }
   HtmlAttribute attr = {.name = name};
-  return html_event_handler(&node->html, &attr).target == HTML_ELEMENT_HANDLER;
+  return html_event_handler(&node->html, &attr).target != HTML_NO_HANDLER;
+}
+
+/* Body and frameset forward their Window-only handler properties to the
+ * active Window's field store, which is also where dispatch reads them. */
+static int window_handler(Node *node, const char *name) {
+  HtmlAttribute attr = {.name = name};
+  return html_event_handler(&node->html, &attr).target == HTML_WINDOW_HANDLER;
+}
+
+static ZxValue window_handler_store(Node *node) {
+  Node *doc = tree_root(node);
+  if (doc->html.type != HTML_DOCUMENT || doc->window.type != ZX_USERDATA) {
+    return zx_void();
+  }
+  ZxValue accessor = doc->window.heap->items[0];
+  if (accessor.type != ZX_FUNCTION || accessor.heap->length < 2) {
+    return zx_void();
+  }
+  return accessor.heap->items[1];
 }
 
 static ZxValue cancel_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,

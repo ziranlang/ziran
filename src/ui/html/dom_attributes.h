@@ -78,6 +78,7 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
   if (ok) {
     select_attribute_changed(node, key);
     image_attribute_changed(r, node, key);
+    mutation_attribute(r, node, key);
   }
   if (ok && element_in(node, "canvas") &&
       (!strcasecmp(key, "width") || !strcasecmp(key, "height"))) {

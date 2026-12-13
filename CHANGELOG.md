@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Deliver body and window event handlers, live `children` and `childNodes`
+  collections, `cloneNode`, `MutationObserver`, fetch responses with headers,
+  abort signals and WebSocket in the native HTML runtime, so the behavior
+  coverage suite matches Chromium on every measurable case.
+
 - Let a browser-hosted element receive keys pressed anywhere in the document
   through `onDocumentKeyDown`, after element handlers, as Material UI's
   snackbar uses to close on Escape. Material UI also follows the upstream

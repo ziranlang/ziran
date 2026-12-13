@@ -88,7 +88,7 @@ static void xml_import_children(ZxRuntime *r, Node *owner, xmlNode *source) {
     } else {
       continue;
     }
-    append(owner, node);
+    append(r, owner, node);
   }
 }
 
@@ -118,8 +118,8 @@ static Node *parse_xml_document(ZxRuntime *r, const char *bytes, size_t length,
     error->xml = 1;
     error->html.name = "parsererror";
     error->uri = strdup("http://www.mozilla.org/newlayout/xml/parsererror.xml");
-    append(error, text_node(r, zx_utf8(r, "Unable to parse XML document")));
-    append(doc, error);
+    append(r, error, text_node(r, zx_utf8(r, "Unable to parse XML document")));
+    append(r, doc, error);
     return doc;
   }
   xml_import_children(r, doc, source->children);

@@ -14,6 +14,7 @@ typedef struct Node Node;
 struct Node {
   HtmlNode html;
   ZxValue policy, fullscreen, window_listeners;
+  ZxValue mutations;
   int printing, print_pending;
   ZxValue cookies;
   double scroll_y;
@@ -69,6 +70,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->policy);
   mark(node->fullscreen);
   mark(node->window_listeners);
+  mark(node->mutations);
   mark(node->cookies);
   mark(node->top_layer);
   mark(node->previous_focus);
@@ -155,9 +157,11 @@ static Node *allocate_node(ZxRuntime *r, HtmlNodeType type) {
 static void options_changed(Node *, Node *);
 static void detach_overlays(Node *, Node *);
 static void remove_overlay(Node *, Node *);
+static void mutation_attribute(ZxRuntime *, Node *, const char *);
+static void mutation_children(ZxRuntime *, Node *, Node *, int, Node *, Node *);
 
-static void detach(Node *node) {
-  Node *owner = parent(node), *after = next(node);
+static void detach(ZxRuntime *r, Node *node) {
+  Node *owner = parent(node), *after = next(node), *before = node->previous;
   if (!owner) {
     return;
   }
@@ -185,6 +189,7 @@ static void detach(Node *node) {
   }
   node->html.parent = node->html.next_sibling = NULL;
   node->previous = NULL;
+  mutation_children(r, owner, node, 0, before, after);
 }
 
 static Node *parent_or_host(Node *node) {
@@ -192,7 +197,7 @@ static Node *parent_or_host(Node *node) {
                                                : parent(node);
 }
 
-static void append(Node *owner, Node *node) {
+static void append(ZxRuntime *r, Node *owner, Node *node) {
   if (owner->html.type != HTML_ELEMENT && owner->html.type != HTML_DOCUMENT_FRAGMENT &&
       owner->html.type != HTML_DOCUMENT) {
     zx_error("this node cannot contain children");
@@ -204,11 +209,11 @@ static void append(Node *owner, Node *node) {
   }
   if (node->html.type == HTML_DOCUMENT_FRAGMENT) {
     while (first(node)) {
-      append(owner, first(node));
+      append(r, owner, first(node));
     }
     return;
   }
-  detach(node);
+  detach(r, node);
   node->previous = owner->last;
   node->html.parent = &owner->html;
   if (owner->last) {
@@ -218,6 +223,7 @@ static void append(Node *owner, Node *node) {
   }
   owner->last = node;
   options_changed(owner, node);
+  mutation_children(r, owner, node, 1, node->previous, next(node));
 }
 
 static Node *import_node(ZxRuntime *r, const HtmlNode *source, ZxValue storage,
@@ -231,7 +237,7 @@ static Node *import_node(ZxRuntime *r, const HtmlNode *source, ZxValue storage,
   node->html.parent = node->html.next_sibling = node->html.first_child = NULL;
   for (const HtmlNode *child = source->first_child; child;
        child = child->next_sibling) {
-    append(node, import_node(r, child, storage, depth + 1));
+    append(r, node, import_node(r, child, storage, depth + 1));
   }
   if (source->template_content) {
     Node *content = import_node(r, source->template_content, storage, depth + 1);
@@ -356,10 +362,10 @@ static void replace_content(ZxRuntime *r, Node *node, ZxValue value, int markup)
     if (old->html.type == HTML_ELEMENT) {
       push(r, removed, old->self);
     }
-    detach(old);
+    detach(r, old);
   }
   if (child) {
-    append(node, child);
+    append(r, node, child);
   }
   ZxRoots roots = {r->roots, &removed, 1};
   r->roots = &roots;
@@ -631,6 +637,7 @@ static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
 static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
 #include "dom_editing.h"
 #include "dom_tasks.h"
+#include "dom_mutations.h"
 static void javascript_navigation(ZxRuntime *, Node *, ZxValue);
 static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_url.h"
@@ -656,8 +663,42 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_sanitize.h"
 #include "dom_html_stream.h"
 #include "dom_frames.h"
+#include "dom_socket.h"
 #include "dom_presentation.h"
 #include "dom_window.h"
+
+/* A clone copies the content attribute state, not live control state. Text
+ * and name storage is duplicated so later edits cannot alias the original. */
+static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
+  Node *copy = allocate_node(r, source->html.type);
+  copy->storage = source->storage;
+  copy->xml = source->xml;
+  copy->uri = source->uri ? strdup(source->uri) : NULL;
+  if (source->name) {
+    copy->name = strdup(source->name);
+    if (!copy->name) {
+      zx_error("out of memory");
+    }
+    copy->html.name = copy->name;
+  }
+  if (source->data) {
+    copy->data = strdup(source->data);
+    if (!copy->data) {
+      zx_error("out of memory");
+    }
+    copy->html.data = copy->data;
+    copy->html.data_length = strlen(copy->data);
+  }
+  for (const HtmlAttribute *a = source->html.attributes; a; a = a->next) {
+    write_attribute(r, copy, a->name, zx_utf8(r, a->value), 0);
+  }
+  if (deep) {
+    for (Node *child = first(source); child; child = next(child)) {
+      append(r, copy, clone_tree(r, child, 1));
+    }
+  }
+  return copy;
+}
 
 static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
@@ -759,9 +800,11 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(method, "remove") && count && element_in(node, "select")) {
     remove_option(r, node, args[0]);
   } else if (!strcmp(method, "remove")) {
-    detach(node);
+    detach(r, node);
     custom_tree(r, node, 0);
     frame_removed(r, node);
+  } else if (!strcmp(method, "cloneNode")) {
+    return clone_tree(r, node, count && zx_truth(args[0]))->self;
   } else if (!strcmp(method, "insertBefore")) {
     if (count != 2) {
       dom_exception(r, "TypeError", "insertBefore needs a node and reference");
@@ -783,10 +826,10 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       int moving = parent(child) && custom_is_connected(child);
       if (before) {
         Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
-        append(fragment, child);
-        insert_fragment(node, before, fragment);
+        append(r, fragment, child);
+        insert_fragment(r, node, before, fragment);
       } else {
-        append(node, child);
+        append(r, node, child);
       }
       custom_tree(r, child->html.type == HTML_DOCUMENT_FRAGMENT ? node : child,
                   moving ? CE_MOVE_RECONNECT : 0);
@@ -813,7 +856,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (parent(child) != node) {
       zx_error("node is not a child of this parent");
     }
-    detach(child);
+    detach(r, child);
     custom_tree(r, child, 0);
     frame_removed(r, child);
     result = args[0];
@@ -893,9 +936,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return listener_method(r, node->self, node->listeners, name);
   }
   static const char *const methods[] = {
-      "insertBefore",  "append",           "appendChild",  "remove",
-      "removeChild",   "contains",         "matches",      "closest",
-      "querySelector", "querySelectorAll", "getAttribute", "hasAttribute"};
+      "insertBefore",     "append",       "appendChild", "remove",  "removeChild",
+      "cloneNode",        "contains",     "matches",     "closest", "querySelector",
+      "querySelectorAll", "getAttribute", "hasAttribute"};
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     if (!strcmp(name, methods[i])) {
       return method(r, node, key);
@@ -1035,14 +1078,17 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
   }
   if (!strcmp(name, "childNodes") || !strcmp(name, "children") ||
       !strcmp(name, "childElementCount")) {
-    ZxValue children = zx_array(r, NULL, 0);
-    for (Node *child = first(node); child; child = next(child)) {
-      if (!strcmp(name, "childNodes") || child->html.type == HTML_ELEMENT) {
-        push(r, children, child->self);
+    if (!strcmp(name, "childElementCount")) {
+      ZxValue children = zx_array(r, NULL, 0);
+      for (Node *child = first(node); child; child = next(child)) {
+        if (child->html.type == HTML_ELEMENT) {
+          push(r, children, child->self);
+        }
       }
+      return zx_number((double)children.heap->length);
     }
-    return !strcmp(name, "childElementCount") ? zx_number((double)children.heap->length)
-                                              : children;
+    return collection(r, node,
+                      !strcmp(name, "children") ? CHILD_ELEMENTS : CHILD_NODES);
   }
   if (!strcmp(name, "nodeType")) {
     static const int types[] = {9, 10, 1, 3, 8, 7, 11};
@@ -1202,8 +1248,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return dataset(r, node);
     }
     if (supports_handler(node, name)) {
-      ZxValue handler =
-          node->handlers.type == ZX_OBJECT ? zx_get(r, node->handlers, key) : zx_void();
+      ZxValue store =
+          window_handler(node, name) ? window_handler_store(node) : node->handlers;
+      ZxValue handler = store.type == ZX_OBJECT ? zx_get(r, store, key) : zx_void();
       return handler.type == ZX_FUNCTION ? handler : zx_null();
     }
     if (!strcmp(name, "namespaceURI")) {
@@ -1312,11 +1359,15 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(name, "outerHTML")) {
     insert_markup(r, node, NULL, args[2]);
   } else if (supports_handler(node, name)) {
-    if (node->handlers.type == ZX_VOID) {
-      node->handlers = zx_object(r, NULL, NULL, 0);
+    ZxValue callback = args[2].type == ZX_FUNCTION ? args[2] : zx_null();
+    ZxValue store = window_handler(node, name) ? window_handler_store(node) : zx_void();
+    if (store.type != ZX_OBJECT) {
+      if (node->handlers.type == ZX_VOID) {
+        node->handlers = zx_object(r, NULL, NULL, 0);
+      }
+      store = node->handlers;
     }
-    zx_set(r, node->handlers, args[1],
-           args[2].type == ZX_FUNCTION ? args[2] : zx_null());
+    zx_set(r, store, args[1], callback);
   } else if (!strcmp(name, "returnValue") && element_in(node, "dialog")) {
     node->return_value = zx_text(r, args[2]);
   } else if (!strcmp(name, "selected") && element_in(node, "option")) {

@@ -1,3 +1,5 @@
+import { views } from "./views.ts";
+import { spatial } from "./spatial.ts";
 import { textures } from "./textures.ts";
 import { materials } from "./materials.ts";
 import { curves } from "./curves.ts";
@@ -16,7 +18,16 @@ const root = path.resolve(import.meta.dirname, "../../..");
 // Reference and Ziran run the same operations, including all mutations.
 // Read the typed probe bodies verbatim so Node's transpiler cannot rewrite
 // the public imports or introduce any reference results into a probe.
-const operations = [buffers, sceneItems, maths, curves, materials, textures];
+const operations = [
+  buffers,
+  sceneItems,
+  maths,
+  curves,
+  materials,
+  textures,
+  spatial,
+  views
+];
 
 function sharedSource(operation: () => Record<string, unknown>) {
   const text = fs.readFileSync(

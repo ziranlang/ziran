@@ -20,9 +20,11 @@ only the React and Material import paths, checks that the substitution reverses
 exactly, and type-checks both sets of components. The two entry points in
 `harness/` adapt each runtime's mounting API. Production React DOM and Material UI
 use an esbuild bundle with automatic JSX, minification and production mode.
-`./ziran build --target web` builds the SDK's minified web host and preloads
-the linked ZX image. Both use their default
-component styles. The site's surrounding navigation and CSS are outside the test.
+`./ziran build --target web` packages eligible ZX functions in the minified
+web host. The browser preloads the matching ZX image for program data and
+functions that execute in the VM. The size table counts both files. Both
+runtimes use their default component styles. The site's surrounding navigation
+and CSS are outside the test.
 
 ## Reading the results
 

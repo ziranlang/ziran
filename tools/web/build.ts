@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +10,7 @@ import {
   OP,
   type ZxProgram
 } from "../../src/zx/format.ts";
+import { compileSource } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
 import {
   buildNatives,
@@ -26,7 +28,8 @@ export async function buildWeb(
   output,
   directories,
   linked: NativeBuild,
-  inputs?: PreviewInputs
+  inputs?: PreviewInputs,
+  image: Uint8Array = fs.readFileSync(path.join(output, "app.zx"))
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
@@ -87,6 +90,16 @@ export async function buildWeb(
     buildNatives(root, output, natives, inputs);
   }
   const appService = hosted.find((s) => s.name === "apps");
+  // Only a standalone host knows its program at build time. The same ZX
+  // compiler runs when the runner receives an image. Live previews replace
+  // their image and never embed code for the initial version.
+  const factory =
+    !runner && !preview && !cExecutor ? compileSource(program) : undefined;
+  // Keep code and data together if a browser or CDN caches just one file.
+  const integrity = factory
+    ? "sha256-" + createHash("sha256").update(image).digest("base64")
+    : "";
+  const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
   const applicationEntry =
     `import {decode} from './src/zx/format.ts';\nimport {Runtime,mount,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +
     (preview ? `import {launchPreview} from './src/platform/web/preview.ts';\n` : "") +
@@ -102,7 +115,7 @@ export async function buildWeb(
         s.c ? "" : `import {prepare as prepare${i}} from ${JSON.stringify(s.file)};\n`
       )
       .join("") +
-    `const response=await fetch(new URL('./app.zx',import.meta.url));\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
+    `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
     `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n` +
     `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
     (cExecutor ? `let syncServiceResources;\n` : "") +
@@ -120,8 +133,7 @@ export async function buildWeb(
     (program.view < 0
       ? `runtime.documentLookup=(query,byId)=>byId?document.getElementById(query):document.querySelector(query);\n`
       : "") +
-    // Live editor previews replace the image in a webview that forbids blob scripts.
-    (cExecutor || preview ? "" : `await runtime.prepare();\n`) +
+    (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
       ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (cExecutor
@@ -186,7 +198,7 @@ export async function buildWeb(
   // Fetch the image while the host module downloads and parses. The standalone
   // runner has no bundled image and waits for the user to select one.
   const preload = !runner
-    ? '<link rel="preload" as="fetch" crossorigin href="./app.zx">' +
+    ? `<link rel="preload" as="fetch" crossorigin href="./app.zx"${integrity ? ` integrity="${integrity}"` : ""}>` +
       (hasNatives
         ? '<link rel="modulepreload" href="./native-module.mjs"><link rel="preload" as="fetch" crossorigin href="./native-module.wasm">'
         : "")
@@ -273,14 +285,22 @@ export async function compileWeb(
 ) {
   const inputs = preview ? new PreviewInputs() : undefined;
   const services: Record<string, string | null> = JSON.parse(directories);
-  const program = decode(fs.readFileSync(path.join(staging, "app.zx")));
+  const image = fs.readFileSync(path.join(staging, "app.zx"));
+  const program = decode(image);
   if (
     process.env.ZIRAN_WEB_RUNNER !== "1" &&
     (await publishSite(program, staging, output))
   ) {
     return { site: true };
   }
-  const hasC = await buildWeb(program, staging, services, JSON.parse(natives), inputs);
+  const hasC = await buildWeb(
+    program,
+    staging,
+    services,
+    JSON.parse(natives),
+    inputs,
+    image
+  );
   if (inputs && !hasC) {
     for (const directory of Object.values(services)) {
       if (directory) {

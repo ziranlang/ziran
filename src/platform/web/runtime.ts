@@ -1422,16 +1422,20 @@ export class Runtime {
   async prepare() {
     const factory = await compile(this.program);
     if (factory) {
-      this.compiled = factory(
-        this,
-        binary,
-        getProperty,
-        setProperty,
-        valueType,
-        (id: number, count: number) =>
-          this.missingArguments(this.program.functions[id], count)
-      );
+      this.installCompiled(factory);
     }
+  }
+
+  installCompiled(factory: Function) {
+    this.compiled = factory(
+      this,
+      binary,
+      getProperty,
+      setProperty,
+      valueType,
+      (id: number, count: number) =>
+        this.missingArguments(this.program.functions[id], count)
+    );
   }
 
   private missingArguments(fn: ZxFunction, count: number): never {

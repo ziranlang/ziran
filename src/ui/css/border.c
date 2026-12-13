@@ -542,9 +542,12 @@ static int inside(float x, float y, float w, float h, const float r[8],
     float dx = (c == 0 || c == 3) ? rx - x : x - (w - rx);
     float dy = c < 2 ? ry - y : y - (h - ry);
     if (dx > 0 && dy > 0 && rx > 0 && ry > 0 && shape[c] < 24) {
-      float exponent = exp2f(shape[c]);
       float u = dx / rx, v = dy / ry;
-      float sum = shape[c] == 1 ? u * u + v * v : powf(u, exponent) + powf(v, exponent);
+      float sum = u * u + v * v;
+      if (shape[c] != 1) {
+        float exponent = exp2f(shape[c]);
+        sum = powf(u, exponent) + powf(v, exponent);
+      }
       if (sum > 1) {
         return 0;
       }
@@ -561,6 +564,37 @@ static uint32_t shade(uint32_t c, int light) {
     result |= v << shift;
   }
   return result;
+}
+
+static uint32_t covered_pixel(uint32_t color, int premultiplied) {
+  unsigned alpha = color >> 24;
+  if (!alpha) {
+    return 0;
+  }
+  if (!premultiplied || alpha == 255) {
+    return color;
+  }
+  uint32_t value = alpha << 24;
+  for (int shift = 0; shift <= 16; shift += 8) {
+    value |= ((((color >> shift) & 255) * alpha + 127) / 255) << shift;
+  }
+  return value;
+}
+
+static uint32_t gradient_pixel(const CssBackgroundPaint *paint,
+                               const CssGradientPaint *gradient, uint32_t bg, double x,
+                               double y) {
+  uint32_t g = css_background_sample(paint, gradient, x, y);
+  unsigned a = g >> 24, ba = bg >> 24, oa = a + ba * (255 - a) / 255;
+  uint32_t mixed = oa << 24;
+  for (int shift = 0; shift <= 16; shift += 8) {
+    mixed |= (oa ? (((g >> shift) & 255) * a +
+                    ((bg >> shift) & 255) * ba * (255 - a) / 255) /
+                       oa
+                 : 0)
+             << shift;
+  }
+  return mixed;
 }
 
 int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
@@ -581,32 +615,27 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
       r->color == STYLE_TRANSPARENT
           ? 0
           : (style_background_alpha(r->color) << 24) | ((uint32_t)r->color & 0xffffffu);
-  // A solid tile entirely inside the background and inside every border has
-  // four identical samples per pixel. Only the perimeter needs antialiasing.
-  if (!has_gradient) {
-    float inset = 0;
-    for (int i = 0; i < 4; i++) {
-      inset = fmaxf(inset, fmaxf(b->width[i], bgpaint->clip[i]));
-      inset = fmaxf(inset, fmaxf(b->radius[2 * i], b->radius[2 * i + 1]));
-    }
-    if (x >= inset && y >= inset && (double)x + w <= r->w - inset &&
-        (double)y + h <= r->h - inset) {
-      unsigned alpha = background >> 24;
-      uint32_t fill = alpha ? background : 0;
-      if (premultiplied && alpha < 255) {
-        fill = alpha << 24;
-        for (int shift = 0; shift <= 16; shift += 8) {
-          fill |= ((((background >> shift) & 255) * alpha + 127) / 255) << shift;
-        }
-      }
-      for (unsigned row = 0; row < h; row++) {
-        for (unsigned col = 0; col < w; col++) {
-          pixels[row * stride + col] = fill;
-        }
-      }
-      return 1;
-    }
+  // All four samples agree inside the border and background clip. Keep
+  // supersampling the edges, even when a tile also covers the interior.
+  float inset[4], margin = 0;
+  for (int i = 0; i < 4; i++) {
+    inset[i] = fmaxf(b->width[i], bgpaint->clip[i]);
+    margin = fmaxf(margin, inset[i]);
+    margin = fmaxf(margin, fmaxf(b->radius[2 * i], b->radius[2 * i + 1]));
   }
+  uint32_t solid = covered_pixel(background, premultiplied);
+  if (!has_gradient && x >= margin && y >= margin && (double)x + w <= r->w - margin &&
+      (double)y + h <= r->h - margin) {
+    for (unsigned row = 0; row < h; row++) {
+      for (unsigned col = 0; col < w; col++) {
+        pixels[row * stride + col] = solid;
+      }
+    }
+    return 1;
+  }
+  int vertical = has_gradient && !gradient.gradient->kind && gradient.axis_x == 0 &&
+                 bgpaint->origin[0] == 0 && bgpaint->offset[0] == 0 &&
+                 bgpaint->size[0] == r->w && bgpaint->area[0] == bgpaint->size[0];
   float clipped[8];
   for (int i = 0; i < 4; i++) {
     clipped[2 * i] =
@@ -619,21 +648,45 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     inner[2 * i + 1] = fmaxf(0, b->radius[2 * i + 1] - b->width[i < 2 ? 0 : 2]);
   }
   for (unsigned row = 0; row < h; row++) {
+    double top = (double)y + row, bottom = r->h - top - 1;
+    unsigned begin = 0, end = 0;
+    if (top >= inset[0] && bottom >= inset[2]) {
+      float left = inset[3], right = inset[1];
+      if (top < b->radius[1]) {
+        left = fmaxf(left, b->radius[0]);
+      }
+      if (top < b->radius[3]) {
+        right = fmaxf(right, b->radius[2]);
+      }
+      if (bottom < b->radius[5]) {
+        right = fmaxf(right, b->radius[4]);
+      }
+      if (bottom < b->radius[7]) {
+        left = fmaxf(left, b->radius[6]);
+      }
+      begin = (unsigned)fmin(w, fmax(0, ceilf(left) - (double)x));
+      end = (unsigned)fmin(w, fmax(0, r->w - (double)x - ceilf(right)));
+    }
     for (unsigned col = 0; col < w; col++) {
-      uint32_t bg = background;
-      if (has_gradient) {
-        uint32_t g =
-            css_background_sample(bgpaint, &gradient, x + col + .5, y + row + .5);
-        unsigned a = g >> 24, ba = bg >> 24, oa = a + ba * (255 - a) / 255;
-        uint32_t mixed = oa << 24;
-        for (int shift = 0; shift <= 16; shift += 8) {
-          mixed |= (oa ? (((g >> shift) & 255) * a +
-                          ((bg >> shift) & 255) * ba * (255 - a) / 255) /
-                             oa
-                       : 0)
-                   << shift;
+      if (col == begin && begin < end && (!has_gradient || vertical)) {
+        uint32_t fill = solid;
+        if (vertical) {
+          uint32_t bg =
+              gradient_pixel(bgpaint, &gradient, background, x + col + .5, top + .5);
+          fill = covered_pixel(bg, premultiplied);
         }
-        bg = mixed;
+        for (unsigned i = begin; i < end; i++) {
+          pixels[row * stride + i] = fill;
+        }
+        col = end - 1;
+        continue;
+      }
+      uint32_t bg = has_gradient ? gradient_pixel(bgpaint, &gradient, background,
+                                                  x + col + .5, y + row + .5)
+                                 : background;
+      if (col >= begin && col < end) {
+        pixels[row * stride + col] = covered_pixel(bg, premultiplied);
+        continue;
       }
       unsigned sums[4] = {0};
       for (int sy = 0; sy < 2; sy++) {

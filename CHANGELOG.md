@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Paint the interiors of rounded boxes in spans and sample full-width vertical
+  gradients once per scanline. Keep antialiasing at the edges.
+- Avoid building fixed-height list rows twice when their snapshots depend on
+  measured bounds. Use ZX strings directly for shared icon lookups.
 - Restore incoming Android carousel artwork before caching the pages leaving
   the screen, so rapid category changes keep the next image available.
 - Keep recently displayed carousel artwork on the X11 display when switching

@@ -1,4 +1,4 @@
-# Kryon applications on Tao: Explorer, Terminal and Workbook
+# Kryon applications on Ziran: Explorer, Terminal and Workbook
 
 Owner, 2026-12-09: make an `apps/kryon` folder for applications built with
 Ziran that are not modules but actual apps, porting Explorer, Workbook and
@@ -16,36 +16,8 @@ Terminal there, each in its own repository.
 
 ## Verification
 
-- `make check` and `npm run format:check` stay green in the Tao root.
+- `make check` and `npm run format:check` stay green in the Ziran root.
 - Each application builds a native binary with `ziran build --target native`
   and runs on a private Xvfb display.
 - Each milestone is committed and pushed as Waozi; pushes report "pushed, CI
   not checked yet".
-
-## Ziran organization cleanup
-
-Legacy repositories with `.zi` sources leave the `ziran` organization for the
-archived `ziran-archive` organization (transferred, never deleted) when a C
-module covers them; a C module whose repository waits under another name then
-takes over the legacy name. `ziranlang` is an alias of `ziran`, not a separate
-organization. Inventory of 2026-12-09: 80 repositories, 22 with `.zi` files.
-
-| Legacy repository (`.zi` files) | New C module | Status |
-| --- | --- | --- |
-| `sqlite` (0) | `modules/sqlite` (`ziran/sqlite`) | Done: archived as `ziran-archive/sqlite` |
-| `sqlite-engine` (1) | `modules/sqlite` | Done: archived as `ziran-archive/sqlite-engine` |
-| `crypto` (16) | `modules/crypto` (`ziran/crypto-module`) | Decided: archive legacy, rename `crypto-module` to `crypto` after the release window, with the coordinator's package rename |
-| `mesh` (530) | `modules/mesh` (`ziran/mesh-module`) | Decided: archive legacy, rename `mesh-module` to `mesh` after the release window, with the coordinator's package rename |
-| `oqs` (2) | `modules/oqs` (`ziran/oqs-module`) | Decided: archive legacy, rename `oqs-module` to `oqs` after the release window, with the coordinator's package rename |
-| `qrcode` (2) | `modules/qr` (untracked, no repository yet) | Open: waits for the Terminal lane to give `modules/qr` its repository |
-| `mesh-client` (42) | none confirmed | Open |
-| `lua` (21) | core Lua frontend (`src/zx/lua.c`), not a module | Decided: archive after the release window |
-| `ziran` (1011) | core `ziran/ziran` | Merge both Git histories at the canonical upstream and publish the current C checkout |
-| `av1` (88), `webp` (63), `image-codec` (13) | none | Open: Phase 6b C ports |
-| `telegram` (18), `compression` (11) | none | Open: Phase 6b C ports |
-| `tcl` (16), `tk` (16), `mermaid` (12), `clip-tokenizer` (5) | none | Open: Phase 6b C ports |
-| `git` (4), `noise` (3), `diff` (2), `syntax` (2) | none | Open: Phase 6b C ports |
-| `browser-automation` (2, private) | none | Open: Phase 6b C ports |
-
-Local modules without a repository: `modules/image-folders` and `modules/qr`
-(both untracked work of other lanes).

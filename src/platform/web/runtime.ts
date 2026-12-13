@@ -1510,7 +1510,12 @@ export class Runtime {
         typeof key === "symbol" || (typeof key === "string" && !/^\d/.test(key))
           ? this.stringPrototype
           : this.boxString(obj);
-      return Reflect.get(target, key, obj);
+      const member = Reflect.get(target, key, obj);
+      // A call compiled as a read followed by a call, such as an optional
+      // call, still needs the string as the receiver of an intrinsic method.
+      return typeof member === "function" && member === String.prototype[key]
+        ? getProperty(obj, key)
+        : member;
     }
     const member = getProperty(obj, key);
     return member === promiseCatchIntrinsic ? this.promiseCatch : member;

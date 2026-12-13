@@ -208,6 +208,11 @@ Type *frontend_iterator(Frontend *f, Type *item) {
            0);
   property(f, iterator, "flatMap",
            library_function(f, iterator, 1, callback, NULL, NULL), 0);
+  /* Iterator helpers share their prototype methods. Pass the actual instance
+   * through Reflect.apply, as for a JavaScript method call. */
+  for (Symbol *member = iterator->properties; member; member = member->next) {
+    member->type->receiver = iterator;
+  }
   return iterator;
 }
 

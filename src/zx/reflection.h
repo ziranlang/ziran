@@ -728,7 +728,9 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     if (!proxy_object(prototype) &&
         native_function_is(r, constructor, empty_function)) {
       ZxValue intrinsics = constructor.heap->items[1];
-      if (native_function_is(r, target, construct_numeric)) {
+      if (native_function_is(r, target, iterator_constructor)) {
+        prototype = read_field(r, intrinsics, "Iterator");
+      } else if (native_function_is(r, target, construct_numeric)) {
         prototype =
             read_field(r, intrinsics, zx_view_names[(int)target.heap->items[0].number]);
       } else {
@@ -878,6 +880,9 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     return;
   }
   if (proto.type != ZX_OBJECT) {
+    return;
+  }
+  if (initialize_iterator_prototype(r, name, proto)) {
     return;
   }
   if (named(name, "GeneratorFunction") || named(name, "AsyncGeneratorFunction")) {

@@ -212,18 +212,14 @@ static ZxValue collection_advance(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else {
     state[0] = zx_void();
   }
-  ZxValue keys[] = {zx_utf8(r, "done"), zx_utf8(r, "value")};
-  ZxValue values[] = {zx_boolean(!more), item};
-  return zx_object(r, keys, values, 2);
+  return iterator_step(r, !more, item);
 }
 
 static ZxValue collection_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
   ZxValue captures[] = {source, zx_number(0), mode};
-  ZxValue key = zx_utf8(r, "next"),
-          next = zx_native_closure(r, collection_advance, captures, 3);
-  ZxValue iterator = zx_object(r, &key, &next, 1);
-  iterator.heap->builtin = ZX_ARRAY_ITERATOR;
-  return iterator;
+  int kind = zx_collection_kind(source) == ZX_BUILTIN_MAP ? ITER_MAP : ITER_SET;
+  return iterator_object(r, kind,
+                         zx_native_closure(r, collection_advance, captures, 3));
 }
 
 static ZxValue set_operation(ZxRuntime *r, ZxValue receiver, ZxValue mode,

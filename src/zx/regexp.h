@@ -1342,10 +1342,8 @@ static ZxValue regexp_copy_method(ZxRuntime *r, ZxValue pattern, ZxValue input,
     zx_set(r, live[2], zx_utf8(r, "lastIndex"), zx_number(last));
     ZxValue state[] = {live[2], input, zx_boolean(regexp_has_flag(live[1], 'g')),
                        zx_boolean(unicode)};
-    ZxValue key = zx_utf8(r, "next"),
-            next = zx_native_closure(r, regexp_next, state, 4);
-    result = zx_object(r, &key, &next, 1);
-    result.heap->builtin = ZX_ARRAY_ITERATOR;
+    result =
+        iterator_object(r, ITER_REGEXP, zx_native_closure(r, regexp_next, state, 4));
   }
   r->roots = roots.parent;
   return result;

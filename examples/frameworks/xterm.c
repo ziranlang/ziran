@@ -55,8 +55,13 @@ Value zx_view(void) {
   Value create = zx_import("../../modules/terminal/xterm", "Terminal");
   Value theme =
       zx_props("foreground", "#dfebe8", "background", "#101e25", "cursor", "#78e8bb");
-  Value terminal = zx_call(create, zx_props("cols", 34, "rows", 9, "scrollback", 80,
-                                            "fontSize", 14, "theme", theme));
+  Value terminal =
+      zx_call(create, zx_props("allowProposedApi", zx_bool(1), "cols", 34, "rows", 9,
+                               "scrollback", 80, "fontSize", 14, "theme", theme));
+  Value unicode = zx_get(terminal, "unicode");
+  Value provider = zx_import("../../modules/terminal/xterm", "unicode15");
+  zx_method(unicode, "register", provider);
+  zx_set(unicode, "activeVersion", zx_get(provider, "version"));
   zx_call(zx_get(terminal, "onData"), zx_bind(input, terminal));
   reset(terminal);
   Value bar =

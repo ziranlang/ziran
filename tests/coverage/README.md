@@ -41,6 +41,12 @@ requires every inventory feature to have passing cases. Use `-- --output
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.
 
+## Module performance
+
+Run `npm run bench:modules` for [xterm and Marked edit benchmarks](../benchmarks/modules/README.md).
+Each workload compares full and incremental output and reports latency, throughput,
+peak memory and reuse. Timing results are independent of the compatibility totals.
+
 ## Marked
 
 `npm run coverage:marked` measures the portable C implementation in

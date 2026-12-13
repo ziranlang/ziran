@@ -120,7 +120,7 @@ export async function marked(
   }
   run("./ziran", [
     "build",
-    "modules/text/marked.ts",
+    "modules/text/marked.c",
     "--target",
     "zx",
     "-o",

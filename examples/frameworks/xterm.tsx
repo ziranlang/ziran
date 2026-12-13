@@ -1,12 +1,16 @@
-import { Terminal } from "../../modules/terminal/xterm";
+import { Terminal, unicode15 } from "../../modules/terminal/xterm";
 
 const terminal = new Terminal({
+  allowProposedApi: true,
   cols: 34,
   rows: 9,
   scrollback: 80,
   fontSize: 14,
   theme: { foreground: "#dfebe8", background: "#101e25", cursor: "#78e8bb" }
 });
+terminal.unicode.register(unicode15);
+terminal.unicode.activeVersion = unicode15.version;
+
 const prompt = "\x1b[1;38;2;120;232;187mzx > \x1b[0m";
 const button =
   "background:#25404b;color:#e3f5ef;border:0;border-radius:7px;padding:9px 14px;font:600 14px system-ui";

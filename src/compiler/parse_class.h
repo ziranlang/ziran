@@ -214,6 +214,167 @@ static ClassModifiers class_modifiers(Parser *p) {
   return m;
 }
 
+/* Keep private names outside the ordinary property table. A name used only
+ * through this stays in its lexical binding. Other receivers need the same
+ * class-local brand and a mutable slot, including for ++ and compound writes. */
+typedef struct PrivateSlot {
+  const char *name;
+  Node *member, *binding, *uses;
+  int shared, is_static;
+  struct PrivateSlot *next;
+} PrivateSlot;
+
+static PrivateSlot *private_slot(Parser *p, const char *name) {
+  for (PrivateSlot *slot = p->private_slots; slot; slot = slot->next) {
+    if (!strcmp(slot->name, name)) {
+      return slot;
+    }
+  }
+  PrivateSlot *slot = source_alloc(p->lex.source->arena, sizeof *slot);
+  slot->name = name;
+  slot->next = p->private_slots;
+  p->private_slots = slot;
+  return slot;
+}
+
+static Node *private_use(Parser *p, const char *name, Node *receiver, int presence) {
+  Node *access = class_node(receiver, N_GET, name);
+  access->a = receiver;
+  if (!p->class_depth) {
+    if (javascript_source(receiver->source)) {
+      source_error(receiver->source, receiver->start,
+                   "private field outside its declaring class");
+    }
+    access->flags = F_PRIVATE;
+    return access;
+  }
+  PrivateSlot *slot = private_slot(p, name);
+  Node *use = class_node(receiver, N_EMPTY, NULL);
+  use->a = access;
+  use->number = presence;
+  use->next = slot->uses;
+  slot->uses = use;
+  if (presence || receiver->kind != N_NAME || strcmp(receiver->text, "this")) {
+    slot->shared = 1;
+  }
+  return access;
+}
+
+static Node *private_call(Node *at, const char *map, const char *method, Node *arg) {
+  Node *call = class_node(at, N_CALL, NULL);
+  call->a = class_node(at, N_GET, method);
+  call->a->a = class_node(at, N_NAME, map);
+  call->items = arg;
+  return call;
+}
+
+static Node *private_reader(Node *member, const char *map, const char *reader) {
+  Node *fn = class_node(member, N_FUNCTION, reader);
+  Node *param = fn->items = class_node(member, N_PARAM, NULL);
+  param->a = class_node(member, N_NAME, "receiver");
+  param->annotation = class_node(member, N_TYPE_NAME, "any");
+  fn->a = class_node(member, N_BLOCK, NULL);
+  Node *box = fn->a->items = class_binding(
+      class_node(member, N_NAME, "slot"),
+      private_call(member, map, "get", class_node(member, N_NAME, "receiver")));
+  Node *test = box->next = class_node(member, N_IF, NULL);
+  test->a = class_node(member, N_UNARY, "!");
+  test->a->a = class_node(member, N_NAME, "slot");
+  test->b = class_node(member, N_THROW, NULL);
+  test->b->a = class_node(member, N_CALL, NULL);
+  test->b->a->a = class_node(member, N_NAME, "TypeError");
+  test->next = class_node(member, N_RETURN, NULL);
+  test->next->a = class_node(member, N_NAME, "slot");
+  fn->annotation = class_node(member, N_TYPE_NAME, "any");
+  return fn;
+}
+
+static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **last) {
+  for (PrivateSlot *slot = slots; slot; slot = slot->next) {
+    Node *member = slot->member;
+    if (!member) {
+      if (p->class_depth > 1) {
+        PrivateSlot *outer = private_slot(p, slot->name);
+        Node *tail = slot->uses;
+        while (tail->next) {
+          tail = tail->next;
+        }
+        tail->next = outer->uses;
+        outer->uses = slot->uses;
+        outer->shared = 1;
+        continue;
+      }
+      source_error(slot->uses->source, slot->uses->start,
+                   "TS2339: undeclared private member %s", slot->name);
+    }
+    if (!slot->shared) {
+      for (Node *use = slot->uses; use; use = use->next) {
+        use->a->kind = N_NAME;
+        use->a->a = NULL;
+      }
+      continue;
+    }
+    char *map = source_alloc(member->source->arena, 48);
+    char *reader = source_alloc(member->source->arena, 48);
+    snprintf(map, 48, "[[Private%zu]]", member->start);
+    snprintf(reader, 48, "[[PrivateRead%zu]]", member->start);
+    Node *create = class_node(member, N_CALL, NULL);
+    create->flags = F_CONSTRUCT;
+    create->a = class_node(member, N_NAME, "WeakMap");
+    parse_append(keys, last, class_binding(class_node(member, N_NAME, map), create));
+    parse_append(keys, last, private_reader(member, map, reader));
+    Node *box = class_node(member, N_OBJECT, NULL);
+    if (member->c) {
+      Node *define = private_call(member, "Object", "defineProperty", box);
+      box->next = class_node(member, N_STRING, "value");
+      box->next->text_length = 5;
+      box->next->next = member->c;
+      box = define;
+    } else {
+      box->items = class_node(member, N_PROPERTY, "value");
+      box->items->a = member->b ? member->b : class_node(member, N_UNDEFINED, NULL);
+      if (member->annotation && member->b) {
+        Node *checked = class_node(member, N_CAST, "satisfies");
+        checked->annotation = member->annotation;
+        checked->a = member->b;
+        box->items->a = checked;
+      }
+    }
+    Node *init = slot->binding;
+    init->kind = N_EXPR;
+    init->flags = 0;
+    init->items = NULL;
+    init->a = private_call(member, map, "set", class_node(member, N_NAME, "this"));
+    init->a->items->next = box;
+    for (Node *use = slot->uses; use; use = use->next) {
+      Node *access = use->a, *receiver = access->a;
+      if (use->number) {
+        access->kind = N_CALL;
+        access->text = NULL;
+        access->a = class_node(member, N_GET, "has");
+        access->a->a = class_node(member, N_NAME, map);
+        access->items = receiver;
+        continue;
+      }
+      Node *read = class_node(access, N_CALL, NULL);
+      read->a = class_node(access, N_NAME, reader);
+      read->items = receiver;
+      access->a = read;
+      access->text = "value";
+      if (member->annotation || (member->flags & F_READONLY)) {
+        Node *typed = access->a = class_node(access, N_CAST, "as");
+        typed->a = read;
+        typed->annotation = class_node(access, N_TYPE_OBJECT, NULL);
+        Node *field = typed->annotation->items =
+            class_node(access, N_PROPERTY, "value");
+        field->flags = member->flags & F_READONLY;
+        field->annotation = member->annotation ? member->annotation
+                                               : class_node(member, N_TYPE_NAME, "any");
+      }
+    }
+  }
+}
+
 static Node *parse_class(Parser *p, int declaration, int abstract) {
   Lexer *l = &p->lex;
   Node *factory = make(p, N_FUNCTION);
@@ -276,6 +437,8 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
   Node *constructor = NULL, *keys = NULL, *last_key = NULL;
   Node *overloads = NULL, *last_overload = NULL;
   int outer_derived = p->derived, outer_namespace = p->namespace_body;
+  PrivateSlot *outer_slots = p->private_slots;
+  p->private_slots = NULL;
   p->class_depth++;
   p->derived = base != NULL;
   p->namespace_body = 0;
@@ -323,9 +486,7 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
                      "identifier.");
       }
       member->text = private_name(p);
-      if (accessor) {
-        source_error(l->source, member->start, "private accessors are unsupported");
-      }
+
     } else {
       parse_member_name(p, member);
       check_yield_result(p, member->d);
@@ -401,11 +562,17 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
           factory->items = method->items;
           continue;
         }
-        if (!method->a) {
+        if (!method->a && (p->ambient || is_static)) {
           source_error(l->source, member->start,
                        "TS7010: '%s' lacks a return-type annotation and implicitly has "
                        "an 'any' return type.",
                        member->text);
+        }
+        if (!method->a) {
+          /* Check implicit return types with the other members in declaration
+           * order, after earlier fields have been checked for initialization. */
+          method->a = class_node(member, N_TYPE_NAME, "any");
+          method->a->flags |= F_OMITTED;
         }
         parse_append(members, last, member);
         continue;
@@ -445,6 +612,28 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
       p->constructor = outer;
       if (generator) {
         generator_body(method);
+      }
+      if (private_name_token && accessor && !p->ambient) {
+        PrivateSlot *slot = private_slot(p, member->text);
+        if (slot->member && (!slot->member->c || slot->is_static != is_static)) {
+          source_error(member->source, member->start,
+                       "TS2300: duplicate private name %s", member->text);
+        }
+        if (!slot->member) {
+          slot->member = member;
+          slot->is_static = is_static;
+          slot->shared = 1;
+          private_fields |= !is_static;
+          member->c = class_node(member, N_OBJECT, NULL);
+          slot->binding = class_node(member, N_EMPTY, NULL);
+          if (is_static) {
+            parse_append(&static_body->items, &static_tail, slot->binding);
+          } else {
+            parse_append(&methods, &last_method, slot->binding);
+          }
+        }
+        class_accessor(slot->member, accessor, method);
+        continue;
       }
       if (accessor) {
         if (!paired) {
@@ -530,6 +719,14 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
       private_fields |= !is_static;
       Node *binding =
           class_binding(class_node(member, N_NAME, member->text), member->b);
+      PrivateSlot *slot = private_slot(p, member->text);
+      if (slot->member) {
+        source_error(member->source, member->start, "TS2300: duplicate private name %s",
+                     member->text);
+      }
+      slot->member = member;
+      slot->binding = binding;
+      slot->is_static = is_static;
       binding->flags = readonly && member->b ? F_CONST : 0;
       binding->items->annotation = member->annotation;
       if (is_static) {
@@ -587,6 +784,11 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
         member->annotation = getter_type(member->b);
       }
     }
+  }
+  PrivateSlot *slots = p->private_slots;
+  p->private_slots = outer_slots;
+  if (!p->ambient) {
+    private_finish(p, slots, &keys, &last_key);
   }
   p->class_depth--;
   p->derived = outer_derived;

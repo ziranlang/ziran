@@ -37,11 +37,18 @@ static Node *parse_namespace(Parser *p) {
   if (body->kind != N_BLOCK) {
     source_error(name->source, name->start, "expected namespace body");
   }
+  if (!p->ambient && !body->items) {
+    /* An empty namespace does not create a value or shadow an outer one. */
+    return class_node(name, N_EMPTY, name->text);
+  }
   Node *object = class_node(name, p->ambient ? N_TYPE_OBJECT : N_OBJECT, NULL),
        *tail = NULL;
   Node *types = NULL, *type_tail = NULL;
   for (Node *member = body->items; member; member = member->next) {
     if (!p->ambient && !(member->flags & F_EXPORT)) {
+      continue;
+    }
+    if (member->kind == N_EMPTY) {
       continue;
     }
     if (member->kind == N_VARIABLES) {

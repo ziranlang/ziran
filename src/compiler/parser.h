@@ -10,6 +10,7 @@ typedef struct {
   Node *labels, *generator;
   Node *local_classes, *constructor;
   Node *type_imports;
+  struct PrivateSlot *private_slots;
 } Parser;
 
 Node *parse_expression(Parser *, int);

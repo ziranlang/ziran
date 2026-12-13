@@ -19,7 +19,9 @@ int check_statement(Check *c, Node *n) {
     // types before deferred bodies are checked. Do not inherit later flow.
     Check declarations = *c;
     for (Node *item = n->items; item; item = item->next) {
-      if (item->kind != N_FUNCTION) {
+      if (item->kind == N_FUNCTION && item->annotation && item->type_parameters) {
+        check_expression(&declarations, item, NULL);
+      } else if (item->kind != N_FUNCTION) {
         terminal |= check_statement(c, item);
       }
     }

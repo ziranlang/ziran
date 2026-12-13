@@ -5,7 +5,7 @@
  * same control flow is used by the interpreter, native code and web runner. */
 typedef struct {
   Node *at, *body, *locals, *dispatch, *tail;
-  int states, async;
+  int states, async, delegates;
 } Generator;
 
 typedef struct {
@@ -136,6 +136,126 @@ static int gen_resume(Generator *g, int next, GeneratorFlow flow) {
   Node *close = fail->next = gen_test(g, 1, gen_leave(g, flow, gen_name(g, "#sent")));
   close->next = gen_jump(g, next);
   return gen_state(g, fail, flow.handler);
+}
+
+static Node *gen_get(Generator *g, const char *target, const char *key) {
+  Node *n = gen_node(g, N_GET, key);
+  n->a = gen_name(g, target);
+  return n;
+}
+
+static Node *gen_call(Generator *g, Node *callee, Node *args) {
+  Node *n = gen_node(g, N_CALL, NULL);
+  n->a = callee;
+  n->items = args;
+  return n;
+}
+
+static Node *gen_missing(Generator *g, Node *method, Node *steps) {
+  Node *n = gen_node(g, N_IF, NULL);
+  n->a = gen_node(g, N_BINARY, "==");
+  n->a->a = method;
+  n->a->b = gen_node(g, N_NULL, NULL);
+  n->b = gen_block(g, steps);
+  return n;
+}
+
+/* The iterator's next method is captured once. A return or throw request
+ * resolves the corresponding method at the time of the request. */
+static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow) {
+  if (!g->delegates) {
+    gen_local(g, "#delegate", NULL, NULL);
+    gen_local(g, "#advance", NULL, NULL);
+    g->delegates = 1;
+  }
+  int resume = ++g->states;
+  Node *method = gen_assign(g, "#method", gen_name(g, "#advance"));
+  Node *close = gen_assign(g, "#method", gen_get(g, "#delegate", "return"));
+  close->next =
+      gen_missing(g, gen_name(g, "#method"), gen_leave(g, flow, gen_name(g, "#sent")));
+  method->next = gen_test(g, 1, close);
+  Node *fail = gen_assign(g, "#method", gen_get(g, "#delegate", "throw"));
+  Node *cleanup = gen_node(g, N_IF, NULL);
+  cleanup->a = gen_get(g, "#delegate", "return");
+  cleanup->b =
+      gen_block(g, gen_expr(g, gen_call(g, gen_get(g, "#delegate", "return"), NULL)));
+  cleanup->next = gen_node(g, N_THROW, NULL);
+  cleanup->next->a = gen_call(g, gen_name(g, "TypeError"), NULL);
+  fail->next = gen_missing(g, gen_name(g, "#method"), cleanup);
+  method->next->next = gen_test(g, 2, fail);
+  Node *args = gen_name(g, "#delegate");
+  args->next = gen_name(g, "#sent");
+  Node *step = gen_call(g, gen_get(g, "#method", "call"), args);
+  if (g->async) {
+    Node *wait = gen_node(g, N_AWAIT, NULL);
+    wait->a = step;
+    step = wait;
+  }
+  Node *advance = method->next->next->next = gen_assign(g, "#result", step);
+  /* Forward an unfinished record verbatim. In particular its value getter
+   * must not run until the caller reads it. Only consume a completed value. */
+  Node *done = advance->next = gen_node(g, N_IF, NULL);
+  done->a = gen_get(g, "#result", "done");
+  Node *finish = gen_assign(g, "#sent", gen_get(g, "#result", "value"));
+  finish->next = gen_test(g, 1, gen_leave(g, flow, gen_name(g, "#sent")));
+  finish->next->next = gen_jump(g, next);
+  done->b = gen_block(g, finish);
+  done->next = gen_assign(g, "#pc", gen_number(g, resume));
+  done->next->next = gen_node(g, N_RETURN, NULL);
+  done->next->next->a = gen_name(g, "#result");
+  gen_case(g, resume, method, flow.handler);
+
+  /* The same slot holds the iterable and then its iterator. Keep flow
+   * information about the operand out of the internal protocol operations. */
+  Node *source = gen_node(g, N_CAST, "as");
+  source->annotation = gen_node(g, N_TYPE_NAME, "any");
+  source->a = value;
+  Node *open = gen_assign(g, "#delegate", source);
+  Node *iterator = gen_node(g, N_INDEX, NULL);
+  iterator->a = gen_name(g, "#delegate");
+  iterator->b = gen_get(g, "Symbol", "iterator");
+  open->next = gen_assign(g, "#method", iterator);
+  Node *select = open->next->next = gen_node(g, N_IF, NULL);
+  select->a = gen_name(g, "#method");
+  select->b = gen_block(g, gen_assign(g, "#delegate",
+                                      gen_call(g, gen_get(g, "#method", "call"),
+                                               gen_name(g, "#delegate"))));
+  /* ZX generators expose next/throw/return directly. Strings and native
+   * collections use the runtime's iterator constructor. */
+  select->c = gen_missing(g, gen_get(g, "#delegate", "next"),
+                          gen_assign(g, "#delegate",
+                                     gen_call(g, gen_get(g, "Iterator", "from"),
+                                              gen_name(g, "#delegate"))));
+  select->next = gen_assign(g, "#advance", gen_get(g, "#delegate", "next"));
+  select->next->next = gen_assign(g, "#sent", gen_node(g, N_UNDEFINED, NULL));
+  select->next->next->next = gen_assign(g, "#operation", gen_number(g, 0));
+  select->next->next->next->next = gen_jump(g, resume);
+  return gen_state(g, open, flow.handler);
+}
+
+/* Carry the declared yield and return contexts through the generated
+ * state machine so that callback parameters and array elements are typed. */
+static Node *gen_context(Generator *g, Node *value, int returning, int delegate) {
+  Node *annotation = g->at->annotation;
+  if (!value || !annotation || annotation->kind != N_TYPE_NAME || !annotation->items ||
+      (strcmp(annotation->text, "Generator") &&
+       strcmp(annotation->text, "IterableIterator") &&
+       strcmp(annotation->text, "Iterator"))) {
+    return value;
+  }
+  Node *type = returning ? annotation->items->next : annotation->items;
+  if (!type || (delegate && value->kind != N_ARRAY)) {
+    return value;
+  }
+  if (delegate) {
+    Node *array = gen_node(g, N_TYPE_ARRAY, NULL);
+    array->a = type;
+    type = array;
+  }
+  Node *checked = gen_node(g, N_CAST, "satisfies");
+  checked->a = value;
+  checked->annotation = type;
+  return checked;
 }
 
 static int gen_statement(Generator *, Node *, int, GeneratorFlow);
@@ -283,6 +403,24 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
     if (n->kind == N_EXPR && n->a->kind == N_BINARY && !strcmp(n->a->text, "=")) {
       slot = &n->a->b;
     }
+    /* A computed accessor is lowered to defineProperty(target, key,
+     * descriptor). Save the target before suspending to evaluate its key. */
+    if (*slot && (*slot)->kind == N_CALL && (*slot)->a->kind == N_GET &&
+        (*slot)->a->a->kind == N_NAME && !strcmp((*slot)->a->a->text, "Object") &&
+        !strcmp((*slot)->a->text, "defineProperty") && (*slot)->items &&
+        (*slot)->items->next && (*slot)->items->next->kind == N_YIELD) {
+      Node *target = (*slot)->items, *key = target->next;
+      char *temp = source_alloc(n->source->arena, 48);
+      snprintf(temp, 48, "#target%zu", key->start);
+      gen_local(g, temp, NULL, NULL);
+      (*slot)->items = gen_name(g, temp);
+      (*slot)->items->next = gen_name(g, "#sent");
+      (*slot)->items->next->next = key->next;
+      key->next = target->next = NULL;
+      next = gen_statement(g, n, next, flow);
+      next = gen_statement(g, gen_expr(g, key), next, flow);
+      return gen_statement(g, gen_assign(g, temp, target), next, flow);
+    }
     /* Preserve the rest of a literal across suspension of its first
      * element, including any side effects in subsequent elements. */
     if (*slot && (*slot)->kind == N_ARRAY && (*slot)->items &&
@@ -295,16 +433,20 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
       return gen_statement(g, gen_expr(g, yield), next, flow);
     }
     if (*slot && (*slot)->kind == N_YIELD) {
-      Node *value = (*slot)->a;
+      int delegate = (*slot)->text != NULL;
+      Node *value = gen_context(g, (*slot)->a, 0, delegate);
       if (n->kind == N_RETURN || slot != &n->a) {
         *slot = gen_name(g, "#sent");
         next = gen_statement(g, n, next, flow);
+      }
+      if (delegate) {
+        return gen_delegate(g, value, next, flow);
       }
       int resume = gen_resume(g, next, flow);
       return gen_state(g, gen_record(g, value, resume), flow.handler);
     }
     if (n->kind == N_RETURN) {
-      return gen_state(g, gen_leave(g, flow, n->a), flow.handler);
+      return gen_state(g, gen_leave(g, flow, gen_context(g, n->a, 1, 0)), flow.handler);
     }
     break;
   }
@@ -378,6 +520,9 @@ static void generator_body(Node *fn) {
   frame.body = step->a = gen_block(&g, NULL);
   gen_local(&frame, "#handler", gen_number(&g, 0), gen_node(&g, N_TYPE_NAME, "number"));
   gen_local(&frame, "#result", NULL, NULL);
+  if (g.delegates) {
+    gen_local(&frame, "#method", NULL, NULL);
+  }
   parse_append(&frame.body->items, &frame.locals, loop);
   parse_append(&g.body->items, &g.locals, step);
   Node *ret = gen_node(&g, N_RETURN, NULL);

@@ -91,6 +91,36 @@ static Type *infer_argument(Node *pattern, const char *param, Type *value) {
   return NULL;
 }
 
+/* An inferred result has no annotation to instantiate. Substitute inside
+ * containers and unions, keeping the polymorphic declaration unchanged. */
+static Type *instantiate_inferred_result(Frontend *f, Scope *local, Type *result,
+                                         unsigned depth) {
+  if (!result || depth > 64) {
+    return result;
+  }
+  if (result->syntax && result->syntax->kind == N_TYPE_PARAMETER) {
+    Symbol *param = frontend_find(local, result->syntax->text, 1);
+    return param && param->declaration == result->syntax ? param->type : result;
+  }
+  if (result->kind == TYPE_UNION || result->kind == ZX_ARRAY ||
+      result->kind == TYPE_PROMISE) {
+    Type *element = instantiate_inferred_result(f, local, result->element, depth + 1);
+    Type *other = result->kind == TYPE_UNION
+                      ? instantiate_inferred_result(f, local, result->result, depth + 1)
+                      : result->result;
+    if (element != result->element || other != result->result) {
+      if (result->kind == TYPE_UNION) {
+        return frontend_union(f, element, other);
+      }
+      Type *copy = frontend_primitive(f, result->kind);
+      *copy = *result;
+      copy->element = element;
+      return copy;
+    }
+  }
+  return result;
+}
+
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn) {
   if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax ||
       (fn->syntax->kind != N_FUNCTION && fn->syntax->kind != N_TYPE_FUNCTION) ||
@@ -175,10 +205,8 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
   Node *result = decl->kind == N_TYPE_FUNCTION ? decl->a : decl->annotation;
   if (result) {
     t->result = frontend_type(f, local, copy_type_syntax(f, result));
-  } else if (fn->result && fn->result->syntax &&
-             fn->result->syntax->kind == N_TYPE_PARAMETER) {
-    Symbol *s = frontend_find(local, fn->result->syntax->text, 1);
-    t->result = s->type;
+  } else {
+    t->result = instantiate_inferred_result(f, local, fn->result, 0);
   }
   return t;
 }

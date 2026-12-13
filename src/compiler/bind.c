@@ -138,6 +138,11 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
         Symbol *alias = frontend_declare(f, scope, "default", n, 0);
         alias->alias = s;
       }
+    } else if (n->kind == N_EMPTY && n->text) {
+      Symbol *previous = frontend_find(scope, n->text, SYMBOL_NAMESPACE);
+      if (!previous || previous->scope != scope) {
+        frontend_declare(f, scope, n->text, n, SYMBOL_NAMESPACE);
+      }
     } else if (n->kind == N_TYPE || n->kind == N_INTERFACE) {
       if (!n->symbol) {
         n->symbol = frontend_declare(f, scope, n->text, n, 1);

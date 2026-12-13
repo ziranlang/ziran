@@ -1495,15 +1495,15 @@ export class Runtime {
     // module load. Each closure still has its own identity and prototype.
     const body = this.compiled?.[id];
     const compiled = captures.length && body ? body(captures) : body;
-    if (!constructible) {
-      return compiled
-        ? (...args) => compiled(...args)
-        : (...args) => this.execute(id, captures, args);
-    }
     // Most module functions are instantiated exactly once. Expose the body
     // directly on that first binding, and keep later closures distinct.
     if (compiled && !this.thunks.has(compiled)) {
       return compiled;
+    }
+    if (!constructible) {
+      return compiled
+        ? (...args) => compiled(...args)
+        : (...args) => this.execute(id, captures, args);
     }
     const runtime = this;
     return compiled
@@ -1626,8 +1626,56 @@ export class Runtime {
     this.onAsyncProgress?.();
   };
 
+  // Compiled functions cannot suspend. Async frames use the same completion
+  // records but delegate to the generator so an await can pause the handler.
+  runTry(body: Function, catcher: Function, finisher: Function) {
+    return this.tryBlock(body, catcher, finisher, false).next().value;
+  }
+
+  private *tryBlock(
+    body: Function,
+    catcher: Function,
+    finisher: Function,
+    suspend: boolean
+  ): Execution {
+    const mark = 2052674642;
+    const transfer = (value) =>
+      Array.isArray(value) && value.length === 3 && value[2] === mark;
+    let result,
+      tag = 0;
+    try {
+      try {
+        result = yield* this.callTryThunk(body, [], suspend);
+      } catch (error) {
+        if (typeof catcher !== "function") {
+          throw error;
+        }
+        tag = 5;
+        // Native operations (e.g. Reflect.get on null) throw host errors.
+        // Preserve the object and its stack when crossing into the guest.
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          !guestProxies.has(error) &&
+          error instanceof Error
+        ) {
+          const proto = this.prototypes.get(Object.getPrototypeOf(error));
+          if (proto && Object.isExtensible(error)) {
+            Object.setPrototypeOf(error, proto);
+          }
+        }
+        result = yield* this.callTryThunk(catcher, [error], suspend);
+      }
+    } finally {
+      if (typeof finisher === "function") {
+        yield* this.callTryThunk(finisher, [], suspend);
+      }
+    }
+    return transfer(result) ? result : [tag, result, mark];
+  }
+
   private *callTryThunk(fn: Function, args: any[], suspend: boolean): Execution {
-    const frame = this.thunks.get(fn);
+    const frame = suspend && this.thunks.get(fn);
     if (!frame) {
       return fn(...args);
     }
@@ -1959,46 +2007,12 @@ export class Runtime {
           write(a[1], obj);
           break;
         }
-        case OP.TRY: {
-          const body = read(a[2]),
-            catcher = read(a[3]),
-            finisher = read(a[4]),
-            mark = 2052674642;
-          const transfer = (value) =>
-            Array.isArray(value) && value.length === 3 && value[2] === mark;
-          let result,
-            tag = 0;
-          try {
-            try {
-              result = yield* this.callTryThunk(body, [], suspend);
-            } catch (error) {
-              if (typeof catcher !== "function") {
-                throw error;
-              }
-              tag = 5;
-              // Native operations (e.g. Reflect.get on null) throw host errors.
-              // Preserve the object and its stack when crossing into the guest.
-              if (
-                typeof error === "object" &&
-                error !== null &&
-                !guestProxies.has(error) &&
-                error instanceof Error
-              ) {
-                const proto = this.prototypes.get(Object.getPrototypeOf(error));
-                if (proto && Object.isExtensible(error)) {
-                  Object.setPrototypeOf(error, proto);
-                }
-              }
-              result = yield* this.callTryThunk(catcher, [error], suspend);
-            }
-          } finally {
-            if (typeof finisher === "function") {
-              yield* this.callTryThunk(finisher, [], suspend);
-            }
-          }
-          write(a[1], transfer(result) ? result : [tag, result, mark]);
+        case OP.TRY:
+          write(
+            a[1],
+            yield* this.tryBlock(read(a[2]), read(a[3]), read(a[4]), suspend)
+          );
           break;
-        }
         default:
           throw Error("unknown ZX instruction");
       }

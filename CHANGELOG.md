@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Keep keyboard shortcuts working in the active Explorer pane after a rename,
+  location change or cancelled dialog.
 - Reuse the visible dialog when scrolling on a touchscreen. Limit style updates
   to the elements affected by a press, including in selectors that use `:not()`.
 - Open the Habits Shop with offline account data. Use the plus and pencil to

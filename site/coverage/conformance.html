@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Explore Ziran results for upstream tests, randomized programs and feature interactions."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/conformance" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Independent conformance tests · Ziran</title>
+    <link rel="stylesheet" href="../assets/coverage.css?v=b9e11d54d5be" />
+    <script defer src="../assets/coverage.js?v=ec0e3ba46b03"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="topbar">
+        <a class="brand" href="/">Ziran<span>/ Coverage</span></a>
+        <nav aria-label="Coverage pages">
+          <a href="/coverage">Standards</a>
+          <a href="/modules">Modules</a>
+          <a href="/benchmarks">Benchmarks</a>
+          <a href="/docs">Docs</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage/c">C</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/conformance" aria-current="page">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="conformance" aria-labelledby="conformance-title">
+        <div class="section-head">
+          <h1 id="conformance-title">Independent conformance tests</h1>
+          <p>
+            Local tests · <time datetime="2026-12-13T00:43:56.893Z">2026-12-13</time> ·
+            Seed 262
+          </p>
+        </div>
+        <p>
+          These samples measure behavior separately from the
+          <a href="/coverage">feature inventories</a>. Selected counts show how many
+          eligible cases were tried. An unresolved case has no usable reference result.
+        </p>
+        <div class="table-wrap">
+          <table
+            id="conformance-summary"
+            aria-label="Conformance results by test profile"
+          >
+            <thead>
+              <tr>
+                <th scope="col">Test profile</th>
+                <th scope="col">Selected / eligible</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+                <th scope="col">Unresolved</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Test262 · JavaScript</th>
+                <td data-label="Selected / eligible">256 / 6,633</td>
+                <td data-label="Passed" class="success-count">256</td>
+                <td data-label="Failed" class="muted">0</td>
+                <td data-label="Unresolved" class="muted">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Microsoft TypeScript</th>
+                <td data-label="Selected / eligible">256 / 3,195</td>
+                <td data-label="Passed" class="success-count">256</td>
+                <td data-label="Failed" class="muted">0</td>
+                <td data-label="Unresolved" class="muted">0</td>
+              </tr>
+              <tr>
+                <th scope="row">WPT · HTML references</th>
+                <td data-label="Selected / eligible">2,231 / 2,231</td>
+                <td data-label="Passed" class="success-count">2,231</td>
+                <td data-label="Failed" class="muted">0</td>
+                <td data-label="Unresolved" class="muted">0</td>
+              </tr>
+              <tr>
+                <th scope="row">WPT · CSS colors</th>
+                <td data-label="Selected / eligible">238 / 238</td>
+                <td data-label="Passed" class="success-count">238</td>
+                <td data-label="Failed" class="muted">0</td>
+                <td data-label="Unresolved" class="muted">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Randomized programs</th>
+                <td data-label="Selected / eligible">128 / 128</td>
+                <td data-label="Passed" class="success-count">128</td>
+                <td data-label="Failed" class="muted">0</td>
+                <td data-label="Unresolved" class="muted">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Feature interactions</th>
+                <td data-label="Selected / eligible">16 / 16</td>
+                <td data-label="Passed" class="success-count">16</td>
+                <td data-label="Failed" class="muted">0</td>
+                <td data-label="Unresolved" class="muted">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Invalid TypeScript</th>
+                <td data-label="Selected / eligible">8 / 8</td>
+                <td data-label="Passed" class="success-count">8</td>
+                <td data-label="Failed" class="muted">0</td>
+                <td data-label="Unresolved" class="muted">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="conformance-method">
+          <summary>Selection and scoring</summary>
+          <ul>
+            <li>
+              <a
+                href="https://github.com/tc39/test262/tree/e4a5a93b463b02653ce963c58c9fabbfaec528d3"
+                >Test262</a
+              >
+              · 54,293 files scanned, 47,660 outside the profile and 6,377 eligible
+              files left unsampled. The reference uses Node.js 26.15.0 and isolated
+              realms for cross-realm tests. Cases using the core-js 3.51.0 reference for
+              <code>Math.sumPrecise</code> or <code>Iterator.prototype.chunks</code> are
+              labeled in the explorer (4 selected). Each Ziran target must pass the same
+              positive number of SameValue assertions in a strict function wrapper.
+              Failures include unsupported syntax and missing host features.
+            </li>
+            <li>
+              <a
+                href="https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1"
+                >TypeScript</a
+              >
+              · 5,695 files scanned, 2,500 outside the profile and 2,939 eligible files
+              left unsampled. Standalone files are rechecked in strict ESNext mode.
+              Ziran must agree with TypeScript 7.0.2 on acceptance or the first error
+              code. The invalid input cases use the same rule.
+            </li>
+            <li>
+              <a
+                href="https://github.com/web-platform-tests/wpt/tree/3d7a5a5ccb0373abe7072dab20be08072ac99753"
+                >Web Platform Tests (WPT)</a
+              >
+              · Native parsers check decoded text for every named reference and validity
+              in seven CSS color files. 83 color cases also check RGBA channels with a
+              tolerance of one step on the 0–255 scale. Browser layout and CSS
+              serialization are outside this run.
+            </li>
+            <li>
+              Randomized programs and fixed interactions compare output with Node.js
+              v22.23.5. Compiler rejections count as failures. Executable cases must
+              match on ZX, native and portable runtimes.
+            </li>
+          </ul>
+          <p class="muted">
+            This local build included 15 changed or untracked input paths. The report
+            records its input fingerprint, pinned revisions and exclusions.
+          </p>
+        </details>
+        <details id="conformance-cases">
+          <summary>Explore cases and failures</summary>
+          <div class="toolbar">
+            <label
+              >Find a case<input
+                type="search"
+                id="conformance-query"
+                placeholder="Case, error code or output"
+            /></label>
+            <label
+              >Test profile<select id="conformance-suite">
+                <option value="all">All profiles</option>
+                <option value="test262">Test262 · JavaScript</option>
+                <option value="typescript">Microsoft TypeScript</option>
+                <option value="html">WPT · HTML references</option>
+                <option value="css">WPT · CSS colors</option>
+                <option value="random">Randomized programs</option>
+                <option value="interactions">Feature interactions</option>
+                <option value="invalid">Invalid TypeScript</option>
+              </select></label
+            >
+            <label
+              >Result<select id="conformance-state">
+                <option value="issues">Failed or unresolved</option>
+                <option value="fail">Failed</option>
+                <option value="compiler">Failed to compile</option>
+                <option value="runtime">Failed after compilation</option>
+                <option value="unresolved">Unresolved</option>
+                <option value="pass">Passed</option>
+                <option value="all">All results</option>
+              </select></label
+            >
+            <button id="conformance-reset" type="button">Reset</button>
+            <output aria-live="polite" id="conformance-count"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            tabindex="0"
+            role="region"
+            aria-label="Filtered conformance cases"
+          >
+            <table id="conformance-results">
+              <thead>
+                <tr>
+                  <th scope="col">Case</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <noscript
+            >Enable JavaScript to filter cases or download the report below.</noscript
+          >
+        </details>
+        <a
+          id="conformance-download"
+          href="../assets/conformance.json?v=1538b8e531dd"
+          download
+          >Download all case results (JSON)</a
+        >
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">Module inventory</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 import sys
 
+from site_coverage import write_page
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / 'site'
 MANIFEST = ROOT / 'tests/coverage/conformance/sources.json'
@@ -113,10 +115,10 @@ def render(report, suites, digest):
     timestamp = escape(report['measured'])
     return f'''<section id="conformance" aria-labelledby="conformance-title">
       <div class="section-head">
-        <h2 id="conformance-title">Independent conformance tests</h2>
+        <h1 id="conformance-title">Independent conformance tests</h1>
         <p>Local tests · <time datetime="{timestamp}">{timestamp[:10]}</time> · Seed {report['seed']}</p>
       </div>
-      <p>These samples measure behavior separately from the feature inventories above.
+      <p>These samples measure behavior separately from the <a href="/coverage">feature inventories</a>.
         Selected counts show how many eligible cases were tried. An unresolved case has no usable reference result.</p>
       <div class="table-wrap">
         <table id="conformance-summary" aria-label="Conformance results by test profile">
@@ -149,7 +151,7 @@ def render(report, suites, digest):
         </div>
         <noscript>Enable JavaScript to filter cases or download the report below.</noscript>
       </details>
-      <a id="conformance-download" href="assets/conformance.json?v={digest}" download>Download all case results (JSON)</a>
+      <a id="conformance-download" href="../assets/conformance.json?v={digest}" download>Download all case results (JSON)</a>
     </section>'''
 
 
@@ -158,11 +160,9 @@ def publish(path):
     suites = validate(report)
     content = (json.dumps(report, indent=2) + '\n').encode()
     section = render(report, suites, sha256(content).hexdigest()[:12])
-    page = SITE / 'coverage.html'
-    head, old = page.read_text().split('<!-- conformance:start -->')
-    _, tail = old.split('<!-- conformance:end -->')
     (SITE / 'assets/conformance.json').write_bytes(content)
-    page.write_text(f'{head}<!-- conformance:start -->\n{section}\n      <!-- conformance:end -->{tail}')
+    write_page('conformance', 'Independent conformance tests',
+               'Explore Ziran results for upstream tests, randomized programs and feature interactions.', section)
 
 
 if __name__ == '__main__':

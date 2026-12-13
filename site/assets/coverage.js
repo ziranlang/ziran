@@ -1,7 +1,49 @@
 "use strict";
 
-const snapshot = JSON.parse(document.getElementById("snapshot-data").textContent);
 const byId = (id) => document.getElementById(id);
+
+function galleryPage(library, component) {
+  const slug = component.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  return `/${library}/${slug}`;
+}
+
+// Fragments never reach Cloudflare. Route old bookmarks from the index using
+// the same set of pages as the visible navigation, including in-page changes.
+function followFragment() {
+  const id = location.hash.slice(1);
+  if (!id) {
+    return;
+  }
+  const target = byId(id);
+  if (target) {
+    const details = target.closest("details");
+    if (details && !details.open) {
+      details.open = true;
+      target.scrollIntoView();
+    }
+    return;
+  }
+  if (!document.querySelector(".standards-grid")) {
+    return;
+  }
+  const query = location.search;
+  if (id === "modules") {
+    location.replace(`/modules${query}#modules`);
+  } else if (id === "mui") {
+    location.replace(`/mui${query}`);
+  } else if (/^mui\/[A-Za-z]+$/.test(id)) {
+    location.replace(galleryPage("mui", id.slice(4)) + query);
+  } else {
+    const slug = id.split("-")[0];
+    const page = Array.from(document.querySelectorAll(".section-nav a")).find(
+      (link) => link.pathname === `/coverage/${slug}`
+    );
+    if (page) {
+      const fragment = id === slug || id === "mui-evidence" ? "" : location.hash;
+      location.replace(page.pathname + query + fragment);
+    }
+  }
+}
 
 const evidenceKinds = {
   runtime: "Runtime",
@@ -30,7 +72,8 @@ function evidenceKind(feature, cases) {
 
 for (const explorer of document.querySelectorAll(".feature-explorer")) {
   const name = explorer.dataset.suite;
-  const suite = snapshot[name];
+  const suite = JSON.parse(byId("snapshot-data").textContent)[name];
+  const gallery = document.querySelector(`.report-links a[href="/${name}"]`);
   const cases = new Map(suite.results.map((item) => [item.id, item]));
   const features = suite.features.map((feature) => ({
     ...feature,
@@ -92,9 +135,9 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       const id = document.createElement("small");
       id.textContent = feature.id;
       definition.append(id);
-      if (name === "mui") {
+      if (gallery) {
         const preview = document.createElement("a");
-        preview.href = materialPage(feature.id);
+        preview.href = galleryPage(name, feature.id);
         preview.textContent = "Try live example";
         definition.append(preview);
       }
@@ -148,11 +191,6 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
     }
     filter();
   });
-}
-
-// Keep existing shared links to the old inventory section useful after its move.
-if (location.hash === "#modules") {
-  location.replace(`/modules${location.search}#modules`);
 }
 
 function conformanceExplorer() {
@@ -327,4 +365,8 @@ function conformanceExplorer() {
   });
 }
 
-conformanceExplorer();
+if (byId("conformance-cases")) {
+  conformanceExplorer();
+}
+followFragment();
+addEventListener("hashchange", followFragment);

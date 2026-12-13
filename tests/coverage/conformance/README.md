@@ -19,7 +19,7 @@ The normal command reports mismatches and exits successfully after a completed m
 - **Web Platform Tests** uses every entry of the pinned named-character-reference data file. The production HTML parser decodes each entry as a paragraph fragment and the probe collects the resulting text. The CSS probe checks validity for all rows of seven valid and invalid RGB, HSL, HWB and invalid hex fixtures. Numeric RGB and RGBA expectations also check each channel within one step on the 0–255 scale. These are parser adaptations with no browser layout or serialization measurement.
 - **Generated programs** vary numeric expressions, shifts, BigInt, array operations, closures, nullish values and Unicode. **Fixed interactions** test specific boundaries including negative zero, sparse arrays, iterator cleanup, exception types and short-circuiting. Each body runs in Node and all three Ziran targets. All outputs must agree. **Invalid TypeScript** checks selected bad programs with both checkers and requires the same first error code.
 
-Each result belongs to one profile. Do not add these counts to the feature inventory or interpret a sample as a project-wide pass rate. For the site, run `python3 scripts/site_conformance.py /tmp/conformance.json`, format `site/coverage.html`, then run `python3 scripts/site_assets.py` and `python3 scripts/site_links.py`.
+Each result belongs to one profile. Do not add these counts to the feature inventory or interpret a sample as a project-wide pass rate. For the site, run `python3 scripts/site_conformance.py /tmp/conformance.json`, format `site/coverage/conformance.html`, then run `python3 scripts/site_assets.py` and `python3 scripts/site_links.py`.
 
 ## Upstream data
 

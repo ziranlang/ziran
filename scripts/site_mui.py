@@ -129,7 +129,7 @@ def navigation(groups, current):
         parts.append(link(category, current, f'All {category.lower()}'))
         parts.extend(link(name, current) for name in sorted(members))
         parts.append('</details>')
-    parts.append('<a class="evidence" href="/coverage#mui-evidence">Test results ↗</a>')
+    parts.append('<a class="evidence" href="/coverage/mui">Test results ↗</a>')
     return '\n'.join(parts)
 
 

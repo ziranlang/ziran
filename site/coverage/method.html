@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="How to read and reproduce Ziran coverage measurements and verify source hashes."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/method" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Measurement details · Ziran</title>
+    <link rel="stylesheet" href="../assets/coverage.css?v=b9e11d54d5be" />
+    <script defer src="../assets/coverage.js?v=ec0e3ba46b03"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="topbar">
+        <a class="brand" href="/">Ziran<span>/ Coverage</span></a>
+        <nav aria-label="Coverage pages">
+          <a href="/coverage">Standards</a>
+          <a href="/modules">Modules</a>
+          <a href="/benchmarks">Benchmarks</a>
+          <a href="/docs">Docs</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage/c">C</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method" aria-current="page">Measurement details</a>
+      </nav>
+      <section id="method" class="method" aria-labelledby="method-title">
+        <h1 id="method-title">Measurement details</h1>
+        <p>
+          Each <a href="/coverage">suite</a> records the time of its own local test run
+          and any local changes to its inputs. The site displays these saved results
+          independently of CI.
+        </p>
+        <h2>Reading the charts</h2>
+        <p>
+          A feature counts as exercised when at least one registered case runs against
+          it, even if that case fails. The exercise rate counts inventory entries. The
+          pass rate counts cases. A passing case covers only the behavior it checks.
+          Even 100% coverage does not establish full conformance.
+        </p>
+        <p>
+          The <a href="/coverage/javascript">JavaScript sample</a> counts eligible
+          Test262 files. Unsampled files and cases without a usable reference result
+          remain untested. The
+          <a href="/coverage/conformance">independent conformance tests</a> measure
+          separate test profiles.
+        </p>
+        <p>
+          CSS property recognition counts implementation branches. Complete value
+          grammars and rendering support require separate tests. TypeScript, Lua and C
+          cases compare the backends listed in their reports. React and MUI compare the
+          same component in the upstream renderer and Ziran’s ZX web renderer. The
+          applications use Ziran’s C99 modules.
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/commit/46bc84174adc9359c915b5ff70961eb60f036c35/examples/react/main.tsx"
+            >Read the keyed counter example</a
+          >.
+        </p>
+        <h2>Reproducing a measurement</h2>
+        <p>
+          Each suite page lists its measured inputs and source hashes. The complete
+          report and pinned standards sources are embedded in
+          <code>#snapshot-data</code>.
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md"
+            >How coverage is measured</a
+          >.
+        </p>
+        <p>
+          Run from the checkout. Lua, LÖVE and CUI coverage require Emscripten on PATH
+          or the
+          <code>EMCC</code> compiler path set. React, MUI, CUI and LÖVE require Chromium
+          on PATH or the <code>CHROMIUM</code> executable path.
+        </p>
+        <pre><code>npm run coverage:javascript -- --output /tmp/ziran-javascript.json
+NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tmp/ziran-css.json
+NODE_OPTIONS=--experimental-transform-types npm run coverage:typescript -- --output /tmp/ziran-typescript.json
+NODE_OPTIONS=--experimental-transform-types npm run coverage:love -- --output /tmp/ziran-love.json
+npm run coverage:html -- --output /tmp/ziran-html.json
+NODE_OPTIONS=--experimental-transform-types npm run coverage:lua -- --output /tmp/ziran-lua.json
+NODE_OPTIONS=--experimental-transform-types npm run coverage:c -- --output /tmp/ziran-c.json
+npm run coverage:react -- --output /tmp/ziran-react.json
+npm run coverage:mui -- --output /tmp/ziran-mui.json
+npm run coverage:cui -- --output /tmp/ziran-cui.json</code></pre>
+        <p>
+          <a href="/modules">Browse modules by category</a> to see their implementation
+          status and source evidence.
+        </p>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">Module inventory</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

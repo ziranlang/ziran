@@ -112,7 +112,7 @@ remain the site's responsibility. Rebuild earlier website images from HTML
 to compile their scripts. A standalone `.js` entry can also be built to ZX
 and exported with `--target web` for use in an existing document.
 
-The [JavaScript coverage report](https://ziran-lang.org/coverage#javascript)
+The [JavaScript coverage report](https://ziran-lang.org/coverage/javascript)
 shows a sample of Test262 cases across the ZX interpreter, native executables
 and the portable interpreter. See
 [how the sample is selected](tests/coverage/README.md#javascript--test262).

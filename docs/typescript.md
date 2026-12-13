@@ -178,7 +178,7 @@ source assembled at runtime. Other limits include delegation through `yield*`,
 destructured generator locals and some implicit type conversions.
 Declarations alone do not supply runtime implementations.
 
-The [coverage report](https://ziran-lang.org/coverage#typescript) measures a pinned
+The [coverage report](https://ziran-lang.org/coverage/typescript) measures a pinned
 set of syntax, library, execution and diagnostic cases. A passing case establishes
 only the behavior exercised by that program. For a local measurement, run
 `npm run coverage:typescript -- --require-complete`.

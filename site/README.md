@@ -8,20 +8,31 @@ Pages project `ziran` from this directory.
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
-- `coverage.html`: C, CSS, JavaScript, TypeScript, HTML, Lua, LÖVE, React, MUI and CUI coverage statistics and diagrams,
-  followed by source evidence and searchable feature matrices. Each suite keeps
-  its own measurement time. Each version links to the pinned source used for
-  that inventory. The embedded reports are saved local results. A feature counts
-  as exercised whether its cases pass or fail.
-  Material UI test evidence lives at `/coverage#mui-evidence`. Older links to
-  `/coverage#mui` and `/coverage#mui/Button` open the standalone library.
+- `/coverage` compares the saved local measurements. Each report in
+  `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
+  `javascript`, `typescript`, `lua`, `love`, `html`, `css`, `react`, `mui`
+  and `cui`. Each page embeds only its own report and measurement metadata
+  in `#snapshot-data`. Keep these files under version control. Each suite has
+  its own measurement time, chart, searchable matrix and pinned evidence.
+  A feature counts as exercised whether its cases pass or fail.
+- `/coverage/conformance` has a separate case explorer and JSON download.
+  `/coverage/method` explains the measurements. The index forwards old
+  fragments to the corresponding reports, including `#mui-evidence` to
+  `/coverage/mui`. `#mui` and `#mui/Button` still open the component library.
+
+  Rebuild the pages from their saved measurements after editing the shared
+  `scripts/coverage.html` template, measurement guide or generators. These
+  commands preserve the original inputs and times.
+
+      python3 scripts/site_coverage.py render
+      python3 scripts/site_conformance.py site/assets/conformance.json
 
   Update a suite's chart, cases, source hashes and searchable matrix together:
 
       python3 scripts/site_coverage.py capture css --output /tmp/ziran-css-inputs.json
       npm run coverage:css -- --output /tmp/ziran-css.json
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
-      npx prettier --write site/coverage.html
+      node_modules/.bin/prettier --write site/coverage.html site/coverage/css.html
 
   For JavaScript, use `javascript` and `coverage:javascript`. This uses a bounded
   Test262 sample on the C ZX interpreter, native executable and portable
@@ -38,8 +49,8 @@ Pages project `ziran` from this directory.
   Use `c` and `coverage:c` for the C99 frontend. Use `love` and `coverage:love` for the separate LÖVE API suite, which requires each case to pass on both native Lua/C and browser C/Wasm (requires native audio/graphics development packages, private Xvfb, Emscripten and Chromium). The updater rejects reports
   whose captured inputs changed during measurement, preserves the other suites,
   and records local modifications without linking them as committed source.
-  Commit, push and deploy the refreshed page; pushing compiler changes alone
-  does not update this saved snapshot.
+  Commit, push and deploy the refreshed report and index. Pushing compiler
+  changes alone does not update this saved snapshot.
 - `/mui` is the Material UI index. Each category and component has a separate
   page under `/mui/`. Use `/mui/theme` to preview and export the shared theme.
   `scripts/site_mui.py` generates these pages from the templates and component
@@ -52,8 +63,8 @@ Pages project `ziran` from this directory.
   `/modules#post-quantum` selects Cryptography. The inventory table switches to
   its `security-cell` columns for this category. Archived packages remain searchable
   and have an Archived state in the implementation filter.
-  Both Coverage pages share `assets/coverage.css`; their
-  page scripts are `assets/coverage.js` and `assets/coverage-modules.js`.
+  The reports and inventory share `assets/coverage.css` and use
+  `assets/coverage.js` and `assets/coverage-modules.js` respectively.
 - `benchmarks.html` has separate tabs for [LÖVE](../tests/benchmarks/love/README.md),
   [React Native on Android](../tests/benchmarks/react-native/README.md) and
   [WASM-4 in Chromium](../tests/benchmarks/wasm4/README.md). Use `?compare=love`,
@@ -82,12 +93,13 @@ Rebuild the documentation and check the complete site before pushing:
 
     python3 scripts/site_docs.py
     python3 scripts/site_assets.py
-    node_modules/.bin/prettier --write site/*.html site/docs/*.html
+    node_modules/.bin/prettier --write site/*.html site/docs/*.html site/coverage/*.html
     python3 scripts/site_links.py
 
 For a temporary local preview, run `python3 -m http.server --bind 127.0.0.1
 --directory site 8000` and open `http://127.0.0.1:8000/coverage.html`.
-Use `/modules.html` for the inventory in this static preview. Stop the preview
+Open `/coverage/typescript.html` or `/modules.html` directly in this static
+preview. Use a Pages preview for extensionless navigation and redirects. Stop the preview
 when verification is complete. Cloudflare's worker redirects `/cockpit` to
 `/coverage` and both `/coverage-modules` and `/cockpit-modules` to `/modules`,
 preserving query strings and browser fragments. Retired catalog entries under

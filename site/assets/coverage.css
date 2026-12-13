@@ -447,18 +447,23 @@ nav a[aria-current="page"] {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+.standards-grid .standard-card {
+  display: grid;
+  grid-row: span 7;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
 .card-heading {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  flex-direction: column;
+  gap: 0.2rem;
 }
 .card-heading h2 {
   font-size: 1.2rem;
 }
 .baseline,
 .measurement {
+  overflow-wrap: anywhere;
   font-size: 0.72rem;
   color: var(--muted);
 }
@@ -542,14 +547,10 @@ nav a[aria-current="page"] {
 }
 .measurement {
   margin: 0.8rem 0;
-  overflow-wrap: anywhere;
 }
 .detail-link {
   font-size: 0.8rem;
   font-weight: 600;
-}
-.section-nav {
-  padding: 0.7rem 0;
 }
 .feature-explorer {
   margin: 1.5rem 0;
@@ -637,12 +638,15 @@ nav a[aria-current="page"] {
   font-size: 0.88rem;
 }
 @media (max-width: 760px) {
+  .inventory,
+  .inventory tbody,
   #conformance-summary,
   #conformance-summary tbody,
   #conformance-results,
   #conformance-results tbody {
     display: block;
   }
+  .inventory thead,
   #conformance-summary thead,
   #conformance-results thead {
     position: absolute;
@@ -651,6 +655,10 @@ nav a[aria-current="page"] {
     width: 1px;
     overflow: hidden;
   }
+  .inventory th {
+    overflow-wrap: anywhere;
+  }
+  .inventory tr,
   #conformance-summary tr,
   #conformance-results tr {
     padding: 0.85rem;
@@ -659,10 +667,12 @@ nav a[aria-current="page"] {
     gap: 0.5rem;
     border-bottom: 1px solid var(--line);
   }
+  .inventory tr:last-child,
   #conformance-summary tr:last-child,
   #conformance-results tr:last-child {
     border: 0;
   }
+  .inventory tr > :is(th, td),
   #conformance-summary tr > :is(th, td),
   #conformance-results tr td {
     border: 0;
@@ -670,6 +680,7 @@ nav a[aria-current="page"] {
     width: auto;
     text-align: left;
   }
+  .inventory td::before,
   #conformance-summary td::before {
     content: attr(data-label);
     display: block;
@@ -677,11 +688,103 @@ nav a[aria-current="page"] {
     font-weight: 400;
     font-size: 0.74rem;
   }
+  .inventory tbody th,
   #conformance-summary tbody th,
   #conformance-results tr td:last-child {
     grid-column: 1/-1;
   }
   #conformance-results tr {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.section-nav {
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 0 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.section-nav a {
+  text-decoration: none;
+  font-weight: 550;
+}
+.section-nav a:hover,
+.section-nav [aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+.suite-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 25%);
+  gap: 2rem;
+  align-items: start;
+  margin-bottom: 1.5rem;
+}
+.suite-overview p:not(.eyebrow) {
+  max-width: 78ch;
+}
+.suite-overview .standard-card {
+  text-align: center;
+}
+.report-links {
+  margin: 1.5rem 0;
+  font-weight: 650;
+}
+.standard-card .detail-link {
+  display: inline-block;
+  margin-right: 0.4rem;
+}
+.suite-overview + h2,
+.method h2 {
+  margin: 1.4rem 0 0.65rem;
+}
+.method p {
+  max-width: 80ch;
+}
+@media (min-width: 1360px) {
+  .standards-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .suite-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .suite-overview .coverage-ring {
+    width: 125px;
+  }
+  .section-nav {
+    font-size: 0.85rem;
+  }
+  .feature-table,
+  #html-table,
+  .feature-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .feature-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .feature-table tr {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .feature-table tr td,
+  .feature-table td:first-child,
+  #html-table td:first-child {
+    border: 0;
+    width: auto;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .feature-table td:nth-child(2) {
+    color: var(--muted);
+    font-size: 0.8rem;
   }
 }

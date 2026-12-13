@@ -869,6 +869,8 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
          target.heap->builtin == ZX_BUILTIN_REGEXP ||
          target.heap->builtin == ZX_BUILTIN_DATE ||
          target.heap->builtin == ZX_BUILTIN_PROMISE ||
+         target.heap->builtin == ZX_BUILTIN_DISPOSABLE_STACK ||
+         target.heap->builtin == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
          ZX_ERROR_CONSTRUCTOR(target.heap->builtin) || function_ctor ||
          native_function_is(r, target, temporal_construct))) {
       if (!set_parent(r, result, prototype)) {
@@ -1174,6 +1176,7 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
   }
   for (int i = ZX_BUILTIN_MAP; i <= ZX_BUILTIN_FINALIZATION_REGISTRY; i++) {
     if (named(name, collection_classes[i - ZX_BUILTIN_MAP].name)) {
+      initialize_collection(r, proto, i);
       ZxValue tag = well_known_key(r, "toStringTag");
       put_field(r, proto, tag, name);
       save_state(r, proto, tag, (PropertyState){.flags = PROP_CONFIG});

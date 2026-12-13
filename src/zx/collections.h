@@ -276,7 +276,15 @@ static ZxValue set_operation(ZxRuntime *r, ZxValue receiver, ZxValue mode,
 
 static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t count) {
-  ZxValue receiver = fn.heap->items[0], mode = fn.heap->items[1];
+  return collection_dispatch(r, fn, zx_void(), args, count);
+}
+
+static ZxValue collection_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
+                                   const ZxValue *args, size_t count) {
+  if (zx_collection_kind(receiver) != (int)fn.heap->items[0].number) {
+    property_error(r, "incompatible collection receiver");
+  }
+  ZxValue mode = fn.heap->items[1];
   Collection *c = receiver.heap->data;
   ZxValue key = count ? args[0] : zx_void(), value = count > 1 ? args[1] : zx_void();
   if (named(mode, "register")) {
@@ -348,6 +356,9 @@ static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       return e->value;
     }
     if (named(mode, "getOrInsertComputed")) {
+      if (key.type == ZX_NUMBER && key.number == 0) {
+        key = zx_number(0);
+      }
       value = zx_call(r, value, &key, 1);
     }
     zx_collection_insert(receiver, key, value);
@@ -358,35 +369,71 @@ static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue collection_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t count) {
+  (void)r;
   (void)fn;
   if (count != 2 || args[1].type != ZX_STRING) {
     return zx_void();
   }
   Collection *c = args[0].heap->data;
   ZxValue key = args[1];
-  int map = c->kind == ZX_BUILTIN_MAP || c->kind == ZX_BUILTIN_WEAK_MAP;
-  int set = c->kind == ZX_BUILTIN_SET || c->kind == ZX_BUILTIN_WEAK_SET;
-  int iterable = c->kind == ZX_BUILTIN_MAP || c->kind == ZX_BUILTIN_SET;
-  if (iterable && named(key, "size")) {
+  if ((c->kind == ZX_BUILTIN_MAP || c->kind == ZX_BUILTIN_SET) && named(key, "size")) {
     return zx_number(c->size);
   }
-  if ((iterable &&
-       (named(key, "keys") || named(key, "values") || named(key, "entries") ||
-        named(key, "clear") || named(key, "forEach"))) ||
-      ((map || set) && (named(key, "has") || named(key, "delete"))) ||
-      (map && (named(key, "set") || named(key, "get") || named(key, "getOrInsert") ||
-               named(key, "getOrInsertComputed"))) ||
-      (set && named(key, "add")) ||
-      (c->kind == ZX_BUILTIN_SET &&
-       (named(key, "union") || named(key, "difference") || named(key, "intersection") ||
-        named(key, "symmetricDifference") || named(key, "isDisjointFrom") ||
-        named(key, "isSubsetOf") || named(key, "isSupersetOf"))) ||
-      (c->kind == ZX_BUILTIN_WEAK_REF && named(key, "deref")) ||
-      (c->kind == ZX_BUILTIN_FINALIZATION_REGISTRY &&
-       (named(key, "register") || named(key, "unregister")))) {
-    return zx_native_closure(r, collection_method, args, 2);
-  }
   return zx_void();
+}
+
+/* Methods are shared by the prototype. Each checks the internal slots of
+ * the receiver supplied at the call site, including borrowed methods. */
+static void initialize_collection(ZxRuntime *r, ZxValue proto, int kind) {
+  enum {
+    MAP = 1,
+    SET = 2,
+    WEAK_MAP = 4,
+    WEAK_SET = 8,
+    REF = 16,
+    REGISTRY = 32,
+    MAPS = MAP | WEAK_MAP,
+    SETS = SET | WEAK_SET,
+    ITERABLE = MAP | SET
+  };
+
+  static const struct {
+    const char *name;
+    unsigned kinds, arity;
+  } methods[] = {{"get", MAPS, 1},           {"set", MAPS, 2},
+                 {"getOrInsert", MAPS, 2},   {"getOrInsertComputed", MAPS, 2},
+                 {"add", SETS, 1},           {"has", MAPS | SETS, 1},
+                 {"delete", MAPS | SETS, 1}, {"clear", ITERABLE, 0},
+                 {"forEach", ITERABLE, 1},   {"keys", MAP, 0},
+                 {"values", ITERABLE, 0},    {"entries", ITERABLE, 0},
+                 {"union", SET, 1},          {"difference", SET, 1},
+                 {"intersection", SET, 1},   {"symmetricDifference", SET, 1},
+                 {"isDisjointFrom", SET, 1}, {"isSubsetOf", SET, 1},
+                 {"isSupersetOf", SET, 1},   {"deref", REF, 0},
+                 {"register", REGISTRY, 2},  {"unregister", REGISTRY, 1}};
+
+  const unsigned mask = 1u << (kind - ZX_BUILTIN_MAP);
+  const int flags = PROP_CONFIG | PROP_WRITE;
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    if (!(methods[i].kinds & mask)) {
+      continue;
+    }
+    ZxValue capture[] = {zx_number(kind), zx_utf8(r, methods[i].name)};
+    ZxValue fn = zx_native_closure(r, collection_method, capture, 2);
+    ZxValue fields = function_fields(r, fn, 1);
+    builtin_field(r, fields, "name", capture[1], PROP_CONFIG);
+    builtin_field(r, fields, "length", zx_number(methods[i].arity), PROP_CONFIG);
+    builtin_field(r, proto, methods[i].name, fn, flags);
+    if ((mask == SET && named(capture[1], "values")) ||
+        (mask == MAP && named(capture[1], "entries"))) {
+      if (mask == SET) {
+        builtin_field(r, proto, "keys", fn, flags);
+      }
+      ZxValue key = well_known_key(r, "iterator");
+      put_field(r, proto, key, fn);
+      save_state(r, proto, key, (PropertyState){.flags = flags});
+    }
+  }
 }
 
 static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
@@ -429,11 +476,15 @@ static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       }
       zx_set(r, bucket, zx_number(bucket.heap->length), item);
     } else if (id == ZX_BUILTIN_MAP || id == ZX_BUILTIN_WEAK_MAP) {
-      if (item.type != ZX_ARRAY) {
-        zx_error("expected a key-value pair");
+      if (!proxy_object(item)) {
+        property_error(r, "expected a key-value pair");
       }
-      zx_collection_insert(out, zx_get(r, item, zx_number(0)),
-                           zx_get(r, item, zx_number(1)));
+      ZxValue key = zx_get(r, item, zx_utf8(r, "0"));
+      ZxRoots entry = {r->roots, &key, 1};
+      r->roots = &entry;
+      ZxValue value = zx_get(r, item, zx_utf8(r, "1"));
+      zx_collection_insert(out, key, value);
+      r->roots = entry.parent;
     } else {
       zx_collection_insert(out, item, item);
     }

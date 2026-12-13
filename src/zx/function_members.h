@@ -264,6 +264,8 @@ static const struct {
                     {ZX_BUILTIN_WEAK_SET, "WeakSet"},
                     {ZX_BUILTIN_WEAK_REF, "WeakRef"},
                     {ZX_BUILTIN_FINALIZATION_REGISTRY, "FinalizationRegistry"},
+                    {ZX_BUILTIN_DISPOSABLE_STACK, "DisposableStack"},
+                    {ZX_BUILTIN_ASYNC_DISPOSABLE_STACK, "AsyncDisposableStack"},
 
 #define ERROR_CTOR(id, name) {id, #name},
                     ZX_ERROR_CLASSES(ERROR_CTOR)
@@ -339,6 +341,9 @@ static ZxValue promise_invoke(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, si
 static ZxValue promise_static(ZxRuntime *, int, ZxValue, const ZxValue *, size_t);
 #endif
 
+static ZxValue collection_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue collection_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
+                                   size_t);
 static ZxValue date_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue date_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
 
@@ -453,6 +458,9 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (is_proxy(fn)) {
     ZxValue params[] = {fn, receiver, zx_array(r, args, n)};
     return proxy_reflect(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
+  }
+  if (native_function_is(r, fn, collection_method)) {
+    return collection_dispatch(r, fn, receiver, args, n);
   }
   if (native_function_is(r, fn, primitive_method)) {
     return primitive_dispatch(r, fn, receiver, args, n);

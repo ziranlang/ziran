@@ -3066,10 +3066,10 @@
         },
         {
           "id": "test/built-ins/Promise/resolve-poisoned-then-deferred.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -3128,10 +3128,10 @@
         },
         {
           "id": "test/built-ins/Promise/any/reject-ignored-deferred.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -3225,10 +3225,10 @@
         },
         {
           "id": "test/built-ins/Promise/all/resolve-ignores-late-rejection.js",
-          "status": "fail",
-          "detail": "Node '2' · ZX no output",
+          "status": "pass",
+          "detail": "Node '2' · ZX '2'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "2"
         },
@@ -3276,10 +3276,10 @@
         },
         {
           "id": "test/built-ins/Promise/all/resolve-ignores-late-rejection-deferred.js",
-          "status": "fail",
-          "detail": "Node '2' · ZX no output",
+          "status": "pass",
+          "detail": "Node '2' · ZX '2'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "2"
         },
@@ -3320,10 +3320,10 @@
         },
         {
           "id": "test/built-ins/Promise/resolve/S25.Promise_resolve_foreign_thenable_1.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -3338,19 +3338,19 @@
         },
         {
           "id": "test/built-ins/Promise/allSettled/resolve-thenable.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
         {
           "id": "test/built-ins/Promise/prototype/finally/resolved-observable-then-calls-PromiseResolve.js",
-          "status": "fail",
-          "detail": "Node '4' · ZX no output",
+          "status": "pass",
+          "detail": "Node '4' · ZX '4'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "4"
         },
@@ -3383,10 +3383,10 @@
         },
         {
           "id": "test/built-ins/Promise/allSettled/resolve-ignores-late-rejection.js",
-          "status": "fail",
-          "detail": "Node '4' · ZX no output",
+          "status": "pass",
+          "detail": "Node '4' · ZX '4'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "4"
         },
@@ -3490,10 +3490,10 @@
         },
         {
           "id": "test/built-ins/Promise/resolve-prms-cstm-then-immed.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -3543,10 +3543,10 @@
         },
         {
           "id": "test/built-ins/Promise/resolve-prms-cstm-then-deferred.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -3596,10 +3596,10 @@
         },
         {
           "id": "test/built-ins/Promise/allSettled/reject-ignored-immed.js",
-          "status": "fail",
-          "detail": "Node '5' · ZX no output",
+          "status": "pass",
+          "detail": "Node '5' · ZX '5'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "5"
         },
@@ -3686,10 +3686,10 @@
         },
         {
           "id": "test/built-ins/Promise/resolve-poisoned-then-immed.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -3794,10 +3794,10 @@
         },
         {
           "id": "test/built-ins/Promise/allSettled/reject-ignored-deferred.js",
-          "status": "fail",
-          "detail": "Node '5' · ZX no output",
+          "status": "pass",
+          "detail": "Node '5' · ZX '5'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "5"
         },
@@ -3839,10 +3839,10 @@
         },
         {
           "id": "test/built-ins/Promise/allSettled/reject-deferred.js",
-          "status": "fail",
-          "detail": "Node '3' · ZX no output",
+          "status": "pass",
+          "detail": "Node '3' · ZX '3'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "3"
         },
@@ -3892,10 +3892,10 @@
         },
         {
           "id": "test/built-ins/Promise/resolve-self.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -3928,10 +3928,10 @@
         },
         {
           "id": "test/built-ins/Promise/race/resolve-ignores-late-rejection.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX no output",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -4158,11 +4158,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T19:37:50.010058+00:00",
-      "base": "01a08c43097dccbef08d30e60c33563478fd1dc3",
+      "measured": "2026-12-13T21:57:43.179245+00:00",
+      "base": "100d7c658461ee0a000203a755aae362605a8481",
       "inputs": {
-        "compiler": "56383a5cc3beb0a84fb0b63f35ff77db26b74604ff52d82f888c4ee430b63b51",
-        "runtime": "a101ba87acbf1462c7f2f9566cc9937a204c84be99db9bdcfe0bf8db2826a833",
+        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -4178,6 +4178,31 @@
         "coreJs": "3.51.0",
         "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
+      },
+      "comparison": {
+        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "compared": 114,
+        "regressed": [],
+        "recovered": [
+          "test/built-ins/Promise/all/resolve-ignores-late-rejection-deferred.js",
+          "test/built-ins/Promise/all/resolve-ignores-late-rejection.js",
+          "test/built-ins/Promise/allSettled/reject-deferred.js",
+          "test/built-ins/Promise/allSettled/reject-ignored-deferred.js",
+          "test/built-ins/Promise/allSettled/reject-ignored-immed.js",
+          "test/built-ins/Promise/allSettled/resolve-ignores-late-rejection.js",
+          "test/built-ins/Promise/allSettled/resolve-thenable.js",
+          "test/built-ins/Promise/any/reject-ignored-deferred.js",
+          "test/built-ins/Promise/prototype/finally/resolved-observable-then-calls-PromiseResolve.js",
+          "test/built-ins/Promise/race/resolve-ignores-late-rejection.js",
+          "test/built-ins/Promise/resolve-poisoned-then-deferred.js",
+          "test/built-ins/Promise/resolve-poisoned-then-immed.js",
+          "test/built-ins/Promise/resolve-prms-cstm-then-deferred.js",
+          "test/built-ins/Promise/resolve-prms-cstm-then-immed.js",
+          "test/built-ins/Promise/resolve-self.js",
+          "test/built-ins/Promise/resolve/S25.Promise_resolve_foreign_thenable_1.js"
+        ],
+        "added": 0,
+        "removed": 0
       }
     },
     {
@@ -34796,11 +34821,11 @@
           "expected": "-27,-27,0,false,,31"
         }
       ],
-      "measured": "2026-12-13T19:37:50.010058+00:00",
-      "base": "01a08c43097dccbef08d30e60c33563478fd1dc3",
+      "measured": "2026-12-13T21:57:43.179245+00:00",
+      "base": "100d7c658461ee0a000203a755aae362605a8481",
       "inputs": {
-        "compiler": "56383a5cc3beb0a84fb0b63f35ff77db26b74604ff52d82f888c4ee430b63b51",
-        "runtime": "a101ba87acbf1462c7f2f9566cc9937a204c84be99db9bdcfe0bf8db2826a833",
+        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -34816,6 +34841,14 @@
         "coreJs": "3.51.0",
         "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
+      },
+      "comparison": {
+        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "compared": 512,
+        "regressed": [],
+        "recovered": [],
+        "added": 0,
+        "removed": 0
       }
     },
     {
@@ -35393,83 +35426,83 @@
         },
         {
           "id": "handlers/body/onafterprint",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onafterprint"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onbeforeprint",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onbeforeprint"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onbeforeunload",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onbeforeunload"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onhashchange",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onhashchange"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onlanguagechange",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onlanguagechange"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onmessage",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onmessage"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onmessageerror",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onmessageerror"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onoffline",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onoffline"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/ononline",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment ononline"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onpagehide",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onpagehide"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onpagereveal",
@@ -35481,11 +35514,11 @@
         },
         {
           "id": "handlers/body/onpageshow",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onpageshow"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onpageswap",
@@ -35497,52 +35530,77 @@
         },
         {
           "id": "handlers/body/onpopstate",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onpopstate"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onrejectionhandled",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onrejectionhandled"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onstorage",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onstorage"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onunhandledrejection",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onunhandledrejection"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         },
         {
           "id": "handlers/body/onunload",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ab\" · Ziran ziran: unsupported DOM assignment onunload"
+          "detail": "Chromium \"ab\" · Ziran \"ab\""
         }
       ],
-      "measured": "2026-12-13T19:25:43.757Z",
-      "base": "1004868e59c7a87409e37eb00d071de911abcafc",
+      "measured": "2026-12-13T21:57:04.862Z",
+      "base": "100d7c658461ee0a000203a755aae362605a8481",
       "inputs": {
-        "compiler": "d8ea79d52ec50253890f57e41597557e1c5216e9f1d5d7365a77da031759e7f7",
-        "runtime": "1f376e6227582b4b9d0ea42519a9f96e33ea01924fbca439de866bbffcd4b55a",
+        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "runner": "195c33ae2c0ae854b919ba96b630eead14e0ef1e65a33c9edc13df687dc96985",
         "inventory": "6a5e050b5df000016898db0a891381c49fdffcad5e9a0053c76dba299e802b5d"
+      },
+      "comparison": {
+        "previous": "2026-12-13T19:25:43.757Z",
+        "compared": 87,
+        "regressed": [],
+        "recovered": [
+          "handlers/body/onafterprint",
+          "handlers/body/onbeforeprint",
+          "handlers/body/onbeforeunload",
+          "handlers/body/onhashchange",
+          "handlers/body/onlanguagechange",
+          "handlers/body/onmessage",
+          "handlers/body/onmessageerror",
+          "handlers/body/onoffline",
+          "handlers/body/ononline",
+          "handlers/body/onpagehide",
+          "handlers/body/onpageshow",
+          "handlers/body/onpopstate",
+          "handlers/body/onrejectionhandled",
+          "handlers/body/onstorage",
+          "handlers/body/onunhandledrejection",
+          "handlers/body/onunload"
+        ],
+        "added": 0,
+        "removed": 0
       }
     },
     {
@@ -35605,11 +35663,11 @@
         }
       ],
       "scope": "Two- and three-file ES module programs. Compare binding updates, aliases, re-exports and shared objects against Node.",
-      "measured": "2026-12-13T19:37:50.010058+00:00",
-      "base": "01a08c43097dccbef08d30e60c33563478fd1dc3",
+      "measured": "2026-12-13T21:57:43.179245+00:00",
+      "base": "100d7c658461ee0a000203a755aae362605a8481",
       "inputs": {
-        "compiler": "56383a5cc3beb0a84fb0b63f35ff77db26b74604ff52d82f888c4ee430b63b51",
-        "runtime": "a101ba87acbf1462c7f2f9566cc9937a204c84be99db9bdcfe0bf8db2826a833",
+        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -35625,6 +35683,14 @@
         "coreJs": "3.51.0",
         "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
+      },
+      "comparison": {
+        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "compared": 6,
+        "regressed": [],
+        "recovered": [],
+        "added": 0,
+        "removed": 0
       }
     },
     {
@@ -35731,7 +35797,7 @@
         {
           "id": "test/language/expressions/logical-assignment/lgcl-nullish-arguments-strict.js",
           "status": "fail",
-          "detail": "Node SyntaxError · Ziran TS2304",
+          "detail": "Node SyntaxError · Ziran accepted",
           "backends": {
             "Ziran checker": "fail"
           }
@@ -35987,7 +36053,7 @@
         {
           "id": "test/language/expressions/object/setter-body-strict-outside.js",
           "status": "fail",
-          "detail": "Node SyntaxError · Ziran TS2304",
+          "detail": "Node SyntaxError · Ziran accepted",
           "backends": {
             "Ziran checker": "fail"
           }
@@ -36459,7 +36525,7 @@
         {
           "id": "test/language/statements/for-of/labelled-fn-stmt-lhs.js",
           "status": "fail",
-          "detail": "Node SyntaxError · Ziran TS2304",
+          "detail": "Node SyntaxError · Ziran accepted",
           "backends": {
             "Ziran checker": "fail"
           }
@@ -36657,11 +36723,11 @@
           }
         }
       ],
-      "measured": "2026-12-13T19:37:50.010058+00:00",
-      "base": "01a08c43097dccbef08d30e60c33563478fd1dc3",
+      "measured": "2026-12-13T21:57:43.179245+00:00",
+      "base": "100d7c658461ee0a000203a755aae362605a8481",
       "inputs": {
-        "compiler": "56383a5cc3beb0a84fb0b63f35ff77db26b74604ff52d82f888c4ee430b63b51",
-        "runtime": "a101ba87acbf1462c7f2f9566cc9937a204c84be99db9bdcfe0bf8db2826a833",
+        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -36677,6 +36743,14 @@
         "coreJs": "3.51.0",
         "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
+      },
+      "comparison": {
+        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "compared": 128,
+        "regressed": [],
+        "recovered": [],
+        "added": 0,
+        "removed": 0
       }
     },
     {
@@ -46008,10 +46082,10 @@
         },
         {
           "id": "test/built-ins/Temporal/Now/plainDateTimeISO/timezone-string-datetime.js",
-          "status": "fail",
-          "detail": "Node '21' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '21' · ZX '21'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "21"
         },
@@ -46429,10 +46503,10 @@
         },
         {
           "id": "test/built-ins/Temporal/Instant/prototype/toString/timezone-string-datetime.js",
-          "status": "fail",
-          "detail": "Node '26' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '26' · ZX '26'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "26"
         },
@@ -46564,19 +46638,19 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/prototype/equals/argument-string-calendar-annotation-invalid-key.js",
-          "status": "fail",
-          "detail": "Node '3' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '3' · ZX '3'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "3"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/add/infinity-throws-rangeerror.js",
-          "status": "fail",
-          "detail": "Node '30' · ZX 'ziran: Error: Different exception'",
+          "status": "pass",
+          "detail": "Node '30' · ZX '30'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "30"
         },
@@ -46600,10 +46674,10 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/toString/options-invalid.js",
-          "status": "fail",
-          "detail": "Node '6' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '6' · ZX '6'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "6"
         },
@@ -46654,19 +46728,19 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/prototype/since/argument-string-calendar-annotation-invalid-key.js",
-          "status": "fail",
-          "detail": "Node '3' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '3' · ZX '3'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "3"
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/subtract/options-wrong-type.js",
-          "status": "fail",
-          "detail": "Node '6' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '6' · ZX '6'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "6"
         },
@@ -46940,19 +47014,19 @@
         },
         {
           "id": "test/built-ins/Temporal/Instant/compare/argument-wrong-type.js",
-          "status": "fail",
-          "detail": "Node '22' · ZX 'ziran: Error: Different exception'",
+          "status": "pass",
+          "detail": "Node '22' · ZX '22'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "22"
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/from/overflow-invalid-string.js",
-          "status": "fail",
-          "detail": "Node '18' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '18' · ZX '18'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "18"
         },
@@ -47002,11 +47076,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T19:37:50.010058+00:00",
-      "base": "01a08c43097dccbef08d30e60c33563478fd1dc3",
+      "measured": "2026-12-13T21:57:43.179245+00:00",
+      "base": "100d7c658461ee0a000203a755aae362605a8481",
       "inputs": {
-        "compiler": "56383a5cc3beb0a84fb0b63f35ff77db26b74604ff52d82f888c4ee430b63b51",
-        "runtime": "a101ba87acbf1462c7f2f9566cc9937a204c84be99db9bdcfe0bf8db2826a833",
+        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -47022,6 +47096,24 @@
         "coreJs": "3.51.0",
         "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
+      },
+      "comparison": {
+        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "compared": 124,
+        "regressed": [],
+        "recovered": [
+          "test/built-ins/Temporal/Duration/prototype/add/infinity-throws-rangeerror.js",
+          "test/built-ins/Temporal/Instant/compare/argument-wrong-type.js",
+          "test/built-ins/Temporal/Instant/prototype/toString/timezone-string-datetime.js",
+          "test/built-ins/Temporal/Now/plainDateTimeISO/timezone-string-datetime.js",
+          "test/built-ins/Temporal/PlainDate/prototype/equals/argument-string-calendar-annotation-invalid-key.js",
+          "test/built-ins/Temporal/PlainDate/prototype/since/argument-string-calendar-annotation-invalid-key.js",
+          "test/built-ins/Temporal/PlainTime/prototype/toString/options-invalid.js",
+          "test/built-ins/Temporal/ZonedDateTime/from/overflow-invalid-string.js",
+          "test/built-ins/Temporal/ZonedDateTime/prototype/subtract/options-wrong-type.js"
+        ],
+        "added": 0,
+        "removed": 0
       }
     },
     {
@@ -79011,27 +79103,27 @@
         },
         {
           "id": "dom/live-and-static",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"0:1\" · Ziran \"1:1\""
+          "detail": "Chromium \"0:1\" · Ziran \"0:1\""
         },
         {
           "id": "dom/mutation-records",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"attributes,childList\" · Ziran ziran: TypeError: expected a constructor and argument list"
+          "detail": "Chromium \"attributes,childList\" · Ziran \"attributes,childList\""
         },
         {
           "id": "dom/deep-clone",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"original\" · Ziran ziran: unsupported DOM property cloneNode"
+          "detail": "Chromium \"original\" · Ziran \"original\""
         },
         {
           "id": "events/capture-and-bubble",
@@ -79083,43 +79175,43 @@
         },
         {
           "id": "fetch/response-and-headers",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"200:yes:42\" · Ziran \"\""
+          "detail": "Chromium \"200:yes:42\" · Ziran \"200:yes:42\""
         },
         {
           "id": "fetch/post-echo",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"POST:probe\" · Ziran ziran: fetch currently accepts a single URL string"
+          "detail": "Chromium \"POST:probe\" · Ziran \"POST:probe\""
         },
         {
           "id": "fetch/http-error",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"false:404\" · Ziran \"\""
+          "detail": "Chromium \"false:404\" · Ziran \"false:404\""
         },
         {
           "id": "fetch/abort",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"AbortError\" · Ziran ziran: TypeError: expected a constructor and argument list"
+          "detail": "Chromium \"AbortError\" · Ziran \"AbortError\""
         },
         {
           "id": "socket/receive-and-close",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"ok:1000\" · Ziran ziran: TypeError: expected a constructor and argument list"
+          "detail": "Chromium \"ok:1000\" · Ziran \"ok:1000\""
         },
         {
           "id": "worker/message",
@@ -79131,11 +79223,11 @@
         },
         {
           "id": "promises/microtask-order",
-          "status": "fail",
+          "status": "pass",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           },
-          "detail": "Chromium \"abc\" · Ziran \"acb\""
+          "detail": "Chromium \"abc\" · Ziran \"abc\""
         },
         {
           "id": "promises/recovery",
@@ -79154,13 +79246,31 @@
           "detail": "Chromium \"fulfilled,rejected\" · Ziran \"fulfilled,rejected\""
         }
       ],
-      "measured": "2026-12-13T19:25:43.757Z",
-      "base": "1004868e59c7a87409e37eb00d071de911abcafc",
+      "measured": "2026-12-13T21:57:04.862Z",
+      "base": "100d7c658461ee0a000203a755aae362605a8481",
       "inputs": {
-        "compiler": "d8ea79d52ec50253890f57e41597557e1c5216e9f1d5d7365a77da031759e7f7",
-        "runtime": "1f376e6227582b4b9d0ea42519a9f96e33ea01924fbca439de866bbffcd4b55a",
+        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "runner": "195c33ae2c0ae854b919ba96b630eead14e0ef1e65a33c9edc13df687dc96985",
         "inventory": "6a5e050b5df000016898db0a891381c49fdffcad5e9a0053c76dba299e802b5d"
+      },
+      "comparison": {
+        "previous": "2026-12-13T19:25:43.757Z",
+        "compared": 19,
+        "regressed": [],
+        "recovered": [
+          "dom/deep-clone",
+          "dom/live-and-static",
+          "dom/mutation-records",
+          "fetch/abort",
+          "fetch/http-error",
+          "fetch/post-echo",
+          "fetch/response-and-headers",
+          "promises/microtask-order",
+          "socket/receive-and-close"
+        ],
+        "added": 0,
+        "removed": 0
       }
     },
     {

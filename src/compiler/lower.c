@@ -1201,9 +1201,9 @@ static uint32_t expression(Function *f, Node *n) {
           f, CALL, get,
           string(f, !strcmp(s->name, "Iterator") ? "IteratorConstructor" : s->name));
     }
+    int view_op;
     if (s && s->builtin == -2 &&
-        (!strcmp(s->name, "ArrayBuffer") || !strcmp(s->name, "SharedArrayBuffer") ||
-         !strcmp(s->name, "Promise"))) {
+        (frontend_view_call(n, &view_op) || !strcmp(s->name, "Promise"))) {
       uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
       uint32_t proto = TEMP(f, CALL, get, string(f, s->name));
       return TEMP(f, GET, proto, string(f, "constructor"));
@@ -1385,10 +1385,12 @@ static uint32_t expression(Function *f, Node *n) {
     }
     Symbol *target_symbol =
         n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
-    if (id < 0 && (n->flags & F_CONSTRUCT) &&
-        ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
-         (frontend_javascript(f->module) &&
-          !frontend_infer(f->frontend, n->scope, n->a)->constructor))) {
+    if ((n->flags & F_CONSTRUCT) &&
+        (id == ZX_BUILTIN_REGEXP ||
+         (id < 0 &&
+          ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
+           (frontend_javascript(f->module) &&
+            !frontend_infer(f->frontend, n->scope, n->a)->constructor))))) {
       /* Ordinary constructors allocate from fn.prototype. Class factories
        * already perform their own allocation and base initialization. */
       uint32_t target = expression(f, n->a);

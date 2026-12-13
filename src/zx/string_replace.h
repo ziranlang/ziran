@@ -15,8 +15,6 @@ static void emit_units(Replacement *out, const uint16_t *text, size_t size) {
   out->length += size;
 }
 
-static int regexp_replace(ZxRuntime *, ZxValue, ZxValue, ZxValue, int, ZxValue *);
-
 static void substitute(Replacement *out, ZxValue replacement, ZxValue input, size_t at,
                        size_t end, ZxValue captures, ZxValue groups) {
   const uint16_t *pattern = replacement.heap->text;

@@ -631,26 +631,9 @@ Type *frontend_resolvers(Frontend *f, Type *value) {
   return pair;
 }
 
-const char *const frontend_view_names[ZX_TA_COUNT] = {NULL,
-                                                      "ArrayBuffer",
-                                                      "Int8Array",
-                                                      "Uint8Array",
-                                                      "Uint8ClampedArray",
-                                                      "Int16Array",
-                                                      "Uint16Array",
-                                                      "Int32Array",
-                                                      "Uint32Array",
-                                                      "Float32Array",
-                                                      "Float64Array",
-                                                      "Float16Array",
-                                                      "DataView",
-                                                      "BigInt64Array",
-                                                      "BigUint64Array",
-                                                      "SharedArrayBuffer"};
-
 static int view_kind(const char *name) {
   for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
-    if (!strcmp(name, frontend_view_names[i])) {
+    if (!strcmp(name, zx_view_names[i])) {
       return i;
     }
   }
@@ -756,7 +739,7 @@ Type *frontend_backed_view(Frontend *f, int kind, Type *buffer) {
           : array(f, kind == ZX_TA_BIG_I64 || kind == ZX_TA_BIG_U64 ? frontend_bigint(f)
                                                                     : number);
   t->numeric_view = kind;
-  t->name = frontend_view_names[kind];
+  t->name = zx_view_names[kind];
   property(f, t, "byteLength", number, 0);
   if (zx_buffer_kind(kind)) {
     int shared = kind == ZX_TA_SHARED_BUFFER;
@@ -1683,7 +1666,8 @@ static Type *function_type(Frontend *f, Node *n) {
   Node *first = n->items;
   if (first && first->a->kind == N_NAME &&
       (!strcmp(first->a->text, "this") ||
-       ((n->flags & F_NEW_TARGET) && !(n->flags & F_CLASS) &&
+       ((n->flags & F_NEW_TARGET) &&
+        (!(n->flags & F_CLASS) || frontend_javascript_source(n->source)) &&
         !strcmp(first->a->text, "[[NewTarget]]")))) {
     if (!first->annotation || (n->flags & F_ARROW)) {
       source_error(first->source, first->start, "TS2730: invalid this parameter");

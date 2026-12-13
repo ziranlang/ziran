@@ -387,22 +387,26 @@ static ZxValue date_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t co
     if (id == ZX_BUILTIN_DATE_STRING) {
       return date_string(r, time, "toString", NULL, 0);
     }
-  } else if (id == ZX_BUILTIN_DATE_PARSE ||
-             (count == 1 && id == ZX_BUILTIN_DATE && args[0].type == ZX_STRING)) {
-    if (count && args[0].type == ZX_STRING) {
-      char *text = zx_to_utf8(r, args[0]);
-      time = date_parse_iso(text);
-      free(text);
+  } else if (id == ZX_BUILTIN_DATE_PARSE || (count == 1 && id == ZX_BUILTIN_DATE)) {
+    ZxValue value = count ? args[0] : zx_void();
+    double *original = zx_userdata_data(value, &date_class);
+    if (id == ZX_BUILTIN_DATE && original) {
+      time = *original;
+    } else {
+      value = id == ZX_BUILTIN_DATE_PARSE ? zx_text(r, value)
+                                          : ordinary_primitive(r, value, -1);
+      if (value.type == ZX_STRING) {
+        char *text = zx_to_utf8(r, value);
+        time = date_parse_iso(text);
+        free(text);
+      } else {
+        time = date_clip(property_number(r, value));
+      }
     }
-  } else if (count == 1 && id == ZX_BUILTIN_DATE) {
-    double *original = zx_userdata_data(args[0], &date_class);
-    time = original                    ? *original
-           : args[0].type == ZX_NUMBER ? date_clip(args[0].number)
-                                       : NAN;
   } else if (count) {
     double v[7] = {0, 0, 1};
     for (size_t i = 0; i < count && i < 7; i++) {
-      v[i] = args[i].type == ZX_NUMBER ? trunc(args[i].number) : NAN;
+      v[i] = trunc(property_number(r, args[i]));
     }
     if (v[0] >= 0 && v[0] <= 99) {
       v[0] += 1900;

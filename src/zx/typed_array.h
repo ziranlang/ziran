@@ -148,21 +148,24 @@ static unsigned char clamped_byte(double x) {
   return (unsigned char)(lower + (delta > 0.5 || (delta == 0.5 && (lower & 1))));
 }
 
+static ZxValue view_value(NumericView *view, ZxValue value) {
+  return view->kind == ZX_TA_BIG_I64 || view->kind == ZX_TA_BIG_U64
+             ? property_bigint(view->runtime, value)
+             : zx_number(property_number(view->runtime, value));
+}
+
 static void view_write(NumericView *view, size_t index, ZxValue value) {
-  if (index >= view->length) {
+  value = view_value(view, value);
+  /* Coercion may resize or detach the backing store. DataView uses a
+   * single stack element here and validates its own buffer afterwards. */
+  if ((view->buffer.heap && !refresh_view(view)) || index >= view->length) {
     return;
   }
   unsigned char *bytes = view_bytes(view) + index * view->width;
-  if (view->kind == ZX_TA_BIG_I64 || view->kind == ZX_TA_BIG_U64) {
-    if (!big_data(value)) {
-      zx_error("BigInt views require BigInt values");
-    }
+  if (big_data(value)) {
     uint64_t bits = big_low64(big_data(value));
     memcpy(bytes, &bits, sizeof bits);
     return;
-  }
-  if (value.type != ZX_NUMBER) {
-    zx_error("numeric typed arrays require numbers");
   }
   double x = value.number;
   switch (view->kind) {
@@ -213,6 +216,24 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ZxValue key = args[1];
   NumericBuffer *buffer = as_buffer(args[0]);
+  if (buffer) {
+    ZxValue fields = property_storage(r, args[0], count == 3);
+    if (count == 3) {
+      if (named(key, "byteLength") || named(key, "maxByteLength") ||
+          named(key, buffer->shareable ? "growable" : "resizable") ||
+          (!buffer->shareable && named(key, "detached")) ||
+          !record_write(r, fields, property_key(r, key), args[2], args[0])) {
+        property_error(r, "cannot set ArrayBuffer property");
+      }
+      return zx_void();
+    }
+    if (own_field(r, fields, key)) {
+      return read_record_as(r, fields, key, args[0]);
+    }
+  }
+  if (count == 2 && named(key, "constructor")) {
+    return zx_get(r, object_prototype(r, args[0]), key);
+  }
   if (buffer && count == 2) {
     /* Buffer accessors belong to the intrinsic prototype. A custom newTarget
      * can allocate real storage without inheriting those accessors. */
@@ -253,8 +274,11 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     zx_error("unsupported ArrayBuffer member");
   }
   if (key.type == ZX_NUMBER) {
-    if (!isfinite(key.number) || key.number < 0 || key.number >= view->length ||
+    if (!isfinite(key.number) || key.number < 0 || key.number > UINT32_MAX ||
         trunc(key.number) != key.number) {
+      if (count == 3) {
+        view_write(view, SIZE_MAX, args[2]);
+      }
       return zx_void();
     }
     size_t index = (size_t)key.number;
@@ -262,7 +286,7 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       view_write(view, index, args[2]);
       return zx_void();
     }
-    return view_read(view, index);
+    return index < view->length ? view_read(view, index) : zx_void();
   }
   if (count == 3) {
     zx_error("typed array metadata is read only");
@@ -298,14 +322,15 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     supported = named(key, methods[i]);
   }
   if (supported) {
-    return zx_native_closure(r, bound_sequence_call, args, 2);
+    return sequence_member(r, ZX_USERDATA, args[0], key);
   }
   zx_error("unsupported typed array member");
 }
 
 static ZxValue buffer_object(ZxRuntime *r, NumericBuffer *data) {
+  ZxValue fields = zx_void();
   return zx_userdata(r, data->shareable ? &shared_buffer_class : &buffer_class, data,
-                     zx_native_closure(r, view_access, NULL, 0));
+                     zx_native_closure(r, view_access, &fields, 1));
 }
 
 static ZxValue allocate_buffer(ZxRuntime *r, size_t size, size_t maximum, int resizable,
@@ -404,7 +429,10 @@ static void set_view(ZxRuntime *r, NumericView *dest, size_t offset, ZxValue sou
     for (size_t i = 0; i < count; i++) {
       ZxValue item = array_item(source.heap, i);
       if (item.type != ZX_NUMBER) {
-        zx_error("numeric typed arrays require numbers");
+        for (; i < count; i++) {
+          view_write(dest, offset + i, array_item(source.heap, i));
+        }
+        return;
       }
       double x = item.number;
       uint32_t bits = x >= 0 && x <= UINT32_MAX ? (uint32_t)x : uint32(x);
@@ -417,15 +445,12 @@ static void set_view(ZxRuntime *r, NumericView *dest, size_t offset, ZxValue sou
   }
 }
 
-static size_t buffer_index(ZxValue value) {
-  if (value.type == ZX_VOID || (value.type == ZX_NUMBER && isnan(value.number))) {
-    return 0;
+static size_t buffer_index(ZxRuntime *r, ZxValue value) {
+  double index = trunc(property_number(r, value));
+  if (index < 0 || index > UINT32_MAX) {
+    numeric_range_error(r, "invalid buffer index");
   }
-  if (value.type != ZX_NUMBER || trunc(value.number) < 0 ||
-      trunc(value.number) > UINT32_MAX) {
-    zx_error("invalid buffer index");
-  }
-  return (size_t)value.number;
+  return isnan(index) ? 0 : (size_t)index;
 }
 
 static ZxValue array_callback(ZxRuntime *, ZxValue, ZxValue *, size_t);
@@ -545,20 +570,20 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
   args += 2;
   count -= 2;
   if (zx_buffer_kind(kind)) {
-    if (kind == ZX_TA_BUFFER && op == ZX_TA_IS_VIEW && count == 1) {
-      return zx_boolean(as_view(args[0]) ||
-                        zx_userdata_data(args[0], &data_view_class));
+    if (kind == ZX_TA_BUFFER && op == ZX_TA_IS_VIEW) {
+      return zx_boolean(
+          count && (as_view(args[0]) || zx_userdata_data(args[0], &data_view_class)));
     }
-    if (op != ZX_TA_NEW || !count || count > 2) {
+    if (op != ZX_TA_NEW) {
       zx_error("invalid buffer constructor");
     }
-    size_t size = buffer_index(args[0]);
-    ZxValue maximum = count == 2 && args[1].type == ZX_OBJECT
+    size_t size = count ? buffer_index(r, args[0]) : 0;
+    ZxValue maximum = count >= 2 && proxy_object(args[1])
                           ? zx_get(r, args[1], zx_utf8(r, "maxByteLength"))
                           : zx_void();
     int variable = maximum.type != ZX_VOID;
-    return allocate_buffer(r, size, variable ? buffer_index(maximum) : size, variable,
-                           kind == ZX_TA_SHARED_BUFFER);
+    return allocate_buffer(r, size, variable ? buffer_index(r, maximum) : size,
+                           variable, kind == ZX_TA_SHARED_BUFFER);
   }
   if (kind == ZX_TA_DATA_VIEW) {
     if (op != ZX_TA_NEW) {
@@ -584,12 +609,12 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
     zx_error("invalid typed array arguments");
   }
   ZxValue source = count ? args[0] : zx_void();
-  if (op == ZX_TA_NEW && (source.type == ZX_VOID || source.type == ZX_NUMBER)) {
-    return allocate_view(r, kind, buffer_index(source));
+  if (op == ZX_TA_NEW && !proxy_object(source)) {
+    return allocate_view(r, kind, buffer_index(r, source));
   }
   NumericBuffer *storage = as_buffer(source);
   if (op == ZX_TA_NEW && storage) {
-    size_t offset = count >= 2 ? buffer_index(args[1]) : 0;
+    size_t offset = count >= 2 ? buffer_index(r, args[1]) : 0;
     unsigned width = zx_typed_bytes(kind);
     int remainder = count < 3 || args[2].type == ZX_VOID;
     if (offset > storage->size ||
@@ -597,7 +622,7 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
       zx_error("invalid typed array byte range");
     }
     size_t length =
-        remainder ? (storage->size - offset) / width : buffer_index(args[2]);
+        remainder ? (storage->size - offset) / width : buffer_index(r, args[2]);
     ZxValue result = new_view(r, kind, source, offset, length);
     as_view(result)->tracking = remainder && storage->resizable;
     return result;

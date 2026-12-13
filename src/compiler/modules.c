@@ -1081,7 +1081,7 @@ static Scope *core(Frontend *f) {
   for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
     Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_NAME, 0);
     n->source = &source;
-    frontend_declare(f, scope, frontend_view_names[i], n, 0)->builtin = -2;
+    frontend_declare(f, scope, zx_view_names[i], n, 0)->builtin = -2;
   }
   static const char *types[] = {"Element",        "Signal",     "ClickEvent",
                                 "PointerEvent",   "WheelEvent", "KeyEvent",

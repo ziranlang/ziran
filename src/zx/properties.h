@@ -132,6 +132,9 @@ static ZxValue record_parent(ZxRuntime *r, ZxValue obj) {
   if (parent.type != ZX_VOID || obj.heap->builtin == ZX_NULL_PROTOTYPE) {
     return parent;
   }
+  if (error_kind(obj)) {
+    return object_prototype(r, obj);
+  }
   parent = known_prototype(r, "Object");
   return equal(parent, obj) ? zx_void() : parent;
 }
@@ -208,8 +211,13 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
       ZxValue value = v.heap->items[index];
       if (value.type == ZX_FUNCTION && !equal(v, receiver)) {
         if (native_function_is(r, value, bound_sequence_call)) {
+          return sequence_member(r, (int)value.heap->items[2].number, receiver,
+                                 value.heap->items[1]);
+        }
+        if (native_function_is(r, value, temporal_unbound) &&
+            temporal_kind(receiver) == (int)value.heap->items[0].number) {
           ZxValue capture[] = {receiver, value.heap->items[1]};
-          return zx_native_closure(r, bound_sequence_call, capture, 2);
+          return zx_native_closure(r, temporal_method, capture, 2);
         }
         if (native_function_is(r, value, date_method)) {
           ZxValue capture[] = {receiver, value.heap->items[1]};
@@ -242,8 +250,7 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
       return object_member(r, receiver, key);
     }
     if (parent.type == ZX_ARRAY && sequence_method_name(ZX_ARRAY, key)) {
-      ZxValue capture[] = {receiver, key};
-      return zx_native_closure(r, bound_sequence_call, capture, 2);
+      return sequence_member(r, ZX_ARRAY, receiver, key);
     }
     if (parent.type != ZX_OBJECT) {
       return zx_get(r, parent, key);
@@ -353,6 +360,20 @@ static double property_number(ZxRuntime *r, ZxValue value) {
   return zx_builtin_number(r, &value, 1).number;
 }
 
+static void numeric_range_error(ZxRuntime *r, const char *message) {
+  ZxValue text = zx_utf8(r, message);
+  zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &text, 1));
+}
+
+/* ToBigInt rejects Numbers, unlike the explicit BigInt constructor. */
+static ZxValue property_bigint(ZxRuntime *r, ZxValue value) {
+  value = ordinary_primitive(r, value, 0);
+  if (!big_data(value) && value.type != ZX_STRING && value.type != ZX_BOOLEAN) {
+    property_error(r, "cannot convert value to BigInt");
+  }
+  return big_convert(r, value);
+}
+
 /* Dense slots stay in the array. Large gaps and the logical length beyond
  * the dense prefix use the same traced side record as named properties. */
 static size_t array_length(ZxRuntime *r, ZxValue array) {
@@ -373,9 +394,24 @@ static int array_own_index(ZxRuntime *r, ZxValue array, size_t index) {
          own_field(r, array_fields(r, array, 0), zx_text(r, zx_number(index)));
 }
 
+/* Function and array expando records already trace a prototype slot. Use
+ * that slot to distinguish an explicit null prototype from the default. */
+static ZxValue explicit_parent(ZxRuntime *r, ZxValue value) {
+  ZxValue fields =
+      value.type == ZX_ARRAY ? array_fields(r, value, 0) : function_fields(r, value, 0);
+  if (fields.type == ZX_OBJECT && parent_record(fields).type != ZX_VOID) {
+    return parent_record(fields);
+  }
+  if (value.type == ZX_ARRAY && value.heap->array_prototype) {
+    return (ZxValue){ZX_OBJECT, 0, value.heap->array_prototype};
+  }
+  return zx_void();
+}
+
 static ZxValue array_parent(ZxRuntime *r, ZxValue array) {
-  if (array.heap->array_prototype) {
-    return (ZxValue){ZX_OBJECT, 0, array.heap->array_prototype};
+  ZxValue custom = explicit_parent(r, array);
+  if (custom.type != ZX_VOID) {
+    return custom;
   }
   ZxValue parent = known_prototype(r, "Array");
   return parent.type == ZX_ARRAY && !equal(parent, array)

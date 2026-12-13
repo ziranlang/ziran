@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve JavaScript receiver and constructor identity for borrowed methods,
+  numeric views and cross-realm construction. Apply object conversions before
+  validating resizable buffer accesses and honor custom slice constructors.
+
 - Reuse measured sizes when returning to a native list and verify the new
   layout before painting. This avoids a second render on unchanged Habits visits.
 - Update Terminal selections by row, drag through scrollback and toggle the

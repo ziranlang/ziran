@@ -157,6 +157,22 @@ int zx_ui_is_site(void) {
 }
 
 int zx_ui_site_resource(const char *base, const char *url, CssResource *out) {
+  static const char prefix_url[] = "ziran-resource:";
+  if (zx_ui.runtime && !strncmp(url, prefix_url, sizeof prefix_url - 1)) {
+    const char *number = url + sizeof prefix_url - 1;
+    if (!*number || number[strspn(number, "0123456789")]) {
+      return 0;
+    }
+    unsigned long index = strtoul(number, NULL, 10);
+    const ZxProgram *program = &zx_ui.runtime->program;
+    if (index >= program->resource_count) {
+      return 0;
+    }
+    const ZxResource *resource = &program->resources[index];
+    *out = (CssResource){url, resource->mime, resource->bytes, resource->length,
+                         (int)index};
+    return 1;
+  }
   if (!site_count || !*url || !strncmp(url, "//", 2) ||
       url[strcspn(url, "/?#:")] == ':') {
     return 0;

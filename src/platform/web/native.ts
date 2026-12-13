@@ -35,6 +35,7 @@ type Host = Pick<
   | "writeData"
   | "program"
   | "resources"
+  | "resourceObject"
 >;
 type ResourceData = { mime: string; bytes: Uint8Array };
 type Callable = (...args: unknown[]) => unknown;
@@ -656,7 +657,7 @@ export async function prepareNatives(
 
     localResource(index: number, mime: string): object {
       const owner = activeHost();
-      return (owner.resources[index] ??= { __ziranResource: index, mime });
+      return owner.resourceObject(index, mime);
     }
 
     string(value: string, property = false): number {

@@ -2107,33 +2107,35 @@ static void resource_import(Function *f, Node *n) {
     return;
   }
   const char *file = n->a->text, *extension = strrchr(file, '.');
-  if (!extension) {
-    return;
-  }
-  int text = !strcmp(extension, ".txt"), css = !strcmp(extension, ".css"),
-      resource = !strcmp(extension, ".png") || !strcmp(extension, ".webp") ||
-                 !strcmp(extension, ".avif") || !strcmp(extension, ".opus") ||
-                 !strcmp(extension, ".wav") || !strcmp(extension, ".bin");
+  int text = (n->flags & F_IMPORT_TEXT) || (extension && !strcmp(extension, ".txt"));
+  int css = !text && extension && !strcmp(extension, ".css");
+  int resource = !text && extension &&
+                 (!strcmp(extension, ".png") || !strcmp(extension, ".webp") ||
+                  !strcmp(extension, ".avif") || !strcmp(extension, ".opus") ||
+                  !strcmp(extension, ".wav") || !strcmp(extension, ".bin"));
   if (!text && !css && !resource) {
     return;
   }
   SourceAsset *asset = f->frontend->assets;
   for (; asset; asset = asset->next) {
-    if (!strcmp(asset->path, file)) {
+    if (asset->stylesheet == css && !strcmp(asset->path, file)) {
       break;
     }
   }
   if (asset) {
     if (!css) {
-      write_symbol(f, n->items->a->symbol,
-                   resource ? TEMP(f, RESOURCE, asset->index)
-                            : TEMP(f, STRING, asset->index),
-                   n);
+      uint32_t value =
+          resource ? TEMP(f, RESOURCE, asset->index) : TEMP(f, STRING, asset->index);
+      if (n->flags & F_IMPORT_URL) {
+        value = TEMP(f, GET, value, string(f, "url"));
+      }
+      write_symbol(f, n->items->a->symbol, value, n);
     }
     return;
   }
   asset = source_alloc(&f->frontend->arena, sizeof *asset);
   asset->path = file;
+  asset->stylesheet = css;
   asset->next = f->frontend->assets;
   f->frontend->assets = asset;
   FILE *in = frontend_open(f->frontend, file);
@@ -2166,6 +2168,9 @@ static void resource_import(Function *f, Node *n) {
         (ZxResource){.mime = strdup(mime), .bytes = bytes, .length = size};
     asset->index = index;
     value = TEMP(f, RESOURCE, index);
+    if (n->flags & F_IMPORT_URL) {
+      value = TEMP(f, GET, value, string(f, "url"));
+    }
   } else {
     uint32_t index = frontend_string(f->frontend, (const char *)bytes, size);
     free(bytes);

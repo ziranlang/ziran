@@ -844,22 +844,34 @@ imports:
         }
         continue;
       }
-      int resource = ends(n->text, ".css") || ends(n->text, ".txt") ||
-                     ends(n->text, ".png") || ends(n->text, ".webp") ||
-                     ends(n->text, ".avif") || ends(n->text, ".opus") ||
-                     ends(n->text, ".wav") || ends(n->text, ".bin");
+      const char *name = n->text;
+      if (!m->script && ends(name, ".css?inline")) {
+        name = source_text(&f->arena, name, strlen(name) - strlen("?inline"));
+        n->flags |= F_IMPORT_TEXT;
+      } else if (!m->script && ends(name, "?no-inline")) {
+        name = source_text(&f->arena, name, strlen(name) - strlen("?no-inline"));
+        n->flags |= F_IMPORT_URL;
+      }
+      int text = (n->flags & F_IMPORT_TEXT) || ends(name, ".txt");
+      int stylesheet = !text && ends(name, ".css");
+      int binary = ends(name, ".png") || ends(name, ".webp") || ends(name, ".avif") ||
+                   ends(name, ".opus") || ends(name, ".wav") || ends(name, ".bin");
+      if (((n->flags & F_IMPORT_URL) && (!binary || text)) || (text && binary)) {
+        source_error(n->source, n->start, "incompatible resource import %s", n->text);
+      }
+      int resource = text || stylesheet || binary;
       const char *target = m->script ? frontend_script_path(f, m, n)
-                                     : resolve_path(f, m, n, n->text, !resource);
+                                     : resolve_path(f, m, n, name, !resource);
       n->a = source_node(&m->source, N_STRING, n->start);
       n->a->text = target;
       if (resource) {
         if (!runtime || (n->items && n->items->a->symbol)) {
           continue;
         }
-        if (ends(n->text, ".css") && n->items) {
+        if (stylesheet && n->items) {
           source_error(n->source, n->start, "stylesheets use side-effect imports");
         }
-        if (!ends(n->text, ".css") &&
+        if (!stylesheet &&
             (!n->items || n->items->next || strcmp(n->items->text, "default"))) {
           source_error(n->source, n->start, "resources use a default import");
         }
@@ -867,7 +879,7 @@ imports:
           Symbol *s = frontend_declare(f, m->scope, n->items->a->text, n->items, 0);
           s->module = m;
           n->items->a->symbol = s;
-          if (ends(n->text, ".txt")) {
+          if (text || (n->flags & F_IMPORT_URL)) {
             s->type = frontend_primitive(f, ZX_STRING);
           } else {
             Node resource = {.kind = N_TYPE_NAME,

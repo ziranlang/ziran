@@ -58,6 +58,9 @@ first paint. The site theme and exported Material UI theme are independent.
   Use `marked` and `coverage:marked` to compare Markdown parsing, tokens,
   renderers and extensions across C, TypeScript and Lua against pinned Marked.
   Use `CC=clang-19` to compile the large native fixtures efficiently.
+  Run `npm run bench:modules -- --output site/assets/module-edits.json`
+  to compare full and incremental edits for Marked and xterm. Render the
+  coverage pages again to publish the timings alongside the API results.
 
   Use `xterm` and `coverage:xterm` for the terminal API and VT sequences. It
   compares all three frontends with xterm.js in Node and headless Chromium.

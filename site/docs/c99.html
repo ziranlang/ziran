@@ -135,10 +135,10 @@ export function main(): void {
 }
 </code></pre>
           <p>
-            Lua requires the module with its extension,
-            <code>require("./cmod.c")</code>, and receives an object of its exports,
-            like TypeScript modules. C modules initialize before the requiring module,
-            and their static data lives in one per-module block. A C entry can use
+            Lua accepts <code>require("./cmod")</code> or
+            <code>require("./cmod.c")</code> and receives an object of its exports, like
+            TypeScript modules. C modules initialize before the requiring module, and
+            their static data lives in one per-module block. A C entry can use
             <code>main(void)</code> or <code>main(int argc, char **argv)</code>. ZX
             starts it without application arguments, with <code>argc</code> equal to
             zero and <code>argv[0]</code> null.
@@ -193,6 +193,40 @@ static void register_controls(Value love) {
             their exact bytes, including embedded zeroes. They use a shared ZX copy
             loop; aggregate initializers reuse temporary registers between fields and
             elements.
+          </p>
+          <h3 id="typed-exports-and-generated-bindings">
+            Typed exports and generated bindings
+          </h3>
+          <p>
+            A module can also publish values once, after its static data is initialized.
+            Use a private initializer with literal export names and signatures. For
+            example, this module exports a callable value and a string.
+          </p>
+          <pre><code class="language-c">#include &lt;zx.h&gt;
+
+static double twice(double x) {
+  return 2 * x;
+}
+
+static void zx_module_init(void) {
+  zxv_export(&quot;doubleValue&quot;, zxv_callback(twice), &quot;(x: number) =&gt; number&quot;);
+  zxv_export(&quot;unit&quot;, zx(&quot;cells&quot;), &quot;string&quot;);
+}
+</code></pre>
+          <p>
+            Place <code>zxv_export</code> calls directly in <code>zx_module_init</code>.
+            The compiler allocates one export slot per name. C imports, Lua
+            <code>require</code> and TypeScript imports all read those same slots. For
+            named interfaces, add <code>zxv_types("./example.types.d.ts")</code> to the
+            initializer. That file can contain interfaces, type aliases and type-only
+            imports. Its declarations are read at compile time.
+          </p>
+          <p>
+            <code>./ziran bindings example.c</code> prints the editor declarations. In
+            the SDK, <code>npm run bindings</code> regenerates declarations for the C
+            entries listed in module manifests.
+            <code>npm run bindings:check</code> reports stale generated files. For a
+            single package use <code>npm run bindings -- modules/text</code>.
           </p>
           <h2 id="portable-semantics">Portable semantics</h2>
           <ul>

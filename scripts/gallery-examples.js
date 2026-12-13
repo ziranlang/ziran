@@ -33,23 +33,46 @@ function example(source, library, lang, css) {
   const setters = new Map(),
     types = new Map(),
     callbacks = new Set();
-  const literal = (s) => (c ? `zxv_string(${q(s)})` : q(s));
-  const number = (s) => (c ? `zxv_number(${s})` : String(s));
-  const boolean = (s) => (c ? `zxv_boolean(${s})` : String(s));
-  const none = c ? "zxv_undefined()" : "nil";
-  const truth = (s) =>
-    c
-      ? `zxv_truth(${s})`
-      : types.get(s) === "string"
-        ? `(${s} ~= "")`
-        : types.get(s) === "number"
-          ? `(${s} ~= 0)`
-          : s;
-  const numeric = (s) => (c ? `zxv_as_number(${s})` : s);
-  const text = (s) => (c ? `zxv_to_string(${s})` : `tostring(${s})`);
-  const concat = (a, b) => (c ? `zxv_concat(${a}, ${b})` : `${a} .. ${b}`);
+  // Remember which expressions produce ordinary C scalars. ZX calls can
+  // consume those directly. Only convert when storing into a Value.
+  const numbers = new Set();
+  const predicates = new Map();
+  function number(code) {
+    if (c) {
+      numbers.add(code);
+    }
+    return code;
+  }
+  function boolean(condition) {
+    if (!c) {
+      return String(condition);
+    }
+    const code = `zx_bool(${condition})`;
+    predicates.set(code, condition);
+    return code;
+  }
+  const literal = q;
+  const scalar = (s) => numbers.has(s) || (c && types.get(s) === "number");
+  const value = (s) =>
+    c && (scalar(s) || s.startsWith('"') || callbacks.has(s)) ? `zx(${s})` : s;
+  const numeric = (s) => (c && !scalar(s) ? number(`zx_number(${s})`) : s);
+  const assign = (name, s) => `${name} = ${scalar(name) ? numeric(s) : value(s)}`;
+  const none = c ? "zx_undefined()" : "nil";
+  function truth(s) {
+    if (c) {
+      return predicates.get(s) ?? (scalar(s) ? s : `zx_truth(${s})`);
+    }
+    if (types.get(s) === "string") {
+      return `(${s} ~= "")`;
+    }
+    if (types.get(s) === "number") {
+      return `(${s} ~= 0)`;
+    }
+    return s;
+  }
+  const text = (s) => `tostring(${s})`;
+  const concat = (a, b) => `${a} .. ${b}`;
   const line = (s) => s + (c ? ";" : "");
-  const bind = (name) => (c ? `zxv_callback(${name})` : name);
   const unsupported = (n) => {
     throw Error(
       `${view.name.text}: unsupported ${K[n.kind]} ${n.getText(file).slice(0, 120)}`
@@ -67,14 +90,14 @@ function example(source, library, lang, css) {
   function record(entries) {
     if (c) {
       return entries.length
-        ? `zxv_record(${join(entries.flatMap(([k, v]) => [q(k), v]))})`
-        : "zxv_object()";
+        ? `zx_props(${join(entries.flatMap(([k, v]) => [q(k), v]))})`
+        : "zx_object()";
     }
     return `table.torecord ${table(entries.map(([k, v]) => `${/^[A-Za-z_]\w*$/.test(k) && !luaKeywords.has(k) ? k : `[${q(k)}]`} = ${v}`))}`;
   }
   function list(values) {
     if (c) {
-      return values.length ? `zxv_list(${join(values)})` : "zxv_array()";
+      return values.length ? `zx_list(${join(values)})` : "zx_array()";
     }
     const content = join(values);
     return content.length > 58 || content.includes("\n")
@@ -98,13 +121,13 @@ function example(source, library, lang, css) {
       const index = numeric("page") + " * 2";
       functions.push(
         c
-          ? `static zx_value render_row(zx_value size) { return ${expr(row.body)}; }`
+          ? `static Value render_row(Value size) { return ${expr(row.body)}; }`
           : `local function render_row(size)\n  return ${indent(expr(row.body)).trimStart()}\nend`
       );
       return list(
         [0, 1].map(
           (i) =>
-            `render_row(${c ? `zxv_get(sizes, zxv_number(${index} + ${i}))` : `sizes[${index} + ${i + 1}]`})`
+            `render_row(${c ? `zx_get(sizes, ${index} + ${i})` : `sizes[${index} + ${i + 1}]`})`
         )
       );
     }
@@ -119,17 +142,17 @@ function example(source, library, lang, css) {
     }
     if (name === "push") {
       return c
-        ? `zxv_method1(${receiver}, "push", ${args[0]})`
+        ? `zx_method(${receiver}, "push", ${args[0]})`
         : `table.insert(${receiver}, ${args[0]})`;
     }
     if (name === "slice" && n.arguments[0].getText(file) === "-23") {
       return c
-        ? `zxv_method1(${receiver}, "slice", zxv_number(-23))`
+        ? `zx_method(${receiver}, "slice", -23)`
         : `{unpack(${receiver}, math.max(1, #${receiver} - 22))}`;
     }
     if (name === "split" && n.arguments[0].text === "\n") {
       return c
-        ? `zxv_method1(${receiver}, "split", zxv_string("\\n"))`
+        ? `zx_method(${receiver}, "split", "\\n")`
         : `${receiver}:gsub("[^\\n]", "")`;
     }
     unsupported(n);
@@ -156,8 +179,8 @@ function example(source, library, lang, css) {
       return `function(${join(params)})\n${indent(lines.join("\n"))}\nend`;
     }
     if (c) {
-      const result = lines.at(-1)?.startsWith("return ") ? "zx_value" : "void";
-      const parameters = join(params.map((p) => `zx_value ${p}`)) || "void";
+      const result = lines.at(-1)?.startsWith("return ") ? "Value" : "void";
+      const parameters = join(params.map((p) => `Value ${p}`)) || "void";
       functions.push(
         `static ${result} ${name}(${parameters}) {\n${lines.join("\n")}\n}`
       );
@@ -166,10 +189,10 @@ function example(source, library, lang, css) {
         `local function ${name}(${join(params)})\n${indent(lines.join("\n"))}\nend`
       );
     }
-    return bind(name);
+    return name;
   }
   function host(tag, props, children) {
-    if (cui) {
+    if (cui && !c) {
       return record([
         ["tag", literal(tag)],
         ["props", props],
@@ -246,11 +269,11 @@ function example(source, library, lang, css) {
         unsupported(n);
       }
       const merge = fields.map(([key, v]) =>
-        line(c ? `zxv_set(params, ${literal(key)}, ${v})` : `params.${key} = ${v}`)
+        line(c ? `zx_set(params, ${literal(key)}, ${v})` : `params.${key} = ${v}`)
       );
       functions.push(
         c
-          ? `static zx_value field_props(zx_value params) { ${merge.join(" ")} return params; }`
+          ? `static Value field_props(Value params) { ${merge.join(" ")} return params; }`
           : `local function field_props(params)\n${indent(merge.join("\n"))}\n  return params\nend`
       );
       props = "field_props(params)";
@@ -260,38 +283,58 @@ function example(source, library, lang, css) {
     }
     return host(name, props, content);
   }
+  function textSum(n) {
+    return (
+      ts.isBinaryExpression(n) &&
+      n.operatorToken.kind === K.PlusToken &&
+      (ts.isStringLiteral(n.left) || ts.isStringLiteral(n.right))
+    );
+  }
   function binary(n) {
     const op = n.operatorToken.getText(file);
+    if (c && textSum(n)) {
+      const parts = [];
+      while (textSum(n)) {
+        parts.unshift(n.right);
+        n = n.left;
+      }
+      return `zx_join(${join([n, ...parts].map(expr))})`;
+    }
     const a = expr(n.left),
       b = expr(n.right);
     if (op === "=") {
-      return `${a} = ${b}`;
+      return assign(a, b);
     }
     if (op === "??") {
-      return c ? `(zxv_truth(${a}) ? ${a} : ${b})` : `(${a} or ${b})`;
+      return c ? `(zx_truth(${a}) ? ${a} : ${value(b)})` : `(${a} or ${b})`;
     }
     if (op === "||") {
-      return c ? `(zxv_truth(${a}) ? ${a} : ${b})` : `(${a} ~= "" and ${a} or ${b})`;
+      return c
+        ? `(zx_truth(${a}) ? ${a} : ${value(b)})`
+        : `(${a} ~= "" and ${a} or ${b})`;
     }
     if (op === "&&") {
       return c ? boolean(`${truth(a)} && ${truth(b)}`) : `(${a} and ${b})`;
     }
     if (["===", "!=="].includes(op)) {
+      if (scalar(a) && scalar(b)) {
+        return boolean(`${a} ${op.slice(0, 2)} ${b}`);
+      }
       return c
-        ? boolean(`${op === "!==" ? "!" : ""}zxv_equal(${a}, ${b})`)
+        ? boolean(`${op === "!==" ? "!" : ""}zx_equal(${a}, ${b})`)
         : `(${a} ${op === "!==" ? "~=" : "=="} ${b})`;
     }
     if (op === ">") {
       return boolean(`${numeric(a)} > ${numeric(b)}`);
     }
-    if (op === "+" && (ts.isStringLiteral(n.left) || ts.isStringLiteral(n.right))) {
+    if (textSum(n)) {
       return concat(text(a), text(b));
     }
     if (["+", "-", "/", "*", "%"].includes(op)) {
-      const arithmetic = `${numeric(a)} ${op} ${numeric(b)}`;
-      return c
-        ? number(op === "%" ? `fmod(${numeric(a)}, ${numeric(b)})` : arithmetic)
-        : `(${arithmetic})`;
+      if (c && op === "%") {
+        return number(`fmod(${numeric(a)}, ${numeric(b)})`);
+      }
+      return number(`(${numeric(a)} ${op} ${numeric(b)})`);
     }
     unsupported(n);
   }
@@ -312,13 +355,13 @@ function example(source, library, lang, css) {
       return boolean(c ? Number(n.kind === K.TrueKeyword) : n.kind === K.TrueKeyword);
     }
     if (n.kind === K.NullKeyword) {
-      return c ? "zxv_null()" : "nil";
+      return c ? "zx_null()" : "nil";
     }
     if (ts.isIdentifier(n)) {
       if (n.text === "dark") {
         return none;
       }
-      return callbacks.has(n.text) ? bind(n.text) : n.text;
+      return n.text;
     }
     if (ts.isObjectLiteralExpression(n)) {
       return record(n.properties.map((p) => [p.name.text, expr(p.initializer)]));
@@ -329,21 +372,31 @@ function example(source, library, lang, css) {
     if (ts.isElementAccessExpression(n)) {
       const a = expr(n.expression),
         key = expr(n.argumentExpression);
-      return c ? `zxv_get(${a}, ${key})` : `(${a})[${key} + 1]`;
+      return c ? `zx_get(${a}, ${key})` : `(${a})[${key} + 1]`;
     }
     if (ts.isPropertyAccessExpression(n)) {
       const a = expr(n.expression),
         key = n.name.text;
       if (key === "length") {
         return c
-          ? number(`zxv_length(${a})`)
+          ? number(`zx_length(${a})`)
           : ts.isCallExpression(n.expression)
             ? `(#(${a}) + 1)`
             : `#${a}`;
       }
-      return c ? `zxv_get(${a}, ${literal(key)})` : `${a}.${key}`;
+      return c ? `zx_get(${a}, ${literal(key)})` : `${a}.${key}`;
     }
     if (ts.isTemplateExpression(n)) {
+      if (c) {
+        const parts = n.head.text ? [literal(n.head.text)] : [];
+        for (const part of n.templateSpans) {
+          parts.push(expr(part.expression));
+          if (part.literal.text) {
+            parts.push(literal(part.literal.text));
+          }
+        }
+        return `zx_join(${join(parts)})`;
+      }
       let out = n.head.text ? literal(n.head.text) : "";
       for (const part of n.templateSpans) {
         const value = text(expr(part.expression));
@@ -368,14 +421,17 @@ function example(source, library, lang, css) {
     }
     if (ts.isPostfixUnaryExpression(n) && n.operator === K.PlusPlusToken) {
       const v = expr(n.operand);
-      return `${v} = ${number(`${numeric(v)} + 1`)}`;
+      return scalar(v) ? `${v}++` : assign(v, number(`${numeric(v)} + 1`));
     }
     if (ts.isConditionalExpression(n)) {
       const test = truth(expr(n.condition)),
         yes = expr(n.whenTrue),
         no = expr(n.whenFalse);
       if (c) {
-        return `(${test} ? ${yes} : ${no})`;
+        if (scalar(yes) && scalar(no)) {
+          return number(`(${test} ? ${yes} : ${no})`);
+        }
+        return `(${test} ? ${value(yes)} : ${value(no)})`;
       }
       if (no === "nil") {
         return `(${test} and ${yes} or false)`;
@@ -395,10 +451,10 @@ function example(source, library, lang, css) {
       }
       const args = n.arguments.map(expr);
       if (setters.has(methodName)) {
-        return `${setters.get(methodName)} = ${args[0]}`;
+        return assign(setters.get(methodName), args[0]);
       }
       if (methodName === "Number") {
-        return c ? number(numeric(args[0])) : `tonumber(${args[0]})`;
+        return c ? numeric(args[0]) : `tonumber(${args[0]})`;
       }
       if (!cui) {
         unsupported(n);
@@ -407,7 +463,7 @@ function example(source, library, lang, css) {
         args.pop();
       }
       return c
-        ? `zxv_invoke(CUI(${methodName}), ${join(args)})`
+        ? `cui(${methodName}, ${join(args)})`
         : `cui.${methodName}(${join(args)})`;
     }
     unsupported(n);
@@ -421,9 +477,12 @@ function example(source, library, lang, css) {
     }
     if (ts.isVariableStatement(n)) {
       const d = n.declarationList.declarations[0];
-      return line(
-        `${c ? "zx_value" : "local"} ${d.name.text} = ${expr(d.initializer)}`
-      );
+      const initial = expr(d.initializer);
+      if (scalar(initial)) {
+        types.set(d.name.text, "number");
+        return line(`double ${d.name.text} = ${initial}`);
+      }
+      return line(`${c ? "Value" : "local"} ${d.name.text} = ${value(initial)}`);
     }
     if (ts.isIfStatement(n) && !n.elseStatement) {
       const test = truth(expr(n.expression));
@@ -438,7 +497,7 @@ function example(source, library, lang, css) {
         unsupported(n);
       }
       return c
-        ? `for (int i = 0; i <= 120; i++) { double angle = i * zxv_as_number(cycles) * 6.283185307179586 / 120; zxv_set(samples, zxv_number(i), zxv_number(sin(angle))); }`
+        ? `for (int i = 0; i <= 120; i++) { double angle = i * cycles * 6.283185307179586 / 120; zx_set(samples, i, sin(angle)); }`
         : `for i = 0, 120 do\n  samples[i + 1] = math.sin(i / 120 * cycles * math.pi * 2)\nend`;
     }
     unsupported(n);
@@ -469,9 +528,9 @@ function example(source, library, lang, css) {
             : "value"
       );
       if (c) {
-        globals.push(`static zx_value ${name};`);
+        globals.push(`static ${scalar(name) ? "double" : "Value"} ${name};`);
       }
-      init.push(line(`${c ? "" : "local "}${name} = ${expr(initNode)}`));
+      init.push(line((c ? "" : "local ") + assign(name, expr(initNode))));
       continue;
     }
     if (cui && ts.isReturnStatement(n)) {
@@ -504,26 +563,29 @@ function example(source, library, lang, css) {
         .replace(/\n{3,}/g, "\n\n") + "\n"
     );
   }
-  const includes = ["#include <ziran_value.h>"];
+  const includes = ["#include <zx.h>"];
   if (cui) {
-    includes.push('#define CUI(name) zxv_import("ziran/cui/cui", #name)');
+    includes.push(
+      '#define cui(name, ...) zx_call(zx_import("ziran/cui/cui", #name), __VA_ARGS__)'
+    );
+    includes.push(
+      '#define html(tagName, attributes, content) zx_props("tag", tagName, "props", attributes, "children", content)'
+    );
   } else {
     includes.push(
-      '#define mui(name, props) zxv_call1(zxv_import("../../modules/mui/material", #name), props)',
-      '#define react(name) zxv_import("../../modules/react", #name)',
-      "#define html(tag, props, children) zxv_call3(react(createElement), zxv_string(tag), props, children)"
+      '#define mui(name, props) zx_call(zx_import("../../modules/mui/material", #name), props)',
+      '#define react(name) zx_import("../../modules/react", #name)',
+      "#define html(tag, props, children) zx_call(react(createElement), tag, props, children)"
     );
-    init.unshift(`zxv_load("./${css}");`);
-    functions.push(`static zx_value render(void) {\n${body.join("\n")}\n}`);
+    init.unshift(`zx_load("./${css}");`);
+    functions.push(`static Value render(void) {\n${body.join("\n")}\n}`);
     body.splice(
       0,
       body.length,
-      `zx_value root = zxv_call1(react(createRoot), zxv_callback(render));`,
+      `Value root = zx_call(react(createRoot), render);`,
       line(
         "return " +
-          windowRoot(
-            'html("main", zxv_record("className", zxv_string("mui preview")), root)'
-          )
+          windowRoot('html("main", zx_props("className", "mui preview"), root)')
       )
     );
   }
@@ -534,7 +596,7 @@ function example(source, library, lang, css) {
     "",
     ...functions,
     "",
-    "zx_value zx_view(void) {",
+    "Value zx_view(void) {",
     ...init,
     ...body,
     "}"

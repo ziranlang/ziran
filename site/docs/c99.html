@@ -19,7 +19,7 @@
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=525d84ca4211"></script>
+    <script defer data-manual src="../assets/syntax.js?v=cc63b5708cce"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -144,26 +144,31 @@ export function main(): void {
             zero and <code>argv[0]</code> null.
           </p>
           <p>
-            For a UI entry, export <code>zx_value zx_view(void)</code> and return the
-            root element. The runner creates the root once. Attach render callbacks for
-            dynamic children. See the
+            For a UI entry, include <code>&lt;zx.h&gt;</code>, export
+            <code>Value zx_view(void)</code> and return the root element. The runner
+            creates the root once. Attach render callbacks for dynamic children. See the
             <a href="https://ziran-lang.org/cui/button">CUI button</a> and
             <a href="https://ziran-lang.org/mui/button">Material UI button</a> examples
             under the C tab.
           </p>
           <p>
-            With <code>&lt;ziran_value.h&gt;</code>,
-            <code>zxv_import("./widgets", "Button")</code> reads a named export using
-            the same module resolver as TypeScript.
-            <code>zxv_load("./preview.css")</code>
-            loads a stylesheet for its side effects. Both imports require string
-            literals and initialize their dependencies before the importing module runs.
-            <code>zxv_invoke(fn, ...)</code> calls a ZX function with individual ZX
-            values. <code>zxv_record("label", label, "onClick", handler)</code> builds
-            an object from literal keys and values. <code>zxv_list(a, b)</code> creates
-            an array. Use <code>zxv_object()</code> or <code>zxv_array()</code> for
-            empty containers.
+            Use <code>zx_import("./widgets", "Button")</code> to read a named export and
+            <code>zx_load("./preview.css")</code> to load a stylesheet. Both take string
+            literals, use the TypeScript module resolver and initialize dependencies
+            before the importing module runs.
           </p>
+          <pre><code class="language-c">#include &lt;zx.h&gt;
+
+static double speed = 1;
+
+static void reverse(void) {
+  speed = -speed;
+}
+
+static void register_controls(Value love) {
+  zx_set(love, &quot;mousepressed&quot;, reverse);
+}
+</code></pre>
           <p>
             C function declarations link to compatible non-static definitions in other C
             units included in the same source graph. Import each unit from TS, Lua or C.
@@ -275,20 +280,62 @@ export function main(): void {
           </p>
           <h2 id="zx-values-in-c">ZX values in C</h2>
           <p>
-            <code>ziran_value.h</code> provides the opaque scalar
-            <code>zx_value</code> for values shared with TypeScript and Lua. It
-            preserves arrays, objects, strings and functions directly, including when
-            stored in C arrays and structs. It is distinct from a C pointer and from the
-            native runtime's <code>ZxValue</code> struct. Use the <code>zxv_*</code> API
-            to create, inspect and operate on these values; ordinary C arithmetic
-            requires an explicit conversion such as <code>zxv_as_number</code>.
+            <code>&lt;zx.h&gt;</code> gives the shared <code>zx_value</code> type the
+            shorter name <code>Value</code>. Use ordinary C types for your own data. Use
+            <code>Value</code> for objects, arrays, functions and other values shared
+            with TypeScript and Lua.
           </p>
-          <pre><code class="language-c">#include &lt;ziran_value.h&gt;
+          <pre><code class="language-c">#include &lt;zx.h&gt;
 
-double first_number(zx_value values) {
-  return zxv_as_number(zxv_get(values, zxv_number(0)));
+static void increment(Value state) {
+  double count = zx_number(zx_get(state, 0));
+  zx_call(zx_get(state, 1), count + 1);
+}
+
+static Value button_props(Value state) {
+  return zx_props(&quot;onClick&quot;, zx_bind(increment, state),
+                  &quot;children&quot;, zx_list(&quot;Votes: &quot;, zx_get(state, 0)));
 }
 </code></pre>
+          <p>
+            <code>zx_call(fn, ...)</code> accepts any number of arguments.
+            <code>zx_method(receiver, "push", item)</code> calls a built-in method.
+            <code>zx_props</code> pairs literal keys with values and
+            <code>zx_list</code> creates a nonempty array. Use
+            <code>zx_object()</code> and <code>zx_array()</code> for empty containers.
+            <code>zx_get</code> and <code>zx_set</code> accept string keys or numeric
+            indices. <code>zx_join("Page ", page)</code> combines text and numbers into
+            a string.
+          </p>
+          <p>
+            These calls accept <code>Value</code>, real C numbers, NUL-terminated UTF-8
+            strings and function names directly. Use <code>zx_bool(flag)</code> for a
+            boolean, since C integers become numbers. Use <code>zx(x)</code> to store a
+            C argument in a <code>Value</code> variable.
+            <code>zx_number(value)</code> converts back to <code>double</code> for C
+            arithmetic.
+          </p>
+          <p>
+            Callbacks take positional <code>Value</code> or
+            <code>double</code> parameters and return <code>void</code>,
+            <code>Value</code> or <code>double</code>. A <code>void</code> function
+            returns <code>undefined</code> to ZX. Extra event arguments are ignored.
+            With <code>zx_bind(frame, scene)</code>, a callback declared as
+            <code>void frame(Value scene, double now)</code> receives the captured scene
+            first and the frame time second. Each callback keeps its own captured value.
+          </p>
+          <h3 id="explicit-value-api">Explicit value API</h3>
+          <p>
+            <code>&lt;ziran_value.h&gt;</code> remains available on its own and is
+            included by <code>&lt;zx.h&gt;</code>. Its opaque
+            <code>zx_value</code> scalar preserves objects, arrays, strings and
+            functions in C arrays and structs. It is distinct from C pointers and the
+            native runtime's <code>ZxValue</code> struct. Use
+            <code>zxv_import</code> and <code>zxv_load</code> for imports,
+            <code>zxv_invoke</code> to pass individual ZX values,
+            <code>zxv_record</code> for literal key and value pairs and
+            <code>zxv_list</code> for arrays.
+          </p>
           <p>
             The API exposes array/object creation, property access, length, numeric and
             boolean values, type predicates, equality, string concatenation and UTF-16
@@ -307,23 +354,14 @@ double first_number(zx_value values) {
             types, using a type assertion for opaque results.
           </p>
           <p>
-            Use <code>zxv_callback(name)</code> to pass a C function directly to a ZX
-            module. The function takes positional <code>double</code> or
-            <code>zx_value</code> parameters and returns <code>void</code>,
-            <code>double</code> or <code>zx_value</code>. A <code>void</code> function
-            returns <code>undefined</code> to ZX. Extra event arguments are ignored. Use
-            a fixed parameter list.
+            Use <code>zxv_callback(name)</code> for a positional callback in the
+            explicit API. For example,
+            <code
+              >zxv_set(love, zxv_string("mousepressed"), zxv_callback(reverse))</code
+            >
+            registers the same function as
+            <code>zx_set(love, "mousepressed", reverse)</code>.
           </p>
-          <pre><code class="language-c">static double speed = 1;
-
-static void reverse(void) {
-  speed = -speed;
-}
-
-static void register_controls(zx_value love) {
-  zxv_set(love, zxv_string(&quot;mousepressed&quot;), zxv_callback(reverse));
-}
-</code></pre>
           <p>
             <code>zxv_bind(function, context)</code> creates a portable callback that
             captures a ZX value. The C function takes two

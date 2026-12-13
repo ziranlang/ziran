@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Reuse the visible dialog when scrolling on a touchscreen. Limit style updates
+  to the elements affected by a press, including in selectors that use `:not()`.
+- Open the Habits Shop with offline account data. Use the plus and pencil to
+  manage rewards in dialogs, with prices and purchase buttons on the right.
+- Show achievements by app in Profile and practice history in linked habits.
+  Play breathing cues on Android and keep the live count visible in picture-in-picture.
 - Speed up Terminal output, Find and Copy by keeping plain scrollback lines
   as text with their original colors and links. Keep input responsive and
   drain queued output before reporting that the shell has exited.

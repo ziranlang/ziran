@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../../accessibility.h"
 #include "../../ui/layout/internal.h"
+#include "../../ui/tree.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -43,13 +44,25 @@ static void shift_scene(Bundle *bundle, int dy) {
 
 enum Refresh { LAYOUT, REBUILD, RESTYLE };
 
+static int stable_surface(void) {
+  return !zx_ui.popovers.count && !zx_ui.dropdown.open && !zx_ui.focused_input &&
+         !zx_ui.pending_focus && !zx_ui.reveal_focus && !zx_ui_motion_pending();
+}
+
 static int can_keep_scene(void) {
-  return !zx_ui.dialogs.count && !zx_ui.popovers.count && !zx_ui.dialogs.keyboard &&
-         !zx_ui.dropdown.open && !zx_ui.focused_input && !zx_ui.pending_focus &&
-         !zx_ui.reveal_focus && !zx_ui_motion_pending();
+  return !zx_ui.dialogs.count && !zx_ui.dialogs.keyboard && stable_surface();
 }
 
 static void update_frame(double time, enum Refresh refresh) {
+  // A press or release on a plain part of a dialog has no reason to lay
+  // out the dialog again if the focus outline and computed styles agree.
+  int keep_dialog = 0;
+  if (refresh == RESTYLE && zx_ui.dialogs.count && stable_surface()) {
+    int focus = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
+    keep_dialog =
+        focus >= 0 && (zx_ui.pointer.state[focus] & CSS_FOCUS) &&
+        !!(zx_ui.pointer.state[focus] & CSS_FOCUS_VISIBLE) == !!zx_ui.dialogs.keyboard;
+  }
   if (refresh != LAYOUT) {
     update_count++;
     ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
@@ -63,7 +76,7 @@ static void update_frame(double time, enum Refresh refresh) {
     int keep_scene = sampled && !zx_ui.dialogs.count && !zx_ui.popovers.count;
     ZxRestyle style = ZX_RESTYLE_REBUILD;
     if (refresh == RESTYLE) {
-      int keep_published = pass == 0 && can_keep_scene();
+      int keep_published = pass == 0 && (keep_dialog || can_keep_scene());
       style = zx_ui_tree_restyle(keep_scene || keep_published);
       if (keep_published && style == ZX_RESTYLE_SAME) {
         App *scene = &zx_ui.bundle->scene;
@@ -295,8 +308,14 @@ static int can_retain_scroll(void) {
 static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
   Bundle *bundle = zx_ui.bundle;
   App *scene = &bundle->scene;
-  if (ui_pointer_sync(&zx_ui.pointer, bundle, ui_dialog_focused(&zx_ui.dialogs, bundle),
-                      0) &&
+  // A finger dragging a scrollport no longer presses the row underneath it.
+  // A captured control and a mouse still own their normal pointer states.
+  int touching = zx_ui.pointer.down && !zx_ui.pointer.capture && zx_ui.pointer_type &&
+                 !strcmp(zx_ui.pointer_type, "touch");
+  int target = touching ? -1 : ui_pointer_target(&zx_ui.pointer, bundle);
+  if (ui_pointer_sync_target(&zx_ui.pointer, bundle, target,
+                             ui_dialog_focused(&zx_ui.dialogs, bundle),
+                             zx_ui.dialogs.keyboard) &&
       zx_ui_tree_restyle(1) != ZX_RESTYLE_SAME) {
     return 0;
   }
@@ -366,11 +385,41 @@ static int retain_document_scroll(int previous) {
 }
 
 static int retain_scrollport(void) {
-  if (!can_retain_scroll()) {
+  // Android dispatches ordinary finger scrolls while the pointer is down,
+  // without a capture. Keep the fixed dialog and translate only its body.
+  if (!stable_surface() ||
+      (zx_ui.pointer.down && (zx_ui.pointer.capture || !zx_ui.pointer_type ||
+                              strcmp(zx_ui.pointer_type, "touch")))) {
     return 0;
   }
   UiBounds *measurements = &zx_ui.measurements;
   if (ui_bounds_scrollport_moves_read(measurements, zx_ui.bundle)) {
+    return 0;
+  }
+  Bundle *bundle = zx_ui.bundle;
+  int focus = ui_dialog_focused(&zx_ui.dialogs, bundle);
+  for (const ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    if (box->layout_x == box->x && box->layout_y == box->y) {
+      continue;
+    }
+    // A focus outline is painted separately, outside the moving commands.
+    if (!ui_dialog_allows(bundle, box->index) ||
+        (zx_ui.dialogs.keyboard && focus >= 0 && focus != box->index &&
+         ui_node_contains(bundle, box->index, focus))) {
+      return 0;
+    }
+  }
+  ScrollBox *pan = ui_scroll_pan(bundle, &zx_ui.scrolling);
+  if (pan) {
+    bundle->scene.pan = pan;
+    int presented = present_retained_scroll(0, (AppScrollPaint){0});
+    bundle->scene.pan = NULL;
+    if (presented) {
+      ui_bounds_reposition(measurements, bundle);
+    }
+    return presented;
+  }
+  if (!can_retain_scroll()) {
     return 0;
   }
   AppScrollPaint scrollport = {0};
@@ -386,6 +435,9 @@ static int retain_scrollport(void) {
 
 static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
   int previous = zx_ui.scroll_y, input_x = x, input_y = y;
+  const DialogLayer *layer =
+      zx_ui.dialogs.count ? &zx_ui.dialogs.layers[zx_ui.dialogs.count - 1] : NULL;
+  int before = layer ? layer->scroll : 0;
   ui_scroll_wheel(zx_ui.bundle, hit, &x, &y);
   if (y && !ui_popover_scroll(&zx_ui.popovers, zx_ui.bundle, px, py, y) &&
       !ui_dialog_scroll(&zx_ui.dialogs, y)) {
@@ -393,12 +445,12 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
   }
   int scrollport_moved = x != input_x || y != input_y;
   int saved = 0;
-  if (!handled) {
+  if (!handled && (!layer || before == layer->scroll)) {
     if (scrollport_moved && zx_ui.scroll_y == previous) {
       saved = retain_scrollport();
     } else if (!scrollport_moved && zx_ui.scroll_y != previous) {
       saved = retain_document_scroll(previous);
-    } else if (!scrollport_moved && can_keep_scene()) {
+    } else if (!scrollport_moved && (can_keep_scene() || (layer && stable_surface()))) {
       return;
     }
   }

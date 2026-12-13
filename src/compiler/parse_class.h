@@ -823,7 +823,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       Node *outer = p->constructor;
       p->constructor = is_constructor ? factory : NULL;
-      method->a = function_body(p, generator ? method : NULL, 0);
+      method->a = function_body(p, method, generator, 0);
       p->constructor = outer;
       if (generator) {
         generator_body(method);

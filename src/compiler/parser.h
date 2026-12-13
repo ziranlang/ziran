@@ -5,7 +5,7 @@
 typedef struct {
   Lexer lex;
   unsigned depth, for_head_depth;
-  int ambient, class_depth, derived, computed_name, namespace_body;
+  int ambient, class_depth, derived, computed_name, namespace_body, async_body;
   unsigned function_depth;
   Node *labels, *generator;
   Node *local_classes, *constructor, *home;

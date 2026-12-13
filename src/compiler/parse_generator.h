@@ -364,10 +364,41 @@ static Node *gen_operands(Generator *g, Node **slot) {
       return head;
     }
     size_t length = strlen(value->text);
-    if (length > 1 && value->text[length - 1] == '=' && !strchr("=!<>", *value->text)) {
-      /* Compound assignments need the original reference, not a copy of
-       * its current value. Do not silently redirect the write to a temp. */
-      return NULL;
+    if (length > 1 && value->text[length - 1] == '=' && !strchr("=!", *value->text) &&
+        strcmp(value->text, "<=") && strcmp(value->text, ">=")) {
+      /* A suspension on the right must not re-read the old value, resolve
+       * the receiver again, or repeat a computed key's conversion. */
+      Node *target = value->a, *head = NULL, *tail = NULL;
+      if (target->kind == N_GET || target->kind == N_INDEX) {
+        parse_append(&head, &tail, gen_spill(g, &target->a));
+        if (target->kind == N_INDEX) {
+          Node *key = gen_node(g, N_UNARY, "[[ToPropertyKey]]");
+          key->a = target->b;
+          target->b = key;
+          parse_append(&head, &tail, gen_spill(g, &target->b));
+        }
+      }
+      const char *saved = gen_temp(g);
+      /* Later spills may rewrite the assignment's operand slots. */
+      Node *read = gen_node(g, target->kind, target->text);
+      *read = *target;
+      parse_append(&head, &tail, gen_assign(g, saved, read));
+      const char *op = source_text(value->source->arena, value->text, length - 1);
+      if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
+        Node *write = gen_node(g, N_BINARY, "=");
+        write->a = target;
+        write->b = value->b;
+        value->text = op;
+        value->a = gen_name(g, saved);
+        value->b = write;
+      } else {
+        Node *combine = gen_node(g, N_BINARY, op);
+        combine->a = gen_name(g, saved);
+        combine->b = value->b;
+        value->text = "=";
+        value->b = combine;
+      }
+      return head;
     }
     /* fall through */
   case N_INDEX: {
@@ -699,6 +730,10 @@ static void generator_body(Node *fn) {
   next->next = gen_method(&g, "return", 1);
   next->next->next = gen_method(&g, "throw", 2);
   parse_append(&g.body->items, &g.locals, ret);
+  /* Creation is synchronous even when the resume method is async. */
+  if (g.async) {
+    g.body->flags |= F_ASYNC;
+  }
   fn->flags &= ~F_ASYNC;
   fn->flags |= F_GENERATOR;
   fn->a = g.body;

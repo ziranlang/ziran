@@ -28,16 +28,19 @@ static Node *scoped_expression(Node *declaration, const char *name) {
 
 #include "parse_generator.h"
 
-static Node *function_body(Parser *p, Node *generator, int expression) {
+static Node *function_body(Parser *p, Node *function, int generator, int expression) {
   Node *outer_generator = p->generator;
   int outer_namespace = p->namespace_body;
   int outer_computed = p->computed_name;
-  p->generator = generator;
+  int outer_async = p->async_body;
+  p->async_body = !!(function->flags & F_ASYNC);
+  p->generator = generator ? function : NULL;
   p->namespace_body = p->computed_name = 0;
   p->function_depth++;
   Node *body = expression ? parse_expression(p, 2) : parse_statement(p);
   p->function_depth--;
   p->generator = outer_generator;
+  p->async_body = outer_async;
   p->namespace_body = outer_namespace;
   p->computed_name = outer_computed;
   return body;
@@ -137,7 +140,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   Node *outer_constructor = p->constructor;
   p->constructor =
       !generator && !is_async && frontend_javascript_source(n->source) ? n : NULL;
-  n->a = function_body(p, generator ? n : NULL, 0);
+  n->a = function_body(p, n, generator, 0);
   p->constructor = outer_constructor;
   p->home = outer_home;
   if (n->flags & F_NEW_TARGET) {
@@ -251,7 +254,7 @@ static Node *arrow(Parser *p, int single, int is_async) {
     n->annotation = parse_type(p);
   }
   token_expect(l, "=>");
-  n->a = function_body(p, NULL, !token_is(l, "{"));
+  n->a = function_body(p, n, 0, !token_is(l, "{"));
   return n;
 }
 
@@ -779,7 +782,7 @@ static Node *primary(Parser *p) {
         if (token_take(l, ":")) {
           method->annotation = parse_type(p);
         }
-        method->a = function_body(p, generator ? method : NULL, 0);
+        method->a = function_body(p, method, generator, 0);
         p->home = outer_home;
         p->constructor = outer_constructor;
         if (method->a->kind != N_BLOCK) {
@@ -1128,7 +1131,8 @@ Node *parse_expression(Parser *p, int minimum) {
     left->end = l->token.start;
     return left;
   }
-  int await_operator = token_is(l, "await");
+  int await_operator = token_is(l, "await") && (!p->function_depth || p->async_body ||
+                                                !frontend_javascript_source(l->source));
   if (await_operator && frontend_javascript_source(l->source)) {
     Lexer next = *l;
     lex_next(&next);

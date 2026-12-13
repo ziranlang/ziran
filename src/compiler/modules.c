@@ -625,6 +625,19 @@ static Symbol *module_export(SourceModule *m, const char *name, int is_type) {
   return s;
 }
 
+/* A value import also brings the type exported under the same name, such as
+ * the instance type of a class. */
+static void import_instance_type(Frontend *f, SourceModule *m, SourceModule *dependency,
+                                 Node *binding) {
+  Symbol *instance = module_export(dependency, binding->text, 1);
+  Symbol *existing = frontend_find(m->scope, binding->a->text, 1);
+  if (!instance ||
+      (existing && existing->scope == m->scope && existing->declaration == binding)) {
+    return;
+  }
+  frontend_declare(f, m->scope, binding->a->text, binding, 1)->alias = instance;
+}
+
 static void import_namespace(Frontend *f, SourceModule *m, Node *binding,
                              SourceModule *dependency) {
   size_t index = 0;
@@ -1005,6 +1018,8 @@ imports:
               alias->alias = value;
               if (is_type) {
                 b->a->symbol = alias;
+              } else {
+                import_instance_type(f, m, dependency, b);
               }
               continue;
             }
@@ -1020,6 +1035,9 @@ imports:
           Symbol *s = frontend_declare(f, m->scope, b->a->text, b, original->is_type);
           s->alias = original;
           b->a->symbol = s;
+          if (!original->is_type) {
+            import_instance_type(f, m, dependency, b);
+          }
         }
       }
     }

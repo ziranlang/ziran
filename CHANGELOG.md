@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Let a browser-hosted element receive keys pressed anywhere in the document
+  through `onDocumentKeyDown`, after element handlers, as Material UI's
+  snackbar uses to close on Escape. Material UI also follows the upstream
+  keyboard behavior of tabs, menus and autocomplete.
+
 - Report computed CSS values the way browsers do in the native HTML runtime:
   quoted URLs, `rgb()` colors including `currentColor`, pixel lengths for
   `em`, line widths and transform origins, completed positions and counters,

@@ -911,6 +911,7 @@ static void sync_project(Project *p, int update, ZxValue new_links,
   }
   ZxValue requests = p->requests = package_requests(&p->runtime, &p->arena, p->root);
   ZxValue imports = package_map(&p->runtime, &p->arena, p->root, "imports");
+  ZxValue globals = package_map(&p->runtime, &p->arena, p->root, "globals");
   p->sources = package_map(&p->runtime, &p->arena, p->root, "sources");
   ZxValue locked =
       update ? zx_void() : package_locked(&p->runtime, &p->arena, lock, requests);
@@ -956,6 +957,9 @@ static void sync_project(Project *p, int update, ZxValue new_links,
     if (p->sources.heap->length) {
       set(p, result, "sources", p->sources);
     }
+    if (globals.heap->length) {
+      set(p, result, "globals", globals);
+    }
     set(p, result, "packages", p->records);
     lock_bytes = write_json(p, stage_path(p, PACKAGE_LOCK), result);
     length = strlen(lock_bytes);
@@ -986,6 +990,7 @@ static void sync_project(Project *p, int update, ZxValue new_links,
     }
   }
   package_validate_imports(&p->runtime, &p->arena, imports, p->records, links);
+  package_validate_globals(&p->runtime, &p->arena, globals, p->records, links);
   for (size_t i = 0; i < p->sources.heap->length; i++) {
     const char *name = text(p, p->sources.heap->keys[i], "source package");
     if (get(p, get(p, p->records, name), "source").type != ZX_STRING) {
@@ -1012,6 +1017,7 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       package_exists(lock) ? package_read(&p->arena, lock, &current_length) : NULL;
   if (!equal(p, requests, package_requests(&p->runtime, &p->arena, p->root)) ||
       !equal(p, imports, package_map(&p->runtime, &p->arena, p->root, "imports")) ||
+      !equal(p, globals, package_map(&p->runtime, &p->arena, p->root, "globals")) ||
       !equal(p, p->sources, package_map(&p->runtime, &p->arena, p->root, "sources")) ||
       !!previous_lock != !!current_lock || previous_length != current_length ||
       (previous_lock && memcmp(previous_lock, current_lock, previous_length)) ||

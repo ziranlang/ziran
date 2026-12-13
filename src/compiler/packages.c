@@ -506,7 +506,7 @@ ZxValue package_lock(ZxRuntime *runtime, Arena *arena, const char *path) {
 
 ZxValue package_locked(ZxRuntime *r, Arena *arena, const char *path, ZxValue requests) {
   ZxValue lock = read_lock(r, arena, path);
-  const char *tables[] = {"imports", "sources"};
+  const char *tables[] = {"imports", "sources", "globals"};
   for (size_t i = 0; i < sizeof tables / sizeof *tables; i++) {
     const char *table = tables[i];
     ZxValue current = package_map(r, arena, package_lock_root(arena, path), table);
@@ -791,6 +791,8 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
   ZxValue links = package_links(r, arena, root);
   package_validate_imports(r, arena, package_map(r, arena, root, "imports"), records,
                            links);
+  package_validate_globals(r, arena, package_map(r, arena, root, "globals"), records,
+                           links);
   for (size_t i = 0; i < links.heap->length; i++) {
     const char *name = package_string(r, arena, links.heap->keys[i], "linked package");
     if (package_field(r, records, name).type != ZX_OBJECT) {
@@ -854,6 +856,29 @@ static const char *package_name(Arena *arena, const char *specifier,
   return slash ? source_text(arena, specifier, (size_t)(slash - specifier)) : specifier;
 }
 
+/* An [imports] or [globals] target names an entry of a locked package. */
+static void validate_target(ZxRuntime *r, Arena *arena, const char *table,
+                            const char *alias, const char *target, ZxValue records,
+                            ZxValue links) {
+  const char *entry;
+  const char *name = package_name(arena, target, &entry);
+  ZxValue record = package_field(r, records, name);
+  if (record.type != ZX_OBJECT) {
+    zx_error("[%s] %s maps to an unlocked package: %s", table, alias, target);
+  }
+  const char *link = package_link_path(r, arena, links, name);
+  if (link) {
+    record = package_link_manifest(r, arena, name, link);
+  }
+  ZxValue entries = package_field(r, record, "entries");
+  if (!entry) {
+    default_entry(r, entries, name);
+  } else if (!package_component(entry, strlen(entry)) ||
+             package_field(r, entries, entry).type != ZX_OBJECT) {
+    zx_error("[%s] %s maps to a missing package entry: %s", table, alias, target);
+  }
+}
+
 void package_validate_imports(ZxRuntime *r, Arena *arena, ZxValue imports,
                               ZxValue records, ZxValue links) {
   for (size_t i = 0; i < imports.heap->length; i++) {
@@ -868,22 +893,27 @@ void package_validate_imports(ZxRuntime *r, Arena *arena, ZxValue imports,
         package_field(r, records, package_name(arena, alias, &entry)).type != ZX_VOID) {
       zx_error("invalid or conflicting [imports] name: %s", alias);
     }
-    const char *name = package_name(arena, target, &entry);
-    ZxValue record = package_field(r, records, name);
-    if (record.type != ZX_OBJECT) {
-      zx_error("[imports] %s maps to an unlocked package: %s", alias, target);
+    validate_target(r, arena, "imports", alias, target, records, links);
+  }
+}
+
+/* A global is a plain identifier. Sources use it without importing it and
+   receive the export of that name from the mapped entry. */
+void package_validate_globals(ZxRuntime *r, Arena *arena, ZxValue globals,
+                              ZxValue records, ZxValue links) {
+  for (size_t i = 0; i < globals.heap->length; i++) {
+    const char *name = package_string(r, arena, globals.heap->keys[i], "global name");
+    const char *target =
+        package_string(r, arena, globals.heap->items[i], "global target");
+    int valid = name[0] && !(name[0] >= '0' && name[0] <= '9');
+    for (const char *c = name; *c && valid; c++) {
+      valid = (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') ||
+              (*c >= '0' && *c <= '9') || *c == '_' || *c == '$';
     }
-    const char *link = package_link_path(r, arena, links, name);
-    if (link) {
-      record = package_link_manifest(r, arena, name, link);
+    if (!valid) {
+      zx_error("invalid [globals] name: %s", name);
     }
-    ZxValue entries = package_field(r, record, "entries");
-    if (!entry) {
-      default_entry(r, entries, name);
-    } else if (!package_component(entry, strlen(entry)) ||
-               package_field(r, entries, entry).type != ZX_OBJECT) {
-      zx_error("[imports] %s maps to a missing package entry: %s", alias, target);
-    }
+    validate_target(r, arena, "globals", name, target, records, links);
   }
 }
 
@@ -960,6 +990,26 @@ int package_has_mapping(Frontend *f, const char *import) {
   }
   ZxValue imports = package_field(f->runtime, f->package_snapshot, "imports");
   return package_field(f->runtime, imports, import).type == ZX_STRING;
+}
+
+ZxValue package_globals(Frontend *f) {
+  if (f->package_snapshot.type != ZX_OBJECT) {
+    const char *root = package_find_root(&f->arena, f->entry_dir);
+    const char *lock = root ? package_path(&f->arena, root, PACKAGE_LOCK) : NULL;
+    if (!lock || !package_exists(lock)) {
+      return zx_void();
+    }
+    f->package_snapshot = read_lock(f->runtime, &f->arena, lock);
+  }
+  return package_field(f->runtime, f->package_snapshot, "globals");
+}
+
+/* Installed and linked packages lie outside the project folder and name
+   their own imports. */
+int package_project_source(Frontend *f, const char *path) {
+  const char *root = package_find_root(&f->arena, f->entry_dir);
+  size_t length = root ? strlen(root) : 0;
+  return root && !strncmp(path, root, length) && path[length] == '/';
 }
 
 char *package_resolve(Frontend *f, const char *import, PackageImport kind) {

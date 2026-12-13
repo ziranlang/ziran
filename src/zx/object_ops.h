@@ -146,9 +146,41 @@ static ZxValue object_from_entries(ZxRuntime *r, ZxValue source) {
   return live[0];
 }
 
+/* Unlike Object.keys, for-in skips nullish sources, walks the prototype
+ * chain and suppresses inherited keys shadowed by non-enumerable fields. */
+static ZxValue for_in_keys(ZxRuntime *r, ZxValue source) {
+  ZxValue live[] = {source, zx_object(r, NULL, NULL, 0), zx_array(r, NULL, 0),
+                    zx_void()};
+  ZxRoots roots = {r->roots, live, 4};
+  r->roots = &roots;
+  live[1].heap->builtin = ZX_NULL_PROTOTYPE;
+  while (live[0].type != ZX_VOID && live[0].type != ZX_NULL) {
+    live[3] = own_string_keys(r, live[0]);
+    for (size_t i = 0; i < live[3].heap->length; i++) {
+      ZxValue key = live[3].heap->items[i];
+      if (own_field(r, live[1], key)) {
+        continue;
+      }
+      ZxValue descriptor = get_descriptor(r, live[0], key);
+      if (descriptor.type == ZX_VOID) {
+        continue;
+      }
+      put_field(r, live[1], key, zx_boolean(1));
+      if (zx_truth(read_field(r, descriptor, "enumerable"))) {
+        put_array_index(r, live[2], live[2].heap->length, key);
+      }
+    }
+    live[0] = builtin_call(r, ZX_BUILTIN_GET_PROTOTYPE_OF, live, 1);
+  }
+  r->roots = roots.parent;
+  return live[2];
+}
+
 static ZxValue object_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   ZxValue source = n ? args[0] : zx_void(), second = n > 1 ? args[1] : zx_void();
   switch (id) {
+  case ZX_BUILTIN_FOR_IN_KEYS:
+    return for_in_keys(r, n ? args[0] : zx_void());
   case 21: /* Object.keys */
   case ZX_BUILTIN_OBJECT_VALUES:
   case ZX_BUILTIN_OBJECT_NAMES:

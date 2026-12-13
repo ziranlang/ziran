@@ -23,9 +23,16 @@ struct File {
   File *next;
 };
 
+typedef struct DataAttribute {
+  const char *name, *value;
+  struct DataAttribute *next;
+} DataAttribute;
+
 typedef struct ImportPattern {
   const char *directory, *prefix, *suffix;
   struct ImportPattern *next;
+  const char *attribute;
+  File from;
 } ImportPattern;
 
 typedef struct Website {
@@ -35,6 +42,7 @@ typedef struct Website {
   const char *origin;
   File *files, **tail, *document;
   ImportPattern *patterns;
+  DataAttribute *attributes;
 } Site;
 
 static int extension(const char *path, const char *suffix) {
@@ -260,6 +268,35 @@ static void import_pattern(Frontend *f, SourceModule *m, Scope *scope, Node *arg
     }
     return;
   }
+  // A dataset member names a document attribute. The script may precede
+  // the element, so resolve the matching URLs after parsing all known pages.
+  const char *member = arg->kind == N_GET                                 ? arg->text
+                       : arg->kind == N_INDEX && arg->b->kind == N_STRING ? arg->b->text
+                                                                          : NULL;
+  if (member && arg->a->kind == N_GET && !strcmp(arg->a->text, "dataset")) {
+    char *key = source_alloc(&f->arena, 6 + 2 * strlen(member));
+    strcpy(key, "data-");
+    char *out = key + 5;
+    for (const char *p = member; *p; p++) {
+      if (*p >= 'A' && *p <= 'Z') {
+        *out++ = '-';
+        *out++ = *p + 'a' - 'A';
+      } else {
+        *out++ = *p;
+      }
+    }
+    *out = 0;
+    ImportPattern **tail = &site->patterns;
+    while (*tail) {
+      tail = &(*tail)->next;
+    }
+    if (from.base) {
+      from.base = source_text(&f->arena, from.base, strlen(from.base));
+    }
+    *tail = source_alloc(&f->arena, sizeof **tail);
+    **tail = (ImportPattern){.attribute = key, .from = from};
+    return;
+  }
   Node *left = arg, *right = arg;
   while (left->kind == N_BINARY && !strcmp(left->text, "+")) {
     left = left->a;
@@ -296,14 +333,14 @@ static void import_pattern(Frontend *f, SourceModule *m, Scope *scope, Node *arg
   ImportPattern **tail = &site->patterns;
   while (*tail) {
     ImportPattern *it = *tail;
-    if (!strcmp(it->directory, directory) && !strcmp(it->prefix, prefix) &&
-        !strcmp(it->suffix, suffix)) {
+    if (!it->attribute && !strcmp(it->directory, directory) &&
+        !strcmp(it->prefix, prefix) && !strcmp(it->suffix, suffix)) {
       return;
     }
     tail = &it->next;
   }
   *tail = source_alloc(&f->arena, sizeof **tail);
-  **tail = (ImportPattern){directory, prefix, suffix, NULL};
+  **tail = (ImportPattern){.directory = directory, .prefix = prefix, .suffix = suffix};
 }
 
 static void discover_imports(Frontend *f, ImportPattern *pattern, const char *dir) {
@@ -353,8 +390,9 @@ void frontend_script_call(Frontend *f, SourceModule *m, Node *call) {
   Node *arg = call->items;
   const char *name = call->a->text;
   if (!strcmp(name, "import")) {
-    if (!arg || arg->next) {
-      source_error(call->source, call->start, "website import() requires one URL");
+    if (!arg || (arg->next && arg->next->next)) {
+      source_error(call->source, call->start,
+                   "import() requires a URL and optional options");
     }
     if (arg->kind != N_STRING) {
       import_pattern(f, m, call->scope, arg, 0);
@@ -438,6 +476,14 @@ static void document_attributes(Site *site, File *file, HtmlNode *node,
   Arena *arena = &site->document_arena;
   const HtmlAttribute **tail = &node->attributes;
   for (const HtmlAttribute *a = node->attributes; a; a = a->next) {
+    if (!strncmp(a->name, "data-", 5) && a->value && *a->value) {
+      Arena *storage = &site->frontend->arena;
+      DataAttribute *item = source_alloc(storage, sizeof *item);
+      *item = (DataAttribute){source_text(storage, a->name, strlen(a->name)),
+                              source_text(storage, a->value, strlen(a->value)),
+                              site->attributes};
+      site->attributes = item;
+    }
     HtmlAttribute *out = attribute(site, a->name, a->value, NULL);
     *tail = out;
     tail = &out->next;
@@ -751,7 +797,18 @@ void frontend_website(Frontend *f) {
       // reference other assets or introduce additional import patterns.
       ImportPattern *pattern = *pending;
       pending = &pattern->next;
-      discover_imports(f, pattern, pattern->directory);
+      if (pattern->attribute) {
+        for (DataAttribute *a = site->attributes; a; a = a->next) {
+          if (!strcmp(a->name, pattern->attribute)) {
+            File *module = include_url(site, &pattern->from, a->value, 0);
+            if (module && !strcmp(mime_type(module->path), "text/javascript")) {
+              frontend_script(f, module->path, NULL, 0);
+            }
+          }
+        }
+      } else {
+        discover_imports(f, pattern, pattern->directory);
+      }
       continue;
     }
     File *file = *cursor;
@@ -836,6 +893,14 @@ void frontend_pack_website(Frontend *f) {
       Node *n = s->declaration;
       const char *kind;
       const char *binding_name = s->name;
+      Symbol *target = frontend_resolve(s);
+      if (target->module != m && (n->kind == N_EXPORT || (n->flags & F_EXPORT))) {
+        ZxValue record[] = {name, zx_number(s->slot), zx_utf8(r, "reexport"),
+                            zx_utf8(r, target->module->path + strlen(f->entry_dir) + 1),
+                            zx_number(target->slot)};
+        zx_set(r, bindings, zx_number(bindings.heap->length), zx_array(r, record, 5));
+        continue;
+      }
       if (s->namespace_module) {
         kind = "namespace";
         binding_name = s->namespace_module->path + strlen(f->entry_dir) + 1;

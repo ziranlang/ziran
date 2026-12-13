@@ -182,6 +182,8 @@ enum {
   ZX_BUILTIN_TEMPLATE_OBJECT,
   ZX_BUILTIN_TEMPORAL,
   ZX_BUILTIN_CREATE_REALM,
+  ZX_BUILTIN_DYNAMIC_IMPORT,
+  ZX_BUILTIN_FOR_IN_KEYS,
   ZX_BUILTIN_COUNT
 };
 
@@ -212,7 +214,7 @@ static inline unsigned zx_builtin_arity(unsigned id) {
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
     return 4;
   }
-  if (id == 4 || id == 12 || id == 13 || id == 24) {
+  if (id == 4 || id == 12 || id == 13 || id == 24 || id == ZX_BUILTIN_DYNAMIC_IMPORT) {
     return 3;
   }
   return id == 23 || id == ZX_BUILTIN_C_TERMINATE || id == ZX_BUILTIN_C_STREAM ||
@@ -486,6 +488,7 @@ char *zx_to_utf8_bytes(ZxRuntime *, ZxValue, size_t *);
 /* Borrowed for the lifetime of a rooted Lua byte string. */
 const char *zx_byte_view(ZxRuntime *, ZxValue);
 ZxValue zx_text(ZxRuntime *, ZxValue);
+ZxValue zx_import_request(ZxRuntime *, ZxValue, ZxValue, int *);
 int zx_is_symbol(ZxValue);
 ZxValue zx_array(ZxRuntime *, const ZxValue *, size_t);
 int zx_collection_kind(ZxValue);

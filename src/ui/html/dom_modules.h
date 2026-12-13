@@ -47,27 +47,14 @@ static int run_document_module(ZxRuntime *r, Node *doc, ZxValue address, ZxValue
 
 static ZxValue module_load(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
-  if (!count || args[0].type != ZX_STRING) {
-    dom_exception(r, "TypeError", "expected a module specifier");
-  }
+  int json = 0;
+  ZxValue specifier = zx_import_request(r, count ? args[0] : zx_void(),
+                                        count > 1 ? args[1] : zx_void(), &json);
   Node *doc = unwrap(fn.heap->items[0]);
-  ZxValue mapped = zx_get(r, fn.heap->items[1], args[0]);
-  ZxValue address = mapped.type == ZX_VOID ? args[0] : mapped;
+  ZxValue mapped = zx_get(r, fn.heap->items[1], specifier);
+  ZxValue address = mapped.type == ZX_VOID ? specifier : mapped;
   if (address.type != ZX_STRING) {
     dom_exception(r, "TypeError", "unmapped module specifier");
-  }
-  int json = 0;
-  if (count > 1 && args[1].type == ZX_OBJECT) {
-    ZxValue attributes = field(r, args[1], "with");
-    if (attributes.type == ZX_OBJECT && attributes.heap->length) {
-      ZxValue type = field(r, attributes, "type");
-      char *name = type.type == ZX_STRING ? zx_to_utf8(r, type) : NULL;
-      json = name && !strcmp(name, "json") && attributes.heap->length == 1;
-      free(name);
-      if (!json) {
-        dom_exception(r, "TypeError", "unsupported import attribute");
-      }
-    }
   }
   ZxValue cache = fn.heap->items[json ? 3 : 2];
   ZxValue result = zx_get(r, cache, address);

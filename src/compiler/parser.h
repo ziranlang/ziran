@@ -7,6 +7,7 @@ typedef struct {
   unsigned depth, for_head_depth;
   int ambient, class_depth, derived, computed_name, namespace_body, async_body;
   unsigned function_depth;
+  int website;
   Node *labels, *generator;
   Node *local_classes, *constructor, *home;
   Node *synthetic_imports;

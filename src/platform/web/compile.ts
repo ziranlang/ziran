@@ -34,7 +34,10 @@ const operators = [
   "^",
   "<<",
   ">>",
-  ">>>"
+  ">>>",
+  " in ",
+  "==",
+  "!="
 ];
 const names = (prefix: string, count: number, start = 0) =>
   Array.from({ length: count - start }, (_, i) => prefix + (i + start));
@@ -296,21 +299,11 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           right = reg(d);
         const numeric = kinds.get(c) === "number" && kinds.get(d) === "number";
         expression = `${left}${operators[b]}${right}`;
-        if (!numeric && b !== 6 && b !== 7) {
-          const checks: string[] = [];
-          if (kinds.get(c) !== "number") {
-            checks.push(`typeof ${left}==="number"`);
-          }
-          if (kinds.get(d) !== "number") {
-            checks.push(`typeof ${right}==="number"`);
-          }
-          expression = `${checks.join(" && ")} ? ${expression} : binary(${b},${left},${right})`;
-        }
         // Dynamic arithmetic can produce BigInt. Only propagate a Number
         // when a numeric operand rules that out on a successful operation.
         if (
           (b === 0 && numeric) ||
-          (((b >= 1 && b <= 5) || b >= 12) &&
+          (((b >= 1 && b <= 5) || (b >= 12 && b <= 17)) &&
             (kinds.get(c) === "number" || kinds.get(d) === "number"))
         ) {
           kind = "number";

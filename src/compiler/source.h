@@ -174,7 +174,7 @@ struct Node {
 };
 
 Node *source_node(Source *, int, size_t);
-Node *source_parse(Source *);
+Node *source_parse(Source *, int website);
 
 struct Scope {
   Scope *parent;

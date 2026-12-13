@@ -710,6 +710,15 @@ static uint32_t iterator_call(Function *f, uint32_t iterator, uint32_t method,
   return result;
 }
 
+typedef struct {
+  Symbol *symbol;
+  Node *node;
+  uint32_t object, key, receiver;
+} Reference;
+
+static Reference reference(Function *, Node *);
+static void write_reference(Function *, Reference, uint32_t);
+
 static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   if (p->kind == N_NAME) {
     if (mode == BIND_LEXICAL) {
@@ -738,6 +747,12 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   }
   size_t i = 0;
   for (Node *b = p->items; b; b = b->next, i++) {
+    // Resolve a property target once, before reading its source or default.
+    int member = b->a && (b->a->kind == N_GET || b->a->kind == N_INDEX);
+    Reference destination = {0};
+    if (member) {
+      destination = reference(f, b->a);
+    }
     uint32_t item;
     if (iterate) {
       item = b->flags & F_REST ? temporary(f, ZX_OP_ARRAY, NULL, 0) : undefined(f);
@@ -777,7 +792,11 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
       EMIT(f, MOVE, item, initial);
       output(f)->code[skip].args[1] = output(f)->length;
     }
-    bind_pattern(f, b->a, item, mode);
+    if (member) {
+      write_reference(f, destination, item);
+    } else {
+      bind_pattern(f, b->a, item, mode);
+    }
   }
 }
 
@@ -943,12 +962,6 @@ static int binary_id(const char *op) {
   }
   return -1;
 }
-
-typedef struct {
-  Symbol *symbol;
-  Node *node;
-  uint32_t object, key, receiver;
-} Reference;
 
 static Reference reference(Function *f, Node *n) {
   if (n->kind == N_CAST) {
@@ -1718,6 +1731,22 @@ static uint32_t expression(Function *f, Node *n) {
       return result;
     }
     int id = frontend_builtin(n->a);
+    Symbol *callee_symbol =
+        n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
+    if (callee_symbol && callee_symbol->builtin == FRONTEND_WINDOW_MEMBER &&
+        !strcmp(callee_symbol->name, "import")) {
+      Node *specifier = n->items;
+      if (!specifier || (specifier->next && specifier->next->next)) {
+        source_error(n->source, n->start,
+                     "import() requires a specifier and optional options");
+      }
+      uint32_t load = TEMP(f, BUILTIN, ZX_BUILTIN_DYNAMIC_IMPORT);
+      uint32_t referrer = number(f, f->module->index);
+      uint32_t path = expression(f, specifier);
+      uint32_t options =
+          specifier->next ? expression(f, specifier->next) : undefined(f);
+      return TEMP(f, CALL, load, referrer, path, options);
+    }
     if (id == ZX_BUILTIN_NATIVE_BINDING) {
       return native_binding(f, n);
     }
@@ -2475,7 +2504,7 @@ static void statement(Function *f, Node *n, int global) {
     Node *pattern = n->a->items->a;
     uint32_t collection = expression(f, n->b);
     if (n->kind == N_FOR_IN) {
-      uint32_t keys = TEMP(f, BUILTIN, 21);
+      uint32_t keys = TEMP(f, BUILTIN, ZX_BUILTIN_FOR_IN_KEYS);
       collection = TEMP(f, CALL, keys, collection);
     }
     Type *source =

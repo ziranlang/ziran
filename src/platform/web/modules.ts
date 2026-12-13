@@ -1,0 +1,98 @@
+import type { Runtime } from "./runtime.ts";
+
+// ZX modules are compiled JavaScript. Evaluate every enumerable attribute
+// getter in order before the host decides whether it supports the request.
+export function importAttributes(options: any) {
+  if (options === undefined) {
+    return;
+  }
+  if (Object(options) !== options) {
+    throw new TypeError("Invalid import options");
+  }
+  const attributes = options.with;
+  if (attributes === undefined) {
+    return;
+  }
+  if (Object(attributes) !== attributes) {
+    throw new TypeError("Invalid import attributes");
+  }
+  const entries = Object.entries(attributes);
+  let valid = true;
+  for (const [, value] of entries) {
+    if (typeof value !== "string") {
+      valid = false;
+    }
+  }
+  if (!valid) {
+    throw new TypeError("Import attribute values must be strings");
+  }
+  if (entries.length) {
+    throw new TypeError(`Unsupported JavaScript import attribute: ${entries[0][0]}`);
+  }
+}
+
+export class ModuleNamespaces {
+  private readonly values = new Map<number, object>();
+  private readonly modules = new Map<string, number>();
+  private readonly runtime: Runtime;
+  constructor(runtime: Runtime) {
+    this.runtime = runtime;
+    const { modules, strings } = runtime.program;
+    modules.forEach((module, index) => this.modules.set(strings[module.id], index));
+  }
+  get(name: string) {
+    const module = this.modules.get(name);
+    if (module === undefined) {
+      throw new TypeError(`Unknown ZX module ${name}`);
+    }
+    const cached = this.values.get(module);
+    if (cached) {
+      return cached;
+    }
+    const value = Object.create(null);
+    const { program, globals } = this.runtime;
+    const exports = new Map(
+      program.modules[module].exports.map((item) => [
+        program.strings[item.name],
+        item.slot
+      ])
+    );
+    exports.delete("[[evaluate]]");
+    for (const key of Array.from(exports.keys()).sort()) {
+      const slot = exports.get(key);
+      Object.defineProperty(value, key, {
+        enumerable: true,
+        get: () => globals[module][slot]
+      });
+    }
+    Object.defineProperty(value, Symbol.toStringTag, { value: "Module" });
+    this.values.set(module, Object.freeze(value));
+    return value;
+  }
+  // In a standalone image, requests resolve against the importing ZX module.
+  // Website images have their own URL resolver and evaluation records.
+  async load(referrer: number, specifier: unknown, options: unknown) {
+    const path = `${specifier}`;
+    importAttributes(options);
+    const { strings, modules } = this.runtime.program;
+    const base = strings[modules[referrer].id];
+    let name = path;
+    if (/^\.{1,2}\//.test(path)) {
+      const parts = base.split("/");
+      parts.pop();
+      for (const part of path.split("/")) {
+        if (part === "..") {
+          if (!parts.length) {
+            throw new TypeError(`Invalid module specifier ${path}`);
+          }
+          parts.pop();
+        } else if (part && part !== ".") {
+          parts.push(part);
+        }
+      }
+      name = parts.join("/");
+    }
+    await undefined;
+    return this.get(name);
+  }
+}

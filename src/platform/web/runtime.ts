@@ -3093,6 +3093,7 @@ export function mount(runtime, container = document.body): MountedView {
   const portalChildren: unknown[] = [];
   const portals = new Map<string, ChildNode>();
   const outsideClicks = new Map<Element, EventHandler["current"]>();
+  const documentKeys = new Map<Element, EventHandler["current"]>();
   const mountedHere = (element: Element) => {
     if (container.contains(element)) {
       return true;
@@ -3436,6 +3437,7 @@ export function mount(runtime, container = document.body): MountedView {
         views.clear();
         wantedRefs.clear();
         outsideClicks.clear();
+        documentKeys.clear();
         portalChildren.length = 0;
         patchChildren(container, runtime.root);
         if (portals.size || portalChildren.length) {
@@ -3824,6 +3826,13 @@ export function mount(runtime, container = document.body): MountedView {
           throw Error("Outside click handler must be a function");
         }
         outsideClicks.set(element, raw);
+        continue;
+      }
+      if (name === "onDocumentKeyDown") {
+        if (typeof raw !== "function") {
+          throw Error("Document key handler must be a function");
+        }
+        documentKeys.set(element, raw);
         continue;
       }
       if (name === "viewTransitionTypes" || name === "preloadImages") {
@@ -4365,6 +4374,33 @@ export function mount(runtime, container = document.body): MountedView {
     },
     { signal, capture: true }
   );
+  // Keys that no element handled reach listeners for the whole document, such
+  // as a snackbar that closes on Escape wherever the focus is.
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!documentKeys.size || event.defaultPrevented) {
+        return;
+      }
+      let handled = false;
+      for (const [element, handler] of [...documentKeys]) {
+        if (element.isConnected) {
+          handled =
+            !!invokeHandler(handler, {
+              key: event.key,
+              shiftKey: event.shiftKey,
+              ctrlKey: event.ctrlKey,
+              altKey: event.altKey
+            }) || handled;
+        }
+      }
+      if (handled) {
+        event.preventDefault();
+      }
+      refresh();
+    },
+    { signal }
+  );
   window.addEventListener("resize", scheduleRefresh, { signal });
   runtime.onAsyncProgress = scheduleRefresh;
   window.addEventListener(
@@ -4433,6 +4469,7 @@ export function mount(runtime, container = document.body): MountedView {
     portals.clear();
     portalChildren.length = 0;
     outsideClicks.clear();
+    documentKeys.clear();
     three.dispose();
   }
   try {

@@ -1383,8 +1383,11 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
   }
   ZxValue prototype = raw_field(r, r->prototypes, key);
   if (prototype.type == ZX_VOID) {
-    prototype =
-        named(key, "Array") ? zx_array(r, NULL, 0) : zx_object(r, NULL, NULL, 0);
+    ZxValue ctor = zx_void();
+    prototype = named(key, "Function")
+                    ? zx_native_closure(r, function_prototype_call, &ctor, 1)
+                : named(key, "Array") ? zx_array(r, NULL, 0)
+                                      : zx_object(r, NULL, NULL, 0);
     for (size_t i = 0; i < sizeof error_names / sizeof *error_names; i++) {
       if (named(key, error_names[i])) {
         zx_set(r, prototype, zx_utf8(r, "name"), key);
@@ -1431,6 +1434,9 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
     if (parent.type != ZX_VOID) {
       return parent;
     }
+  }
+  if (value.type == ZX_FUNCTION && async_function(r, value)) {
+    return intrinsic_prototype(r, zx_utf8(r, "AsyncFunction"));
   }
   if (value.type == ZX_FUNCTION && ZX_ERROR_CONSTRUCTOR(value.heap->builtin) &&
       value.heap->builtin != ZX_BUILTIN_ERROR) {

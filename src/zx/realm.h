@@ -38,7 +38,9 @@ static ZxValue create_realm(ZxRuntime *r) {
   for (int i = 0; i < ZX_TA_COUNT; i++) {
     const char *label = i ? zx_view_names[i] : "Function";
     ZxValue proto = intrinsic_prototype(r, zx_utf8(r, label));
-    object_info(r, proto)->prototype = object;
+    if (i) {
+      object_info(r, proto)->prototype = object;
+    }
     builtin_field(r, global, label, read_field(r, proto, "constructor"), method);
   }
   ZxValue symbol = function_fields(r, zx_builtin(r, ZX_BUILTIN_SYMBOL), 1);

@@ -1,6 +1,7 @@
 /* Descriptor conversion and ordinary internal operations. The descriptors
  * exposed to user code are snapshots, never references to the side table. */
 static ZxValue empty_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue standalone_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 static ZxValue construct_numeric(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t n) {
@@ -730,6 +731,32 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
         arg.type != ZX_ARRAY) {
       property_error(r, "expected a constructor and argument list");
     }
+    /* BoundFunction.[[Construct]] prepends the captured arguments, ignores
+     * bound this and substitutes newTarget at every matching bound layer. */
+    if (native_function_is(r, target, call_bound_function)) {
+      ZxValue *saved = target.heap->items;
+      size_t count = saved[2].heap->length;
+      if (arg.heap->length > SIZE_MAX - count) {
+        property_error(r, "too many bound arguments");
+      }
+      ZxValue list = arg;
+      if (count) {
+        list = heap(r, ZX_ARRAY, count + arg.heap->length);
+        memcpy(list.heap->items, saved[2].heap->items, count * sizeof(ZxValue));
+        if (arg.heap->length) {
+          memcpy(list.heap->items + count, arg.heap->items,
+                 arg.heap->length * sizeof(ZxValue));
+        }
+      }
+      ZxValue params[] = {saved[0], list,
+                          equal(constructor, target) ? saved[0] : constructor};
+      ZxRoots bound = {r->roots, params, 3};
+      r->roots = &bound;
+      ZxValue result =
+          zx_call(r, zx_builtin(r, ZX_BUILTIN_REFLECT_CONSTRUCT), params, 3);
+      r->roots = bound.parent;
+      return result;
+    }
     ZxValue receiver = zx_object(r, NULL, NULL, 0);
     ZxRoots roots = {r->roots, &receiver, 1};
     r->roots = &roots;
@@ -738,6 +765,12 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       ZxValue number = zx_call(r, target, arg.heap->items, arg.heap->length);
       object_info(r, receiver)->boxed = number;
     }
+    /* A host-backed Function and a standalone one use the same creation
+     * rules. The original constructor is independent of property writes. */
+    ZxValue function_proto = known_prototype(r, "Function");
+    int function_ctor = native_function_is(r, target, standalone_function) ||
+                        (function_proto.type == ZX_FUNCTION &&
+                         equal(function_proto.heap->items[0], target));
     ZxValue prototype = read_field(r, constructor, "prototype");
     if (prototype.type == ZX_VOID && constructor.heap->builtin == ZX_HEAP_CLOSURE &&
         !own_field(r, function_fields(r, constructor, 0), zx_utf8(r, "prototype"))) {
@@ -749,7 +782,9 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     if (!proxy_object(prototype) &&
         native_function_is(r, constructor, empty_function)) {
       ZxValue intrinsics = constructor.heap->items[1];
-      if (native_function_is(r, target, iterator_constructor)) {
+      if (function_ctor) {
+        prototype = read_field(r, intrinsics, "Function");
+      } else if (native_function_is(r, target, iterator_constructor)) {
         prototype = read_field(r, intrinsics, "Iterator");
       } else if (native_function_is(r, target, construct_numeric)) {
         prototype =
@@ -796,7 +831,7 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
          target.heap->builtin == ZX_BUILTIN_REGEXP ||
          target.heap->builtin == ZX_BUILTIN_DATE ||
          target.heap->builtin == ZX_BUILTIN_PROMISE ||
-         ZX_ERROR_CONSTRUCTOR(target.heap->builtin) ||
+         ZX_ERROR_CONSTRUCTOR(target.heap->builtin) || function_ctor ||
          native_function_is(r, target, temporal_construct))) {
       if (!set_parent(r, result, prototype)) {
         property_error(r, "cannot initialize constructed prototype");
@@ -884,10 +919,47 @@ static ZxValue standalone_function(ZxRuntime *r, ZxValue fn, const ZxValue *args
   object_info(r, proto)->prototype = object_proto;
   builtin_field(r, proto, "constructor", created, PROP_WRITE | PROP_CONFIG);
   ZxValue fields = function_fields(r, created, 1);
+  object_info(r, fields)->prototype = read_field(r, fn.heap->items[2], "Function");
   builtin_field(r, fields, "prototype", proto, PROP_WRITE);
   builtin_field(r, fields, "name", zx_utf8(r, "anonymous"), PROP_CONFIG);
   builtin_field(r, fields, "length", zx_number(0), PROP_CONFIG);
   return created;
+}
+
+#ifndef ZX_NO_ASYNC
+static ZxValue empty_async_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  return zx_promise_resolve(r, zx_promise_new(r), zx_void());
+}
+
+#endif
+
+/* Indirect access (including through a Proxy) must see the constructor
+ * on the correct prototype even when there is no compiled source call. */
+static ZxValue dynamic_function_constructor(ZxRuntime *r, ZxValue fn,
+                                            const ZxValue *args, size_t n) {
+  if (!named(fn.heap->items[1], "AsyncFunction")) {
+    property_error(r, "Generator source must be known at compile time");
+  }
+#ifdef ZX_NO_ASYNC
+  (void)args;
+  (void)n;
+  property_error(r, "async functions are unavailable");
+  return zx_void();
+#else
+  if (n > 1 || (n && !named(args[0], ""))) {
+    property_error(r, "AsyncFunction source must be known at compile time");
+  }
+  ZxValue created = zx_native_closure(r, empty_async_function, NULL, 0);
+  ZxValue fields = function_fields(r, created, 1);
+  object_info(r, fields)->prototype = fn.heap->items[0];
+  builtin_field(r, fields, "name", zx_utf8(r, "anonymous"), PROP_CONFIG);
+  builtin_field(r, fields, "length", zx_number(0), PROP_CONFIG);
+  return created;
+#endif
 }
 
 static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
@@ -908,15 +980,69 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     }
     return;
   }
+  if (named(name, "Function")) {
+    ZxValue members = function_fields(r, proto, 1);
+    object_info(r, members)->prototype = intrinsic_prototype(r, zx_utf8(r, "Object"));
+    builtin_field(r, members, "name", zx_utf8(r, ""), PROP_CONFIG);
+    builtin_field(r, members, "length", zx_number(0), PROP_CONFIG);
+    ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
+    if (document.type == ZX_FUNCTION && document.heap->builtin == ZX_HEAP_NATIVE) {
+      ZxValue view = read_field(r, zx_call(r, document, NULL, 0), "defaultView");
+      ZxValue ctor = read_field(r, view, "Function");
+      ZxValue fields = function_fields(r, ctor, 1);
+      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
+      builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+      builtin_field(r, fields, "prototype", proto, 0);
+      builtin_field(r, members, "constructor", ctor, method);
+    } else {
+      ZxValue fields = zx_object(r, NULL, NULL, 0);
+      builtin_field(r, fields, "prototype", proto, 0);
+      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
+      builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+      ZxValue captures[] = {fields, intrinsic_prototype(r, zx_utf8(r, "Object")),
+                            r->prototypes};
+      ZxValue ctor = zx_native_closure(r, standalone_function, captures, 3);
+      ctor.heap->function_properties = ctor.heap->items;
+      builtin_field(r, members, "constructor", ctor, method);
+    }
+    proto.heap->items[0] = raw_field(r, members, zx_utf8(r, "constructor"));
+    const char *const names[] = {"call", "apply", "bind", "toString"};
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+      ZxValue capture[] = {proto, zx_utf8(r, names[i])};
+      builtin_field(r, members, names[i],
+                    zx_native_closure(r, function_method, capture, 2), method);
+    }
+    ZxValue key = well_known_key(r, "hasInstance");
+    ZxValue check = zx_native_closure(r, function_has_instance, NULL, 0);
+    ZxValue fields = function_fields(r, check, 1);
+    builtin_field(r, fields, "name", zx_utf8(r, "[Symbol.hasInstance]"), PROP_CONFIG);
+    builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+    put_field(r, members, key, check);
+    save_state(r, members, key, (PropertyState){0});
+    return;
+  }
   if (proto.type != ZX_OBJECT) {
     return;
+  }
+  int generator =
+      named(name, "GeneratorFunction") || named(name, "AsyncGeneratorFunction");
+  if (generator || named(name, "AsyncFunction")) {
+    ZxValue parent = intrinsic_prototype(r, zx_utf8(r, "Function"));
+    object_info(r, proto)->prototype = parent;
+    ZxValue captures[] = {proto, name};
+    ZxValue ctor = zx_native_closure(r, dynamic_function_constructor, captures, 2);
+    ZxValue fields = function_fields(r, ctor, 1);
+    object_info(r, fields)->prototype = parent.heap->items[0];
+    builtin_field(r, fields, "name", name, PROP_CONFIG);
+    builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+    builtin_field(r, fields, "prototype", proto, 0);
+    builtin_field(r, proto, "constructor", ctor, PROP_CONFIG);
   }
   if (initialize_iterator_prototype(r, name, proto)) {
     return;
   }
-  if (named(name, "GeneratorFunction") || named(name, "AsyncGeneratorFunction")) {
+  if (generator) {
     int async = named(name, "AsyncGeneratorFunction");
-    object_info(r, proto)->prototype = intrinsic_prototype(r, zx_utf8(r, "Function"));
     ZxValue instance =
         intrinsic_prototype(r, zx_utf8(r, async ? "AsyncGenerator" : "Generator"));
     builtin_field(r, proto, "prototype", instance, PROP_CONFIG);
@@ -926,8 +1052,8 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     object_info(r, proto)->prototype =
         intrinsic_prototype(r, zx_utf8(r, async ? "AsyncIterator" : "Iterator"));
   }
-  if (named(name, "Generator") || named(name, "AsyncGenerator") ||
-      named(name, "GeneratorFunction") || named(name, "AsyncGeneratorFunction")) {
+  if (generator || named(name, "AsyncFunction") || named(name, "Generator") ||
+      named(name, "AsyncGenerator")) {
     ZxValue tag = well_known_key(r, "toStringTag");
     put_field(r, proto, tag, name);
     save_state(r, proto, tag, (PropertyState){.flags = PROP_CONFIG});
@@ -994,33 +1120,6 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
       builtin_field(r, proto, names[i], object_member(r, proto, zx_utf8(r, names[i])),
                     method);
-    }
-  } else if (named(name, "Function")) {
-    ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
-    if (document.type == ZX_FUNCTION && document.heap->builtin == ZX_HEAP_NATIVE) {
-      ZxValue view = read_field(r, zx_call(r, document, NULL, 0), "defaultView");
-      ZxValue ctor = read_field(r, view, "Function");
-      ZxValue fields = function_fields(r, ctor, 1);
-      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
-      builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
-      builtin_field(r, fields, "prototype", proto, 0);
-      builtin_field(r, proto, "constructor", ctor, method);
-    } else {
-      ZxValue fields = zx_object(r, NULL, NULL, 0);
-      builtin_field(r, fields, "prototype", proto, 0);
-      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
-      builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
-      ZxValue captures[] = {fields, intrinsic_prototype(r, zx_utf8(r, "Object")),
-                            r->prototypes};
-      ZxValue ctor = zx_native_closure(r, standalone_function, captures, 3);
-      ctor.heap->function_properties = ctor.heap->items;
-      builtin_field(r, proto, "constructor", ctor, method);
-    }
-    const char *const names[] = {"call", "apply", "bind", "toString"};
-    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-      ZxValue capture[] = {proto, zx_utf8(r, names[i])};
-      builtin_field(r, proto, names[i],
-                    zx_native_closure(r, function_method, capture, 2), method);
     }
   } else if (named(name, "Date")) {
     initialize_date_prototype(r, proto);

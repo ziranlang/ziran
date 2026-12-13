@@ -5,18 +5,11 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
-/* Compile in the project cache, then publish only final entry-owned files. */
-function publishWeb(staging, output, host) {
-  const directory = path.dirname(output);
-  const entry = path.basename(output);
-  const files = host ? ["app.zx", ...fs.readdirSync(host)] : fs.readdirSync(staging);
-  const sourceFile = (name) =>
-    path.join(host && name !== "app.zx" ? host : staging, name);
+// The editor always requests the index stem. Resolve its references once
+// while preparing the SDK, using the same rules as a regular web build.
+function webFiles(files, entry) {
   const names = new Map();
   for (const file of files) {
-    if (!fs.statSync(sourceFile(file)).isFile()) {
-      throw Error(`web artifact must be a file: ${file}`);
-    }
     const suffix =
       file === "index.html"
         ? ".html"
@@ -31,6 +24,25 @@ function publishWeb(staging, output, host) {
   }
   const escaped = files.map((file) => file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const references = new RegExp(`(?<![\\w.-])(?:${escaped.join("|")})(?![\\w.-])`, "g");
+  function writeText(file, source, destination) {
+    if (!/\.(?:js|mjs|html)$/.test(file)) {
+      return false;
+    }
+    const text = fs.readFileSync(source, "utf8");
+    fs.writeFileSync(
+      destination,
+      text.replace(references, (value) => names.get(value))
+    );
+    return true;
+  }
+  return { names, writeText };
+}
+
+/* Compile in the project cache, then publish only final entry-owned files. */
+function publishWeb(staging, output, host) {
+  const directory = path.dirname(output);
+  const files = host ? ["app.zx", ...fs.readdirSync(host)] : fs.readdirSync(staging);
+  const { names, writeText } = webFiles(files, path.basename(output));
   const cache = path.join(path.dirname(path.dirname(staging)), "web-artifacts");
   const key = createHash("sha256").update(path.resolve(output)).digest("hex");
   const manifest = path.join(cache, `${key}.json`);
@@ -39,15 +51,12 @@ function publishWeb(staging, output, host) {
     : [];
   fs.mkdirSync(directory, { recursive: true });
   for (const [file, name] of names) {
-    const source = sourceFile(file);
+    const source = path.join(host && file !== "app.zx" ? host : staging, file);
+    if (!fs.statSync(source).isFile()) {
+      throw Error(`web artifact must be a file: ${file}`);
+    }
     const destination = path.join(directory, name);
-    if (/\.(?:js|mjs|html)$/.test(file)) {
-      const text = fs.readFileSync(source, "utf8");
-      fs.writeFileSync(
-        destination,
-        text.replace(references, (value) => names.get(value))
-      );
-    } else {
+    if (!writeText(file, source, destination)) {
       fs.copyFileSync(source, destination);
     }
   }
@@ -115,14 +124,32 @@ function saveHost(host, staging, inputs, started) {
   }
   fs.rmSync(host, { recursive: true, force: true });
   fs.mkdirSync(host);
-  const outputs = [];
-  for (const file of fs.readdirSync(staging)) {
-    if (file !== "app.zx") {
-      const cached = path.join(host, file);
-      fs.copyFileSync(path.join(staging, file), cached);
-      outputs.push(cached);
+  const editor = host + ".editor";
+  fs.rmSync(editor, { recursive: true, force: true });
+  fs.mkdirSync(editor);
+  const outputs = [editor];
+  const { names, writeText } = webFiles(fs.readdirSync(staging), "index");
+  const files = {};
+  for (const [file, name] of names) {
+    if (file === "app.zx") {
+      continue;
+    }
+    const cached = path.join(host, file);
+    fs.copyFileSync(path.join(staging, file), cached);
+    outputs.push(cached);
+    // Keep a single copy of large binaries. Only text references need rewriting.
+    const ready = path.join(editor, name);
+    if (writeText(file, cached, ready)) {
+      files[name] = ready;
+      outputs.push(ready);
+    } else {
+      files[name] = cached;
     }
   }
+  const plan = path.join(editor, "files.json");
+  const manifest = JSON.stringify([...names.values()]);
+  fs.writeFileSync(plan, JSON.stringify({ manifest, files }));
+  outputs.push(plan);
   // Track directory changes as well as modifications to individual files.
   recordPreview(host + ".preview", rows, [host, ...outputs]);
   return rows;

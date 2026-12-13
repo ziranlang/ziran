@@ -142,6 +142,122 @@ static int preview_current(const char *record) {
   return valid;
 }
 
+/* Copy large runtime artifacts without retaining their contents in the driver arena. */
+static void copy_preview_file(const char *from, const char *to, int preserve_mode) {
+  FILE *in = fopen(from, "rb");
+  if (!in) {
+    zx_error("cannot read %s", from);
+  }
+  FILE *out = fopen(to, "wb");
+  if (!out) {
+    zx_error("cannot write %s", to);
+  }
+  char buffer[65536];
+  size_t n;
+  while ((n = fread(buffer, 1, sizeof buffer, in))) {
+    if (fwrite(buffer, 1, n, out) != n) {
+      zx_error("cannot write %s", to);
+    }
+  }
+  struct stat st;
+  if (preserve_mode &&
+      (fstat(fileno(in), &st) || fchmod(fileno(out), st.st_mode & 0777))) {
+    zx_error("cannot preserve file mode for %s", to);
+  }
+  if (ferror(in) || fclose(in)) {
+    zx_error("cannot read %s", from);
+  }
+  if (fclose(out)) {
+    zx_error("cannot finish %s", to);
+  }
+}
+
+/* Publish only finished records. A failed copy must leave no reusable record. */
+static void write_preview_record(Driver *d, const char *path, const char *data,
+                                 size_t length) {
+  char *temporary = suffix(d, path, ".XXXXXX");
+  int fd = mkstemp(temporary);
+  if (fd < 0) {
+    zx_error("cannot create preview record %s", path);
+  }
+  FILE *file = fdopen(fd, "w");
+  int written = file && fwrite(data, 1, length, file) == length;
+  if ((file ? fclose(file) : close(fd)) || !written || rename(temporary, path)) {
+    unlink(temporary);
+    zx_error("cannot publish preview record %s", path);
+  }
+}
+
+/* The prepared host contains the editor's final filenames and rewritten text.
+   Copy these bytes directly. Leave changes to the set of owned files to the
+   web publisher, which also handles cleanup for arbitrary output stems. */
+static int publish_editor_host(Driver *d, const char *output, const char *host,
+                               const char *record) {
+  const char *slash = strrchr(output, '/');
+  if (!slash || strcmp(slash + 1, "index") || strstr(output, "/../") ||
+      strstr(output, "/./") || strstr(output, "//") || strchr(output, '\n')) {
+    return 0;
+  }
+  const char *directory = source_text(&d->arena, output, slash - output);
+  ZxRuntime *r = d->runtime;
+  ZxValue plan = package_json(r, &d->arena, suffix(d, host, ".editor/files.json"));
+  ZxValue files = package_field(r, plan, "files");
+  const char *manifest =
+      package_string(r, &d->arena, package_field(r, plan, "manifest"), "web artifacts");
+  char key[65];
+  zx_sha256_hex(output, strlen(output), key);
+  const char *cache = source_text(&d->arena, record, strrchr(record, '/') - record);
+  const char *owned = driver_path(d, cache, suffix(d, key, ".json"));
+  if (package_exists(owned) && strcmp(driver_read(d, owned, NULL), manifest)) {
+    return 0;
+  }
+  if (files.type != ZX_OBJECT || !files.heap->length) {
+    zx_error("invalid editor host plan for %s", host);
+  }
+  driver_directory(output);
+  driver_directory(record);
+  size_t length;
+  const char *rows = driver_read(d, suffix(d, host, ".preview"), &length);
+  if (length < 4 || memcmp(rows + length - 4, "end\n", 4)) {
+    zx_error("incomplete preview host record for %s", host);
+  }
+  char *contents = NULL;
+  size_t size = 0;
+  FILE *stamps = open_memstream(&contents, &size);
+  if (!stamps || fwrite(rows, 1, length - 4, stamps) != length - 4) {
+    zx_error("cannot write preview record %s", record);
+  }
+  const char *raw = suffix(d, host, "/");
+  for (size_t i = 0; i < files.heap->length; i++) {
+    const char *name =
+        package_string(r, &d->arena, files.heap->keys[i], "web artifact");
+    const char *source =
+        package_string(r, &d->arena, files.heap->items[i], "host file");
+    if (strncmp(name, "index", 5) || strchr(name, '/') || strchr(name, '\n')) {
+      zx_error("invalid editor artifact name: %s", name);
+    }
+    const char *path = driver_path(d, directory, name);
+    /* The publisher copies the original mode for binaries and creates
+       rewritten text with the current process's permissions. */
+    copy_preview_file(source, path, !strncmp(source, raw, strlen(raw)));
+    struct stat st;
+    if (stat(path, &st)) {
+      zx_error("cannot inspect editor artifact %s", path);
+    }
+    fprintf(stamps, "%lld %lld %s\n",
+            st.st_ctim.tv_sec * 1000000000LL + st.st_ctim.tv_nsec,
+            (long long)st.st_size, path);
+  }
+  driver_write_image(&r->program, suffix(d, output, "-web.zx"));
+  if (fputs("end\n", stamps) == EOF || ferror(stamps) || fclose(stamps)) {
+    zx_error("cannot finish preview record %s", record);
+  }
+  write_preview_record(d, owned, manifest, strlen(manifest));
+  write_preview_record(d, record, contents, size);
+  free(contents);
+  return 1;
+}
+
 int driver_web(Driver *d, const char *output) {
   const char *services = driver_web_services(d);
   const char *natives = driver_web_natives(d);
@@ -156,6 +272,22 @@ int driver_web(Driver *d, const char *output) {
     driver_write_image(&d->runtime->program, suffix(d, output, "-web.zx"));
     return 0;
   }
+  /* Serialize publication and replacement of a given shared host. Other
+     previews and builds with current output files need no lock. */
+  int lock = -1, current = 0;
+  if (host) {
+    driver_directory(host);
+    lock = open(suffix(d, host, ".lock"), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (lock < 0 || flock(lock, LOCK_EX)) {
+      zx_error("cannot lock web preview host %s", host);
+    }
+    current = preview_current(suffix(d, host, ".preview"));
+    if (current && (!strcmp(getenv("ZIRAN_WEB_PREVIEW"), "prepare") ||
+                    publish_editor_host(d, output, host, record))) {
+      close(lock);
+      return 0;
+    }
+  }
   const char *scratch = driver_build_scratch(d);
   driver_write_image(&d->runtime->program, driver_path(d, scratch, "app.zx"));
   if (site) {
@@ -166,16 +298,6 @@ int driver_web(Driver *d, const char *output) {
     }
     source_free(&arena);
   }
-  /* Serialize publication and replacement of a given shared host. Other
-     previews and builds with current output files need no lock. */
-  int lock = -1;
-  if (host) {
-    driver_directory(host);
-    lock = open(suffix(d, host, ".lock"), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
-    if (lock < 0 || flock(lock, LOCK_EX)) {
-      zx_error("cannot lock web preview host %s", host);
-    }
-  }
   driver_argument(d, "node");
   driver_argument(d, driver_path(d, d->root, "tools/web/publish.mjs"));
   driver_argument(d, scratch);
@@ -185,7 +307,7 @@ int driver_web(Driver *d, const char *output) {
   if (record) {
     driver_argument(d, record);
     driver_argument(d, host);
-    if (preview_current(suffix(d, host, ".preview"))) {
+    if (current) {
       driver_argument(d, "current");
     }
   }

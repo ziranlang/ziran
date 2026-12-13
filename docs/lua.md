@@ -11,6 +11,11 @@ LuaJIT runs at any point.
 ./ziran check game/main.lua
 ```
 
+By default, `ziran build game/main.lua` writes `build/main.zx` and
+`build/main.zx.d.ts`. The declaration tells TypeScript importers that the Lua
+chunk has a default export of type `any`. Lua only needs the `.zx` image.
+To write just that image, run `ziran encode game/main.lua -o build/main.zx`.
+
 ## Modules
 
 Each `.lua` file is one ZX module. Its chunk runs as the module initializer,

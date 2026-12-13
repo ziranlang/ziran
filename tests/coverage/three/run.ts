@@ -1,3 +1,4 @@
+import { sceneItems } from "./sceneItems.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -11,7 +12,7 @@ const root = path.resolve(import.meta.dirname, "../../..");
 // Reference and Ziran run the same operations, including all mutations.
 // Read the typed probe bodies verbatim so Node's transpiler cannot rewrite
 // the public imports or introduce any reference results into a probe.
-const operations = [buffers];
+const operations = [buffers, sceneItems];
 
 function sharedSource(operation: () => Record<string, unknown>) {
   const text = fs.readFileSync(

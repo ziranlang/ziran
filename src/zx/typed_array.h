@@ -605,15 +605,10 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
     }
     return decode_view(r, NULL, op == ZX_TA_FROM_HEX, args, count);
   }
-  if (op == ZX_TA_OF) {
-    ZxValue result = allocate_view(r, kind, count);
-    for (size_t i = 0; i < count; i++) {
-      view_write(as_view(result), i, args[i]);
-    }
-    return result;
+  if (op == ZX_TA_OF || op == ZX_TA_FROM) {
+    return typed_create(r, kind, op, zx_void(), args, count);
   }
-  if ((op == ZX_TA_FROM && (count < 1 || count > 2)) || op == ZX_TA_IS_VIEW ||
-      count > 3) {
+  if (op != ZX_TA_NEW || count > 3) {
     zx_error("invalid typed array arguments");
   }
   ZxValue source = count ? args[0] : zx_void();
@@ -637,22 +632,6 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
   }
   size_t length = sequence_length(source);
   ZxValue result = allocate_view(r, kind, length);
-  if (op == ZX_TA_FROM && count == 2) {
-    if (args[1].type != ZX_FUNCTION) {
-      zx_error("typed array mapper must be a function");
-    }
-    ZxValue live[] = {result, source.type == ZX_ARRAY
-                                  ? zx_array(r, source.heap->items, length)
-                                  : view_snapshot(r, as_view(source))};
-    ZxRoots roots = {r->roots, live, 2};
-    r->roots = &roots;
-    for (size_t i = 0; i < length; i++) {
-      ZxValue call[] = {live[1].heap->items[i], zx_number((double)i)};
-      view_write(as_view(result), i, array_callback(r, args[1], call, 2));
-    }
-    r->roots = roots.parent;
-  } else {
-    set_view(r, as_view(result), 0, source);
-  }
+  set_view(r, as_view(result), 0, source);
   return result;
 }

@@ -1,0 +1,225 @@
+main > div {
+  position: absolute;
+  left: 12px;
+}
+
+.flex {
+  top: 12px;
+  right: 12px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.first {
+  width: 40px;
+  height: 20px;
+  background: #c13540;
+}
+
+.middle {
+  flex: 1 1 0px;
+  height: 36px;
+  background: #127451;
+}
+
+.last {
+  width: 56px;
+  height: 12px;
+  background: #3166db;
+}
+
+.grid {
+  display: grid;
+  top: 68px;
+  right: 12px;
+  grid-template-columns: 48px 1fr 2fr;
+  grid-template-rows: 20px 24px;
+  gap: 6px;
+}
+
+.fixed {
+  background: #a04c21;
+}
+
+.one {
+  background: #224488;
+}
+
+.two {
+  background: #bf1399;
+}
+
+.span {
+  grid-column: 2 / 4;
+  background: #00a888;
+}
+
+.responsive {
+  top: 140px;
+  width: 50%;
+  height: 16px;
+  background: #3b7a22;
+}
+
+@media (min-width: 700px) {
+  .responsive {
+    width: 75%;
+    background: #8145ab;
+  }
+}
+
+.translate,
+.rotate,
+.scale {
+  top: 190px;
+  width: 40px;
+  height: 20px;
+}
+
+.translate {
+  background: #cc5511;
+  transform: translate(16px, 12px);
+}
+
+main > .rotate {
+  left: 120px;
+  background: #54aa31;
+  transform: rotate(90deg);
+}
+
+main > .scale {
+  left: 220px;
+  background: #5555ee;
+  transform-origin: top left;
+  transform: scale(2, 1.5);
+}
+
+.clip,
+.rounded,
+.circle {
+  top: 260px;
+  width: 60px;
+  height: 60px;
+}
+
+.clip {
+  overflow: hidden;
+}
+
+.clip > div {
+  width: 84px;
+  height: 76px;
+  background: #992266;
+}
+
+main > .rounded {
+  left: 100px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.rounded > div {
+  width: 60px;
+  height: 60px;
+  background: #11aa99;
+}
+
+main > .circle {
+  left: 188px;
+  clip-path: circle(24px at 50% 50%);
+  background: #cc7744;
+}
+
+main > .front {
+  left: 280px;
+  top: 260px;
+  width: 40px;
+  height: 40px;
+  z-index: 2;
+  background: #b03030;
+}
+
+main > .back {
+  left: 300px;
+  top: 280px;
+  width: 40px;
+  height: 40px;
+  background: #3040b0;
+}
+
+.vector {
+  top: 350px;
+  width: 160px;
+  height: 80px;
+}
+
+main > .wrap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  top: 350px;
+  left: 188px;
+  right: 12px;
+}
+
+.wrap-row > div {
+  flex: 0 0 80px;
+  height: 20px;
+}
+
+.lead {
+  background: #b24a80;
+}
+
+.tail {
+  background: #329c82;
+}
+
+.type {
+  font-family: "DejaVu Sans Mono";
+  font-size: 20px;
+  line-height: 28px;
+  color: #000000;
+}
+
+.center {
+  top: 450px;
+  right: 12px;
+  text-align: center;
+}
+
+.spacing {
+  top: 490px;
+  letter-spacing: 4px;
+}
+
+.wrap {
+  top: 530px;
+  width: 64px;
+}
+
+@keyframes expand {
+  from {
+    width: 24px;
+  }
+  to {
+    width: 120px;
+  }
+}
+
+.grow {
+  top: 620px;
+  height: 20px;
+  background: #006699;
+  animation: expand 800ms linear 300ms both;
+}
+
+main > .paused {
+  left: 180px;
+  top: 620px;
+  height: 20px;
+  background: #dd2277;
+  animation: expand 800ms linear -400ms both paused;
+}

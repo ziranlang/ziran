@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Fix a native crash during garbage collection after a function or method
+  call with spread arguments, including startup of Three scenes.
+
 - Validate Temporal options, calendar fields, ISO annotations and range limits
   with typed errors. Preserve exact duration totals and relative-date arithmetic,
   and require construction with `new` in JavaScript and typed sources.

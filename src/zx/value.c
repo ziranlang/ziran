@@ -3173,10 +3173,12 @@ static ZxValue invoke_spread(ZxRuntime *r, ZxValue target, const ZxValue *method
   ZxScratch scratch;
   ZxValue *args = zx_scratch_begin(r, &scratch, n);
   spread_into(r, args, entries, count);
-  r->roots = kept.parent;
   ZxValue result = method ? zx_method(r, target, *method, args, n)
                           : zx_call_values(r, target, args, n);
+  /* The argument vector is rooted above the collected iterables. Unwind
+   * in reverse order so callbacks see both and neither outlives this call. */
   zx_scratch_end(r, &scratch);
+  r->roots = kept.parent;
   return result;
 }
 

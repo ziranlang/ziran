@@ -137,8 +137,7 @@ def javascript_inputs():
       import {buildSync} from 'esbuild';
       const options = {bundle:true, write:false, metafile:true, logLevel:'silent'};
       const worker = buildSync({...options, entryPoints:['tests/coverage/conformance/execute.ts'], platform:'node', format:'esm'});
-      const reference = buildSync({...options, stdin:{contents:`require("core-js/configurator")({usePolyfill:["Iterator.prototype.chunks","Math.sumPrecise"]});
-        require("core-js/modules/es.iterator.chunks");require("core-js/modules/es.math.sum-precise");`,resolveDir:process.cwd()},format:'iife'});
+      const reference = buildSync({...options, entryPoints:['tests/coverage/conformance/reference.cjs'], format:'iife'});
       console.log(JSON.stringify([...Object.keys(worker.metafile.inputs),...Object.keys(reference.metafile.inputs)].filter(path=>path!=='<stdin>')));
     """
     paths.update(json.loads(subprocess.check_output(

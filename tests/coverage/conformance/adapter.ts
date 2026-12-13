@@ -76,12 +76,7 @@ export function prepareReference(
     );
   }
   buildSync({
-    stdin: {
-      contents: `require("core-js/configurator")({usePolyfill: ["Iterator.prototype.chunks", "Math.sumPrecise"]});
-        require("core-js/modules/es.iterator.chunks");
-        require("core-js/modules/es.math.sum-precise");`,
-      resolveDir: root
-    },
+    entryPoints: [path.join(root, "tests/coverage/conformance/reference.cjs")],
     bundle: true,
     format: "iife",
     outfile: builtins
@@ -109,7 +104,7 @@ export function runtimeAdapter({
     // Choose the reference by the upstream feature declaration before execution.
     const useCoreJs =
       upstream &&
-      /^features:\s*\[[^\]]*\b(?:iterator-chunking|Math\.sumPrecise)\b/m.test(
+      /^features:\s*\[[^\]]*\b(?:iterator-chunking|iterator-includes|Math\.sumPrecise)\b/m.test(
         source.split("---*/", 1)[0]
       );
     const fixture = upstream

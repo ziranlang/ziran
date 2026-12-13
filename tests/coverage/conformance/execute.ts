@@ -2,11 +2,11 @@
 import fs from "node:fs";
 import vm from "node:vm";
 
-// A Test262 realm must expose its own globals and intrinsics. A child can
-// construct functions with its own Function constructor (e.g. Array.of).
-function createRealm(builtins: vm.Script | undefined, child = false) {
+// Test262 exercises the realm's Function and GeneratorFunction constructors
+// in both the initial realm and realms created by $262.createRealm().
+function createRealm(builtins: vm.Script | undefined) {
   const context = vm.createContext(vm.constants.DONT_CONTEXTIFY, {
-    codeGeneration: { strings: child, wasm: false }
+    codeGeneration: { strings: true, wasm: false }
   });
   builtins?.runInContext(context, { timeout: 1500 });
   const install = vm.compileFunction(
@@ -14,14 +14,21 @@ function createRealm(builtins: vm.Script | undefined, child = false) {
     Object.defineProperty(globalThis, "$262", {
       configurable: true,
       writable: true,
-      value: {global: globalThis, createRealm() {return makeChild();}}
+      value: {
+        global: globalThis,
+        createRealm() {return makeChild();},
+        evalScript(source) {return evaluate(String(source));}
+      }
     });
     return globalThis.$262;
   `,
-    ["makeChild"],
+    ["makeChild", "evaluate"],
     { parsingContext: context }
   );
-  const host = install(() => createRealm(builtins, true).host);
+  const host = install(
+    () => createRealm(builtins).host,
+    (source: string) => vm.runInContext(source, context, { timeout: 1500 })
+  );
   return { context, host };
 }
 
@@ -36,7 +43,7 @@ if (process.argv[2] === "portable") {
   const { decode } = await import("../../../src/zx/format.ts");
   await new Runtime(decode(fs.readFileSync(process.argv[3])), {
     createRealm: () => {
-      const { context } = createRealm(undefined, true);
+      const { context } = createRealm(undefined);
       installRegExp.runInContext(context, { timeout: 1500 });
       return context;
     },

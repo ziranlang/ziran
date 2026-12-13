@@ -379,7 +379,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     return;
   case N_NAME:
     n->symbol = frontend_find(scope, n->text, 0);
-    if (m->script && !strcmp(n->text, "this")) {
+    if (!strcmp(n->text, "this") && frontend_javascript(m)) {
       // Arrows retain the nearest ordinary function's hidden receiver.
       for (Scope *owner = scope; owner; owner = owner->parent) {
         if (n->symbol && owner == n->symbol->scope) {
@@ -402,6 +402,12 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
           n->symbol = param->a->symbol;
           break;
         }
+      }
+      // ES modules have no top-level receiver. For a website the host
+      // distinguishes module scripts from classic scripts at link time.
+      if (!n->symbol && !m->script) {
+        n->kind = N_UNDEFINED;
+        return;
       }
     }
     if (!strcmp(n->text, "arguments")) {

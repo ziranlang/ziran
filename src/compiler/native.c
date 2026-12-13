@@ -428,30 +428,54 @@ static const char *emit_quoted(FILE *out, const char *text) {
 /* Use the same operand parser and checked register mapping as instructions.def.
    The generated helpers take pointers so that reads, writes and calls share
    the target ABI's value copies. */
-static const char *native_body(unsigned opcode) {
-  switch (opcode) {
+static const char *native_body(const ZxInstruction *op) {
+  switch (op->op) {
   case ZX_OP_LOCAL_GET:
     return "zx_load_local(&frame, &R(a[0]), a[1]);";
+  case ZX_OP_LOCAL_SET:
+    return "zx_store_local(&frame, a[0], &R(a[1]));";
+  case ZX_OP_LOCAL_NEW:
+    return "zx_init_local(&frame, a[0], &R(a[1]));";
   case ZX_OP_GLOBAL_GET:
     return "zx_load_global(r, &R(a[0]), a[1], a[2]);";
+  case ZX_OP_GLOBAL_SET:
+    return "zx_store_global(r, a[0], a[1], &R(a[2]));";
+  case ZX_OP_CAPTURE_GET:
+    return "zx_load_capture(&frame, &R(a[0]), a[1]);";
+  case ZX_OP_BUILTIN:
+    return "zx_load_builtin(r, &R(a[0]), a[1]);";
+  case ZX_OP_CELL_LOCAL:
+    return "zx_load_local_cell(r, &frame, &R(a[0]), a[1]);";
+  case ZX_OP_CLOSURE:
+    return op->count == 2 ? "zx_load_closure(r, &R(a[0]), a[1]);" : bodies[op->op];
   case ZX_OP_GET:
     return "zx_load_property(r, &R(a[0]), &R(a[1]), &R(a[2]));";
   case ZX_OP_SET:
     return "zx_store_property(r, &R(a[0]), &R(a[1]), &R(a[2]));";
   case ZX_OP_CALL:
+    switch (op->count) {
+    case 2:
+      return "zx_invoke0(r, &R(a[0]), &R(a[1]));";
+    case 3:
+      return "zx_invoke1(r, &R(a[0]), &R(a[1]), &R(a[2]));";
+    case 4:
+      return "zx_invoke2(r, &R(a[0]), &R(a[1]), &R(a[2]), &R(a[3]));";
+    case 5:
+      return "zx_invoke3(r, &R(a[0]), &R(a[1]), &R(a[2]), &R(a[3]), &R(a[4]));";
+    }
     return "{ ZX_VALUES(values, R, 2, 1); "
            "zx_invoke_into(r, &R(a[0]), &R(a[1]), values, ZX_COUNT(values)); }";
   case ZX_OP_OBJECT:
     return "{ ZX_VALUES(keys, S, 1, 2); ZX_VALUES(values, R, 2, 2); "
            "R(a[0]) = zx_record_literal(r, keys, values, ZX_COUNT(values)); }";
   default:
-    return bodies[opcode];
+    return bodies[op->op];
   }
 }
 
 static void operation(FILE *out, const ZxProgram *p, const ZxFunction *f,
                       const Registers *registers, const ZxInstruction *op) {
-  const char *text = native_body(op->op);
+  const char *text = native_body(op);
   Arguments lists[2];
   size_t count = 0;
   int block = 0;
@@ -510,19 +534,19 @@ static void operation(FILE *out, const ZxProgram *p, const ZxFunction *f,
   fputs(block ? "\n  }\n" : "\n", out);
 }
 
-/* Emit a check before instructions that can allocate or execute callbacks.
-   GET and SET check inside their shared helpers, before loading operands. */
+/* Shared allocating helpers check before loading their operands. Variadic
+   operations still need a check here before building their argument arrays. */
 static int needs_safepoint(const ZxInstruction *op) {
   switch (op->op) {
   case ZX_OP_BINARY:
     return op->args[1] == 0 || op->args[1] == 19 || op->args[1] == 20;
   case ZX_OP_CALL:
+    return op->count > 5;
   case ZX_OP_CLOSURE:
+    return op->count > 2;
   case ZX_OP_ARRAY:
   case ZX_OP_OBJECT:
-  case ZX_OP_BUILTIN:
   case ZX_OP_METHOD:
-  case ZX_OP_CELL_LOCAL:
   case ZX_OP_RESOURCE:
   case ZX_OP_SERVICE:
   case ZX_OP_NATIVE:

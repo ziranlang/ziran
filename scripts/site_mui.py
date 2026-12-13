@@ -63,6 +63,8 @@ def collect(staging):
         imports.append(f'import {{ {", ".join(names)} }} from {path};')
     if used != features:
         raise ValueError(f'Material inventory and examples differ: {sorted(used ^ features)}')
+    showcase = EXAMPLES / 'showcase'
+    imports.append('import { Showcase } from ' + json.dumps(os.path.relpath(showcase, staging)) + ';')
     return demos, imports, len(used)
 
 
@@ -75,7 +77,8 @@ def build():
         entry.write_text('\n'.join(imports) + f'''
 import {{ createRoot }} from "{os.path.relpath(ROOT / 'modules/react', staging)}";
 import "{os.path.relpath(ASSETS / 'mui-preview.css', staging)}";
-const views: Record<string, () => JSX.Element> = {{ {', '.join(demos)} }};
+import "{os.path.relpath(EXAMPLES / 'showcase.css', staging)}";
+const views: Record<string, () => JSX.Element> = {{ Showcase, {', '.join(demos)} }};
 function Gallery(): JSX.Element {{
   const name = document.querySelector("html")!.id;
   return views[name]();
@@ -145,8 +148,24 @@ def render_pages(demos, count, runtime):
         write(category, category, note, f'''{home} / Components</div><h1>{category}</h1>
               <p class="lead">{note}</p><div class="list">{rows}</div>''')
     overview = Template((TEMPLATES / 'overview.html').read_text())
+    # Display the component that was compiled, with the public package names.
+    source = (EXAMPLES / 'showcase.tsx').read_text().replace('../../modules/', 'ziran/')
+    react = source.replace('"ziran/react"', '"react"').replace('"ziran/mui/material"', '"@mui/material"')
+    showcase = example.substitute(
+        layout='', view='Showcase', runtime=runtime,
+        customize='<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
+        settings=f'<div id="options" hidden>{theme}</div>',
+        source_title='Showcase source',
+        tabs='<button aria-pressed="true" data-tab="tsx">Ziran</button>'
+             '<button aria-pressed="false" data-tab="react">React</button>'
+             '<button aria-pressed="false" data-tab="css">CSS</button>',
+        alternate=f'<pre tabindex="0" id="react" hidden><code>{highlight(react, "Showcase")}</code></pre>',
+        language='TSX', hidden='', css_hidden='hidden', source=highlight(source, 'Showcase'),
+        file_note='Import showcase.css in your app entry and render <code>&lt;Showcase /&gt;</code>.',
+        base_css=escape(preview + '\n' + (EXAMPLES / 'showcase.css').read_text()),
+        filename='showcase.css', related='')
     write('', 'Components', 'Browse Material UI components, live examples and themes in Ziran.',
-          overview.substitute(count=count, cards='\n'.join(cards)))
+          overview.substitute(count=count, cards='\n'.join(cards), showcase=showcase))
 
     pages['Theme'] = ('ThemePreview', 'Your choices apply to every example in this browser. Copy the CSS to use them in your app.')
     for name, (view, note) in pages.items():
@@ -165,7 +184,7 @@ def render_pages(demos, count, runtime):
             if more:
                 related += '<h2>More examples</h2><div class="related">' + ''.join(more) + '</div>'
         content = example.substitute(
-            layout=' editing' if editor else '', view=view, runtime=runtime,
+            layout=' editing' if editor else '', view=view, runtime=runtime, alternate='',
             customize='' if editor else '<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
             settings=f'<div id="options" {"" if editor else "hidden"}>{theme}</div>',
             source_title='Theme CSS' if editor else 'Source code',

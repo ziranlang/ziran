@@ -559,14 +559,15 @@ static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int gl
   }
 }
 
-/* A default initializer is evaluated in the declaration's lexical scope,
- * after all the pattern's names have been declared. */
+/* A computed key or default initializer is evaluated in the declaration's
+ * lexical scope, after all the pattern's names have been declared. */
 static void bind_defaults(Frontend *f, SourceModule *m, Scope *scope, Node *target) {
   if (target->kind == N_NAME) {
     return;
   }
   for (Node *item = target->items; item; item = item->next) {
     if (item->kind != N_EMPTY) {
+      bind_node(f, m, scope, item->c);
       bind_node(f, m, scope, item->b);
       bind_defaults(f, m, scope, item->a);
     }

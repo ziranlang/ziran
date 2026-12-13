@@ -177,8 +177,12 @@ static void assign_pattern(Check *c, Node *n, Type *t) {
     if (part->kind == N_EMPTY) {
       continue;
     }
+    if (part->c) {
+      check_expression(c, part->c, NULL);
+    }
     Type *item = part->flags & F_REST ? frontend_rest_type(c->frontend, t, n, index)
                  : n->kind == N_ARRAY ? frontend_index_type(c->frontend, t, index)
+                 : part->c            ? primitive(c, TYPE_ANY)
                                       : property(c, part, t, part->text);
     if (!item) {
       source_error(n->source, n->start, "TS2488: assignment requires an iterable");
@@ -213,8 +217,12 @@ static void pattern(Check *c, Node *n, Type *t) {
         source_error(b->source, b->start,
                      "TS2488: An array binding requires an iterable.");
       }
+      if (b->c) {
+        check_expression(c, b->c, NULL);
+      }
       Type *item = b->flags & F_REST    ? frontend_rest_type(c->frontend, t, n, index)
                    : n->kind == N_ARRAY ? frontend_index_type(c->frontend, t, index)
+                   : b->c               ? primitive(c, TYPE_ANY)
                                         : check_property(c->frontend, t, b->text);
       if (!item) {
         item = primitive(c, TYPE_UNKNOWN);

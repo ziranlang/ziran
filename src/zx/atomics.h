@@ -191,11 +191,6 @@ static uint64_t atomic_operand(ZxRuntime *r, ZxValue arg, int big, ZxValue *conv
 static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   int op = (int)fn.heap->items[0].number;
   if (op == ZX_ATOM_PAUSE) {
-    if (n && args[0].type != ZX_VOID &&
-        (args[0].type != ZX_NUMBER || !isfinite(args[0].number) ||
-         trunc(args[0].number) != args[0].number)) {
-      property_error(r, "pause requires an integer hint");
-    }
 #if defined(__x86_64__) || defined(__i386__)
     __builtin_ia32_pause();
 #elif defined(__aarch64__)

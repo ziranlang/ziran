@@ -1390,6 +1390,7 @@ ZxValue zx_number_string(ZxRuntime *, double, double, int, int);
 #include "typed_array.h"
 #include "atomics.h"
 static ZxValue reflection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
+static void reflect_namespace(ZxRuntime *, ZxValue);
 static ZxValue object_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue json_stringify_options(ZxRuntime *, ZxValue, ZxValue, ZxValue);
@@ -1424,13 +1425,15 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
       }
     }
     put_field(r, r->prototypes, key, prototype);
-    if (named(key, "Math") || named(key, "JSON")) {
+    if (named(key, "Math") || named(key, "JSON") || named(key, "Reflect")) {
       ZxValue tag = well_known_key(r, "toStringTag");
       put_field(r, prototype, tag, key);
       save_state(r, prototype, tag, (PropertyState){.flags = PROP_CONFIG});
     }
     if (named(key, "Math")) {
       math_namespace(r, prototype);
+    } else if (named(key, "Reflect")) {
+      reflect_namespace(r, prototype);
     } else if (named(key, "JSON")) {
       builtin_field(r, prototype, "rawJSON", zx_native_closure(r, json_raw, NULL, 0),
                     PROP_WRITE | PROP_CONFIG);

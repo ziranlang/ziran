@@ -65,6 +65,8 @@ static ZxValue initialize_realm(ZxRuntime *r, ZxValue *snapshot) {
   builtin_field(r, array, "from", zx_builtin(r, ZX_BUILTIN_ARRAY_FROM), method);
   builtin_field(r, global, "Iterator",
                 intrinsic_prototype(r, zx_utf8(r, "IteratorConstructor")), method);
+  builtin_field(r, global, "Reflect", intrinsic_prototype(r, zx_utf8(r, "Reflect")),
+                method);
   builtin_field(r, global, "Math", intrinsic_prototype(r, zx_utf8(r, "Math")), method);
   builtin_field(r, global, "JSON", intrinsic_prototype(r, zx_utf8(r, "JSON")), method);
   builtin_field(r, global, "ShadowRealm",

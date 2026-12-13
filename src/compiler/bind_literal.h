@@ -100,6 +100,7 @@ static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *c
     bind_node(f, m, scope, fn);
   } else {
     /* Function creates a global function, never a closure over the caller. */
+    fn->flags = F_CONSTRUCT;
     fn->items = literal_parameters(call, body);
     fn->next = call->next;
     *call = *fn;

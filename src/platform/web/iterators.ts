@@ -1,3 +1,5 @@
+import { disposeKey } from "./resources.ts";
+
 // Iterator records retain the original next method. The return method is
 // deliberately looked up only on early termination, including return()
 // before the first step. A naturally exhausted source is never closed.
@@ -306,7 +308,7 @@ const methods = {
       }
     }
   },
-  [Symbol.dispose](this: any) {
+  [disposeKey](this: any) {
     this.return?.();
   }
 };

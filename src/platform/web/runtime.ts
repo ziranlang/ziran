@@ -37,6 +37,12 @@ import {
   iteratorPrototype,
   iteratorExtension
 } from "./iterators.ts";
+import {
+  resourceIntrinsics,
+  installRealmResources,
+  disposeKey,
+  asyncDisposeKey
+} from "./resources.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 
 // These are the same function objects exposed by their property descriptors.
@@ -53,6 +59,13 @@ const intrinsicFunctions: Record<number, Function> = {
   85: Array.from,
   95: Date.parse,
   96: Date.UTC,
+  105: Map,
+  106: Set,
+  107: WeakMap,
+  108: WeakSet,
+  109: WeakRef,
+  110: FinalizationRegistry,
+  111: Map.groupBy,
   128: Symbol,
   129: Symbol.for,
   130: Symbol.keyFor,
@@ -201,136 +214,6 @@ interface Task {
   next?: Task;
 }
 
-class ZxSuppressedError extends Error {
-  constructor(error: unknown, suppressed: unknown, message?: string) {
-    super(message);
-    Object.defineProperties(this, {
-      name: { value: "SuppressedError", writable: true, configurable: true },
-      error: { value: error, writable: true, configurable: true },
-      suppressed: { value: suppressed, writable: true, configurable: true }
-    });
-  }
-}
-
-// Cleanup callbacks return ZX promises. Consume each settlement before
-// starting the previous entry and retain every error in disposal order.
-class ZxResourceStack {
-  #entries: (() => unknown)[] = [];
-  #closed = false;
-  get disposed() {
-    return this.#closed;
-  }
-
-  #check() {
-    if (this.#closed) {
-      throw new ReferenceError("disposable stack is already disposed");
-    }
-  }
-  use(value: any) {
-    this.#check();
-    if (value == null) {
-      return value;
-    }
-    const async = this instanceof ZxAsyncDisposableStack;
-    const asyncMethod = async ? value[Symbol.asyncDispose] : undefined;
-    const method = asyncMethod ?? value[Symbol.dispose];
-    if (typeof method !== "function") {
-      throw new TypeError("expected a disposable resource");
-    }
-    this.#entries.push(() => {
-      const result = Reflect.apply(method, value, []);
-      return asyncMethod == null ? undefined : result;
-    });
-    return value;
-  }
-  adopt(value: unknown, callback: Function) {
-    this.#check();
-    if (typeof callback !== "function") {
-      throw new TypeError("expected a disposal callback");
-    }
-    this.#entries.push(() => callback(value));
-    return value;
-  }
-  defer(callback: () => unknown) {
-    this.#check();
-    if (typeof callback !== "function") {
-      throw new TypeError("expected a disposal callback");
-    }
-    this.#entries.push(callback);
-  }
-  move() {
-    this.#check();
-    const target =
-      this instanceof ZxAsyncDisposableStack
-        ? new ZxAsyncDisposableStack()
-        : new ZxDisposableStack();
-    target.#entries = this.takeEntries();
-    return target;
-  }
-  protected takeEntries() {
-    this.#closed = true;
-    const entries = this.#entries;
-    this.#entries = [];
-    return entries;
-  }
-}
-
-function cleanupFailure(prior: Settlement, value: unknown): Settlement {
-  return {
-    ok: false,
-    value: prior.ok ? value : new ZxSuppressedError(value, prior.value)
-  };
-}
-
-class ZxDisposableStack extends ZxResourceStack {
-  dispose() {
-    const entries = this.takeEntries();
-    let result: Settlement = { ok: true, value: undefined };
-    while (entries.length) {
-      try {
-        entries.pop()!();
-      } catch (error) {
-        result = cleanupFailure(result, error);
-      }
-    }
-    if (!result.ok) {
-      throw result.value;
-    }
-  }
-  [Symbol.dispose]() {
-    this.dispose();
-  }
-}
-
-class ZxAsyncDisposableStack extends ZxResourceStack {
-  disposeAsync() {
-    const entries = this.takeEntries();
-    const completion = new ZxPromise();
-    let result: Settlement = { ok: true, value: undefined };
-    const next = () => {
-      if (!entries.length) {
-        promiseState(completion).settle(result);
-        return;
-      }
-      const current = new ZxPromise();
-      try {
-        promiseState(current).settle({ ok: true, value: entries.pop()!() });
-      } catch (value) {
-        promiseState(current).settle({ ok: false, value });
-      }
-      current.then(next, (error: unknown) => {
-        result = cleanupFailure(result, error);
-        next();
-      });
-    };
-    queueMicrotask(next);
-    return completion;
-  }
-  [Symbol.asyncDispose]() {
-    return this.disposeAsync();
-  }
-}
-
 // Accumulate exact multiples of the smallest subnormal, then round once
 // to a binary64 significand using round-to-nearest, ties-to-even.
 function sumPrecise(values: Iterable<number>) {
@@ -382,10 +265,10 @@ const asyncIteratorPrototype = Object.getPrototypeOf(
   Object.getPrototypeOf(async function* () {}.prototype)
 );
 if (
-  typeof Symbol.asyncDispose === "symbol" &&
-  typeof asyncIteratorPrototype[Symbol.asyncDispose] !== "function"
+  typeof asyncDisposeKey === "symbol" &&
+  typeof asyncIteratorPrototype[asyncDisposeKey] !== "function"
 ) {
-  Object.defineProperty(asyncIteratorPrototype, Symbol.asyncDispose, {
+  Object.defineProperty(asyncIteratorPrototype, asyncDisposeKey, {
     value: function () {
       try {
         const returnFn = this?.return;
@@ -419,13 +302,27 @@ export class Runtime {
     Object.setPrototypeOf([], this.objectPrototype),
     Object.getOwnPropertyDescriptors(Array.prototype as object)
   );
-  // The program-visible Array constructor keeps one identity across the
-  // runtime. Prototype reads go through the builtin 104 namespace instead;
-  // intercepting the non-configurable Array.prototype here would violate
-  // proxy invariants.
-  private arrayConstructor: object = new Proxy(Array, {
-    get: (target, key, receiver) => Reflect.get(target, key, receiver)
+  // Keep constructor properties and prototype writes within this runtime.
+  // The native constructors have non-configurable prototype properties, so a
+  // Proxy around them cannot expose the guest prototypes to reflection.
+  private functionPrototype = Object.defineProperties(
+    Object.setPrototypeOf(() => undefined, this.objectPrototype),
+    {
+      ...Object.getOwnPropertyDescriptors(Function.prototype),
+      toString: { value: functionToString, configurable: true, writable: true }
+    }
+  );
+  private objectConstructor: Function;
+  private arrayConstructor: Function;
+  private regexpPrototype = Object.create(this.objectPrototype);
+  private regexpConstructor: Function;
+  private errorPrototype = Object.create(this.objectPrototype, {
+    ...Object.getOwnPropertyDescriptors(Error.prototype),
+    ...(stackAccessor?.get && { stack: stackAccessor })
   });
+  private resourcesAPI: ReturnType<typeof resourceIntrinsics>;
+  private errors = new Map<string, Function>();
+  private reflectNamespace?: object;
   private mathNamespace?: object;
   private jsonNamespace?: object;
   program: ZxProgram;
@@ -528,13 +425,101 @@ export class Runtime {
     } = {}
   ) {
     this.program = program;
+    const runtime = this;
+    realmFunctions.add(this.functionPrototype);
+    this.realmConstructor(
+      Function,
+      this.functionPrototype,
+      function (...args: unknown[]) {
+        return Reflect.construct(
+          Function,
+          args,
+          new.target ?? runtime.functionPrototype.constructor
+        );
+      }
+    );
+    for (const intrinsic of errorConstructors) {
+      const proto =
+        intrinsic === Error
+          ? this.errorPrototype
+          : Object.create(
+              this.errorPrototype,
+              Object.getOwnPropertyDescriptors(intrinsic.prototype)
+            );
+      const ctor = this.realmConstructor(
+        intrinsic,
+        proto,
+        function (...args: unknown[]) {
+          return Reflect.construct(intrinsic, args, new.target ?? ctor);
+        }
+      );
+      if (intrinsic !== Error) {
+        Object.setPrototypeOf(ctor, this.errors.get("Error"));
+      }
+      this.errors.set(intrinsic.name, ctor);
+    }
+    this.resourcesAPI = resourceIntrinsics(
+      this.objectPrototype,
+      this.functionPrototype,
+      this.errors.get("Error") as ErrorConstructor,
+      this.errorPrototype
+    );
+    // These accessors distinguish the intrinsic prototype from other objects
+    // without RegExp internal slots. Keep that distinction for the guest.
+    const descriptors = Object.getOwnPropertyDescriptors(RegExp.prototype);
+    for (const descriptor of Object.values(descriptors)) {
+      const getter = descriptor.get;
+      if (getter) {
+        descriptor.get = function () {
+          return getter.call(
+            this === runtime.regexpPrototype ? RegExp.prototype : this
+          );
+        };
+      }
+    }
+    Object.defineProperties(this.regexpPrototype, descriptors);
+    this.regexpConstructor = this.realmConstructor(
+      RegExp,
+      this.regexpPrototype,
+      function (pattern?: any, flags?: string) {
+        if (
+          !new.target &&
+          flags === undefined &&
+          pattern?.[Symbol.match] &&
+          pattern.constructor === runtime.regexpConstructor
+        ) {
+          return pattern;
+        }
+        const value = portableRegExp(pattern, flags);
+        const prototype = new.target?.prototype;
+        return Object.setPrototypeOf(
+          value,
+          Object(prototype) === prototype ? prototype : runtime.regexpPrototype
+        );
+      }
+    );
+    this.objectConstructor = this.realmConstructor(
+      Object,
+      this.objectPrototype,
+      function (value?: unknown) {
+        if (new.target && new.target !== runtime.objectConstructor) {
+          return Reflect.construct(Object, arguments, new.target);
+        }
+        return value == null ? Object.create(runtime.objectPrototype) : Object(value);
+      }
+    );
+    Object.defineProperty(this.objectConstructor, "getPrototypeOf", {
+      value: this.builtin(103)
+    });
+    this.arrayConstructor = this.realmConstructor(
+      Array,
+      this.arrayPrototype,
+      function (...args: unknown[]) {
+        return Reflect.construct(Array, args, new.target ?? runtime.arrayConstructor);
+      }
+    );
     Object.defineProperty(this.arrayPrototype, realmPrototype, {
       value: true
-    });
-    Object.defineProperty(this.arrayPrototype, "constructor", {
-      value: this.arrayConstructor,
-      writable: true,
-      configurable: true
     });
     this.createRealm = host.createRealm;
     this.callService = host.callService;
@@ -569,6 +554,19 @@ export class Runtime {
         }
         localStorage.setItem(`ziran:${namespace}:main:${key}`, JSON.stringify(value));
       });
+  }
+  private realmConstructor(intrinsic: Function, prototype: object, ctor: Function) {
+    Object.setPrototypeOf(ctor, this.functionPrototype);
+    Object.defineProperties(ctor, {
+      ...Object.getOwnPropertyDescriptors(intrinsic),
+      prototype: { value: prototype, writable: false }
+    });
+    Object.defineProperty(prototype, "constructor", {
+      value: ctor,
+      configurable: true,
+      writable: true
+    });
+    return ctor;
   }
   createChild(bytes: Uint8Array, host: ConstructorParameters<typeof Runtime>[1]) {
     return new Runtime(decode(bytes), host);
@@ -626,7 +624,7 @@ export class Runtime {
     // Return the intrinsic itself where identity is observable through a
     // constructor, prototype or descriptor. Never attach ZX metadata to it.
     if (id === 144) {
-      return Object;
+      return this.objectConstructor;
     }
     if (id === 86) {
       return Array.of;
@@ -643,13 +641,13 @@ export class Runtime {
     if (id === 177) {
       return Boolean;
     }
-    if (id >= 105 && id <= 108) {
-      return constructCallable(
-        id === 105 ? Map : id === 106 ? Set : id === 107 ? WeakMap : WeakSet
-      );
+    if (id === 186 || id === 187) {
+      return id === 186
+        ? this.resourcesAPI.DisposableStack
+        : this.resourcesAPI.AsyncDisposableStack;
     }
     if (id === 175) {
-      return RegExp;
+      return this.regexpConstructor;
     }
     if (
       mathBuiltins[id] &&
@@ -662,10 +660,9 @@ export class Runtime {
       return intrinsicFunctions[id];
     }
     if (id >= 118 && id <= 126) {
-      const constructor = errorConstructors[id - 118];
-      return constructor === ZxSuppressedError
-        ? constructCallable(constructor)
-        : constructor;
+      return id === 126
+        ? this.resourcesAPI.SuppressedError
+        : this.errors.get(errorConstructors[id - 118].name);
     }
     if (this.builtins[id]) {
       return this.builtins[id];
@@ -694,7 +691,7 @@ export class Runtime {
         if (args.length > 1) {
           return args[0] instanceof args[1];
         }
-        return args[0] instanceof Error;
+        return isError(args[0]);
       }
       switch (id) {
         case 0:
@@ -772,7 +769,11 @@ export class Runtime {
         case 97:
           return new Date(Math.floor(this.now() * 1000)).toString();
         case 131:
-          return Symbol[args[0]];
+          return args[0] === "dispose"
+            ? disposeKey
+            : args[0] === "asyncDispose"
+              ? asyncDisposeKey
+              : Symbol[args[0]];
         case 134:
           return (globalThis as any).Iterator.from(args[0]);
         case 178:
@@ -795,10 +796,6 @@ export class Runtime {
           return Object.freeze(
             Object.defineProperty(args[0], "raw", { value: Object.freeze(args[1]) })
           );
-        case 186:
-          return new ZxDisposableStack();
-        case 187:
-          return new ZxAsyncDisposableStack();
         case 185: {
           const [body, receiver, captureArguments, length] = args;
           const publicArity = body.arity - Number(Boolean(receiver)) - captureArguments;
@@ -856,12 +853,8 @@ export class Runtime {
         }
         case 170: {
           const [target, items, newTarget = target] = args;
-          if (
-            target === RegExp &&
-            newTarget === target &&
-            typeof items[0] === "string"
-          ) {
-            return portableRegExp(items[0], items[1]);
+          if (target === this.regexpConstructor && newTarget !== target) {
+            return Reflect.construct(RegExp, items, newTarget);
           }
           return Reflect.construct(target, items, newTarget);
         }
@@ -888,11 +881,17 @@ export class Runtime {
         }
         case 103: {
           const parent = Object.getPrototypeOf(args[0]);
-          return parent === Object.prototype
-            ? this.objectPrototype
-            : parent === Array.prototype
-              ? this.arrayPrototype
-              : parent;
+          return parent === Error.prototype
+            ? this.errorPrototype
+            : parent === RegExp.prototype
+              ? this.regexpPrototype
+              : parent === Function.prototype
+                ? this.functionPrototype
+                : parent === Object.prototype
+                  ? this.objectPrototype
+                  : parent === Array.prototype
+                    ? this.arrayPrototype
+                    : parent;
         }
         case 104: {
           if (args[0] === "ShadowRealmConstructor") {
@@ -914,12 +913,32 @@ export class Runtime {
             const run = child.closure(id);
             return this.shadowRealm.link(args[1], (source) => run(source, global));
           }
+          if (args[0] === "Function") {
+            return this.functionPrototype;
+          }
+          if (this.errors.has(args[0])) {
+            return this.errors.get(args[0]).prototype;
+          }
+          if (args[0] === "RegExp") {
+            return this.regexpPrototype;
+          }
           if (args[0] === "Object") {
             return this.objectPrototype;
           }
           if (args[0] === "Array") {
             // Array.prototype writes must reach array literals.
             return this.arrayPrototype;
+          }
+          if (args[0] === "Reflect") {
+            this.reflectNamespace ??= Object.create(this.objectPrototype, {
+              ...Object.getOwnPropertyDescriptors(Reflect),
+              construct: {
+                value: this.builtin(170),
+                writable: true,
+                configurable: true
+              }
+            });
+            return this.reflectNamespace;
           }
           if (args[0] === "Math") {
             // Namespaces inherit the realm's Object.prototype so descriptor
@@ -969,9 +988,7 @@ export class Runtime {
             TypeError,
             URIError,
             AggregateError,
-            SuppressedError: ZxSuppressedError,
-            DisposableStack: ZxDisposableStack,
-            AsyncDisposableStack: ZxAsyncDisposableStack,
+            ...this.resourcesAPI,
             Date,
             RegExp,
             BigInt,
@@ -1198,7 +1215,7 @@ export class Runtime {
           return (Document as any).parseHTMLUnsafe(args[0]);
         case 56:
           if (!this.documentLookup) {
-            throw Error("document access requires a mounted DOM host");
+            return undefined;
           }
           return document;
         case 54:
@@ -1236,12 +1253,6 @@ export class Runtime {
           return Number.parseFloat(args[0]);
         case 84:
           return Number.parseInt(args[0], args[1]);
-        case 109:
-          return new WeakRef(args[0]);
-        case 110:
-          return new FinalizationRegistry(args[0]);
-        case 111:
-          return Map.groupBy(args[0], args[1]);
         case 117:
           if (
             (typeof Window !== "undefined" && args[0] instanceof Window) ||
@@ -1280,7 +1291,7 @@ export class Runtime {
           if (!this.createRealm) {
             throw Error("this host does not provide JavaScript realms");
           }
-          return this.createRealm();
+          return installRealmResources(this.createRealm());
         default: {
           const math = mathBuiltins[id];
           if (
@@ -1316,6 +1327,12 @@ export class Runtime {
             ? 2
             : 1;
     Object.defineProperties(fn, { builtin: { value: id }, arity: { value: arity } });
+    if (id === 127) {
+      Object.defineProperties(fn, {
+        name: { value: "isError", configurable: true },
+        length: { value: 1, configurable: true }
+      });
+    }
     if (id === 103) {
       Object.defineProperties(fn, {
         name: { value: "getPrototypeOf", configurable: true },
@@ -1400,6 +1417,7 @@ export class Runtime {
       // The tag and constructor are inherited and may be redefined there.
       Object.setPrototypeOf(fn, asyncFunctionPrototype);
     } else {
+      Object.setPrototypeOf(fn, this.functionPrototype);
       this.thunks.set(fn, frame);
       if (!captures.length && (this.compiled || name === "eval")) {
         this.functionIds.set(fn, id);
@@ -1958,6 +1976,17 @@ function valueType(value) {
   return 5;
 }
 
+// Use the engine's Error internal slot, also for objects from other realms.
+// A prototype chain or a Symbol.toStringTag is not sufficient evidence.
+const stackAccessor = Object.getOwnPropertyDescriptor(new Error(), "stack");
+
+function isError(value: unknown) {
+  if ((Error as any).isError) {
+    return (Error as any).isError(value);
+  }
+  return Object(value) === value && stackAccessor?.get?.call(value) !== undefined;
+}
+
 const errorConstructors = [
   Error,
   EvalError,
@@ -1966,12 +1995,11 @@ const errorConstructors = [
   SyntaxError,
   TypeError,
   URIError,
-  AggregateError,
-  ZxSuppressedError
+  AggregateError
 ];
 
 function primitiveText(value) {
-  if (value instanceof Error || temporalInstances.has(value)) {
+  if (isError(value) || temporalInstances.has(value)) {
     return String(value);
   }
   if (value !== null && ["object", "function"].includes(typeof value)) {
@@ -2037,7 +2065,48 @@ function binary(op, a, b) {
 
 // Convert a genuinely asynchronous host wait into a ZX promise so that
 // awaiting its value resumes the same task as other runtime promises.
-const atomicsNamespace = Object.create(Atomics);
+const atomicsNamespace = Object.create(Object.prototype, {
+  ...Object.getOwnPropertyDescriptors(Atomics),
+  pause: {
+    value: {
+      pause() {
+        // The hint has no observable effect on a host without a spin instruction.
+        (Atomics as any).pause?.();
+      }
+    }.pause,
+    writable: true,
+    configurable: true
+  },
+  notify: {
+    value: {
+      notify(view, index, count) {
+        // Capture length before coercion. Index or count conversion may shrink
+        // a non-shared buffer, which never has waiters to wake.
+        const proto = Object.getPrototypeOf(Int32Array.prototype);
+        const get = (key: PropertyKey) =>
+          Object.getOwnPropertyDescriptor(proto, key).get.call(view);
+        const tag = get(Symbol.toStringTag);
+        if (tag !== "Int32Array" && tag !== "BigInt64Array") {
+          throw new TypeError("Expected an Int32Array or BigInt64Array");
+        }
+        proto.values.call(view);
+        const length = get("length");
+        const position = Math.trunc(index) || 0;
+        if (position < 0 || position >= length) {
+          throw new RangeError("Invalid atomic access index");
+        }
+        const limit =
+          count === undefined ? Infinity : Math.max(0, Math.trunc(count) || 0);
+        if (get("buffer") instanceof ArrayBuffer) {
+          return 0;
+        }
+        return Atomics.notify(view, position, limit);
+      }
+    }.notify,
+    writable: true,
+    configurable: true
+  }
+});
 atomicsNamespace.waitAsync = (...args: unknown[]) => {
   const result = Reflect.apply(Atomics.waitAsync, Atomics, args);
   if (!result.async) {
@@ -2118,7 +2187,22 @@ function createTemporal() {
     });
     for (const key of Object.getOwnPropertyNames(ctor)) {
       if (typeof ctor[key] === "function") {
-        Object.defineProperty(create, key, { value: temporalCall(ctor, ctor[key]) });
+        const call = temporalCall(ctor, ctor[key]);
+        // Calendar identifiers are ASCII case-insensitive, including in
+        // abbreviated ISO year-month and month-day strings.
+        const abbreviated =
+          key === "from" && (name === "PlainMonthDay" || name === "PlainYearMonth");
+        Object.defineProperty(create, key, {
+          value: abbreviated
+            ? (item: unknown, ...args: unknown[]) =>
+                call(
+                  typeof item === "string"
+                    ? item.replace(/\[(!?u-ca=)[Ii][Ss][Oo]8601\]/g, "[$1iso8601]")
+                    : item,
+                  ...args
+                )
+            : call
+        });
       }
     }
     temporalNamespace[name] = create;
@@ -2219,6 +2303,7 @@ function canBeHeldWeakly(value: unknown) {
 // call/apply/bind can move the receiver into the real dispatch.
 // ZX images carry a function's declared name but no source text. Keep that
 // original name even if the program later changes the public name property.
+const realmFunctions = new WeakSet<Function>();
 const functionNames = new WeakMap<Function, string>();
 const functionToString = {
   toString(this: Function) {
@@ -2256,33 +2341,24 @@ function defineElement(array: any[], index: number, value: unknown) {
   });
 }
 
-// ZX lowers intrinsic construction to ordinary calls. Keep one callable view
-// per constructor so identity stays stable, and let instances report the view
-// as their constructor like the reference runtime.
-const constructCallables = new WeakMap<Function, Function>();
-
-function constructCallable(constructor: Function): Function {
-  let view = constructCallables.get(constructor);
-  if (!view) {
-    view = new Proxy(constructor, {
-      apply: (target, _receiver, args) => Reflect.construct(target, args),
-      construct: (target, args, newTarget) => Reflect.construct(target, args, newTarget)
-    });
-    constructCallables.set(constructor, view);
-    const prototype = (constructor as any).prototype;
-    if (
-      prototype &&
-      (typeof prototype === "object" || typeof prototype === "function") &&
-      prototype.constructor === constructor
-    ) {
-      Object.defineProperty(prototype, "constructor", {
-        value: view,
-        writable: true,
-        configurable: true
-      });
-    }
+// A setter reads [[DateValue]] before converting its arguments. If it was
+// invalid, the setter still performs coercion but leaves any writes made by
+// valueOf intact. Full-year and time setters can initialize invalid dates.
+const dateSetters = new Map<Function, Function>();
+for (const name of Object.getOwnPropertyNames(Date.prototype)) {
+  if (!/^set(UTC)?(Month|Date|Hours|Minutes|Seconds|Milliseconds)$/.test(name)) {
+    continue;
   }
-  return view;
+  const setter = Date.prototype[name];
+  const method = {
+    [name](this: Date, ...args: unknown[]) {
+      const before = Date.prototype.getTime.call(this);
+      const value = Reflect.apply(setter, new Date(before), args);
+      return Number.isNaN(before) ? NaN : Date.prototype.setTime.call(this, value);
+    }
+  }[name];
+  Object.defineProperty(method, "length", { value: setter.length });
+  dateSetters.set(setter, method);
 }
 
 function getProperty(obj, key) {
@@ -2307,7 +2383,8 @@ function getProperty(obj, key) {
     obj === Array.prototype ||
     (Array.isArray(obj) && Object.hasOwn(obj, realmPrototype)) ||
     obj === Object.prototype ||
-    obj === Function.prototype
+    obj === Function.prototype ||
+    realmFunctions.has(obj)
   ) {
     return obj[key];
   }
@@ -2386,7 +2463,7 @@ function getProperty(obj, key) {
       return original[key].bind(original);
     }
     if (key === "call" || key === "apply" || key === "bind") {
-      return obj[key].bind(obj);
+      return obj[key];
     }
     if (key === "toString") {
       const member = obj[key];
@@ -2426,15 +2503,16 @@ function getProperty(obj, key) {
     return callable;
   }
   const member = viewMember(obj[key]);
+  if (dateSetters.has(member)) {
+    return dateSetters.get(member);
+  }
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
     key !== "constructor" &&
     !obj[realmPrototype] &&
     ((typeof key === "string" && Array.prototype[key] === member) ||
       obj instanceof Promise ||
-      obj instanceof ZxResourceStack ||
       obj instanceof Error ||
-      obj instanceof Date ||
       obj instanceof ArrayBuffer ||
       (typeof SharedArrayBuffer !== "undefined" && obj instanceof SharedArrayBuffer) ||
       obj instanceof DataView ||

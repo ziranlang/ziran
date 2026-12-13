@@ -16,9 +16,42 @@ ZX_NATIVE_OP void zx_load_local(ZxFrame *frame, ZxValue *result, uint32_t local)
   *result = *zx_frame_local(frame, local);
 }
 
+ZX_NATIVE_OP void zx_store_local(ZxFrame *frame, uint32_t local, const ZxValue *value) {
+  *zx_frame_local(frame, local) = *value;
+}
+
+ZX_NATIVE_OP void zx_init_local(ZxFrame *frame, uint32_t local, const ZxValue *value) {
+  *zx_frame_local_slot(frame, local) = *value;
+}
+
 ZX_NATIVE_OP void zx_load_global(ZxRuntime *r, ZxValue *result, uint32_t module,
                                  uint32_t slot) {
   *result = *zx_global(r, module, slot);
+}
+
+ZX_NATIVE_OP void zx_store_global(ZxRuntime *r, uint32_t module, uint32_t slot,
+                                  const ZxValue *value) {
+  *zx_global(r, module, slot) = *value;
+}
+
+ZX_NATIVE_OP void zx_load_capture(ZxFrame *frame, ZxValue *result, uint32_t slot) {
+  *result = *zx_capture(frame, slot);
+}
+
+ZX_NATIVE_OP void zx_load_builtin(ZxRuntime *r, ZxValue *result, unsigned id) {
+  zx_heap_safepoint(r);
+  *result = zx_builtin(r, id);
+}
+
+ZX_NATIVE_OP void zx_load_closure(ZxRuntime *r, ZxValue *result, uint32_t id) {
+  zx_heap_safepoint(r);
+  *result = zx_closure(r, id, NULL, 0);
+}
+
+ZX_NATIVE_OP void zx_load_local_cell(ZxRuntime *r, ZxFrame *frame, ZxValue *result,
+                                     uint32_t local) {
+  zx_heap_safepoint(r);
+  *result = zx_local_cell(r, frame, local);
 }
 
 /* Only frame slots and C temporaries are passed by address. A collection
@@ -39,6 +72,35 @@ ZX_NATIVE_OP void zx_store_property(ZxRuntime *r, const ZxValue *object,
 ZX_NATIVE_OP void zx_invoke_into(ZxRuntime *r, ZxValue *result, const ZxValue *callee,
                                  const ZxValue *args, size_t count) {
   *result = zx_call(r, *callee, args, count);
+}
+
+/* Small calls share their argument snapshots as well as the collection check.
+   Load after collection, then keep a private copy for the entire callback:
+   the callee can re-enter the caller or write through a captured cell. */
+ZX_NATIVE_OP void zx_invoke0(ZxRuntime *r, ZxValue *result, const ZxValue *callee) {
+  zx_heap_safepoint(r);
+  *result = zx_call(r, *callee, NULL, 0);
+}
+
+ZX_NATIVE_OP void zx_invoke1(ZxRuntime *r, ZxValue *result, const ZxValue *callee,
+                             const ZxValue *a) {
+  zx_heap_safepoint(r);
+  ZxValue arg = *a;
+  *result = zx_call(r, *callee, &arg, 1);
+}
+
+ZX_NATIVE_OP void zx_invoke2(ZxRuntime *r, ZxValue *result, const ZxValue *callee,
+                             const ZxValue *a, const ZxValue *b) {
+  zx_heap_safepoint(r);
+  ZxValue args[] = {*a, *b};
+  *result = zx_call(r, *callee, args, 2);
+}
+
+ZX_NATIVE_OP void zx_invoke3(ZxRuntime *r, ZxValue *result, const ZxValue *callee,
+                             const ZxValue *a, const ZxValue *b, const ZxValue *c) {
+  zx_heap_safepoint(r);
+  ZxValue args[] = {*a, *b, *c};
+  *result = zx_call(r, *callee, args, 3);
 }
 
 /* Literal keys are validated program indices. Materialize them directly in

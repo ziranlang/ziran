@@ -33,20 +33,34 @@ static int duration_sign(const TemporalDuration *d) {
   return 0;
 }
 
+/* Construct the integer first. Converting each contribution to a double
+ * separately would round twice for large durations with subsecond fields. */
+static ZxValue duration_ns(ZxRuntime *r, const TemporalDuration *d, int first) {
+  ZxValue total = zx_bigint_i64(r, 0);
+  for (int i = first; i < 10; i++) {
+    if (!d->fields[i]) {
+      continue;
+    }
+    ZxValue amount = big_convert(r, zx_number(d->fields[i]));
+    ZxValue scale = zx_bigint_i64(r, temporal_sizes[i]);
+    total = big_binary(r, 0, total, big_binary(r, 2, amount, scale));
+  }
+  return total;
+}
+
 static void duration_validate(ZxRuntime *r, const TemporalDuration *d) {
   int sign = duration_sign(d);
-  long double seconds = 0;
   for (int i = 0; i < 10; i++) {
     double x = d->fields[i];
     if (!isfinite(x) || x != trunc(x) || x * sign < 0 ||
         (i < 3 && fabs(x) >= 4294967296.0)) {
       temporal_range(r, "invalid Temporal duration component");
     }
-    if (i >= 3) {
-      seconds += (long double)x * temporal_sizes[i] / NS_SECOND;
-    }
   }
-  if (fabsl(seconds) >= 9007199254740992.0L) {
+  // The exclusive upper bound is 2^53 seconds, including subsecond fields.
+  ZxValue limit =
+      big_binary(r, 2, zx_bigint_i64(r, INT64_C(1) << 53), zx_bigint_i64(r, NS_SECOND));
+  if (big_magnitude(big_data(duration_ns(r, d, 3)), big_data(limit)) >= 0) {
     temporal_range(r, "duration exceeds the supported time range");
   }
 }
@@ -86,7 +100,7 @@ static TemporalDuration duration_parse(ZxRuntime *r, const char *p) {
     if (index <= last) {
       temporal_range(r, "duration fields out of order");
     }
-    d.fields[index] = sign * value;
+    d.fields[index] = value ? sign * value : 0;
     int64_t nanos = fraction * (temporal_sizes[index] / NS_SECOND);
     for (int i = index + 1; nanos && i < 10; i++) {
       d.fields[i] = sign * (nanos / temporal_sizes[i]);
@@ -102,19 +116,122 @@ static TemporalDuration duration_parse(ZxRuntime *r, const char *p) {
   return d;
 }
 
-/* Construct the integer first. Converting each contribution to a double
- * separately would round twice for large durations with subsecond fields. */
-static ZxValue duration_ns(ZxRuntime *r, const TemporalDuration *d, int first) {
-  ZxValue total = zx_bigint_i64(r, 0);
-  for (int i = first; i < 10; i++) {
-    if (!d->fields[i]) {
-      continue;
-    }
-    ZxValue amount = big_convert(r, zx_number(d->fields[i]));
-    ZxValue scale = zx_bigint_i64(r, temporal_sizes[i]);
-    total = big_binary(r, 0, total, big_binary(r, 2, amount, scale));
+static TemporalDuration duration_fields_from(ZxRuntime *r, ZxValue value,
+                                             TemporalDuration d) {
+  if (!proxy_object(value)) {
+    property_error(r, "expected a duration property bag");
   }
-  return total;
+  /* ToTemporalPartialDurationRecord gets properties in alphabetical order. */
+  static const int order[] = {3, 4, 8, 7, 5, 1, 9, 6, 2, 0};
+  int supplied = 0;
+  for (int j = 0; j < 10; j++) {
+    int i = order[j];
+    ZxValue v = read_field(r, value, duration_fields[i]);
+    if (v.type != ZX_VOID) {
+      d.fields[i] = zx_builtin_number(r, &v, 1).number + 0.0;
+      supplied = 1;
+    }
+  }
+  if (!supplied) {
+    property_error(r, "duration fields are required");
+  }
+  duration_validate(r, &d);
+  return d;
+}
+
+static TemporalDuration duration_from(ZxRuntime *r, ZxValue value) {
+  if (temporal_kind(value) == T_DURATION) {
+    return *(TemporalDuration *)value.heap->data;
+  }
+  if (value.type == ZX_STRING) {
+    char text[512];
+    return duration_parse(r, temporal_ascii(r, value, text, sizeof text));
+  }
+  return duration_fields_from(r, value, (TemporalDuration){0});
+}
+
+static int duration_largest(const TemporalDuration *d) {
+  for (int i = 0; i < 9; i++) {
+    if (d->fields[i]) {
+      return i;
+    }
+  }
+  return 9;
+}
+
+/* Split the exact total before converting the largest field to Number. This
+ * keeps the remainder exact even when the quotient is greater than 2^53. */
+static TemporalDuration duration_balance(ZxRuntime *r, ZxValue ns, int largest) {
+  TemporalDuration result = {0};
+  ZxValue unit = zx_bigint_i64(r, temporal_sizes[largest]);
+  ZxValue whole = big_binary(r, 3, ns, unit);
+  char *decimal = big_digits(big_data(whole), 10);
+  result.fields[largest] = strtod(decimal, NULL);
+  free(decimal);
+  int64_t rem = (int64_t)big_low64(big_data(big_binary(r, 4, ns, unit)));
+  for (int i = largest + 1; i < 10; i++) {
+    result.fields[i] = (double)(rem / temporal_sizes[i]);
+    rem %= temporal_sizes[i];
+  }
+  return result;
+}
+
+static TemporalDuration duration_add(ZxRuntime *r, const TemporalDuration *a,
+                                     const TemporalDuration *b, int subtract) {
+  int largest = duration_largest(a), other = duration_largest(b);
+  if (other < largest) {
+    largest = other;
+  }
+  if (largest < 3) {
+    temporal_range(r, "cannot add calendar durations without a relative date");
+  }
+  ZxValue ns =
+      big_binary(r, subtract ? 1 : 0, duration_ns(r, a, 3), duration_ns(r, b, 3));
+  TemporalDuration d = duration_balance(r, ns, largest);
+  duration_validate(r, &d);
+  return d;
+}
+
+/* Round a signed duration away from or toward zero. Wall-clock rounding
+ * uses the same tie rules on a nonnegative count from midnight. */
+static int temporal_round_up(ZxRuntime *r, ZxValue mode, int negative, int odd,
+                             int64_t remainder, int64_t step) {
+  if (named(mode, "ceil")) {
+    return !negative;
+  }
+  if (named(mode, "floor")) {
+    return negative;
+  }
+  if (named(mode, "expand")) {
+    return 1;
+  }
+  if (named(mode, "trunc")) {
+    return 0;
+  }
+  int tie;
+  if (named(mode, "halfExpand")) {
+    tie = 1;
+  } else if (named(mode, "halfTrunc")) {
+    tie = 0;
+  } else if (named(mode, "halfCeil")) {
+    tie = !negative;
+  } else if (named(mode, "halfFloor")) {
+    tie = negative;
+  } else if (named(mode, "halfEven")) {
+    tie = odd;
+  } else {
+    temporal_range(r, "invalid roundingMode");
+  }
+  return remainder > step - remainder || (remainder == step - remainder && tie);
+}
+
+static ZxValue duration_round_ns(ZxRuntime *r, ZxValue ns, int64_t step, ZxValue mode) {
+  ZxValue size = zx_bigint_i64(r, step);
+  int64_t rem = (int64_t)big_low64(big_data(big_binary(r, 4, ns, size)));
+  int odd = big_low64(big_data(big_binary(r, 3, ns, size))) & 1;
+  int up = temporal_round_up(r, mode, rem < 0, odd, llabs(rem), step);
+  int64_t delta = (up && rem ? (rem < 0 ? -step : step) : 0) - rem;
+  return delta ? big_binary(r, 0, ns, zx_bigint_i64(r, delta)) : ns;
 }
 
 static void temporal_fraction_text(char *out, int ns, int digits) {
@@ -133,17 +250,33 @@ static void temporal_fraction_text(char *out, int ns, int digits) {
   }
 }
 
-static ZxValue duration_string(ZxRuntime *r, const TemporalDuration *d) {
-  int sign = duration_sign(d);
-  if (!sign) {
-    return zx_utf8(r, "PT0S");
+static ZxValue duration_string(ZxRuntime *r, const TemporalDuration *d, int digits,
+                               int64_t step, ZxValue mode) {
+  TemporalDuration balanced;
+  if (step > 1) {
+    int largest = duration_largest(d);
+    if (largest < 3) {
+      largest = 3;
+    }
+    if (largest > 6) {
+      largest = 6;
+    }
+    ZxValue rounded = duration_round_ns(r, duration_ns(r, d, 3), step, mode);
+    balanced = duration_balance(r, rounded, largest);
+    for (int i = 0; i < 3; i++) {
+      balanced.fields[i] = d->fields[i];
+    }
+    duration_validate(r, &balanced);
+    d = &balanced;
   }
+  int sign = duration_sign(d);
+  int show_seconds = !sign || digits >= 0 || d->fields[6] || d->fields[7] ||
+                     d->fields[8] || d->fields[9];
   char text[192];
   size_t used = snprintf(text, sizeof text, "%sP", sign < 0 ? "-" : "");
   const char *units = "YMWDHM";
   for (int i = 0; i < 6; i++) {
-    if (i == 4 && (d->fields[4] || d->fields[5] || d->fields[6] || d->fields[7] ||
-                   d->fields[8] || d->fields[9])) {
+    if (i == 4 && (d->fields[4] || d->fields[5] || show_seconds)) {
       text[used++] = 'T';
       text[used] = 0;
     }
@@ -152,12 +285,12 @@ static ZxValue duration_string(ZxRuntime *r, const TemporalDuration *d) {
                        units[i]);
     }
   }
-  if (d->fields[6] || d->fields[7] || d->fields[8] || d->fields[9]) {
+  if (show_seconds) {
     ZxValue ns = duration_ns(r, d, 6), billion = zx_bigint_i64(r, NS_SECOND);
     int64_t seconds = (int64_t)big_low64(big_data(big_binary(r, 3, ns, billion)));
     int fraction = (int)big_low64(big_data(big_binary(r, 4, ns, billion)));
     char tail[16];
-    temporal_fraction_text(tail, abs(fraction), -1);
+    temporal_fraction_text(tail, abs(fraction), digits);
     snprintf(text + used, sizeof text - used, "%lld%sS", (long long)(sign * seconds),
              tail);
   }
@@ -176,6 +309,54 @@ static IsoDate iso_add_months(ZxRuntime *r, IsoDate start, int64_t months) {
   return date;
 }
 
+static IsoDate duration_relative_date(ZxRuntime *r, ZxValue relative) {
+  if (relative.type == ZX_STRING) {
+    char text[1024];
+    const char *p = strchr(temporal_ascii(r, relative, text, sizeof text), '[');
+    // A zone is the first bracketed annotation and has no key/value pair.
+    if (p && p[strcspn(p, "=]")] == ']') {
+      return iso_parse(r, text, T_ZONED, zx_void()).date;
+    }
+  }
+  return temporal_from_iso(r, T_DATE, relative).date;
+}
+
+static ZxValue duration_relative_ns(ZxRuntime *r, const TemporalDuration *d,
+                                    IsoDate start) {
+  IsoDate end =
+      iso_add_months(r, start, (int64_t)d->fields[0] * 12 + (int64_t)d->fields[1]);
+  ZxValue ns = duration_ns(r, d, 2);
+  int days = iso_day(end) - iso_day(start);
+  if (days) {
+    ns = big_binary(r, 0, ns,
+                    big_binary(r, 2, zx_bigint_i64(r, days), zx_bigint_i64(r, NS_DAY)));
+  }
+  return ns;
+}
+
+static int duration_compare(ZxRuntime *r, const TemporalDuration *a,
+                            const TemporalDuration *b, ZxValue options) {
+  ZxValue relative = temporal_option(r, options, "relativeTo");
+  IsoDate start = {1970, 1, 1};
+  if (relative.type != ZX_VOID) {
+    start = duration_relative_date(r, relative);
+  }
+  int i = 0;
+  while (i < 10 && a->fields[i] == b->fields[i]) {
+    i++;
+  }
+  if (i == 10) {
+    return 0;
+  }
+  if (relative.type == ZX_VOID &&
+      (duration_largest(a) < 3 || duration_largest(b) < 3)) {
+    temporal_range(r, "calendar units require relativeTo");
+  }
+  ZxValue left = duration_relative_ns(r, a, start);
+  ZxValue right = duration_relative_ns(r, b, start);
+  return big_compare(big_data(left), big_data(right));
+}
+
 static ZxValue duration_total(ZxRuntime *r, const TemporalDuration *d,
                               ZxValue options) {
   int direct = options.type == ZX_STRING;
@@ -185,18 +366,9 @@ static ZxValue duration_total(ZxRuntime *r, const TemporalDuration *d,
       (unit < 3 || d->fields[0] || d->fields[1] || d->fields[2])) {
     temporal_range(r, "calendar units require relativeTo");
   }
-  IsoDate start = {1970, 1, 1}, end = start;
-  if (relative.type != ZX_VOID) {
-    start = temporal_from_iso(r, T_DATE, relative).date;
-    end = iso_add_months(r, start, (int64_t)d->fields[0] * 12 + (int64_t)d->fields[1]);
-  }
-  ZxValue nanos = duration_ns(r, d, 2);
-  int days = iso_day(end) - iso_day(start);
-  if (days) {
-    nanos =
-        big_binary(r, 0, nanos,
-                   big_binary(r, 2, zx_bigint_i64(r, days), zx_bigint_i64(r, NS_DAY)));
-  }
+  IsoDate start = relative.type == ZX_VOID ? (IsoDate){1970, 1, 1}
+                                           : duration_relative_date(r, relative);
+  ZxValue nanos = duration_relative_ns(r, d, start);
   char *decimal = big_digits(big_data(nanos), 10);
   // A decimal exponent scales seconds and their subdivisions before the
   // single correctly rounded conversion to Number, even above 2^53.

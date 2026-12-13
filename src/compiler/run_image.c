@@ -95,8 +95,11 @@ static char *host_abi(Driver *d) {
   if (uname(&host)) {
     zx_error("cannot identify the native host");
   }
-  key_text(d, key, "zx-linux-native-1");
+  key_text(d, key, "zx-linux-native-2");
   key_text(d, key, host.machine);
+  /* Keep explicitly selected toolchains separate from the prepared SDK. */
+  const char *cc = getenv("CC");
+  key_text(d, key, cc && *cc ? cc : "cc");
   key_headers(d, key, driver_path(d, d->root, "src"), "");
   key_headers(d, key, driver_path(d, d->root, "modules/host"), "");
   return key_digest(d, key);

@@ -281,9 +281,11 @@ int driver_web(Driver *d, const char *output) {
     if (lock < 0 || flock(lock, LOCK_EX)) {
       zx_error("cannot lock web preview host %s", host);
     }
-    current = preview_current(suffix(d, host, ".preview"));
-    if (current && (!strcmp(getenv("ZIRAN_WEB_PREVIEW"), "prepare") ||
-                    publish_editor_host(d, output, host, record))) {
+    int prepare = !strcmp(getenv("ZIRAN_WEB_PREVIEW"), "prepare");
+    /* An explicit SDK build upgrades an on-demand host to optimized Wasm. */
+    current = preview_current(suffix(d, host, ".preview")) &&
+              (!prepare || package_exists(suffix(d, host, ".editor/optimized")));
+    if (current && (prepare || publish_editor_host(d, output, host, record))) {
       close(lock);
       return 0;
     }

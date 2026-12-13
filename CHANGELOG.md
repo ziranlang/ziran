@@ -31,6 +31,10 @@
 - Benchmark Kryon apps and Rill on isolated displays. Skip redundant Workbook
   grid redraws and index Kanban filters and module catalog searches.
 
+- Prepare LÖVE libraries with `make native-host`. The first `zx run` or
+  `ziran run` can then use them with an empty user cache. `make preview-host`
+  optimizes the shared WebAssembly runtime for faster editor previews.
+
 - Speed up the first native launch by compiling provider sources in parallel.
   Reuse unchanged C objects when rebuilding the runner and its libraries.
   Scan the Nix store once per native command.

@@ -221,6 +221,11 @@ ziran: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 
 .PHONY: ziran
 
+# Prepare the standard native providers without starting a game or opening X11.
+.PHONY: native-host
+native-host: ziran
+	@python3 tools/compiler-cache.py --prepare-native "$(BUILD_DIR)" tools/web/love.lua
+
 # Build the reusable LÖVE browser host with the same provider selection as Play.
 .PHONY: preview-host
 preview-host: $(BUILD_DIR)/ziran-compile

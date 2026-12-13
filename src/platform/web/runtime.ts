@@ -554,8 +554,30 @@ export class Runtime {
   initialized = false;
   builtins: any[] = storage();
   styles: string[] = [];
+  private onStyle?: (css: string) => void;
   resources: any[] = [];
   readonly resourceURLs = new Map<number, string>();
+
+  // A script-owned UI has no declarative mount. Register imports immediately
+  // so layout effects see the styles of their own module on first render.
+  attachDocument() {
+    const sheets: HTMLStyleElement[] = [];
+    this.documentLookup = (query, byId) =>
+      byId ? document.getElementById(query) : document.querySelector(query);
+    this.onStyle = (css) => {
+      const sheet = document.createElement("style");
+      sheet.textContent = css;
+      document.head.append(sheet);
+      sheets.push(sheet);
+    };
+    return () => {
+      this.documentLookup = undefined;
+      this.onStyle = undefined;
+      for (const sheet of sheets) {
+        sheet.remove();
+      }
+    };
+  }
 
   resourceURL(index: number): string {
     const resource = this.program.resources?.[index];
@@ -845,6 +867,7 @@ export class Runtime {
             throw Error("invalid stylesheet");
           }
           this.styles.push(args[0]);
+          this.onStyle?.(args[0]);
           return;
         case 15:
         case 17: {

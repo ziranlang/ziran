@@ -138,8 +138,7 @@ class ScriptBindings {
 // Only the parser (or a handler declaration) starts a script's body.
 export function install(image: ZxProgram, entries: ScriptEntry[], bindings: Binding[]) {
   const runtime = new Runtime(image);
-  runtime.documentLookup = (query, byId) =>
-    byId ? document.getElementById(query) : document.querySelector(query);
+  runtime.attachDocument();
   runtime.initialize();
   const names = new Map(
     entries

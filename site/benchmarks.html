@@ -410,25 +410,27 @@
             <pre><code>npm run bench:mui -- --json /tmp/mui-benchmarks.json</code></pre>
             <div class="links">
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/bfc8144f004292b7f78237c6947b38a545be958c/tests/benchmarks/mui"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/efe71262bedff686a34ddfbe7a59010063de5370/tests/benchmarks/mui"
                 >Source and prerequisites ↗</a
               >
               <a
-                href="https://git.waozi.xyz/ziran/mui/src/commit/8da797457d27cc1b15425aa5a1a07fae325763b6"
+                href="https://git.waozi.xyz/ziran/mui/src/commit/958ce4d77ceda1cc60221be1071ad86e161b1aba"
                 >Ziran Material UI ↗</a
               >
               <a href="/mui#showcase">Try the showcase</a>
             </div>
             <p>
-              Compare the
-              <a href="assets/mui-baseline.json" download>original run</a> and the
+              Earlier measurements cover the
+              <a href="assets/mui-baseline.json" download>original build</a>, the
               <a href="assets/mui-preload.json" download>minified, preloaded build</a>
-              before functions moved to build time. This run used local SDK changes that
-              included the
+              and the first build with
+              <a href="assets/mui-aot.json" download>ahead-of-time compilation</a>. This
+              run includes the
               <a
-                href="https://git.waozi.xyz/ziran/ziran/commit/bfc8144f004292b7f78237c6947b38a545be958c"
-                >build optimization</a
-              >. System load and other runtime changes varied between runs.
+                href="https://git.waozi.xyz/ziran/ziran/commit/efe71262bedff686a34ddfbe7a59010063de5370"
+                >web runtime changes</a
+              >
+              and local SDK edits. System load varied between runs.
             </p>
           </div>
           <div data-suite="love">

@@ -258,6 +258,7 @@ typedef struct ModuleImport {
 
 struct SourceModule {
   Scope *type_exports;
+  Scope *signature_types;
   Source source;
   Node *tree;
   Scope *scope;

@@ -1066,6 +1066,7 @@ static uint32_t jsx_binding(Function *f, Node *node) {
 
 static uint32_t jsx(Function *f, Node *n) {
   const char *tag_name = n->text;
+  int preserve = frontend_jsx_runtime(f->frontend) != NULL;
   int fragment = !tag_name[0];
   int intrinsic = !n->b && (fragment || (n->text[0] >= 'a' && n->text[0] <= 'z'));
   int svg = !strncmp(tag_name, "svg:", 4);
@@ -1074,7 +1075,7 @@ static uint32_t jsx(Function *f, Node *n) {
   }
   // The browser owns custom elements, MathML and the full SVG vocabulary
   // in an HTML document. Keep JSX validation for authored application views.
-  if (intrinsic && !fragment && !intrinsic_tag(tag_name, svg) &&
+  if (!preserve && intrinsic && !fragment && !intrinsic_tag(tag_name, svg) &&
       !frontend_html_document(n->source->path)) {
     source_error(n->source, n->start, "unsupported JSX element %s", n->text);
   }
@@ -1088,7 +1089,7 @@ static uint32_t jsx(Function *f, Node *n) {
     }
   }
   int object_op = spreads ? ZX_OP_SPREAD_OBJECT : ZX_OP_OBJECT;
-  if (spreads && !intrinsic && !n->a) {
+  if (!preserve && spreads && !intrinsic && !n->a) {
     /* Explicit children take precedence. Without nested content the spread
      * may itself supply children, so initialize the default first. */
     push(&props, TEMP(f, BOOLEAN, 0));
@@ -1102,8 +1103,8 @@ static uint32_t jsx(Function *f, Node *n) {
       push(&props, undefined(f));
       continue;
     }
-    const char *key = !strcmp(p->text, "htmlFor") ? "for" : p->text;
-    if (intrinsic && frontend_jsx_event(p)) {
+    const char *key = !preserve && !strcmp(p->text, "htmlFor") ? "for" : p->text;
+    if (!preserve && intrinsic && frontend_jsx_event(p)) {
       static const char *const events[] = {
           "onClick",        "onKeyDown",      "onInput",           "onChange",
           "onCancel",       "onDismiss",      "onSelectionChange", "onBlur",
@@ -1166,17 +1167,17 @@ static uint32_t jsx(Function *f, Node *n) {
     } else {
       push(&props, frontend_name(f->frontend, key));
     }
-    uint32_t value = intrinsic && strcmp(key, "ref") && !frontend_jsx_event(p) &&
-                             (p->flags & F_THUNK)
+    uint32_t value = !preserve && intrinsic && strcmp(key, "ref") &&
+                             !frontend_jsx_event(p) && (p->flags & F_THUNK)
                          ? jsx_binding(f, p->a)
                          : expression(f, p->a);
     push(&props, value);
   }
   for (Node *c = n->a; c; c = c->next) {
     Node *item = c->kind == N_JSX_EXPR ? c->a : c;
-    uint32_t value = (n->flags & F_THUNK)    ? thunk(f, item)
-                     : c->kind == N_JSX_EXPR ? jsx_binding(f, item)
-                                             : expression(f, item);
+    uint32_t value = (n->flags & F_THUNK)                 ? thunk(f, item)
+                     : !preserve && c->kind == N_JSX_EXPR ? jsx_binding(f, item)
+                                                          : expression(f, item);
     push(&children, value);
   }
   uint32_t kids = temporary(f, ZX_OP_ARRAY, children.data, children.count);
@@ -1185,7 +1186,15 @@ static uint32_t jsx(Function *f, Node *n) {
     return kids;
   }
   uint32_t result;
-  if (!intrinsic) {
+  if (preserve) {
+    /* Store components as values. The renderer owns child evaluation, keys,
+     * lifetimes and event delivery, including JSX kept in an inactive branch. */
+    uint32_t tag = intrinsic ? string(f, tag_name)
+                   : n->b    ? member
+                             : read_symbol(f, frontend_find(n->scope, n->text, 0), n);
+    uint32_t object = temporary(f, object_op, props.data, props.count);
+    result = TEMP(f, CALL, TEMP(f, BUILTIN, 4), tag, object, kids);
+  } else if (!intrinsic) {
     Symbol *s = n->b ? NULL : frontend_find(n->scope, n->text, 0);
     if (!n->b && !s) {
       source_error(n->source, n->start, "unknown JSX component %s", n->text);

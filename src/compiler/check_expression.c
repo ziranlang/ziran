@@ -1540,6 +1540,7 @@ static Type *call(Check *c, Node *n, Type *context) {
 
 static Type *jsx(Check *c, Node *n) {
   Type *props = NULL;
+  Symbol *renderer = frontend_jsx_runtime(c->frontend);
   int intrinsic = !n->b && (!n->text[0] || (n->text[0] >= 'a' && n->text[0] <= 'z'));
   if (!intrinsic) {
     Type *fn;
@@ -1560,7 +1561,7 @@ static Type *jsx(Check *c, Node *n) {
       /* An array of render functions declares a lazy child boundary. */
       Type *children = check_property(c->frontend, props, "children");
       Type *element = frontend_element(c->frontend, children);
-      if (element && element->kind == ZX_FUNCTION && !element->arity) {
+      if (!renderer && element && element->kind == ZX_FUNCTION && !element->arity) {
         n->flags |= F_THUNK;
       }
     }
@@ -1598,7 +1599,12 @@ static Type *jsx(Check *c, Node *n) {
           source_alloc(&c->frontend->arena, sizeof *handler->parameters);
       handler->result =
           primitive(c, !strcmp(p->text, "onCloseRequest") ? ZX_BOOLEAN : ZX_VOID);
-      if (!strcmp(p->text, "onFrame")) {
+      if (renderer) {
+        Symbol *event = frontend_find(renderer->scope, "JSXEvent", 1);
+        handler->arity = handler->required = 1;
+        handler->parameters[0] =
+            event ? frontend_symbol_type(c->frontend, event) : primitive(c, TYPE_ANY);
+      } else if (!strcmp(p->text, "onFrame")) {
         handler->parameters[0] = primitive(c, ZX_NUMBER);
       } else if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange")) {
         handler->parameters[0] = primitive(c, ZX_STRING);

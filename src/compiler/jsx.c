@@ -1,7 +1,50 @@
 #include "parser.h"
+#include "frontend.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
+
+static Symbol *jsx_export(SourceModule *module, const char *name) {
+  Symbol *symbol = module->scope ? frontend_find(module->scope, name, 1) : NULL;
+  return symbol && symbol->scope == module->scope && symbol->declaration &&
+                 (symbol->declaration->flags & F_EXPORT)
+             ? symbol
+             : NULL;
+}
+
+static const char *jsx_marker(Symbol *symbol) {
+  Node *type = symbol ? symbol->declaration->annotation : NULL;
+  return type && type->kind == N_TYPE_LITERAL && type->flags == TOK_STRING ? type->text
+                                                                           : NULL;
+}
+
+/* A renderer opts its program into preserved JSX through an exported type.
+ * Type-only imports do not change how an ordinary ZX view is lowered. */
+Symbol *frontend_jsx_runtime(Frontend *f) {
+  for (SourceModule *m = f->modules; m; m = m->next) {
+    if (m->index >= 0) {
+      Symbol *symbol = jsx_export(m, "JSXRuntime");
+      const char *mode = jsx_marker(symbol);
+      if (mode && !strcmp(mode, "preserve")) {
+        return symbol;
+      }
+    }
+  }
+  return NULL;
+}
+
+/* A JSX library may expose qualified public types alongside its named imports. */
+Symbol *frontend_jsx_alias(Frontend *f, const char *name) {
+  const char *dot = strchr(name, '.');
+  for (SourceModule *m = f->modules; dot && m; m = m->next) {
+    const char *prefix = jsx_marker(jsx_export(m, "JSXNamespace"));
+    if (prefix && strlen(prefix) == (size_t)(dot - name) &&
+        !strncmp(name, prefix, dot - name)) {
+      return jsx_export(m, dot + 1);
+    }
+  }
+  return NULL;
+}
 
 static char *jsx_text(Source *s, size_t from, size_t to) {
   char *out = source_alloc(s->arena, to - from + 1);

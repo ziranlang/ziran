@@ -1224,7 +1224,54 @@ void css_selector_free(CssSelector *selector) {
 
 static unsigned char selector_ids[512], selector_attributes[512];
 static int observe_all_ids, observe_all_attributes;
-static unsigned pointer_states, class_states[64];
+static unsigned pointer_states, class_states[64], position_flags;
+static int indexed_positions, full_sibling_chain;
+static CssFilter sibling_targets;
+
+/* A sibling selector can only look left from its right-hand compound.
+ * Keep the whole chain for ~, chained combinators or nested selectors. */
+static void observe_siblings(const Compound *part) {
+  if (strchr(part->text, '(') && strpbrk(part->text, "+~")) {
+    sibling_targets.count = -1;
+    full_sibling_chain = 1;
+  }
+  if (part->child != 2 && part->child != 3) {
+    return;
+  }
+  if (part->child == 3 || part[-1].child == 2 || part[-1].child == 3) {
+    full_sibling_chain = 1;
+  }
+  if (sibling_targets.count == CSS_FILTER_PARTS) {
+    sibling_targets.count = -1;
+  } else if (sibling_targets.count >= 0) {
+    CssFilterPart *target = &sibling_targets.parts[sibling_targets.count++];
+    filter_compound(part->text, target);
+    /* Pseudo-elements also resolve variables on their origin. */
+    target->pseudo = -1;
+  }
+}
+
+size_t css_sibling_limit(const CssNode *node) {
+  if (!node->previous_sibling || !sibling_targets.count) {
+    return 0;
+  }
+  if (sibling_targets.count > 0) {
+    CssNodeFilter filter;
+    css_filter_node(node, &filter);
+    if (!css_filter_allows(&sibling_targets, &filter)) {
+      return 0;
+    }
+  }
+  return full_sibling_chain ? SIZE_MAX : 1;
+}
+
+unsigned char css_cache_position(const CssNode *node) {
+  return position_flags ? css_tree_flags(node, position_flags) : 0;
+}
+
+int css_indexed_positions(void) {
+  return indexed_positions;
+}
 
 /* A focus change on the root should not invalidate every descendant's
  * cached style if only specific controls use :focus-within. Index each
@@ -1261,7 +1308,8 @@ unsigned css_cache_state(const CssNode *node) {
 }
 
 void css_selector_observations_clear(void) {
-  pointer_states = 0;
+  pointer_states = position_flags = 0;
+  indexed_positions = full_sibling_chain = sibling_targets.count = 0;
   memset(class_states, 0, sizeof class_states);
   memset(selector_ids, 0, sizeof selector_ids);
   memset(selector_attributes, 0, sizeof selector_attributes);
@@ -1296,12 +1344,24 @@ static void observe_selector(const char *selector) {
     observe_all_attributes = 1;
   }
   if (strchr(selector, '\\')) {
-    pointer_states = ~0u;
+    pointer_states = position_flags = ~0u;
+    indexed_positions = 1;
+    if (strpbrk(selector, "+~")) {
+      sibling_targets.count = -1;
+      full_sibling_chain = 1;
+    }
     observe_all_ids = observe_all_attributes = 1;
     return;
   }
   for (const char *p = selector; *p; p++) {
-    if (*p == '#') {
+    if (*p == ':') {
+      const char *name = p + 1, *end = name;
+      while (isalpha((unsigned char)*end) || *end == '-') {
+        end++;
+      }
+      position_flags |= css_tree_flag(name, (size_t)(end - name));
+      indexed_positions |= !strncasecmp(name, "nth-", 4);
+    } else if (*p == '#') {
       const char *from = p + 1, *end = from;
       while (!delimiter(*end)) {
         if (*end == ',' || *end == ')' || *end == '>' || isspace((unsigned char)*end)) {
@@ -1358,6 +1418,7 @@ CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
         c[i].states = compound_states(c[i].text);
         c[i].nested_states = c[i].states ? nested_states(c[i].text) : 0;
         observe_pointer_states(&c[i]);
+        observe_siblings(&c[i]);
       }
       memcpy(part->compounds, c, bytes);
       compiled = part;

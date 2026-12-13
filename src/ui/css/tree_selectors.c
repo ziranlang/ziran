@@ -123,11 +123,33 @@ static const char *const plain[] = {"first-child",   "last-child",   "only-child
 static const char *const functional[] = {
     "nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type", "lang", "dir"};
 
-int css_tree_pseudo_known(const char *name, size_t length) {
+unsigned css_tree_flag(const char *name, size_t length) {
   for (size_t i = 0; i < sizeof plain / sizeof *plain; i++) {
     if (named(name, length, plain[i])) {
-      return 1;
+      return 1u << i;
     }
+  }
+  return 0;
+}
+
+/* Matching and computed-style keys must agree, including during the first
+ * tree pass when sibling counts are still unknown. Bits follow plain[]. */
+unsigned css_tree_flags(const CssNode *node, unsigned mask) {
+  unsigned flags =
+      (node->child_index == 0) |
+      ((node->child_count > 0 && node->child_index == node->child_count - 1) << 1) |
+      ((node->child_count == 1) << 2) | ((node->type_index == 0) << 3) |
+      ((node->type_count > 0 && node->type_index == node->type_count - 1) << 4) |
+      ((node->type_count == 1) << 5);
+  if ((mask & (1u << 6)) && !node->child_elements && css_text_is_empty(node->text)) {
+    flags |= 1u << 6;
+  }
+  return flags & mask;
+}
+
+int css_tree_pseudo_known(const char *name, size_t length) {
+  if (css_tree_flag(name, length)) {
+    return 1;
   }
   for (size_t i = 0; i < sizeof functional / sizeof *functional; i++) {
     if (named(name, length, functional[i])) {
@@ -217,10 +239,8 @@ static int language_list(const char *argument, const char *language, int *matche
 }
 
 int css_tree_pseudo_valid(const char *name, size_t length, const char *argument) {
-  for (size_t i = 0; i < sizeof plain / sizeof *plain; i++) {
-    if (named(name, length, plain[i])) {
-      return argument == NULL;
-    }
+  if (css_tree_flag(name, length)) {
+    return argument == NULL;
   }
   if (!argument) {
     return 0;
@@ -247,26 +267,9 @@ int css_tree_pseudo_match(const CssNode *node, const char *name, size_t length,
   if (!css_tree_pseudo_valid(name, length, argument)) {
     return 0;
   }
-  if (named(name, length, "first-child")) {
-    return node->child_index == 0;
-  }
-  if (named(name, length, "last-child")) {
-    return node->child_count > 0 && node->child_index == node->child_count - 1;
-  }
-  if (named(name, length, "only-child")) {
-    return node->child_count == 1;
-  }
-  if (named(name, length, "first-of-type")) {
-    return node->type_index == 0;
-  }
-  if (named(name, length, "last-of-type")) {
-    return node->type_count > 0 && node->type_index == node->type_count - 1;
-  }
-  if (named(name, length, "only-of-type")) {
-    return node->type_count == 1;
-  }
-  if (named(name, length, "empty")) {
-    return !node->child_elements && css_text_is_empty(node->text);
+  unsigned flag = css_tree_flag(name, length);
+  if (flag) {
+    return css_tree_flags(node, flag) != 0;
   }
   if (named(name, length, "nth-child")) {
     return nth(argument, node->child_index + 1);

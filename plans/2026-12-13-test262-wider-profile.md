@@ -1,0 +1,58 @@
+# JavaScript Test262 coverage beyond the strict SameValue profile
+
+Owner, 2026-12-13: "improve, let's reach 100%" for the JavaScript suite on the
+coverage page.
+
+The published inventory is the 6,633 Test262 files the strict SameValue adapter
+accepts. The pinned archive has 54,293 JavaScript files; 47,660 are excluded by
+the adapter (`tests/coverage/conformance/corpus.py`). Of the 47,888 files under
+`built-ins` and `language`, 21,512 need only the genuine `sta.js` and
+`assert.js` harness, 8,598 more need harness includes, and the rest need script
+scope, negative tests, `async`, `module` or `noStrict` handling.
+
+Rule for this work: widen the published inventory only when the wider profile
+passes on ZX, native and portable web, so the public number does not regress.
+
+## Open
+
+- [ ] **Genuine assert harness profile.** 14,918 more files become eligible
+  when the Ziran wrapper compiles the genuine `sta.js` and `assert.js` and both
+  sides count every completed `assert` call. A 1,960-file sample passes 85.9%
+  on ZX and portable. Remaining groups in that sample:
+  - Array patterns read by index unless a rest element is present. They need
+    the iterator protocol and IteratorClose, also on abrupt completion
+    (`bind_pattern` in `src/compiler/lower.c`).
+  - Computed keys in binding patterns do not parse (`parse_pattern` in
+    `src/compiler/type_syntax.c`). The checker and `pattern_type` read the
+    entry's `text`, so a computed entry needs a placeholder and its own field.
+  - `import("")`, `import.meta`, `import.source` and `import.defer` inside
+    functions that are never called must compile.
+  - `new` on an arrow, method or async function must throw on ZX and native.
+    Portable already throws.
+  - Temporal option and range validation: wrong option types must throw
+    `TypeError`, out-of-range values and invalid annotations `RangeError`.
+    This is the largest built-in group.
+  - RegExp modifiers: early errors for `(?i-i:)`, `(?-:)` and repeated flags,
+    and portable must not hand modifier syntax to the host RegExp.
+  - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a
+    symbol, array `length` writes on non-writable or frozen arrays,
+    `Object.prototype.valueOf` on `undefined`.
+  - `DisposableStack`, `AsyncDisposableStack` and resizable buffer methods that
+    are still missing (`adopt`, `ArrayBuffer.prototype.resize`,
+    `SharedArrayBuffer.prototype.grow`).
+  - `Array.prototype.sort` crashes on `S15.4.4.11_A3_T2.js` and
+    `S15.4.4.11_A4_T3.js`. `Map` and `WeakMap` `iterator-close-*-failure.js`
+    time out.
+  - String errors that have no runtime at hand: BigInt allocation and
+    exponent limits in `src/zx/bigint.h`, `zx_collection_insert`, the call
+    depth limit.
+- [ ] **Harness includes** (`propertyHelper.js`, `compareArray.js`,
+  `testTypedArray.js`, `temporalHelpers.js` and others): 8,598 files.
+- [ ] **Script scope, negative, async, module and noStrict files.**
+
+## Measuring
+
+`python3 tests/coverage/javascript/refresh.py --sample FILE --limit 6633` writes
+the published corpus outside the checkout. The wider sample was measured with
+scratch scripts under `/mnt/storage/Projects/tmp/ziran-js-wide/`, which are not
+part of the repository and go away when this work ends.

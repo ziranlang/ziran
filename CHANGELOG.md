@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Adopt thenables when resolving promises, as JavaScript requires: an object
+  with a callable `then` settles the promise through a later job, a throwing
+  `then` getter rejects it, and each resolve/reject pair ignores calls after
+  the first. Resolving a promise with itself rejects with a `TypeError`.
+
 - Deliver body and window event handlers, live `children` and `childNodes`
   collections, `cloneNode`, `MutationObserver`, fetch responses with headers,
   abort signals and WebSocket in the native HTML runtime, so the behavior

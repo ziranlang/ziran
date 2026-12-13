@@ -711,6 +711,9 @@ extern const ZxClass zx_promise_class;
 ZxValue zx_promise_combine(ZxRuntime *, int, ZxValue);
 ZxValue zx_promise_react(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 int zx_promise_resolver(ZxRuntime *, ZxValue);
+int zx_promise_thenable(ZxRuntime *, ZxValue value, ZxValue *then);
+ZxValue zx_call_receiver(ZxRuntime *, ZxValue fn, ZxValue receiver, const ZxValue *,
+                         size_t);
 #endif
 static inline int zx_is_promise(ZxValue value) {
 #ifdef ZX_NO_ASYNC

@@ -241,18 +241,38 @@ ZxValue zx_promise_reject(ZxRuntime *r, ZxValue promise, ZxValue error) {
   return promise;
 }
 
+static ZxValue thenable_job(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
   Promise *record = promise_record(promise);
   if (!record || record->state != PROMISE_PENDING) {
     return;
   }
+  if (ok && value.type == ZX_USERDATA && value.heap == promise.heap) {
+    ZxValue message = zx_utf8(r, "a promise cannot settle to itself");
+    value = zx_call(r, zx_builtin(r, ZX_BUILTIN_TYPE_ERROR), &message, 1);
+    ok = 0;
+  }
+  /* Fulfillment with an object first reads its then. A callable then other
+     than the intrinsic one runs in a later job with fresh resolving functions. */
+  if (ok) {
+    ZxValue live[] = {promise, value, zx_void()};
+    ZxRoots roots = {r->roots, live, 3};
+    r->roots = &roots;
+    int kind = zx_promise_thenable(r, value, &live[2]);
+    if (kind == 1) {
+      zx_async_call(r, zx_native_closure(r, thenable_job, live, 3), NULL, 0);
+      r->roots = roots.parent;
+      return;
+    }
+    r->roots = roots.parent;
+    if (kind < 0) {
+      ok = 0;
+      value = live[2];
+    }
+  }
   /* Only fulfillment adopts another promise. Rejection preserves its reason. */
   Promise *source = ok ? promise_record(value) : NULL;
-  if (source && value.heap == promise.heap) {
-    ok = 0;
-    value = zx_utf8(r, "a promise cannot settle to itself");
-    source = NULL;
-  }
   observe_promise(r, value, source);
   if (source && source->state >= PROMISE_FULFILLED) {
     ok = source->state == PROMISE_FULFILLED;
@@ -325,10 +345,53 @@ void zx_promise_then(ZxRuntime *r, ZxValue promise,
   retain(r, promise, record);
 }
 
+/* The two resolving functions share one flag, so only the first call counts. */
 static ZxValue resolve_callback(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
+  ZxValue *resolved = fn.heap->items[2].heap->items;
+  if (zx_truth(*resolved)) {
+    return zx_void();
+  }
+  *resolved = zx_boolean(1);
   settle(r, fn.heap->items[0], count ? args[0] : zx_void(),
          zx_truth(fn.heap->items[1]));
+  return zx_void();
+}
+
+static void resolving_functions(ZxRuntime *r, ZxValue promise, ZxValue callbacks[2]) {
+  ZxValue resolved = zx_boolean(0);
+  ZxValue captures[] = {promise, zx_boolean(1), zx_array(r, &resolved, 1)};
+  ZxRoots roots = {r->roots, captures, 3};
+  r->roots = &roots;
+  callbacks[0] = zx_native_closure(r, resolve_callback, captures, 3);
+  captures[1] = zx_boolean(0);
+  callbacks[1] = zx_native_closure(r, resolve_callback, captures, 3);
+  r->roots = roots.parent;
+}
+
+static ZxValue call_then(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue *slots = fn.heap->items;
+  return zx_call_receiver(r, slots[0], slots[1], slots + 2, 2);
+}
+
+/* NewPromiseResolveThenableJob: then(resolve, reject) on the thenable. */
+static ZxValue thenable_job(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue *saved = fn.heap->items;
+  ZxValue slots[4] = {saved[2], saved[1], zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, slots, 4};
+  r->roots = &roots;
+  resolving_functions(r, saved[0], slots + 2);
+  ZxValue result;
+  if (!zx_protected_call(r, zx_native_closure(r, call_then, slots, 4), NULL, 0,
+                         &result)) {
+    zx_call(r, slots[3], &result, 1);
+  }
+  r->roots = roots.parent;
   return zx_void();
 }
 
@@ -405,11 +468,11 @@ ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t cou
     settle(r, promise, input, id == ZX_BUILTIN_PROMISE_RESOLVE);
     return promise;
   }
-  ZxValue captures[] = {promise, zx_boolean(1)};
   ZxValue callbacks[2];
-  callbacks[0] = zx_native_closure(r, resolve_callback, captures, 2);
-  captures[1] = zx_boolean(0);
-  callbacks[1] = zx_native_closure(r, resolve_callback, captures, 2);
+  ZxRoots kept = {r->roots, &promise, 1};
+  r->roots = &kept;
+  resolving_functions(r, promise, callbacks);
+  r->roots = kept.parent;
   if (id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     ZxValue keys[] = {zx_utf8(r, "promise"), zx_utf8(r, "resolve"),
                       zx_utf8(r, "reject")};

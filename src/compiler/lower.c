@@ -139,6 +139,7 @@ static int chain_optional(Node *n) {
 typedef struct {
   uint32_t out;
   Words jumps;
+  Node *deletion;
 } Chain;
 
 /* Jumps to the chain end when base is null or undefined. */
@@ -146,14 +147,14 @@ static void chain_guard(Function *f, uint32_t base, Chain *chain) {
   uint32_t null = TEMP(f, NULL), a = TEMP(f, BINARY, 6, base, null);
   uint32_t first = EMIT(f, BRANCH, a, 0);
   /* Fallthrough: base is null. */
-  EMIT(f, MOVE, chain->out, undefined(f));
+  EMIT(f, MOVE, chain->out, chain->deletion ? TEMP(f, BOOLEAN, 1) : undefined(f));
   push(&chain->jumps, EMIT(f, JUMP, 0));
   output(f)->code[first].args[1] = output(f)->length;
   /* Base is not null; check undefined. */
   uint32_t absent = undefined(f), b = TEMP(f, BINARY, 6, base, absent);
   uint32_t second = EMIT(f, BRANCH, b, 0);
   /* Fallthrough: base is undefined. */
-  EMIT(f, MOVE, chain->out, undefined(f));
+  EMIT(f, MOVE, chain->out, chain->deletion ? TEMP(f, BOOLEAN, 1) : undefined(f));
   push(&chain->jumps, EMIT(f, JUMP, 0));
   output(f)->code[second].args[1] = output(f)->length;
 }
@@ -197,6 +198,17 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
   if (n->flags & F_OPTIONAL) {
     chain_guard(f, base, chain);
   }
+  if (n == chain->deletion) {
+    uint32_t key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
+    /* Box primitives for property deletion. Object(null) and Object(undefined)
+     * allocate a fresh object, so keep those invalid bases for the TypeError. */
+    uint32_t present = TEMP(f, BINARY, 20, base, TEMP(f, NULL));
+    uint32_t skip = EMIT(f, BRANCH, present, 0);
+    uint32_t box = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT);
+    EMIT(f, MOVE, base, TEMP(f, CALL, box, base));
+    output(f)->code[skip].args[1] = output(f)->length;
+    return TEMP(f, CALL, TEMP(f, BUILTIN, ZX_BUILTIN_DELETE), base, key);
+  }
   if (n->kind == N_GET) {
     double constant;
     if (!(n->flags & F_OPTIONAL) && frontend_math_constant(n, &constant)) {
@@ -210,8 +222,12 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
 
 static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
   int id = frontend_builtin(n->a);
-  if (id >= 0) {
-    return expression(f, n);
+  if (id >= 0 && !chain_optional(n->a)) {
+    /* A statically bound intrinsic is present. Remove this guard before
+     * ordinary call lowering so it cannot re-enter the same chain. */
+    Node call = *n;
+    call.flags &= ~F_OPTIONAL;
+    return expression(f, &call);
   }
   int method = 0;
   if (n->a->kind == N_GET) {
@@ -303,7 +319,10 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
       push(&args, undefined(f));
     }
   }
-  return temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
+  uint32_t result =
+      temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
+  free(args.data);
+  return result;
 }
 
 typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL } BindMode;
@@ -807,6 +826,19 @@ static Reference reference(Function *f, Node *n) {
   source_error(n->source, n->start, "unsupported assignment target");
 }
 
+/* A computed assignment reuses the same property key for GetValue and
+ * PutValue. Reflect.ownKeys returns the converted key, including symbols,
+ * without a second observable conversion of the original object. */
+static uint32_t property_key(Function *f, uint32_t key) {
+  uint32_t holder = temporary(f, ZX_OP_OBJECT, NULL, 0);
+  uint32_t descriptor = temporary(f, ZX_OP_OBJECT, NULL, 0);
+  uint32_t define = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE);
+  TEMP(f, CALL, define, holder, key, descriptor);
+  uint32_t keys = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_KEYS);
+  uint32_t names = TEMP(f, CALL, keys, holder);
+  return TEMP(f, GET, names, number(f, 0));
+}
+
 static uint32_t read_reference(Function *f, Reference r) {
   return r.symbol ? read_symbol(f, r.symbol, r.node) : TEMP(f, GET, r.object, r.key);
 }
@@ -1071,6 +1103,23 @@ static uint32_t integer_array(Function *f, Node *items, size_t count) {
   return result;
 }
 
+static void numeric_operand(Function *f, uint32_t value, uint32_t *unit) {
+  /* JavaScript variables and properties can change numeric kind between
+   * updates. Dispatch on the value just read, including for postfix. */
+  uint32_t kind = TEMP(f, CALL, TEMP(f, BUILTIN, 19), value);
+  uint32_t bigint = TEMP(f, BINARY, 6, kind, string(f, "bigint"));
+  uint32_t numeric = EMIT(f, BRANCH, bigint, 0);
+  if (unit) {
+    uint32_t big = TEMP(f, BUILTIN, ZX_BUILTIN_BIGINT);
+    EMIT(f, MOVE, *unit, TEMP(f, CALL, big, *unit));
+  }
+  uint32_t ready = EMIT(f, JUMP, 0);
+  output(f)->code[numeric].args[1] = output(f)->length;
+  uint32_t convert = TEMP(f, BUILTIN, ZX_BUILTIN_NUMBER);
+  EMIT(f, MOVE, value, TEMP(f, CALL, convert, value));
+  output(f)->code[ready].args[0] = output(f)->length;
+}
+
 static uint32_t expression(Function *f, Node *n) {
   if (!n) {
     return undefined(f);
@@ -1093,10 +1142,22 @@ static uint32_t expression(Function *f, Node *n) {
   if (built >= 0) {
     return TEMP(f, BUILTIN, built);
   }
-  if ((n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL) &&
-      chain_optional(n)) {
-    Chain chain = {.out = f->registers++, .jumps = {0}};
-    uint32_t value = chain_expr(f, n, &chain);
+  Node *deletion = n->kind == N_UNARY && !strcmp(n->text, "delete") ? n->a : NULL;
+  while (deletion && (deletion->kind == N_CAST || deletion->kind == N_NON_NULL)) {
+    deletion = deletion->a;
+  }
+  if (deletion && deletion->kind != N_GET && deletion->kind != N_INDEX) {
+    if (deletion->kind == N_NAME) {
+      return TEMP(f, BOOLEAN, !deletion->symbol);
+    }
+    /* Non-references still perform their evaluation, including any throw. */
+    expression(f, deletion);
+    return TEMP(f, BOOLEAN, 1);
+  }
+  if (deletion || ((n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL) &&
+                   chain_optional(n))) {
+    Chain chain = {.out = f->registers++, .deletion = deletion};
+    uint32_t value = chain_expr(f, deletion ? deletion : n, &chain);
     EMIT(f, MOVE, chain.out, value);
     for (size_t i = 0; i < chain.jumps.count; i++) {
       output(f)->code[chain.jumps.data[i]].args[0] = output(f)->length;
@@ -1172,6 +1233,11 @@ static uint32_t expression(Function *f, Node *n) {
     }
     if (s && s->builtin == -3) {
       return number(f, !strcmp(s->name, "NaN") ? NAN : INFINITY);
+    }
+    if (!s && frontend_javascript(f->module) && strcmp(n->text, "super")) {
+      uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
+      EMIT(f, THROW, TEMP(f, CALL, error, string(f, n->text)));
+      return undefined(f);
     }
     return read_symbol(f, n->symbol, n);
   }
@@ -1468,6 +1534,41 @@ static uint32_t expression(Function *f, Node *n) {
       bind_pattern(f, n->a, value, BIND_EXISTING);
       return value;
     }
+    if (!strncmp(op, "&&", 2) || !strncmp(op, "||", 2) || !strncmp(op, "??", 2)) {
+      Reference ref = {0};
+      if (assignment) {
+        ref = reference(f, n->a);
+        if (ref.node->kind == N_INDEX) {
+          ref.key = property_key(f, ref.key);
+        }
+      }
+      uint32_t left = assignment ? read_reference(f, ref) : expression(f, n->a),
+               out = TEMP(f, MOVE, left), test = left;
+      if (op[0] == '|') {
+        test = TEMP(f, UNARY, 0, left);
+      }
+      if (op[0] == '?') {
+        uint32_t null = TEMP(f, NULL), absent = undefined(f),
+                 a = TEMP(f, BINARY, 6, left, null),
+                 b = TEMP(f, BINARY, 6, left, absent);
+        test = TEMP(f, MOVE, a);
+        uint32_t skip = EMIT(f, BRANCH, a, 0), done = EMIT(f, JUMP, 0);
+        output(f)->code[skip].args[1] = output(f)->length;
+        EMIT(f, MOVE, test, b);
+        output(f)->code[done].args[0] = output(f)->length;
+      }
+      uint32_t skip = EMIT(f, BRANCH, test, 0);
+      uint32_t right =
+          assignment && ref.symbol && n->b->kind == N_FUNCTION && !n->b->text
+              ? closure(f, n->b, ref.node->text)
+              : expression(f, n->b);
+      if (assignment) {
+        write_reference(f, ref, right);
+      }
+      EMIT(f, MOVE, out, right);
+      output(f)->code[skip].args[1] = output(f)->length;
+      return out;
+    }
     if (assignment) {
       Reference ref = reference(f, n->a);
       uint32_t left = strcmp(op, "=") ? read_reference(f, ref) : 0,
@@ -1485,26 +1586,6 @@ static uint32_t expression(Function *f, Node *n) {
       write_reference(f, ref, value);
       return value;
     }
-    if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
-      uint32_t left = expression(f, n->a), out = TEMP(f, MOVE, left), test = left;
-      if (!strcmp(op, "||")) {
-        test = TEMP(f, UNARY, 0, left);
-      }
-      if (!strcmp(op, "??")) {
-        uint32_t null = TEMP(f, NULL), absent = undefined(f),
-                 a = TEMP(f, BINARY, 6, left, null),
-                 b = TEMP(f, BINARY, 6, left, absent);
-        test = TEMP(f, MOVE, a);
-        uint32_t skip = EMIT(f, BRANCH, a, 0), done = EMIT(f, JUMP, 0);
-        output(f)->code[skip].args[1] = output(f)->length;
-        EMIT(f, MOVE, test, b);
-        output(f)->code[done].args[0] = output(f)->length;
-      }
-      uint32_t skip = EMIT(f, BRANCH, test, 0), right = expression(f, n->b);
-      EMIT(f, MOVE, out, right);
-      output(f)->code[skip].args[1] = output(f)->length;
-      return out;
-    }
     int id = binary_id(op);
     if (id < 0) {
       source_error(n->source, n->start,
@@ -1520,18 +1601,15 @@ static uint32_t expression(Function *f, Node *n) {
     if (!strcmp(n->text, "++") || !strcmp(n->text, "--")) {
       Reference ref = reference(f, n->a);
       uint32_t before = read_reference(f, ref), one = number(f, 1);
-      if (n->a->type && n->a->type->kind == TYPE_BIGINT) {
+      if (frontend_javascript(f->module)) {
+        numeric_operand(f, before, &one);
+      } else if (n->a->type && n->a->type->kind == TYPE_BIGINT) {
         uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_BIGINT);
         one = TEMP(f, CALL, fn, one);
       }
       uint32_t next = TEMP(f, BINARY, !strcmp(n->text, "++") ? 0 : 1, before, one);
       write_reference(f, ref, next);
       return n->kind == N_POSTFIX ? before : next;
-    }
-    if (!strcmp(n->text, "delete")) {
-      Reference ref = reference(f, n->a);
-      uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_DELETE);
-      return TEMP(f, CALL, fn, ref.object, ref.key);
     }
     if (!strcmp(n->text, "typeof") && n->a->kind == N_NAME && !n->a->symbol &&
         frontend_javascript(f->module)) {
@@ -1545,10 +1623,12 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t fn = TEMP(f, BUILTIN, 19);
       return TEMP(f, CALL, fn, value);
     }
-    if (!strcmp(n->text, "+") || !strcmp(n->text, "-")) {
+    if (!strcmp(n->text, "+") || !strcmp(n->text, "-") || !strcmp(n->text, "~")) {
       Type *operand = n->a->type;
-      if (operand && operand->kind != TYPE_BIGINT &&
-          frontend_kind(operand) != ZX_NUMBER) {
+      if (frontend_javascript(f->module)) {
+        numeric_operand(f, value, NULL);
+      } else if (operand && operand->kind != TYPE_BIGINT &&
+                 frontend_kind(operand) != ZX_NUMBER) {
         uint32_t convert = TEMP(f, BUILTIN, ZX_BUILTIN_NUMBER);
         value = TEMP(f, CALL, convert, value);
       }
@@ -1594,7 +1674,7 @@ static void allocate_pattern(Function *f, Node *n, int renew) {
 static void block_declarations(Function *f, Node *node, int global) {
   if (!global) {
     for (Node *n = node->items; n; n = n->next) {
-      if (n->kind == N_FUNCTION) {
+      if (n->kind == N_FUNCTION && n->symbol->declaration == n) {
         uint32_t slot = local(f, n->symbol), value = undefined(f);
         EMIT(f, LOCAL_NEW, slot, value);
       }
@@ -1606,7 +1686,7 @@ static void block_declarations(Function *f, Node *node, int global) {
     }
   }
   for (Node *n = node->items; n; n = n->next) {
-    if (n->kind == N_FUNCTION) {
+    if (n->kind == N_FUNCTION && n->symbol->declaration == n) {
       uint32_t value = closure(f, n, n->text ? n->text : "<default>");
       write_symbol(f, n->symbol, value, n);
     }

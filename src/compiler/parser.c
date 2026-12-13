@@ -551,7 +551,8 @@ static Node *primary(Parser *p) {
     }
     n->kind = N_CALL;
     n->flags |= F_CONSTRUCT;
-    if (token_is(l, "new") || token_is(l, "(")) {
+    if (token_is(l, "new") || token_is(l, "(") || token_is(l, "function") ||
+        token_is(l, "class")) {
       if (++p->depth > 512) {
         source_error(l->source, l->token.start, "expression nesting too deep");
       }
@@ -905,6 +906,9 @@ static int precedence(const char *op) {
   if (!strcmp(op, "=") || !strcmp(op, "+=") || !strcmp(op, "-=") || !strcmp(op, "*=") ||
       !strcmp(op, "**=") || !strcmp(op, "/=") || !strcmp(op, "%=") ||
       !strcmp(op, "&=") || !strcmp(op, "|=") || !strcmp(op, "^=") ||
+      !strcmp(op, "&&=") || !strcmp(op, "||=") ||
+      !strcmp(op, "?"
+                  "?=") ||
       !strcmp(op, "<<=") || !strcmp(op, ">>=") || !strcmp(op, ">>>=")) {
     return 2;
   }
@@ -1022,7 +1026,8 @@ Node *parse_expression(Parser *p, int minimum) {
     /* In script code await is also a valid identifier. An expression
      * terminator cannot start the operand of an await operation. */
     if (token_is(&next, ")") || token_is(&next, "]") || token_is(&next, ",") ||
-        token_is(&next, ";") || token_is(&next, "}") || next.token.kind == TOK_END) {
+        token_is(&next, ";") || token_is(&next, "}") || token_is(&next, "=") ||
+        next.token.kind == TOK_END) {
       await_operator = 0;
     }
   }
@@ -1194,6 +1199,22 @@ Node *parse_expression(Parser *p, int minimum) {
     binary->text = op;
     binary->a = left;
     binary->b = parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
+    /* A class expression has a private binding distinct from its inferred
+     * display name. Preserve that binding when assigning an anonymous class. */
+    Node *rhs = binary->b;
+    if (level == 2 && left->kind == N_NAME && javascript_source(l->source) &&
+        (!strcmp(op, "=") || !strcmp(op, "&&=") || !strcmp(op, "||=") ||
+         !strcmp(op, "?"
+                     "?=")) &&
+        rhs->kind == N_CALL && rhs->a->kind == N_FUNCTION &&
+        rhs->a->a->kind == N_BLOCK) {
+      Node *first = rhs->a->a->items;
+      if (first && first->kind == N_VARIABLES && first->items->b &&
+          (first->items->b->flags & F_CLASS) && first->items->a->kind == N_NAME &&
+          !strncmp(first->items->a->text, "[[Class", 7)) {
+        first->items->b->text = left->text;
+      }
+    }
     left = binary;
   }
   p->depth--;

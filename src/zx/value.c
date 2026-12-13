@@ -257,6 +257,28 @@ ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
   while (prefix < n && (unsigned char)s[prefix] < 128) {
     prefix++;
   }
+  // Native calls and JSX repeatedly construct the same short property names.
+  // This index is weak. Always compare the full input, including embedded NULs.
+  ZxHeap **slot = NULL;
+  if (prefix == n && n <= 32) {
+    unsigned hash = (unsigned)n;
+    if (n) {
+      hash = hash * 31 + (unsigned char)s[0];
+      hash = hash * 31 + (unsigned char)s[n / 2];
+      hash = hash * 31 + (unsigned char)s[n - 1];
+    }
+    slot = &r->short_ascii[hash % (sizeof r->short_ascii / sizeof *r->short_ascii)];
+    ZxHeap *known = *slot;
+    if (known && known->length == n && !known->builtin) {
+      size_t i = 0;
+      while (i < n && known->text[i] == (unsigned char)s[i]) {
+        i++;
+      }
+      if (i == n) {
+        return (ZxValue){ZX_STRING, 0, known};
+      }
+    }
+  }
   size_t length = prefix;
   if (prefix < n) {
     length += decode_utf8(s + prefix, n - prefix, NULL);
@@ -267,6 +289,8 @@ ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
   }
   if (prefix < n) {
     decode_utf8(s + prefix, n - prefix, v.heap->text + prefix);
+  } else if (slot) {
+    *slot = v.heap;
   }
   return v;
 }
@@ -2682,6 +2706,7 @@ void zx_collect(ZxRuntime *r) {
   }
   pending = outer;
   memset(r->interned_bytes, 0, sizeof r->interned_bytes);
+  memset(r->short_ascii, 0, sizeof r->short_ascii);
   /* Keep the allocation budget proportional to live storage. Count each
    * backing buffer once, independently of how many views share its bytes.
    * A fixed ceiling bounds the extra space between collections. */

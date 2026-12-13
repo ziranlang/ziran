@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Reuse short native property names between collections and resolve Material
+  tab labels, selection and keyboard focus once per render.
 - Allocate small object literals, including JSX props, with their keys and
   values in one block to reduce allocation work during screen changes.
 - Open the public ID QR code on the first username tap in Diary. Read current

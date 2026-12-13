@@ -861,7 +861,10 @@ void package_validate_imports(ZxRuntime *r, Arena *arena, ZxValue imports,
     const char *target =
         package_string(r, arena, imports.heap->items[i], "import target");
     const char *entry;
-    if (!package_subpath(alias) || alias[0] == '.' || !strcmp(alias, "ziran") ||
+    /* A node: name is a literal import key only. Keep package names, files
+       and lock targets subject to their ordinary path validation. */
+    const char *key = !strncmp(alias, "node:", 5) ? alias + 5 : alias;
+    if (!package_subpath(key) || key[0] == '.' || !strcmp(alias, "ziran") ||
         package_field(r, records, package_name(arena, alias, &entry)).type != ZX_VOID) {
       zx_error("invalid or conflicting [imports] name: %s", alias);
     }

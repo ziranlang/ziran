@@ -107,20 +107,36 @@ public class ZxActivity extends ResultActivity {
         final int width, height, left, top;
 
         Raster(Bitmap image, boolean paged) {
+            this(image, paged, false);
+        }
+
+        Raster(Bitmap image, boolean paged, boolean hardware) {
             width = image.getWidth();
             height = image.getHeight();
+            int x = 0, y = 0;
             if (paged && image.hasAlpha() && width * height >= 512 * 512) {
                 int[] bounds = new int[4];
                 if (nativePageBounds(image, bounds)) {
-                    left = bounds[0];
-                    top = bounds[1];
-                    pixels =
-                        Bitmap.createBitmap(image, left, top, bounds[2], bounds[3]);
+                    x = bounds[0];
+                    y = bounds[1];
+                    Bitmap crop =
+                        Bitmap.createBitmap(image, x, y, bounds[2], bounds[3]);
                     image.recycle();
-                    return;
+                    image = crop;
                 }
             }
-            left = top = 0;
+            // Upload once after cropping. Keeping a CPU copy of every large
+            // page alongside its texture doubles the cost of revisiting it.
+            if (hardware && width <= 2048 && height <= 2048
+                && width * height >= 512 * 512) {
+                Bitmap texture = image.copy(Bitmap.Config.HARDWARE, false);
+                if (texture == null)
+                    throw new IllegalStateException("cannot allocate page texture");
+                image.recycle();
+                image = texture;
+            }
+            left = x;
+            top = y;
             pixels = image;
         }
     }
@@ -153,7 +169,7 @@ public class ZxActivity extends ResultActivity {
         };
     }
     private final SparseArray<FutureTask<Raster>> preparing = new SparseArray<>();
-    private final SparseArray<FutureTask<Raster>> icons = new SparseArray<>();
+    private final SparseArray<FutureTask<Raster>> preloads = new SparseArray<>();
     private boolean iconsScheduled;
     private final Runnable prepareIcons = () -> {
         if (this.started && !this.stopped)
@@ -476,15 +492,15 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    private void discardUnusedIcons() {
+    private void discardPreloads() {
         if (view != null)
             view.removeCallbacks(prepareIcons);
-        for (int i = 0; i < icons.size(); i++) {
-            FutureTask<Raster> task = icons.valueAt(i);
+        for (int i = 0; i < preloads.size(); i++) {
+            FutureTask<Raster> task = preloads.valueAt(i);
             imageWorker.remove(task);
             task.cancel(false);
         }
-        icons.clear();
+        preloads.clear();
     }
 
     @Override
@@ -492,9 +508,9 @@ public class ZxActivity extends ResultActivity {
         super.onTrimMemory(level);
         // Neighbours can be decoded off-thread. Evicting the last visible
         // page also forces a synchronous decode on the next tab switch.
+        discardPreloads();
         previews.evictAll();
         if (level >= TRIM_MEMORY_RUNNING_LOW) {
-            discardUnusedIcons();
             recentPages.evictAll();
         } else {
             recentPages.trimToSize(lastPageBudget);
@@ -512,7 +528,7 @@ public class ZxActivity extends ResultActivity {
         if (view != null)
             view.frame.close();
         shadows.close();
-        discardUnusedIcons();
+        discardPreloads();
         roundedImages.clear();
         for (int i = 0; i < images.size(); i++)
             images.valueAt(i).pixels.recycle();
@@ -828,9 +844,9 @@ public class ZxActivity extends ResultActivity {
 
     // Query before JNI allocates or copies any compressed bytes.
     public boolean restoreImage(int id, boolean paged) {
-        FutureTask<Raster> task = icons.get(id);
+        FutureTask<Raster> task = preloads.get(id);
         if (task != null) {
-            icons.remove(id);
+            preloads.remove(id);
             preparing.put(id, task);
             return true;
         }
@@ -882,18 +898,34 @@ public class ZxActivity extends ResultActivity {
 
     // Only packaged resources enter this queue. A live image's requested
     // thumbnail size belongs to its provider and is handled by registerImage.
-    public void prepareImage(int id, byte[] bytes, boolean icon) {
+    private static final int IMAGE_ICON = 1, IMAGE_PREVIEW = 2;
+
+    public void prepareImage(int id, byte[] bytes, int kind) {
+        boolean icon = kind == IMAGE_ICON, preview = kind == IMAGE_PREVIEW;
+        if (preview
+            && (preloads.get(id) != null || previews.get(id) != null
+                || recentPages.get(id) != null))
+            return;
+        boolean hardware =
+            !icon && Build.VERSION.SDK_INT >= 28 && view.isHardwareAccelerated();
         if (imageWorker == null) {
             imageWorker = new ThreadPoolExecutor(
                 1, 1, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
             imageWorker.allowCoreThreadTimeOut(true);
         }
-        FutureTask<Raster> task = new FutureTask<>(() -> {
-            Raster image = new Raster(decodeImage(id, bytes, 0), !icon);
-            image.pixels.prepareToDraw();
+        FutureTask<Raster> task = new FutureTask<Raster>(() -> {
+            Raster image = new Raster(decodeImage(id, bytes, 0), !icon, hardware);
+            if (!hardware)
+                image.pixels.prepareToDraw();
             return image;
-        });
-        (icon ? icons : preparing).put(id, task);
+        }) {
+            @Override
+            protected void done() {
+                if (preview && !isCancelled())
+                    view.post(() -> finishPreview(id, this));
+            }
+        };
+        (icon || preview ? preloads : preparing).put(id, task);
         imageWorker.execute(task);
     }
 
@@ -939,6 +971,30 @@ public class ZxActivity extends ResultActivity {
         }
         return image;
     }
+    private void finishPreview(int id, FutureTask<Raster> task) {
+        // A page mounted before completion already claimed this task.
+        if (preloads.get(id) != task)
+            return;
+        preloads.remove(id);
+        try {
+            cachePreview(id, task.get());
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException error) {
+            // No image to cache. A requested page reports its own decode error.
+        }
+    }
+
+    private void cachePreview(int id, Raster image) {
+        int bytes = image.pixels.getAllocationByteCount();
+        int remaining =
+            Math.min(previews.maxSize(), recentPages.maxSize() - recentPages.size());
+        if (bytes <= remaining) {
+            previews.trimToSize(remaining - bytes);
+            previews.put(id, image);
+        }
+    }
+
     public void dropImage(int id, boolean paged) {
         Raster image = images.get(id);
         images.remove(id);
@@ -971,12 +1027,7 @@ public class ZxActivity extends ResultActivity {
             recentPages.put(id, image);
             previews.trimToSize(recentPages.maxSize() - recentPages.size());
         } else if (!displayed) {
-            int remaining = Math.min(
-                previews.maxSize(), recentPages.maxSize() - recentPages.size());
-            if (bytes <= remaining) {
-                previews.trimToSize(remaining - bytes);
-                previews.put(id, image);
-            }
+            cachePreview(id, image);
         }
     }
 

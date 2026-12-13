@@ -3575,7 +3575,7 @@ export function mount(runtime, container = document.body): MountedView {
         outsideClicks.set(element, raw);
         continue;
       }
-      if (name === "viewTransitionTypes") {
+      if (name === "viewTransitionTypes" || name === "preloadImages") {
         continue;
       }
       if (name === "viewTransition") {

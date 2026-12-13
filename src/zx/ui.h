@@ -3,6 +3,13 @@
 #include "runtime.h"
 void zx_ui_open(ZxRuntime *);
 void zx_ui_update(void);
+
+/* Optional host request for the first paged view's immutable resource IDs. */
+typedef struct {
+  int ids[16], count;
+} ZxPagePreloads;
+
+void zx_ui_request_page_preloads(ZxPagePreloads *request);
 unsigned long zx_ui_update_count(void);
 /* -1 stops scheduling, 0 requests the next display frame, positive values
  * are the delay in milliseconds for unchanged polling callbacks. */

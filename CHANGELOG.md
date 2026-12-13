@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Let Android carousels prepare packaged artwork for direct tab jumps. Practice
+  uses this for the first visit to each category. Cache large cropped layers
+  as textures on accelerated Android 9 and newer displays.
 - Trim transparent margins from large Android carousel layers before caching
   and uploading them. Preserve source coordinates and filtered edges so more
   pages can be reused without decoding the artwork again.

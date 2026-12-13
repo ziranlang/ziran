@@ -1,20 +1,12 @@
 # Portable ZX desktop applications
 
-## Terminal package delivery — blocked on registry publish
+## Terminal package delivery
 
-The portable engine, controller, view and app are verified locally. The root
-checkout pins `modules/terminal` at `7c7a207`, which vendors libvterm
-`f867c7c`; all 324 replay snapshots match native and Chromium and the 10k-row
-desktop burst improved 8.77 → 4.09 s. The app's committed lock still pins the
-staged package `ziran/terminal@471d8d1e` (manifest `215fbdd2…`, engine
-`df26266c…`, terminal `baf47cc5…`, view `8a9edd3d…`); installed desktop and
-Harmony copies run `7c7a207` through the explicit source link.
-
-Everything below waits on the terminal publisher. `ziran install` of the
-`471d8d1e` pin currently returns HTTP 404; the publisher request targets
-`7c7a207` and is blocked locally by uncommitted compiler work (coordinator
-scope — [SDK publisher](../tools/packages/README.md#publishing), `terminal`
-group, clean toolchain).
+The verified desktop and Harmony installs use the explicit development link
+to `ziran/terminal@6ea9fbf9` and libvterm `679530d`. Keep the link until the
+package is public. The app's committed `471d8d1e` lock is unavailable from
+the registry. The root SDK workflow can publish the `terminal` group from
+the committed gitlink while compiler changes are in progress locally.
 
 1. Publish and verify the commit and immutable manifest SHA-256 in the public
    index.

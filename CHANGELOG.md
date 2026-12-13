@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Parse `import.source(specifier)` in JavaScript and run `import('')` when
+  the code reaches it. A JavaScript module has no source representation, so
+  `import.source` evaluates its specifier and returns a promise that rejects
+  with `SyntaxError`. An empty specifier names no module, so that import
+  rejects when it runs instead of stopping the build.
+
 - React views built with `createRoot(App)` remount the children of a keyed
   `Fragment`, render elements made with `createElement(Component, ...)`, give
   text `onChange` handlers an event with `event.target.value` after each edit,

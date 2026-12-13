@@ -595,8 +595,55 @@ static int literal_import(Lexer look) {
       look.token.kind != TOK_STRING) {
     return 0;
   }
+  /* An empty specifier names no module. JavaScript reports that through the
+   * promise when the import runs. */
+  if (!look.token.text_length && frontend_javascript_source(look.source)) {
+    return 0;
+  }
   lex_next(&look);
   return token_is(&look, ")");
+}
+
+static int source_import(Lexer look) {
+  return token_take(&look, "import") && token_take(&look, ".") &&
+         token_take(&look, "source") && token_is(&look, "(");
+}
+
+/* import.source(specifier) asks for a module's source representation, which a
+ * JavaScript module does not have. The specifier is evaluated and converted
+ * to a string first, then the promise rejects. */
+static Node *source_phase_import(Parser *p, Node *n) {
+  Lexer *l = &p->lex;
+  lex_next(l);
+  lex_next(l);
+  lex_next(l);
+  token_expect(l, "(");
+  if (token_is(l, "...")) {
+    source_error(l->source, l->token.start, "TS1135: argument expression expected");
+  }
+  n->kind = N_CALL;
+  n->items = parse_expression(p, 2);
+  if (token_is(l, ",")) {
+    lex_next(l);
+  }
+  token_expect(l, ")");
+  Node *fn = n->a = class_node(n, N_FUNCTION, NULL);
+  fn->flags = F_ARROW | F_ASYNC;
+  fn->items = class_node(n, N_PARAM, NULL);
+  fn->items->a = class_node(n, N_NAME, "[[Specifier]]");
+  fn->a = class_node(n, N_BLOCK, NULL);
+  Node *convert = fn->a->items = class_node(n, N_EXPR, NULL);
+  convert->a = class_node(n, N_CALL, NULL);
+  convert->a->a = class_node(n, N_GET, "concat");
+  convert->a->a->a = class_node(n, N_STRING, "");
+  convert->a->items = class_node(n, N_NAME, "[[Specifier]]");
+  Node *fail = convert->next = class_node(n, N_THROW, NULL);
+  fail->a = class_node(n, N_CALL, NULL);
+  fail->a->a = class_node(n, N_NAME, "SyntaxError");
+  Node *message = fail->a->items =
+      class_node(n, N_STRING, "module has no source representation");
+  message->text_length = strlen(message->text);
+  return n;
 }
 
 static Node *primary(Parser *p) {
@@ -615,6 +662,10 @@ static Node *primary(Parser *p) {
     token_expect(l, "meta");
     n->text = "import.meta";
     return n;
+  }
+  if (token_is(l, "import") && !web_script(l->source) &&
+      frontend_javascript_source(l->source) && source_import(*l)) {
+    return source_phase_import(p, n);
   }
   if (token_is(l, "import") && !web_script(l->source) && literal_import(*l)) {
     lex_next(l);
@@ -1824,7 +1875,7 @@ Node *parse_statement(Parser *p) {
   if (token_is(l, "import")) {
     Lexer look = *l;
     lex_next(&look);
-    if (!token_is(&look, "(")) {
+    if (!token_is(&look, "(") && !token_is(&look, ".")) {
       return import(p);
     }
   }

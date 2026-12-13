@@ -187,9 +187,14 @@ export function buildNatives(
       "execute",
       "apps"
     ].map((name) => path.join(root, `src/zx/${name}.c`));
+    // Keep on-demand Play builds fast. SDK preparation can spend more time
+    // optimizing the host because every matching project shares the result.
+    const mode = process.env.ZIRAN_WEB_PREVIEW;
+    const preview = mode === "1" || mode === "prepare";
     const arguments_ = [
       "-std=gnu11",
-      ...(process.env.ZIRAN_WEB_PREVIEW === "1" ? ["-O0", "-sASSERTIONS=0"] : ["-O2"]),
+      mode === "1" ? "-O0" : "-O2",
+      ...(preview ? ["-sASSERTIONS=0", "-DZIRAN_WEB_PREVIEW"] : []),
       "-Wall",
       "-Wextra",
       "--no-entry",
@@ -204,7 +209,6 @@ export function buildNatives(
           ]
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
       "-DZX_NO_ASYNC",
-      ...(process.env.ZIRAN_WEB_PREVIEW === "1" ? ["-DZIRAN_WEB_PREVIEW"] : []),
       "-sMODULARIZE=1",
       "-sEXPORT_ES6=1",
       usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",

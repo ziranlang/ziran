@@ -29,7 +29,8 @@ export async function buildWeb(
   inputs?: PreviewInputs
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
-  const preview = !runner && process.env.ZIRAN_WEB_PREVIEW === "1";
+  const mode = process.env.ZIRAN_WEB_PREVIEW;
+  const preview = !runner && (mode === "1" || mode === "prepare");
   const cExecutor = linked.features?.includes("c-executor") ?? false;
   if (
     cExecutor &&
@@ -204,7 +205,7 @@ export async function buildWeb(
     nodePaths: [path.join(root, "node_modules")],
     bundle: true,
     metafile: !!inputs,
-    minify: runner,
+    minify: runner || preview,
     write: false,
     format: "esm",
     platform: "browser",

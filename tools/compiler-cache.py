@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 
 def checksum(path):
@@ -135,13 +136,53 @@ def build(cache, output, cc, sources, link_flags):
         os.utime(output, ns=(archive.started, archive.started))
 
 
+def prepare_native_host(build, profile):
+    # Build through the normal package driver so dependency selection, ABI keys
+    # and shared library names stay identical to those used by run and package.
+    build = build.resolve()
+    env = dict(os.environ, BUILD_DIR=str(build), ZIRAN_PREPARE_NATIVE="1")
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "app"
+        subprocess.run(
+            ["./ziran", "package", profile, "-o", app],
+            env=env,
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        libraries = sorted((app / "providers").glob("*.so"))
+        if not libraries:
+            raise ValueError(f"no native providers for {profile}")
+        output = build / "ziran-native.zip"
+        staged = tempfile.NamedTemporaryFile(dir=build, delete=False)
+        try:
+            with staged, zipfile.ZipFile(staged, "w") as bundle:
+                for path in libraries:
+                    bundle.write(path, path.name)
+            os.replace(staged.name, output)
+        finally:
+            Path(staged.name).unlink(missing_ok=True)
+
+
 def providers(cache, plan):
+    if not plan:
+        return
     with ExitStack() as stack:
         # Different programs may request overlapping libraries in different orders.
         # Lock in filename order, then link in the driver's dependency order.
         outputs = {Path(item[0]) for item in plan}
         for path in sorted(outputs):
             lock_file(stack, path.with_suffix(".lock"))
+        # The SDK archive contains only content-addressed provider libraries.
+        # Use the driver-selected filenames, including for partial matches.
+        sdk = Path(__file__).resolve().parents[1]
+        build = sdk / (os.environ.get("BUILD_DIR") or "build")
+        bundle = build / "ziran-native.zip"
+        members = set()
+        if not os.environ.get("ZIRAN_PREPARE_NATIVE") and bundle.is_file():
+            prepared = stack.enter_context(zipfile.ZipFile(bundle))
+            members = set(prepared.namelist())
+        directory = Path(plan[0][0]).parent
+        staging = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=directory)))
         work = []
         groups = {}
         for output, cc, sources, flags in plan:
@@ -154,6 +195,15 @@ def providers(cache, plan):
                 if not stat.S_ISREG(existing.st_mode) or not existing.st_size:
                     raise ValueError(f"invalid native cache entry {path}")
                 continue
+            if path.name in members:
+                # Read through ZipFile to verify the CRC before publication.
+                staged = staging / path.name
+                with prepared.open(path.name) as src, staged.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                if not staged.stat().st_size:
+                    raise ValueError(f"empty SDK provider {path.name}")
+                os.replace(staged, path)
+                continue
             key = hashlib.sha256(json.dumps([cc, sources]).encode()).hexdigest()
             groups[key] = (cc, sources)
             work.append((path, key, flags))
@@ -165,15 +215,16 @@ def providers(cache, plan):
             lock_file(stack, cache / key / "lock")
             archives[key] = Archive(cache / key, *groups[key], stack, hashes)
         compile_archives(archives.values(), min(8, len(os.sched_getaffinity(0))))
-        with tempfile.TemporaryDirectory(dir=work[0][0].parent) as tmp:
-            for path, key, flags in work:
-                staged = Path(tmp) / path.name
-                link(archives[key], staged, flags)
-                os.replace(staged, path)
+        for path, key, flags in work:
+            staged = staging / path.name
+            link(archives[key], staged, flags)
+            os.replace(staged, path)
 
 
 def main():
-    if sys.argv[1] == "--providers":
+    if sys.argv[1] == "--prepare-native":
+        prepare_native_host(Path(sys.argv[2]), sys.argv[3])
+    elif sys.argv[1] == "--providers":
         providers(Path(sys.argv[2]), json.loads(Path(sys.argv[3]).read_text()))
     else:
         split = sys.argv.index("--")

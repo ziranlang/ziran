@@ -29,6 +29,12 @@ commands use this checkout. `ziran .` is shorthand for `ziran run .`.
 select the project's `[package] entry`, `[app] source` or a named `[entries]`
 source (directory name, `main` or the only entry). Pass arguments with `zx run -- args`.
 
+For LÖVE development, run `make install-cli native-host` with the native
+libraries installed. This builds `build/ziran-native.zip` alongside the SDK.
+`run` and `package` reuse matching libraries even with an empty user cache.
+Each game still compiles its own ZX image. A provider with changed inputs
+builds from source. Run `make native-host` to refresh the SDK archive.
+
 Without a declared entry, `run` looks for `main`, `app`, then `index` in the
 project root and `src/` for each name. It recognizes Lua, C, TypeScript, TSX,
 JavaScript and HTML. If two extensions match, specify the source explicitly.
@@ -42,8 +48,9 @@ A library build writes `name.zx` plus a `.zx.d.ts` interface:
 
 VS Code Play shares the compiled browser host between previews with matching
 providers and tools. Run `make preview-host` with the web SDK installed to
-prepare the LÖVE host before opening a game. A first Play without a prepared
-host builds it on demand. Each build compiles the project’s own ZX image.
+optimize the LÖVE WebAssembly host before opening a game. The first Play
+without a prepared host uses a faster, unoptimized build. Each build compiles
+the project’s own ZX image.
 
 ## Runners
 

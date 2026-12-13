@@ -150,6 +150,9 @@ function saveHost(host, staging, inputs, started) {
   const manifest = JSON.stringify([...names.values()]);
   fs.writeFileSync(plan, JSON.stringify({ manifest, files }));
   outputs.push(plan);
+  if (process.env.ZIRAN_WEB_PREVIEW === "prepare") {
+    fs.writeFileSync(path.join(editor, "optimized"), "");
+  }
   // Track directory changes as well as modifications to individual files.
   recordPreview(host + ".preview", rows, [host, ...outputs]);
   return rows;
@@ -164,9 +167,6 @@ async function publish() {
     );
   }
   const prepare = process.env.ZIRAN_WEB_PREVIEW === "prepare";
-  if (prepare) {
-    process.env.ZIRAN_WEB_PREVIEW = "1";
-  }
   let rows = null;
   if (current) {
     // The driver validated every dependency and holds the host lock.

@@ -93,6 +93,8 @@ typedef struct {
   float size;
   float line_width;
   int size_attenuation;
+  /* Sprite rotation around the view axis, in radians. */
+  float rotation;
   int transparent;
   int side;
   int blending;
@@ -115,6 +117,8 @@ typedef struct {
   const Scene3dMaterial *material;
   /* Multiplies the material color. Instances use it for their own color. */
   float tint[3];
+  /* A sprite's quad is turned to the camera once the camera is known. */
+  int billboard;
   int primitive;
   int render_order;
   int node;

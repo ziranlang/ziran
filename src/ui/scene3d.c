@@ -18,6 +18,7 @@ static const char *const tags[Scene3dKindCount] = {
     "lineLoop",
     "points",
     "instancedMesh",
+    "sprite",
     "perspectiveCamera",
     "orthographicCamera",
     "ambientLight",
@@ -41,6 +42,7 @@ static const char *const tags[Scene3dKindCount] = {
     "rawShaderMaterial",
     "lineBasicMaterial",
     "pointsMaterial",
+    "spriteMaterial",
     "color",
     "fog",
 };
@@ -79,6 +81,7 @@ int scene3d_primitive(int kind) {
   switch (kind) {
   case Scene3dMesh:
   case Scene3dInstancedMesh:
+  case Scene3dSprite:
     return Scene3dTriangles;
   case Scene3dLine:
     return Scene3dLineStrip;
@@ -103,7 +106,7 @@ int scene3d_is_geometry(int kind) {
 }
 
 int scene3d_is_material(int kind) {
-  return kind >= Scene3dBasicMaterial && kind <= Scene3dPointsMaterial;
+  return kind >= Scene3dBasicMaterial && kind <= Scene3dSpriteMaterial;
 }
 
 int scene3d_is_light(int kind) {
@@ -161,6 +164,8 @@ Scene3dNode *scene3d_create(const char *tag) {
   material->size = 1;
   material->line_width = 1;
   material->size_attenuation = 1;
+  material->transparent = kind == Scene3dSpriteMaterial;
+  node->center[0] = node->center[1] = 0.5;
 
   white(&node->color);
   white(&node->ground);
@@ -315,8 +320,12 @@ static void material_flag(Scene3dNode *node, const char *name, double value) {
     material->emissive_intensity = (float)value;
   } else if (!strcmp(name, "size") && node->kind == Scene3dPointsMaterial) {
     material->size = (float)value;
-  } else if (!strcmp(name, "sizeAttenuation") && node->kind == Scene3dPointsMaterial) {
+  } else if (!strcmp(name, "sizeAttenuation") &&
+             (node->kind == Scene3dPointsMaterial ||
+              node->kind == Scene3dSpriteMaterial)) {
     material->size_attenuation = value != 0;
+  } else if (!strcmp(name, "rotation") && node->kind == Scene3dSpriteMaterial) {
+    material->rotation = (float)value;
   } else if (!strcmp(name, "linewidth") && node->kind == Scene3dLineBasicMaterial) {
     material->line_width = (float)value;
   } else {
@@ -479,9 +488,9 @@ static void set_color_text(Scene3dColorInput *color, const char *text) {
 static Scene3dColorInput *color_input(Scene3dNode *node, const char *name) {
   int lit =
       node->kind == Scene3dLambertMaterial || node->kind == Scene3dStandardMaterial;
-  int plain = node->kind == Scene3dBasicMaterial ||
-              node->kind == Scene3dLineBasicMaterial ||
-              node->kind == Scene3dPointsMaterial || lit;
+  int plain =
+      node->kind == Scene3dBasicMaterial || node->kind == Scene3dLineBasicMaterial ||
+      node->kind == Scene3dPointsMaterial || node->kind == Scene3dSpriteMaterial || lit;
   if (!strcmp(name, "color") && (plain || scene3d_is_light(node->kind))) {
     return &node->color;
   }
@@ -523,6 +532,14 @@ void scene3d_numbers(Scene3dNode *node, const char *name, const double *values,
     node->array = scene3d_allocate(count, sizeof *node->array);
     memcpy(node->array, values, count * sizeof *values);
     node->array_count = count;
+    return;
+  }
+  if (node->kind == Scene3dSprite && !strcmp(name, "center")) {
+    if (count != 2) {
+      scene3d_fail("sprite center needs two numbers");
+    }
+    node->center[0] = values[0];
+    node->center[1] = values[1];
     return;
   }
   if (node->kind == Scene3dInstancedMesh && !strcmp(name, "instanceMatrix")) {
@@ -582,7 +599,7 @@ void scene3d_text(Scene3dNode *node, const char *name, const char *value) {
 void scene3d_image(Scene3dNode *node, const char *name, AppImage image) {
   if (!strcmp(name, "map") &&
       (node->kind == Scene3dBasicMaterial || node->kind == Scene3dLambertMaterial ||
-       node->kind == Scene3dStandardMaterial)) {
+       node->kind == Scene3dStandardMaterial || node->kind == Scene3dSpriteMaterial)) {
     node->material.map = image;
     node->material.has_map = 1;
     return;

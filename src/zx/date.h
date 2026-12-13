@@ -77,7 +77,10 @@ static double date_make(const double fields[7], int utc) {
   if (month >= 2 && !fmod(year, 4) && (fmod(year, 100) || !fmod(year, 400))) {
     days++;
   }
-  double time = (((days * 24 + v[3]) * 60 + v[4]) * 60 + v[5]) * 1000 + v[6];
+  /* MakeTime rounds each term in milliseconds. Only MakeDate combines it
+   * with the day count, which matters for large cancelling components. */
+  double clock = v[3] * 3600000 + v[4] * 60000 + v[5] * 1000 + v[6];
+  double time = days * 86400000 + clock;
   if (utc || !isfinite(time) || fabs(time) > 8640000086400000.0) {
     return date_clip(time);
   }
@@ -186,6 +189,87 @@ static double date_parse_iso(const char *p) {
   return *p ? NAN : date_make(v, 1);
 }
 
+static const char *const date_weekdays[] = {"Sun", "Mon", "Tue", "Wed",
+                                            "Thu", "Fri", "Sat"};
+static const char *const date_months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+
+static int date_token(const char **p, const char *const *tokens, int count) {
+  for (int i = 0; i < count; i++) {
+    if (!strncmp(*p, tokens[i], 3)) {
+      *p += 3;
+      return i;
+    }
+  }
+  return -1;
+}
+
+/* Date.parse must also accept the two English forms produced by toString
+ * and toUTCString. The numeric GMT offset identifies the instant even in a
+ * local clock fold. The parenthesized display name is only a label. */
+static double date_parse(const char *p) {
+  if (*p == '-' || *p == '+' || (*p >= '0' && *p <= '9')) {
+    return date_parse_iso(p);
+  }
+  if (date_token(&p, date_weekdays, 7) < 0) {
+    return NAN;
+  }
+  int utc = *p == ',';
+  p += utc;
+  if (*p++ != ' ') {
+    return NAN;
+  }
+  int first = utc ? date_digits(&p, 2) : date_token(&p, date_months, 12);
+  if (first < 0 || *p++ != ' ') {
+    return NAN;
+  }
+  int month = utc ? date_token(&p, date_months, 12) : first;
+  int day = utc ? first : date_digits(&p, 2);
+  if (month < 0 || day < 1 || day > 31 || *p++ != ' ') {
+    return NAN;
+  }
+  int negative = *p == '-';
+  p += negative;
+  int digits = 0;
+  while (digits < 6 && p[digits] >= '0' && p[digits] <= '9') {
+    digits++;
+  }
+  int year = date_digits(&p, digits);
+  if (digits < 4 || *p++ != ' ') {
+    return NAN;
+  }
+  int hour = date_digits(&p, 2);
+  if (hour < 0 || hour > 23 || *p++ != ':') {
+    return NAN;
+  }
+  int minute = date_digits(&p, 2);
+  if (minute < 0 || minute > 59 || *p++ != ':') {
+    return NAN;
+  }
+  int second = date_digits(&p, 2);
+  if (second < 0 || second > 59 || strncmp(p, " GMT", 4)) {
+    return NAN;
+  }
+  p += 4;
+  if (!utc) {
+    if (*p != '+' && *p != '-') {
+      return NAN;
+    }
+    int sign = *p++ == '+' ? 1 : -1;
+    int hours = date_digits(&p, 2);
+    int minutes = date_digits(&p, 2);
+    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+      return NAN;
+    }
+    minute -= sign * (hours * 60 + minutes);
+    if (!strncmp(p, " (", 2) && p[strlen(p) - 1] == ')') {
+      p += strlen(p);
+    }
+  }
+  double fields[] = {negative ? -year : year, month, day, hour, minute, second, 0};
+  return *p ? NAN : date_make(fields, 1);
+}
+
 static int date_split(double time, int utc, struct tm *parts, double v[7]) {
   if (!isfinite(time)) {
     return 0;
@@ -213,7 +297,7 @@ static int date_split(double time, int utc, struct tm *parts, double v[7]) {
 
 static ZxValue date_string(ZxRuntime *r, double time, const char *method,
                            const ZxValue *args, size_t n) {
-  int iso = !strcmp(method, "toISOString") || !strcmp(method, "toJSON");
+  int iso = !strcmp(method, "toISOString");
   int gmt = !strcmp(method, "toUTCString");
   int locale = !strncmp(method, "toLocale", 8);
   int utc = iso || gmt;
@@ -229,11 +313,8 @@ static ZxValue date_string(ZxRuntime *r, double time, const char *method,
   struct tm t;
   double v[7];
   if (!date_split(time, utc, &t, v)) {
-    if (!strcmp(method, "toJSON")) {
-      return zx_null();
-    }
     if (iso) {
-      zx_error("Invalid time value");
+      numeric_range_error(r, "Invalid time value");
     }
     return zx_utf8(r, "Invalid Date");
   }
@@ -244,16 +325,13 @@ static ZxValue date_string(ZxRuntime *r, double time, const char *method,
            : y < 0                    ? "%05d"
                                       : "%04d",
            y);
-  static const char *const weekdays[] = {"Sun", "Mon", "Tue", "Wed",
-                                         "Thu", "Fri", "Sat"};
-  static const char *const months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                                       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
   if (iso) {
     snprintf(out, sizeof out, "%s-%02d-%02dT%02d:%02d:%02d.%03dZ", year, t.tm_mon + 1,
              t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec, (int)v[6]);
   } else if (gmt) {
-    snprintf(out, sizeof out, "%s, %02d %s %s %02d:%02d:%02d GMT", weekdays[t.tm_wday],
-             t.tm_mday, months[t.tm_mon], year, t.tm_hour, t.tm_min, t.tm_sec);
+    snprintf(out, sizeof out, "%s, %02d %s %s %02d:%02d:%02d GMT",
+             date_weekdays[t.tm_wday], t.tm_mday, date_months[t.tm_mon], year,
+             t.tm_hour, t.tm_min, t.tm_sec);
   } else {
     if (locale) {
       int us = !n || args[0].type == ZX_VOID || named(args[0], "en-US") ||
@@ -269,8 +347,8 @@ static ZxValue date_string(ZxRuntime *r, double time, const char *method,
         zx_error("unsupported date locale");
       }
     } else {
-      snprintf(day, sizeof day, "%s %s %02d %s", weekdays[t.tm_wday], months[t.tm_mon],
-               t.tm_mday, year);
+      snprintf(day, sizeof day, "%s %s %02d %s", date_weekdays[t.tm_wday],
+               date_months[t.tm_mon], t.tm_mday, year);
       long offset = local_offset(floor(time / 1000), &t) / 60;
       char zone[64] = {0};
 #ifdef ZX_ICU_ZONE
@@ -298,13 +376,50 @@ static ZxValue date_string(ZxRuntime *r, double time, const char *method,
 
 static ZxValue temporal_from_milliseconds(ZxRuntime *, int64_t);
 
-static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  double *time = zx_userdata_data(fn.heap->items[0], &date_class);
+/* Unlike the other Date methods, toJSON and Symbol.toPrimitive are generic.
+ * Both look up conversion methods on the actual receiver. */
+static ZxValue date_json(ZxRuntime *r, ZxValue receiver) {
+  if (receiver.type == ZX_NULL || receiver.type == ZX_VOID) {
+    property_error(r, "missing Date.toJSON receiver");
+  }
+  ZxValue obj = reflection_builtin(r, ZX_BUILTIN_OBJECT, &receiver, 1);
+  ZxValue live[] = {obj, zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  ZxValue value = ordinary_primitive(r, obj, 0), result = zx_null();
+  if (value.type != ZX_NUMBER || isfinite(value.number)) {
+    live[1] = zx_get(r, obj, zx_utf8(r, "toISOString"));
+    if (live[1].type != ZX_FUNCTION) {
+      property_error(r, "toISOString is not callable");
+    }
+    result = invoke_with_receiver(r, live[1], obj, NULL, 0);
+  }
+  r->roots = roots.parent;
+  return result;
+}
+
+static ZxValue date_dispatch(ZxRuntime *r, ZxValue receiver, ZxValue operation,
+                             const ZxValue *args, size_t n) {
+  if (zx_is_symbol(operation)) {
+    if (!proxy_object(receiver)) {
+      property_error(r, "expected an object for Date conversion");
+    }
+    ZxValue hint = n ? args[0] : zx_void();
+    int string_first = named(hint, "string") || named(hint, "default");
+    if (!string_first && !named(hint, "number")) {
+      property_error(r, "invalid Date conversion hint");
+    }
+    return primitive_from_methods(r, receiver, string_first);
+  }
+  const DateMethod *method = &date_methods[(int)operation.number];
+  const char *name = method->name;
+  if (!strcmp(name, "toJSON")) {
+    return date_json(r, receiver);
+  }
+  double *time = zx_userdata_data(receiver, &date_class);
   if (!time) {
     property_error(r, "expected a Date receiver");
   }
-  const DateMethod *method = &date_methods[(int)fn.heap->items[1].number];
-  const char *name = method->name;
   if (method->result == ZX_STRING) {
     return date_string(r, *time, name, args, n);
   }
@@ -319,15 +434,22 @@ static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
     return zx_number(*time);
   }
   if (!strcmp(name, "setTime")) {
-    return zx_number(
-        *time = date_clip(n && args[0].type == ZX_NUMBER ? args[0].number : NAN));
+    double value = n ? property_number(r, args[0]) : NAN;
+    return zx_number(*time = date_clip(value));
   }
   int set = name[0] == 's';
   int utc = !strncmp(name + 3, "UTC", 3);
   const char *part = name + (utc ? 6 : 3);
+  /* Snapshot before ToNumber. A conversion may change the stored date even
+   * when an invalid original time makes this setter return NaN. */
+  double original = *time, converted[4];
+  size_t count = n < (size_t)method->arity ? n : (size_t)method->arity;
+  for (size_t i = 0; i < count; i++) {
+    converted[i] = property_number(r, args[i]);
+  }
   struct tm t;
   double v[7];
-  if (!date_split(*time, utc, &t, v)) {
+  if (!date_split(original, utc, &t, v)) {
     if (!set || strcmp(part, "FullYear")) {
       return zx_number(NAN);
     }
@@ -351,16 +473,38 @@ static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
   if (!set) {
     return zx_number(v[index]);
   }
-  while (n > 1 && args[n - 1].type == ZX_VOID) {
-    n--;
-  }
-  if (!n) {
+  if (!count) {
     return zx_number(*time = NAN);
   }
-  for (size_t i = 0; i < n && i < (size_t)method->arity; i++) {
-    v[index + i] = args[i].type == ZX_NUMBER ? args[i].number : NAN;
+  for (size_t i = 0; i < count; i++) {
+    v[index + i] = converted[i];
   }
   return zx_number(*time = date_make(v, utc));
+}
+
+static ZxValue date_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  return date_dispatch(r, zx_void(), fn.heap->items[0], args, n);
+}
+
+static ZxValue date_function(ZxRuntime *r, ZxValue operation, const char *name,
+                             int length) {
+  ZxValue fn = zx_native_closure(r, date_method, &operation, 1);
+  ZxValue fields = function_fields(r, fn, 1);
+  builtin_field(r, fields, "name", zx_utf8(r, name), PROP_CONFIG);
+  builtin_field(r, fields, "length", zx_number(length), PROP_CONFIG);
+  return fn;
+}
+
+static void initialize_date_prototype(ZxRuntime *r, ZxValue proto) {
+  for (size_t i = 0; i < sizeof date_methods / sizeof *date_methods; i++) {
+    const DateMethod *method = &date_methods[i];
+    int length = !strncmp(method->name, "toLocale", 8) ? 0 : method->arity;
+    ZxValue fn = date_function(r, zx_number(i), method->name, length);
+    builtin_field(r, proto, method->name, fn, PROP_WRITE | PROP_CONFIG);
+  }
+  ZxValue symbol = well_known_key(r, "toPrimitive");
+  put_field(r, proto, symbol, date_function(r, symbol, "[Symbol.toPrimitive]", 1));
+  save_state(r, proto, symbol, (PropertyState){.flags = PROP_CONFIG});
 }
 
 static ZxValue date_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -396,8 +540,9 @@ static ZxValue date_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t co
       value = id == ZX_BUILTIN_DATE_PARSE ? zx_text(r, value)
                                           : ordinary_primitive(r, value, -1);
       if (value.type == ZX_STRING) {
-        char *text = zx_to_utf8(r, value);
-        time = date_parse_iso(text);
+        size_t length;
+        char *text = zx_to_utf8_bytes(r, value, &length);
+        time = memchr(text, 0, length) ? NAN : date_parse(text);
         free(text);
       } else {
         time = date_clip(property_number(r, value));

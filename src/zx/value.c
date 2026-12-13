@@ -305,6 +305,7 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
 
 static int proxy_object(ZxValue);
 static ZxValue ordinary_primitive(ZxRuntime *, ZxValue, int);
+static double property_number(ZxRuntime *, ZxValue);
 static void property_error(ZxRuntime *, const char *);
 static ZxValue temporal_namespace(ZxRuntime *);
 static ZxValue temporal_unbound(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -485,29 +486,48 @@ static double signed32(uint32_t);
 /* Math and typed arrays share the same binary16 conversion. */
 #include "float16.h"
 
-static ZxValue zx_math(int id, const ZxValue *args, size_t n) {
-  for (size_t i = 0; i < n; i++) {
-    if (args[i].type != ZX_NUMBER) {
-      zx_error("Math requires numbers");
+static ZxValue zx_math(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == 10 || id == 11) {
+    int minimum = id == 10;
+    double result = minimum ? INFINITY : -INFINITY;
+    /* Even after a NaN, later arguments can have observable conversions. */
+    for (size_t i = 0; i < n; i++) {
+      double x = property_number(r, args[i]);
+      if (isnan(x) || (minimum ? x < result : x > result) ||
+          (x == 0 && result == 0 && (minimum ? signbit(x) : !signbit(x)))) {
+        result = x;
+      }
     }
+    return zx_number(result);
   }
   if (id == ZX_BUILTIN_HYPOT) {
     double sum = 0;
     int infinite = 0, missing = 0;
     for (size_t i = 0; i < n; i++) {
-      double x = args[i].number;
+      double x = property_number(r, args[i]);
       infinite |= isinf(x);
       missing |= isnan(x);
       sum = hypot(sum, x);
     }
     return zx_number(infinite ? INFINITY : missing ? NAN : sum);
   }
-  size_t expected = zx_builtin_arity(id);
-  if (n != expected) {
-    zx_error("Math function requires %zu numbers", expected);
-  }
-  double x = args[0].number, y = n > 1 ? args[1].number : 0;
+  double x = n ? property_number(r, args[0]) : NAN;
+  double y = ZX_BUILTIN_MATH_BINARY(id) && n > 1 ? property_number(r, args[1]) : NAN;
   switch (id) {
+  case 5:
+    return zx_number(floor(x));
+  case 6:
+    return zx_number(ceil(x));
+  case 7:
+    return zx_number(trunc(x));
+  case 8:
+    return zx_number(fabs(x));
+  case 9:
+    return zx_number(sqrt(x));
+  case ZX_BUILTIN_SIN:
+    return zx_number(sin(x));
+  case ZX_BUILTIN_COS:
+    return zx_number(cos(x));
   case ZX_BUILTIN_ACOSH:
     return zx_number(acosh(x));
   case ZX_BUILTIN_ASINH:
@@ -1024,8 +1044,8 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_STRING && named(key, "length")) {
     return zx_number((double)v.heap->length);
   }
-  if ((v.type == ZX_STRING || v.type == ZX_ARRAY || v.type == ZX_NUMBER) &&
-      key.type == ZX_STRING && sequence_method_name(v.type, key)) {
+  if ((v.type == ZX_STRING || v.type == ZX_ARRAY) && key.type == ZX_STRING &&
+      sequence_method_name(v.type, key)) {
     return sequence_member(r, v.type, v, key);
   }
   if (v.type == ZX_ARRAY) {
@@ -1837,56 +1857,10 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     ZxValue keys[3] = {zx_utf8(r, "tag"), zx_utf8(r, "props"), zx_utf8(r, "children")};
     return zx_object(r, keys, args, 3);
   }
-  if ((id >= ZX_BUILTIN_TAN && id <= ZX_BUILTIN_HYPOT) ||
+  if ((id >= 5 && id <= 11) || id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS ||
+      (id >= ZX_BUILTIN_TAN && id <= ZX_BUILTIN_HYPOT) ||
       (id >= ZX_BUILTIN_ACOSH && id <= ZX_BUILTIN_IMUL)) {
-    return zx_math(id, args, n);
-  }
-  if (id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS) {
-    if (n != 1 || args[0].type != ZX_NUMBER) {
-      zx_error("trigonometry requires one number");
-    }
-    return zx_number(id == ZX_BUILTIN_SIN ? sin(args[0].number) : cos(args[0].number));
-  }
-  if (id >= 5 && id <= 11) {
-    if (!n && id >= 10) {
-      return zx_number(id == 10 ? INFINITY : -INFINITY);
-    }
-    if (!n || args[0].type != ZX_NUMBER) {
-      zx_error("Math requires numbers");
-    }
-    double x = args[0].number;
-    if (id == 5) {
-      x = floor(x);
-    }
-    if (id == 6) {
-      x = ceil(x);
-    }
-    if (id == 7) {
-      x = trunc(x);
-    }
-    if (id == 8) {
-      x = fabs(x);
-    }
-    if (id == 9) {
-      x = sqrt(x);
-    }
-    if (id >= 10) {
-      for (size_t i = 1; i < n; i++) {
-        if (args[i].type != ZX_NUMBER) {
-          zx_error("Math requires numbers");
-        }
-        double y = args[i].number;
-        if (isnan(x) || isnan(y)) {
-          x = NAN;
-        } else if (x == 0 && y == 0) {
-          x = id == 10 ? (signbit(x) || signbit(y) ? -0.0 : 0.0)
-                       : (signbit(x) && signbit(y) ? -0.0 : 0.0);
-        } else {
-          x = id == 10 ? fmin(x, y) : fmax(x, y);
-        }
-      }
-    }
-    return zx_number(x);
+    return zx_math(r, id, args, n);
   }
   if (id == 12 || id == 13) {
     if (n != 3 || args[0].type != ZX_STRING || args[1].type != ZX_STRING ||
@@ -1948,9 +1922,6 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
                                   n > 2 ? args[2] : zx_void());
   }
   if (id == 18) {
-    if (n) {
-      zx_error("Date.now takes no arguments");
-    }
     if (r->now) {
       return zx_number(floor(r->now(r->host) * 1000));
     }

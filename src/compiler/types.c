@@ -133,6 +133,7 @@ static Type *date_type(Frontend *f) {
   for (size_t i = 0; i < sizeof date_methods / sizeof *date_methods; i++) {
     const DateMethod *method = &date_methods[i];
     Type *fn = frontend_primitive(f, ZX_FUNCTION);
+    fn->receiver = t;
     fn->required = method->required;
     fn->arity = method->arity;
     fn->result = !strcmp(method->name, "toTemporalInstant")
@@ -3179,11 +3180,22 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         box->name = id == ZX_BUILTIN_BOOLEAN  ? "Boolean"
                     : id == ZX_BUILTIN_NUMBER ? "Number"
                                               : "String";
-        property(f, box, "valueOf", library_function(f, t, 0, NULL, NULL, NULL), 0);
-        property(
-            f, box, "toString",
-            library_function(f, frontend_primitive(f, ZX_STRING), 0, NULL, NULL, NULL),
-            0);
+        Type *unbox = library_function(f, t, 0, NULL, NULL, NULL);
+        Type *text = frontend_primitive(f, ZX_STRING);
+        property(f, box, "valueOf", unbox, 0);
+        if (id == ZX_BUILTIN_NUMBER) {
+          /* Shared Number prototype methods require the original wrapper. */
+          Type *digits = frontend_union(f, t, frontend_undefined(f));
+          Type *format = library_function(f, text, 0, digits, NULL, NULL);
+          unbox->receiver = format->receiver = box;
+          property(f, box, "toString", format, 0);
+          property(f, box, "toFixed", format, 0);
+          property(f, box, "toPrecision", format, 0);
+          property(f, box, "toExponential", format, 0);
+        } else {
+          property(f, box, "toString", library_function(f, text, 0, NULL, NULL, NULL),
+                   0);
+        }
         if (id == 2) {
           property(f, box, "length", frontend_primitive(f, ZX_NUMBER), 0);
         }

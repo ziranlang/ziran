@@ -790,10 +790,13 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       property_error(r, "expected a constructor and argument list");
     }
     /* Built-in functions that are not constructors have no [[Construct]]. */
-    if (zx_promise_resolver(r, target) ||
-        native_function_is(r, target, promise_element) ||
-        native_function_is(r, target, promise_method) ||
-        native_function_is(r, target, iterator_call)) {
+    int non_constructor = native_function_is(r, target, iterator_call);
+#ifndef ZX_NO_ASYNC
+    non_constructor = non_constructor || zx_promise_resolver(r, target) ||
+                      native_function_is(r, target, promise_element) ||
+                      native_function_is(r, target, promise_method);
+#endif
+    if (non_constructor) {
       property_error(r, "target is not a constructor");
     }
     /* BoundFunction.[[Construct]] prepends the captured arguments, ignores

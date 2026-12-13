@@ -1877,6 +1877,27 @@ static Type *function_type(Frontend *f, Node *n) {
   return t;
 }
 
+/* Enum member literals widen to their whole enum when inferred. Marked
+ * member syntax links the resolved union back into each literal type. */
+static void link_enum_literals(Frontend *f, Scope *scope, Node *syntax, Type *t) {
+  if (!syntax) {
+    return;
+  }
+  if (syntax->kind == N_TYPE_LITERAL) {
+    if (syntax->type_parameters) {
+      Type *literal = frontend_type(f, scope, syntax);
+      if (literal->kind == TYPE_LITERAL && !literal->result) {
+        literal->result = t;
+      }
+    }
+    return;
+  }
+  if (syntax->kind == N_TYPE_UNION) {
+    link_enum_literals(f, scope, syntax->a, t);
+    link_enum_literals(f, scope, syntax->b, t);
+  }
+}
+
 /* A recursive alias must cross a container before referring to itself. */
 static int direct_alias(Type *type, Type *pending) {
   return type == pending ||
@@ -1953,6 +1974,9 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         *s->type = *t;
         n->annotation->type = t = s->type;
         t->syntax = n;
+      }
+      if (n->kind == N_TYPE && t->kind == TYPE_UNION) {
+        link_enum_literals(f, scope, n->annotation, t);
       }
       if (n->a) {
         Type *base = frontend_type(f, scope, n->a);
@@ -2035,6 +2059,15 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
                   : n->b    ? frontend_infer(f, s->scope, n->b)
                   : n->type ? n->type
                             : frontend_primitive(f, TYPE_UNKNOWN);
+    if (n->annotation && n->annotation->kind == N_TYPE_FUNCTION) {
+      /* Merged ambient overloads chain further signatures after the first. */
+      Type *tail = whole;
+      for (Node *sig = n->annotation->next; sig && sig->kind == N_TYPE_FUNCTION;
+           sig = sig->next) {
+        tail->next = frontend_type(f, n->scope ? n->scope : s->scope, sig);
+        tail = tail->next;
+      }
+    }
     t = n->a ? pattern_type(f, n->a, s->name, whole) : whole;
   } else if (n->kind == N_EXPORT) {
     t = frontend_infer(f, s->scope, n->a);

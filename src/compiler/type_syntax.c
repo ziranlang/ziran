@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "frontend.h"
 #include <string.h>
 
 void parse_append(Node **head, Node **tail, Node *node) {
@@ -14,6 +15,29 @@ void parse_append(Node **head, Node **tail, Node *node) {
     node = node->next;
   }
   *tail = node;
+}
+
+/* TypeScript sources are always strict, so future reserved words cannot bind
+ * names. Property names and member accesses use parse_name directly. */
+void parse_binding_name(Parser *p) {
+  static const char *const reserved[] = {"implements", "interface", "let",    "package",
+                                         "private",    "protected", "public", "static",
+                                         "yield",      NULL};
+  if (frontend_javascript_source(p->lex.source) || p->lex.token.kind != TOK_NAME) {
+    return;
+  }
+  for (size_t i = 0; reserved[i]; i++) {
+    if (token_is(&p->lex, reserved[i])) {
+      source_error(p->lex.source, p->lex.token.start,
+                   "TS1212: Identifier expected. '%s' is a reserved word in "
+                   "strict mode.",
+                   reserved[i]);
+    }
+  }
+  if (token_is(&p->lex, "eval") || token_is(&p->lex, "arguments")) {
+    source_error(p->lex.source, p->lex.token.start,
+                 "TS1100: Invalid use of '%s' in strict mode.", p->lex.token.text);
+  }
 }
 
 const char *parse_name(Parser *p) {
@@ -519,6 +543,7 @@ Node *parse_pattern(Parser *p) {
     if (l->token.kind != TOK_NAME) {
       source_error(l->source, l->token.start, "TS1003: Identifier expected.");
     }
+    parse_binding_name(p);
     n->text = parse_name(p);
     return n;
   }

@@ -361,6 +361,20 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
         source_error(p->source, p->start,
                      "TS2451: cannot redeclare block-scoped variable %s", p->text);
       }
+      /* A namespace and a class with one name merge into the class value. */
+      Node *before = existing->declaration;
+      int class_new = decl->kind == N_BIND && decl->b && (decl->b->flags & F_CLASS);
+      int class_old =
+          before->kind == N_BIND && before->b && (before->b->flags & F_CLASS);
+      if ((class_new && (before->flags & F_NAMESPACE)) ||
+          (class_old && (decl->flags & F_NAMESPACE))) {
+        if (class_new) {
+          existing->declaration = decl;
+          decl->flags |= before->flags & F_EXPORT;
+        }
+        p->symbol = existing;
+        return;
+      }
     }
     Symbol *s = frontend_declare(f, scope, p->text, decl, 0);
     p->symbol = s;
@@ -444,6 +458,25 @@ static void bind_var_pattern(Scope *scope, Node *p) {
   }
 }
 
+/* An enum lowers to an IIFE whose last statement returns the object cast to
+ * its declared shape. A same-name namespace merges with that value. */
+static int is_enum_binding(Node *decl) {
+  if (decl->kind != N_BIND || !decl->b || decl->b->kind != N_CALL || !decl->b->a ||
+      decl->b->a->kind != N_FUNCTION || !decl->b->a->a ||
+      decl->b->a->a->kind != N_BLOCK) {
+    return 0;
+  }
+  Node *last = decl->b->a->a->items;
+  if (!last) {
+    return 0;
+  }
+  while (last->next) {
+    last = last->next;
+  }
+  return last->kind == N_RETURN && last->a && last->a->kind == N_CAST &&
+         last->a->annotation && last->a->annotation->kind == N_TYPE_OBJECT;
+}
+
 /* A reopened namespace adds own properties to the existing value. Keep
  * a separate function scope for private declarations in each body. */
 static void merge_namespace(Scope *scope, Node *n) {
@@ -454,7 +487,8 @@ static void merge_namespace(Scope *scope, Node *n) {
   }
   Node *decl = previous->declaration;
   if (decl->kind != N_FUNCTION && !(decl->flags & F_NAMESPACE) &&
-      !(decl->kind == N_BIND && decl->b && (decl->b->flags & F_CLASS))) {
+      !(decl->kind == N_BIND && decl->b && (decl->b->flags & F_CLASS)) &&
+      !is_enum_binding(decl)) {
     return;
   }
   if (decl->flags & F_NAMESPACE) {
@@ -493,6 +527,30 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
       merge_namespace(scope, n);
     }
     if (n->kind == N_VARIABLES && !(n->flags & F_VAR)) {
+      Node *single = n->items;
+      if (single && !single->next && single->kind == N_BIND &&
+          is_enum_binding(single)) {
+        Symbol *previous = frontend_find(scope, single->a->text, 0);
+        Node *decl =
+            previous && previous->scope == scope ? previous->declaration : NULL;
+        if (decl && decl->kind == N_BIND && (decl->flags & F_NAMESPACE) &&
+            !(decl->b && (decl->b->flags & F_CLASS))) {
+          /* An enum reopened after its namespace assigns the members onto
+           * the shared value. The checker takes the merged properties. */
+          decl->flags |= n->flags & F_EXPORT;
+          n->kind = N_EXPR;
+          n->items = NULL;
+          n->flags |= F_NAMESPACE;
+          Node *call = n->a = source_node(n->source, N_CALL, n->start);
+          call->a = source_node(n->source, N_GET, n->start);
+          call->a->text = "assign";
+          call->a->a = source_node(n->source, N_NAME, n->start);
+          call->a->a->text = "Object";
+          call->items = single->a;
+          call->items->next = single->b;
+          continue;
+        }
+      }
       for (Node *b = n->items; b; b = b->next) {
         b->scope = scope;
         b->flags |= n->flags;
@@ -504,6 +562,9 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
           instance->annotation = factory->annotation;
           instance->type_parameters = factory->type_parameters;
           instance->flags = n->flags;
+          /* F_TEMPLATE marks a class instance type declaration, so a same-name
+           * interface merges with the class instead of duplicating it. */
+          instance->flags |= F_TEMPLATE;
           frontend_declare(f, scope, instance->text, instance, 1);
         }
       }

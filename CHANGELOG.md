@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Match more of the pinned TypeScript upstream corpus: enum, namespace,
+  class and interface declaration merging, ambient function overload
+  chains, labelled statements, `for...in` and `for...of` header errors,
+  strict-mode reserved bindings, enum member widening, index-signature
+  coexistence and the upstream TS2391, TS7010 and TS1160 diagnostics.
+
 - Spread any iterable in array literals and calls, as in `[...new Set(items)]`
   and `Math.max(...values.keys())`; values without an iterator throw a
   `TypeError`. `Set` methods such as `union` and `isSubsetOf` accept set-like

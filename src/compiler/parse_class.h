@@ -721,6 +721,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
     }
     if (overloads && strcmp(overloads->text, member->text)) {
+      /* A missing return type on a pending signature is reported before the
+       * missing implementation. */
+      for (Node *sig = overloads; sig; sig = sig->next) {
+        if (!sig->annotation->a) {
+          source_error(l->source, sig->start,
+                       "TS7010: '%s' lacks a return-type annotation and implicitly "
+                       "has an 'any' return type.",
+                       sig->text);
+        }
+      }
       source_error(l->source, overloads->start,
                    "TS2391: Function implementation is missing or not immediately "
                    "following the declaration.");
@@ -737,6 +747,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         }
         if (frontend_javascript_source(l->source) && !private_name_token) {
           /* Public fields and methods are defined in source order. */
+          continue;
+        }
+        if (item->a && member->a && !strcmp(item->text, "[]") && item->a->text &&
+            member->a->text && strcmp(item->a->text, member->a->text)) {
+          /* A numeric index signature lives beside the string one. */
           continue;
         }
         if (item->b && item->b->kind == N_FUNCTION && token_is(l, "(")) {
@@ -788,7 +803,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           factory->items = method->items;
           continue;
         }
-        if (!method->a && (p->ambient || is_static)) {
+        if (!method->a && (p->ambient || is_static || (member->flags & F_ABSTRACT))) {
           source_error(l->source, member->start,
                        "TS7010: '%s' lacks a return-type annotation and implicitly has "
                        "an 'any' return type.",
@@ -991,6 +1006,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   p->home = outer_home;
   if (overloads) {
+    for (Node *sig = overloads; sig; sig = sig->next) {
+      if (!sig->annotation->a) {
+        source_error(l->source, sig->start,
+                     "TS7010: '%s' lacks a return-type annotation and implicitly "
+                     "has an 'any' return type.",
+                     sig->text);
+      }
+    }
     source_error(l->source, overloads->start,
                  "TS2391: Function implementation is missing or not immediately "
                  "following the declaration.");

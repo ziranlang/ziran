@@ -100,6 +100,9 @@ static Node *enum_member_type(Node *name, Node *member, Node *value) {
   if (value->kind == N_STRING || value->kind == N_NUMBER) {
     Node *literal = alias->annotation = class_node(member, N_TYPE_LITERAL, value->text);
     literal->flags = value->kind == N_STRING ? TOK_STRING : TOK_NUMBER;
+    /* Marked member syntax lets value inference widen a member literal
+     * to the whole enum like the reference compiler does. */
+    literal->type_parameters = literal;
     if (value->kind == N_NUMBER) {
       char *text = source_alloc(name->source->arena, 48);
       snprintf(text, 48, "%.17g", value->number);

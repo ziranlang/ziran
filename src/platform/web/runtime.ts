@@ -2649,6 +2649,7 @@ function getProperty(obj, key) {
       (typeof MutationObserver !== "undefined" && obj instanceof MutationObserver) ||
       (typeof AbortController !== "undefined" && obj instanceof AbortController) ||
       (typeof Event !== "undefined" && obj instanceof Event) ||
+      (typeof DataTransfer !== "undefined" && obj instanceof DataTransfer) ||
       (hostResponse && obj instanceof hostResponse) ||
       (hostHeaders && obj instanceof hostHeaders))
     ? member.bind(obj)

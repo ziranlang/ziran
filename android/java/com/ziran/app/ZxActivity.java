@@ -93,9 +93,10 @@ public class ZxActivity extends ResultActivity {
     private final Paint imagePaint =
         new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final SparseArray<Bitmap> images = new SparseArray<>();
-    // A tab change unmounts its pager. Bound the inactive artwork separately
-    // from live slides. A 1536x768 page with three layers needs 13.5 MiB.
-    // Provider images have negative IDs and never enter here.
+    // Remember pages in paint order. Unmount order is unrelated to visibility,
+    // and a prefetched neighbour must never evict the page we just displayed.
+    // These are references to existing bitmaps, not copies. Three 1536x768
+    // layers need 13.5 MiB. Provider images never enter this cache.
     private final LruCache<Integer, Bitmap> recentPages = new LruCache<Integer, Bitmap>(
         (int) Math.min(16L << 20, Runtime.getRuntime().maxMemory() / 16)) {
         @Override
@@ -736,12 +737,19 @@ public class ZxActivity extends ResultActivity {
         canvas.restoreToCount(saved);
     }
 
+    // Query before JNI allocates or copies any compressed bytes.
+    public boolean restorePage(int id) {
+        Bitmap image = recentPages.get(id);
+        if (image == null)
+            return false;
+        images.put(id, image);
+        return true;
+    }
+
     public boolean registerImage(int id, byte[] bytes, int edge) {
         try {
             if (images.get(id) == null) {
-                Bitmap image = id >= 0 ? recentPages.remove(id) : null;
-                if (image == null)
-                    image = decodeImage(id, bytes, edge);
+                Bitmap image = decodeImage(id, bytes, edge);
                 if (image == null)
                     return false;
                 images.put(id, image);
@@ -773,11 +781,6 @@ public class ZxActivity extends ResultActivity {
 
     // Only immutable packaged bytes cross threads. The UI owns both maps.
     public void prepareImage(int id, byte[] bytes, int edge) {
-        Bitmap ready = recentPages.remove(id);
-        if (ready != null) {
-            images.put(id, ready);
-            return;
-        }
         if (imageWorker == null) {
             imageWorker = new ThreadPoolExecutor(
                 1, 1, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
@@ -841,14 +844,10 @@ public class ZxActivity extends ResultActivity {
             imageWorker.remove(task);
             task.cancel(false);
         }
-        Bitmap image = images.get(id);
-        if (id >= 0 && image != null
-            && image.getAllocationByteCount() <= recentPages.maxSize())
-            recentPages.put(id, image);
         images.remove(id);
     }
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,
-        int y, int w, int h, int tinted, int color, int radius) {
+        int y, int w, int h, int tinted, int color, int radius, boolean paged) {
         Bitmap image = images.get(id);
         if (image == null && id >= 0) {
             FutureTask<Bitmap> task = preparing.get(id);
@@ -874,6 +873,9 @@ public class ZxActivity extends ResultActivity {
                 return;
             throw new IllegalArgumentException("image resource is not registered");
         }
+        if (paged && id >= 0 && image.getAllocationByteCount() <= recentPages.maxSize()
+            && recentPages.get(id) != image)
+            recentPages.put(id, image);
         if (sw == 0)
             sw = image.getWidth();
         if (sh == 0)

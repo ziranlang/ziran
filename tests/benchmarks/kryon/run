@@ -1,0 +1,37 @@
+#!/bin/sh
+# Every participant gets its own display, bus, settings and scratch directory.
+set -eu
+cd "$(dirname "$0")/../../.."
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SESSION_MANAGER \
+    IBUS_ADDRESS TAIJI_ROOT TAIJI_DIRECTORY ZX_NAMESPACE_HOME WORKBOOK_PROFILE KANBAN_DIR
+export HARMONY_DESKTOP_RECOVERY=0 XMODIFIERS=@im=none SHELL=/bin/bash LC_ALL=C.UTF-8
+export NO_AT_BRIDGE=1 GIO_USE_VFS=local ZX_NAMESPACE_ROOT=/
+bench=tests/benchmarks/kryon
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+
+participant() {
+    HOME=$(mktemp -d "$scratch/home.XXXXXX")
+    export HOME XDG_CONFIG_HOME="$HOME/config" XDG_STATE_HOME="$HOME/state" \
+        XDG_CACHE_HOME="$HOME/cache" XDG_DATA_HOME="$HOME/data" XDG_RUNTIME_DIR="$HOME/runtime"
+    mkdir -m700 "$XDG_RUNTIME_DIR"
+    xvfb-run -a -s '-screen 0 1360x900x24 -noreset -nolisten tcp' dbus-run-session -- "$@"
+}
+
+measure() {
+    participant python3 -B "$bench/desktop.py" "$1"
+}
+
+if [ "$#" -eq 0 ]; then set -- terminal explorer rill workbook kanban modules; fi
+for app do
+    case "$app" in
+        terminal) measure terminal; measure xfce4-terminal ;;
+        explorer) measure explorer; measure thunar ;;
+        rill) measure rill; measure xfwm4 ;;
+        workbook) measure workbook; measure gnumeric ;;
+        kanban) measure kanban ;;
+        modules) participant node "$bench/catalog.mjs" ;;
+        *) echo "Unknown benchmark: $app" >&2; exit 2 ;;
+    esac
+done

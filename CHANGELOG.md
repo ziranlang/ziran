@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Update Terminal selections by row, drag through scrollback and toggle the
+  menubar. Explorer now queues icons by visible range and edits paths inline.
+  Rill reuses window frames while moving them.
+- Benchmark Kryon apps and Rill on isolated displays. Skip redundant Workbook
+  grid redraws and index Kanban filters and module catalog searches.
+
 - Run the current project with `ziran .`. Reuse the browser host across
   matching VS Code previews. `make preview-host` prepares the LÖVE host
   before the first game opens.

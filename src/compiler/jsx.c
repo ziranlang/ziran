@@ -1,5 +1,6 @@
 #include "parser.h"
 #include "frontend.h"
+#include "packages.h"
 #include "../ui/html/document.h"
 #include <ctype.h>
 #include <stdlib.h>
@@ -19,19 +20,58 @@ static const char *jsx_marker(Symbol *symbol) {
                                                                            : NULL;
 }
 
-/* A renderer opts its program into preserved JSX through an exported type.
- * Type-only imports do not change how an ordinary ZX view is lowered. */
+static Symbol *preserved_jsx(SourceModule *module) {
+  Symbol *symbol = jsx_export(module, "JSXRuntime");
+  const char *mode = jsx_marker(symbol);
+  return mode && !strcmp(mode, "preserve") ? symbol : NULL;
+}
+
+/* Resolve the same event types and element semantics when a component is
+ * checked on its own. The project declaration never initializes a renderer. */
+static Symbol *project_renderer(Frontend *f) {
+  const char *root = package_find_root(&f->arena, f->entry_dir);
+  if (!root) {
+    return NULL;
+  }
+  ZxValue jsx = package_map(f->runtime, &f->arena, root, "jsx");
+  ZxValue renderer = package_field(f->runtime, jsx, "renderer");
+  if (renderer.type == ZX_VOID) {
+    return NULL;
+  }
+  const char *name = package_string(f->runtime, &f->arena, renderer, "jsx.renderer");
+  const char *path = package_resolve(f, name, PACKAGE_TYPES);
+  SourceModule *module = frontend_load_path(f, path, 0);
+  Symbol *symbol = preserved_jsx(module);
+  if (!symbol) {
+    zx_error("[jsx] renderer %s must export type JSXRuntime = \"preserve\"", name);
+  }
+  return symbol;
+}
+
+/* Without project configuration only value imports can select a renderer.
+ * Resolve once for both the checker and lowering, even for a native ZX view. */
 Symbol *frontend_jsx_runtime(Frontend *f) {
+  if (f->jsx_resolved) {
+    return f->jsx_renderer;
+  }
+  Symbol *configured = project_renderer(f);
+  Symbol *renderer = configured;
   for (SourceModule *m = f->modules; m; m = m->next) {
-    if (m->index >= 0) {
-      Symbol *symbol = jsx_export(m, "JSXRuntime");
-      const char *mode = jsx_marker(symbol);
-      if (mode && !strcmp(mode, "preserve")) {
-        return symbol;
+    Symbol *symbol = m->index >= 0 ? preserved_jsx(m) : NULL;
+    if (symbol) {
+      if (configured && symbol != configured) {
+        source_error(&m->source, 0,
+                     "renderer conflicts with [jsx] renderer in ziran.toml");
+      }
+      renderer = symbol;
+      if (!configured) {
+        break;
       }
     }
   }
-  return NULL;
+  f->jsx_renderer = renderer;
+  f->jsx_resolved = 1;
+  return renderer;
 }
 
 /* A JSX library may expose qualified public types alongside its named imports. */

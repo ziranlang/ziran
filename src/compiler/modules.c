@@ -1391,10 +1391,15 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
     if (!strcmp(name, "default") && t &&
         (t->kind == TYPE_ELEMENT ||
          (t->kind == ZX_FUNCTION && t->result && t->result->kind == TYPE_ELEMENT))) {
+      // A renderer passes props to a component. Only a zero-argument export
+      // can serve as the program's implicit view.
       if (t->kind == ZX_FUNCTION && t->arity) {
-        source_error(&f.entry->source, 0, "default UI entry must take no arguments");
+        if (!frontend_jsx_runtime(&f)) {
+          source_error(&f.entry->source, 0, "default UI entry must take no arguments");
+        }
+      } else {
+        p->view = e->slot;
       }
-      p->view = e->slot;
     }
     free(name);
   }

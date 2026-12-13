@@ -314,6 +314,8 @@ struct Frontend {
   const char *compiler_root;
   Scope *builtins, *library;
   Type *bigint;
+  Symbol *jsx_renderer;
+  int jsx_resolved;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
   SourceAsset *assets;
@@ -321,6 +323,7 @@ struct Frontend {
   size_t string_capacity;
 };
 
+SourceModule *frontend_load_path(Frontend *, const char *path, int runtime);
 FILE *frontend_open(Frontend *, const char *path);
 void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
                      FILE *declarations, FILE *bindings, SourceOverlay *overlays,

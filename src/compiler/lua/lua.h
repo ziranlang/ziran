@@ -170,5 +170,4 @@ typedef struct {
 
 LuaModule *lua_parse(Frontend *, SourceModule *);
 void lua_lower(Frontend *, SourceModule *, int runtime_chunk);
-SourceModule *frontend_load_path(Frontend *, const char *path, int runtime);
 #endif

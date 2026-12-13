@@ -24,6 +24,24 @@ static Node *class_key(Node *member) {
   return class_node(member, N_NAME, name);
 }
 
+/* A class expression has a synthetic function scope. Its computed names
+ * still suspend in the enclosing generator, so pass them as arguments. */
+typedef struct {
+  Node *params, *last_param, *args, *last_arg;
+} ClassInputs;
+
+static Node *class_key_binding(Node *member, ClassInputs *inputs) {
+  if (!inputs) {
+    return class_binding(class_key(member), member->d);
+  }
+  Node *param = class_node(member, N_PARAM, NULL);
+  param->a = class_key(member);
+  param->annotation = class_node(member, N_TYPE_NAME, "any");
+  parse_append(&inputs->params, &inputs->last_param, param);
+  parse_append(&inputs->args, &inputs->last_arg, member->d);
+  return NULL;
+}
+
 static Node *class_initializer(Node *member, Node *value) {
   Node *statement = class_node(member, N_EXPR, NULL);
   Node *assign = statement->a = class_node(member, N_BINARY, "=");
@@ -591,6 +609,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   Node *static_body = make(p, N_BLOCK), *static_tail = NULL;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
+  ClassInputs inputs = {0};
+  ClassInputs *outer_keys =
+      !declaration && p->generator && javascript_source(l->source) ? &inputs : NULL;
   Node *constructor = NULL, *keys = NULL, *last_key = NULL;
   Node *overloads = NULL, *last_overload = NULL;
   int outer_derived = p->derived, outer_namespace = p->namespace_body;
@@ -672,6 +693,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           member = item;
           paired = 1;
           break;
+        }
+        if (javascript_source(l->source) && !private_name_token) {
+          /* Public fields and methods are defined in source order. */
+          continue;
         }
         if (item->b && item->b->kind == N_FUNCTION && token_is(l, "(")) {
           source_error(l->source, member->start,
@@ -795,7 +820,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (accessor) {
         if (!paired) {
           if (member->d) {
-            parse_append(&keys, &last_key, class_binding(class_key(member), member->d));
+            parse_append(&keys, &last_key, class_key_binding(member, outer_keys));
           }
           Node *definition = accessor_definition(member);
           if (is_static) {
@@ -875,7 +900,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_semicolon(p);
     }
     if (member->d && !(member->flags & (F_AMBIENT | F_ABSTRACT))) {
-      parse_append(&keys, &last_key, class_binding(class_key(member), member->d));
+      parse_append(&keys, &last_key, class_key_binding(member, outer_keys));
     }
     if (private_name_token && !p->ambient) {
       private_fields |= !is_static;
@@ -1176,7 +1201,21 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     init->next = binding;
     binding = init;
   }
-  return declaration ? binding : scoped_expression(binding, name->text);
+  if (js_class) {
+    /* The key expression is already in the executable binding list. Its
+     * JavaScript value undergoes ToPropertyKey at runtime, independently of
+     * the restrictions on computed names in a TypeScript type. */
+    for (Node *member = shape->items; member; member = member->next) {
+      member->d = NULL;
+    }
+  }
+  if (declaration) {
+    return binding;
+  }
+  Node *expression = scoped_expression(binding, name->text);
+  expression->a->items = inputs.params;
+  expression->items = inputs.args;
+  return expression;
 }
 
 static Node *parse_class(Parser *p, int declaration, int abstract) {

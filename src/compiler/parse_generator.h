@@ -5,7 +5,7 @@
  * same control flow is used by the interpreter, native code and web runner. */
 typedef struct {
   Node *at, *body, *locals, *dispatch, *tail;
-  int states, async, delegates;
+  int states, async, delegates, temps;
 } Generator;
 
 typedef struct {
@@ -282,6 +282,192 @@ static int gen_sequence(Generator *g, Node *list, int next, GeneratorFlow flow) 
   return next;
 }
 
+/* Each expression evaluated before suspension needs its own frame slot.
+ * #sent is only valid until the next resume, even within a single expression. */
+static const char *gen_temp(Generator *g) {
+  char *name = source_alloc(g->at->source->arena, 48);
+  snprintf(name, 48, "#temp%d", ++g->temps);
+  gen_local(g, name, NULL, NULL);
+  return name;
+}
+
+static int gen_suspends(Node *n) {
+  if (!n || n->kind == N_FUNCTION) {
+    return 0;
+  }
+  if (n->kind == N_YIELD || gen_suspends(n->a) || gen_suspends(n->b) ||
+      gen_suspends(n->c)) {
+    return 1;
+  }
+  for (Node *item = n->items; item; item = item->next) {
+    if (gen_suspends(item)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static Node *gen_spill(Generator *g, Node **slot) {
+  Node *value = *slot;
+  const char *name = gen_temp(g);
+  *slot = gen_name(g, name);
+  (*slot)->next = value->next;
+  value->next = NULL;
+  return gen_assign(g, name, value);
+}
+
+/* Split only the operands that must be completed before resuming the
+ * enclosing expression. Recursing through gen_statement keeps injected
+ * throws and returns in the same exception region as the original yield. */
+static Node *gen_operands(Generator *g, Node **slot) {
+  Node *value = *slot;
+  if (!value || !gen_suspends(value)) {
+    return NULL;
+  }
+  switch (value->kind) {
+  case N_YIELD:
+  case N_UNARY:
+  case N_CAST:
+  case N_AWAIT:
+  case N_GET:
+    return gen_suspends(value->a) ? gen_spill(g, &value->a) : NULL;
+  case N_BINARY:
+    if (!strcmp(value->text, "&&") || !strcmp(value->text, "||") ||
+        !strcmp(value->text, "??")) {
+      Node *save = gen_spill(g, &value->a);
+      Node *branch = save->next = gen_node(g, N_IF, NULL);
+      branch->a = value->a;
+      if (!strcmp(value->text, "||")) {
+        branch->a = gen_node(g, N_UNARY, "!");
+        branch->a->a = value->a;
+      } else if (!strcmp(value->text, "??")) {
+        branch->a = gen_node(g, N_BINARY, "==");
+        branch->a->a = value->a;
+        branch->a->b = gen_node(g, N_NULL, NULL);
+      }
+      branch->b = gen_assign(g, value->a->text, value->b);
+      *slot = gen_name(g, value->a->text);
+      return save;
+    }
+    if (!strcmp(value->text, "=")) {
+      Node *target = value->a;
+      Node *head = NULL, *tail = NULL;
+      if (target->kind == N_GET || target->kind == N_INDEX) {
+        parse_append(&head, &tail, gen_spill(g, &target->a));
+        if (target->kind == N_INDEX) {
+          parse_append(&head, &tail, gen_spill(g, &target->b));
+        }
+      }
+      if (gen_suspends(value->b)) {
+        parse_append(&head, &tail, gen_spill(g, &value->b));
+      }
+      return head;
+    }
+    size_t length = strlen(value->text);
+    if (length > 1 && value->text[length - 1] == '=' && !strchr("=!<>", *value->text)) {
+      /* Compound assignments need the original reference, not a copy of
+       * its current value. Do not silently redirect the write to a temp. */
+      return NULL;
+    }
+    /* fall through */
+  case N_INDEX: {
+    Node *left = gen_spill(g, &value->a);
+    if (gen_suspends(value->b)) {
+      left->next = gen_spill(g, &value->b);
+    }
+    return left;
+  }
+  case N_CONDITIONAL: {
+    const char *result = gen_temp(g);
+    Node *branch = gen_node(g, N_IF, NULL);
+    branch->a = value->a;
+    branch->b = gen_assign(g, result, value->b);
+    branch->c = gen_assign(g, result, value->c);
+    *slot = gen_name(g, result);
+    return branch;
+  }
+  case N_ARRAY:
+  case N_CALL: {
+    Node *steps = NULL, *tail = NULL;
+    Node **item = &value->items;
+    if (value->kind == N_CALL) {
+      Node *callee = value->a;
+      if (!(value->flags & F_CONSTRUCT) &&
+          (callee->kind == N_GET || callee->kind == N_INDEX)) {
+        parse_append(&steps, &tail, gen_spill(g, &callee->a));
+        parse_append(&steps, &tail, gen_spill(g, &value->a));
+        value->a = gen_get(g, value->a->text, "call");
+        Node *self = gen_name(g, callee->a->text);
+        self->next = value->items;
+        value->items = self;
+        item = &self->next;
+      } else if (callee->kind != N_NAME || strcmp(callee->text, "import")) {
+        parse_append(&steps, &tail, gen_spill(g, &value->a));
+      }
+    }
+    Node *last = NULL;
+    for (Node *arg = *item; arg; arg = arg->next) {
+      if (gen_suspends(arg)) {
+        last = arg;
+      }
+    }
+    while (last && *item) {
+      Node *arg = *item;
+      if (!(arg->flags & F_OMITTED)) {
+        parse_append(&steps, &tail,
+                     gen_spill(g, arg->flags & F_SPREAD ? &arg->a : item));
+      }
+      if (arg == last) {
+        break;
+      }
+      item = &(*item)->next;
+    }
+    return steps;
+  }
+  default:
+    return NULL;
+  }
+}
+
+static int gen_close_iterator(Generator *g, const char *iterator, Node *completion,
+                              int handler) {
+  const char *close = gen_temp(g);
+  Node *save = gen_assign(g, close, gen_get(g, iterator, "return"));
+  Node *branch = save->next = gen_node(g, N_IF, NULL);
+  branch->a = gen_name(g, close);
+  branch->b =
+      gen_expr(g, gen_call(g, gen_get(g, close, "call"), gen_name(g, iterator)));
+  branch->next = completion;
+  return gen_state(g, save, handler);
+}
+
+static int gen_for_of(Generator *g, Node *n, int next, GeneratorFlow flow) {
+  const char *iterator = gen_temp(g), *advance = gen_temp(g), *record = gen_temp(g);
+  int loop = ++g->states;
+  GeneratorFlow inner = flow;
+  inner.repeat = loop;
+  inner.exit = gen_close_iterator(g, iterator, gen_jump(g, next), flow.handler);
+  inner.finish = gen_close_iterator(
+      g, iterator, gen_leave(g, flow, gen_name(g, "#return")), flow.handler);
+  inner.handler =
+      gen_close_iterator(g, iterator, gen_throw(g, "#exception"), flow.handler);
+  int body = gen_statement(g, n->d, loop, inner);
+  n->a->items->b = gen_get(g, record, "value");
+  body = gen_statement(g, n->a, body, inner);
+  Node *step = gen_assign(
+      g, record, gen_call(g, gen_get(g, advance, "call"), gen_name(g, iterator)));
+  Node *branch = step->next = gen_node(g, N_IF, NULL);
+  branch->a = gen_get(g, record, "done");
+  branch->b = gen_block(g, gen_jump(g, next));
+  branch->c = gen_block(g, gen_jump(g, body));
+  gen_case(g, loop, step, flow.handler);
+  Node *open =
+      gen_assign(g, iterator, gen_call(g, gen_get(g, "Iterator", "from"), n->b));
+  open->next = gen_assign(g, advance, gen_get(g, iterator, "next"));
+  open->next->next = gen_jump(g, loop);
+  return gen_state(g, open, flow.handler);
+}
+
 static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
   if (!n) {
     return next;
@@ -307,9 +493,8 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
     parse_append(&g->body->items, &g->locals, n);
     return next;
   case N_IF: {
-    if (n->a->kind == N_YIELD) {
-      Node *suspend = gen_expr(g, n->a);
-      n->a = gen_name(g, "#sent");
+    if (gen_suspends(n->a)) {
+      Node *suspend = gen_spill(g, &n->a);
       next = gen_statement(g, n, next, flow);
       return gen_statement(g, suspend, next, flow);
     }
@@ -319,6 +504,8 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
     n->c = gen_block(g, gen_jump(g, no));
     return gen_state(g, n, flow.handler);
   }
+  case N_FOR_OF:
+    return gen_for_of(g, n, next, flow);
   case N_DO:
   case N_WHILE:
   case N_FOR: {
@@ -404,37 +591,14 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
       return gen_statement(g, branch, next, flow);
     }
     Node **slot = &n->a;
-    if (n->kind == N_EXPR && n->a->kind == N_BINARY && !strcmp(n->a->text, "=")) {
+    if (n->kind == N_EXPR && n->a->kind == N_BINARY && !strcmp(n->a->text, "=") &&
+        n->a->a->kind == N_NAME) {
       slot = &n->a->b;
     }
-    /* A computed accessor is lowered to defineProperty(target, key,
-     * descriptor). Save the target before suspending to evaluate its key. */
-    if (*slot && (*slot)->kind == N_CALL && (*slot)->a->kind == N_GET &&
-        (*slot)->a->a->kind == N_NAME && !strcmp((*slot)->a->a->text, "Object") &&
-        !strcmp((*slot)->a->text, "defineProperty") && (*slot)->items &&
-        (*slot)->items->next && (*slot)->items->next->kind == N_YIELD) {
-      Node *target = (*slot)->items, *key = target->next;
-      char *temp = source_alloc(n->source->arena, 48);
-      snprintf(temp, 48, "#target%zu", key->start);
-      gen_local(g, temp, NULL, NULL);
-      (*slot)->items = gen_name(g, temp);
-      (*slot)->items->next = gen_name(g, "#sent");
-      (*slot)->items->next->next = key->next;
-      key->next = target->next = NULL;
+    Node *prefix = gen_operands(g, slot);
+    if (prefix) {
       next = gen_statement(g, n, next, flow);
-      next = gen_statement(g, gen_expr(g, key), next, flow);
-      return gen_statement(g, gen_assign(g, temp, target), next, flow);
-    }
-    /* Preserve the rest of a literal across suspension of its first
-     * element, including any side effects in subsequent elements. */
-    if (*slot && (*slot)->kind == N_ARRAY && (*slot)->items &&
-        (*slot)->items->kind == N_YIELD) {
-      Node *yield = (*slot)->items;
-      (*slot)->items = gen_name(g, "#sent");
-      (*slot)->items->next = yield->next;
-      yield->next = NULL;
-      next = gen_statement(g, n, next, flow);
-      return gen_statement(g, gen_expr(g, yield), next, flow);
+      return gen_sequence(g, prefix, next, flow);
     }
     if (*slot && (*slot)->kind == N_YIELD) {
       int delegate = (*slot)->text != NULL;
@@ -492,7 +656,7 @@ static void generator_body(Node *fn) {
   gen_local(&g, "#exception", NULL, NULL);
   gen_local(&g, "#return", NULL, NULL);
   Node *step = gen_node(&g, N_FUNCTION, "#resume");
-  step->flags = g.async ? F_ASYNC : 0;
+  step->flags = F_ARROW | (g.async ? F_ASYNC : 0);
   step->items = gen_param(&g, "#operation", "number");
   step->items->next = gen_param(&g, "#sent", "any");
   step->annotation = gen_node(&g, N_TYPE_NAME, g.async ? "Promise" : "any");

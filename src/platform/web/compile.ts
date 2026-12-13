@@ -551,7 +551,20 @@ export function compileSource(program: ZxProgram) {
   ].join("\n");
 }
 
+declare const __ZIRAN_PRECOMPILED_IMAGE__: boolean;
+
 export async function compile(program: ZxProgram) {
+  if (
+    typeof __ZIRAN_PRECOMPILED_IMAGE__ !== "undefined" &&
+    __ZIRAN_PRECOMPILED_IMAGE__
+  ) {
+    throw Error("The standalone host already has its compiled image");
+  } else {
+    return compileDynamic(program);
+  }
+}
+
+async function compileDynamic(program: ZxProgram) {
   const source = compileSource(program);
   if (!source) {
     return;

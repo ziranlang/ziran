@@ -339,6 +339,16 @@ static Type *function(Check *c, Node *n, Type *expected) {
     }
     check_class_fields(c, n);
   }
+  /* A predicate may query typeof on its own contextually typed parameter. */
+  if (n->annotation && n->annotation->kind == N_TYPE_PREDICATE && expected &&
+      expected->kind == ZX_FUNCTION && !(n->flags & F_CHECKED)) {
+    size_t index = 0;
+    for (Node *p = n->items; p && index < expected->arity; p = p->next, index++) {
+      if (!p->annotation && !p->b && p->a->kind == N_NAME) {
+        pattern(c, p->a, expected->parameters[index]);
+      }
+    }
+  }
   Type *t = frontend_infer(c->frontend, n->scope, n);
   if (n->flags & F_CHECKED) {
     return t;

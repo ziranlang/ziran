@@ -3028,6 +3028,35 @@ ZxValue zx_await_unavailable(ZxRuntime *r, ZxValue value) {
    an array, and undefined leaves a hole. Object entries additionally
    name their key, which is empty for spread entries. */
 
+/* Spread expands any iterable. Arrays and strings take the direct path. Any
+   other expanded value is first collected through its iterator, which throws
+   a TypeError when the value is not iterable. Returns the replacement
+   entries, rooted by the caller, or void when no entry needed collecting. */
+static ZxValue spread_iterables(ZxRuntime *r, const ZxValue **entries, size_t count) {
+  ZxValue copy = zx_void();
+  for (size_t i = 0; i + 1 < count; i += 2) {
+    const ZxValue *at = *entries;
+    if (!zx_truth(at[i + 1]) || at[i].type == ZX_ARRAY || at[i].type == ZX_STRING) {
+      continue;
+    }
+    if (copy.type == ZX_VOID) {
+      copy = zx_array(r, at, count);
+      *entries = copy.heap->items;
+    }
+    ZxValue live[] = {copy, zx_void(), zx_array(r, NULL, 0), zx_void()};
+    ZxRoots roots = {r->roots, live, 4};
+    r->roots = &roots;
+    live[1] = iterator_open(r, copy.heap->items[i], 1);
+    while (iterator_read(r, live[1], &live[3])) {
+      zx_set(r, live[2], zx_number(live[2].heap->length), live[3]);
+    }
+    copy.heap->items[i] = live[2];
+    *entries = copy.heap->items;
+    r->roots = roots.parent;
+  }
+  return copy;
+}
+
 static size_t spread_count(ZxRuntime *r, const ZxValue *entries, size_t count) {
   if (count % 2) {
     zx_error("invalid spread operands");
@@ -3078,12 +3107,13 @@ static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries,
 }
 
 ZxValue zx_spread_array(ZxRuntime *r, const ZxValue *entries, size_t count) {
-  ZxValue out = heap(r, ZX_ARRAY, spread_count(r, entries, count));
-  ZxRoots roots = {r->roots, &out, 1};
+  ZxValue live[] = {spread_iterables(r, &entries, count), zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
-  spread_into(r, out.heap->items, entries, count);
+  live[1] = heap(r, ZX_ARRAY, spread_count(r, entries, count));
+  spread_into(r, live[1].heap->items, entries, count);
   r->roots = roots.parent;
-  return out;
+  return live[1];
 }
 
 ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
@@ -3127,6 +3157,9 @@ ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
 
 static ZxValue invoke_spread(ZxRuntime *r, ZxValue target, const ZxValue *method,
                              const ZxValue *entries, size_t count) {
+  ZxValue collected = spread_iterables(r, &entries, count);
+  ZxRoots kept = {r->roots, &collected, 1};
+  r->roots = &kept;
   size_t n = spread_count(r, entries, count);
   /* Missing closure parameters are the zeroed (void) slots at the end. */
   if (!method && target.type == ZX_FUNCTION &&
@@ -3139,6 +3172,7 @@ static ZxValue invoke_spread(ZxRuntime *r, ZxValue target, const ZxValue *method
   ZxScratch scratch;
   ZxValue *args = zx_scratch_begin(r, &scratch, n);
   spread_into(r, args, entries, count);
+  r->roots = kept.parent;
   ZxValue result = method ? zx_method(r, target, *method, args, n)
                           : zx_call_values(r, target, args, n);
   zx_scratch_end(r, &scratch);

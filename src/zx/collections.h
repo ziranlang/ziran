@@ -222,11 +222,148 @@ static ZxValue collection_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
                          zx_native_closure(r, collection_advance, captures, 3));
 }
 
+static ZxValue read_field(ZxRuntime *, ZxValue, const char *);
+static ZxValue iterator_direct(ZxRuntime *, ZxValue);
+static int iterator_read(ZxRuntime *, ZxValue, ZxValue *);
+static ZxValue iterator_close(ZxRuntime *, ZxValue);
+
+enum { SL_OTHER, SL_HAS, SL_KEYS, SL_OUT, SL_RECORD, SL_VALUE, SL_COUNT };
+
+static int set_like_has(ZxRuntime *r, ZxValue *live, ZxValue key) {
+  live[SL_VALUE] = key;
+  return zx_truth(
+      invoke_with_receiver(r, live[SL_HAS], live[SL_OTHER], &live[SL_VALUE], 1));
+}
+
+static void set_like_keys(ZxRuntime *r, ZxValue *live) {
+  ZxValue iterator = invoke_with_receiver(r, live[SL_KEYS], live[SL_OTHER], NULL, 0);
+  if (!proxy_object(iterator)) {
+    property_error(r, "set-like keys must return an object");
+  }
+  live[SL_RECORD] = iterator_direct(r, iterator);
+}
+
+static ZxValue set_copy(ZxRuntime *r, Collection *c) {
+  ZxValue out = zx_collection_new(r, ZX_BUILTIN_SET);
+  for (size_t i = 0; i < c->used; i++) {
+    if (c->entries[i].live) {
+      zx_collection_insert(out, c->entries[i].key, c->entries[i].key);
+    }
+  }
+  return out;
+}
+
+static void set_remove(ZxValue set, ZxValue key) {
+  Collection *c = set.heap->data;
+  CollectionEntry *e = collection_find(c, key);
+  if (e) {
+    collection_delete(c, e);
+  }
+}
+
+/* GetSetRecord reads size, has and keys from any set-like argument, then
+ * each operation consults the argument through those methods. */
+static ZxValue set_like_operation(ZxRuntime *r, ZxValue receiver, ZxValue mode,
+                                  ZxValue other) {
+  ZxValue live[SL_COUNT] = {other};
+  ZxRoots roots = {r->roots, live, SL_COUNT};
+  r->roots = &roots;
+  if (!proxy_object(other)) {
+    property_error(r, "expected a set-like object");
+  }
+  double size = property_number(r, read_field(r, other, "size"));
+  if (isnan(size)) {
+    property_error(r, "set-like size is not a number");
+  }
+  size = trunc(size);
+  if (size < 0) {
+    numeric_range_error(r, "set-like size is negative");
+  }
+  live[SL_HAS] = read_field(r, other, "has");
+  if (live[SL_HAS].type != ZX_FUNCTION) {
+    property_error(r, "set-like has is not callable");
+  }
+  live[SL_KEYS] = read_field(r, other, "keys");
+  if (live[SL_KEYS].type != ZX_FUNCTION) {
+    property_error(r, "set-like keys is not callable");
+  }
+  Collection *a = receiver.heap->data;
+  int small = (double)a->size <= size;
+  ZxValue result = zx_void(), next;
+  if (named(mode, "isSubsetOf") || (named(mode, "isDisjointFrom") && small)) {
+    int subset = named(mode, "isSubsetOf");
+    result = zx_boolean(!(subset && (double)a->size > size));
+    for (size_t i = 0; zx_truth(result) && i < a->used; i++) {
+      if (a->entries[i].live && set_like_has(r, live, a->entries[i].key) != subset) {
+        result = zx_boolean(0);
+      }
+    }
+  } else if (named(mode, "isSupersetOf") || named(mode, "isDisjointFrom")) {
+    int superset = named(mode, "isSupersetOf");
+    result = zx_boolean(!(superset && (double)a->size < size));
+    if (zx_truth(result)) {
+      set_like_keys(r, live);
+      while (iterator_read(r, live[SL_RECORD], &next)) {
+        if ((collection_find(a, next) != NULL) != superset) {
+          iterator_close(r, live[SL_RECORD]);
+          result = zx_boolean(0);
+          break;
+        }
+      }
+    }
+  } else if (named(mode, "intersection") && small) {
+    live[SL_OUT] = zx_collection_new(r, ZX_BUILTIN_SET);
+    for (size_t i = 0; i < a->used; i++) {
+      if (a->entries[i].live) {
+        ZxValue key = a->entries[i].key;
+        if (set_like_has(r, live, key)) {
+          zx_collection_insert(live[SL_OUT], key, key);
+        }
+      }
+    }
+    result = live[SL_OUT];
+  } else if (named(mode, "difference") && small) {
+    live[SL_OUT] = set_copy(r, a);
+    for (size_t i = 0; i < a->used; i++) {
+      if (a->entries[i].live && set_like_has(r, live, a->entries[i].key)) {
+        set_remove(live[SL_OUT], a->entries[i].key);
+      }
+    }
+    result = live[SL_OUT];
+  } else {
+    int intersection = named(mode, "intersection"),
+        difference = named(mode, "difference"), combine = named(mode, "union");
+    live[SL_OUT] = intersection ? zx_collection_new(r, ZX_BUILTIN_SET) : set_copy(r, a);
+    set_like_keys(r, live);
+    while (iterator_read(r, live[SL_RECORD], &next)) {
+      if (next.type == ZX_NUMBER && next.number == 0) {
+        next = zx_number(0);
+      }
+      live[SL_VALUE] = next;
+      int here = collection_find(a, next) != NULL;
+      if (combine || (intersection && here)) {
+        zx_collection_insert(live[SL_OUT], next, next);
+      } else if (difference && here) {
+        set_remove(live[SL_OUT], next);
+      } else if (!combine && !intersection && !difference) {
+        if (here) {
+          set_remove(live[SL_OUT], next);
+        } else {
+          zx_collection_insert(live[SL_OUT], next, next);
+        }
+      }
+    }
+    result = live[SL_OUT];
+  }
+  r->roots = roots.parent;
+  return result;
+}
+
 static ZxValue set_operation(ZxRuntime *r, ZxValue receiver, ZxValue mode,
                              ZxValue other) {
   int kind = zx_collection_kind(other);
   if (kind != ZX_BUILTIN_SET && kind != ZX_BUILTIN_MAP) {
-    property_error(r, "expected a set-like collection");
+    return set_like_operation(r, receiver, mode, other);
   }
   Collection *a = receiver.heap->data, *b = other.heap->data;
   int subset = named(mode, "isSubsetOf"), superset = named(mode, "isSupersetOf"),

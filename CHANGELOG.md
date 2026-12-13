@@ -21,6 +21,10 @@
 - Benchmark Kryon apps and Rill on isolated displays. Skip redundant Workbook
   grid redraws and index Kanban filters and module catalog searches.
 
+- Speed up the first native launch by compiling provider sources in parallel.
+  Reuse unchanged C objects when rebuilding the runner and its libraries.
+  Scan the Nix store once per native command.
+
 - Run the current project with `ziran .`. Reuse the browser host across
   matching VS Code previews. `make preview-host` prepares the LÖVE host
   before the first game opens. New VS Code previews can copy the prepared

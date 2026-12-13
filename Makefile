@@ -101,15 +101,18 @@ ziran-compiler-inputs:
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE)
 ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS) modules/host/services.c modules/host/c_service.c
 ZX_RUN_HEADERS := $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h) $(wildcard src/ui/css/*.h) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
-ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host -Wl,--export-dynamic
+ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
-$(BUILD_DIR)/ziran-run: src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile
+$(BUILD_DIR)/ziran-run: src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) $(shell pkg-config --cflags libxml-2.0) -s -o "$$output" $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) $(shell pkg-config --libs libxml-2.0) -lm -ldl; \
+	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler/runner" "$$output" $(CC) \
+	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) $(shell pkg-config --cflags libxml-2.0) \
+	  -- $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) \
+	  --link -Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c
@@ -140,7 +143,7 @@ ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/
 
 $(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS)
+	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS)
 
 $(BUILD_DIR)/zx-view.so: $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)

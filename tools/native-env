@@ -16,12 +16,17 @@ if [ -n "$sqlite_home" ]; then
   add_package_path "$sqlite_home/lib/pkgconfig"
 fi
 
-# Keep explicitly configured paths ahead of installed Nix metadata.
-for dependency in openssl curl libidn2 libpsl libssh2 nghttp2 ngtcp2 nghttp3; do
-  for directory in /nix/store/*-"$dependency"-*-dev/lib/pkgconfig; do
-    add_package_path "$directory"
+# Expand the store once. Preserve dependency order and explicit path priority.
+add_nix_packages() {
+  for dependency in openssl curl libidn2 libpsl libssh2 nghttp2 ngtcp2 nghttp3; do
+    for directory do
+      case "$directory" in
+        *-"$dependency"-*-dev) add_package_path "$directory/lib/pkgconfig" ;;
+      esac
+    done
   done
-done
+}
+add_nix_packages /nix/store/*-dev
 if [ -n "${HOME:-}" ]; then
   add_package_path "$HOME/.local/lib/pkgconfig"
 fi

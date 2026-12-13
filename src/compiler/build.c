@@ -443,8 +443,8 @@ void driver_ui_sources(Driver *d) {
   driver_argument(d, driver_path(d, d->root, "src/platform/posix/data.c"));
 }
 
-void driver_ui_libraries(Driver *d) {
-  driver_argument(d, "-lsqlite3");
+void driver_ui_libraries(Driver *d, Driver *link) {
+  driver_argument(link, "-lsqlite3");
   const char *sqlite = getenv("SQLITE_HOME");
   if (!sqlite && getenv("HOME")) {
     sqlite = driver_path(d, getenv("HOME"), ".local/sqlite3");
@@ -452,9 +452,9 @@ void driver_ui_libraries(Driver *d) {
   if (sqlite && !access(driver_path(d, sqlite, "lib/libsqlite3.so"), R_OK)) {
     driver_argument(d, "-I");
     driver_argument(d, driver_path(d, sqlite, "include"));
-    driver_argument(d, "-L");
-    driver_argument(d, driver_path(d, sqlite, "lib"));
-    driver_argument(d, suffix(d, "-Wl,-rpath,", driver_path(d, sqlite, "lib")));
+    driver_argument(link, "-L");
+    driver_argument(link, driver_path(d, sqlite, "lib"));
+    driver_argument(link, suffix(d, "-Wl,-rpath,", driver_path(d, sqlite, "lib")));
   }
 }
 
@@ -565,7 +565,7 @@ void driver_native(Driver *d, const char *target, const char *output) {
     driver_argument(d, "-lfontconfig");
   }
   if ((p->view >= 0 || ui_host) && !d->windows) {
-    driver_ui_libraries(d);
+    driver_ui_libraries(d, d);
   }
   driver_services(d, target, driver_path(d, scratch, "services.h"), 1);
   if (d->windows) {

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Open signed-in Diary offline and save edits on the device before the first
+  download. Keep both texts when that download finds an entry for the same day.
+- Recognize assignments on every continuing branch of `if` and `try` statements
+  when checking TypeScript variables declared without an initializer.
+
 - Keep carousel slides on screen while swiping. Reuse the painted strip and
   prepare nearby images before the next gesture on Android and X11.
 - Show the original Markdown for the line being edited. Restore its formatting

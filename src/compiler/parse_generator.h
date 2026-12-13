@@ -195,6 +195,7 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
     step = wait;
   }
   Node *advance = method->next->next->next = gen_assign(g, "#result", step);
+  advance->flags |= F_GENERATOR;
   /* Forward an unfinished record verbatim. In particular its value getter
    * must not run until the caller reads it. Only consume a completed value. */
   Node *done = advance->next = gen_node(g, N_IF, NULL);
@@ -230,6 +231,7 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
                           gen_assign(g, "#delegate",
                                      gen_call(g, gen_get(g, "Iterator", "from"),
                                               gen_name(g, "#delegate"))));
+  select->b->items->flags |= F_GENERATOR;
   select->next = gen_assign(g, "#advance", gen_get(g, "#delegate", "next"));
   select->next->next = gen_assign(g, "#sent", gen_node(g, N_UNDEFINED, NULL));
   select->next->next->next = gen_assign(g, "#operation", gen_number(g, 0));

@@ -23,6 +23,16 @@ static Scope *script_globals(Frontend *f, SourceModule *m) {
 }
 
 static void writable_global(Frontend *f, SourceModule *m, Scope *scope, Node *target) {
+  /* A modified namespace must subsequently use live property lookups,
+   * including through closures compiled before the mutation. */
+  int member = target->kind == N_GET || target->kind == N_INDEX;
+  if (member) {
+    target = target->a;
+    if (target->kind != N_NAME ||
+        (strcmp(target->text, "Math") && strcmp(target->text, "JSON"))) {
+      return;
+    }
+  }
   if (target->kind != N_NAME || m->script || !frontend_javascript(m)) {
     return;
   }
@@ -34,7 +44,7 @@ static void writable_global(Frontend *f, SourceModule *m, Scope *scope, Node *ta
   value->text = target->text;
   value->symbol = original;
   value->scope = f->builtins;
-  if (frontend_builtin(value) < 0) {
+  if (frontend_builtin(value) < 0 && !member) {
     return;
   }
   Node *decl = source_node(target->source, N_BIND, target->start);
@@ -197,8 +207,9 @@ static Node *literal_target(Node *n) {
         n = decl;
       }
     }
-    if (n->kind == N_FUNCTION && (n->flags & F_CLASS) && n->d) {
-      n = n->d;
+    Node *factory = parse_class_factory(n);
+    if (factory && factory->kind == N_FUNCTION && factory->d) {
+      n = factory->d;
       continue;
     }
     return n;
@@ -432,11 +443,12 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
         b->scope = scope;
         b->flags |= n->flags;
         pattern(f, m, scope, b->a, b, global);
-        if (b->b && (b->b->flags & F_CLASS) && b->a->kind == N_NAME) {
+        Node *factory = parse_class_factory(b->b);
+        if (factory && b->a->kind == N_NAME) {
           Node *instance = source_node(n->source, N_TYPE, n->start);
           instance->text = b->a->text;
-          instance->annotation = b->b->annotation;
-          instance->type_parameters = b->b->type_parameters;
+          instance->annotation = factory->annotation;
+          instance->type_parameters = factory->type_parameters;
           instance->flags = n->flags;
           frontend_declare(f, scope, instance->text, instance, 1);
         }
@@ -648,7 +660,9 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     break;
   case N_POSTFIX:
   case N_UNARY:
-    if (!strcmp(n->text, "++") || !strcmp(n->text, "--")) {
+    if (!strcmp(n->text, "++") || !strcmp(n->text, "--") ||
+        (!strcmp(n->text, "delete") &&
+         (n->a->kind == N_GET || n->a->kind == N_INDEX))) {
       writable_global(f, m, scope, n->a);
     }
     break;

@@ -1029,6 +1029,32 @@ static void assignment_pattern(Node *pattern) {
   }
 }
 
+/* Keep the class shape available to derived classes and the binder even
+ * when the constructor lives inside its own lexical environment. */
+Node *parse_class_factory(Node *value) {
+  if (!value || (value->flags & F_CLASS)) {
+    return value;
+  }
+  if (value->kind != N_CALL || value->a->kind != N_FUNCTION ||
+      value->a->a->kind != N_BLOCK || !(value->a->a->flags & F_CLASS)) {
+    return NULL;
+  }
+  Node *first = value->a->a->items;
+  if (!(first->items->b->flags & F_CLASS)) {
+    first = first->next;
+  }
+  return first->items->b;
+}
+
+/* Inferred class names change the display name, never the private binding. */
+static void infer_class_name(Node *left, Node *rhs) {
+  Node *factory = parse_class_factory(rhs);
+  if (left->kind == N_NAME && factory && factory->text &&
+      !strncmp(factory->text, "[[Class", 7)) {
+    factory->text = left->text;
+  }
+}
+
 int parse_assignment_operator(const char *op) {
   return !strcmp(op, "=") || !strcmp(op, "+=") || !strcmp(op, "-=") ||
          !strcmp(op, "*=") || !strcmp(op, "**=") || !strcmp(op, "/=") ||
@@ -1335,25 +1361,10 @@ Node *parse_expression(Parser *p, int minimum) {
     binary->text = op;
     binary->a = left;
     binary->b = parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
-    /* A class expression has a private binding distinct from its inferred
-     * display name. Preserve that binding when assigning an anonymous class. */
-    Node *rhs = binary->b;
-    if (level == 2 && left->kind == N_NAME && frontend_javascript_source(l->source) &&
-        (!strcmp(op, "=") || !strcmp(op, "&&=") || !strcmp(op, "||=") ||
-         !strcmp(op, "?"
-                     "?=")) &&
-        rhs->kind == N_CALL && rhs->a->kind == N_FUNCTION &&
-        rhs->a->a->kind == N_BLOCK) {
-      Node *first = rhs->a->a->items;
-      if (first && first->kind == N_VARIABLES && first->items->a->kind == N_NAME &&
-          !strncmp(first->items->a->text, "[[Base", 6)) {
-        first = first->next;
-      }
-      if (first && first->kind == N_VARIABLES && first->items->b &&
-          (first->items->b->flags & F_CLASS) && first->items->a->kind == N_NAME &&
-          !strncmp(first->items->a->text, "[[Class", 7)) {
-        first->items->b->text = left->text;
-      }
+    if (level == 2 && (!strcmp(op, "=") || !strcmp(op, "&&=") || !strcmp(op, "||=") ||
+                       !strcmp(op, "?"
+                                   "?="))) {
+      infer_class_name(left, binary->b);
     }
     left = binary;
   }
@@ -1490,6 +1501,7 @@ static Node *variables(Parser *p, int terminator) {
     }
     if (token_take(l, "=")) {
       b->b = parse_expression(p, 2);
+      infer_class_name(b->a, b->b);
       if (b->flags & F_DEFINITE) {
         source_error(b->source, b->start,
                      "TS1263: An initialized variable cannot have a definite "

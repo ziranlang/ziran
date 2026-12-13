@@ -1148,8 +1148,23 @@ static int type_arguments_ahead(Parser *p) {
   if (!token_take(&l, "<")) {
     return 0;
   }
-  int depth = 1;
-  while (l.token.kind != TOK_END && !token_is(&l, ";") && !token_is(&l, "=")) {
+  int depth = 1, braces = 0;
+  while (l.token.kind != TOK_END) {
+    if (token_is(&l, "{")) {
+      braces++;
+    } else if (token_is(&l, "}")) {
+      if (!braces) {
+        return 0;
+      }
+      braces--;
+    }
+    if (braces) {
+      lex_next(&l);
+      continue;
+    }
+    if (token_is(&l, ";") || token_is(&l, "=")) {
+      return 0;
+    }
     if (token_is(&l, "||") || token_is(&l, "&&") || token_is(&l, "+") ||
         token_is(&l, "-") || token_is(&l, "===") || token_is(&l, "!==") ||
         token_is(&l, "?") || token_is(&l, ">=") || token_is(&l, "<=")) {
@@ -1970,6 +1985,13 @@ Node *parse_statement(Parser *p) {
   }
   if (token_take(l, "for")) {
     n->kind = N_FOR;
+    if (token_take(l, "await")) {
+      if (p->function_depth && !p->async_body) {
+        source_error(l->source, n->start,
+                     "TS1103: for await requires an async context");
+      }
+      n->flags |= F_ASYNC;
+    }
     token_expect(l, "(");
     if (!token_is(l, ";")) {
       if (token_is(l, "let") || token_is(l, "const") || token_is(l, "var") ||
@@ -1988,6 +2010,9 @@ Node *parse_statement(Parser *p) {
         (n->a->a->kind == N_ARRAY || n->a->a->kind == N_OBJECT) && token_is(l, ")")) {
       source_error(l->source, n->a->a->start,
                    "TS2491: for-in does not allow a destructuring pattern.");
+    }
+    if ((n->flags & F_ASYNC) && !token_is(l, "of")) {
+      source_error(l->source, n->start, "for await requires an of clause");
     }
     if (token_is(l, "of") || token_is(l, "in")) {
       n->kind = token_is(l, "of") ? N_FOR_OF : N_FOR_IN;

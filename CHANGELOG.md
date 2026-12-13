@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Type object-shaped generic arguments and utility types, narrow filtered arrays,
+  and run `for await...of` with iterator cleanup. Client type queries can refer
+  to server declarations without loading their implementation.
+
 - Reuse native UI strings and render only the distinct parts of rounded shadows.
   Prepare saved Practice cards after the local profile loads on Android.
 

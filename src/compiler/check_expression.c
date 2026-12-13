@@ -1832,8 +1832,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
             int matched = 0;
             for (Symbol *member = context->properties; member; member = member->next) {
               Node *expr = member->declaration ? member->declaration->d : NULL;
-              if ((!strcmp(member->name, "[Symbol.iterator]") &&
-                   !strcmp(p->b->text, "iterator") &&
+              if ((((!strcmp(member->name, "[Symbol.iterator]") &&
+                     !strcmp(p->b->text, "iterator")) ||
+                    (!strcmp(member->name, "[Symbol.asyncIterator]") &&
+                     !strcmp(p->b->text, "asyncIterator"))) &&
                    frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL) ||
                   (expr && expr->kind == N_GET && expr->a->kind == N_NAME &&
                    expr->a->symbol == p->b->a->symbol &&
@@ -1855,6 +1857,14 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
           }
           Type *target = context ? check_index(c->frontend, context, key) : NULL;
           Type *value = widen(check_expression(c, p->a, target));
+          if (frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
+              !strcmp(p->b->text, "asyncIterator")) {
+            Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
+            prop->name = "[Symbol.asyncIterator]";
+            prop->type = value;
+            prop->next = t->properties;
+            t->properties = prop;
+          }
           int protocol = frontend_disposal_key(p->b);
           if (protocol >= 0) {
             t->disposal[protocol] = value;
@@ -2296,6 +2306,14 @@ void check_iteration(Check *c, Node *n) {
     if (n->a->items->a->kind != N_NAME) {
       source_error(n->source, n->start,
                    "TS2491: for-in does not allow a destructuring pattern");
+    }
+  } else if (n->flags & F_ASYNC) {
+    if (!c->in_async) {
+      source_error(n->source, n->start, "TS1103: for await requires an async context");
+    }
+    value = frontend_async_iteration_element(c->frontend, source);
+    if (!value) {
+      source_error(n->source, n->start, "TS2504: for await requires an iterable");
     }
   } else if (kind == ZX_ARRAY) {
     value = n->b->kind == N_ARRAY && !n->b->items

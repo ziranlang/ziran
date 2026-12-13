@@ -959,6 +959,7 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
 }
 
 #include "generic_types.h"
+#include "utility_types.h"
 
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
@@ -1188,6 +1189,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         t->name = name;
         return n->type = t;
       }
+      t = utility_type(f, scope, n);
+      if (t) {
+        return n->type = t;
+      }
       t = frontend_library_type(f, scope, n);
       if (t) {
         return n->type = t;
@@ -1258,6 +1263,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       t = check_property(f, frontend_type(f, scope, n->a), n->text);
     } else {
       Symbol *s = frontend_find(scope, n->text, 0);
+      for (Scope *outer = scope; !s && outer; outer = outer->parent) {
+        if (outer->queries) {
+          s = frontend_find(outer->queries, n->text, 0);
+        }
+      }
       if (s) {
         t = frontend_symbol_type(f, s);
       } else if (!strcmp(n->text, "undefined")) {
@@ -1576,6 +1586,30 @@ Type *frontend_iteration_element(Frontend *f, Type *source) {
   return NULL;
 }
 
+Type *frontend_async_iteration_element(Frontend *f, Type *source) {
+  if (source->kind == TYPE_UNION) {
+    Type *a = frontend_async_iteration_element(f, source->element);
+    Type *b = frontend_async_iteration_element(f, source->result);
+    return a && b ? check_union(f, a, b) : NULL;
+  }
+  if (source->name && source->result &&
+      (!strcmp(source->name, "AsyncGenerator") ||
+       !strcmp(source->name, "AsyncIterable") ||
+       !strcmp(source->name, "AsyncIterator"))) {
+    return source->result;
+  }
+  Type *method = check_property(f, source, "[Symbol.asyncIterator]");
+  if (method && method->kind == ZX_FUNCTION && method->result) {
+    Type *next = check_property(f, method->result, "next");
+    if (next && next->kind == ZX_FUNCTION && next->result) {
+      return check_property(f, awaited_type(f, next->result), "value");
+    }
+    return NULL;
+  }
+  Type *item = frontend_iteration_element(f, source);
+  return item ? awaited_type(f, item) : NULL;
+}
+
 /* Both eager checking and on-demand symbol inference must see the same
  * residual binding, including the new zero-based indices of a tuple tail. */
 Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) {
@@ -1732,8 +1766,18 @@ static Type *function_type(Frontend *f, Node *n) {
     Type *result = n->a->kind == N_BLOCK ? infer_returns(f, n->scope, n->a)
                                          : frontend_infer(f, n->scope, n->a);
     t->result = result ? result : frontend_primitive(f, ZX_VOID);
+    if (n->flags & F_ASYNC) {
+      t->result = frontend_promise(f, awaited_type(f, t->result));
+    }
   }
   return t;
+}
+
+/* A recursive alias must cross a container before referring to itself. */
+static int direct_alias(Type *type, Type *pending) {
+  return type == pending ||
+         (type->kind == TYPE_UNION && (direct_alias(type->element, pending) ||
+                                       direct_alias(type->result, pending)));
 }
 
 Type *frontend_symbol_type(Frontend *f, Symbol *s) {
@@ -1767,6 +1811,10 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         decl->annotation->type) {
       return decl->annotation->type;
     }
+    if (s->is_type && decl->kind == N_TYPE && !decl->type_parameters) {
+      /* Fill the shared cell when the outer annotation has been resolved. */
+      return s->type = frontend_primitive(f, TYPE_UNKNOWN);
+    }
     Node *owner = decl->scope ? decl->scope->owner : NULL;
     if (((decl->flags & F_VAR) && !decl->annotation && decl->b) ||
         (owner && (owner->kind == N_FOR_OF || owner->kind == N_FOR_IN) &&
@@ -1793,6 +1841,13 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
                         n->type_parameters ? copy_type_syntax(f, n->annotation)
                                            : n->annotation);
       if (n->kind == N_INTERFACE) {
+        t->syntax = n;
+      } else if (n->kind == N_TYPE && s->type) {
+        if (direct_alias(t, s->type)) {
+          source_error(n->source, n->start, "TS2456: circular type alias %s", s->name);
+        }
+        *s->type = *t;
+        n->annotation->type = t = s->type;
         t->syntax = n;
       }
       if (n->a) {
@@ -2918,6 +2973,17 @@ Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiv
     return frontend_iterator(f, item);
   }
   case ARRAY_COPY:
+    if (!strcmp(method->name, "filter") && args && args->type) {
+      Type *callback = args->type;
+      if (callback->predicate && !callback->assertion &&
+          !callback->predicate_parameter) {
+        if (!check_assignable(callback->predicate, item, 0)) {
+          source_error(args->source, args->start,
+                       "TS2677: predicate must narrow the element type");
+        }
+        item = callback->predicate;
+      }
+    }
     return array(f, item);
   case ARRAY_SELF:
     return receiver;
@@ -3140,6 +3206,10 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       Type *value = frontend_infer(f, scope, p->a);
       if (p->b && p->b->kind != N_STRING) {
         Type *key = frontend_infer(f, scope, p->b);
+        if (frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
+            !strcmp(p->b->text, "asyncIterator")) {
+          property(f, t, "[Symbol.asyncIterator]", value, 0);
+        }
         int protocol = frontend_disposal_key(p->b);
         if (protocol >= 0) {
           t->disposal[protocol] = value;
@@ -3277,7 +3347,8 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         } else if (signature) {
           Type *mapped = NULL, *accumulator = frontend_element(f, receiver);
           if (signature->result == ARRAY_MAPPED ||
-              signature->result == ARRAY_FLAT_MAPPED) {
+              signature->result == ARRAY_FLAT_MAPPED ||
+              (!strcmp(method, "filter") && n->items)) {
             if (n->items && n->items->kind == N_FUNCTION && n->items->items) {
               n->items->items->type = accumulator;
               Symbol *s = n->items->items->a->symbol;

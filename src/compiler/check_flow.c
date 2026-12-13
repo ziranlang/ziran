@@ -169,14 +169,18 @@ void check_narrow(Check *c, Node *n, int truth) {
       join(c, &left, &right);
       return;
     }
-    if (!strcmp(op, "===") || !strcmp(op, "!==")) {
-      int equal = truth == !strcmp(op, "===");
+    int loose = !strcmp(op, "==") || !strcmp(op, "!=");
+    if (loose || !strcmp(op, "===") || !strcmp(op, "!==")) {
+      int equal = truth == (op[0] == '=');
       Node *value = n->a, *literal = n->b;
       if (value->kind == N_NULL || value->kind == N_UNDEFINED ||
           value->kind == N_STRING || value->kind == N_NUMBER || value->kind == N_BOOL) {
         Node *swap = value;
         value = literal;
         literal = swap;
+      }
+      if (loose && literal->kind != N_NULL && literal->kind != N_UNDEFINED) {
+        return;
       }
       Type *type = check_known(c, value);
       if (!type) {
@@ -199,6 +203,14 @@ void check_narrow(Check *c, Node *n, int truth) {
         return;
       }
       if (literal->kind == N_NULL || literal->kind == N_UNDEFINED) {
+        if (loose) {
+          Type *result =
+              equal ? check_union(f, select_kind(f, type, ZX_NULL, 1),
+                                  select_kind(f, type, ZX_VOID, 1))
+                    : check_without(f, check_without(f, type, ZX_NULL), ZX_VOID);
+          check_remember(c, value, result);
+          return;
+        }
         int kind = literal->kind == N_NULL ? ZX_NULL : ZX_VOID;
         check_remember(c, value,
                        equal ? select_kind(f, type, kind, 1)

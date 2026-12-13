@@ -692,10 +692,14 @@ static void iterator_object(Function *f, uint32_t value) {
 }
 
 /* Iterator methods receive the iterator as this and no positional args. */
-static uint32_t iterator_call(Function *f, uint32_t iterator, uint32_t method) {
+static uint32_t iterator_call(Function *f, uint32_t iterator, uint32_t method,
+                              int async) {
   uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
   uint32_t args = temporary(f, ZX_OP_ARRAY, NULL, 0);
   uint32_t result = TEMP(f, CALL, apply, method, iterator, args);
+  if (async) {
+    result = TEMP(f, AWAIT, result);
+  }
   iterator_object(f, result);
   return result;
 }
@@ -737,7 +741,7 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
         uint32_t remaining = TEMP(f, CALL, from, iterator);
         EMIT(f, MOVE, item, remaining);
       } else {
-        uint32_t record = iterator_call(f, iterator, next);
+        uint32_t record = iterator_call(f, iterator, next, 0);
         uint32_t done = TEMP(f, GET, record, string(f, "done"));
         uint32_t more = TEMP(f, UNARY, 0, done);
         EMIT(f, MOVE, active, more);
@@ -2194,11 +2198,24 @@ static void resource_import(Function *f, Node *n) {
   }
 }
 
+static uint32_t iterator_step(Function *f, Node *n, uint32_t iterator,
+                              uint32_t method) {
+  /* The compiler's generator closures have an explicit optional resume slot. */
+  Type *source = n->b->type;
+  if (!frontend_javascript(f->module) && source && source->name &&
+      (!strcmp(source->name, "Generator") || !strcmp(source->name, "AsyncGenerator"))) {
+    uint32_t record = TEMP(f, CALL, method, undefined(f));
+    return n->flags & F_ASYNC ? TEMP(f, AWAIT, record) : record;
+  }
+  return iterator_call(f, iterator, method, n->flags & F_ASYNC);
+}
+
 /* Keep IteratorStep outside the close region. Once value was retrieved,
  * a failure in binding or in the loop body must also run IteratorClose.
  * One protected loop, rather than a closure per iteration, keeps continue
  * and normal exhaustion on the direct branch path. */
-static uint32_t iterator_loop(Function *f, Node *n, Symbol *iter, Symbol *active) {
+static uint32_t iterator_loop(Function *f, Node *n, Symbol *iter, Symbol *active,
+                              Symbol *sync) {
   Function child;
   start(&child, f->frontend, f->module, f, "<for of>", n->start);
   child.tries = f->tries + 1;
@@ -2208,11 +2225,16 @@ static uint32_t iterator_loop(Function *f, Node *n, Symbol *iter, Symbol *active
   uint32_t next = TEMP(&child, GET, iterator, string(&child, "next"));
   uint32_t step = output(&child)->length;
   write_symbol(&child, active, TEMP(&child, BOOLEAN, 0), n);
-  uint32_t record = iterator_call(&child, iterator, next);
+  uint32_t record = iterator_step(&child, n, iterator, next);
   uint32_t done = TEMP(&child, GET, record, string(&child, "done"));
   uint32_t more = TEMP(&child, UNARY, 0, done);
   uint32_t exhausted = EMIT(&child, BRANCH, more, 0);
   uint32_t item = TEMP(&child, GET, record, string(&child, "value"));
+  if (sync) {
+    uint32_t skip = EMIT(&child, BRANCH, read_symbol(&child, sync, n), 0);
+    EMIT(&child, MOVE, item, TEMP(&child, AWAIT, item));
+    output(&child)->code[skip].args[1] = output(&child)->length;
+  }
   write_symbol(&child, active, TEMP(&child, BOOLEAN, 1), n);
   Node *pattern = n->a->items->a;
   if (!(n->a->flags & F_VAR)) {
@@ -2235,18 +2257,18 @@ static uint32_t iterator_close(Function *f, Node *n, Symbol *iter) {
   uint32_t close = TEMP(&child, GET, iterator, string(&child, "return"));
   uint32_t present = TEMP(&child, BINARY, binary_id("!="), close, TEMP(&child, NULL));
   uint32_t skip = EMIT(&child, BRANCH, present, 0);
-  iterator_call(&child, iterator, close);
+  iterator_step(&child, n, iterator, close);
   output(&child)->code[skip].args[1] = output(&child)->length;
   finish(&child);
   return close_child(f, &child, n);
 }
 
-static void for_of_iterator(Function *f, Node *n, uint32_t iterator) {
+static void for_of_iterator(Function *f, Node *n, uint32_t iterator, Symbol *sync) {
   Symbol *iter = source_alloc(&f->frontend->arena, sizeof *iter);
   Symbol *active = source_alloc(&f->frontend->arena, sizeof *active);
   EMIT(f, LOCAL_NEW, local(f, iter), iterator);
   EMIT(f, LOCAL_NEW, local(f, active), TEMP(f, BOOLEAN, 0));
-  uint32_t body = iterator_loop(f, n, iter, active);
+  uint32_t body = iterator_loop(f, n, iter, active, sync);
   uint32_t catcher = pending_exception(f, n);
   uint32_t result = TEMP(f, TRY, body, catcher, undefined(f));
   uint32_t tag = TEMP(f, GET, result, number(f, 0));
@@ -2429,12 +2451,32 @@ static void statement(Function *f, Node *n, int global) {
       /* Lowered generators already expose next and return as closures. Passing
        * them through Iterator.from would drop the explicit resume argument. */
       uint32_t iterator = collection;
-      if (!source->name || strcmp(source->name, "Generator")) {
+      Symbol *sync = NULL;
+      if ((n->flags & F_ASYNC) && source->name && !strcmp(source->name, "Generator")) {
+        sync = source_alloc(&f->frontend->arena, sizeof *sync);
+        EMIT(f, LOCAL_NEW, local(f, sync), TEMP(f, BOOLEAN, 1));
+      } else if ((n->flags & F_ASYNC) &&
+                 (!source->name || strcmp(source->name, "AsyncGenerator"))) {
+        uint32_t symbol = TEMP(f, BUILTIN, ZX_BUILTIN_WELL_KNOWN_SYMBOL);
+        uint32_t key = TEMP(f, CALL, symbol, string(f, "asyncIterator"));
+        uint32_t method = TEMP(f, GET, collection, key);
+        uint32_t missing = TEMP(f, BINARY, binary_id("=="), method, TEMP(f, NULL));
+        sync = source_alloc(&f->frontend->arena, sizeof *sync);
+        EMIT(f, LOCAL_NEW, local(f, sync), missing);
+        uint32_t async = EMIT(f, BRANCH, missing, 0);
+        uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
+        iterator = TEMP(f, CALL, from, collection);
+        uint32_t ready = EMIT(f, JUMP, 0);
+        output(f)->code[async].args[1] = output(f)->length;
+        EMIT(f, MOVE, iterator, iterator_call(f, collection, method, 0));
+        output(f)->code[ready].args[0] = output(f)->length;
+      } else if (!(n->flags & F_ASYNC) &&
+                 (!source->name || strcmp(source->name, "Generator"))) {
         uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
         iterator = TEMP(f, CALL, from, collection);
       }
       f->loop = loop.parent;
-      for_of_iterator(f, n, iterator);
+      for_of_iterator(f, n, iterator, sync);
       return;
     }
     uint32_t index = number(f, 0), one = number(f, 1);
@@ -2467,6 +2509,9 @@ static void statement(Function *f, Node *n, int global) {
       output(f)->code[not_high].args[1] = output(f)->length;
       output(f)->code[too_low].args[1] = output(f)->length;
       output(f)->code[too_high].args[1] = output(f)->length;
+    }
+    if (n->flags & F_ASYNC) {
+      item = TEMP(f, AWAIT, item);
     }
     if (!(n->a->flags & F_VAR)) {
       allocate_pattern(f, pattern, 0);

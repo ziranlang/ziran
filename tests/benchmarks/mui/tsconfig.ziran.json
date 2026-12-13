@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "react": ["../../../modules/react"],
+      "@mui/material": ["../../../modules/mui/material"],
+      "ziran/*": ["../../../modules/*"]
+    }
+  },
+  "include": ["app-*.tsx", "../../../examples/material-gallery/showcase.tsx", "../../../types/ziran-core.d.ts"]
+}

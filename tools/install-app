@@ -7,7 +7,8 @@
 # Builds the application image from the manifest checkout with the current
 # compiler unless an image path is given, validates the stable ID, API,
 # sequence and any advertised service export, and replaces the current revision
-# atomically.
+# atomically. The application's assets folder, if any, is copied into the
+# revision for files it opens by path at run time.
 # A lower sequence is rejected as a downgrade; the same sequence is accepted
 # only for identical content and metadata. Pass a specific manifest such as
 # ziran-v2.toml to install an alternate release.
@@ -265,6 +266,11 @@ trap 'exit 2' INT TERM HUP
 
 mkdir "$staging"
 cp "$image" "$staging/artifact.zx"
+# Files the application opens by path at run time (ziran/assets) live in its
+# assets folder; the installed revision carries its own copy.
+if [ -d "$app/assets" ]; then
+    cp -RL "$app/assets" "$staging/assets"
+fi
 
 ui_service=false
 if [ "$ui" != true ] || [ -n "$capability_metadata" ]; then
@@ -306,7 +312,9 @@ same_revision() {
     cmp -s "$staging/artifact.zx" "$1/artifact.zx" &&
         cmp -s "$staging/install.json" "$1/install.json" &&
         { [ -z "$service" ] || cmp -s "$staging/service" "$1/service"; } &&
-        { [ -z "$ui" ] || cmp -s "$staging/ui" "$1/ui"; }
+        { [ -z "$ui" ] || cmp -s "$staging/ui" "$1/ui"; } &&
+        { { [ ! -e "$staging/assets" ] && [ ! -e "$1/assets" ]; } ||
+            diff -rq "$staging/assets" "$1/assets" >/dev/null 2>&1; }
 }
 
 pointer="$app_dir/current"

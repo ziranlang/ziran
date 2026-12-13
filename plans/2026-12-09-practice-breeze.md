@@ -14,13 +14,12 @@ contracts are coordinated with it.
   started (Habits/Practice/Diary provider side, reported to the
   coordinator). Coordinator pins the Breeze commit with
   /var/tmp/ziran-breeze-registration.patch.
-- [ ] **Practice figure.** Tai Chi and Workout draw the 3D VRM woman (default)
-  and man from practice/assets/figure with `SkinnedModel` (modules/three),
-  posed by figure/vrm.c from the course timeline and the Workout keyframes,
-  in the same four camera views; the flat painter is gone. Practice links
-  ziran/three and the unpublished ziran/gltf locally. Remaining: Breeze's
-  embedded Practice needs ziran/assets, ziran/gltf and the two model files
-  staged; APK check on a private AVD.
+- [ ] **Practice figure dependencies.** Tai Chi and Workout use the 3D VRM
+  figures in standalone Practice and Breeze. Desktop installs carry the
+  models in each revision's `assets/figure/`. Both apps still use local
+  modules for `SkinnedModel` and glTF loading. Include `ziran/assets` and
+  `ziran/gltf` in the Breeze dependency update and verify the embedded
+  figures in the Breeze APK on a private emulator.
 - [ ] **Tai chi narration reading times and the Dew unlock gate**, matching
   legacy (first three lessons free).
 - [ ] **Remaining practices:** astral projection; the workout builder on

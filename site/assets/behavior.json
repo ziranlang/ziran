@@ -36766,7 +36766,7 @@
       "inputs": [
         {
           "path": "Makefile",
-          "sha256": "35c4b6d3ca01ddbcbf2b358a122070b1881c327a94d08c993ba328e112c8d1b1"
+          "sha256": "b4e8ebaeebf06d0467e8bfa41f2f19a7f505a809851d8e39341dfe29c3192006"
         },
         {
           "path": "modules/host/alarms/native.c",
@@ -36774,7 +36774,7 @@
         },
         {
           "path": "modules/host/android.c",
-          "sha256": "64da26e56d2387330b729c6f33c8a52d278ffe3f49733cef0ea654fd7ce4defb"
+          "sha256": "241621055f152542109ec88931f84ddea212a1d25c6f3de8aa49b1b005af87b9"
         },
         {
           "path": "modules/host/android.h",
@@ -36826,11 +36826,11 @@
         },
         {
           "path": "modules/host/services.h",
-          "sha256": "5ec0d6bdf7d3fdd0a4c341e4ea77d52d37c10f7419e76c2f524a32bab7c51ca1"
+          "sha256": "d782f3793077aee21298a5696797c029a7a98db3b5ed4ef6f89eccdc7121ee24"
         },
         {
           "path": "package-lock.json",
-          "sha256": "51e5b14211f27f80c7bd49392efa7cd5c8290a7d058b6aa149bd31ef9838b539"
+          "sha256": "4d8f4c1487f335a2fa901a0109179c0bceb03aa98fbf22d71333bd46b9674190"
         },
         {
           "path": "src/compiler/android_crypto/main.c",
@@ -36850,7 +36850,7 @@
         },
         {
           "path": "src/compiler/bind.c",
-          "sha256": "324972f84f5d12a9cf42977ff964f2a2c087c1538bccbd995203f57b7bf422d0"
+          "sha256": "15cde4ea1353364e4e35bee9a4a56249043bea790337565cb91250bf6ecdc677"
         },
         {
           "path": "src/compiler/bind_literal.h",
@@ -36990,7 +36990,7 @@
         },
         {
           "path": "src/compiler/c99/include/ziran_value.h",
-          "sha256": "afd5680e032d29900171f428ee9fd3ed8c93eb92ef7085d26cfba623c44d9445"
+          "sha256": "c36e70493aa9392a9e2eb13e2b9f60bc724c95411a6319d2e4bfe6a8536bdd06"
         },
         {
           "path": "src/compiler/c99/include/zx.h",
@@ -37002,7 +37002,7 @@
         },
         {
           "path": "src/compiler/c99/lower.c",
-          "sha256": "7aef91bc13eff66cc89efeae3b14a1f362d955f403bbed9ec924fcae5c8a58b7"
+          "sha256": "4f08b9a2360487cfa3a3a8587cb7b1108ba9db99b1b392e110d6e1c6519adfa7"
         },
         {
           "path": "src/compiler/c99/parser.c",
@@ -37018,7 +37018,7 @@
         },
         {
           "path": "src/compiler/check.c",
-          "sha256": "738cd220261601744fef8c305cd61e6ba797731cbd921d55bd4410d610cbbf1d"
+          "sha256": "c11ffcf9b8d3427a7c7ecb01d877ef24311fc9cfc0e411369c1d994804233cd3"
         },
         {
           "path": "src/compiler/check.h",
@@ -37030,7 +37030,7 @@
         },
         {
           "path": "src/compiler/check_expression.c",
-          "sha256": "dff3e7b6d21de0af7fac93211f57ec1f6b4fb96531015fc568d463f43997e74d"
+          "sha256": "ec666076cc46a2847e77ccf3538ce1042adf693544f96464740acec6d7e04f7d"
         },
         {
           "path": "src/compiler/check_flow.c",
@@ -37038,7 +37038,7 @@
         },
         {
           "path": "src/compiler/check_types.c",
-          "sha256": "54493cc8f5c0536c8081b40b77602323a2fde3805cd3378c93377e7844fdec94"
+          "sha256": "ee1b1864dc8bbe1cbfba4724e96128c900c92c2d55080aaaf2c7eff460bebd93"
         },
         {
           "path": "src/compiler/collection_check.h",
@@ -37058,11 +37058,11 @@
         },
         {
           "path": "src/compiler/frontend.h",
-          "sha256": "52b4cc028345128be39cb2145ba1cfe294d0a509702b1f6fa64dddfef3ebdc40"
+          "sha256": "18dc7727b9f338c1570d29a785bf3c0e5bf16a531ae3d0ad1361001453d3951e"
         },
         {
           "path": "src/compiler/generic_types.h",
-          "sha256": "68330fee8f221ab32d001e7e0305f8af5ad751dcde1efc90e3bbb4d3f0f54060"
+          "sha256": "3b7a579a715ee71a349674f34455aa8b116879f106910ad1d190541249545607"
         },
         {
           "path": "src/compiler/html.c",
@@ -37094,11 +37094,11 @@
         },
         {
           "path": "src/compiler/jsx.c",
-          "sha256": "9874afb5bfa69a3607ed32dae5910255e17f384607875f3c87f0e1b45ecf2603"
+          "sha256": "28a1a4cc39811c8fa620721e7b30a1c2625d5ab944c47e274f3e9e0e9ab1c89f"
         },
         {
           "path": "src/compiler/lexer.c",
-          "sha256": "3430c8d912a17898faa20c1303ea2c754a40405999ec0b57794c018a1ea3f923"
+          "sha256": "4e886c8e64374b4ec3d2072948de94ec23b902c566f5993d7de870770b2413e8"
         },
         {
           "path": "src/compiler/library.c",
@@ -37114,7 +37114,7 @@
         },
         {
           "path": "src/compiler/lower.c",
-          "sha256": "828a5aa8793536d2e1ed8257e24cd5cc510b40d9b694b0c1a5308a1c2aefaa63"
+          "sha256": "b0911c234a933176d1cd35d4947bb7e5d5123aaf3963f257cd2db9a05aec8dd9"
         },
         {
           "path": "src/compiler/lua/lexer.c",
@@ -37142,11 +37142,11 @@
         },
         {
           "path": "src/compiler/modules.c",
-          "sha256": "cdec919328eadd7d77578b76c90622d90135a26ac5a6636419e6698d896be3c6"
+          "sha256": "9d7b32dca329b61937439cf30deec05977abead0963847e4b26753f97403b6dd"
         },
         {
           "path": "src/compiler/native.c",
-          "sha256": "48a35d34b70879a3d02b9271a452d6aaf7365c43214da64e1e3166d131230467"
+          "sha256": "2c35e1ef0716311d02fe0d7db8abcaa6c415181d1a9d73034a5c88700bac9059"
         },
         {
           "path": "src/compiler/native_counts.c",
@@ -37162,15 +37162,15 @@
         },
         {
           "path": "src/compiler/package_update.c",
-          "sha256": "a65f2b54f5f1c89b1feb9d8225c67ecdaf3d1130ce70f00ac3a60a70a1b57235"
+          "sha256": "bfb302f2aaa3b20859d2190f28224c63e88a0e7f874281860a786f989035bc24"
         },
         {
           "path": "src/compiler/packages.c",
-          "sha256": "151fc84cc8e8bc9c0e09820904fddef3a352319f267d56689337c6f62874a9b3"
+          "sha256": "ff57e46bb7c7310f7e28e8fda2db579eed3e80c0e0f2b01b2b97647b9e454c9a"
         },
         {
           "path": "src/compiler/packages.h",
-          "sha256": "48b773bbe1054964a4f4df0a65c55be32f0e09d6c327883a0848e0e397b7887d"
+          "sha256": "f325f3d282e9a2762840c072e590d09fc719a811128f28dffa751f6efae8e92c"
         },
         {
           "path": "src/compiler/parse_class.h",
@@ -37182,15 +37182,15 @@
         },
         {
           "path": "src/compiler/parse_generator.h",
-          "sha256": "cdf92cec8751099e1d3f11032f679176bcd250fd2cc50ad9d5b61979a13479fb"
+          "sha256": "44a0338d98d5bdcafcdadf436c3b4e6a79b22b44b6da13976215767ee07f95cf"
         },
         {
           "path": "src/compiler/parser.c",
-          "sha256": "58c35368886d0403df3e4d3bcddab1b76992608ba657589d8fcb86cab5d64f41"
+          "sha256": "7e40f95a586fdf19fd2e6b3d9df7cb267c7786c48eb0964aa45c6df2b5499c37"
         },
         {
           "path": "src/compiler/parser.h",
-          "sha256": "27ad10d66a4f947be15f55d426a9584859896a1f4c88080adee40e1e2184c2db"
+          "sha256": "75c791f5d9ffaeba5c42ae4f0cfa70dda43ce84a3ec776d9650dbe79ba7650d3"
         },
         {
           "path": "src/compiler/process.c",
@@ -37226,11 +37226,11 @@
         },
         {
           "path": "src/compiler/type_syntax.c",
-          "sha256": "31bcb8a861dda96163cbdc0abace42caf0fe68714bfa484c62e9dc379db2b016"
+          "sha256": "d36ff1dbecc1a3a058bd80ce13ad23c03f6b61075492d82828d1dcc4cddc5965"
         },
         {
           "path": "src/compiler/types.c",
-          "sha256": "663c14dd759c6243a074a39881a87735afb7a3239ba0d2effe8556a66448438e"
+          "sha256": "98f614f72b620812233fd0b6b9055e1fdda9fb65aba7ebc884948b58fd3c5f1b"
         },
         {
           "path": "src/compiler/utility_types.h",
@@ -37290,7 +37290,7 @@
         },
         {
           "path": "src/ui/css/computed.c",
-          "sha256": "0b13009d30239c5deb836b3094c1266d7a8e552c0175ada98e167ca6c493f34b"
+          "sha256": "84fe65007983bb19bcb7705dcfd0f111b0679d346ba5fd230b344291cdd31af0"
         },
         {
           "path": "src/ui/css/corner.c",
@@ -37354,7 +37354,7 @@
         },
         {
           "path": "src/ui/css/internal.h",
-          "sha256": "96663e5fc5abfa57547e57bd47456abb58de21c6f5bf46f797d67fffe5be2cf6"
+          "sha256": "78b937f86c331b39117e29579d4c20d41acb48077f00c4b1ac475b7b61509b58"
         },
         {
           "path": "src/ui/css/logical.c",
@@ -37406,7 +37406,7 @@
         },
         {
           "path": "src/ui/css/selectors.c",
-          "sha256": "819ef6addf1c416de4ff49dfdab9f20707b8ad06d50402a01e825d3bc2337e00"
+          "sha256": "caf3491ce1c090d28801d103ffe3fe892a5bd75d121faa1b68fbc3df91b50e52"
         },
         {
           "path": "src/ui/css/shadow_values.c",
@@ -37422,7 +37422,7 @@
         },
         {
           "path": "src/ui/css/stylesheet.c",
-          "sha256": "756ef0d91bd593947c7cc2ecb6967c83f6bc23da24f1f4d86f6e0f57d362988e"
+          "sha256": "9888950d862ad6f647e3f142d2fd29b3f9a90d8d51b346d4280e659d93482d84"
         },
         {
           "path": "src/ui/css/supports.c",
@@ -37482,7 +37482,7 @@
         },
         {
           "path": "src/ui/html/dom.c",
-          "sha256": "5b18b696f989b3f9e0fbd1e7d3c946598e031f05e3b383b53ef6534b4148cfea"
+          "sha256": "48fd2d8cd5ac36ad3c8cac2c381b20bfa5d62c5ac718e260dee3e0d5372f6cb4"
         },
         {
           "path": "src/ui/html/dom.h",
@@ -37490,7 +37490,7 @@
         },
         {
           "path": "src/ui/html/dom_attributes.h",
-          "sha256": "45c0acd1e06ac0ae595ad17ff3d5e659b48fc1a07822a83794fefbc780937328"
+          "sha256": "f9b3948f00ed9613f728c05f827a81fb757aed05507ba2dfbbc34ff184572caa"
         },
         {
           "path": "src/ui/html/dom_audio_worklet.h",
@@ -37498,7 +37498,7 @@
         },
         {
           "path": "src/ui/html/dom_blob.h",
-          "sha256": "f2fe3eeeed54b7f499ae834bdf536d3222e9c8a759f20b122c6d4915a56be9bb"
+          "sha256": "59ec5007f331be7cda957ad19f9bef95f6853f3bdc5ca381f563c08916f1a5f5"
         },
         {
           "path": "src/ui/html/dom_canvas.h",
@@ -37517,8 +37517,12 @@
           "sha256": "8dc50396f7b6a2c4dc54e0fb672f7f06252c6d05971d1c1bbab24bdeaf5e4573"
         },
         {
+          "path": "src/ui/html/dom_computed.h",
+          "sha256": "8e8e02bdd60ba0e9ab0b3231cd5a82bf12c49ee652639391d251f08958a40951"
+        },
+        {
           "path": "src/ui/html/dom_controls.h",
-          "sha256": "27533818ffcb28b7b9384c9e55462f3021e297f7fcc3a7e70052474100a813ad"
+          "sha256": "b025a468c830fc1c2af6045ed0557d759a6e878a08aca83ea30cc6114b4c2f0e"
         },
         {
           "path": "src/ui/html/dom_cookies.h",
@@ -37526,7 +37530,7 @@
         },
         {
           "path": "src/ui/html/dom_custom.h",
-          "sha256": "f69418f72b59abb89424952e992dfbd1c3515adb3190fee91bc56f94260b74d9"
+          "sha256": "2a6aeae53426b53febbb4e83795f06551ce794434d9baafe88a5f31aa3decd6f"
         },
         {
           "path": "src/ui/html/dom_editing.h",
@@ -37538,11 +37542,11 @@
         },
         {
           "path": "src/ui/html/dom_events.h",
-          "sha256": "9bc021a9f835b5d9a9717ffb376bd8e0d1d601aea4dd116ecf3b9b7fb1f76186"
+          "sha256": "7ee642c7143ceaf0ecb546f9eae9595e49a1d2d2f51232eaac83347cd87f056e"
         },
         {
           "path": "src/ui/html/dom_fetch.h",
-          "sha256": "b7f2f6ad5b677e3cccf835e9ab8e12493bd323ae8f74ec75e2862e6dbfa1aa1b"
+          "sha256": "e328fa307cb2f8c688bf58575fa997baaf7cebf3c042f87a9f044e9b2644b178"
         },
         {
           "path": "src/ui/html/dom_form_data.h",
@@ -37574,7 +37578,7 @@
         },
         {
           "path": "src/ui/html/dom_inner_text.h",
-          "sha256": "ea8a78ff29d529c5d71e439b0316629a8cc0b40a80c4e2ead59584ab6baea4fa"
+          "sha256": "c5591c9c76cef6c3f3c5edc603bef425e5d5a6a988f08b2c9f3536438b7a03ce"
         },
         {
           "path": "src/ui/html/dom_input.h",
@@ -37582,7 +37586,7 @@
         },
         {
           "path": "src/ui/html/dom_markup.h",
-          "sha256": "72ac30a29822ccacf83b43a2d1fc7da0335dd30f2f89ab594637a94086b7af67"
+          "sha256": "47429abcfd7598ad8c431de7fa061e7cb4d85c264e2fb811bbd46f9cbf7fe06d"
         },
         {
           "path": "src/ui/html/dom_media.h",
@@ -37599,6 +37603,10 @@
         {
           "path": "src/ui/html/dom_modules.h",
           "sha256": "394e01435fd86b37f8e0dec8d53a7e9875d404b1678a0b48b016982e35ce9247"
+        },
+        {
+          "path": "src/ui/html/dom_mutations.h",
+          "sha256": "a93f581305fcedd524716f65424cd4c2498ab809e816e92edc5a93c33d2042bf"
         },
         {
           "path": "src/ui/html/dom_navigation.h",
@@ -37622,11 +37630,15 @@
         },
         {
           "path": "src/ui/html/dom_sanitize.h",
-          "sha256": "bb12b0386dc1690af488e3373c8665296b1d030f6eb3166fba9b5715846a01be"
+          "sha256": "743ec776a928f211d8ede0dde7518c4531b7547fc8cdd9d3e0d4231e5c0e754b"
         },
         {
           "path": "src/ui/html/dom_selectors.h",
           "sha256": "7be30cd3e5092693010264518e0619fdc77b1b92bbff7906c0e1840bc7a59d9e"
+        },
+        {
+          "path": "src/ui/html/dom_socket.h",
+          "sha256": "5c77478ce23fb4158c56836798cba792b600ccc38d9f674cea976997a8e49bb9"
         },
         {
           "path": "src/ui/html/dom_storage.h",
@@ -37638,11 +37650,11 @@
         },
         {
           "path": "src/ui/html/dom_style.h",
-          "sha256": "8f38324b6228cb6464ecb0b466f0f7fbffd321cfbbde21fa0ef7a2b55e4f8527"
+          "sha256": "a4721dd7efbde50a9e37566a83c9bf6bf499804e750135b8d3e66d2e7d35dd8b"
         },
         {
           "path": "src/ui/html/dom_tasks.h",
-          "sha256": "cdfad346866b66a7386f0ef74ce291bc97bc1c88a493a3d0cae94439448373a8"
+          "sha256": "1658ab39863715b9afcb93cdb2d38c81fbd108973f152db986e29a8f5a935e32"
         },
         {
           "path": "src/ui/html/dom_transfer.h",
@@ -37654,7 +37666,7 @@
         },
         {
           "path": "src/ui/html/dom_window.h",
-          "sha256": "edb60964bb64545f79f8139c57ef609b2b9a74d68df44d637929f6a1d73a7974"
+          "sha256": "612114c49b096c83104f61aa78a80506a1c64d8628399fa6b4dfa514c44b6d80"
         },
         {
           "path": "src/ui/html/dom_worker_script.h",
@@ -37666,7 +37678,7 @@
         },
         {
           "path": "src/ui/html/dom_xml.h",
-          "sha256": "7d158a4a351f7c35bf82b55096212dbbc24970f3fdbd64d3eeb57ed05bd9ae84"
+          "sha256": "d158c831dced01fef65b9a831d4a3a746c31f54e5c6842092403de6d3ff81e56"
         },
         {
           "path": "src/ui/html/foreign.h",
@@ -37706,11 +37718,11 @@
         },
         {
           "path": "src/zx/array_methods.h",
-          "sha256": "caaf8a625018f408460a0dcdaa8a74ca1f94cd5e986a16942a863095b17b04f3"
+          "sha256": "06fdabcce22e163c6bcc34447f387636479fdc15534a60a72bf0b3d2c0322cf8"
         },
         {
           "path": "src/zx/async.c",
-          "sha256": "ecccd997a8250ec44404e3785490ed2158da07413fa225b916deec5a7520c158"
+          "sha256": "ac28f57c4d67314e2afdec12b9a6e82eed0745158fd455126b8540f8b41183a8"
         },
         {
           "path": "src/zx/atomic_ops.h",
@@ -37722,7 +37734,7 @@
         },
         {
           "path": "src/zx/bigint.h",
-          "sha256": "8fb72f7cfaa1715f21f6963c199f37c539834380c23d4cac9f5224442852ec9e"
+          "sha256": "a721f7a120c024034bdd28f0b0f08327f3a312d4c19d4c6cc78f8bb4be27b130"
         },
         {
           "path": "src/zx/byte_map.h",
@@ -37730,7 +37742,7 @@
         },
         {
           "path": "src/zx/collections.h",
-          "sha256": "36be28b7fe99f4475c3025c844d35779f8c5b7de7da16740fb3a4f35a7bd2ad7"
+          "sha256": "17da713d0841f9c1cf88a17df2be99c8d7f0b0a6d6123d486d2c8a6106860db2"
         },
         {
           "path": "src/zx/data_view.h",
@@ -37766,7 +37778,7 @@
         },
         {
           "path": "src/zx/fiber.c",
-          "sha256": "ce0ea113cf1aa7d93b0e74924a021e0dd6e366ee982849c4386d8af78b48c515"
+          "sha256": "afb136a8bd88ff31e4cc3ea9fa61724e06814e757ecd04079794c4344cca984a"
         },
         {
           "path": "src/zx/float16.h",
@@ -37782,7 +37794,7 @@
         },
         {
           "path": "src/zx/function_members.h",
-          "sha256": "4d4d3bc10b60b30a16b10d1e1931628a62db063be3d78d83f89f79a047d79348"
+          "sha256": "48c001d87e44b55e56bb933a1d84b1ceb5867251112633b5bee05557f6714d53"
         },
         {
           "path": "src/zx/heap.h",
@@ -37866,7 +37878,7 @@
         },
         {
           "path": "src/zx/lua/context.h",
-          "sha256": "7b1cc1fc54fbce3c5ec6d41747a20a925549a7f7df5a7439fc49c883232c0db2"
+          "sha256": "dc2e197589e0372ce2d159d3e746b3de09cd29870b80ea21cf7508d0c518d944"
         },
         {
           "path": "src/zx/lua/coroutine.c",
@@ -37938,7 +37950,7 @@
         },
         {
           "path": "src/zx/main.c",
-          "sha256": "ba7a2a9a9e771e0f22df2004553d417ce3f1c71d68dc96a83d1ffbca2194677f"
+          "sha256": "43e7a9b225b5c8a7bed711787ac3835ed3fdbfd9c43fee664968946d9e1b0392"
         },
         {
           "path": "src/zx/math_namespace.h",
@@ -37958,7 +37970,7 @@
         },
         {
           "path": "src/zx/number.c",
-          "sha256": "1f497ad0065650928e40a10a99111cf692e3f164a2f9850b5b377009d196bcaa"
+          "sha256": "66354da11f780fb8edffa7001d69a2047fb4fd030b0c9d0a23d5d08ab704f422"
         },
         {
           "path": "src/zx/numeric_views.h",
@@ -37966,7 +37978,7 @@
         },
         {
           "path": "src/zx/object_ops.h",
-          "sha256": "b3f20ebe44b789401ed738df8a01365efef18c6ba914de1728d077923e24b1d1"
+          "sha256": "2ac07029d46eb46c3a2141f468cbf4265dec384586a5acbccb7587d6918c5003"
         },
         {
           "path": "src/zx/opcodes.h",
@@ -37978,7 +37990,7 @@
         },
         {
           "path": "src/zx/properties.h",
-          "sha256": "e3a98783d501dd4d76e64cffd3d6afd7f5c4fe87de18cb866bebe15d73f33123"
+          "sha256": "6fde75d581dd96859895f3ac8ceb03fb349d1cdb80b44da945af0ba015d4444b"
         },
         {
           "path": "src/zx/protect.c",
@@ -38026,11 +38038,11 @@
         },
         {
           "path": "src/zx/runtime.h",
-          "sha256": "bb4852a03e5026a91889ce900cce156424abe8bba71f01e8bb41c8358054f623"
+          "sha256": "5747e38d193e75938093ed4c45a758a99391b56aac798c5c9edf91bd11737715"
         },
         {
           "path": "src/zx/scene3d_values.c",
-          "sha256": "f0a05320d9cb180993ada84c2a03fb953e2e7614bbb61c880a482297d4cb5db5"
+          "sha256": "7a5864cfa35a95c79572d100b2e49c675e62936009cd0554f33d7097925eaaea"
         },
         {
           "path": "src/zx/scene3d_values.h",
@@ -38062,7 +38074,7 @@
         },
         {
           "path": "src/zx/string_methods.h",
-          "sha256": "f898595476999a54b0baed391d8cc8f96369f6b20f2b8e2e69b3b380f20a7d5e"
+          "sha256": "aeab956769a04e25caf8b9ffa4b777735de9e33a4969e51e0152d860bd11eab4"
         },
         {
           "path": "src/zx/string_replace.h",
@@ -38086,23 +38098,23 @@
         },
         {
           "path": "src/zx/temporal.h",
-          "sha256": "d2731447df21fd9839647d078438212bb60e7a7ffe6dc3cee6c1ba6bf64bd7c5"
+          "sha256": "e29fa3914fd319d9a427d35a8e94e7ddd1906359826f3b79b8cbb94aef9a0239"
         },
         {
           "path": "src/zx/temporal_duration.h",
-          "sha256": "4cde0bdda8df0f2650a26ba203c3b0e182b5f11504eff874250ff130b0d695bd"
+          "sha256": "194769f4ffdef238d8d50427ccc80f5c050b364e2a7b50803aaea7f51865bea4"
         },
         {
           "path": "src/zx/temporal_iso.h",
-          "sha256": "9a0bbdb2b32769efa33d508eac85ab46c77264d8c64ff99f4f0e3fea1bcb76c1"
+          "sha256": "6e707abf8aa3cc466fd30201f3a9c693e6738f1d0a33543f541b93c5672cc772"
         },
         {
           "path": "src/zx/typed_array.h",
-          "sha256": "2d10c219be93ba4b333c7abf01baaef0722566cf16e0be01abdc98be1423aeb0"
+          "sha256": "aa4460377608fdd74984d8f8d43dc36bb3f98d5b6e5045448bc9920a9bfb0dd4"
         },
         {
           "path": "src/zx/typed_encoding.h",
-          "sha256": "c312b2cb1cda1401367cb231b22a75e081f0600c6e9cb15a9ee4593c60529210"
+          "sha256": "6014ea89e7094b84488389b3aee3267e7ba7c7c8276b4e0dd59abfb62c80f0d6"
         },
         {
           "path": "src/zx/ui.h",
@@ -38134,7 +38146,7 @@
         },
         {
           "path": "src/zx/ui/internal.h",
-          "sha256": "f32f13e0065b7755d31d0fad789e5644fabcbf0d9592dbfdd6bdc958cf7b9e05"
+          "sha256": "a2f19d97aff165b40a041ab809ce2ea55a52005a284ab30f7861d1cf726d7e66"
         },
         {
           "path": "src/zx/ui/motion.c",
@@ -38146,11 +38158,11 @@
         },
         {
           "path": "src/zx/ui/properties.c",
-          "sha256": "5ff0486b0d1bbe9f376251ffa86237b4f4f8c5861f2244e9616fec32d662af47"
+          "sha256": "49ae9a8dd8c739c56686de570f21cc97f4264223a427b16b59c6f517b167be79"
         },
         {
           "path": "src/zx/ui/tree.c",
-          "sha256": "3f3b4ad7fc1efe8ed40dfd26999e5ea66faf8bc408cf9356ee9d7edc2abd9238"
+          "sha256": "7128ee93523d033f09526bbf23f7195417d177aa8ba1b595022da72aaa50cbe0"
         },
         {
           "path": "src/zx/ui/view.c",
@@ -38170,7 +38182,7 @@
         },
         {
           "path": "src/zx/value.c",
-          "sha256": "2cc4e26f3e922824f87fc62f8efaaa475085b9f82f050a33afe2dbc6105b351f"
+          "sha256": "cad904602f73fe9556c7ba3911f321de2ebfe7bb19c00b8160aabe6ad79f3bde"
         },
         {
           "path": "tests/coverage/css/inventory.json",
@@ -38288,10 +38300,10 @@
         },
         {
           "id": "computed-backdrop-filter",
-          "status": "fail",
-          "detail": "backdrop-filter: none (control backdrop-filter: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "backdrop-filter: none (control backdrop-filter: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38361,17 +38373,17 @@
         {
           "id": "computed-border-image",
           "status": "fail",
-          "detail": "border-image: none (control border-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\") 100% / 1 / 0 stretch\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "detail": "border-image: none (control border-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\") 100% / 1 / 0 stretch\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
             "native": "fail"
           }
         },
         {
           "id": "computed-border-image-source",
-          "status": "fail",
-          "detail": "border-image-source: none (control border-image-source: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "border-image-source: none (control border-image-source: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38416,10 +38428,10 @@
         },
         {
           "id": "computed-border-shape",
-          "status": "fail",
-          "detail": "border-shape: none (control border-shape: path(\"M0 0L5 10\")). Chromium [\"none\",\"path(\\\"M 0 0 L 5 10\\\")\",\"none\"]. Native [\"none\",\"path(\\\"M0 0L5 10\\\")\",\"none\"].",
+          "status": "pass",
+          "detail": "border-shape: none (control border-shape: path(\"M0 0L5 10\")). Chromium [\"none\",\"path(\\\"M 0 0 L 5 10\\\")\",\"none\"]. Native [\"none\",\"path(\\\"M 0 0 L 5 10\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38488,26 +38500,26 @@
         },
         {
           "id": "computed-counter-increment",
-          "status": "fail",
-          "detail": "counter-increment: none (control counter-increment: auto). Chromium [\"none\",\"auto 1\",\"none\"]. Native [\"none\",\"auto\",\"none\"].",
+          "status": "pass",
+          "detail": "counter-increment: none (control counter-increment: auto). Chromium [\"none\",\"auto 1\",\"none\"]. Native [\"none\",\"auto 1\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-counter-reset",
-          "status": "fail",
-          "detail": "counter-reset: none (control counter-reset: auto). Chromium [\"none\",\"auto 0\",\"none\"]. Native [\"none\",\"auto\",\"none\"].",
+          "status": "pass",
+          "detail": "counter-reset: none (control counter-reset: auto). Chromium [\"none\",\"auto 0\",\"none\"]. Native [\"none\",\"auto 0\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-counter-set",
-          "status": "fail",
-          "detail": "counter-set: none (control counter-set: auto). Chromium [\"none\",\"auto 0\",\"none\"]. Native [\"none\",\"auto\",\"none\"].",
+          "status": "pass",
+          "detail": "counter-set: none (control counter-set: auto). Chromium [\"none\",\"auto 0\",\"none\"]. Native [\"none\",\"auto 0\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38536,10 +38548,10 @@
         },
         {
           "id": "computed-d",
-          "status": "fail",
-          "detail": "d: none (control d: path(\"M0 0L5 10\")). Chromium [\"none\",\"path(\\\"M 0 0 L 5 10\\\")\",\"none\"]. Native [\"none\",\"path(\\\"M0 0L5 10\\\")\",\"none\"].",
+          "status": "pass",
+          "detail": "d: none (control d: path(\"M0 0L5 10\")). Chromium [\"none\",\"path(\\\"M 0 0 L 5 10\\\")\",\"none\"]. Native [\"none\",\"path(\\\"M 0 0 L 5 10\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38568,10 +38580,10 @@
         },
         {
           "id": "computed-filter",
-          "status": "fail",
-          "detail": "filter: none (control filter: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "filter: none (control filter: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38672,10 +38684,10 @@
         },
         {
           "id": "computed-list-style-image",
-          "status": "fail",
-          "detail": "list-style-image: none (control list-style-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "list-style-image: none (control list-style-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38696,34 +38708,34 @@
         },
         {
           "id": "computed-marker",
-          "status": "fail",
-          "detail": "marker: none (control marker: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "marker: none (control marker: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-marker-end",
-          "status": "fail",
-          "detail": "marker-end: none (control marker-end: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "marker-end: none (control marker-end: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-marker-mid",
-          "status": "fail",
-          "detail": "marker-mid: none (control marker-mid: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "marker-mid: none (control marker-mid: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-marker-start",
-          "status": "fail",
-          "detail": "marker-start: none (control marker-start: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "marker-start: none (control marker-start: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38752,10 +38764,10 @@
         },
         {
           "id": "computed-mask-image",
-          "status": "fail",
-          "detail": "mask-image: none (control mask-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(#alternate)\",\"none\"].",
+          "status": "pass",
+          "detail": "mask-image: none (control mask-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\")\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -39056,10 +39068,10 @@
         },
         {
           "id": "computed-text-shadow",
-          "status": "fail",
-          "detail": "text-shadow: none (control text-shadow: 1px 2px red). Chromium [\"none\",\"rgb(255, 0, 0) 1px 2px 0px\",\"none\"]. Native [\"none\",\"1px 2px red\",\"none\"].",
+          "status": "pass",
+          "detail": "text-shadow: none (control text-shadow: 1px 2px red). Chromium [\"none\",\"rgb(255, 0, 0) 1px 2px 0px\",\"none\"]. Native [\"none\",\"rgb(255, 0, 0) 1px 2px 0px\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -39104,10 +39116,10 @@
         },
         {
           "id": "computed-transform",
-          "status": "fail",
-          "detail": "transform: none (control transform: translateX(12px)). Chromium [\"none\",\"matrix(1, 0, 0, 1, 12, 0)\",\"none\"]. Native [\"none\",\"translateX(12px)\",\"none\"].",
+          "status": "pass",
+          "detail": "transform: none (control transform: translateX(12px)). Chromium [\"none\",\"matrix(1, 0, 0, 1, 12, 0)\",\"none\"]. Native [\"none\",\"matrix(1, 0, 0, 1, 12, 0)\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -39560,10 +39572,10 @@
         },
         {
           "id": "computed-word-spacing",
-          "status": "fail",
-          "detail": "word-spacing: normal (control word-spacing: 0%). Chromium [\"0px\",\"0%\",\"0px\"]. Native [\"normal\",\"0%\",\"normal\"].",
+          "status": "pass",
+          "detail": "word-spacing: normal (control word-spacing: 0%). Chromium [\"0px\",\"0%\",\"0px\"]. Native [\"0px\",\"0%\",\"0px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -39576,10 +39588,10 @@
         },
         {
           "id": "computed-aspect-ratio",
-          "status": "fail",
-          "detail": "aspect-ratio: auto (control aspect-ratio: 1). Chromium [\"auto\",\"1 / 1\",\"auto\"]. Native [\"auto\",\"1\",\"auto\"].",
+          "status": "pass",
+          "detail": "aspect-ratio: auto (control aspect-ratio: 1). Chromium [\"auto\",\"1 / 1\",\"auto\"]. Native [\"auto\",\"1 / 1\",\"auto\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -39640,10 +39652,10 @@
         },
         {
           "id": "computed-caret-color",
-          "status": "fail",
-          "detail": "caret-color: auto (control caret-color: red). Chromium [\"rgb(18, 52, 86)\",\"rgb(255, 0, 0)\",\"rgb(18, 52, 86)\"]. Native [\"auto\",\"red\",\"auto\"].",
+          "status": "pass",
+          "detail": "caret-color: auto (control caret-color: red). Chromium [\"rgb(18, 52, 86)\",\"rgb(255, 0, 0)\",\"rgb(18, 52, 86)\"]. Native [\"rgb(18, 52, 86)\",\"rgb(255, 0, 0)\",\"rgb(18, 52, 86)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -39656,18 +39668,18 @@
         },
         {
           "id": "computed-color-interpolation",
-          "status": "fail",
-          "detail": "color-interpolation: auto (control color-interpolation: sRGB). Chromium [\"auto\",\"srgb\",\"auto\"]. Native [\"auto\",\"sRGB\",\"auto\"].",
+          "status": "pass",
+          "detail": "color-interpolation: auto (control color-interpolation: sRGB). Chromium [\"auto\",\"srgb\",\"auto\"]. Native [\"auto\",\"srgb\",\"auto\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-color-interpolation-filters",
-          "status": "fail",
-          "detail": "color-interpolation-filters: auto (control color-interpolation-filters: sRGB). Chromium [\"auto\",\"srgb\",\"auto\"]. Native [\"auto\",\"sRGB\",\"auto\"].",
+          "status": "pass",
+          "detail": "color-interpolation-filters: auto (control color-interpolation-filters: sRGB). Chromium [\"auto\",\"srgb\",\"auto\"]. Native [\"auto\",\"srgb\",\"auto\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -39952,18 +39964,18 @@
         },
         {
           "id": "computed-offset-anchor",
-          "status": "fail",
-          "detail": "offset-anchor: auto (control offset-anchor: 0px). Chromium [\"auto\",\"0px 50%\",\"auto\"]. Native [\"auto\",\"0px\",\"auto\"].",
+          "status": "pass",
+          "detail": "offset-anchor: auto (control offset-anchor: 0px). Chromium [\"auto\",\"0px 50%\",\"auto\"]. Native [\"auto\",\"0px 50%\",\"auto\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-offset-rotate",
-          "status": "fail",
-          "detail": "offset-rotate: auto (control offset-rotate: reverse). Chromium [\"auto 0deg\",\"auto 180deg\",\"auto 0deg\"]. Native [\"auto\",\"reverse\",\"auto\"].",
+          "status": "pass",
+          "detail": "offset-rotate: auto (control offset-rotate: reverse). Chromium [\"auto 0deg\",\"auto 180deg\",\"auto 0deg\"]. Native [\"auto 0deg\",\"auto 180deg\",\"auto 0deg\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -40136,10 +40148,10 @@
         },
         {
           "id": "computed-scrollbar-color",
-          "status": "fail",
-          "detail": "scrollbar-color: auto (control scrollbar-color: red blue). Chromium [\"auto\",\"rgb(255, 0, 0) rgb(0, 0, 255)\",\"auto\"]. Native [\"auto\",\"red blue\",\"auto\"].",
+          "status": "pass",
+          "detail": "scrollbar-color: auto (control scrollbar-color: red blue). Chromium [\"auto\",\"rgb(255, 0, 0) rgb(0, 0, 255)\",\"auto\"]. Native [\"auto\",\"rgb(255, 0, 0) rgb(0, 0, 255)\",\"auto\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -40168,10 +40180,10 @@
         },
         {
           "id": "computed-shape-rendering",
-          "status": "fail",
-          "detail": "shape-rendering: auto (control shape-rendering: optimizeSpeed). Chromium [\"auto\",\"optimizespeed\",\"auto\"]. Native [\"auto\",\"optimizeSpeed\",\"auto\"].",
+          "status": "pass",
+          "detail": "shape-rendering: auto (control shape-rendering: optimizeSpeed). Chromium [\"auto\",\"optimizespeed\",\"auto\"]. Native [\"auto\",\"optimizespeed\",\"auto\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -40264,10 +40276,10 @@
         },
         {
           "id": "computed-text-rendering",
-          "status": "fail",
-          "detail": "text-rendering: auto (control text-rendering: optimizeSpeed). Chromium [\"auto\",\"optimizespeed\",\"auto\"]. Native [\"auto\",\"optimizeSpeed\",\"auto\"].",
+          "status": "pass",
+          "detail": "text-rendering: auto (control text-rendering: optimizeSpeed). Chromium [\"auto\",\"optimizespeed\",\"auto\"]. Native [\"auto\",\"optimizespeed\",\"auto\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -40952,10 +40964,10 @@
         },
         {
           "id": "computed-transform-origin",
-          "status": "fail",
-          "detail": "transform-origin: left (control transform-origin: center). Chromium [\"0px 40px\",\"80px 40px\",\"0px 40px\"]. Native [\"left\",\"center\",\"left\"].",
+          "status": "pass",
+          "detail": "transform-origin: left (control transform-origin: center). Chromium [\"0px 40px\",\"80px 40px\",\"0px 40px\"]. Native [\"0px 40px\",\"80px 40px\",\"0px 40px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41088,18 +41100,18 @@
         },
         {
           "id": "computed-mask-position",
-          "status": "fail",
-          "detail": "mask-position: 20% (control mask-position: 0px). Chromium [\"20% 50%\",\"0px 50%\",\"20% 50%\"]. Native [\"20%\",\"0px\",\"20%\"].",
+          "status": "pass",
+          "detail": "mask-position: 20% (control mask-position: 0px). Chromium [\"20% 50%\",\"0px 50%\",\"20% 50%\"]. Native [\"20% 50%\",\"0px 50%\",\"20% 50%\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-object-position",
-          "status": "fail",
-          "detail": "object-position: 20% (control object-position: 0px). Chromium [\"20% 50%\",\"0px 50%\",\"20% 50%\"]. Native [\"20%\",\"0px\",\"20%\"].",
+          "status": "pass",
+          "detail": "object-position: 20% (control object-position: 0px). Chromium [\"20% 50%\",\"0px 50%\",\"20% 50%\"]. Native [\"20% 50%\",\"0px 50%\",\"20% 50%\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41456,42 +41468,42 @@
         },
         {
           "id": "computed-column-rule-color",
-          "status": "fail",
-          "detail": "column-rule-color: red (control column-rule-color: blue). Chromium [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"]. Native [\"red\",\"blue\",\"red\"].",
+          "status": "pass",
+          "detail": "column-rule-color: red (control column-rule-color: blue). Chromium [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"]. Native [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-fill",
-          "status": "fail",
-          "detail": "fill: red (control fill: none). Chromium [\"rgb(255, 0, 0)\",\"none\",\"rgb(255, 0, 0)\"]. Native [\"red\",\"none\",\"red\"].",
+          "status": "pass",
+          "detail": "fill: red (control fill: none). Chromium [\"rgb(255, 0, 0)\",\"none\",\"rgb(255, 0, 0)\"]. Native [\"rgb(255, 0, 0)\",\"none\",\"rgb(255, 0, 0)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-fill-color",
           "status": "unresolved",
-          "detail": "fill-color: red. Chromium rejected the declaration. Native [\"red\"].",
+          "detail": "fill-color: red. Chromium rejected the declaration. Native [\"rgb(255, 0, 0)\"].",
           "backends": {
             "native": "unresolved"
           }
         },
         {
           "id": "computed-flood-color",
-          "status": "fail",
-          "detail": "flood-color: red (control flood-color: blue). Chromium [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"]. Native [\"red\",\"blue\",\"red\"].",
+          "status": "pass",
+          "detail": "flood-color: red (control flood-color: blue). Chromium [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"]. Native [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-lighting-color",
-          "status": "fail",
-          "detail": "lighting-color: red (control lighting-color: blue). Chromium [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"]. Native [\"red\",\"blue\",\"red\"].",
+          "status": "pass",
+          "detail": "lighting-color: red (control lighting-color: blue). Chromium [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"]. Native [\"rgb(255, 0, 0)\",\"rgb(0, 0, 255)\",\"rgb(255, 0, 0)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41617,7 +41629,7 @@
         {
           "id": "computed-background-tbd",
           "status": "unresolved",
-          "detail": "background-tbd: url(tile.png) repeat. Chromium rejected the declaration. Native [\"url(tile.png) repeat\"].",
+          "detail": "background-tbd: url(tile.png) repeat. Chromium rejected the declaration. Native [\"url(\\\"tile.png\\\") repeat\"].",
           "backends": {
             "native": "unresolved"
           }
@@ -41632,16 +41644,16 @@
         },
         {
           "id": "computed-column-rule",
-          "status": "fail",
-          "detail": "column-rule: 2px solid red (control column-rule: none). Chromium [\"2px solid rgb(255, 0, 0)\",\"3px rgb(18, 52, 86)\",\"2px solid rgb(255, 0, 0)\"]. Native [\"2px solid red\",\"none\",\"2px solid red\"].",
+          "status": "pass",
+          "detail": "column-rule: 2px solid red (control column-rule: none). Chromium [\"2px solid rgb(255, 0, 0)\",\"3px rgb(18, 52, 86)\",\"2px solid rgb(255, 0, 0)\"]. Native [\"2px solid rgb(255, 0, 0)\",\"3px rgb(18, 52, 86)\",\"2px solid rgb(255, 0, 0)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-fill-image",
           "status": "unresolved",
-          "detail": "fill-image: url(#texture). Chromium rejected the declaration. Native [\"url(#texture)\"].",
+          "detail": "fill-image: url(#texture). Chromium rejected the declaration. Native [\"url(\\\"#texture\\\")\"].",
           "backends": {
             "native": "unresolved"
           }
@@ -41656,10 +41668,10 @@
         },
         {
           "id": "computed-perspective-origin",
-          "status": "fail",
-          "detail": "perspective-origin: left top (control perspective-origin: 0px). Chromium [\"0px 0px\",\"0px 40px\",\"0px 0px\"]. Native [\"left top\",\"0px\",\"left top\"].",
+          "status": "pass",
+          "detail": "perspective-origin: left top (control perspective-origin: 0px). Chromium [\"0px 0px\",\"0px 40px\",\"0px 0px\"]. Native [\"0px 0px\",\"0px 40px\",\"0px 0px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41728,18 +41740,18 @@
         },
         {
           "id": "computed-row-rule",
-          "status": "fail",
-          "detail": "row-rule: thin dotted navy (control row-rule: none). Chromium [\"1px dotted rgb(0, 0, 128)\",\"3px rgb(18, 52, 86)\",\"1px dotted rgb(0, 0, 128)\"]. Native [\"thin dotted navy\",\"none\",\"thin dotted navy\"].",
+          "status": "pass",
+          "detail": "row-rule: thin dotted navy (control row-rule: none). Chromium [\"1px dotted rgb(0, 0, 128)\",\"3px rgb(18, 52, 86)\",\"1px dotted rgb(0, 0, 128)\"]. Native [\"1px dotted rgb(0, 0, 128)\",\"3px rgb(18, 52, 86)\",\"1px dotted rgb(0, 0, 128)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-row-rule-color",
-          "status": "fail",
-          "detail": "row-rule-color: teal, gold (control row-rule-color: red). Chromium [\"rgb(0, 128, 128), rgb(255, 215, 0)\",\"rgb(255, 0, 0)\",\"rgb(0, 128, 128), rgb(255, 215, 0)\"]. Native [\"teal, gold\",\"red\",\"teal, gold\"].",
+          "status": "pass",
+          "detail": "row-rule-color: teal, gold (control row-rule-color: red). Chromium [\"rgb(0, 128, 128), rgb(255, 215, 0)\",\"rgb(255, 0, 0)\",\"rgb(0, 128, 128), rgb(255, 215, 0)\"]. Native [\"rgb(0, 128, 128), rgb(255, 215, 0)\",\"rgb(255, 0, 0)\",\"rgb(0, 128, 128), rgb(255, 215, 0)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41752,18 +41764,18 @@
         },
         {
           "id": "computed-row-rule-width",
-          "status": "fail",
-          "detail": "row-rule-width: 3px, medium (control row-rule-width: 0px). Chromium [\"3px, 3px\",\"0px\",\"3px, 3px\"]. Native [\"3px, medium\",\"0px\",\"3px, medium\"].",
+          "status": "pass",
+          "detail": "row-rule-width: 3px, medium (control row-rule-width: 0px). Chromium [\"3px, 3px\",\"0px\",\"3px, 3px\"]. Native [\"3px, 3px\",\"0px\",\"3px, 3px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-rule",
-          "status": "fail",
-          "detail": "rule: 4px double blue (control rule: none). Chromium [\"4px double rgb(0, 0, 255)\",\"3px rgb(18, 52, 86)\",\"4px double rgb(0, 0, 255)\"]. Native [\"4px double blue\",\"none\",\"4px double blue\"].",
+          "status": "pass",
+          "detail": "rule: 4px double blue (control rule: none). Chromium [\"4px double rgb(0, 0, 255)\",\"3px rgb(18, 52, 86)\",\"4px double rgb(0, 0, 255)\"]. Native [\"4px double rgb(0, 0, 255)\",\"3px rgb(18, 52, 86)\",\"4px double rgb(0, 0, 255)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41776,10 +41788,10 @@
         },
         {
           "id": "computed-rule-color",
-          "status": "fail",
-          "detail": "rule-color: royalblue (control rule-color: red). Chromium [\"rgb(65, 105, 225)\",\"rgb(255, 0, 0)\",\"rgb(65, 105, 225)\"]. Native [\"royalblue\",\"red\",\"royalblue\"].",
+          "status": "pass",
+          "detail": "rule-color: royalblue (control rule-color: red). Chromium [\"rgb(65, 105, 225)\",\"rgb(255, 0, 0)\",\"rgb(65, 105, 225)\"]. Native [\"rgb(65, 105, 225)\",\"rgb(255, 0, 0)\",\"rgb(65, 105, 225)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41800,10 +41812,10 @@
         },
         {
           "id": "computed-rule-width",
-          "status": "fail",
-          "detail": "rule-width: thick (control rule-width: 0px). Chromium [\"5px\",\"0px\",\"5px\"]. Native [\"thick\",\"0px\",\"thick\"].",
+          "status": "pass",
+          "detail": "rule-width: thick (control rule-width: 0px). Chromium [\"5px\",\"0px\",\"5px\"]. Native [\"5px\",\"0px\",\"5px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41832,26 +41844,26 @@
         },
         {
           "id": "computed-scroll-margin-block",
-          "status": "fail",
-          "detail": "scroll-margin-block: 6px 1em (control scroll-margin-block: 0px). Chromium [\"6px 16px\",\"0px\",\"6px 16px\"]. Native [\"6px 1em\",\"0px\",\"6px 1em\"].",
+          "status": "pass",
+          "detail": "scroll-margin-block: 6px 1em (control scroll-margin-block: 0px). Chromium [\"6px 16px\",\"0px\",\"6px 16px\"]. Native [\"6px 16px\",\"0px\",\"6px 16px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-scroll-margin-inline",
-          "status": "fail",
-          "detail": "scroll-margin-inline: -1em 8px (control scroll-margin-inline: 0px). Chromium [\"-16px 8px\",\"0px\",\"-16px 8px\"]. Native [\"-1em 8px\",\"0px\",\"-1em 8px\"].",
+          "status": "pass",
+          "detail": "scroll-margin-inline: -1em 8px (control scroll-margin-inline: 0px). Chromium [\"-16px 8px\",\"0px\",\"-16px 8px\"]. Native [\"-16px 8px\",\"0px\",\"-16px 8px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-scroll-timeline",
-          "status": "fail",
-          "detail": "scroll-timeline: --page block (control scroll-timeline: none). Chromium [\"--page\",\"none\",\"--page\"]. Native [\"--page block\",\"none\",\"--page block\"].",
+          "status": "pass",
+          "detail": "scroll-timeline: --page block (control scroll-timeline: none). Chromium [\"--page\",\"none\",\"--page\"]. Native [\"--page\",\"none\",\"--page\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41864,10 +41876,10 @@
         },
         {
           "id": "computed-shape-margin",
-          "status": "fail",
-          "detail": "shape-margin: 2em (control shape-margin: 0px). Chromium [\"32px\",\"0px\",\"32px\"]. Native [\"2em\",\"0px\",\"2em\"].",
+          "status": "pass",
+          "detail": "shape-margin: 2em (control shape-margin: 0px). Chromium [\"32px\",\"0px\",\"32px\"]. Native [\"32px\",\"0px\",\"32px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -41881,55 +41893,55 @@
         {
           "id": "computed-size",
           "status": "unresolved",
-          "detail": "size: 8em 12px. Chromium returned an empty computed value. Native [\"8em 12px\"].",
+          "detail": "size: 8em 12px. Chromium returned an empty computed value. Native [\"128px 12px\"].",
           "backends": {
             "native": "unresolved"
           }
         },
         {
           "id": "computed-stop-color",
-          "status": "fail",
-          "detail": "stop-color: #0af (control stop-color: red). Chromium [\"rgb(0, 170, 255)\",\"rgb(255, 0, 0)\",\"rgb(0, 170, 255)\"]. Native [\"#0af\",\"red\",\"#0af\"].",
+          "status": "pass",
+          "detail": "stop-color: #0af (control stop-color: red). Chromium [\"rgb(0, 170, 255)\",\"rgb(255, 0, 0)\",\"rgb(0, 170, 255)\"]. Native [\"rgb(0, 170, 255)\",\"rgb(255, 0, 0)\",\"rgb(0, 170, 255)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-stop-opacity",
-          "status": "fail",
-          "detail": "stop-opacity: 40% (control stop-opacity: 1). Chromium [\"0.4\",\"1\",\"0.4\"]. Native [\"40%\",\"1\",\"40%\"].",
+          "status": "pass",
+          "detail": "stop-opacity: 40% (control stop-opacity: 1). Chromium [\"0.4\",\"1\",\"0.4\"]. Native [\"0.4\",\"1\",\"0.4\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-stroke",
-          "status": "fail",
-          "detail": "stroke: url(#ink) (control stroke: none). Chromium [\"url(\\\"#ink\\\")\",\"none\",\"url(\\\"#ink\\\")\"]. Native [\"url(#ink)\",\"none\",\"url(#ink)\"].",
+          "status": "pass",
+          "detail": "stroke: url(#ink) (control stroke: none). Chromium [\"url(\\\"#ink\\\")\",\"none\",\"url(\\\"#ink\\\")\"]. Native [\"url(\\\"#ink\\\")\",\"none\",\"url(\\\"#ink\\\")\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-stroke-color",
           "status": "unresolved",
-          "detail": "stroke-color: #0f0, red. Chromium rejected the declaration. Native [\"#0f0, red\"].",
+          "detail": "stroke-color: #0f0, red. Chromium rejected the declaration. Native [\"rgb(0, 255, 0), rgb(255, 0, 0)\"].",
           "backends": {
             "native": "unresolved"
           }
         },
         {
           "id": "computed-stroke-dashoffset",
-          "status": "fail",
-          "detail": "stroke-dashoffset: -2.5 (control stroke-dashoffset: 0px). Chromium [\"-2.5px\",\"0px\",\"-2.5px\"]. Native [\"-2.5\",\"0px\",\"-2.5\"].",
+          "status": "pass",
+          "detail": "stroke-dashoffset: -2.5 (control stroke-dashoffset: 0px). Chromium [\"-2.5px\",\"0px\",\"-2.5px\"]. Native [\"-2.5px\",\"0px\",\"-2.5px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-stroke-image",
           "status": "unresolved",
-          "detail": "stroke-image: url(#pattern). Chromium rejected the declaration. Native [\"url(#pattern)\"].",
+          "detail": "stroke-image: url(#pattern). Chromium rejected the declaration. Native [\"url(\\\"#pattern\\\")\"].",
           "backends": {
             "native": "unresolved"
           }
@@ -41944,10 +41956,10 @@
         },
         {
           "id": "computed-stroke-opacity",
-          "status": "fail",
-          "detail": "stroke-opacity: .75 (control stroke-opacity: 1). Chromium [\"0.75\",\"1\",\"0.75\"]. Native [\".75\",\"1\",\".75\"].",
+          "status": "pass",
+          "detail": "stroke-opacity: .75 (control stroke-opacity: 1). Chromium [\"0.75\",\"1\",\"0.75\"]. Native [\"0.75\",\"1\",\"0.75\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42008,26 +42020,26 @@
         },
         {
           "id": "computed-text-emphasis",
-          "status": "fail",
-          "detail": "text-emphasis: filled circle blue (control text-emphasis: none). Chromium [\"circle rgb(0, 0, 255)\",\"none rgb(18, 52, 86)\",\"circle rgb(0, 0, 255)\"]. Native [\"filled circle blue\",\"none\",\"filled circle blue\"].",
+          "status": "pass",
+          "detail": "text-emphasis: filled circle blue (control text-emphasis: none). Chromium [\"circle rgb(0, 0, 255)\",\"none rgb(18, 52, 86)\",\"circle rgb(0, 0, 255)\"]. Native [\"circle rgb(0, 0, 255)\",\"none rgb(18, 52, 86)\",\"circle rgb(0, 0, 255)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-text-emphasis-color",
-          "status": "fail",
-          "detail": "text-emphasis-color: currentColor (control text-emphasis-color: red). Chromium [\"rgb(18, 52, 86)\",\"rgb(255, 0, 0)\",\"rgb(18, 52, 86)\"]. Native [\"currentColor\",\"red\",\"currentColor\"].",
+          "status": "pass",
+          "detail": "text-emphasis-color: currentColor (control text-emphasis-color: red). Chromium [\"rgb(18, 52, 86)\",\"rgb(255, 0, 0)\",\"rgb(18, 52, 86)\"]. Native [\"rgb(18, 52, 86)\",\"rgb(255, 0, 0)\",\"rgb(18, 52, 86)\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-text-indent",
-          "status": "fail",
-          "detail": "text-indent: 1.5em hanging (control text-indent: 0px). Chromium [\"24px hanging\",\"0px\",\"24px hanging\"]. Native [\"1.5em hanging\",\"0px\",\"1.5em hanging\"].",
+          "status": "pass",
+          "detail": "text-indent: 1.5em hanging (control text-indent: 0px). Chromium [\"24px hanging\",\"0px\",\"24px hanging\"]. Native [\"24px hanging\",\"0px\",\"24px hanging\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42040,10 +42052,10 @@
         },
         {
           "id": "computed-text-wrap",
-          "status": "fail",
-          "detail": "text-wrap: balance (control text-wrap: auto). Chromium [\"balance\",\"wrap\",\"balance\"]. Native [\"balance\",\"auto\",\"balance\"].",
+          "status": "pass",
+          "detail": "text-wrap: balance (control text-wrap: auto). Chromium [\"balance\",\"wrap\",\"balance\"]. Native [\"balance\",\"wrap\",\"balance\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42144,10 +42156,10 @@
         },
         {
           "id": "computed-y",
-          "status": "fail",
-          "detail": "y: 1em (control y: 0px). Chromium [\"16px\",\"0px\",\"16px\"]. Native [\"1em\",\"0px\",\"1em\"].",
+          "status": "pass",
+          "detail": "y: 1em (control y: 0px). Chromium [\"16px\",\"0px\",\"16px\"]. Native [\"16px\",\"0px\",\"16px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42160,18 +42172,18 @@
         },
         {
           "id": "computed-zoom",
-          "status": "fail",
-          "detail": "zoom: 125% (control zoom: normal). Chromium [\"1.25\",\"1\",\"1.25\"]. Native [\"125%\",\"normal\",\"125%\"].",
+          "status": "pass",
+          "detail": "zoom: 125% (control zoom: normal). Chromium [\"1.25\",\"1\",\"1.25\"]. Native [\"1.25\",\"1\",\"1.25\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
           "id": "computed-column-rule-inset",
-          "status": "fail",
-          "detail": "column-rule-inset: 2px 5% / 4px (control column-rule-inset: 0px). Chromium [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"]. Native [\"2px 5% / 4px\",\"0px\",\"2px 5% / 4px\"].",
+          "status": "pass",
+          "detail": "column-rule-inset: 2px 5% / 4px (control column-rule-inset: 0px). Chromium [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"]. Native [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42240,10 +42252,10 @@
         },
         {
           "id": "computed-row-rule-inset",
-          "status": "fail",
-          "detail": "row-rule-inset: 2px 5% / 4px (control row-rule-inset: 0px). Chromium [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"]. Native [\"2px 5% / 4px\",\"0px\",\"2px 5% / 4px\"].",
+          "status": "pass",
+          "detail": "row-rule-inset: 2px 5% / 4px (control row-rule-inset: 0px). Chromium [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"]. Native [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42312,10 +42324,10 @@
         },
         {
           "id": "computed-rule-inset",
-          "status": "fail",
-          "detail": "rule-inset: 2px 5% / 4px (control rule-inset: 0px). Chromium [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"]. Native [\"2px 5% / 4px\",\"0px\",\"2px 5% / 4px\"].",
+          "status": "pass",
+          "detail": "rule-inset: 2px 5% / 4px (control rule-inset: 0px). Chromium [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"]. Native [\"2px 5% / 4px 4px\",\"0px\",\"2px 5% / 4px 4px\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42415,9 +42427,77 @@
           }
         }
       ],
-      "measured": "2026-12-13T19:33:20.033Z",
-      "base": "b7d57376b9d3c80a9f1e0ecb593512f2acdcf996",
-      "reference": "Chromium 156.0.8078.114"
+      "measured": "2026-12-13T21:49:56.631Z",
+      "base": "c36c2e3c7635c77ed3fe92937d5fdd91ab87387d",
+      "reference": "Chromium 156.0.8078.114",
+      "comparison": {
+        "previous": "2026-12-13T19:33:20.033Z",
+        "compared": 339,
+        "regressed": [],
+        "recovered": [
+          "computed-aspect-ratio",
+          "computed-backdrop-filter",
+          "computed-border-image-source",
+          "computed-border-shape",
+          "computed-caret-color",
+          "computed-color-interpolation",
+          "computed-color-interpolation-filters",
+          "computed-column-rule",
+          "computed-column-rule-color",
+          "computed-column-rule-inset",
+          "computed-counter-increment",
+          "computed-counter-reset",
+          "computed-counter-set",
+          "computed-d",
+          "computed-fill",
+          "computed-filter",
+          "computed-flood-color",
+          "computed-lighting-color",
+          "computed-list-style-image",
+          "computed-marker",
+          "computed-marker-end",
+          "computed-marker-mid",
+          "computed-marker-start",
+          "computed-mask-image",
+          "computed-mask-position",
+          "computed-object-position",
+          "computed-offset-anchor",
+          "computed-offset-rotate",
+          "computed-perspective-origin",
+          "computed-row-rule",
+          "computed-row-rule-color",
+          "computed-row-rule-inset",
+          "computed-row-rule-width",
+          "computed-rule",
+          "computed-rule-color",
+          "computed-rule-inset",
+          "computed-rule-width",
+          "computed-scroll-margin-block",
+          "computed-scroll-margin-inline",
+          "computed-scroll-timeline",
+          "computed-scrollbar-color",
+          "computed-shape-margin",
+          "computed-shape-rendering",
+          "computed-stop-color",
+          "computed-stop-opacity",
+          "computed-stroke",
+          "computed-stroke-dashoffset",
+          "computed-stroke-opacity",
+          "computed-text-emphasis",
+          "computed-text-emphasis-color",
+          "computed-text-indent",
+          "computed-text-rendering",
+          "computed-text-shadow",
+          "computed-text-wrap",
+          "computed-transform",
+          "computed-transform-origin",
+          "computed-word-spacing",
+          "computed-y",
+          "computed-zoom"
+        ],
+        "added": 0,
+        "removed": 0
+      }
     },
     {
       "name": "reader",

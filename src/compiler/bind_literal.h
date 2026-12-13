@@ -39,7 +39,8 @@ static Node *literal_parameters(Node *call, Node *body) {
   return parameters;
 }
 
-static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *call) {
+static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *call,
+                             int isolated) {
   if (call->a->kind != N_NAME || (m->tree->flags & F_WEB_SCRIPT)) {
     return 0;
   }
@@ -83,6 +84,15 @@ static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *c
      * the final expression; other statements still execute in order. */
     if (tail && tail->kind == N_EXPR) {
       tail->kind = N_RETURN;
+    }
+    if (isolated) {
+      /* The realm supplies its own global object. The compiler must not
+       * capture the lexical environment of the caller of evaluate(). */
+      Node *global = fn->items = source_node(s, N_PARAM, 0);
+      global->a = source_node(s, N_NAME, 0);
+      global->a->text = "globalThis";
+      global->annotation = source_node(s, N_TYPE_NAME, 0);
+      global->annotation->text = "any";
     }
     fn->flags = F_ARROW;
     call->items = NULL;

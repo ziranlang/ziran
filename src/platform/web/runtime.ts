@@ -32,6 +32,7 @@ import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
 import { frameHost, invokeHandler, type FrameBinding } from "./frames.ts";
 import { threeHost } from "./three.ts";
+import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 
 // These are the same function objects exposed by their property descriptors.
 // Wrapping them in a rest-argument dispatcher changes identity, name and arity.
@@ -44,6 +45,9 @@ const intrinsicFunctions: Record<number, Function> = {
   65: String.fromCodePoint,
   95: Date.parse,
   96: Date.UTC,
+  128: Symbol,
+  129: Symbol.for,
+  130: Symbol.keyFor,
   132: Object.getOwnPropertySymbols,
   136: Object.values,
   137: Object.getOwnPropertyNames,
@@ -523,6 +527,7 @@ const iteratorNamespace = Object.create(null, {
 });
 export class Runtime {
   private readonly createRealm?: () => object;
+  private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
   private objectPrototype = Object.create(
     null,
     Object.getOwnPropertyDescriptors(Object.prototype)
@@ -896,12 +901,6 @@ export class Runtime {
             : new Date(Math.floor(this.now() * 1000));
         case 97:
           return new Date(Math.floor(this.now() * 1000)).toString();
-        case 128:
-          return Symbol(args[0]);
-        case 129:
-          return Symbol.for(args[0]);
-        case 130:
-          return Symbol.keyFor(args[0]);
         case 131:
           return Symbol[args[0]];
         case 134:
@@ -1027,6 +1026,25 @@ export class Runtime {
                 : parent;
         }
         case 104: {
+          if (args[0] === "ShadowRealmConstructor") {
+            this.shadowRealm ??= shadowRealmIntrinsic();
+            return this.shadowRealm.constructor;
+          }
+          if (args[0] === "ShadowRealm" && args.length === 3) {
+            const id = this.functionIds.get(args[2]);
+            if (id === undefined || !this.shadowRealm) {
+              throw new TypeError("invalid ShadowRealm script table");
+            }
+            const child = new Runtime(this.program);
+            const global = Object.create(child.objectPrototype);
+            Object.defineProperty(global, "globalThis", {
+              value: global,
+              configurable: true,
+              writable: true
+            });
+            const run = child.closure(id);
+            return this.shadowRealm.link(args[1], (source) => run(source, global));
+          }
           if (args[0] === "Object") {
             return this.objectPrototype;
           }
@@ -1521,7 +1539,7 @@ export class Runtime {
       Object.setPrototypeOf(fn, asyncFunctionPrototype);
     } else {
       this.thunks.set(fn, frame);
-      if (this.compiled && !captures.length) {
+      if (!captures.length && (this.compiled || name === "eval")) {
         this.functionIds.set(fn, id);
       }
     }
@@ -2612,8 +2630,7 @@ function getProperty(obj, key) {
     }
   }
   if (typeof obj === "symbol") {
-    const member = obj[key];
-    return typeof member === "function" ? member.bind(obj) : member;
+    return obj[key];
   }
   if (
     typeof obj === "bigint" &&

@@ -1374,6 +1374,14 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
 }
 
 ZxValue zx_builtin_number(ZxRuntime *, const ZxValue *, size_t);
+static ZxValue shadow_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue shadow_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue shadow_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue shadow_construct(ZxRuntime *, ZxValue);
+static ZxValue shadow_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+static ZxValue shadow_invoke(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+static ZxValue shadow_intrinsic(ZxRuntime *);
+static ZxValue shadow_link(ZxRuntime *, ZxValue, ZxValue);
 #include "function_members.h"
 ZxValue zx_parse_number(ZxValue, int, uint32_t);
 ZxValue zx_radix_string(ZxRuntime *, double, double);
@@ -1397,6 +1405,9 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
   }
   ZxValue prototype = raw_field(r, r->prototypes, key);
   if (prototype.type == ZX_VOID) {
+    if (named(key, "ShadowRealmConstructor")) {
+      return shadow_intrinsic(r);
+    }
     ZxValue ctor = zx_void();
     prototype = named(key, "Function")
                     ? zx_native_closure(r, function_prototype_call, &ctor, 1)
@@ -1621,6 +1632,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       return proxy_reflect(r, ZX_BUILTIN_REFLECT_PROTOTYPE, args, n);
     }
     return object_prototype(r, args[0]);
+  }
+  if (id == ZX_BUILTIN_PROTOTYPE && n == 3 && named(args[0], "ShadowRealm")) {
+    return shadow_link(r, args[1], args[2]);
   }
   if (id == ZX_BUILTIN_PROTOTYPE && n == 1 && args[0].type == ZX_STRING) {
     return intrinsic_prototype(r, args[0]);
@@ -2559,6 +2573,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
 #include "json_methods.h"
 #include "reflection.h"
 #include "realm.h"
+#include "shadow_realm.h"
 #include "temporal.h"
 #include "intl.h"
 #include "regexp.h"
@@ -2834,6 +2849,7 @@ void zx_collect(ZxRuntime *r) {
   mark(r->retained);
   mark(r->styles);
   mark(r->prototypes);
+  mark(r->active_realm);
   mark(r->symbol_registry);
   mark(r->well_known_symbols);
   mark(r->intl);

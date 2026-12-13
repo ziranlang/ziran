@@ -434,6 +434,8 @@ struct ZxRuntime {
   void *live_app;
   ZxImageProvider image_providers[ZX_IMAGE_PROVIDERS];
   int interpreted;
+  /* Initial JSX values are valid only through the tree pass that creates them. */
+  uint32_t jsx_generation;
   ZxNative lua_absolute, lua_floor;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;

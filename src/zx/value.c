@@ -1325,9 +1325,14 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)n;
   ZxValue *state = fn.heap->items;
   if (state[2].type != ZX_VOID) {
+    /* A closed dialog or hidden branch can delay the first read for many
+       renders. Discard the old value and read its current dependencies. */
+    bool current = state[2].number == r->jsx_generation;
     ZxValue initial = state[1];
     state[1] = state[2] = zx_void();
-    return initial;
+    if (current) {
+      return initial;
+    }
   }
   return zx_call(r, state[0], NULL, 0);
 }
@@ -1383,7 +1388,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     if (n != 2 || args[0].type != ZX_FUNCTION) {
       zx_error("invalid JSX binding");
     }
-    ZxValue state[] = {args[0], args[1], zx_boolean(1)};
+    ZxValue state[] = {args[0], args[1], zx_number(r->jsx_generation)};
     return zx_native_closure(r, read_jsx_binding, state, 3);
   }
   if (id >= ZX_BUILTIN_SYMBOL && id <= ZX_BUILTIN_WELL_KNOWN_SYMBOL) {

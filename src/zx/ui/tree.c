@@ -537,9 +537,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     node->pointer_event[i] = 0xffff;
   }
   node->tag = zx_ui_tag(tag);
-  const char *tag_name = ui_elements[node->tag].name;
-  zx_ui_svg_properties(node, tag_name, props);
-  zx_ui_scene3d_properties(node, tag_name, props);
+  const UiElement *element = &ui_elements[node->tag];
+  const char *tag_name = element->name;
+  if (element->kind == ELEM_SVG || element->kind == ELEM_SHAPE) {
+    zx_ui_svg_properties(node, tag_name, props);
+  } else if (element->kind == ELEM_SCENE3D || element->kind == ELEM_OBJECT3D) {
+    zx_ui_scene3d_properties(node, tag_name, props);
+  }
   node->style_id = zx_ui.bundle->nstyle++;
   ZxValue id_prop = zx_ui_evaluate(zx_ui_get(props, "id"));
   const char *css_id = id_prop.type == ZX_VOID

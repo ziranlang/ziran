@@ -196,14 +196,17 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
   for (;;) {
     size_t index = object_key(r, v.heap, key, NULL);
     if (index < v.heap->length) {
-      PropertyState state = property_state(r, v, key);
-      if (state.flags & PROP_ACCESSOR) {
-        return state.get.type == ZX_VOID
-                   ? zx_void()
-                   : invoke_with_receiver(r, state.get, receiver, NULL, 0);
+      ObjectIndex *info = v.heap->data;
+      if (info && info->descriptors.type == ZX_OBJECT) {
+        PropertyState state = property_state(r, v, key);
+        if (state.flags & PROP_ACCESSOR) {
+          return state.get.type == ZX_VOID
+                     ? zx_void()
+                     : invoke_with_receiver(r, state.get, receiver, NULL, 0);
+        }
       }
       ZxValue value = v.heap->items[index];
-      if (!equal(v, receiver)) {
+      if (value.type == ZX_FUNCTION && !equal(v, receiver)) {
         if (native_function_is(r, value, bound_sequence_call)) {
           ZxValue capture[] = {receiver, value.heap->items[1]};
           return zx_native_closure(r, bound_sequence_call, capture, 2);

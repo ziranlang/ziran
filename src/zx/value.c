@@ -658,6 +658,11 @@ int zx_truth(ZxValue v) {
   return 1;
 }
 
+static inline bool same_string(const ZxHeap *a, const ZxHeap *b) {
+  return a == b || (a->length == b->length &&
+                    !memcmp(a->text, b->text, a->length * sizeof *a->text));
+}
+
 static int equal(ZxValue a, ZxValue b) {
   if (a.type != b.type) {
     return 0;
@@ -669,8 +674,7 @@ static int equal(ZxValue a, ZxValue b) {
     return a.number == b.number;
   }
   if (a.type == ZX_STRING) {
-    return a.heap->length == b.heap->length &&
-           !memcmp(a.heap->text, b.heap->text, a.heap->length * 2);
+    return same_string(a.heap, b.heap);
   }
   if (big_data(a)) {
     return big_data(b) && !big_compare(big_data(a), big_data(b));
@@ -801,6 +805,17 @@ static inline size_t object_key(ZxRuntime *r, ZxHeap *object, ZxValue key,
                                 size_t **insertion) {
   if ((object->data || object->length >= OBJECT_INDEX_MIN) && key.type == ZX_STRING) {
     return indexed_object_key(r, object, key, insertion);
+  }
+  /* Most small record accesses reuse a literal key. Keep the exact comparison
+   * for computed strings and preserve the first matching field. */
+  if (key.type == ZX_STRING) {
+    for (size_t i = 0; i < object->length; i++) {
+      const ZxValue *field = &object->keys[i];
+      if (field->type == ZX_STRING && same_string(field->heap, key.heap)) {
+        return i;
+      }
+    }
+    return object->length;
   }
   for (size_t i = 0; i < object->length; i++) {
     if (equal(object->keys[i], key)) {

@@ -27,8 +27,23 @@ int zx_native_name(const uint16_t *text, size_t length) {
 }
 
 static ZxNativeEntry *entry_for_function(ZxRuntime *r, ZxNative function) {
+  /* Anonymous providers are added only after a miss. Cache their indices,
+   * never pointers into the growable registry. A different runtime may use
+   * the same slot, so validate both the function and its anonymous status.
+   * Named aliases still resolve to the first registration. */
+  static _Thread_local uint32_t hints[64];
+  uintptr_t address = (uintptr_t)function;
+  unsigned slot = ((address >> 3) ^ (address >> 9)) & 63;
+  size_t hint = hints[slot];
+  if (hint < r->native_count && r->natives[hint].function == function &&
+      !r->natives[hint].name) {
+    return &r->natives[hint];
+  }
   for (size_t i = 0; i < r->native_count; i++) {
     if (r->natives[i].function == function) {
+      if (!r->natives[i].name) {
+        hints[slot] = (uint32_t)i;
+      }
       return &r->natives[i];
     }
   }

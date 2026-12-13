@@ -320,8 +320,9 @@
               <p>
                 Each app uses the same TSX with two import paths changed. Both builds
                 must type-check. The entry points mount the component using React DOM or
-                Ziran. Both web hosts are minified. Ziran preloads the ZX image while
-                the host script downloads.
+                Ziran. Both web hosts are minified. Ziran prepares eligible ZX functions
+                at build time and preloads the matching image. The bundle table includes
+                the extra code in the host and the full image.
               </p>
               <p>
                 Startup runs from navigation to the initial DOM. Interactions run from a
@@ -352,7 +353,7 @@
             <pre><code>npm run bench:mui -- --json /tmp/mui-benchmarks.json</code></pre>
             <div class="links">
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/e87e56ef6938edd31f516b32d36adce6e8055f01/tests/benchmarks/mui"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/bfc8144f004292b7f78237c6947b38a545be958c/tests/benchmarks/mui"
                 >Source and prerequisites ↗</a
               >
               <a
@@ -362,11 +363,15 @@
               <a href="/mui#showcase">Try the showcase</a>
             </div>
             <p>
-              Download the
-              <a href="assets/mui-baseline.json" download>earlier run</a> from before
-              host minification and preloading. The SDK was under active development
-              during both runs. System load and other runtime changes also affect the
-              timings.
+              Compare the
+              <a href="assets/mui-baseline.json" download>original run</a> and the
+              <a href="assets/mui-preload.json" download>minified, preloaded build</a>
+              before functions moved to build time. This run used local SDK changes that
+              included the
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/commit/bfc8144f004292b7f78237c6947b38a545be958c"
+                >build optimization</a
+              >. System load and other runtime changes varied between runs.
             </p>
           </div>
           <div data-suite="love">

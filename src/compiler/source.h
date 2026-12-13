@@ -150,7 +150,10 @@ enum {
   F_OMITTED = 1 << 19,
   F_TEMPLATE = 1 << 18,
   F_VAR = 1 << 17,
-  F_PRIVATE_RECEIVER = 65536
+  F_PRIVATE_RECEIVER = 65536,
+  /* N_IMPORT uses these bits only for resource bindings. */
+  F_IMPORT_TEXT = 1 << 24,
+  F_IMPORT_URL = 1 << 25
 };
 
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
@@ -284,6 +287,7 @@ typedef struct SourceAsset SourceAsset;
 struct SourceAsset {
   const char *path;
   uint32_t index;
+  int stylesheet;
   SourceAsset *next;
 };
 

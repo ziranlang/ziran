@@ -555,6 +555,31 @@ export class Runtime {
   builtins: any[] = storage();
   styles: string[] = [];
   resources: any[] = [];
+  readonly resourceURLs = new Map<number, string>();
+
+  resourceURL(index: number): string {
+    const resource = this.program.resources?.[index];
+    if (!resource) {
+      throw Error("invalid resource reference");
+    }
+    let url = this.resourceURLs.get(index);
+    if (!url) {
+      url = URL.createObjectURL(
+        new Blob([Uint8Array.from(resource.bytes)], { type: resource.mime })
+      );
+      this.resourceURLs.set(index, url);
+    }
+    return url;
+  }
+
+  resourceObject(index: number, mime: string): object {
+    return (this.resources[index] ??= Object.defineProperty(
+      { __ziranResource: index, mime },
+      "url",
+      { get: () => this.resourceURL(index) }
+    ));
+  }
+
   root: any;
   onAsyncProgress?: () => void;
   onSignal?: (fn: ZxFunction, cell: { value: unknown }) => void;
@@ -1676,10 +1701,7 @@ export class Runtime {
           if (!resource) {
             throw Error("invalid resource reference");
           }
-          write(
-            a[1],
-            (this.resources[a[2]] ??= { __ziranResource: a[2], mime: resource.mime })
-          );
+          write(a[1], this.resourceObject(a[2], resource.mime));
           break;
         }
         case OP.LOCAL_GET: {
@@ -2945,7 +2967,6 @@ export function mount(runtime, container = document.body): MountedView {
   // Ordinary resources are replaced elements. Let the browser handle natural
   // dimensions, src changes, image CSS, alt text and lazy decoding. Only crops,
   // masks and live pixel sources need the canvas painter.
-  const imageURLs = new Map<number, string>();
   function imageSource(props) {
     const src = evaluate(props.src);
     const index = src?.__ziranResource;
@@ -2966,14 +2987,7 @@ export function mount(runtime, container = document.body): MountedView {
     ) {
       return src;
     }
-    let url = imageURLs.get(index);
-    if (!url) {
-      url = URL.createObjectURL(
-        new Blob([Uint8Array.from(resource.bytes)], { type: resource.mime })
-      );
-      imageURLs.set(index, url);
-    }
-    return url;
+    return runtime.resourceURL(index);
   }
   const sheet = document.createElement("style");
   const styles = () =>
@@ -4188,10 +4202,10 @@ export function mount(runtime, container = document.body): MountedView {
   // Keep one set of DOM listeners, frame bindings and keyed elements for the
   // lifetime of the mount. Provider resources belong to the individual VM.
   function detach() {
-    for (const url of imageURLs.values()) {
+    for (const url of runtime.resourceURLs.values()) {
       URL.revokeObjectURL(url);
     }
-    imageURLs.clear();
+    runtime.resourceURLs.clear();
     runtime.onAsyncProgress = undefined;
     runtime.focus = undefined;
     runtime.bounds = undefined;

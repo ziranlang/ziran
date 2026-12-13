@@ -263,15 +263,21 @@ static void import_path(Parser *p, Node *request) {
   request->text = parse_name(p);
   if (token_take(l, "with")) {
     token_expect(l, "{");
-    size_t length = strlen(request->text);
-    if (length < 5 || strcmp(request->text + length - 5, ".json") ||
-        strcmp(parse_name(p), "type")) {
-      source_error(l->source, request->start,
-                   "expected a JSON module with a type attribute");
+    if (strcmp(parse_name(p), "type")) {
+      source_error(l->source, request->start, "expected an import type attribute");
     }
     token_expect(l, ":");
-    if (l->token.kind != TOK_STRING || strcmp(parse_name(p), "json")) {
-      source_error(l->source, request->start, "expected import type 'json'");
+    if (l->token.kind != TOK_STRING) {
+      source_error(l->source, request->start, "expected a string import type");
+    }
+    const char *type = parse_name(p);
+    size_t length = strlen(request->text);
+    if (!strcmp(type, "text") && request->kind == N_IMPORT) {
+      request->flags |= F_IMPORT_TEXT;
+    } else if (strcmp(type, "json") || length < 5 ||
+               strcmp(request->text + length - 5, ".json")) {
+      source_error(l->source, request->start, "unsupported import type '%s' for %s",
+                   type, request->text);
     }
     token_take(l, ",");
     token_expect(l, "}");

@@ -1,5 +1,6 @@
 #include "runtime.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -9,9 +10,12 @@ ZxValue zx_resource(ZxRuntime *r, uint32_t index) {
   }
   ZxResource *resource = &r->program.resources[index];
   if (resource->value.type == ZX_VOID) {
-    ZxValue keys[] = {zx_utf8(r, "__ziranResource"), zx_utf8(r, "mime")};
-    ZxValue values[] = {zx_number(index), zx_utf8(r, resource->mime)};
-    resource->value = zx_object(r, keys, values, 2);
+    char url[48];
+    snprintf(url, sizeof url, "ziran-resource:%u", index);
+    ZxValue keys[] = {zx_utf8(r, "__ziranResource"), zx_utf8(r, "mime"),
+                      zx_utf8(r, "url")};
+    ZxValue values[] = {zx_number(index), zx_utf8(r, resource->mime), zx_utf8(r, url)};
+    resource->value = zx_object(r, keys, values, 3);
   }
   return resource->value;
 }

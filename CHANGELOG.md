@@ -49,6 +49,8 @@
   quoted URLs, `rgb()` colors including `currentColor`, pixel lengths for
   `em`, line widths and transform origins, completed positions and counters,
   normalized path data, opacity numbers and 2D transforms as `matrix()`.
+  Shorthands such as `list-style`, `border-image`, `mask` and `offset` list
+  their initial values.
 
 - Keep the default value of a plain `<textarea>` in the browser host. Patching
   its absent children no longer clears the text. React views convert

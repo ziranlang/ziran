@@ -579,6 +579,48 @@ static int computed_ends_with(const char *text, const char *suffix) {
   return length >= tail && !strcmp(text + length - tail, suffix);
 }
 
+/* list-style lists position, image and marker type, filling the initial
+ * values; a lone none clears both image and type. */
+static void computed_list_style(char *value, size_t size) {
+  char position[32] = "outside", image[256] = "none", type[64] = "disc";
+  int nones = 0, typed = 0, imaged = 0;
+  size_t at = 0;
+  for (size_t length; (length = computed_token(value, &at)); at += length) {
+    const char *token = value + at;
+    if (computed_token_is(token, length, "inside") ||
+        computed_token_is(token, length, "outside")) {
+      snprintf(position, sizeof position, "%.*s", (int)length, token);
+    } else if (computed_token_is(token, length, "none")) {
+      nones++;
+    } else if (!strncasecmp(token, "url(", 4)) {
+      snprintf(image, sizeof image, "%.*s", (int)length, token);
+      imaged = 1;
+    } else {
+      snprintf(type, sizeof type, "%.*s", (int)length, token);
+      typed = 1;
+    }
+  }
+  if (nones && !typed) {
+    snprintf(type, sizeof type, "none");
+  }
+  if (nones > 1 || (nones && typed && !imaged)) {
+    snprintf(image, sizeof image, "none");
+  }
+  char result[512];
+  snprintf(result, sizeof result, "%s %s %s", position, image, type);
+  snprintf(value, size, "%s", result);
+}
+
+/* border-image completes slice, width, outset and repeat after the source. */
+static void computed_border_image(char *value, size_t size) {
+  if (!strcmp(value, "none") || strchr(value, '/') || strchr(value, ' ')) {
+    return;
+  }
+  char result[512];
+  snprintf(result, sizeof result, "%s 100%% / 1 / 0 stretch", value);
+  snprintf(value, size, "%s", result);
+}
+
 static int computed_needs_box(const char *key) {
   return !strcmp(key, "transform") || !strcmp(key, "transform-origin") ||
          !strcmp(key, "perspective-origin");
@@ -590,7 +632,8 @@ static int computed_color_property(const char *key) {
          !strcmp(key, "column-rule") || !strcmp(key, "row-rule") ||
          !strcmp(key, "rule") || !strcmp(key, "outline") ||
          !strcmp(key, "text-decoration") ||
-         (!strncmp(key, "border", 6) && strcmp(key, "border-shape"));
+         (!strncmp(key, "border", 6) && strcmp(key, "border-shape") &&
+          strncmp(key, "border-image", 12));
 }
 
 static void computed_serialize(const char *key, char *value, size_t size,
@@ -658,6 +701,28 @@ static void computed_serialize(const char *key, char *value, size_t size,
   } else if (computed_ends_with(key, "opacity") ||
              !strcmp(key, "shape-image-threshold")) {
     computed_rewrite(value, size, COMPUTED_NUMBERS, box);
+  } else if (!strcmp(key, "list-style")) {
+    computed_list_style(value, size);
+  } else if (!strcmp(key, "border-image")) {
+    computed_border_image(value, size);
+  } else if (!strcmp(key, "mask") && strcmp(value, "none")) {
+    computed_position(value, size);
+  } else if (!strcmp(key, "offset")) {
+    if (!strcmp(value, "none")) {
+      snprintf(value, size, "none 0px auto 0deg");
+    } else if (!strcmp(value, "auto")) {
+      snprintf(value, size, "auto none 0px auto 0deg");
+    }
+  } else if (!strcmp(key, "scroll-marker-group") &&
+             (!strcmp(value, "before") || !strcmp(value, "after"))) {
+    strncat(value, " links", size - strlen(value) - 1);
+  } else if (!strcmp(key, "timeline-trigger-active-range") &&
+             !strncmp(value, "auto ", 5)) {
+    char rest[256];
+    snprintf(rest, sizeof rest, "%s", value + 5);
+    snprintf(value, size, "normal %s", rest);
+  } else if (!strcmp(key, "math-depth") && !strcmp(value, "auto-add")) {
+    snprintf(value, size, "0");
   } else if (!strcmp(key, "zoom")) {
     if (!strcmp(value, "normal")) {
       snprintf(value, size, "1");

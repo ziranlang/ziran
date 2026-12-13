@@ -107,7 +107,7 @@ static ZxValue object_list(ZxRuntime *r, ZxValue source, int id) {
 
 static ZxValue object_group(ZxRuntime *r, ZxValue source, ZxValue callback) {
   if (callback.type != ZX_FUNCTION) {
-    zx_error("Object.groupBy requires a callback");
+    property_error(r, "Object.groupBy requires a callback");
   }
   ZxValue live[] = {zx_object(r, NULL, NULL, 0), iterator_open(r, source, 1),
                     zx_void()};
@@ -137,7 +137,7 @@ static ZxValue object_from_entries(ZxRuntime *r, ZxValue source) {
   while (iterator_read(r, live[1], &live[2])) {
     ZxValue item = live[2];
     if (item.type != ZX_OBJECT && item.type != ZX_ARRAY) {
-      zx_error("expected a key-value entry");
+      property_error(r, "expected a key-value entry");
     }
     ZxValue key = property_key(r, zx_get(r, item, zx_number(0)));
     zx_set(r, live[0], key, zx_get(r, item, zx_number(1)));

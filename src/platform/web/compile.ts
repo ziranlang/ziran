@@ -572,7 +572,7 @@ export function compileSource(program: ZxProgram) {
       const args = names("arg", count);
       return [
         `function invoke${count}(${["id", "callee", ...args]}){`,
-        `if(typeof callee!=="function")throw Error("value is not callable");`,
+        `if(typeof callee!=="function")throw new TypeError("value is not callable");`,
         `const result=callee(${args});`,
         `if(vm.onSignal && callee.builtin===1)vm.onSignal(vm.program.functions[id],result);`,
         `return vm.normalizeArray(result);}`

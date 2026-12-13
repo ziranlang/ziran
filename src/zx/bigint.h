@@ -141,7 +141,8 @@ static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
     v = zx_utf8(r, digits);
   }
   if (v.type != ZX_STRING) {
-    zx_error("BigInt requires an integer, boolean or string");
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR,
+                   "BigInt requires an integer, boolean or string");
   }
   return big_value(r, big_parse(v, 0));
 }
@@ -311,8 +312,11 @@ static BigInt *big_decode(BigInt *v, size_t width, int is_signed) {
 static ZxValue big_truncate(ZxRuntime *r, ZxValue width, ZxValue value, int is_signed) {
   const BigInt *a = big_data(value);
   double d = trunc(width.number);
-  if (!a || width.type != ZX_NUMBER || d < 0 || d > 9007199254740991.0) {
-    zx_error("invalid BigInt width or value");
+  if (width.type != ZX_NUMBER || d < 0 || d > 9007199254740991.0) {
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "invalid BigInt width");
+  }
+  if (!a) {
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "expected a BigInt");
   }
   if (!d || isnan(d)) {
     return zx_bigint_i64(r, 0);
@@ -321,7 +325,7 @@ static ZxValue big_truncate(ZxRuntime *r, ZxValue width, ZxValue value, int is_s
     return value;
   }
   if (d > UINT32_MAX - 31) {
-    zx_error("BigInt is too large");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "BigInt is too large");
   }
   size_t bits = (size_t)d;
   return big_value(r, big_decode(big_window(a, (bits + 31) / 32), bits, is_signed));
@@ -487,7 +491,7 @@ static ZxValue big_method(ZxRuntime *r, ZxValue receiver, ZxValue key,
   }
   double base = !n || args[0].type == ZX_VOID ? 10 : trunc(args[0].number);
   if (!(base >= 2 && base <= 36)) {
-    zx_error("invalid BigInt radix");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "invalid BigInt radix");
   }
   return big_text(r, big_data(receiver), (unsigned)base);
 }

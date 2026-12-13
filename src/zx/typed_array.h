@@ -289,7 +289,7 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return index < view->length ? view_read(view, index) : zx_void();
   }
   if (count == 3) {
-    zx_error("typed array metadata is read only");
+    property_error(r, "typed array metadata is read only");
   }
   if (named(key, "length")) {
     return zx_number((double)view->length);
@@ -370,7 +370,7 @@ static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
   unsigned width = zx_typed_bytes(kind);
   if (!storage || storage->detached || !width || offset % width ||
       offset > storage->size || length > (storage->size - offset) / width) {
-    zx_error("invalid or misaligned typed array view");
+    numeric_range_error(r, "invalid or misaligned typed array view");
   }
   NumericView *view = malloc(sizeof *view);
   if (!view) {
@@ -386,7 +386,7 @@ static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
 static ZxValue allocate_view(ZxRuntime *r, int kind, size_t length) {
   unsigned width = zx_typed_bytes(kind);
   if (!width || length > UINT32_MAX / width) {
-    zx_error("invalid typed array length");
+    numeric_range_error(r, "invalid typed array length");
   }
   return new_view(r, kind, new_buffer(r, length * width), 0, length);
 }
@@ -418,7 +418,7 @@ static ZxValue view_snapshot(ZxRuntime *r, NumericView *view) {
 static void set_view(ZxRuntime *r, NumericView *dest, size_t offset, ZxValue source) {
   size_t count = sequence_length(source);
   if (offset > dest->length || count > dest->length - offset) {
-    zx_error("source does not fit in typed array");
+    numeric_range_error(r, "source does not fit in typed array");
   }
   NumericView *other = as_view(source);
   if (other && other->kind == dest->kind) {
@@ -557,7 +557,7 @@ ZxValue zx_copy_view(ZxRuntime *r, ZxValue source, ZxValue buffer) {
   }
   view = zx_userdata_data(source, &data_view_class);
   if (!view) {
-    zx_error("expected a numeric view");
+    property_error(r, "expected a numeric view");
   }
   if (!refresh_view(view)) {
     property_error(r, "out-of-bounds DataView");
@@ -601,7 +601,7 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
   }
   if (op == ZX_TA_FROM_BASE64 || op == ZX_TA_FROM_HEX) {
     if (kind != ZX_TA_U8) {
-      zx_error("byte codecs require Uint8Array");
+      property_error(r, "byte codecs require Uint8Array");
     }
     return decode_view(r, NULL, op == ZX_TA_FROM_HEX, args, count);
   }
@@ -622,7 +622,7 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
     int remainder = count < 3 || args[2].type == ZX_VOID;
     if (offset > storage->size ||
         (remainder && !storage->resizable && (storage->size - offset) % width)) {
-      zx_error("invalid typed array byte range");
+      numeric_range_error(r, "invalid typed array byte range");
     }
     size_t length =
         remainder ? (storage->size - offset) / width : buffer_index(r, args[2]);

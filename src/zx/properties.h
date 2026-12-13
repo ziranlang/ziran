@@ -34,9 +34,8 @@ static int object_method_name(ZxValue);
 static int same_value(ZxValue, ZxValue);
 static ZxValue property_key(ZxRuntime *, ZxValue);
 
-static void property_error(ZxRuntime *r, const char *message) {
-  ZxValue text = zx_utf8(r, message);
-  zx_throw(r, error_new(r, ZX_BUILTIN_TYPE_ERROR, &text, 1));
+static _Noreturn void property_error(ZxRuntime *r, const char *message) {
+  zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, message);
 }
 
 static ObjectIndex *object_info(ZxRuntime *r, ZxValue object) {
@@ -391,9 +390,8 @@ static double property_number(ZxRuntime *r, ZxValue value) {
   return zx_builtin_number(r, &value, 1).number;
 }
 
-static void numeric_range_error(ZxRuntime *r, const char *message) {
-  ZxValue text = zx_utf8(r, message);
-  zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &text, 1));
+static _Noreturn void numeric_range_error(ZxRuntime *r, const char *message) {
+  zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, message);
 }
 
 /* ToBigInt rejects Numbers, unlike the explicit BigInt constructor. */

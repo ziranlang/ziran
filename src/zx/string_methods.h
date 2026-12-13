@@ -28,7 +28,7 @@ static ZxValue string_fill(ZxRuntime *r, ZxValue value, ZxValue fill, size_t cou
     return value;
   }
   if (length > ZX_STRING_LIMIT || count > ZX_STRING_LIMIT - length) {
-    zx_error("invalid string length");
+    numeric_range_error(r, "invalid string length");
   }
   ZxValue result = allocate_heap(r, ZX_STRING, length + count, true);
   memcpy(result.heap->text + (start ? count : 0), value.heap->text,
@@ -53,7 +53,7 @@ static ZxValue string_concat(ZxRuntime *r, ZxValue value, const ZxValue *args,
   for (size_t i = 0; i < count; i++) {
     ZxValue part = parts.heap->items[i] = zx_text(r, args[i]);
     if (total > ZX_STRING_LIMIT || part.heap->length > ZX_STRING_LIMIT - total) {
-      zx_error("invalid string length");
+      numeric_range_error(r, "invalid string length");
     }
     total += part.heap->length;
   }
@@ -149,7 +149,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     long count = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0;
     if (count < 0 || (n && isinf(args[0].number)) ||
         (length && (size_t)count > ZX_STRING_LIMIT / length)) {
-      zx_error("invalid repetition count");
+      numeric_range_error(r, "invalid repetition count");
     }
     *result = string_fill(r, zx_utf8(r, ""), value, length * (size_t)count, 0);
     return 1;

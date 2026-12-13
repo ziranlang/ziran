@@ -226,7 +226,7 @@ static ZxValue set_operation(ZxRuntime *r, ZxValue receiver, ZxValue mode,
                              ZxValue other) {
   int kind = zx_collection_kind(other);
   if (kind != ZX_BUILTIN_SET && kind != ZX_BUILTIN_MAP) {
-    zx_error("expected a set-like collection");
+    property_error(r, "expected a set-like collection");
   }
   Collection *a = receiver.heap->data, *b = other.heap->data;
   int subset = named(mode, "isSubsetOf"), superset = named(mode, "isSupersetOf"),
@@ -291,14 +291,14 @@ static ZxValue collection_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     ZxValue token = count > 2 ? args[2] : zx_void();
     if (!weak_key(key) || equal(key, value) ||
         (token.type != ZX_VOID && !weak_key(token))) {
-      zx_error("invalid finalization registration");
+      property_error(r, "invalid finalization registration");
     }
     collection_append(c, key, value, token);
     return zx_void();
   }
   if (named(mode, "unregister")) {
     if (!weak_key(key)) {
-      zx_error("invalid unregister token");
+      property_error(r, "invalid unregister token");
     }
     size_t before = c->size;
     for (size_t i = 0; i < c->used; i++) {
@@ -325,7 +325,7 @@ static ZxValue collection_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   }
   if (named(mode, "forEach")) {
     if (key.type != ZX_FUNCTION) {
-      zx_error("forEach requires a callback");
+      property_error(r, "forEach requires a callback");
     }
     size_t cursor = 0;
     ZxValue call[] = {zx_void(), zx_void(), receiver};
@@ -443,7 +443,7 @@ static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
   Collection *c = out.heap->data;
   if (id == ZX_BUILTIN_FINALIZATION_REGISTRY) {
     if (input.type != ZX_FUNCTION) {
-      zx_error("expected a finalizer");
+      property_error(r, "expected a finalizer");
     }
     c->cleanup = input;
     return out;
@@ -456,7 +456,7 @@ static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     return out;
   }
   if (group && (n < 2 || args[1].type != ZX_FUNCTION)) {
-    zx_error("Map.groupBy requires a callback");
+    property_error(r, "Map.groupBy requires a callback");
   }
   ZxValue live[] = {out, input};
   ZxRoots roots = {r->roots, live, 2};

@@ -213,7 +213,7 @@ static int has_extension(const char *text) {
 
 static char *search(Parser *p, const char *base) {
   static const char *const suffixes[] = {".lua",      "/init.lua", ".ts", ".tsx",
-                                         "/index.ts", ".zx",       NULL};
+                                         "/index.ts", ".zx",       ".c",  NULL};
   size_t length = strlen(base);
   char *candidate = alloc(p, length + 16);
   if (has_extension(base)) {

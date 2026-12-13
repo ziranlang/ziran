@@ -304,6 +304,12 @@ struct CFn {
   CFn *next;
 };
 
+typedef struct CExport {
+  const char *name, *signature;
+  CExpr *call;
+  struct CExport *next;
+} CExport;
+
 struct C99 {
   Frontend *frontend;
   SourceModule *module;
@@ -311,6 +317,9 @@ struct C99 {
   size_t count, capacity_tokens, at;
   CScope *scope;
   CFn *functions;
+  CFn *initializer;
+  CExport *exports;
+  const char *declarations, *type_source;
   const char *function_name;
   size_t file_static_bytes;
   uint32_t function_base, function_count;
@@ -350,5 +359,6 @@ void c99_prepare(C99 *c);
 void c99_lower(C99 *c);
 Type *c99_host_type(Frontend *f, CType *t);
 void c99_declarations(C99 *c, FILE *out);
+void c99_function_declarations(C99 *c, FILE *out);
 
 #endif

@@ -89,6 +89,7 @@ static void usage(void) {
        "       ziran link PACKAGE DIRECTORY | unlink PACKAGE\n"
        "       ziran clean [DIRECTORY]\n"
        "       ziran check SOURCE\n"
+       "       ziran bindings MODULE.c\n"
        "       ziran run [DIRECTORY|SOURCE|IMAGE.zx] [--] [ARGUMENT...]\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
@@ -304,10 +305,15 @@ int main(int argc, char **argv) {
   if (metadata_output && !functions_only) {
     zx_error("--metadata-out requires emit-native --functions-only");
   }
-  if (strcmp(command, "check") && strcmp(command, "run") && strcmp(command, "build") &&
-      strcmp(command, "inspect") && strcmp(command, "source") &&
-      strcmp(command, "encode") && strcmp(command, "emit-native") &&
-      strcmp(command, "services") && strcmp(command, "package")) {
+  int bindings = !strcmp(command, "bindings");
+  if (bindings && (argc != 3 || !ends(input, ".c"))) {
+    zx_error("bindings requires a C module and writes declarations to stdout");
+  }
+  if (!bindings && strcmp(command, "check") && strcmp(command, "run") &&
+      strcmp(command, "build") && strcmp(command, "inspect") &&
+      strcmp(command, "source") && strcmp(command, "encode") &&
+      strcmp(command, "emit-native") && strcmp(command, "services") &&
+      strcmp(command, "package")) {
     zx_error("unknown command %s", command);
   }
   if (!strcmp(command, "package") && (!output || !strcmp(input, "-"))) {
@@ -398,7 +404,7 @@ int main(int argc, char **argv) {
         zx_error("cannot allocate public type declarations");
       }
     }
-    compiler_source(&runtime, input, d.root, declarations,
+    compiler_source(&runtime, input, d.root, declarations, bindings ? stdout : NULL,
                     overlay ? read_overlays(&d.arena) : NULL, external_packages);
     if (declarations && fclose(declarations)) {
       zx_error("cannot finish public type declarations");
@@ -410,7 +416,11 @@ int main(int argc, char **argv) {
   } else {
     load(&d, input, details);
   }
-  if (!strcmp(command, "check")) {
+  if (bindings) {
+    if (fflush(stdout) || ferror(stdout)) {
+      zx_error("cannot write bindings");
+    }
+  } else if (!strcmp(command, "check")) {
     printf("%s: types and supported constructs verified\n", input);
   } else if (!strcmp(command, "inspect")) {
     driver_inspect(&d, details);

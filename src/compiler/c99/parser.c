@@ -2240,7 +2240,52 @@ static void adapt_main(C99 *c) {
   c->functions = entry;
 }
 
-/* The compiler calls this after c99_lex + c99_preprocess. */
+/* Only direct statements in the initializer declare exports. This keeps names
+ * and slots static even when the value is a closure or a mutable object. */
+static const char *binding_literal(C99 *c, CExpr *arg) {
+  if (arg->kind != CX_STRING || !arg->length || memchr(arg->text, 0, arg->length)) {
+    c99_error(c, arg->line, arg->file, "expected a non-empty string literal");
+  }
+  return source_text(&c->frontend->arena, arg->text, arg->length);
+}
+
+static void module_bindings(C99 *c, CFn *fn) {
+  if (!fn->is_static || fn->type->base->kind != C_VOID || fn->type->param_count ||
+      fn->type->variadic) {
+    c99_error(c, fn->line, fn->file, "expected static void zx_module_init(void)");
+  }
+  c->initializer = fn;
+  CExport **next = &c->exports;
+  for (CStmt *s = fn->body->list; s; s = s->next) {
+    CExpr *call = s->expr;
+    if (s->kind != CS_EXPR || !call || call->kind != CX_CALL ||
+        call->a->kind != CX_NAME) {
+      continue;
+    }
+    if (!strcmp(call->a->text, "__zxv_types")) {
+      if (c->declarations) {
+        c99_error(c, call->line, call->file, "duplicate module type declarations");
+      }
+      c->declarations = binding_literal(c, call->args);
+      call->integer = 1;
+    } else if (!strcmp(call->a->text, "__zxv_export")) {
+      CExport *binding = node_memory(c, sizeof *binding);
+      binding->call = call;
+      binding->name = binding_literal(c, call->args);
+      binding->signature = binding_literal(c, call->args->next->next);
+      for (const char *p = binding->name; *p; p++) {
+        if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || *p == '_' ||
+              (p != binding->name && *p >= '0' && *p <= '9'))) {
+          c99_error(c, call->line, call->file, "invalid export name '%s'",
+                    binding->name);
+        }
+      }
+      *next = binding;
+      next = &binding->next;
+    }
+  }
+}
+
 void c99_parse(C99 *c) {
   push_scope(c);
   c->file_scope = c->scope;
@@ -2248,6 +2293,11 @@ void c99_parse(C99 *c) {
     external_declaration(c);
   }
   adapt_main(c);
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (fn->defined && !strcmp(fn->name, "zx_module_init")) {
+      module_bindings(c, fn);
+    }
+  }
   for (CVar *var = c->file_scope->vars; var; var = var->next) {
     if (var->tentative && !var->defined) {
       var->defined = 1;

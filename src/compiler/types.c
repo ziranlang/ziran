@@ -945,16 +945,27 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
            : right->kind == TYPE_NEVER ? left
                                        : frontend_union(f, left, right);
   }
-  if (check_assignable(a, b, 0) && covers_members(a, b)) {
-    return a;
+  // Decorated arrays retain their indexed element type as well as named fields.
+  if (a->kind == ZX_OBJECT && b->kind == ZX_ARRAY) {
+    return intersect_types(f, b, a, depth + 1);
   }
-  if (check_assignable(b, a, 0) && covers_members(b, a)) {
-    return b;
+  int decorated_array = a->kind == ZX_ARRAY && b->kind == ZX_OBJECT;
+  if (!decorated_array) {
+    if (check_assignable(a, b, 0) && covers_members(a, b)) {
+      return a;
+    }
+    if (check_assignable(b, a, 0) && covers_members(b, a)) {
+      return b;
+    }
+    if (a->kind != ZX_OBJECT || b->kind != ZX_OBJECT) {
+      return frontend_primitive(f, TYPE_NEVER);
+    }
   }
-  if (a->kind != ZX_OBJECT || b->kind != ZX_OBJECT) {
-    return frontend_primitive(f, TYPE_NEVER);
+  Type *out = frontend_primitive(f, a->kind);
+  if (decorated_array) {
+    *out = *a;
+    out->properties = NULL;
   }
-  Type *out = frontend_primitive(f, ZX_OBJECT);
   for (Symbol *p = a->properties; p; p = p->next) {
     property(f, out, p->name, p->type, p->optional);
   }

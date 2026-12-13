@@ -2210,6 +2210,17 @@ static uint32_t value_argument(Emit *e, CExpr *item) {
  * The opcodes and builtins are shared by the native and browser runners. */
 static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   const char *op = name + 6;
+  if (!strcmp(op, "export") || !strcmp(op, "types")) {
+    if (!expr->integer || e->fn != e->m->c->initializer) {
+      c99_error(e->m->c, expr->line, expr->file,
+                "zxv_%s must be a direct statement in zx_module_init", op);
+    }
+    if (!strcmp(op, "export")) {
+      uint32_t value = expression(e, expr->args->next);
+      EMIT(e, GLOBAL_SET, (uint32_t)e->module->index, (uint32_t)expr->integer, value);
+    }
+    return undefined_value(e);
+  }
   if (!strcmp(op, "callback")) {
     CExpr *label = expr->args;
     CExpr *fn = label ? label->next : NULL;
@@ -2311,6 +2322,11 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"char_code", 2},
                     {"protect", 1},
                     {"promise_info", 1},
+                    {"promise_resolve", 1},
+                    {"promise_all", 1},
+                    {"regexp", 2},
+                    {"new_set", 1},
+                    {"error", 1},
                     {"task_promise", 0},
                     {"throw", 1},
                     {"print", 1},
@@ -2422,6 +2438,18 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = branch_select(e, TEMP(e, BINARY, BIN_EQ, kind, expected));
   } else if (!strcmp(op, "to_string") || !strcmp(op, "keys")) {
     result = call_closure(e, TEMP(e, BUILTIN, !strcmp(op, "keys") ? 21 : 2), &args);
+  } else if (!strcmp(op, "regexp") || !strcmp(op, "new_set")) {
+    int regex = !strcmp(op, "regexp");
+    uint32_t constructor = TEMP(e, BUILTIN, regex ? ZX_BUILTIN_REGEXP : ZX_BUILTIN_SET);
+    uint32_t parameters = regex ? TEMP(e, ARRAY, a, b) : TEMP(e, ARRAY, a);
+    uint32_t construct = TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_CONSTRUCT);
+    result = TEMP(e, CALL, construct, constructor, parameters);
+  } else if (!strcmp(op, "promise_resolve") || !strcmp(op, "promise_all") ||
+             !strcmp(op, "error")) {
+    unsigned id = !strcmp(op, "promise_resolve") ? ZX_BUILTIN_PROMISE_RESOLVE
+                  : !strcmp(op, "promise_all")   ? ZX_BUILTIN_PROMISE_ALL
+                                                 : ZX_BUILTIN_ERROR;
+    result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "protect") || !strcmp(op, "promise_info") ||
              !strcmp(op, "task_promise")) {
     unsigned id = !strcmp(op, "protect")        ? ZX_BUILTIN_PROTECT
@@ -4388,6 +4416,14 @@ static void declaration_type(C99 *c, FILE *out, CType *type) {
 
 /* Every non-static defined C function has a typed import declaration. */
 void c99_declarations(C99 *c, FILE *out) {
+  if (c->exports) {
+    frontend_type_declarations(c->frontend, c->module, out);
+    return;
+  }
+  c99_function_declarations(c, out);
+}
+
+void c99_function_declarations(C99 *c, FILE *out) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (!fn->defined || fn->is_static) {
       continue;
@@ -4504,6 +4540,11 @@ void c99_lower(C99 *c) {
   uint32_t function_count = c->function_count;
   /* Slots: static block + helpers + one per defined function. */
   mod->slots = SLOT_HELPERS + HELPER_COUNT + (uint32_t)(function_count - HELPER_COUNT);
+  for (CExport *binding = c->exports; binding; binding = binding->next) {
+    Symbol *s = frontend_find(m->scope, binding->name, 0);
+    binding->call->integer = mod->slots++;
+    s->slot = (int)binding->call->integer;
+  }
   /* The linker reserved the complete function table before lowering. */
   uint32_t index = function_base;
   for (int helper = 0; helper < HELPER_COUNT; helper++, index++) {
@@ -4584,12 +4625,26 @@ void c99_lower(C99 *c) {
       end_static(&e);
     }
   }
+  if (c->initializer) {
+    uint32_t initializer =
+        TEMP(&e, GLOBAL_GET, (uint32_t)m->index, (uint32_t)c->initializer->slot);
+    TEMP(&e, CALL, initializer);
+  }
   patch(&e, ready, 1, here(&e));
   EMIT(&e, RETURN, block);
   out->registers = e.peak;
   free(e.parents);
   zm->init = init_index;
   zm->slots = mod->slots;
+  if (c->exports) {
+    for (CFn *fn = c->functions; fn; fn = fn->next) {
+      if (fn->defined && !fn->is_static) {
+        frontend_find(m->scope, fn->name, 0)->slot = fn->slot;
+      }
+    }
+    frontend_exports(f, m);
+    return;
+  }
   /* Exports: non-static defined functions. */
   size_t exports = 0;
   for (CFn *fn = c->functions; fn; fn = fn->next) {

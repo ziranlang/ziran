@@ -14,9 +14,12 @@
   must compile into portable ZX for native and browser runners. Keep platform
   operations behind explicit host interfaces; a ZX interface around a
   target-specific implementation does not meet this requirement. TS/TSX,
-  Lua (see `docs/lua.md`) and C are frontends. A module's TS entry is only a
-  thin typed interface importing its C implementation, and Lua uses the same
-  entry. Existing `native("name")` bindings remain during migration and for
+  Lua (see `docs/lua.md`) and C are frontends. A module entry is a C file that
+  publishes typed values with `zxv_export` in `zx_module_init`
+  (`docs/c99.md`); C, TS and Lua import that one entry, and
+  `npm run bindings` generates its editor declarations. A TS entry not yet
+  ported is only a thin typed interface importing its C implementation.
+  Existing `native("name")` bindings remain during migration and for
   host operations; maintain one `native.json` for their Linux, Android and
   browser providers. CSS
   stays as CSS resources. Never add module logic in TS. Port a TS module you

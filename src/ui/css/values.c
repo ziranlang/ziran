@@ -4097,69 +4097,67 @@ int css_specified_value(const char *name, const char *value, char out[512]) {
 /* Resolve the list's final font size first so em lengths resolve the way a
  * browser computes them, independent of declaration order. Important
  * declarations win, then source order. */
-static void prepare_em_base(const char *decls, const Style *style,
+static void prepare_em_base(const CssProperty *decls, const Style *style,
                             const Style *parent) {
-  CssDeclaration scan;
-  const char *cursor = decls;
   double reference = em_reference(style, parent), selected = reference;
   int chosen = 0, chosen_important = 0;
   CssNumericContext ctx = {reference, 16, css_viewport_extent(0),
                            css_viewport_extent(1)};
-  while (css_declaration(&cursor, &scan)) {
-    if ((strcasecmp(scan.name, "font-size") && strcasecmp(scan.name, "font")) ||
-        (chosen && chosen_important > scan.important)) {
+  for (const CssProperty *scan = decls; scan; scan = scan->next) {
+    if ((strcasecmp(scan->name, "font-size") && strcasecmp(scan->name, "font")) ||
+        (chosen && chosen_important > scan->important)) {
       continue;
     }
     Style font = *style;
-    if (css_font_declaration(scan.name, scan.value, &font, parent, &ctx, 1) > 0) {
+    if (css_font_declaration(scan->name, scan->value, &font, parent, &ctx, 1) > 0) {
       selected = font.size;
       chosen = 1;
-      chosen_important = scan.important;
+      chosen_important = scan->important;
     }
   }
   em_base = selected;
 }
 
-void css_writing_declarations(const char *text, Style *style, const Style *parent,
-                              int important) {
-  CssDeclaration declaration;
-  while (css_declaration(&text, &declaration)) {
-    if (declaration.important != important ||
-        (strcasecmp(declaration.name, "all") &&
-         strcasecmp(declaration.name, "writing-mode") &&
-         strcasecmp(declaration.name, "direction"))) {
+void css_writing_declarations(const CssProperty *text, Style *style,
+                              const Style *parent, int important) {
+  for (const CssProperty *declaration = text; declaration;
+       declaration = declaration->next) {
+    if (declaration->important != important ||
+        (strcasecmp(declaration->name, "all") &&
+         strcasecmp(declaration->name, "writing-mode") &&
+         strcasecmp(declaration->name, "direction"))) {
       continue;
     }
     char value[512];
-    if (!resolve_vars(declaration.value, value, sizeof value, 0)) {
+    if (!resolve_vars(declaration->value, value, sizeof value, 0)) {
       continue;
     }
-    if (!strcasecmp(declaration.name, "all")) {
+    if (!strcasecmp(declaration->name, "all")) {
       if (wide_keyword(trim(value))) {
         style->writing_mode =
             parent && strcasecmp(trim(value), "initial") ? parent->writing_mode : 0;
       }
     } else {
-      css_writing_value(declaration.name, trim(value), parent, style);
+      css_writing_value(declaration->name, trim(value), parent, style);
     }
   }
 }
 
-void css_color_declarations(const char *text, Style *style, const Style *parent,
+void css_color_declarations(const CssProperty *text, Style *style, const Style *parent,
                             int important) {
-  CssDeclaration declaration;
-  while (css_declaration(&text, &declaration)) {
-    if (declaration.important == important && !strcasecmp(declaration.name, "all")) {
+  for (const CssProperty *declaration = text; declaration;
+       declaration = declaration->next) {
+    if (declaration->important == important && !strcasecmp(declaration->name, "all")) {
       char value[512];
-      if (resolve_vars(declaration.value, value, sizeof value, 0) &&
+      if (resolve_vars(declaration->value, value, sizeof value, 0) &&
           wide_keyword(trim(value))) {
         inherit_property("color", style,
                          !strcasecmp(trim(value), "initial") ? NULL : parent);
       }
-    } else if (declaration.important == important &&
-               !strcasecmp(declaration.name, "color")) {
+    } else if (declaration->important == important &&
+               !strcasecmp(declaration->name, "color")) {
       Style before = *style;
-      if (!apply_prop(declaration.name, declaration.value, style, parent, "color",
+      if (!apply_prop(declaration->name, declaration->value, style, parent, "color",
                       NULL)) {
         *style = before;
       }
@@ -4167,43 +4165,38 @@ void css_color_declarations(const char *text, Style *style, const Style *parent,
   }
 }
 
-void css_declarations(const char *decls, Style *style, const Style *parent,
+void css_declarations(const CssProperty *decls, Style *style, const Style *parent,
                       const char *source, int important, const char *scope) {
-  if (important && !strchr(decls, '!')) {
-    return;
-  }
   prepare_em_base(decls, style, parent);
-  CssDeclaration decl;
-  while (css_declaration(&decls, &decl)) {
-    if (decl.important != important) {
+  for (const CssProperty *decl = decls; decl; decl = decl->next) {
+    if (decl->important != important) {
       continue;
     }
     Style before = *style;
     Style candidate = *style;
-    Style *target = !strcasecmp(decl.name, "color") ? &candidate : style;
-    if (!apply_prop(decl.name, decl.value, target, parent, source, scope)) {
+    Style *target = !strcasecmp(decl->name, "color") ? &candidate : style;
+    if (!apply_prop(decl->name, decl->value, target, parent, source, scope)) {
       *style = before;
     } else if (important) {
-      style->animation_important |= css_motion_properties(decl.name);
+      style->animation_important |= css_motion_properties(decl->name);
     }
   }
 }
 
-uint64_t css_keyframe_declarations(const char *text, Style *style, const Style *parent,
-                                   const char *scope) {
+uint64_t css_keyframe_declarations(const CssProperty *text, Style *style,
+                                   const Style *parent, const char *scope) {
   uint64_t mask = 0;
-  CssDeclaration decl;
   prepare_em_base(text, style, parent);
-  while (css_declaration(&text, &decl)) {
-    if (decl.important) {
+  for (const CssProperty *decl = text; decl; decl = decl->next) {
+    if (decl->important) {
       continue;
     }
-    uint64_t properties = css_motion_properties(decl.name);
-    if (!properties && strcasecmp(decl.name, "animation-timing-function")) {
+    uint64_t properties = css_motion_properties(decl->name);
+    if (!properties && strcasecmp(decl->name, "animation-timing-function")) {
       continue;
     }
     Style before = *style;
-    if (apply_prop(decl.name, decl.value, style, parent, "keyframes", scope)) {
+    if (apply_prop(decl->name, decl->value, style, parent, "keyframes", scope)) {
       mask |= properties;
     } else {
       *style = before;

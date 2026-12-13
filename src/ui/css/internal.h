@@ -29,6 +29,15 @@ typedef struct {
   int important;
 } CssDeclaration;
 
+/* A parsed declaration keeps the specified tokens. Variables, relative units
+ * and inheritance still resolve against each element during the cascade. */
+typedef struct CssProperty {
+  struct CssProperty *next;
+  const char *value;
+  int important;
+  char name[];
+} CssProperty;
+
 static inline char *trim(char *s) {
   char *e;
 
@@ -71,6 +80,7 @@ typedef struct CssSelector CssSelector;
 CssSelector *css_selector_compile(const char *, CssFilter *);
 void css_selector_free(CssSelector *);
 void css_selector_observations_clear(void);
+unsigned css_cache_state(const CssNode *);
 int css_selector_observes_id(const char *);
 int css_selector_observes_attribute(const char *);
 int css_selector_match(const CssSelector *, const CssNode *, const CssNode *, int *);
@@ -89,7 +99,12 @@ int css_filter_allows(const CssFilter *, const CssNodeFilter *);
 int css_declaration(const char **, CssDeclaration *);
 int css_property_inherits(const char *);
 int css_specified_value(const char *, const char *, char[512]);
-void css_declarations(const char *, Style *, const Style *parent, const char *,
+void css_writing_declarations(const CssProperty *, Style *, const Style *,
+                              int important);
+void css_color_declarations(const CssProperty *, Style *, const Style *, int important);
+uint64_t css_keyframe_declarations(const CssProperty *, Style *, const Style *,
+                                   const char *);
+void css_declarations(const CssProperty *, Style *, const Style *parent, const char *,
                       int important, const char *scope);
 void css_definitions_reset(void);
 void css_define(char *, const char *, int);

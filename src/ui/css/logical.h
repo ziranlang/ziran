@@ -22,6 +22,5 @@ int css_writing_value(const char *, const char *, const Style *, Style *);
 int css_logical_expand(const char *, const char *, const Style *,
                        CssLogicalExpansion *);
 void css_logical_parent(const Style *, const Style *, Style *);
-void css_writing_declarations(const char *, Style *, const Style *, int important);
 
 #endif

@@ -520,7 +520,7 @@ void zx_ui_pointer_move(int x, int y) {
   }
 }
 
-void zx_ui_pointer_up(int x, int y, int cancelled) {
+static void release_pointer(int x, int y, int cancelled, int published) {
   Node *captured = pointer_capture();
   PageGesture *page = &zx_ui.page;
   if (page->active && captured && captured->swipe_threshold && captured->scroll) {
@@ -571,9 +571,13 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
   if (captured || invoked) {
     zx_ui_update();
-  } else {
+  } else if (!published) {
     zx_ui_update_pointer();
   }
+}
+
+void zx_ui_pointer_up(int x, int y, int cancelled) {
+  release_pointer(x, y, cancelled, 0);
 }
 
 /* Android delivers the click and release together. Build the destination
@@ -582,6 +586,7 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
  * event order when a pointer-leave handler needs the hovered path. */
 void zx_ui_pointer_tap(int x, int y) {
   UiPointer *pointer = &zx_ui.pointer;
+  int lifted = 0;
   if (!pointer->capture && zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch")) {
     int leave = 0;
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
@@ -592,11 +597,15 @@ void zx_ui_pointer_tap(int x, int y) {
       }
     }
     if (!leave) {
+      lifted = 1;
       pointer->down = pointer->valid = 0;
     }
   }
+  unsigned long before = zx_ui_update_count();
   zx_ui_click(x, y);
-  zx_ui_pointer_up(x, y, 0);
+  /* An uncaptured tap already published the released pointer state. Keep
+   * release bookkeeping and handlers, but avoid laying out that frame twice. */
+  release_pointer(x, y, 0, lifted && before != zx_ui_update_count());
 }
 
 void zx_ui_pointer_leave(void) {

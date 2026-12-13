@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Speed up navigation in native ZX apps by parsing CSS declarations once per
+  stylesheet, indexing rules that depend on pointer state and retaining cached
+  styles across unrelated focus changes. Avoid a duplicate Android layout when
+  a tap has already drawn the destination with the finger lifted.
 - Prepare small packaged icons after the first Android frame and draw rounded
   images without a separate path clip. Reuse text measurements across tabs
   and pages, and release unused icon previews under memory pressure.

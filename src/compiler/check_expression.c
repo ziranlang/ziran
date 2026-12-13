@@ -3,6 +3,17 @@
 #include <stdio.h>
 #include <string.h>
 
+/* TypeScript sources are always strict: eval and arguments cannot be written. */
+static void check_strict_write(Check *c, Node *target) {
+  (void)c;
+  if (target->kind == N_NAME && target->text &&
+      (!strcmp(target->text, "eval") || !strcmp(target->text, "arguments")) &&
+      !frontend_javascript_source(target->source)) {
+    source_error(target->source, target->start,
+                 "TS1100: Invalid use of '%s' in strict mode.", target->text);
+  }
+}
+
 static Type *primitive(Check *c, int kind) {
   return frontend_primitive(c->frontend, kind);
 }
@@ -59,7 +70,8 @@ static Type *widen(Type *t) {
   if (t && t->kind == TYPE_UNION && frontend_kind(t) <= ZX_STRING) {
     return widen(t->element);
   }
-  return t && t->kind == TYPE_LITERAL ? t->element : t;
+  /* A marked enum member widens to its whole enum, not its primitive. */
+  return t && t->kind == TYPE_LITERAL ? (t->result ? t->result : t->element) : t;
 }
 
 static Type *strip_nullish(Frontend *f, Type *t) {
@@ -465,6 +477,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   Check child = *c;
   child.scope = n->scope;
+  child.labels = NULL;
   child.result = NULL;
   if ((n->flags & F_GENERATOR) && expected && expected->kind == ZX_FUNCTION &&
       expected->result && expected->result->name &&
@@ -484,6 +497,16 @@ static Type *function(Check *c, Node *n, Type *expected) {
   if (child.in_async && child.expected_result &&
       child.expected_result->kind == TYPE_PROMISE) {
     child.expected_result = child.expected_result->element;
+  }
+  /* A generator body returns the iterator object, so an Iterable annotation
+   * expects the iterator its method produces. */
+  if ((n->flags & F_GENERATOR) && child.expected_result &&
+      child.expected_result->name && !strcmp(child.expected_result->name, "Iterable")) {
+    Type *iterator =
+        check_property(c->frontend, child.expected_result, "[Symbol.iterator]");
+    if (iterator && iterator->result) {
+      child.expected_result = iterator->result;
+    }
   }
   if (n->a->kind == N_BLOCK) {
     int terminal = check_statement(&child, n->a);
@@ -2255,6 +2278,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         !strcmp(op, "=") ||
         (len > 1 && op[len - 1] == '=' && strcmp(op, "===") && strcmp(op, "!==") &&
          strcmp(op, "<=") && strcmp(op, ">=") && strcmp(op, "==") && strcmp(op, "!="));
+    if (assign && n->a->kind == N_NAME) {
+      check_strict_write(c, n->a);
+    }
     /* Track fields introduced by direct initialization of an inferred empty
      * object. Keep declared shapes, reads and compound writes strict. */
     if (!strcmp(op, "=") && n->a->kind == N_GET && n->a->a->kind == N_NAME) {
@@ -2404,6 +2430,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   case N_UNARY:
   case N_POSTFIX: {
     Type *value = check_expression(c, n->a, NULL);
+    if ((!strcmp(n->text, "++") || !strcmp(n->text, "--")) && n->a->kind == N_NAME) {
+      check_strict_write(c, n->a);
+    }
     if ((!strcmp(n->text, "++") || !strcmp(n->text, "--")) &&
         (n->a->kind == N_INDEX || n->a->kind == N_GET)) {
       Type *object = check_expression(c, n->a->a, NULL);

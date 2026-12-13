@@ -43,6 +43,17 @@ int check_statement(Check *c, Node *n) {
     c->scope = n->scope;
   }
   int terminal = 0;
+  /* A statement label names a break target; loops and continue statements
+   * also resolve labels that name an enclosing iteration. */
+  CheckLabel label = {.name = n->text, .loopish = 0, .next = c->labels};
+  int labeled = 0;
+  if (n->text && (n->kind == N_BLOCK || n->kind == N_FOR || n->kind == N_FOR_IN ||
+                  n->kind == N_FOR_OF || n->kind == N_WHILE || n->kind == N_DO ||
+                  n->kind == N_SWITCH)) {
+    label.loopish = n->kind != N_BLOCK;
+    c->labels = &label;
+    labeled = 1;
+  }
   switch (n->kind) {
   case N_BLOCK: {
     // Signatures are hoisted; captured const initializers need their checked
@@ -230,10 +241,29 @@ int check_statement(Check *c, Node *n) {
   }
   case N_BREAK:
   case N_CONTINUE:
-    if (n->kind == N_BREAK && c->switch_break) {
+    if (n->text) {
+      CheckLabel *found = NULL;
+      for (CheckLabel *l = c->labels; l; l = l->next) {
+        if (!strcmp(l->name, n->text)) {
+          found = l;
+          break;
+        }
+      }
+      if (!found || (n->kind == N_CONTINUE && !found->loopish)) {
+        source_error(n->source, n->start,
+                     "TS1116: A %s statement can only jump to a label of an "
+                     "enclosing statement.",
+                     n->kind == N_BREAK ? "break" : "continue");
+      }
+    } else if (n->kind == N_BREAK && c->switch_break) {
       *c->switch_break = 1;
     } else if (!c->in_loop) {
-      source_error(n->source, n->start, "loop control requires a loop");
+      source_error(n->source, n->start,
+                   n->kind == N_BREAK
+                       ? "TS1105: A 'break' statement can only be used within an "
+                         "enclosing iteration or switch statement."
+                       : "TS1104: A 'continue' statement can only be used within "
+                         "an enclosing iteration statement.");
     }
     terminal = 1;
     break;
@@ -264,6 +294,9 @@ int check_statement(Check *c, Node *n) {
     break;
   default:
     source_error(n->source, n->start, "unsupported statement in type checking");
+  }
+  if (labeled) {
+    c->labels = label.next;
   }
   c->scope = previous;
   return terminal;

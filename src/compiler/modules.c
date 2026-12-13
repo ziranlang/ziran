@@ -124,7 +124,13 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
   for (Symbol *s = scope->symbols; s; s = s->next) {
     if (s->is_type == is_type && !strcmp(s->name, name)) {
       Node *first = s->declaration;
-      if (is_type && first && first->kind == N_INTERFACE && node->kind == N_INTERFACE) {
+      /* A class and an interface with one name merge into a single type. */
+      if (is_type && first && node &&
+          ((first->kind == N_INTERFACE &&
+            (node->kind == N_INTERFACE ||
+             (node->kind == N_TYPE && (node->flags & F_TEMPLATE)))) ||
+           (first->kind == N_TYPE && (first->flags & F_TEMPLATE) &&
+            node->kind == N_INTERFACE))) {
         if (first == node) {
           return s;
         }
@@ -151,6 +157,20 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
         } else if (node->a) {
           first->a = node->a;
         }
+        return s;
+      }
+      /* Ambient function declarations repeat under one name as overloads.
+       * Chain the signatures so calls consider every declaration. */
+      if (!is_type && first && first->kind == N_BIND && node->kind == N_BIND &&
+          (first->flags & node->flags & F_AMBIENT) &&
+          (first->flags & node->flags & F_TEMPLATE) && first->annotation &&
+          node->annotation && first->annotation->kind == N_TYPE_FUNCTION &&
+          node->annotation->kind == N_TYPE_FUNCTION && !first->b && !node->b) {
+        Node **tail = &first->annotation->next;
+        while (*tail) {
+          tail = &(*tail)->next;
+        }
+        *tail = node->annotation;
         return s;
       }
       if (!is_type && node->kind == N_BIND && !(node->flags & F_VAR) &&

@@ -2,11 +2,18 @@
 #define ZIRAN_CHECK_H
 #include "frontend.h"
 typedef struct Narrow Narrow;
+typedef struct CheckLabel CheckLabel;
 
 struct Narrow {
   Node *expression;
   Type *type;
   Narrow *next;
+};
+
+struct CheckLabel {
+  const char *name;
+  int loopish;
+  CheckLabel *next;
 };
 
 typedef struct {
@@ -16,6 +23,7 @@ typedef struct {
   Type *result, *expected_result, *yield_context, *spread_context;
   int in_loop, in_async, const_context;
   int *switch_break;
+  CheckLabel *labels;
 } Check;
 
 Type *check_expression(Check *, Node *, Type *);

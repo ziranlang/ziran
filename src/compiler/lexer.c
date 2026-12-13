@@ -86,25 +86,50 @@ char *source_template(Source *s, size_t from, size_t to, size_t *length, int tag
       uint32_t value = 0;
       int digits = c == 'x' ? 2 : 4;
       if (c == 'u' && i + 1 < to && s->text[i + 1] == '{') {
+        /* An extended escape reads one to eight hex digits. Longer digit
+         * runs exceed the code point range and report the same value error. */
         i++;
+        size_t first_digit = i + 1;
+        int overflow = 0;
         digits = 0;
         while (i + 1 < to && s->text[i + 1] != '}') {
           int h = hex(s->text[++i]);
-          if (h < 0 || ++digits > 6) {
+          if (h < 0) {
             if (tagged) {
               return NULL;
             }
-            source_error(s, i, "invalid Unicode escape");
+            source_error(s, i, "TS1125: Hexadecimal digit expected.");
           }
-          value = value * 16 + h;
+          digits++;
+          /* Leading zeroes stay valid however long the digit run is. */
+          if (value <= 0x10ffff && value > (0x10ffffu - (unsigned)h) / 16u) {
+            overflow = 1;
+          }
+          if (!overflow) {
+            value = value * 16 + (uint32_t)h;
+          }
         }
-        if (!digits || i + 1 == to) {
+        if (!digits) {
           if (tagged) {
             return NULL;
           }
-          source_error(s, i, "invalid Unicode escape");
+          source_error(s, first_digit, "TS1125: Hexadecimal digit expected.");
+        }
+        if (i + 1 == to) {
+          if (tagged) {
+            return NULL;
+          }
+          source_error(s, i, "TS1125: Hexadecimal digit expected.");
         }
         i++;
+        if (overflow) {
+          if (tagged) {
+            return NULL;
+          }
+          source_error(s, first_digit,
+                       "TS1198: An extended Unicode escape value must be between "
+                       "0x0 and 0x10FFFF inclusive.");
+        }
       } else {
         for (int j = 0; j < digits; j++) {
           if (++i == to || hex(s->text[i]) < 0) {
@@ -115,12 +140,12 @@ char *source_template(Source *s, size_t from, size_t to, size_t *length, int tag
           }
           value = value * 16 + hex(s->text[i]);
         }
-      }
-      if (value > 0x10ffff) {
-        if (tagged) {
-          return NULL;
+        if (value > 0x10ffff) {
+          if (tagged) {
+            return NULL;
+          }
+          source_error(s, i, "Unicode escape out of range");
         }
-        source_error(s, i, "Unicode escape out of range");
       }
       utf8(out, &n, value);
       continue;
@@ -295,7 +320,7 @@ void lex_next(Lexer *l) {
         i++;
       }
       if (!digits) {
-        source_error(s, start, "invalid numeric literal");
+        source_error(s, i, "TS1125: Hexadecimal digit expected.");
       }
       t.number = value;
     } else {

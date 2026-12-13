@@ -88,7 +88,12 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (!is_async && !generator && frontend_javascript_source(l->source)) {
     n->flags |= F_CONSTRUCT;
   }
+  size_t name_start = n->start;
   if (l->token.kind == TOK_NAME) {
+    if (declaration) {
+      parse_binding_name(p);
+    }
+    name_start = l->token.start;
     n->text = parse_name(p);
   }
   n->type_parameters = parse_type_parameters(p);
@@ -100,7 +105,20 @@ static Node *function(Parser *p, int declaration, int is_async) {
     p->home = outer_home;
     parse_semicolon(p);
     signature_parameters(n->items);
-    if (p->ambient && !n->annotation) {
+    if (!p->ambient) {
+      /* A missing implementation is reported before a missing return type.
+       * Async and generator declarations count as implementations. */
+      Lexer look = *l;
+      token_take(&look, "export");
+      token_take(&look, "async");
+      token_take(&look, "function");
+      token_take(&look, "*");
+      if (!token_is(&look, n->text)) {
+        source_error(l->source, name_start,
+                     "TS2391: Function implementation is missing or not immediately "
+                     "following the declaration.");
+      }
+    } else if (!n->annotation) {
       source_error(l->source, n->start,
                    "TS7010: '%s' lacks a return-type annotation and implicitly has an "
                    "'any' return type.",
@@ -113,22 +131,25 @@ static Node *function(Parser *p, int declaration, int is_async) {
       n->flags |= F_OMITTED;
       return n;
     }
-    if (!p->ambient) {
-      Lexer look = *l;
-      token_take(&look, "export");
-      if (!token_take(&look, "function") || !token_is(&look, n->text)) {
-        source_error(l->source, n->start,
-                     "TS2391: Function implementation is missing or not immediately "
-                     "following the declaration.");
-      }
-      source_error(l->source, n->start, "function overloads are unsupported");
+    if (p->ambient) {
+      Node *name = source_node(n->source, N_NAME, n->start);
+      name->text = n->text;
+      n->kind = N_TYPE_FUNCTION;
+      n->a = n->annotation;
+      n->annotation = NULL;
+      Node *binding = ambient_binding(name, n);
+      /* On bindings F_TEMPLATE marks an ambient function declaration, whose
+       * repeated names merge into one overload chain. */
+      binding->flags |= F_TEMPLATE;
+      binding->items->flags |= F_TEMPLATE;
+      return binding;
     }
-    Node *name = source_node(n->source, N_NAME, n->start);
-    name->text = n->text;
-    n->kind = N_TYPE_FUNCTION;
-    n->a = n->annotation;
-    n->annotation = NULL;
-    return ambient_binding(name, n);
+    /* The adjacent implementation declares the function; the signature only
+     * carries its annotation through the implementation. */
+    n->kind = N_EMPTY;
+    n->flags |= F_OMITTED;
+    n->text = NULL;
+    return n;
   }
   if (!token_is(l, "{")) {
     source_error(l->source, l->token.start, "TS1144: '{' or ';' expected.");
@@ -193,7 +214,7 @@ static void template_ahead(Lexer *l, unsigned depth) {
       }
     }
   }
-  source_error(s, l->token.start, "unterminated template");
+  source_error(s, s->length, "TS1160: Unterminated template literal.");
 }
 
 static int arrow_ahead(Lexer from) {
@@ -312,7 +333,7 @@ static Node *template(Parser *p, Node *tag) {
       at++;
     }
     if (at == s->length) {
-      source_error(s, start, "unterminated template");
+      source_error(s, s->length, "TS1160: Unterminated template literal.");
     }
     Node *part = source_node(s, N_STRING, start);
     part->text = source_template(s, start, at, &part->text_length, tag != NULL);
@@ -1902,9 +1923,14 @@ Node *parse_statement(Parser *p) {
       using_declaration(*l, 0)) {
     return variables(p, 1);
   }
+  /* Only a leading identifier can introduce a label or a type alias. Looking
+   * ahead in any other token position could lex into a later template. */
   Lexer type_look = *l;
-  lex_next(&type_look);
-  if (l->token.kind == TOK_NAME && token_is(&type_look, ":")) {
+  int leading_name = l->token.kind == TOK_NAME;
+  if (leading_name) {
+    lex_next(&type_look);
+  }
+  if (leading_name && token_is(&type_look, ":")) {
     const char *label = parse_name(p);
     token_expect(l, ":");
     n->text = label;
@@ -1913,23 +1939,28 @@ Node *parse_statement(Parser *p) {
     p->labels = n;
     Node *target = parse_statement(p);
     p->labels = n->next;
-    if (target->kind != N_FOR && target->kind != N_WHILE && target->kind != N_DO &&
-        target->kind != N_FOR_OF && target->kind != N_FOR_IN &&
-        target->kind != N_SWITCH) {
-      if (!frontend_javascript_source(l->source)) {
+    if (target->kind == N_FOR || target->kind == N_WHILE || target->kind == N_DO ||
+        target->kind == N_FOR_OF || target->kind == N_FOR_IN ||
+        target->kind == N_SWITCH) {
+      if (!target->text) {
+        target->text = label;
         return target;
       }
-      /* A labelled statement supplies a named break target, without
-       * capturing an unlabelled break from an enclosing loop. */
-      n->kind = N_BLOCK;
-      n->items = target;
-      n->next = NULL;
-      return n;
+      /* Stacked labels each name the statement. Keep the first on the
+       * statement and wrap the outer one in a labelled block so every label
+       * stays a break target. */
+      if (!strcmp(target->text, label)) {
+        return target;
+      }
     }
-    target->text = label;
-    return target;
+    /* A labelled statement supplies a named break target, without capturing
+     * an unlabelled break from an enclosing loop. */
+    n->kind = N_BLOCK;
+    n->items = target;
+    n->next = NULL;
+    return n;
   }
-  if (token_is(l, "type") && type_look.token.kind == TOK_NAME) {
+  if (leading_name && token_is(l, "type") && type_look.token.kind == TOK_NAME) {
     lex_next(l);
     n->kind = N_TYPE;
     n->text = parse_name(p);
@@ -2129,10 +2160,33 @@ Node *parse_statement(Parser *p) {
         assignment->a->b = class_node(n->a, N_NAME, key);
         n->a = class_binding(class_node(n->a, N_NAME, key), NULL);
       }
-      if (!n->a || n->a->kind != N_VARIABLES || n->a->items->next || n->a->items->b ||
-          n->a->items->annotation) {
+      if (!n->a || n->a->kind != N_VARIABLES) {
         source_error(l->source, n->start,
-                     "iteration requires a single uninitialized binding");
+                     "TS2403: iteration requires a single uninitialized binding");
+      }
+      if (n->a->items->next) {
+        source_error(n->a->items->next->source, n->a->items->next->start,
+                     n->kind == N_FOR_OF
+                         ? "TS1188: Only a single variable declaration is allowed "
+                           "in a 'for...of' statement."
+                         : "TS1091: Only a single variable declaration is allowed "
+                           "in a 'for...in' statement.");
+      }
+      if (n->a->items->b) {
+        source_error(n->a->items->source, n->a->items->start,
+                     n->kind == N_FOR_OF
+                         ? "TS1190: The variable declaration of a 'for...of' "
+                           "statement cannot have an initializer."
+                         : "TS1191: The variable declaration of a 'for...in' "
+                           "statement cannot have an initializer.");
+      }
+      if (n->a->items->annotation) {
+        source_error(n->a->items->source, n->a->items->start,
+                     n->kind == N_FOR_OF
+                         ? "TS2483: The left-hand side of a 'for...of' statement "
+                           "cannot use a type annotation."
+                         : "TS2483: The left-hand side of a 'for...in' statement "
+                           "cannot use a type annotation.");
       }
       lex_next(l);
       n->b = parse_expression(p, 1);

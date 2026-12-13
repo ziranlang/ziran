@@ -41,6 +41,11 @@ A library build writes `name.zx` plus a `.zx.d.ts` interface:
     ./ziran build examples/greetings/functions.ts -o build/functions.zx
     ./ziran inspect build/functions.zx
 
+VS Code Play shares the compiled browser host between previews with matching
+providers and tools. Run `make preview-host` with the web SDK installed to
+prepare the LÖVE host before opening a game. A first Play without a prepared
+host builds it on demand. Each build compiles the project’s own ZX image.
+
 ## Runners
 
 | Build | Output in `build/` | Host |

@@ -98,6 +98,7 @@ export function buildNatives(
       return `--use-port=${name}`;
     });
     function buildLibrary(name: string) {
+      inputs?.add(fileURLToPath(new URL(`./${name}.sh`, import.meta.url)));
       return execFileSync(
         "sh",
         [
@@ -111,6 +112,9 @@ export function buildNatives(
     const cairo = usesCairo ? buildLibrary("cairo") : undefined;
     const theora = libraries.includes("theoradec") ? buildLibrary("theora") : undefined;
     const avif = libraries.includes("libavif") ? buildLibrary("avif") : undefined;
+    if (libraries.includes("openssl")) {
+      inputs?.add(fileURLToPath(new URL("./openssl.sh", import.meta.url)));
+    }
     const openssl = libraries.includes("openssl")
       ? execFileSync(
           "sh",

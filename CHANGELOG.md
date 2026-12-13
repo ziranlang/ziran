@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run the current project with `ziran .`. Reuse the browser host across
+  matching VS Code previews. `make preview-host` prepares the LÖVE host
+  before the first game opens.
+
 - Install `ziran` and `zx` with `make install-cli`. Run a project directory
   directly and create `ziran.toml` from its entry file on first use.
 

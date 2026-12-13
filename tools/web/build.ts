@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -259,135 +258,32 @@ function runnerEntry(
   ].join(";\n");
 }
 
-/* Compile in the project cache, then publish only final entry-owned files. */
-function publishWeb(staging: string, output: string) {
-  const directory = path.dirname(output);
-  const entry = path.basename(output);
-  const files = fs.readdirSync(staging);
-  const names = new Map<string, string>();
-  for (const file of files) {
-    if (!fs.statSync(path.join(staging, file)).isFile()) {
-      throw Error(`web artifact must be a file: ${file}`);
-    }
-    const suffix =
-      file === "index.html"
-        ? ".html"
-        : file === "main.js"
-          ? ".js"
-          : file === "native-module.wasm"
-            ? ".wasm"
-            : file === "app.zx"
-              ? "-web.zx"
-              : `-${file}`;
-    names.set(file, entry + suffix);
-  }
-  const escaped = files.map((file) => file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const references = new RegExp(`(?<![\\w.-])(?:${escaped.join("|")})(?![\\w.-])`, "g");
-  const cache = path.join(path.dirname(path.dirname(staging)), "web-artifacts");
-  const key = createHash("sha256").update(path.resolve(output)).digest("hex");
-  const manifest = path.join(cache, `${key}.json`);
-  const previous: string[] = fs.existsSync(manifest)
-    ? JSON.parse(fs.readFileSync(manifest, "utf8"))
-    : [];
-  fs.mkdirSync(directory, { recursive: true });
-  for (const [file, name] of names) {
-    const source = path.join(staging, file);
-    const destination = path.join(directory, name);
-    if (/\.(?:js|mjs|html)$/.test(file)) {
-      const text = fs.readFileSync(source, "utf8");
-      fs.writeFileSync(
-        destination,
-        text.replace(references, (value) => names.get(value)!)
-      );
-    } else {
-      fs.copyFileSync(source, destination);
-    }
-  }
-  for (const name of previous) {
-    if (path.basename(name) !== name) {
-      throw Error("invalid web artifact record");
-    }
-    if (![...names.values()].includes(name)) {
-      fs.rmSync(path.join(directory, name), { force: true });
-    }
-  }
-  fs.mkdirSync(cache, { recursive: true });
-  fs.writeFileSync(manifest, JSON.stringify([...names.values()]));
-  names.delete("app.zx");
-  return [...names.values()].map((name) => path.join(directory, name));
-}
-
-// The compiler can update just the ZX image when all of the host's inputs
-// and outputs are unchanged. Never record a build that raced a source edit.
-function recordPreview(
-  record: string,
-  inputs: Set<string>,
-  outputs: string[],
-  started: number
+export async function compileWeb(
+  staging: string,
+  output: string,
+  directories: string,
+  natives: string,
+  inputs?: Set<string>
 ) {
-  for (const file of [
-    "build.ts",
-    "services.ts",
-    "natives.ts",
-    "host-cache.ts",
-    "c-service.ts"
-  ]) {
-    inputs.add(path.join(root, "tools/web", file));
-  }
-  inputs.add(process.execPath);
-  inputs.add(path.join(root, "package-lock.json"));
-  inputs.add(path.join(root, "node_modules/esbuild/package.json"));
-  const rows = [];
-  for (const file of [...inputs, ...outputs]) {
-    if (file.includes("\n")) {
-      return;
-    }
-    const stat = fs.statSync(file, { bigint: true });
-    if (inputs.has(file) && stat.ctimeMs >= BigInt(started)) {
-      return;
-    }
-    rows.push(`${stat.ctimeNs} ${stat.size} ${path.resolve(file)}\n`);
-  }
-  const temporary = `${record}.${process.pid}`;
-  fs.writeFileSync(temporary, rows.join("") + "end\n");
-  fs.renameSync(temporary, record);
-}
-
-try {
-  const [, , staging, output, directories, natives, record] = process.argv;
-  const started = Date.now();
-  const inputs = record ? new Set<string>() : undefined;
-  if (!staging || !output || !directories || !natives) {
-    throw Error("usage: build.ts STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD");
-  }
   const services: Record<string, string | null> = JSON.parse(directories);
   const program = decode(fs.readFileSync(path.join(staging, "app.zx")));
   if (
-    process.env.ZIRAN_WEB_RUNNER === "1" ||
-    !(await publishSite(program, staging, output))
+    process.env.ZIRAN_WEB_RUNNER !== "1" &&
+    (await publishSite(program, staging, output))
   ) {
-    const hasC = await buildWeb(
-      program,
-      staging,
-      services,
-      JSON.parse(natives),
-      inputs
-    );
-    const outputs = publishWeb(staging, output);
-    if (record && inputs && !hasC) {
-      for (const directory of Object.values(services)) {
-        if (directory) {
-          inputs.add(directory);
-          const manifest = path.join(directory, "service.json");
-          if (fs.existsSync(manifest)) {
-            inputs.add(manifest);
-          }
+    return { site: true };
+  }
+  const hasC = await buildWeb(program, staging, services, JSON.parse(natives), inputs);
+  if (inputs && !hasC) {
+    for (const directory of Object.values(services)) {
+      if (directory) {
+        inputs.add(directory);
+        const manifest = path.join(directory, "service.json");
+        if (fs.existsSync(manifest)) {
+          inputs.add(manifest);
         }
       }
-      recordPreview(record, inputs, outputs, started);
     }
   }
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+  return { site: false, reusable: inputs && !hasC };
 }

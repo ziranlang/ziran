@@ -8,7 +8,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 // Keep each production-generated entry and its embedded image intact. Only its
 // entry/binding symbol names change, so many fixtures can share one runtime link.
 // Every invocation still starts a separate process and calls exactly one entry.
-export function nativeBatch(images: string[], directory: string) {
+export function nativeBatch(
+  images: string[],
+  directory: string,
+  optimization: "-O0" | "-O2" = "-O2"
+) {
   const sources: string[] = [];
   function command(executable: string, args: string[]) {
     const result = spawnSync(executable, args, {
@@ -72,7 +76,7 @@ export function nativeBatch(images: string[], directory: string) {
   const binary = path.join(directory, "lua-native");
   command(process.env.CC ?? "cc", [
     "-std=gnu11",
-    "-O2",
+    optimization,
     "-Wall",
     "-Wextra",
     "-DZIRAN_NATIVE",

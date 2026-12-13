@@ -95,6 +95,8 @@ const suiteNames = [
   "c",
   "love",
   "three",
+  "marked",
+  "xterm",
   "react",
   "mui",
   "cui"
@@ -1073,6 +1075,14 @@ try {
     c,
     love,
     three: (reference) => three(reference, scratch, env),
+    marked: async (reference) => {
+      const { marked } = await import("./marked/run.ts");
+      return marked(reference, scratch, env);
+    },
+    xterm: async (reference) => {
+      const { xterm } = await import("./xterm/run.ts");
+      return xterm(reference, scratch, env);
+    },
     cui: (reference) => cui(reference, scratch, env),
     react: (reference) => components(reference, scratch, env),
     mui: (reference) => components(reference, scratch, env)

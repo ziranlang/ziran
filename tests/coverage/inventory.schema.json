@@ -26,6 +26,8 @@
         "react",
         "mui",
         "cui",
+        "marked",
+        "xterm",
         "three"
       ]
     },

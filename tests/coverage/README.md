@@ -16,6 +16,8 @@ npm run coverage:lua
 npm run coverage:c
 npm run coverage:react
 npm run coverage:three
+npm run coverage:marked -- --require-complete
+npm run coverage:xterm -- --require-complete
 npm run coverage:mui
 npm run coverage:cui
 npm run coverage:ui
@@ -38,6 +40,30 @@ requires every inventory feature to have passing cases. Use `-- --output
 /absolute/path/ui.json` for one report outside the checkout. React and MUI cases
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.
+
+## Marked
+
+`npm run coverage:marked` measures the portable C implementation in
+`modules/text/marked` against the pinned Marked package. The inventory derives
+from runtime exports, the published class declarations, function properties and
+default option keys. Cases cover block and inline parsing, token streams, grammar
+rules, renderers, extensions and hooks. The [CommonMark 0.31.2 examples](https://spec.commonmark.org/0.31.2/)
+provide additional inputs. Expected results come from Marked, including where
+it differs from CommonMark. The C, TypeScript and Lua probes must agree with
+those results in the ZX interpreter and as native executables. Refresh with
+`node tests/coverage/marked/inventory.ts`.
+
+## xterm.js
+
+`npm run coverage:xterm` compares the `modules/terminal/xterm` entry with the
+pinned `@xterm/headless` and `@xterm/xterm` packages. The two type declarations
+supply the public API inventory. The reference input handler supplies the VT
+sequences. The browser cases need Chromium on PATH or the `CHROMIUM` path.
+C, TypeScript and Lua drive the same terminal engine through ZX. Each case
+compares a concrete observation such as cell content, cursor position, an event
+or an option value. An option round trip covers the property itself. Visual
+rendering, operating system integration and third-party add-ons have separate
+behavior beyond those observations. Refresh with `node tests/coverage/xterm/inventory.ts`.
 
 ## Three.js
 

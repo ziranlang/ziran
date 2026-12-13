@@ -36823,7 +36823,7 @@
       "inputs": [
         {
           "path": "Makefile",
-          "sha256": "b4e8ebaeebf06d0467e8bfa41f2f19a7f505a809851d8e39341dfe29c3192006"
+          "sha256": "1df241faa65a4df831cba344ed4faac2da855993031de65c3654a6afe0386a9f"
         },
         {
           "path": "modules/host/alarms/native.c",
@@ -36907,7 +36907,7 @@
         },
         {
           "path": "src/compiler/bind.c",
-          "sha256": "15cde4ea1353364e4e35bee9a4a56249043bea790337565cb91250bf6ecdc677"
+          "sha256": "a27a912c4280440edacd318d5dfc895bb28c4382d76fc9fb7ed62457b0676a19"
         },
         {
           "path": "src/compiler/bind_literal.h",
@@ -37075,11 +37075,11 @@
         },
         {
           "path": "src/compiler/check.c",
-          "sha256": "c11ffcf9b8d3427a7c7ecb01d877ef24311fc9cfc0e411369c1d994804233cd3"
+          "sha256": "e66f56a34afec8bc52669dd7a1d30381c853197ed83637e6f5adc7ce172570d9"
         },
         {
           "path": "src/compiler/check.h",
-          "sha256": "8315aeafe15cb72f9097a351aa8552f7d0552901f0c799fc5e2b7f8f8bb03d5f"
+          "sha256": "d6331e37a5ae3f3e1beb6cf9fc77cf2868f28288830b7c4a326ca4211b667a74"
         },
         {
           "path": "src/compiler/check_discriminant.c",
@@ -37087,7 +37087,7 @@
         },
         {
           "path": "src/compiler/check_expression.c",
-          "sha256": "ec666076cc46a2847e77ccf3538ce1042adf693544f96464740acec6d7e04f7d"
+          "sha256": "097cae9ad740501920966a932c67c2354d17e7d21807aa71f6b62e2d51157f1d"
         },
         {
           "path": "src/compiler/check_flow.c",
@@ -37155,7 +37155,7 @@
         },
         {
           "path": "src/compiler/lexer.c",
-          "sha256": "4e886c8e64374b4ec3d2072948de94ec23b902c566f5993d7de870770b2413e8"
+          "sha256": "5911191900708c16cd9af32d6e1b1e8e7bf8864f5bcf890fe8d9004210274151"
         },
         {
           "path": "src/compiler/library.c",
@@ -37199,7 +37199,7 @@
         },
         {
           "path": "src/compiler/modules.c",
-          "sha256": "9d7b32dca329b61937439cf30deec05977abead0963847e4b26753f97403b6dd"
+          "sha256": "bf85aa4970fc17bbd2bf3e43b9d15da0feb108fc4c841963eb206d4fec13b430"
         },
         {
           "path": "src/compiler/native.c",
@@ -37231,23 +37231,23 @@
         },
         {
           "path": "src/compiler/parse_class.h",
-          "sha256": "4c6bff2b26f5b088f909c0a63836129ce2e7be53c1af9c5f34c01f2bbe659230"
+          "sha256": "b3e005ca3ed9d428d2cf983c8e1256dd33ab2e42e2fdbc05bb3f941c249c7213"
         },
         {
           "path": "src/compiler/parse_declarations.h",
-          "sha256": "cce86cd1e54248b9fcca9b65128165711666972b9da79689d1def13945d1b061"
+          "sha256": "6abcae96dbf5de6716bd12b2315f57336c2c3847634cad547dc210a1b2be0459"
         },
         {
           "path": "src/compiler/parse_generator.h",
-          "sha256": "44a0338d98d5bdcafcdadf436c3b4e6a79b22b44b6da13976215767ee07f95cf"
+          "sha256": "2d3a08d36a83f6c0edaad41f041be893dce0e648c5e672a23391216728cf3b9d"
         },
         {
           "path": "src/compiler/parser.c",
-          "sha256": "7e40f95a586fdf19fd2e6b3d9df7cb267c7786c48eb0964aa45c6df2b5499c37"
+          "sha256": "9fd3808926f77b9918206d4e1995458c7c8dd02a1e422a6bc0e5ec40352c93e8"
         },
         {
           "path": "src/compiler/parser.h",
-          "sha256": "75c791f5d9ffaeba5c42ae4f0cfa70dda43ce84a3ec776d9650dbe79ba7650d3"
+          "sha256": "72e8be68c0174e1e4d319a18b2cf7eba2f8610d445735ca700d22e4626e438b6"
         },
         {
           "path": "src/compiler/process.c",
@@ -37283,11 +37283,11 @@
         },
         {
           "path": "src/compiler/type_syntax.c",
-          "sha256": "d36ff1dbecc1a3a058bd80ce13ad23c03f6b61075492d82828d1dcc4cddc5965"
+          "sha256": "4481de6e2c0eecfbff85272f50fa949d939e1f4bd8d551624658d5f65fb86837"
         },
         {
           "path": "src/compiler/types.c",
-          "sha256": "98f614f72b620812233fd0b6b9055e1fdda9fb65aba7ebc884948b58fd3c5f1b"
+          "sha256": "4957f1426246f884bf0841949695b5782b86f3fa8b0dfa36b14acbac8f4c842e"
         },
         {
           "path": "src/compiler/utility_types.h",
@@ -37519,7 +37519,7 @@
         },
         {
           "path": "src/ui/css/values.c",
-          "sha256": "b01235f63bffcfd76deaa1f89077b3240354f7949f54d61c1f12f4f6a395a053"
+          "sha256": "caa12a7b4cf2c46c7569813b6faecbdb4e38c2fa6419895d57390c5eba50a145"
         },
         {
           "path": "src/ui/html/attributes.c",
@@ -37539,7 +37539,7 @@
         },
         {
           "path": "src/ui/html/dom.c",
-          "sha256": "48fd2d8cd5ac36ad3c8cac2c381b20bfa5d62c5ac718e260dee3e0d5372f6cb4"
+          "sha256": "844a19d1d90e877f9fbe3e86e203b0607c0c46103a7e91b9cf26fe01f937af6b"
         },
         {
           "path": "src/ui/html/dom.h",
@@ -37575,7 +37575,7 @@
         },
         {
           "path": "src/ui/html/dom_computed.h",
-          "sha256": "8e8e02bdd60ba0e9ab0b3231cd5a82bf12c49ee652639391d251f08958a40951"
+          "sha256": "6e571e1577f7547cece45c664bd54b5fec56dbb79e7d7fb25a18fd4bdeaf8473"
         },
         {
           "path": "src/ui/html/dom_controls.h",
@@ -37603,7 +37603,7 @@
         },
         {
           "path": "src/ui/html/dom_fetch.h",
-          "sha256": "e328fa307cb2f8c688bf58575fa997baaf7cebf3c042f87a9f044e9b2644b178"
+          "sha256": "231112d0603927f004a00a303e56d8d128f03e9923b485a75c4bb29ea7e242f9"
         },
         {
           "path": "src/ui/html/dom_form_data.h",
@@ -37643,7 +37643,7 @@
         },
         {
           "path": "src/ui/html/dom_markup.h",
-          "sha256": "47429abcfd7598ad8c431de7fa061e7cb4d85c264e2fb811bbd46f9cbf7fe06d"
+          "sha256": "8c8925b823832d1009a8f729e566cd92d261a6fba707f75669bbd045282e4285"
         },
         {
           "path": "src/ui/html/dom_media.h",
@@ -37663,7 +37663,7 @@
         },
         {
           "path": "src/ui/html/dom_mutations.h",
-          "sha256": "a93f581305fcedd524716f65424cd4c2498ab809e816e92edc5a93c33d2042bf"
+          "sha256": "e4025ccadec21d066242a7b4ce4d17c15105c3386228499a531705e3f0cda070"
         },
         {
           "path": "src/ui/html/dom_navigation.h",
@@ -37695,7 +37695,7 @@
         },
         {
           "path": "src/ui/html/dom_socket.h",
-          "sha256": "5c77478ce23fb4158c56836798cba792b600ccc38d9f674cea976997a8e49bb9"
+          "sha256": "cffbd2ef44fd9887f8f0589d2c5acad3d5cb449a2e3141ca7f098da123740dbf"
         },
         {
           "path": "src/ui/html/dom_storage.h",
@@ -37711,7 +37711,7 @@
         },
         {
           "path": "src/ui/html/dom_tasks.h",
-          "sha256": "1658ab39863715b9afcb93cdb2d38c81fbd108973f152db986e29a8f5a935e32"
+          "sha256": "9042991c8d5572a2557fa65f84086165bdc82a48ed5b5096a8bec5e68daf0361"
         },
         {
           "path": "src/ui/html/dom_transfer.h",
@@ -37723,7 +37723,7 @@
         },
         {
           "path": "src/ui/html/dom_window.h",
-          "sha256": "612114c49b096c83104f61aa78a80506a1c64d8628399fa6b4dfa514c44b6d80"
+          "sha256": "7d7f703a65aae00465783c05cb4b6c71761ee2225cbc21e21918ad2ad166169f"
         },
         {
           "path": "src/ui/html/dom_worker_script.h",
@@ -37779,7 +37779,7 @@
         },
         {
           "path": "src/zx/async.c",
-          "sha256": "ac28f57c4d67314e2afdec12b9a6e82eed0745158fd455126b8540f8b41183a8"
+          "sha256": "faa30d5737f0d8cd526a0b2b32a813db550ee4a24db2a1aef04f72f146f56757"
         },
         {
           "path": "src/zx/atomic_ops.h",
@@ -37799,7 +37799,7 @@
         },
         {
           "path": "src/zx/collections.h",
-          "sha256": "17da713d0841f9c1cf88a17df2be99c8d7f0b0a6d6123d486d2c8a6106860db2"
+          "sha256": "480b9a5ca06c700cabbeb5536cf052bd06c4547371eb8cd280bc284139862002"
         },
         {
           "path": "src/zx/data_view.h",
@@ -38043,7 +38043,7 @@
         },
         {
           "path": "src/zx/promise_methods.h",
-          "sha256": "f7a97c71f7f284955a7fcf770f30e3a68a9121a1dbf7e85094fb6cbb34ba5d56"
+          "sha256": "509c8c8b66a06a3963b5f9cbc57982def67ea65e907751704527257ffe86629f"
         },
         {
           "path": "src/zx/properties.h",
@@ -38067,11 +38067,11 @@
         },
         {
           "path": "src/zx/reflection.h",
-          "sha256": "844707db9981802c0be62dd2cc117923f52bc6f228d96f286832e31a129f2e6e"
+          "sha256": "acd37cc22de8f9797d9bd13171414374b9253a7d02c0eed359c74143693fc90b"
         },
         {
           "path": "src/zx/regexp.h",
-          "sha256": "b56ce20e48043959760d86c2a0861734a41513c9876bdada326294c69917b396"
+          "sha256": "c49610676ee566cb3152ba7c2ea83ab7f4b378869e1a543ead4e7af495133e3b"
         },
         {
           "path": "src/zx/resources.c",
@@ -38095,7 +38095,7 @@
         },
         {
           "path": "src/zx/runtime.h",
-          "sha256": "5747e38d193e75938093ed4c45a758a99391b56aac798c5c9edf91bd11737715"
+          "sha256": "5785a88806526ea2f5901b19a62de16884b6d2e84c77d6e676505ac5702f98d9"
         },
         {
           "path": "src/zx/scene3d_values.c",
@@ -38211,7 +38211,7 @@
         },
         {
           "path": "src/zx/ui/pointer.c",
-          "sha256": "c7a14d527edb43749e0c604b4b0fb8e33cf4443776a1b013a25720b70a9218a2"
+          "sha256": "4571d67cc131f36f99d540fc4dd54db368d2b6d1d36c7760098d508219ca7e47"
         },
         {
           "path": "src/zx/ui/properties.c",
@@ -38223,7 +38223,7 @@
         },
         {
           "path": "src/zx/ui/view.c",
-          "sha256": "dd2398b5a6ee42c969ebb62c445a58dad61cb7373cfd63fff96d47f20d93bb61"
+          "sha256": "9b5091dbe49442fb38466ce63a734c69efaf0f46f125816297cf724d855f4b2c"
         },
         {
           "path": "src/zx/unicode_lower.h",
@@ -38239,7 +38239,7 @@
         },
         {
           "path": "src/zx/value.c",
-          "sha256": "cad904602f73fe9556c7ba3911f321de2ebfe7bb19c00b8160aabe6ad79f3bde"
+          "sha256": "d46d2721a87b2b885d0d959f9c022bd022a00940d91775659a4ea031bb411f2b"
         },
         {
           "path": "tests/coverage/css/inventory.json",
@@ -38429,10 +38429,10 @@
         },
         {
           "id": "computed-border-image",
-          "status": "fail",
-          "detail": "border-image: none (control border-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\") 100% / 1 / 0 stretch\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\")\",\"none\"].",
+          "status": "pass",
+          "detail": "border-image: none (control border-image: url(#alternate)). Chromium [\"none\",\"url(\\\"#alternate\\\") 100% / 1 / 0 stretch\",\"none\"]. Native [\"none\",\"url(\\\"#alternate\\\") 100% / 1 / 0 stretch\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38797,10 +38797,10 @@
         },
         {
           "id": "computed-mask",
-          "status": "fail",
-          "detail": "mask: none (control mask: 0px). Chromium [\"none\",\"0px 50%\",\"none\"]. Native [\"none\",\"0px\",\"none\"].",
+          "status": "pass",
+          "detail": "mask: none (control mask: 0px). Chromium [\"none\",\"0px 50%\",\"none\"]. Native [\"none\",\"0px 50%\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38837,10 +38837,10 @@
         },
         {
           "id": "computed-offset",
-          "status": "fail",
-          "detail": "offset: none (control offset: auto). Chromium [\"none 0px auto 0deg\",\"auto none 0px auto 0deg\",\"none 0px auto 0deg\"]. Native [\"none\",\"auto\",\"none\"].",
+          "status": "pass",
+          "detail": "offset: none (control offset: auto). Chromium [\"none 0px auto 0deg\",\"auto none 0px auto 0deg\",\"none 0px auto 0deg\"]. Native [\"none 0px auto 0deg\",\"auto none 0px auto 0deg\",\"none 0px auto 0deg\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -38957,10 +38957,10 @@
         },
         {
           "id": "computed-scroll-marker-group",
-          "status": "fail",
-          "detail": "scroll-marker-group: none (control scroll-marker-group: before). Chromium [\"none\",\"before links\",\"none\"]. Native [\"none\",\"before\",\"none\"].",
+          "status": "pass",
+          "detail": "scroll-marker-group: none (control scroll-marker-group: before). Chromium [\"none\",\"before links\",\"none\"]. Native [\"none\",\"before links\",\"none\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -40765,10 +40765,10 @@
         },
         {
           "id": "computed-list-style",
-          "status": "fail",
-          "detail": "list-style: inside (control list-style: none). Chromium [\"inside none disc\",\"outside none none\",\"inside none disc\"]. Native [\"inside\",\"none\",\"inside\"].",
+          "status": "pass",
+          "detail": "list-style: inside (control list-style: none). Chromium [\"inside none disc\",\"outside none none\",\"inside none disc\"]. Native [\"inside none disc\",\"outside none none\",\"inside none disc\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -40805,10 +40805,10 @@
         },
         {
           "id": "computed-math-depth",
-          "status": "fail",
-          "detail": "math-depth: auto-add (control math-depth: 1). Chromium [\"0\",\"1\",\"0\"]. Native [\"auto-add\",\"1\",\"auto-add\"].",
+          "status": "pass",
+          "detail": "math-depth: auto-add (control math-depth: 1). Chromium [\"0\",\"1\",\"0\"]. Native [\"0\",\"1\",\"0\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42125,10 +42125,10 @@
         },
         {
           "id": "computed-timeline-trigger-active-range",
-          "status": "fail",
-          "detail": "timeline-trigger-active-range: auto 85% (control timeline-trigger-active-range: auto). Chromium [\"normal 85%\",\"auto\",\"normal 85%\"]. Native [\"auto 85%\",\"auto\",\"auto 85%\"].",
+          "status": "pass",
+          "detail": "timeline-trigger-active-range: auto 85% (control timeline-trigger-active-range: auto). Chromium [\"normal 85%\",\"auto\",\"normal 85%\"]. Native [\"normal 85%\",\"auto\",\"normal 85%\"].",
           "backends": {
-            "native": "fail"
+            "native": "pass"
           }
         },
         {
@@ -42484,73 +42484,21 @@
           }
         }
       ],
-      "measured": "2026-12-13T21:49:56.631Z",
-      "base": "c36c2e3c7635c77ed3fe92937d5fdd91ab87387d",
+      "measured": "2026-12-13T23:00:59.178Z",
+      "base": "3ab377231fdcdc8525c9278ac6d1ecf2b00c34ed",
       "reference": "Chromium 156.0.8078.114",
       "comparison": {
-        "previous": "2026-12-13T19:33:20.033Z",
+        "previous": "2026-12-13T21:49:56.631Z",
         "compared": 339,
         "regressed": [],
         "recovered": [
-          "computed-aspect-ratio",
-          "computed-backdrop-filter",
-          "computed-border-image-source",
-          "computed-border-shape",
-          "computed-caret-color",
-          "computed-color-interpolation",
-          "computed-color-interpolation-filters",
-          "computed-column-rule",
-          "computed-column-rule-color",
-          "computed-column-rule-inset",
-          "computed-counter-increment",
-          "computed-counter-reset",
-          "computed-counter-set",
-          "computed-d",
-          "computed-fill",
-          "computed-filter",
-          "computed-flood-color",
-          "computed-lighting-color",
-          "computed-list-style-image",
-          "computed-marker",
-          "computed-marker-end",
-          "computed-marker-mid",
-          "computed-marker-start",
-          "computed-mask-image",
-          "computed-mask-position",
-          "computed-object-position",
-          "computed-offset-anchor",
-          "computed-offset-rotate",
-          "computed-perspective-origin",
-          "computed-row-rule",
-          "computed-row-rule-color",
-          "computed-row-rule-inset",
-          "computed-row-rule-width",
-          "computed-rule",
-          "computed-rule-color",
-          "computed-rule-inset",
-          "computed-rule-width",
-          "computed-scroll-margin-block",
-          "computed-scroll-margin-inline",
-          "computed-scroll-timeline",
-          "computed-scrollbar-color",
-          "computed-shape-margin",
-          "computed-shape-rendering",
-          "computed-stop-color",
-          "computed-stop-opacity",
-          "computed-stroke",
-          "computed-stroke-dashoffset",
-          "computed-stroke-opacity",
-          "computed-text-emphasis",
-          "computed-text-emphasis-color",
-          "computed-text-indent",
-          "computed-text-rendering",
-          "computed-text-shadow",
-          "computed-text-wrap",
-          "computed-transform",
-          "computed-transform-origin",
-          "computed-word-spacing",
-          "computed-y",
-          "computed-zoom"
+          "computed-border-image",
+          "computed-list-style",
+          "computed-mask",
+          "computed-math-depth",
+          "computed-offset",
+          "computed-scroll-marker-group",
+          "computed-timeline-trigger-active-range"
         ],
         "added": 0,
         "removed": 0

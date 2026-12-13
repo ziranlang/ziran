@@ -625,6 +625,19 @@ static Symbol *module_export(SourceModule *m, const char *name, int is_type) {
   return s;
 }
 
+/* A module loaded only for its types declares class instance types in its
+ * query scope. */
+static Symbol *type_export(SourceModule *m, const char *name) {
+  Symbol *s = module_export(m, name, 1);
+  if (!s && m->scope->queries) {
+    s = frontend_find(m->scope->queries, name, 1);
+    if (s && (s->scope != m->scope->queries || !(s->declaration->flags & F_EXPORT))) {
+      s = NULL;
+    }
+  }
+  return s;
+}
+
 static void import_type_alias(Frontend *f, SourceModule *m, Node *binding,
                               const char *name, Symbol *original) {
   Symbol *existing = frontend_find(m->scope, name, 1);
@@ -638,7 +651,7 @@ static void import_type_alias(Frontend *f, SourceModule *m, Node *binding,
  * the instance type of a class. */
 static void import_instance_type(Frontend *f, SourceModule *m, SourceModule *dependency,
                                  Node *binding) {
-  Symbol *instance = module_export(dependency, binding->text, 1);
+  Symbol *instance = type_export(dependency, binding->text);
   if (instance) {
     import_type_alias(f, m, binding, binding->a->text, instance);
   }
@@ -1089,9 +1102,10 @@ imports:
             }
             continue;
           }
-          Symbol *original = module_export(dependency, b->text, is_type);
+          Symbol *original = is_type ? type_export(dependency, b->text)
+                                     : module_export(dependency, b->text, 0);
           if (!original && !is_type) {
-            original = module_export(dependency, b->text, 1);
+            original = type_export(dependency, b->text);
           }
           /* A type-only import can name a function or variable for typeof.
            * Its alias never enters runtime name lookup or module emission. */

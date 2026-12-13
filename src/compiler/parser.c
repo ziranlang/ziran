@@ -228,9 +228,20 @@ static int arrow_ahead(Lexer from) {
   if (!token_is(&l, ":")) {
     return 0;
   }
-  /* The actual parameter and return type grammar is checked by the parser. */
-  while (l.token.kind != TOK_END && !token_is(&l, "=>") && !token_is(&l, ";") &&
-         !token_is(&l, "=")) {
+  /* The actual parameter and return type grammar is checked by the parser.
+     Members of an object type in the return type end with semicolons. */
+  unsigned nested = 0;
+  while (l.token.kind != TOK_END) {
+    int closes = token_is(&l, "}") || token_is(&l, ")") || token_is(&l, "]");
+    if (!nested &&
+        (closes || token_is(&l, "=>") || token_is(&l, ";") || token_is(&l, "="))) {
+      break;
+    }
+    if (token_is(&l, "{") || token_is(&l, "(") || token_is(&l, "[")) {
+      nested++;
+    } else if (closes) {
+      nested--;
+    }
     lex_next(&l);
   }
   return token_is(&l, "=>");
@@ -1094,7 +1105,7 @@ Node *parse_class_factory(Node *value) {
 }
 
 /* Inferred class names change the display name, never the private binding. */
-static void infer_class_name(Node *left, Node *rhs) {
+void parse_infer_class_name(Node *left, Node *rhs) {
   Node *factory = parse_class_factory(rhs);
   if (left->kind == N_NAME && factory && factory->text &&
       !strncmp(factory->text, "[[Class", 7)) {
@@ -1271,16 +1282,13 @@ Node *parse_expression(Parser *p, int minimum) {
     }
   }
   if (await_operator) {
+    /* An awaited value is an operand of the binary operators that follow. */
     left = make(p, N_AWAIT);
     lex_next(l);
     left->a = parse_expression(p, 15);
-    p->depth--;
-    left->end = l->token.start;
-    return left;
-  }
-  if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") || token_is(l, "~") ||
-      token_is(l, "++") || token_is(l, "--") || token_is(l, "typeof") ||
-      token_is(l, "void") || token_is(l, "delete")) {
+  } else if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") ||
+             token_is(l, "~") || token_is(l, "++") || token_is(l, "--") ||
+             token_is(l, "typeof") || token_is(l, "void") || token_is(l, "delete")) {
     left = make(p, N_UNARY);
     left->text = l->token.text;
     lex_next(l);
@@ -1442,7 +1450,7 @@ Node *parse_expression(Parser *p, int minimum) {
     if (level == 2 && (!strcmp(op, "=") || !strcmp(op, "&&=") || !strcmp(op, "||=") ||
                        !strcmp(op, "?"
                                    "?="))) {
-      infer_class_name(left, binary->b);
+      parse_infer_class_name(left, binary->b);
     }
     left = binary;
   }
@@ -1579,7 +1587,7 @@ static Node *variables(Parser *p, int terminator) {
     }
     if (token_take(l, "=")) {
       b->b = parse_expression(p, 2);
-      infer_class_name(b->a, b->b);
+      parse_infer_class_name(b->a, b->b);
       if (b->flags & F_DEFINITE) {
         source_error(b->source, b->start,
                      "TS1263: An initialized variable cannot have a definite "

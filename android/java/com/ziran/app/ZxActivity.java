@@ -502,6 +502,13 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
+    // A service wake asks for a poll, without invalidating an unchanged scene.
+    public void scheduleServiceFrame() {
+        if (view != null) {
+            view.scheduleFrameCallback();
+        }
+    }
+
     public void requestFrame() {
         frameDrawn = false;
         if (framePending || root == null)

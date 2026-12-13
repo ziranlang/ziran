@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Stop Android service notifications from spinning the UI thread while the
+  screen is off. Poll pending work when the window becomes visible again.
+- Open large Diary journals faster and skip redundant account and Practice
+  refreshes while scrolling in Inner Breeze.
 - Keep keyboard shortcuts working in the active Explorer pane after a rename,
   location change or cancelled dialog.
 - Reuse the visible dialog when scrolling on a touchscreen. Limit style updates

@@ -217,3 +217,12 @@ $(BUILD_DIR)/zx_embed.so: src/zx_embed.c src/zx_embed.h Makefile
 ziran: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run
 
 .PHONY: ziran
+
+# Both commands use this checkout's driver, including its compiler freshness check.
+BINDIR ?= $(HOME)/.local/bin
+.PHONY: install-cli
+install-cli: ziran
+	@set -e; launcher=$$(mktemp); trap 'rm -f "$$launcher"' EXIT; \
+	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
+	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \
+	install -Dm755 "$$launcher" "$(BINDIR)/zx"

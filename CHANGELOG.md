@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Install `ziran` and `zx` with `make install-cli`. Run a project directory
+  directly and create `ziran.toml` from its entry file on first use.
+
 - Link circular JavaScript imports and compile computed local `import()` URLs
   into website images. Share live module namespaces across importers. Decode
   the linked ZX instructions during web export to shorten browser startup.

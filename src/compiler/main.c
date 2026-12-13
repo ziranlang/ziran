@@ -89,7 +89,7 @@ static void usage(void) {
        "       ziran link PACKAGE DIRECTORY | unlink PACKAGE\n"
        "       ziran clean [DIRECTORY]\n"
        "       ziran check SOURCE\n"
-       "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
+       "       ziran run [DIRECTORY|SOURCE|IMAGE.zx] [--] [ARGUMENT...]\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
@@ -245,16 +245,18 @@ int main(int argc, char **argv) {
     free(project);
     return 0;
   }
-  if (argc < 3) {
+  const char *command = argv[1];
+  int run_here = !strcmp(command, "run") && (argc == 2 || !strcmp(argv[2], "--"));
+  if (argc < 3 && !run_here) {
     zx_error("missing source or ZX image");
   }
-  const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
+  const char *input = run_here ? "." : argv[2], *output = NULL, *target = "zx";
   const char *sdk_from = NULL, *metadata_output = NULL;
   int external_packages = 0;
   int functions_only = 0, native_metadata = 0, overlay = 0;
   ZxImageLayout layout = {0}, *details = NULL;
   int program_first = argc;
-  for (int i = 3; i < argc; i++) {
+  for (int i = run_here ? 2 : 3; i < argc; i++) {
     if (!strcmp(command, "run")) {
       program_first = i + !strcmp(argv[i], "--");
       break;
@@ -321,23 +323,28 @@ int main(int argc, char **argv) {
   struct stat input_status;
   if (strcmp(input, "-") && !stat(input, &input_status) &&
       S_ISDIR(input_status.st_mode)) {
-    if (strcmp(command, "build")) {
+    if (!strcmp(command, "run")) {
+      ZxRuntime manifest_runtime = {0};
+      input = package_run_entry(&manifest_runtime, &d.arena, input);
+      zx_dispose(&manifest_runtime);
+    } else if (strcmp(command, "build")) {
       zx_error("%s is a folder; %s takes a source file or ZX image", input, command);
+    } else {
+      if (external_packages) {
+        zx_error("--external-packages requires a single source entry");
+      }
+      if (overlay) {
+        zx_error("--overlay-stdin requires a single source entry");
+      }
+      if (output || sdk_from) {
+        zx_error("a project folder builds each entry into its build folder; -o and "
+                 "--sdk-from take one source");
+      }
+      build_entries(&d, input, target, argv[0]);
+      source_free(&d.arena);
+      free(d.args);
+      return 0;
     }
-    if (external_packages) {
-      zx_error("--external-packages requires a single source entry");
-    }
-    if (overlay) {
-      zx_error("--overlay-stdin requires a single source entry");
-    }
-    if (output || sdk_from) {
-      zx_error("a project folder builds each entry into its build folder; -o and "
-               "--sdk-from take one source");
-    }
-    build_entries(&d, input, target, argv[0]);
-    source_free(&d.arena);
-    free(d.args);
-    return 0;
   }
   const char *sdk_input = sdk_from ? sdk_from : input;
   int package_fd = -1;

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Speed up Terminal output, Find and Copy by keeping plain scrollback lines
+  as text with their original colors and links. Keep input responsive and
+  drain queued output before reporting that the shell has exited.
 - Export linked HTML pages, scripts, styles and media from a single ZX image.
   Keep browser metadata and no-script content intact. Use intrinsic image
   dimensions and responsive CSS in web views, and let compiled scripts use

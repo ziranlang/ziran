@@ -3,6 +3,15 @@
 static ZxValue empty_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue standalone_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+static ZxValue abstract_typed_array(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  property_error(r, "TypedArray is an abstract constructor");
+  return zx_void();
+}
+
 static ZxValue construct_numeric(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t n) {
   ZxValue values[5] = {fn.heap->items[0], zx_number(ZX_TA_NEW)};
@@ -1152,6 +1161,25 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
       break;
     }
   }
+  if (named(name, "TypedArray")) {
+    ZxValue ctor = zx_native_closure(r, abstract_typed_array, NULL, 0);
+    ZxValue fields = function_fields(r, ctor, 1);
+    builtin_field(r, fields, "name", name, PROP_CONFIG);
+    builtin_field(r, fields, "length", zx_number(0), PROP_CONFIG);
+    builtin_field(r, fields, "prototype", proto, 0);
+    builtin_field(r, proto, "constructor", ctor, method);
+    define_species(r, fields);
+    const char *const names[] = {"from", "of"};
+    for (int j = 0; j < 2; j++) {
+      ZxValue op = zx_number(j ? ZX_TA_OF : ZX_TA_FROM);
+      ZxValue fn = zx_native_closure(r, typed_static, &op, 1);
+      ZxValue props = function_fields(r, fn, 1);
+      builtin_field(r, props, "name", zx_utf8(r, names[j]), PROP_CONFIG);
+      builtin_field(r, props, "length", zx_number(!j), PROP_CONFIG);
+      builtin_field(r, fields, names[j], fn, method);
+    }
+    return;
+  }
   for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
     if (!named(name, zx_view_names[i])) {
       continue;
@@ -1168,6 +1196,9 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     int typed = !zx_buffer_kind(i) && i != ZX_TA_DATA_VIEW;
     builtin_field(r, fields, "length", zx_number(typed ? 3 : 1), PROP_CONFIG);
     if (typed) {
+      ZxValue parent = intrinsic_prototype(r, zx_utf8(r, "TypedArray"));
+      object_info(r, proto)->prototype = parent;
+      object_info(r, fields)->prototype = read_field(r, parent, "constructor");
       ZxValue width = zx_number(zx_typed_bytes(i));
       builtin_field(r, fields, "BYTES_PER_ELEMENT", width, 0);
       builtin_field(r, proto, "BYTES_PER_ELEMENT", width, 0);

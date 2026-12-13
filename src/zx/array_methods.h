@@ -823,10 +823,71 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
   zx_error("unsupported array method");
 }
 
+static ZxValue typed_static(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  return typed_create(r, 0, (int)fn.heap->items[0].number, zx_void(), args, n);
+}
+
+/* TypedArray.from collects iterables before constructing the destination.
+ * Array-like inputs instead expose each indexed read during the mapping loop.
+ * Keep the original length even when mapping or conversion resizes a view. */
+static ZxValue typed_create(ZxRuntime *r, int kind, int op, ZxValue ctor,
+                            const ZxValue *args, size_t n) {
+  if (!kind && ctor.type != ZX_FUNCTION) {
+    property_error(r, "expected a typed array constructor");
+  }
+  ZxValue source = n ? args[0] : zx_void();
+  ZxValue mapper = n > 1 && op == ZX_TA_FROM ? args[1] : zx_void();
+  if (mapper.type != ZX_VOID && mapper.type != ZX_FUNCTION) {
+    property_error(r, "typed array mapper must be a function");
+  }
+  ZxValue live[4] = {zx_void(), zx_void(), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 4};
+  r->roots = &roots;
+  size_t length = n;
+  if (op == ZX_TA_FROM) {
+    if (source.type == ZX_NULL || source.type == ZX_VOID) {
+      property_error(r, "TypedArray.from needs a source");
+    }
+    ZxValue method = zx_get(r, source, well_known_key(r, "iterator"));
+    if (method.type != ZX_VOID && method.type != ZX_NULL) {
+      live[0] = iterator_direct(r, iterator_invoke(r, source, method));
+      source = live[1] = zx_array(r, NULL, 0);
+      while (iterator_read(r, live[0], &live[2])) {
+        put_array_index(r, source, source.heap->length, live[2]);
+      }
+    }
+    length = array_like_length(r, source);
+  }
+  if (kind) {
+    live[3] = allocate_view(r, kind, length);
+  } else {
+    ZxValue size = zx_number(length);
+    ZxValue params[] = {ctor, zx_array(r, &size, 1)};
+    live[3] = reflection_builtin(r, ZX_BUILTIN_REFLECT_CONSTRUCT, params, 2);
+  }
+  NumericView *dest = as_view(live[3]);
+  if (!dest || !refresh_view(dest) || dest->length < length) {
+    property_error(r, "expected a typed array of sufficient length");
+  }
+  for (size_t i = 0; i < length; i++) {
+    live[2] = op == ZX_TA_OF ? args[i] : array_like_item(r, source, i);
+    if (mapper.type == ZX_FUNCTION) {
+      ZxValue params[] = {live[2], zx_number(i)};
+      live[2] =
+          mapper.heap->builtin >= 0
+              ? array_callback(r, mapper, params, 2)
+              : invoke_with_receiver(r, mapper, n > 2 ? args[2] : zx_void(), params, 2);
+    }
+    view_write(dest, i, live[2]);
+  }
+  r->roots = roots.parent;
+  return live[3];
+}
+
 static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
                             const ZxValue *args, size_t n) {
   NumericView *view = as_view(value);
-  if (!refresh_view(view)) {
+  if (!refresh_view(view) && !named(name, "subarray")) {
     property_error(r, "out-of-bounds typed array");
   }
   size_t length = view->length;
@@ -851,13 +912,21 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
     size_t count = end > start ? end - start : 0;
     if (named(name, "subarray")) {
       ZxValue result = new_view(r, view->kind, view->buffer,
-                                view->offset + start * view->width, count);
+                                view->initial_offset + start * view->width, count);
       as_view(result)->tracking = view->tracking && (n < 2 || args[1].type == ZX_VOID);
       return result;
     }
     ZxValue copy = allocate_view(r, view->kind, count);
-    memcpy(as_view(copy)->data, view_bytes(view) + start * view->width,
-           count * view->width);
+    if (count && !refresh_view(view)) {
+      property_error(r, "out-of-bounds typed array");
+    }
+    if (count && start < view->length) {
+      if (count > view->length - start) {
+        count = view->length - start;
+      }
+      memcpy(as_view(copy)->data, view_bytes(view) + start * view->width,
+             count * view->width);
+    }
     return copy;
   }
   if ((n == 1 && named(name, "at")) || (n == 2 && named(name, "with"))) {
@@ -927,7 +996,7 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
     return result;
   }
   if ((named(name, "join") && n <= 1) || (!n && named(name, "toString"))) {
-    return array_join(r, view_snapshot(r, view), n ? args[0] : zx_void(), NULL);
+    return array_join(r, value, n ? args[0] : zx_void(), NULL);
   }
   if (n && n <= 2 &&
       (named(name, "includes") || named(name, "indexOf") ||

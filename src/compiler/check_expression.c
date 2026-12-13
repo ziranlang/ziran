@@ -113,6 +113,40 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
                name);
 }
 
+static void assign_pattern(Check *c, Node *n, Type *t) {
+  if (n->kind == N_NAME) {
+    Symbol *symbol = frontend_resolve(n->symbol);
+    if (!symbol) {
+      source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
+    }
+    if (symbol->declaration->flags & F_CONST) {
+      source_error(n->source, n->start, "TS2588: cannot assign to a constant");
+    }
+    Type *declared = frontend_symbol_type(c->frontend, symbol);
+    require_type(n, t, declared);
+    check_remember(c, n, t);
+    return;
+  }
+  size_t index = 0;
+  for (Node *part = n->items; part; part = part->next, index++) {
+    if (part->kind == N_EMPTY) {
+      continue;
+    }
+    Type *item = part->flags & F_REST ? frontend_rest_type(c->frontend, t, n, index)
+                 : n->kind == N_ARRAY ? frontend_index_type(c->frontend, t, index)
+                                      : property(c, part, t, part->text);
+    if (!item) {
+      source_error(n->source, n->start, "TS2488: assignment requires an iterable");
+    }
+    if (part->b) {
+      Type *initial = check_expression(c, part->b, NULL);
+      item =
+          check_union(c->frontend, check_without(c->frontend, item, ZX_VOID), initial);
+    }
+    assign_pattern(c, part->a, item);
+  }
+}
+
 static void pattern(Check *c, Node *n, Type *t) {
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
@@ -204,18 +238,48 @@ static int field_paths(Node *n, const char *key) {
   return FIELD_PENDING;
 }
 
+static void check_class_key(Check *c, Node *key) {
+  if (!key || key->kind == N_FUNCTION) {
+    return;
+  }
+  if (key->kind == N_NAME && key->symbol && !check_known(c, key)) {
+    Node *decl = key->symbol->declaration;
+    if (decl && decl->kind == N_BIND && (decl->flags & F_VAR) &&
+        !(decl->flags & F_AMBIENT) && !decl->annotation && !decl->b &&
+        decl->a->kind == N_NAME) {
+      source_error(decl->source, decl->start,
+                   "TS7034: Variable '%s' implicitly has type 'any' in some locations "
+                   "where its type cannot be determined.",
+                   key->text);
+    }
+  }
+  check_class_key(c, key->a);
+  check_class_key(c, key->b);
+  check_class_key(c, key->c);
+  for (Node *item = key->items; item; item = item->next) {
+    check_class_key(c, item);
+  }
+}
+
 static void check_class_fields(Check *c, Node *n) {
   Node *shape = n->annotation;
   if (!(n->flags & F_CLASS) || !shape || shape->kind != N_TYPE_OBJECT ||
       (shape->flags & F_AMBIENT)) {
     return;
   }
-  for (Node *implementation = shape->d; implementation;
-       implementation = implementation->next) {
-    Type *target = frontend_type(c->frontend, n->scope, implementation);
-    if (!check_assignable(n->type->result, target, 0)) {
-      source_error(n->source, n->start, "TS2420: class incorrectly implements %s",
-                   implementation->text ? implementation->text : "interface");
+  for (int i = 0; i < 2; i++) {
+    Node *members = i ? n->b : shape;
+    for (Node *field = members ? members->items : NULL; field; field = field->next) {
+      check_class_key(c, field->d);
+    }
+  }
+  for (int i = 0; i < 2; i++) {
+    Node *members = i ? n->b : shape;
+    for (Node *field = members ? members->items : NULL; field; field = field->next) {
+      if (field->c && (field->flags & F_OMITTED)) {
+        source_error(field->source, field->start,
+                     "TS7032: Setter '%s' implicitly has an 'any' type.", field->text);
+      }
     }
   }
   for (Node *field = shape->items; field; field = field->next) {
@@ -267,12 +331,30 @@ static Type *function(Check *c, Node *n, Type *expected) {
       expected = combined;
     }
   }
+  if ((n->flags & F_CLASS) && !(n->flags & F_CHECKED)) {
+    /* Check definite assignment in declaration order. A later recursive
+     * field type should not preempt an earlier uninitialized field. */
+    if (n->type_parameters) {
+      frontend_declare_type_parameters(c->frontend, n->scope, n);
+    }
+    check_class_fields(c, n);
+  }
   Type *t = frontend_infer(c->frontend, n->scope, n);
   if (n->flags & F_CHECKED) {
     return t;
   }
   n->flags |= F_CHECKED;
-  check_class_fields(c, n);
+  if ((n->flags & F_CLASS) && n->annotation && n->annotation->kind == N_TYPE_OBJECT) {
+    Node *shape = n->annotation;
+    for (Node *implementation = shape->d; implementation;
+         implementation = implementation->next) {
+      Type *target = frontend_type(c->frontend, n->scope, implementation);
+      if (!check_assignable(n->type->result, target, 0)) {
+        source_error(n->source, n->start, "TS2420: class incorrectly implements %s",
+                     implementation->text ? implementation->text : "interface");
+      }
+    }
+  }
   size_t i = 0;
   Node *first = n->items;
   if (t->receiver) {
@@ -321,6 +403,15 @@ static Type *function(Check *c, Node *n, Type *expected) {
   Check child = *c;
   child.scope = n->scope;
   child.result = NULL;
+  if ((n->flags & F_GENERATOR) && expected && expected->kind == ZX_FUNCTION &&
+      expected->result && expected->result->name &&
+      (!strcmp(expected->result->name, "Iterable") ||
+       !strcmp(expected->result->name, "Iterator") ||
+       !strcmp(expected->result->name, "Generator"))) {
+    child.yield_context = expected->result;
+  } else if (!n->text || strcmp(n->text, "#resume")) {
+    child.yield_context = NULL;
+  }
   child.expected_result = n->annotation                               ? t->result
                           : expected && expected->kind == ZX_FUNCTION ? expected->result
                                                                       : NULL;
@@ -1591,7 +1682,10 @@ static void check_field_write(Node *access, Type *object) {
 static void check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
-  if (!decl || !(decl->flags & F_VAR) || (decl->flags & (F_AMBIENT | F_DEFINITE))) {
+  if (!decl ||
+      (!(decl->flags & F_VAR) &&
+       !(decl->kind == N_BIND && !decl->b && decl->annotation)) ||
+      (decl->flags & (F_AMBIENT | F_DEFINITE))) {
     return;
   }
   for (Scope *scope = c->scope; scope != symbol->scope; scope = scope->parent) {
@@ -1735,9 +1829,12 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
             int matched = 0;
             for (Symbol *member = context->properties; member; member = member->next) {
               Node *expr = member->declaration ? member->declaration->d : NULL;
-              if (expr && expr->kind == N_GET && expr->a->kind == N_NAME &&
-                  expr->a->symbol == p->b->a->symbol &&
-                  !strcmp(expr->text, p->b->text)) {
+              if ((!strcmp(member->name, "[Symbol.iterator]") &&
+                   !strcmp(p->b->text, "iterator") &&
+                   frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL) ||
+                  (expr && expr->kind == N_GET && expr->a->kind == N_NAME &&
+                   expr->a->symbol == p->b->a->symbol &&
+                   !strcmp(expr->text, p->b->text))) {
                 Type *value = check_expression(c, p->a, member->type);
                 require_type(p, value, member->type);
                 Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
@@ -1845,7 +1942,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       t = protocol >= 0 && object->disposal[protocol]
               ? object->disposal[protocol]
               : check_index(c->frontend, object, key);
-      if (!t && key->kind == TYPE_SYMBOL) {
+      if (!t && (key->kind == TYPE_SYMBOL || key->kind == TYPE_ANY)) {
         Node *index = n->b;
         if (index->kind == N_NAME && index->symbol && index->symbol->declaration &&
             index->symbol->declaration->b && !strncmp(index->text, "[[ClassKey", 10)) {
@@ -1864,6 +1961,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
             break;
           }
         }
+      }
+      if (!t && key->kind == TYPE_SYMBOL && (object->number_index || object->element)) {
+        source_error(n->source, n->start,
+                     "TS7015: index expression is not of type number");
       }
       if (!t) {
         source_error(n->source, n->start,
@@ -1888,8 +1989,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
                     !strcmp(n->annotation->text, "const");
     int previous_const = c->const_context;
     c->const_context = assertion;
-    Type *value =
-        check_expression(c, n->a, !strcmp(n->text, "satisfies") ? target : NULL);
+    Type *value = check_expression(c, n->a,
+                                   !strcmp(n->text, "satisfies") ? target
+                                   : (n->flags & F_GENERATOR)    ? c->yield_context
+                                                                 : NULL);
     c->const_context = previous_const;
     if (!strcmp(n->text, "satisfies")) {
       require_type(n, value, target);
@@ -1943,9 +2046,15 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         }
       }
     }
+    if (!strcmp(op, "=") && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
+      t = check_expression(c, n->b, NULL);
+      assign_pattern(c, n->a, t);
+      break;
+    }
     // A simple assignment writes its left side without reading the old value.
     int write_var = !strcmp(op, "=") && n->a->kind == N_NAME && n->a->symbol &&
-                    (n->a->symbol->declaration->flags & F_VAR);
+                    n->a->symbol->declaration &&
+                    n->a->symbol->declaration->kind == N_BIND;
     Type *a = write_var ? frontend_symbol_type(c->frontend, n->a->symbol)
                         : check_expression(c, n->a, NULL);
     if (write_var) {
@@ -1977,6 +2086,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
           a = frontend_kind(object) == ZX_ARRAY ? frontend_element(c->frontend, object)
                                                 : object->element;
         }
+      }
+      if ((n->flags & F_GENERATOR) && c->yield_context && c->yield_context->result) {
+        a = c->yield_context->result;
       }
       Type *b = check_expression(c, n->b, a);
       t = b;
@@ -2012,6 +2124,15 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *b = check_expression(c, n->b, NULL);
+    if ((!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "==") ||
+         !strcmp(op, "!=")) &&
+        ((a->kind == TYPE_UNION && b->kind == TYPE_LITERAL) ||
+         (b->kind == TYPE_UNION && a->kind == TYPE_LITERAL)) &&
+        !check_assignable(a, b, 0) && !check_assignable(b, a, 0)) {
+      source_error(n->source, n->start,
+                   "TS2367: this comparison appears unintentional because the types "
+                   "have no overlap");
+    }
     if ((a->kind == TYPE_SYMBOL || b->kind == TYPE_SYMBOL) &&
         (!strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
          !strcmp(op, ">="))) {
@@ -2151,7 +2272,18 @@ static void remember_iteration(Check *c, Node *target) {
 }
 
 void check_iteration(Check *c, Node *n) {
+  /* A block-scoped loop variable is in its temporal dead zone while
+   * computing the iterable, even when it shadows an outer binding. */
+  Node *binding = n->a->items->a;
+  Symbol *pending =
+      !(n->a->flags & F_VAR) && binding->kind == N_NAME ? binding->symbol : NULL;
+  if (pending) {
+    pending->checking = 1;
+  }
   Type *source = check_expression(c, n->b, NULL);
+  if (pending) {
+    pending->checking = 0;
+  }
   int kind = frontend_kind(source);
   Type *value = primitive(c, ZX_STRING);
   if (n->kind == N_FOR_IN) {
@@ -2196,6 +2328,25 @@ void check_binding(Check *c, Node *n) {
   }
   if ((n->flags & F_VAR) && n->a->kind == N_NAME) {
     Symbol *s = n->a->symbol;
+    if ((n->flags & F_AMBIENT) && declared && n->scope && !n->scope->owner &&
+        n->scope->parent == c->frontend->builtins) {
+      Symbol *global = frontend_find(c->frontend->builtins, n->a->text, 0);
+      if (global && global->builtin == -2 && declared->kind == ZX_OBJECT &&
+          declared->properties && !declared->name) {
+        Type *previous = frontend_infer(c->frontend, c->frontend->builtins,
+                                        &(Node){.kind = N_NAME,
+                                                .text = n->a->text,
+                                                .symbol = global,
+                                                .source = n->source,
+                                                .start = n->start});
+        if (!check_assignable(declared, previous, 0) ||
+            !check_assignable(previous, declared, 0)) {
+          source_error(
+              n->source, n->start,
+              "TS2403: subsequent variable declarations must have the same type");
+        }
+      }
+    }
     if (!declared && !n->b) {
       // An uninitialized declaration performs no assignment, including
       // when it repeats a parameter or an earlier initialized declaration.

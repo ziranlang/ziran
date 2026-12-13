@@ -1,5 +1,6 @@
 #include "check.h"
 #include "zx/date_methods.h"
+#include <ctype.h>
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
@@ -1100,6 +1101,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       int async = !strncmp(name, "Async", 5);
       const char *protocol = async ? name + 5 : name;
+      if (!strcmp(protocol, "Iterable")) {
+        Type *iterator = iteration_protocol(f, scope, n, async, 0, n->items);
+        Type *object = frontend_primitive(f, ZX_OBJECT);
+        object->name = name;
+        object->result = iterator->result;
+        property(f, object, async ? "[Symbol.asyncIterator]" : "[Symbol.iterator]",
+                 library_function(f, iterator, 0, NULL, NULL, NULL), 0);
+        return n->type = object;
+      }
       if (!strcmp(protocol, "Generator") || !strcmp(protocol, "Iterator") ||
           !strcmp(protocol, "IterableIterator")) {
         return n->type = iteration_protocol(f, scope, n, async,
@@ -1178,6 +1188,18 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       if (t) {
         return n->type = t;
       }
+      for (Scope *s = scope; s; s = s->parent) {
+        Node *owner = s->owner;
+        if (owner && owner->kind == N_BLOCK) {
+          for (Node *param = owner->type_parameters; param; param = param->next) {
+            if (!strcmp(name, param->text)) {
+              source_error(
+                  n->source, n->start,
+                  "TS2302: Static members cannot reference class type parameters.");
+            }
+          }
+        }
+      }
       if (frontend_find(scope, name, SYMBOL_NAMESPACE)) {
         source_error(n->source, n->start,
                      "TS2709: Cannot use namespace '%s' as a type.", name);
@@ -1234,6 +1256,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Symbol *s = frontend_find(scope, n->text, 0);
       if (s) {
         t = frontend_symbol_type(f, s);
+      } else if (!strcmp(n->text, "undefined")) {
+        t = frontend_undefined(f);
       }
     }
     if (!t) {
@@ -1351,6 +1375,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
             override = override->next;
           }
           if (override) {
+            if (!override->b && !override->c && override->annotation &&
+                !(override->flags & (F_AMBIENT | F_ABSTRACT | F_DEFINITE)) &&
+                p->declaration && !(p->declaration->flags & F_ABSTRACT) &&
+                !(n->flags & F_AMBIENT)) {
+              source_error(override->source, override->start,
+                           "TS2612: Property '%s' will overwrite the base property. "
+                           "Add an initializer or a 'declare' modifier.",
+                           override->text);
+            }
             continue;
           }
           if (p->declaration && (p->declaration->flags & F_ABSTRACT)) {
@@ -1403,6 +1436,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       if (prop->c && prop->b && !prop->annotation) {
         pt = pt->result;
       }
+      if (prop->d && prop->d->type && prop->d->type->kind == TYPE_ANY) {
+        /* A dynamic computed name contributes a string index. It cannot
+         * declare a particular well-known symbol. */
+        t->element = t->element ? frontend_union(f, t->element, pt) : pt;
+      }
       if (!strcmp(prop->text, "[]")) {
         Type *index = frontend_type(f, scope, prop->a);
         if (index->kind == TYPE_SYMBOL) {
@@ -1423,7 +1461,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (n->type_parameters) {
       n->scope = scope = frontend_scope(f, scope, n);
       t->syntax = n;
-      declare_type_parameters(f, scope, n);
+      frontend_declare_type_parameters(f, scope, n);
     }
     t->constructor = !!(n->flags & F_CONSTRUCT);
     n->type = t;
@@ -1471,6 +1509,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
 }
 
 static Type *get_property(Frontend *f, Type *t, const char *name) {
+  if (t && t->kind == TYPE_ANY) {
+    return t;
+  }
   if (!t) {
     return frontend_primitive(f, TYPE_UNKNOWN);
   }
@@ -1627,7 +1668,7 @@ static Type *function_type(Frontend *f, Node *n) {
   n->type = t;
   if (n->type_parameters) {
     t->syntax = n;
-    declare_type_parameters(f, n->scope, n);
+    frontend_declare_type_parameters(f, n->scope, n);
   }
   if (t->constructor && n->b) {
     for (Node *field = n->b->items; field; field = field->next) {
@@ -1695,6 +1736,19 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
   if (s->type) {
     return s->type;
   }
+  /* Class expressions with static initializers have a synthetic lexical
+   * scope. Its constructor is known before the enclosing call returns. */
+  Node *init =
+      s->declaration && s->declaration->kind == N_BIND ? s->declaration->b : NULL;
+  if (init && init->kind == N_CALL && init->a->kind == N_FUNCTION &&
+      init->a->a->kind == N_BLOCK) {
+    Node *first = init->a->a->items;
+    if (first && first->kind == N_VARIABLES && first->items->b &&
+        (first->items->b->flags & F_CLASS) && first->items->a->kind == N_NAME &&
+        !strncmp(first->items->a->text, "[[Class", 7)) {
+      return function_type(f, first->items->b);
+    }
+  }
   if (s->checking) {
     Node *decl = s->declaration;
     /* Object members can refer back to the interface being built, including
@@ -1705,7 +1759,10 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         decl->annotation->type) {
       return decl->annotation->type;
     }
-    if ((decl->flags & F_VAR) && !decl->annotation && decl->b) {
+    Node *owner = decl->scope ? decl->scope->owner : NULL;
+    if (((decl->flags & F_VAR) && !decl->annotation && decl->b) ||
+        (owner && (owner->kind == N_FOR_OF || owner->kind == N_FOR_IN) &&
+         owner->a->items == decl)) {
       source_error(decl->source, decl->start,
                    "TS7022: %s is referenced in its own initializer and needs a type",
                    s->name);
@@ -1719,7 +1776,7 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
     Scope *scope = s->scope;
     if (n->type_parameters) {
       scope = frontend_scope(f, scope, n);
-      declare_type_parameters(f, scope, n);
+      frontend_declare_type_parameters(f, scope, n);
     }
     if (!n->annotation) {
       t = core_type(f, s->name, NULL);
@@ -2856,6 +2913,51 @@ Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiv
   }
 }
 
+/* Offer spelling suggestions only on the unknown-name error path. Keep
+ * the edit distance bounded and exclude internal names and type aliases. */
+static const char *suggest_binding(Scope *scope, const char *name) {
+  size_t length = strlen(name);
+  if (length < 3 || length > 64) {
+    return NULL;
+  }
+  size_t best = length / 3 + 1;
+  if (best > 4) {
+    best = 4;
+  }
+  const char *suggestion = NULL;
+  for (; scope; scope = scope->parent) {
+    for (Symbol *s = scope->symbols; s; s = s->next) {
+      if (s->is_type || !isalpha((unsigned char)*s->name)) {
+        continue;
+      }
+      size_t size = strlen(s->name);
+      if (size + best <= length || length + best <= size) {
+        continue;
+      }
+      size_t row[65];
+      for (size_t i = 0; i <= length; i++) {
+        row[i] = i;
+      }
+      for (size_t j = 1; j <= size; j++) {
+        size_t diagonal = row[0];
+        row[0] = j;
+        for (size_t i = 1; i <= length; i++) {
+          size_t replace = diagonal + (tolower((unsigned char)name[i - 1]) !=
+                                       tolower((unsigned char)s->name[j - 1]));
+          size_t edit = (row[i] < row[i - 1] ? row[i] : row[i - 1]) + 1;
+          diagonal = row[i];
+          row[i] = replace < edit ? replace : edit;
+        }
+      }
+      if (row[length] < best) {
+        best = row[length];
+        suggestion = s->name;
+      }
+    }
+  }
+  return suggestion;
+}
+
 Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, ZX_VOID);
@@ -2914,6 +3016,12 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       if (frontend_find(scope, n->text, SYMBOL_NAMESPACE)) {
         source_error(n->source, n->start,
                      "TS2708: Cannot use namespace '%s' as a value.", n->text);
+      }
+      const char *suggestion = suggest_binding(scope, n->text);
+      if (suggestion) {
+        source_error(n->source, n->start,
+                     "TS2552: Cannot find name '%s'. Did you mean '%s'?", n->text,
+                     suggestion);
       }
       source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
     }

@@ -39,7 +39,9 @@ static Node *parse_namespace(Parser *p) {
   }
   if (!p->ambient && !body->items) {
     /* An empty namespace does not create a value or shadow an outer one. */
-    return class_node(name, N_EMPTY, name->text);
+    Node *empty = class_node(name, N_EMPTY, name->text);
+    empty->flags = F_NAMESPACE;
+    return empty;
   }
   Node *object = class_node(name, p->ambient ? N_TYPE_OBJECT : N_OBJECT, NULL),
        *tail = NULL;
@@ -81,6 +83,9 @@ static Node *parse_namespace(Parser *p) {
   }
   Node *binding = p->ambient ? ambient_binding(name, object)
                              : namespace_binding(name, body, object);
+  if (!p->ambient) {
+    binding->flags |= F_NAMESPACE;
+  }
   binding->next = types;
   return binding;
 }

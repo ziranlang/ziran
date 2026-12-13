@@ -30,6 +30,11 @@
 - Use Temporal without a browser window. ZX and native programs support ISO
   dates, times, durations and nanosecond instants in UTC and fixed offsets.
 
+- Select file ranges with Shift in Explorer, use Ctrl to select separate items,
+  and press F4 to open Terminal in the selected folder. Keep keyboard navigation
+  working after opening an empty folder with a double-click.
+- Scroll long lines faster in Terminal. Keep accents attached at the right
+  margin and avoid freezes when repeating a zero-width character.
 - Run terminal emulation, history, selection and Find in portable ZX. Build a
   shell with `TerminalView` and a Linux PTY, or replay the same VT data in a
   browser without a local shell.

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Prepare small packaged icons after the first Android frame and draw rounded
+  images without a separate path clip. Reuse text measurements across tabs
+  and pages, and release unused icon previews under memory pressure.
+- Use the smaller Android OpenSSL build for apps that display sealed images
+  and only need the supported cryptographic operations, including Breeze.
 - Center Practice Settings on wide screens and give each breathing preset
   its own row on phones and desktops. Keep the category tabs visible when
   returning from a scrolled Practice screen in Breeze.

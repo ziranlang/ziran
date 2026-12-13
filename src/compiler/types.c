@@ -1373,6 +1373,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_OBJECT:
     t = n->a ? frontend_type(f, scope, n->a) : frontend_primitive(f, ZX_OBJECT);
     n->type = t;
+    if (n->a && n->a->kind == N_TYPE_FUNCTION) {
+      Type *tail = t;
+      for (Node *sig = n->a->next; sig; sig = sig->next) {
+        tail->next = frontend_type(f, scope, sig);
+        tail = tail->next;
+      }
+    }
     if (n->flags & F_CLASS) {
       t->syntax = n;
       if (n->c) {

@@ -126,6 +126,21 @@ static Type *instantiate_inferred_result(Frontend *f, Scope *local, Type *result
 }
 
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn) {
+  /* Callable object types can declare separate signatures for absent and
+   * supplied arguments. Select the matching arity before binding generics. */
+  if (fn && fn->kind == ZX_FUNCTION && fn->next) {
+    size_t count = 0;
+    for (Node *arg = call->items; arg; arg = arg->next) {
+      count++;
+    }
+    for (Type *signature = fn; signature; signature = signature->next) {
+      if (count >= signature->required &&
+          (signature->rest || count <= signature->arity)) {
+        fn = signature;
+        break;
+      }
+    }
+  }
   if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax ||
       (fn->syntax->kind != N_FUNCTION && fn->syntax->kind != N_TYPE_FUNCTION) ||
       !fn->syntax->type_parameters) {

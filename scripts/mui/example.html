@@ -1,0 +1,27 @@
+<div class="example$layout">
+  <div class="stage">
+    <div class="preview" data-view="$view" data-runtime="$runtime">
+      <span role="status">Loading preview…</span>
+    </div>
+    <div class="tools">
+      <span class="live">Live preview</span>
+      <button class="plain" id="reset" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Reset
+      </button>
+      $customize
+    </div>
+  </div>
+  $settings
+</div>
+<h2>$source_title</h2>
+<div class="source">
+  <div class="source-bar">
+    $tabs
+    <button type="button" id="copy">Copy $language</button>
+  </div>
+  <pre tabindex="0" id="tsx" $hidden><code>$source</code></pre>
+  <pre tabindex="0" id="css" $css_hidden><code></code></pre>
+</div>
+<div class="files">$file_note<a id="download" download="$filename">Download $filename ↓</a></div>
+<template id="base-css">$base_css</template>
+$related

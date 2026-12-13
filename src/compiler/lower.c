@@ -1338,7 +1338,8 @@ static uint32_t jsx(Function *f, Node *n) {
       if (!strcmp(key, "onFrame") && !strcmp(n->text, "window")) {
         source_error(p->source, p->start, "onFrame requires a rendered element");
       }
-      if (!strcmp(key, "onChange") && strcmp(n->text, "select")) {
+      if (!strcmp(key, "onChange") && strcmp(n->text, "select") &&
+          !(frontend_jsx_text_control(n) && frontend_jsx_form_event(f->frontend))) {
         int supported = 0;
         if (!strcmp(n->text, "input")) {
           for (Node *a = n->items; a; a = a->next) {

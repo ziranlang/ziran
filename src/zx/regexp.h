@@ -159,16 +159,17 @@ enum {
   RX_DOT = 16,
   RX_UNICODE = 32,
   RX_SETS = 64,
-  RX_STICKY = 128
+  RX_STICKY = 128,
+  RX_CALLOUT = 256,
+  RX_PREFIX = 512
 };
 
 typedef struct {
   pcre2_code *code;
   pcre2_match_data *match;
-  ZxValue pattern, source, flags, properties;
+  ZxValue pattern, source, flags, properties, group_names, parents;
   unsigned mode;
-  uint32_t captures, names, entry_size;
-  PCRE2_SPTR table;
+  uint32_t captures;
 } Regexp;
 
 static void regexp_free(void *p) {
@@ -184,6 +185,8 @@ static void regexp_mark(void *p, void (*mark)(ZxValue)) {
   mark(re->flags);
   mark(re->pattern);
   mark(re->properties);
+  mark(re->group_names);
+  mark(re->parents);
 }
 
 static const ZxClass regexp_class = {"RegExp", regexp_free, regexp_mark};
@@ -198,73 +201,382 @@ static void regexp_error(ZxRuntime *r, const char *message) {
   zx_throw(r, error_new(r, ZX_BUILTIN_SYNTAX_ERROR, &msg, 1));
 }
 
-/* Translate Unicode category aliases only inside an unescaped property
- * escape. Retain the source text for .source and constructor cloning. */
-static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned mode) {
-  const uint16_t *text = source.heap->text;
-  size_t n = source.heap->length, start = 0;
-  ZxValue copy = zx_void();
-  Replacement out = {0};
-  int bracket = 0;
-  for (size_t i = 0; i < n; i++) {
-    unsigned c = text[i];
-    if (c == '[') {
-      bracket = 1;
+static void regexp_emit(Replacement *out, const char *s) {
+  while (*s) {
+    uint16_t unit = (unsigned char)*s++;
+    emit_units(out, &unit, 1);
+  }
+}
+
+/* Decode a single Unicode escape. Identifier escapes permit the braced form
+ * even without the u flag, unlike ordinary pattern characters. */
+static size_t regexp_escape_point(const uint16_t *s, size_t n, unsigned *point) {
+  if (n < 3 || s[0] != '\\' || s[1] != 'u') {
+    return 0;
+  }
+  int braced = s[2] == '{';
+  size_t i = braced ? 3 : 2;
+  unsigned value = 0;
+  for (; i < n && (braced ? s[i] != '}' : i < 6); i++) {
+    unsigned c = s[i];
+    if (c >= '0' && c <= '9') {
+      c -= '0';
+    } else if ((c | 32) >= 'a' && (c | 32) <= 'f') {
+      c = (c | 32) - 'a' + 10;
+    } else {
+      return 0;
     }
-    if (c == ']') {
-      bracket = 0;
+    value = value * 16 + c;
+    if (value > 0x10ffff) {
+      return 0;
     }
-    if (!bracket && c == '(' && i + 1 < n) {
-      if (text[i + 1] == '*') {
-        regexp_error(r, "invalid regular expression group");
-      }
-      if (text[i + 1] == '?' && i + 2 < n &&
-          (text[i + 2] > 127 || !strchr(":=!<ims-", text[i + 2]))) {
-        regexp_error(r, "invalid regular expression group");
-      }
-    }
-    if (c != '\\' || ++i >= n) {
-      continue;
-    }
-    c = text[i];
+  }
+  if (braced ? i == n || i == 3 : i != 6) {
+    return 0;
+  }
+  *point = value;
+  return i + braced;
+}
+
 #ifdef ZX_INTL_CATEGORY
-    if ((mode & (RX_UNICODE | RX_SETS)) && (c == 'p' || c == 'P') && i + 1 < n &&
-        text[i + 1] == '{') {
-      size_t j = i + 2, used = 0;
-      char name[96];
-      while (j < n && text[j] && text[j] < 128 && text[j] != '}' &&
-             used + 1 < sizeof name) {
-        name[used++] = (char)text[j++];
-      }
-      if (j == n || text[j] != '}') {
-        continue;
-      }
-      name[used] = 0;
-      const char *alias = intl_category(name);
-      if (!alias || !strcmp(alias, name)) {
-        continue;
-      }
-      if (copy.type == ZX_VOID) {
-        copy = allocate_heap(r, ZX_STRING, n, true);
-        out.text = copy.heap->text;
-      }
-      emit_units(&out, text + start, i + 2 - start);
-      for (size_t k = 0; alias[k]; k++) {
-        out.text[out.length++] = (unsigned char)alias[k];
-      }
-      start = j;
-      i = j;
-    }
-#else
-    (void)mode;
+#define RX_STRING_INNER(s) #s
+#define RX_STRING(s) RX_STRING_INNER(s)
+#define RX_ICU(name) ((__typeof__(&name))intl_lookup(RX_STRING(name)))
 #endif
+
+/* PCRE group names have a different grammar and a length bound. Intern the
+ * ECMAScript identifiers and give definitions and references the same alias. */
+static size_t regexp_group_name(ZxRuntime *r, const uint16_t *s, size_t n,
+                                ZxValue names, Replacement *out) {
+  size_t end = 0;
+  while (end < n && s[end] != '>') {
+    end++;
   }
-  if (copy.type == ZX_VOID) {
-    return source;
+  if (!end || end == n) {
+    regexp_error(r, "invalid capture name");
   }
-  emit_units(&out, text + start, n - start);
-  copy.heap->length = out.length;
-  out.text[out.length] = 0;
+  ZxValue name = allocate_heap(r, ZX_STRING, end, true);
+  size_t length = 0;
+  for (size_t i = 0; i < end;) {
+    unsigned c = s[i];
+    if (c == '\\') {
+      size_t width = regexp_escape_point(s + i, end - i, &c);
+      if (!width) {
+        regexp_error(r, "invalid capture name escape");
+      }
+      i += width;
+    } else {
+      i++;
+    }
+    if (c > 0xffff) {
+      c -= 0x10000;
+      name.heap->text[length++] = 0xd800 + (c >> 10);
+      c = 0xdc00 + (c & 1023);
+    }
+    name.heap->text[length++] = c;
+  }
+  name.heap->length = length;
+  name.heap->text[length] = 0;
+  for (size_t i = 0; i < length;) {
+    int first = !i;
+    unsigned c = next_point(name.heap->text, length, &i);
+    int valid = c == '$' || c == '_' || (!first && (c == 0x200c || c == 0x200d));
+#ifdef ZX_INTL_CATEGORY
+    valid |= RX_ICU(u_hasBinaryProperty)(c, first ? UCHAR_ID_START : UCHAR_ID_CONTINUE);
+#else
+    if (c >= 128 && !valid) {
+      property_error(r, "Unicode capture identifiers require ICU");
+    }
+    valid |= (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+             (!first && c >= '0' && c <= '9');
+#endif
+    if (!valid) {
+      regexp_error(r, "invalid capture name");
+    }
+  }
+  size_t index = object_key(r, names.heap, name, NULL);
+  if (index == names.heap->length) {
+    put_field(r, names, name, zx_number(index));
+  }
+  char alias[32];
+  snprintf(alias, sizeof alias, "J%zu>", index);
+  regexp_emit(out, alias);
+  return end + 1;
+}
+
+/* Use the ECMAScript WhiteSpace and LineTerminator sets. The complement is
+ * expanded as ranges when it is a term inside another character class. */
+static void regexp_space(Replacement *out, int negative, int bracket, unsigned mode) {
+  const char *spaces = "\\x09-\\x0d\\x20\\xa0\\u1680\\u2000-"
+                       "\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff";
+  if (!bracket || (mode & RX_SETS)) {
+    regexp_emit(out, negative ? "[^" : "[");
+    regexp_emit(out, spaces);
+    regexp_emit(out, "]");
+  } else if (!negative) {
+    regexp_emit(out, spaces);
+  } else {
+    regexp_emit(out, "\\x00-\\x08\\x0e-\\x1f\\x21-\\x9f\\xa1-\\u167f\\u1681-\\u1fff"
+                     "\\u200b-\\u2027\\u202a-\\u202e\\u2030-\\u205e\\u2060-\\u2fff"
+                     "\\u3001-\\ufefe\\uff00-");
+    regexp_emit(out, mode & RX_UNICODE ? "\\u{10ffff}" : "\\uffff");
+  }
+}
+
+/* A v-mode string disjunction denotes a finite set. Fold each element
+ * before intersection or subtraction, then try longer alternatives first. */
+static ZxValue regexp_strings(ZxRuntime *r, const uint16_t *s, size_t n, size_t *at,
+                              unsigned mode) {
+  ZxValue set = zx_object(r, NULL, NULL, 0);
+  size_t i = *at + 3;
+  for (;;) {
+    size_t start = i;
+    while (i < n && s[i] != '}' && s[i] != '|') {
+      if (s[i] == '\\' && i + 1 < n) {
+        unsigned value;
+        size_t width = regexp_escape_point(s + i, n - i, &value);
+        i += width ? width : 2;
+      } else {
+        i++;
+      }
+    }
+    if (i == n) {
+      regexp_error(r, "unterminated class string disjunction");
+    }
+    ZxValue word = allocate_heap(r, ZX_STRING, i - start, true);
+    size_t length = 0, points = 0;
+    for (size_t pos = start; pos < i;) {
+      unsigned c;
+      size_t width = regexp_escape_point(s + pos, i - pos, &c);
+      if (width) {
+        pos += width;
+      } else {
+        if (s[pos] == '\\') {
+          pos++;
+        }
+        c = next_point(s, i, &pos);
+      }
+      if (mode & RX_IGNORE) {
+#ifdef ZX_INTL_CATEGORY
+        c = RX_ICU(u_foldCase)(c, U_FOLD_CASE_DEFAULT);
+#else
+        if (c >= 128) {
+          property_error(r, "Unicode case folding in string sets requires ICU");
+        }
+        c = simple_lower(c);
+#endif
+      }
+      if (c > 0xffff) {
+        c -= 0x10000;
+        word.heap->text[length++] = 0xd800 + (c >> 10);
+        c = 0xdc00 + (c & 1023);
+      }
+      word.heap->text[length++] = c;
+      points++;
+    }
+    word.heap->length = length;
+    word.heap->text[length] = 0;
+    put_field(r, set, word, zx_number(points));
+    if (s[i++] == '}') {
+      *at = i;
+      return set;
+    }
+  }
+}
+
+static int regexp_q_start(const uint16_t *s, size_t n, size_t i) {
+  return i + 2 < n && s[i] == '\\' && s[i + 1] == 'q' && s[i + 2] == '{';
+}
+
+static size_t regexp_string_set(ZxRuntime *r, Replacement *out, const uint16_t *s,
+                                size_t n, size_t i, unsigned mode, int whole) {
+  ZxValue set = regexp_strings(r, s, n, &i, mode);
+  while (whole && i + 1 < n && (s[i] == '&' || s[i] == '-') && s[i + 1] == s[i] &&
+         regexp_q_start(s, n, i + 2)) {
+    int intersect = s[i] == '&';
+    i += 2;
+    ZxValue right = regexp_strings(r, s, n, &i, mode);
+    for (size_t j = 0; j < set.heap->length; j++) {
+      if (own_field(r, right, set.heap->keys[j]) != intersect) {
+        set.heap->items[j] = zx_void();
+      }
+    }
+  }
+  if (whole && (i == n || s[i] != ']')) {
+    return 0;
+  }
+  regexp_emit(out, whole ? "(?:" : "[");
+  size_t count = 0;
+  for (;;) {
+    size_t best = set.heap->length;
+    for (size_t j = 0; j < set.heap->length; j++) {
+      if (set.heap->items[j].type == ZX_NUMBER &&
+          (best == set.heap->length ||
+           set.heap->items[j].number > set.heap->items[best].number)) {
+        best = j;
+      }
+    }
+    if (best == set.heap->length) {
+      break;
+    }
+    if (!whole && set.heap->items[best].number != 1) {
+      regexp_error(r, "expected a single code point in class expression");
+    }
+    set.heap->items[best] = zx_void();
+    if (whole && count) {
+      regexp_emit(out, "|");
+    }
+    count++;
+    ZxValue word = set.heap->keys[best];
+    for (size_t pos = 0; pos < word.heap->length;) {
+      unsigned point = next_point(word.heap->text, word.heap->length, &pos);
+      char escape[16];
+      snprintf(escape, sizeof escape, "\\u{%x}", point);
+      regexp_emit(out, escape);
+    }
+  }
+  if (!count && whole) {
+    regexp_emit(out, "(?!)");
+  }
+  regexp_emit(out, whole ? ")" : "]");
+  return i + whole;
+}
+
+#ifdef ZX_INTL_CATEGORY
+#undef RX_ICU
+#undef RX_STRING
+#undef RX_STRING_INNER
+#endif
+
+/* PCRE2 in UTF-16 mode cannot encode an isolated surrogate. The matcher
+ * sees a well-formed string of the same length. A callout compares the
+ * original code unit so neither a pair nor an actual U+FFFD can match it. */
+static size_t regexp_surrogate(Replacement *out, const uint16_t *s, size_t n,
+                               unsigned *mode) {
+  unsigned point = s[0];
+  size_t width = point == '\\' ? regexp_escape_point(s, n, &point) : 1;
+  if (!width || (point != 0xfffd && (point < 0xd800 || point > 0xdfff))) {
+    return 0;
+  }
+  if (point >= 0xd800 && point < 0xdc00 && width < n) {
+    unsigned low = s[width];
+    size_t second = low == '\\' ? regexp_escape_point(s + width, n - width, &low) : 1;
+    if (second && low >= 0xdc00 && low <= 0xdfff) {
+      uint16_t pair[] = {point, low};
+      emit_units(out, pair, 2);
+      return width + second;
+    }
+  }
+  char atom[40];
+  snprintf(atom, sizeof atom, "(?:(?C'%u')\\ufffd)", point);
+  regexp_emit(out, atom);
+  *mode |= RX_CALLOUT;
+  return width;
+}
+
+/* Translate only tokens outside of escaped text. The original pattern is
+ * preserved separately for .source and for cloning with different flags. */
+static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
+                              ZxValue names, uint32_t *options) {
+  unsigned mode = *mode_out;
+  const uint16_t *s = source.heap->text;
+  size_t n = source.heap->length;
+  ZxValue copy = zx_void();
+  for (int pass = 0; pass < 2; pass++) {
+    Replacement out = {pass ? copy.heap->text : NULL, 0};
+    int bracket = 0;
+    for (size_t i = 0; i < n;) {
+      size_t start = i;
+      unsigned c = s[i++];
+      if (!bracket && (mode & (RX_UNICODE | RX_SETS)) && (c == '\\' || c >= 0xd800)) {
+        size_t width = regexp_surrogate(&out, s + start, n - start, mode_out);
+        if (width) {
+          i = start + width;
+          continue;
+        }
+      }
+      if ((mode & RX_SETS) && !bracket && c == '[' && regexp_q_start(s, n, i)) {
+        size_t after = regexp_string_set(r, &out, s, n, i, mode, 1);
+        if (after) {
+          i = after;
+          continue;
+        }
+      }
+      if ((mode & RX_SETS) && bracket && regexp_q_start(s, n, start)) {
+        i = regexp_string_set(r, &out, s, n, start, mode, 0);
+        continue;
+      }
+      if (c == '[' && (!bracket || (mode & RX_SETS))) {
+        bracket++;
+      } else if (c == ']' && bracket) {
+        bracket--;
+      }
+      if (!bracket && c == '(' && i < n) {
+        if (s[i] == '*' || (s[i] == '?' && i + 1 < n &&
+                            (s[i + 1] > 127 || !strchr(":=!<ims-", s[i + 1])))) {
+          regexp_error(r, "invalid regular expression group");
+        }
+        if (i + 2 < n && s[i] == '?' && s[i + 1] == '<') {
+          if (s[i + 2] != '!' && s[i + 2] != '=') {
+            regexp_emit(&out, "(?<");
+            i += 2;
+            i += regexp_group_name(r, s + i, n - i, names, &out);
+            continue;
+          }
+          /* PCRE requires a known-width backreference in a lookbehind. */
+          if (i + 4 < n && s[i + 3] == '\\' && s[i + 4] >= '1' && s[i + 4] <= '9') {
+            *options &= ~PCRE2_MATCH_UNSET_BACKREF;
+          }
+        }
+      }
+      if (c != '\\' || i == n) {
+        emit_units(&out, s + start, 1);
+        continue;
+      }
+      c = s[i++];
+      if (!bracket && c == 'k' && i < n && s[i] == '<') {
+        regexp_emit(&out, "\\k<");
+        i++;
+        i += regexp_group_name(r, s + i, n - i, names, &out);
+        continue;
+      }
+      if (c == 's' || c == 'S') {
+        regexp_space(&out, c == 'S', bracket, mode);
+        continue;
+      }
+      if ((mode & (RX_UNICODE | RX_SETS)) && (c == 'p' || c == 'P') && i < n &&
+          s[i] == '{') {
+        size_t j = i + 1, used = 0;
+        char name[96];
+        while (j < n && s[j] && s[j] < 128 && s[j] != '}' && used + 1 < sizeof name) {
+          name[used++] = (char)s[j++];
+        }
+        if (j < n && s[j] == '}') {
+          name[used] = 0;
+          if ((mode & RX_SETS) && (mode & RX_IGNORE) && !strcmp(name, "ASCII")) {
+            /* A literal range receives simple case closure before negation
+             * and set operations, unlike PCRE's binary property test. */
+            regexp_emit(&out, c == 'p' ? "[\\x00-\\x7f]" : "[^\\x00-\\x7f]");
+            i = j + 1;
+            continue;
+          }
+#ifdef ZX_INTL_CATEGORY
+          const char *alias = intl_category(name);
+          if (alias) {
+            emit_units(&out, s + start, 3);
+            regexp_emit(&out, alias);
+            i = j;
+            continue;
+          }
+#endif
+        }
+      }
+      emit_units(&out, s + start, 2);
+    }
+    if (!pass) {
+      copy = allocate_heap(r, ZX_STRING, out.length, true);
+    }
+  }
   return copy;
 }
 
@@ -344,6 +656,133 @@ static int disjoint_capture_names(ZxValue pattern) {
   return duplicate;
 }
 
+/* PCRE keeps captures from earlier repetitions, and permits a final empty
+ * iteration. Track the consuming parent of each capture and reject empty
+ * iterations of optional capturing groups while backtracking is still possible.
+ * Lookarounds start a separate span, since their captures can lie outside it. */
+static ZxValue regexp_repetitions(ZxRuntime *r, ZxValue source, unsigned *mode,
+                                  ZxValue parents) {
+  typedef struct {
+    size_t open;
+    uint32_t outer, capture;
+  } Frame;
+
+  const uint16_t *s = source.heap->text;
+  size_t n = source.heap->length, groups = 0, depth = 0, guards = 0;
+  for (size_t i = 0; i < n; i++) {
+    groups += s[i] == '(';
+  }
+  if (!groups) {
+    return source;
+  }
+  Frame *stack = allocate(groups * sizeof *stack);
+  unsigned char *wrap = allocate(n);
+  uint32_t parent = 0, capture = 0;
+  int bracket = 0;
+  for (size_t i = 0; i < n; i++) {
+    if (s[i] == '\\') {
+      i++;
+    } else if (s[i] == '[' && (!bracket || (*mode & RX_SETS))) {
+      bracket++;
+    } else if (bracket) {
+      bracket -= s[i] == ']';
+    } else if (s[i] == '(') {
+      Frame *frame = &stack[depth++];
+      *frame = (Frame){i, parent, 0};
+      if (i + 1 == n || s[i + 1] != '?' ||
+          (i + 3 < n && s[i + 2] == '<' && s[i + 3] != '=' && s[i + 3] != '!')) {
+        frame->capture = ++capture;
+        put_array_index(r, parents, capture, zx_number(parent));
+        parent = capture;
+      } else if (i + 2 < n && (s[i + 2] == '=' || s[i + 2] == '!' || s[i + 2] == '<')) {
+        parent = 0;
+      }
+    } else if (s[i] == ')' && depth) {
+      Frame frame = stack[--depth];
+      parent = frame.outer;
+      if (frame.capture && i + 1 < n &&
+          (s[i + 1] == '*' || s[i + 1] == '?' ||
+           (i + 3 < n && s[i + 1] == '{' && s[i + 2] == '0' && s[i + 3] == ','))) {
+        wrap[frame.open] = wrap[i] = 1;
+        guards++;
+      }
+    }
+  }
+  free(stack);
+  ZxValue result = source;
+  if (guards) {
+    *mode |= RX_CALLOUT;
+    const char open[] = "(?:", close[] = "(?C1))";
+    const size_t width = sizeof open + sizeof close - 2;
+    if (guards > (ZX_STRING_LIMIT - n) / width) {
+      free(wrap);
+      regexp_error(r, "regular expression is too long");
+    }
+    result = allocate_heap(r, ZX_STRING, n + guards * width, true);
+    Replacement out = {result.heap->text, 0};
+    for (size_t i = 0; i < n; i++) {
+      if (wrap[i] && s[i] == '(') {
+        regexp_emit(&out, open);
+      }
+      emit_units(&out, s + i, 1);
+      if (wrap[i] && s[i] == ')') {
+        regexp_emit(&out, close);
+      }
+    }
+  }
+  free(wrap);
+  return result;
+}
+
+/* A leading lookbehind that captures a greedy run can be matched forwards
+ * from the run boundary. Advance its end lazily to examine candidate match
+ * positions in order. The left boundary prevents backtracking into a shorter
+ * capture at the same position. \K keeps the run outside the overall span. */
+static ZxValue regexp_leading_run(ZxRuntime *r, ZxValue source, unsigned *mode) {
+  const uint16_t *s = source.heap->text;
+  size_t n = source.heap->length, start = 5, end = start;
+  if (n < 9 || s[0] != '(' || s[1] != '?' || s[2] != '<' || s[3] != '=' ||
+      s[4] != '(') {
+    return source;
+  }
+  if (s[start] == '[') {
+    int depth = 1;
+    for (end++; end < n && depth; end++) {
+      if (s[end] == '\\') {
+        end++;
+      } else if (s[end] == '[' && (*mode & RX_SETS)) {
+        depth++;
+      } else if (s[end] == ']') {
+        depth--;
+      }
+    }
+  } else if (s[start] == '\\' && s[start + 1] && s[start + 1] < 128 &&
+             strchr("dDwWsS", s[start + 1])) {
+    end += 2;
+  } else if (s[start] >= 128 || (s[start] && !strchr("^$\\*+?()[]{}|", s[start]))) {
+    end += pair_at(s, n, start) ? 2 : 1;
+  }
+  if (end == start || end + 2 >= n || (s[end] != '+' && s[end] != '*') ||
+      s[end + 1] != ')' || s[end + 2] != ')') {
+    return source;
+  }
+  *mode |= RX_PREFIX | RX_CALLOUT;
+  ZxValue result = zx_void();
+  for (int pass = 0; pass < 2; pass++) {
+    Replacement out = {pass ? result.heap->text : NULL, 0};
+    regexp_emit(&out, "(?<!");
+    emit_units(&out, s + start, end - start);
+    regexp_emit(&out, ")(");
+    emit_units(&out, s + start, end - start + 1);
+    regexp_emit(&out, "?)\\K(?C2)");
+    emit_units(&out, s + end + 3, n - end - 3);
+    if (!pass) {
+      result = allocate_heap(r, ZX_STRING, out.length, true);
+    }
+  }
+  return result;
+}
+
 static ZxValue regexp_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
@@ -386,7 +825,11 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
     options |= PCRE2_ALT_EXTENDED_CLASS;
   }
 #endif
-  ZxValue compiled = regexp_pattern(r, pattern, mode);
+  ZxValue names = zx_object(r, NULL, NULL, 0);
+  ZxValue compiled = regexp_pattern(r, pattern, &mode, names, &options);
+  compiled = regexp_leading_run(r, compiled, &mode);
+  ZxValue parents = zx_array(r, NULL, 0);
+  compiled = regexp_repetitions(r, compiled, &mode, parents);
   int error;
   PCRE2_SIZE at;
   pcre2_compile_context *context = RX(compile_context_create)(NULL);
@@ -423,9 +866,30 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
     zx_error("cannot allocate regular expression match");
   }
   RX(pattern_info)(code, PCRE2_INFO_CAPTURECOUNT, &re->captures);
-  RX(pattern_info)(code, PCRE2_INFO_NAMECOUNT, &re->names);
-  RX(pattern_info)(code, PCRE2_INFO_NAMEENTRYSIZE, &re->entry_size);
-  RX(pattern_info)(code, PCRE2_INFO_NAMETABLE, &re->table);
+  re->parents = parents;
+  /* PCRE reports names in lexical order. Keep the public keys in capture
+   * order, including when a reference precedes its named group. */
+  uint32_t named_count;
+  RX(pattern_info)(code, PCRE2_INFO_NAMECOUNT, &named_count);
+  if (named_count) {
+    uint32_t width;
+    PCRE2_SPTR table;
+    RX(pattern_info)(code, PCRE2_INFO_NAMEENTRYSIZE, &width);
+    RX(pattern_info)(code, PCRE2_INFO_NAMETABLE, &table);
+    re->group_names = heap(r, ZX_ARRAY, re->captures + 1);
+    for (uint32_t i = 0; i < named_count; i++) {
+      PCRE2_SPTR entry = table + i * width;
+      size_t index = 0;
+      for (size_t j = 2; j < width && entry[j]; j++) {
+        index = index * 10 + entry[j] - '0';
+      }
+      if (index >= names.heap->length) {
+        regexp_free(re);
+        regexp_error(r, "invalid regular expression capture name");
+      }
+      re->group_names.heap->items[entry[0]] = names.heap->keys[index];
+    }
+  }
   re->pattern = pattern;
   re->source = regexp_escape(r, pattern, 1);
   re->flags = zx_utf8(r, ordered);
@@ -437,7 +901,30 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
                      zx_native_closure(r, regexp_access, NULL, 0));
 }
 
-static PCRE2_SIZE *regexp_find(Regexp *re, ZxValue input, size_t start) {
+typedef struct {
+  ZxValue input;
+  size_t start;
+  int sticky;
+} RegexpSubject;
+
+static int regexp_check(pcre2_callout_block *block, void *data) {
+  RegexpSubject *subject = data;
+  if (block->callout_number == 1) {
+    size_t offset = block->capture_last * 2;
+    return block->offset_vector[offset] == block->offset_vector[offset + 1];
+  }
+  size_t at = block->current_position;
+  if (block->callout_number == 2) {
+    return at < subject->start || (subject->sticky && at != subject->start);
+  }
+  unsigned unit = 0;
+  for (size_t i = 0; i < block->callout_string_length; i++) {
+    unit = unit * 10 + block->callout_string[i] - '0';
+  }
+  return at >= subject->input.heap->length || subject->input.heap->text[at] != unit;
+}
+
+static PCRE2_SIZE *regexp_find(ZxRuntime *r, Regexp *re, ZxValue input, size_t start) {
   if (start > input.heap->length) {
     return NULL;
   }
@@ -445,15 +932,41 @@ static PCRE2_SIZE *regexp_find(Regexp *re, ZxValue input, size_t start) {
       pair_at(input.heap->text, input.heap->length, start - 1)) {
     start--;
   }
-  int found = RX(match)(re->code, input.heap->text, input.heap->length, start,
-                        (re->mode & RX_STICKY) ? PCRE2_ANCHORED : 0, re->match, NULL);
+  RegexpSubject subject = {input, start, re->mode & RX_STICKY};
+  pcre2_match_context *context = NULL;
+  if (re->mode & RX_CALLOUT) {
+    context = RX(match_context_create)(NULL);
+    if (!context) {
+      zx_error("cannot allocate regular expression match context");
+    }
+    RX(set_callout)(context, regexp_check, &subject);
+  }
+  if (re->mode & (RX_UNICODE | RX_SETS)) {
+    input = well_formed(r, input, 1);
+  }
+  int prefix = re->mode & RX_PREFIX;
+  int found =
+      RX(match)(re->code, input.heap->text, input.heap->length, prefix ? 0 : start,
+                subject.sticky && !prefix ? PCRE2_ANCHORED : 0, re->match, context);
+  if (context) {
+    RX(match_context_free)(context);
+  }
   if (found == PCRE2_ERROR_NOMATCH) {
     return NULL;
   }
   if (found < 0) {
     zx_error("regular expression match failed (%d)", found);
   }
-  return RX(get_ovector_pointer)(re->match);
+  PCRE2_SIZE *pairs = RX(get_ovector_pointer)(re->match);
+  for (size_t i = 1; i <= re->captures && i < re->parents.heap->length; i++) {
+    size_t parent = (size_t)re->parents.heap->items[i].number;
+    if (parent && parent < i &&
+        (pairs[i * 2] < pairs[parent * 2] ||
+         pairs[i * 2 + 1] > pairs[parent * 2 + 1])) {
+      pairs[i * 2] = pairs[i * 2 + 1] = PCRE2_UNSET;
+    }
+  }
+  return pairs;
 }
 
 static ZxValue regexp_captures(ZxRuntime *r, Regexp *re, ZxValue input,
@@ -473,17 +986,15 @@ static ZxValue regexp_captures(ZxRuntime *r, Regexp *re, ZxValue input,
   }
   ZxValue meta = zx_object(r, NULL, NULL, 0), groups = zx_void();
   result.heap->data = meta.heap;
-  if (re->names) {
+  if (re->group_names.type == ZX_ARRAY) {
     groups = zx_object(r, NULL, NULL, 0);
     groups.heap->builtin = ZX_NULL_PROTOTYPE;
-    for (uint32_t i = 0; i < re->names; i++) {
-      PCRE2_SPTR entry = re->table + i * re->entry_size;
-      size_t n = 1;
-      while (n < re->entry_size && entry[n]) {
-        n++;
+    for (uint32_t i = 1; i <= re->captures; i++) {
+      ZxValue key = re->group_names.heap->items[i];
+      if (key.type != ZX_STRING) {
+        continue;
       }
-      ZxValue key = zx_string(r, entry + 1, n - 1),
-              capture = result.heap->items[entry[0]];
+      ZxValue capture = result.heap->items[i];
       if (capture.type != ZX_VOID || !own_field(r, groups, key)) {
         put_field(r, groups, key, capture);
       }
@@ -509,7 +1020,7 @@ static ZxValue regexp_exec(ZxRuntime *r, ZxValue pattern, ZxValue input) {
   int stateful = re->mode & (RX_GLOBAL | RX_STICKY);
   double last = regexp_length(r, read_field(r, pattern, "lastIndex"));
   size_t start = stateful ? (size_t)fmin(last, UINT32_MAX) : 0;
-  PCRE2_SIZE *pairs = regexp_find(re, input, start);
+  PCRE2_SIZE *pairs = regexp_find(r, re, input, start);
   if (stateful) {
     zx_set(r, pattern, zx_utf8(r, "lastIndex"), zx_number(pairs ? pairs[1] : 0));
   }
@@ -528,7 +1039,9 @@ static ZxValue regexp_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   ZxValue value = read_record_as(r, fields, key, args[0]);
   if (native_function_is(r, value, regexp_call)) {
     ZxValue capture[] = {args[0], value.heap->items[1]};
-    return zx_native_closure(r, regexp_call, capture, 2);
+    ZxValue bound = zx_native_closure(r, regexp_call, capture, 2);
+    bound.heap->data = value.heap->data;
+    return bound;
   }
   return value;
 }
@@ -581,9 +1094,10 @@ static ZxValue regexp_create(ZxRuntime *r, ZxValue input, ZxValue flags, int cal
     if (flags.type == ZX_VOID) {
       values[1] = original->flags;
     }
-  } else
+    like = 0;
+  }
 #endif
-      if (like) {
+  if (like) {
     values[0] = read_field(r, input, "source");
     if (flags.type == ZX_VOID) {
       values[1] = read_field(r, input, "flags");
@@ -901,9 +1415,8 @@ static ZxValue regexp_substitution(ZxRuntime *r, ZxValue replacement, ZxValue in
   return result;
 }
 
-static int regexp_replace(ZxRuntime *r, ZxValue input, ZxValue pattern,
-                          ZxValue replacement, int all, ZxValue *result) {
-  (void)all;
+static ZxValue regexp_replace(ZxRuntime *r, ZxValue input, ZxValue pattern,
+                              ZxValue replacement) {
   int callback = replacement.type == ZX_FUNCTION;
   if (!callback) {
     replacement = zx_text(r, replacement);
@@ -954,9 +1467,10 @@ static int regexp_replace(ZxRuntime *r, ZxValue input, ZxValue pattern,
   }
   ZxValue tail = zx_string(r, input.heap->text + copied, input.heap->length - copied);
   put_array_index(r, parts, parts.heap->length, tail);
-  *result = string_concat(r, zx_utf8(r, ""), parts.heap->items, parts.heap->length);
+  ZxValue result =
+      string_concat(r, zx_utf8(r, ""), parts.heap->items, parts.heap->length);
   r->roots = roots.parent;
-  return 1;
+  return result;
 }
 
 static ZxValue regexp_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
@@ -979,7 +1493,7 @@ static ZxValue regexp_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
   } else {
     ZxValue input = live[2] = zx_text(r, n ? args[0] : zx_void());
     if (named(name, "replace")) {
-      regexp_replace(r, input, pattern, live[3], 0, &result);
+      result = regexp_replace(r, input, pattern, live[3]);
     } else if (named(name, "split") || named(name, "matchAll")) {
       result = regexp_copy_method(r, pattern, input, named(name, "split"), live[3]);
     } else if (named(name, "search")) {

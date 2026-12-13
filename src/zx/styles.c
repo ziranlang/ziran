@@ -110,8 +110,13 @@ const char *zx_css_text(ZxRuntime *r, ZxValue value) {
   } else if (value.type == ZX_BOOLEAN) {
     return value.number ? "true" : "false";
   } else {
-    value = zx_text(r, value);
+    if (value.type != ZX_STRING) {
+      value = zx_text(r, value);
+    }
     if (value.heap->length > (sizeof small - 1) / 3) {
+      if (value.heap->length > (SIZE_MAX - 1) / 3) {
+        zx_error("CSS text size overflow");
+      }
       char *text = css_storage_allocate(value.heap->length * 3 + 1);
       zx_encode_utf8(value.heap, text);
       return text;
@@ -207,9 +212,7 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
       declaration(&out, name, color);
       continue;
     }
-    char *text = zx_to_utf8(r, value);
-    declaration(&out, name, text);
-    free(text);
+    declaration(&out, name, zx_css_text(r, value));
   }
   ZxValue bg = prop(r, props, "bg");
   if (bg.type == ZX_NUMBER) {
@@ -217,13 +220,11 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
     snprintf(color, sizeof color, "#%06x", (uint32_t)bg.number & 0xffffff);
     declaration(&out, "background", color);
   } else if (bg.type != ZX_VOID) {
-    char *text = zx_to_utf8(r, bg);
-    declaration(&out, "background", text);
-    free(text);
+    declaration(&out, "background", zx_css_text(r, bg));
   }
   ZxValue value = prop(r, props, "style");
   if (value.type != ZX_VOID) {
-    char *text = zx_to_utf8(r, value);
+    const char *text = zx_css_text(r, value);
     size_t a = out ? strlen(out) : 0, b = strlen(text);
     char *next = realloc(out, a + b + 1);
     if (!next) {
@@ -231,7 +232,6 @@ char *zx_css_inline(ZxRuntime *r, ZxValue props) {
     }
     out = next;
     memcpy(out + a, text, b + 1);
-    free(text);
   }
   if (out && !*out) {
     free(out);

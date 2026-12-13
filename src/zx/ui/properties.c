@@ -384,17 +384,16 @@ int zx_ui_tag(ZxValue name) {
 void zx_ui_svg_properties(Node *node, const char *name, ZxValue props) {
   node->svg = svg_create(name);
   if (node->svg) {
+    /* The CSS pass needs these strings too. The attribute parser copies any
+       data it retains, so both passes can use the same frame storage. */
     for (size_t i = 0; i < props.heap->length; i++) {
-      char *key = zx_ui_text_value(props.heap->keys[i]);
+      const char *key = zx_css_text(zx_ui.runtime, zx_ui_evaluate(props.heap->keys[i]));
       if (strncmp(key, "on", 2)) {
         ZxValue v = zx_ui_evaluate(props.heap->items[i]);
         if (v.type != ZX_VOID && v.type != ZX_NULL) {
-          char *value = zx_ui_text_value(v);
-          svg_attribute(node->svg, key, value);
-          free(value);
+          svg_attribute(node->svg, key, zx_css_text(zx_ui.runtime, zx_ui_evaluate(v)));
         }
       }
-      free(key);
     }
   }
 }

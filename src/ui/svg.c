@@ -131,17 +131,20 @@ static void point(SvgNode *s, double x, double y, int move) {
 void svg_attribute(SvgNode *s, const char *name, const char *value) {
   double *target = NULL;
 
-  struct {
+  static const struct {
     const char *name;
-    double *value;
-  } attributes[] = {{"x", &s->x},     {"y", &s->y},   {"w", &s->w},   {"h", &s->h},
-                    {"cx", &s->cx},   {"cy", &s->cy}, {"r", &s->r},   {"x1", &s->x1},
-                    {"y1", &s->y1},   {"x2", &s->x2}, {"y2", &s->y2}, {"width", &s->w},
-                    {"height", &s->h}};
+    size_t offset;
+  } attributes[] = {{"x", offsetof(SvgNode, x)},     {"y", offsetof(SvgNode, y)},
+                    {"w", offsetof(SvgNode, w)},     {"h", offsetof(SvgNode, h)},
+                    {"cx", offsetof(SvgNode, cx)},   {"cy", offsetof(SvgNode, cy)},
+                    {"r", offsetof(SvgNode, r)},     {"x1", offsetof(SvgNode, x1)},
+                    {"y1", offsetof(SvgNode, y1)},   {"x2", offsetof(SvgNode, x2)},
+                    {"y2", offsetof(SvgNode, y2)},   {"width", offsetof(SvgNode, w)},
+                    {"height", offsetof(SvgNode, h)}};
 
   for (size_t i = 0; i < sizeof attributes / sizeof attributes[0]; i++) {
-    if (!strcmp(name, attributes[i].name)) {
-      target = attributes[i].value;
+    if (name[0] == attributes[i].name[0] && !strcmp(name, attributes[i].name)) {
+      target = (double *)((char *)s + attributes[i].offset);
       break;
     }
   }

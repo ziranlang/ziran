@@ -1702,9 +1702,10 @@ static uint32_t expression(Function *f, Node *n) {
          (id < 0 &&
           ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
            (frontend_javascript(f->module) &&
-            !frontend_infer(f->frontend, n->scope, n->a)->constructor))))) {
-      /* Ordinary constructors allocate from fn.prototype. Class factories
-       * already perform their own allocation and base initialization. */
+            (!f->module->script ||
+             !frontend_infer(f->frontend, n->scope, n->a)->constructor)))))) {
+      /* A class value may pass through a Proxy or a bound constructor.
+       * Preserve [[Construct]] and new.target even for a known class type. */
       uint32_t target = expression(f, n->a);
       Node list = {.kind = N_ARRAY,
                    .items = n->items,

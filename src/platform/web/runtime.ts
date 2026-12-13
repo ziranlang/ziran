@@ -365,6 +365,7 @@ function iteratorDispose(this: any) {
   this.return?.();
 }
 
+const asyncFunctionPrototype = Object.getPrototypeOf(async function () {});
 const iteratorPrototype = Object.getPrototypeOf(
   Object.getPrototypeOf([][Symbol.iterator]())
 );
@@ -771,7 +772,7 @@ export class Runtime {
         case 185: {
           const [body, receiver, captureArguments, length] = args;
           const publicArity = body.arity - Number(Boolean(receiver)) - captureArguments;
-          const wrapped = function (this: unknown, ...values: unknown[]) {
+          const invoke = function (this: unknown, ...values: unknown[]) {
             const params = values.slice(0, publicArity);
             while (params.length < publicArity) {
               params.push(undefined);
@@ -784,6 +785,16 @@ export class Runtime {
             }
             return body(...params);
           };
+          // A concise method supplies dynamic this without acquiring [[Construct]]
+          // or a prototype property. Ordinary constructors also need new.target.
+          const wrapped = Object.hasOwn(body, "prototype")
+            ? invoke
+            : {
+                call(this: unknown) {
+                  return Reflect.apply(invoke, this, arguments);
+                }
+              }.call;
+          Object.setPrototypeOf(wrapped, Object.getPrototypeOf(body));
           Object.defineProperties(wrapped, {
             name: { value: body.name, configurable: true },
             length: { value: length, configurable: true },
@@ -804,14 +815,8 @@ export class Runtime {
           return intlNamespace;
         case 171:
         case 172: {
-          const [value, handler] = args;
-          // ZX lowers classes to receiver factories. Make their call and
-          // construct paths available to the host's proxy internal methods.
-          const target = this.thunks.has(value)
-            ? function (...items) {
-                return value(...items);
-              }
-            : value;
+          // Preserve the target's actual prototype chain and constructibility.
+          const [target, handler] = args;
           return id === 171
             ? new Proxy(target, handler)
             : Proxy.revocable(target, handler);
@@ -825,20 +830,7 @@ export class Runtime {
           ) {
             return portableRegExp(items[0], items[1]);
           }
-          if (!this.thunks.has(target)) {
-            return Reflect.construct(target, items, newTarget);
-          }
-          const proto = newTarget.prototype;
-          const receiver = Object.create(
-            proto !== null && (typeof proto === "object" || typeof proto === "function")
-              ? proto
-              : Object.prototype
-          );
-          const result = Reflect.apply(target, receiver, items);
-          return result !== null &&
-            (typeof result === "object" || typeof result === "function")
-            ? result
-            : receiver;
+          return Reflect.construct(target, items, newTarget);
         }
         case 169:
           return delete args[0][args[1]];
@@ -1324,11 +1316,20 @@ export class Runtime {
     );
   }
 
-  private interpretedFunction(id, captures) {
+  private synchronousFunction(id, captures, constructible: boolean) {
+    const compiled = this.compiled?.[id]?.();
+    if (!constructible) {
+      return compiled
+        ? (...args) => compiled(...args)
+        : (...args) => this.execute(id, captures, args);
+    }
     const runtime = this;
-    return function (...args) {
-      return runtime.execute(id, captures, args);
-    };
+    return (
+      compiled ??
+      function (...args) {
+        return runtime.execute(id, captures, args);
+      }
+    );
   }
 
   closure(id, captures = []) {
@@ -1338,32 +1339,24 @@ export class Runtime {
     }
     const frame = (args: any[], suspend: boolean) =>
       this.executeFrame(id, captures, args, suspend);
+    const name = this.program.strings[target.name];
     const async = target.result === ASYNC_RESULT;
     const fn: any = async
       ? (...args) => this.schedule(frame(args, true))
-      : (this.compiled?.[id]?.() ?? this.interpretedFunction(id, captures));
+      : this.synchronousFunction(id, captures, name !== "<lambda>");
     if (async) {
-      Object.defineProperty(fn, Symbol.toStringTag, {
-        value: "AsyncFunction",
-        configurable: true
-      });
+      // The tag and constructor are inherited and may be redefined there.
+      Object.setPrototypeOf(fn, asyncFunctionPrototype);
     } else {
       this.thunks.set(fn, frame);
       if (this.compiled && !captures.length) {
         this.functionIds.set(fn, id);
       }
     }
-    const name = this.program.strings[target.name];
     Object.defineProperties(fn, {
       name: { value: name === "<lambda>" ? "" : name, configurable: true },
       length: { value: target.arity, configurable: true }
     });
-    if (name !== "<lambda>" && !async && !Object.hasOwn(fn, "prototype")) {
-      const prototype = Object.create(Object.prototype, {
-        constructor: { value: fn, writable: true, configurable: true }
-      });
-      Object.defineProperty(fn, "prototype", { value: prototype, writable: true });
-    }
     fn.arity = target.arity;
     return fn;
   }
@@ -1981,16 +1974,8 @@ function binary(op, a, b) {
   if (op === 0 && (typeof a === "string" || typeof b === "string")) {
     return primitiveText(a) + primitiveText(b);
   }
-  if (op >= 8 && op <= 11 && typeof a === "string" && typeof b === "string") {
-    return op === 8 ? a < b : op === 9 ? a <= b : op === 10 ? a > b : a >= b;
-  }
-  if (
-    (typeof a !== "number" && typeof a !== "bigint") ||
-    (typeof b !== "number" && typeof b !== "bigint")
-  ) {
-    throw Error("numeric operator requires numbers");
-  }
-  // Relational operators permit mixed number and bigint operands.
+  // Relational comparisons apply the language's mixed primitive rules,
+  // including exact StringToBigInt conversion and unordered invalid strings.
   switch (op) {
     case 8:
       return a < b;
@@ -2000,6 +1985,12 @@ function binary(op, a, b) {
       return a > b;
     case 11:
       return a >= b;
+  }
+  if (
+    (typeof a !== "number" && typeof a !== "bigint") ||
+    (typeof b !== "number" && typeof b !== "bigint")
+  ) {
+    throw Error("numeric operator requires numbers");
   }
   if (typeof a === "bigint" && typeof b === "bigint") {
     switch (op) {
@@ -2132,12 +2123,15 @@ for (const name of Object.getOwnPropertyNames(Temporal)) {
     temporalNamespace[name] = namespace;
     continue;
   }
-  const create = (...args) => temporalResult(Reflect.construct(ctor, args));
+  // A derived class forwards its own new.target through super().
+  const create = function (...args) {
+    return temporalResult(Reflect.construct(ctor, args, new.target ?? ctor));
+  };
   temporalConstructors.set(ctor.prototype, create);
   Object.defineProperties(create, {
     name: { value: name },
     length: { value: ctor.length },
-    prototype: { value: ctor.prototype },
+    prototype: { value: ctor.prototype, writable: false },
     "@@hasInstance": { value: (value) => value instanceof ctor }
   });
   for (const key of Object.getOwnPropertyNames(ctor)) {
@@ -2203,13 +2197,13 @@ for (const name of [
   if (!ctor) {
     continue;
   }
-  const create = (...args) => {
-    const value: object = Reflect.construct(ctor, args);
+  const create = function (...args) {
+    const value: object = Reflect.construct(ctor, args, new.target ?? ctor);
     intlInstances.add(value);
     return value;
   };
   Object.defineProperties(create, {
-    prototype: { value: ctor.prototype },
+    prototype: { value: ctor.prototype, writable: false },
     "@@hasInstance": { value: (value) => value instanceof ctor },
     supportedLocalesOf: { value: ctor.supportedLocalesOf?.bind(ctor) }
   });
@@ -2263,7 +2257,11 @@ function getProperty(obj, key) {
   }
   // Extracted prototype methods must accept the receiver supplied by .call
   // and .apply. Binding these to the prototype loses generic array semantics.
-  if (obj === Array.prototype || obj === Object.prototype) {
+  if (
+    obj === Array.prototype ||
+    obj === Object.prototype ||
+    obj === Function.prototype
+  ) {
     return obj[key];
   }
   if (

@@ -260,6 +260,29 @@ def reference_link(name, suite):
             f'Reference · {escape(display)}</a>')
 
 
+def javascript_assertions(suite, *, detail=False):
+    # Keep self-checks separate from differential credit. A completed run has
+    # the same positive assertion count on each of the three execution paths.
+    if suite["name"] != "javascript" or not any("assertions" in row for row in suite["results"]):
+        return ""
+    passed = checks = 0
+    for result in suite["results"]:
+        counts = result.get("assertions", {})
+        count = counts.get("zx")
+        if (isinstance(count, int) and count > 0 and count == counts.get("portable")
+                and count == counts.get("native") and result["status"] != "fail"):
+            passed += 1
+            checks += count
+    total = len(suite["results"])
+    text = f'{passed:,} / {total:,} files passed on all three Ziran backends ({100 * passed / total:.2f}%)'
+    if not detail:
+        return f'<span>Test262 assertions · {text}</span>'
+    return (f'<p><strong>Test262 assertions · {text}.</strong> '
+            f'ZX, native and portable web each completed {checks:,} SameValue assertions across those files. '
+            'This count includes files whose Node reference failed. The reference comparison below '
+            'reports these files as unresolved and gives them no passing credit.</p>')
+
+
 def card(name, suite, measured, *, detail=False):
     label = SUITES[name][0]
     s = suite["summary"]
@@ -269,6 +292,8 @@ def card(name, suite, measured, *, detail=False):
     units = "eligible Test262 files" if name == "javascript" else "features"
     if name == "cui":
         units = "Ziran binding functions"
+    if name == "three":
+        units = "named exports"
     unresolved = f" · {s['unresolved']} unresolved" if s.get("unresolved") else ""
     circumference = 2 * math.pi * 44
     arc = circumference * passed / total
@@ -292,15 +317,13 @@ def card(name, suite, measured, *, detail=False):
         <text class="ring-value" x="60" y="58" text-anchor="middle">{s['tested_feature_percent']:g}%</text>
         <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
       </svg>
-    if name == "three":
-        units = "named exports"
       <p class="feature-total"><strong>{s['tested_features']:,}</strong> / {total:,} {units} exercised</p>
       <ul class="chart-key" aria-label="{label} feature evidence">
         <li><i class="swatch pass" aria-hidden="true"></i>{passed:,} passing</li>
         <li><i class="swatch fail" aria-hidden="true"></i>{failed:,} failing</li>
         <li><i class="swatch untested" aria-hidden="true"></i>{s['untested_features']:,} untested</li>
       </ul>
-      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases{unresolved} · {s['case_pass_percent']:g}% case pass rate</span></div>
+      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases{unresolved} · {s['case_pass_percent']:g}% case pass rate</span>{javascript_assertions(suite)}</div>
       <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
       <div>{link}</div>
     </article>'''
@@ -311,6 +334,8 @@ def explorer(name, suite):
     units = "eligible Test262 files" if name == "javascript" else "inventory features"
     if name == "cui":
         units = "binding functions"
+    if name == "three":
+        units = "named exports"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
     return f'''<details id="{name}-features" class="feature-explorer" data-suite="{name}">
       <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
@@ -334,8 +359,6 @@ def failure_detail(result):
 
 
 def section(name, suite, measured):
-    if name == "three":
-        units = "named exports"
     label, title, description = SUITES[name]
     s = suite["summary"]
     rows = []
@@ -384,8 +407,8 @@ def section(name, suite, measured):
         sampling = (f'<p>Seed {sample["seed"]} · {sample["selected"]:,} selected / '
                     f'{sample["eligible"]:,} eligible files · {sample["eligible"] - sample["selected"]:,} unsampled · '
                     f'{sample["excluded_files"]:,} excluded / {sample["eligible"] + sample["excluded_files"]:,} total Test262 JavaScript files. '
-                    f'{s.get("unresolved", 0)} selected cases unresolved; these remain untested in the inventory. '
-                    'The percentage measures eligible test files exercised, not ECMAScript feature coverage.</p>')
+                    f'{s.get("unresolved", 0)} selected cases have no usable reference and remain untested in the comparison inventory. '
+                    'The inventory percentage measures how many eligible test files ran against a usable reference.</p>')
     if measured.get("freeze"):
         freeze = measured["freeze"]
         sampling += ('<details><summary>Validated frozen execution artifacts</summary>'
@@ -397,6 +420,8 @@ def section(name, suite, measured):
     units = "eligible Test262 files" if name == "javascript" else "inventory features"
     if name == "cui":
         units = "binding functions"
+    if name == "three":
+        units = "named exports"
     gallery = (f'<a href="/{name}">Browse live {GALLERIES[name]} examples →</a>'
                if name in GALLERIES else '')
     source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''
@@ -404,7 +429,7 @@ def section(name, suite, measured):
       <div class="suite-overview">
         <div>
           <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
-          <h1 id="{name}-title">{title}</h1>
+          <h1 id="{name}-title">{title}</h1>{javascript_assertions(suite, detail=True)}
           <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
           <p>{description}</p>
           <nav class="report-links" aria-label="{label} evidence">
@@ -420,8 +445,6 @@ def section(name, suite, measured):
       <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}
       <details id="{name}-failures" class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
-    if name == "three":
-        units = "named exports"
       {unresolved_details}{explorer(name, suite)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
       {exclusions}

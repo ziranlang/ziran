@@ -134,6 +134,27 @@
             Building a library as a native executable initializes it and exits; exports
             are available for reuse through the ZX image and the C embedding API.
           </p>
+          <h2 id="temporal-dates-and-times">Temporal dates and times</h2>
+          <p>
+            <code>Temporal</code> is available without a document or window. ZX and
+            native programs use the C runtime. The web interpreter bundles
+            <code>@js-temporal/polyfill</code> and keeps its constructors local to the
+            runtime.
+          </p>
+          <pre><code class="language-ts">const date = Temporal.PlainDate.from(&quot;2024-02-29&quot;);
+const start = new Temporal.Instant(0n).toZonedDateTimeISO(&quot;+01:30&quot;);
+const elapsed = Temporal.Duration.from(&quot;PT1H30M&quot;);
+// date.dayOfYear is 60, start.minute is 30, elapsed.total(&quot;minutes&quot;) is 90.
+</code></pre>
+          <p>
+            The shared subset includes ISO date and time fields, comparisons, duration
+            strings and totals, nanosecond instants, and rounding in UTC or fixed
+            offsets. <code>Date.toTemporalInstant()</code> and
+            <code>Temporal.Now.instant()</code> produce the same instant type. Native
+            support is partial. Named regional time zones, non-ISO calendars and the
+            full set of arithmetic and formatting options are outside this subset. Type
+            declarations cover more operations than the runtime.
+          </p>
           <h2 id="supported-source-constructs">Supported source constructs</h2>
           <ul>
             <li>
@@ -150,11 +171,19 @@
               importers without introducing local names or binding host services.
             </li>
             <li>
-              <code>const</code>, <code>let</code>, typed parameters, return types,
-              interfaces, aliases and destructured parameters/bindings. Types are
-              checked before code generation. Optional properties accept explicit
-              <code>undefined</code> under the frontend's strict non-exact-optional
-              rules, while other supplied values retain their field type.
+              <code>const</code>, <code>let</code>, <code>var</code>, typed parameters,
+              return types, interfaces, aliases and destructured parameters/bindings.
+              Types are checked before code generation. Optional properties accept
+              explicit <code>undefined</code> under the frontend's strict
+              non-exact-optional rules, while other supplied values retain their field
+              type.
+            </li>
+            <li>
+              <code>var</code> binds in the enclosing function or module. The binding
+              starts as <code>undefined</code>. Initializers run in source order and
+              repeating <code>var x</code> leaves the current value intact. Closures
+              created in a <code>for (var i …)</code> loop share one <code>i</code>. Use
+              <code>let</code> for a separate binding on each iteration.
             </li>
             <li>
               Indexed property types such as <code>Records["habits"][number]</code>,
@@ -355,9 +384,9 @@
             Standalone programs can use <code>eval</code> and <code>Function</code> with
             literal source strings. The compiler parses those strings when it builds the
             program. It cannot compile source assembled at runtime. Other limits include
-            <code>var</code>, delegation through <code>yield*</code>, destructured
-            generator locals and some implicit type conversions. Declarations alone do
-            not supply runtime implementations.
+            delegation through <code>yield*</code>, destructured generator locals and
+            some implicit type conversions. Declarations alone do not supply runtime
+            implementations.
           </p>
           <p>
             The
@@ -471,8 +500,21 @@
             changes after eight passes. Native measurements live in the optional
             <code>src/ui/bounds.c</code> module. Browser measurements use DOM rectangles
             from a completed layout, so expressions never read a partially updated
-            dialog or popover. Both hosts refresh measured bindings when scrolling. The
-            shared
+            dialog or popover. Both hosts refresh measured bindings when scrolling.
+          </p>
+          <p>
+            For a stable, uniquely identified sizing element,
+            <code>data-ziran-measure="retain"</code> lets the native renderer start with
+            its previous rectangle when the element mounts again. Place the element
+            before any binding that measures it. An absent ID still returns
+            <code>undefined</code>. The renderer compares the estimate with the new
+            layout before painting and reruns bindings if the size or position changed.
+            Use this only for geometry that converges from either an estimate or an
+            empty measurement. Cached rectangles are bounded and can be discarded at any
+            time.
+          </p>
+          <p>
+            The shared
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/ui/README.md"
               >virtual list</a
@@ -585,6 +627,15 @@
             scheduling. The <code>window</code> wrapper does not accept this event.
             Handlers may omit the timestamp; an <code>undefined</code> handler requests
             no frames.
+          </p>
+          <p>
+            On a native <code>&lt;img&gt;</code> with a live
+            <code>ImageHandle</code> source, <code>onFrame</code> can return its next
+            handle from the same provider. The host repaints only when the handle
+            changes and reuses the existing geometry. Keep <code>src</code> in sync for
+            future renders. Return <code>true</code> for changes to geometry or other UI
+            state. A full update from any other callback takes precedence in the same
+            frame.
           </p>
           <p>
             <code>modules/charts/lines.tsx</code> renders independently normalized

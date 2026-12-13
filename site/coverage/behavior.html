@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Explore Ziran runtime, rendering, application and compiler observations by target and outcome."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/behavior" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Behavior checks · Ziran</title>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../modules.html">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a class="external" href="https://kryonlabs.com"
+            >Kryon <span aria-hidden="true">↗</span></a
+          >
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/c">C</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/behavior" aria-current="page">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="behavior">
+        <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
+        <h1>Behavior checks</h1>
+        <p>
+          Each row counts independent observations. Select a count to see what was
+          measured and which targets ran. A case passes when all its recorded targets
+          pass. A missing reference or unavailable target remains unresolved unless
+          another target fails.
+        </p>
+        <p>
+          Some profiles reuse inputs at different levels of detail. Their counts overlap
+          with the <a href="/coverage/conformance">conformance samples</a> and inventory
+          checks.
+        </p>
+        <div class="table-wrap">
+          <table class="behavior-summary" aria-label="Behavior profiles">
+            <thead>
+              <tr>
+                <th scope="col">Profile</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+                <th scope="col">Unresolved</th>
+                <th scope="col">Local run</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=async&amp;state=all#observations"
+                    >Test262 · async completion</a
+                  ><small
+                    >128 of 160 selected by SHA-256 at seed 941. Compare successful
+                    assertion counts in strict function bodies with a small SameValue,
+                    throws and $DONE harness. Excludes external includes. Node
+                    26.15.0.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=async&amp;state=pass#observations"
+                    >84</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=async&amp;state=fail#observations"
+                    >30</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=async&amp;state=unresolved#observations"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=checkout&amp;state=all#observations"
+                    >Cross-platform checkout</a
+                  ><small
+                    >One checkout workflow compiled once. Compare its ordered output
+                    with Node v22.23.5 on the Linux ZX interpreter, generated Linux
+                    native binary, Chromium 156.0.8078.114 portable runtime and
+                    generated Android armeabi-v7a executable on a physical device (API
+                    28). This measures headless program output, excluding Android UI and
+                    system integrations.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=checkout&amp;state=pass#observations"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=declarations&amp;state=all#observations"
+                    >Imports and declarations</a
+                  ><small
+                    >Compare valid and invalid imports with the pinned checker. Recheck
+                    consumers using declarations emitted with each ZX image.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=declarations&amp;state=pass#observations"
+                    >16</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=all#observations"
+                    >Diagnostic accuracy</a
+                  ><small
+                    >Files rejected by either checker in the same selection. Compare the
+                    complete ordered list of diagnostic codes, files, lines and columns.
+                    Messages are excluded.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
+                    >344</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
+                    >2,218</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=generated&amp;state=all#observations"
+                    >Generated programs</a
+                  ><small
+                    >Independent seed 941 for the conformance generator. Compare ZX
+                    output against Node for arithmetic, arrays, closures, BigInt and
+                    other feature combinations.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=generated&amp;state=pass#observations"
+                    >512</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=handlers&amp;state=all#observations"
+                    >HTML event handlers</a
+                  ><small
+                    >Dispatch synthetic events through each HTML handler, replace the
+                    callback and clear it. Body handlers dispatch on Window. This
+                    measures callback delivery, not hardware input. Reference Chromium
+                    156.0.8078.114.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=handlers&amp;state=pass#observations"
+                    >71</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=handlers&amp;state=fail#observations"
+                    >16</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=handlers&amp;state=unresolved#observations"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=modules&amp;state=all#observations"
+                    >JavaScript modules</a
+                  ><small
+                    >Two- and three-file ES module programs. Compare binding updates,
+                    aliases, re-exports and shared objects against Node.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=modules&amp;state=pass#observations"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=parse&amp;state=all#observations"
+                    >Test262 · syntax errors</a
+                  ><small
+                    >128 of 1,856 selected by SHA-256 at seed 941. Compare Node syntax
+                    rejection with a source diagnostic in the TS1xxx, TS2300 or TS2451
+                    families on .mjs input. This measures rejection, not exact parser
+                    phase. Node 26.15.0.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=parse&amp;state=pass#observations"
+                    >23</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=parse&amp;state=fail#observations"
+                    >105</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=all#observations"
+                    >Computed CSS properties</a
+                  ><small
+                    >Positive declarations from the @supports-only property inventory.
+                    Native Ziran DOM and Chromium read getComputedStyle on the same 160
+                    × 80 div, with a class applied, removed and restored. The all and
+                    timeline-trigger shorthands are read through display and
+                    timeline-trigger-name. Exact serialization and two distinct
+                    reference values are required. Rejected, empty or indistinguishable
+                    browser references are unresolved. This measures the CSSOM cascade
+                    and serialization. It does not establish layout, painting or
+                    behavior on specialized elements.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=pass#observations"
+                    >267</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=fail#observations"
+                    >72</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=unresolved#observations"
+                    >187</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=reader&amp;state=all#observations"
+                    >Screen reader</a
+                  ><small
+                    >Orca 48.1-1+deb13u2 on private Linux AT-SPI with Chromium
+                    156.0.8078.114. One keyboard journey through a compiled ZX profile
+                    editor. Match names, roles and states in Orca’s queued speech with
+                    audio disabled. This excludes audio quality, mobile screen readers
+                    and WCAG certification.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=reader&amp;state=pass#observations"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=rendering&amp;state=all#observations"
+                    >Visual rendering</a
+                  ><small
+                    >Linux native ZX runners at 360 and 1080 px. Private Xvfb window
+                    pixels test CSS layout, transforms, clipping, SVG, typography, timed
+                    keyframes and a Three.js constructor scene on Ziran’s software
+                    OpenGL ES renderer. Native DOM Canvas 2D checks bitmap scan lines,
+                    not window compositing. Bounds describe painted pixels with
+                    exclusive right and bottom edges. Text uses DejaVu Sans Mono ink and
+                    spacing, not glyph-perfect matching. No browser, physical phone or
+                    full-page comparison.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                    >52</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=rendering&amp;state=fail#observations"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=throws&amp;state=all#observations"
+                    >Test262 · exceptions</a
+                  ><small
+                    >128 of 3,953 selected by SHA-256 at seed 941. Compare successful
+                    assertion counts in strict function bodies with a small SameValue,
+                    throws and $DONE harness. Excludes external includes. Node
+                    26.15.0.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=throws&amp;state=pass#observations"
+                    >96</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=throws&amp;state=fail#observations"
+                    >28</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=throws&amp;state=unresolved#observations"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=ts-corpus&amp;state=all#observations"
+                    >TypeScript upstream</a
+                  ><small
+                    >3,195 of 3,195 eligible standalone files in strict ESNext mode.
+                    Compare acceptance or first diagnostic code against TypeScript
+                    7.0.2. This selection includes the smaller conformance sample at
+                    seed 262.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
+                    >2,010</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
+                    >1,185</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=web&amp;state=all#observations"
+                    >DOM and Web APIs</a
+                  ><small
+                    >Compare mutation, event order, forms, storage, loopback HTTP and
+                    WebSocket, workers and promise scheduling in isolated programs.
+                    Reference Chromium 156.0.8078.114.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=web&amp;state=pass#observations"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=web&amp;state=fail#observations"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section id="observations" aria-labelledby="observations-title">
+        <h2 id="observations-title">Case evidence</h2>
+        <div class="toolbar">
+          <label
+            >Find a case<input
+              type="search"
+              id="behavior-query"
+              placeholder="Case, diagnostic or observation"
+          /></label>
+          <label
+            >Profile<select id="behavior-suite">
+              <option value="all">All profiles</option>
+              <option value="async">Test262 · async completion</option>
+              <option value="checkout">Cross-platform checkout</option>
+              <option value="declarations">Imports and declarations</option>
+              <option value="diagnostics">Diagnostic accuracy</option>
+              <option value="generated">Generated programs</option>
+              <option value="handlers">HTML event handlers</option>
+              <option value="modules">JavaScript modules</option>
+              <option value="parse">Test262 · syntax errors</option>
+              <option value="properties">Computed CSS properties</option>
+              <option value="reader">Screen reader</option>
+              <option value="rendering">Visual rendering</option>
+              <option value="throws">Test262 · exceptions</option>
+              <option value="ts-corpus">TypeScript upstream</option>
+              <option value="web">DOM and Web APIs</option>
+            </select></label
+          >
+          <label
+            >Target<select id="behavior-target">
+              <option value="all">All targets</option>
+              <option>Orca on Chromium</option>
+              <option>ZX declarations</option>
+              <option>Ziran checker</option>
+              <option>android</option>
+              <option>browser</option>
+              <option>native</option>
+              <option>zx</option>
+            </select></label
+          >
+          <label
+            >Result<select id="behavior-state">
+              <option value="all">All results</option>
+              <option value="pass">Passed</option>
+              <option value="fail">Failed</option>
+              <option value="unresolved">Unresolved</option>
+              <option value="regressed">Case regressed</option>
+              <option value="recovered">Case recovered</option>
+            </select></label
+          >
+          <button type="button" id="behavior-reset">Reset</button>
+        </div>
+        <p id="profile-scope" class="muted"></p>
+        <div class="case-pages">
+          <output id="behavior-count" aria-live="polite">Loading observations…</output>
+          <button type="button" id="behavior-prev" disabled>Previous</button>
+          <button type="button" id="behavior-next" disabled>Next</button>
+        </div>
+        <div
+          class="table-wrap coverage-list"
+          tabindex="0"
+          role="region"
+          aria-label="Behavior case results"
+        >
+          <table id="behavior-results">
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">Targets</th>
+                <th scope="col">Observation</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p>
+          <a id="behavior-download" href="/assets/behavior.json?v=6bf74ff14e28" download
+            >Download results, source revisions and input hashes (JSON)</a
+          >
+        </p>
+        <p class="muted">
+          Target filters use the outcome on that target. Changes compare overall results
+          for the same case ID and target set with usable outcomes in both runs.
+        </p>
+        <noscript
+          >Enable JavaScript to filter cases or download the complete report
+          above.</noscript
+        >
+      </section>
+      <script defer src="../assets/behavior.js"></script>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">Module inventory</a> · <a href="#main">Back to top</a>
+    </footer>
+  </body>
+</html>

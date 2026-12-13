@@ -11,10 +11,11 @@
     <link rel="canonical" href="https://ziran-lang.org/coverage/cui" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>CUI coverage · Ziran</title>
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=0eee5adb56ab" />
-    <script defer src="../assets/coverage.js?v=68e7d42a79b5"></script>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,6 +110,7 @@
         <a href="/coverage/javascript">JavaScript</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
+        <a href="/coverage/behavior">Behavior checks</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method">Measurement details</a>
       </nav>
@@ -121,6 +123,7 @@
               <strong>12 / 12 binding functions exercised.</strong> 20 / 20 cases
               passed, 0 failed.
             </p>
+
             <p>
               The inventory includes every public function in the pinned ziran/cui
               binding. Headless Chromium runs a compiled ZX view with the CUI software
@@ -176,7 +179,10 @@
               <strong>12</strong> / 12 Ziran binding functions exercised
             </p>
             <ul class="chart-key" aria-label="CUI feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>12 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/cui?state=pass#cui-features">12 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -185,6 +191,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/cui?depth=single#cui-features"
+                >6 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T14:32:37.172Z"
@@ -201,6 +212,16 @@
             </div>
           </article>
         </div>
+        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
+          <h2>What the cases cover</h2>
+          <p><strong>Inventory targets</strong> · browser</p>
+          <p>
+            <strong>Behavior</strong> · No separate behavior profile for this inventory.
+          </p>
+          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
+          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
+          <p><strong>Changes</strong> · No previous comparable run</p>
+        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="CUI inventory categories">
@@ -216,29 +237,61 @@
             <tbody>
               <tr>
                 <th scope="row">Surface</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a href="/coverage/cui?state=all&amp;category=Surface#cui-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/cui?state=pass&amp;category=Surface#cui-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Layout</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a href="/coverage/cui?state=all&amp;category=Layout#cui-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/cui?state=pass&amp;category=Layout#cui-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Content</th>
-                <td data-label="Total">3</td>
-                <td data-label="Passing">3</td>
+                <td data-label="Total">
+                  <a href="/coverage/cui?state=all&amp;category=Content#cui-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/cui?state=pass&amp;category=Content#cui-features"
+                    >3</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Controls</th>
-                <td data-label="Total">5</td>
-                <td data-label="Passing">5</td>
+                <td data-label="Total">
+                  <a href="/coverage/cui?state=all&amp;category=Controls#cui-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/cui?state=pass&amp;category=Controls#cui-features"
+                    >5</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
@@ -258,12 +311,15 @@
             <tbody>
               <tr>
                 <th scope="row">browser</th>
-                <td>20</td>
+                <td>
+                  <a href="/coverage/cui?outcome=browser%3Apass#cui-features">20</a>
+                </td>
                 <td>0</td>
               </tr>
             </tbody>
           </table>
         </div>
+
         <details id="cui-failures" class="case-failures">
           <summary>Observed failures · 0</summary>
           <ul>
@@ -294,6 +350,20 @@
                 <option value="pass">Passing cases</option>
                 <option value="fail">Failing cases</option>
                 <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="cui-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (6)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="cui-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="browser:pass">browser · passed</option>
               </select></label
             >
             <button type="button" id="cui-reset">Reset</button
@@ -5485,6 +5555,12 @@
               }
             ],
             "generated_at": "2026-12-12T14:32:37.172Z"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [0, 2, 3, 4, 5, 11]
           }
         }
       }

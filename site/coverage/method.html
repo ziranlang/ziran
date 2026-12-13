@@ -11,12 +11,11 @@
     <link rel="canonical" href="https://ziran-lang.org/coverage/method" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>Measurement details · Ziran</title>
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=0eee5adb56ab" />
-    <script defer src="../assets/coverage.js?v=68e7d42a79b5"></script>
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=cc63b5708cce"></script>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -111,6 +110,7 @@
         <a href="/coverage/javascript">JavaScript</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
+        <a href="/coverage/behavior">Behavior checks</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method" aria-current="page">Measurement details</a>
       </nav>
@@ -169,6 +169,27 @@
           API declarations with VT sequences from the reference input handler. C,
           TypeScript and Lua share Ziran’s libvterm engine. Cases compare observable
           results with xterm.js, including buffer contents, events and option values.
+        </p>
+        <h2>Behavior and regression evidence</h2>
+        <p>
+          <a href="/coverage/behavior">Behavior checks</a> compare observations such as
+          painted pixels, keyboard focus, queued screen reader speech, API responses and
+          compiler diagnostics. Each profile describes its targets and limits. The same
+          input can be checked in multiple profiles. Adding the counts would
+          double-count that work.
+        </p>
+        <p>
+          Single-case counts describe the inventory alone. The CSS query and HTML
+          handler filters isolate declaration checks. Computed styles, visual output and
+          event dispatch have separate results. A target that has no observation earns
+          no credit.
+        </p>
+        <p>
+          A regression is a previously passing case that now fails. Recovery is the
+          reverse. Comparisons require the same case ID, reference, recorded expected
+          value and target set, with a resolved outcome in both runs. Added and removed
+          cases stay separate. New profiles show no comparison until there is a previous
+          measurement.
         </p>
         <h2>Reproducing a measurement</h2>
         <p>

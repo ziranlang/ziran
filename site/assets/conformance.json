@@ -1,9 +1,9 @@
 {
-  "base": "2a36421a5cefcccd69053fa0660fc6f53a5337cf",
-  "inputs": "a4d0d1a7e9cf1bf3f6955a88d9ce5e6e3a56dbac1862b2d2f4beb763b73df7e8",
-  "modified": 15,
+  "base": "8eda63503494d81e6995f7eb182c5a418a5fdbc4",
+  "inputs": "e133178fd05aed06c5542337b9363d044efc417585fad90ea07700240d77bfd3",
+  "modified": 34,
   "stable": true,
-  "measured": "2026-12-13T00:43:56.893Z",
+  "measured": "2026-12-13T19:50:51.198Z",
   "node": "v22.23.5",
   "seed": 262,
   "limit": 256,
@@ -12,6 +12,8 @@
     "test262": {
       "repo": "tc39/test262",
       "node": "26.15.0",
+      "bun": "1.4.4",
+      "engine262": "0.0.1-647dc4ad005057984782ed2047ff3d85b3679392",
       "coreJs": "3.51.0",
       "revision": "e4a5a93b463b02653ce963c58c9fabbfaec528d3",
       "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
@@ -10247,8 +10249,8 @@
       },
       "eligible": 3195,
       "selected": 256,
-      "passed": 256,
-      "failed": 0,
+      "passed": 254,
+      "failed": 2,
       "unresolved": 0,
       "results": [
         {
@@ -10643,9 +10645,10 @@
         },
         {
           "id": "tests/cases/conformance/jsdoc/typeParameterExtendsUnionConstraintDistributed.ts",
-          "status": "pass",
+          "status": "fail",
           "expected": "accept",
-          "observed": "accept"
+          "observed": "TS2322",
+          "detail": "<case>/case.ts:3:40: TS2322: return value is not assignable to the declared result"
         },
         {
           "id": "tests/cases/conformance/interfaces/interfaceDeclarations/interfaceExtendingOptionalChain.ts",
@@ -10793,9 +10796,10 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral3.ts",
-          "status": "pass",
+          "status": "fail",
           "expected": "TS1011",
-          "observed": "TS1011"
+          "observed": "TS1109",
+          "detail": "<case>/case.ts:2:9: TS1109: Expression expected."
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInTypeAssertionES6.ts",
@@ -13415,6 +13419,11 @@
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-9-2.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13425,6 +13434,11 @@
         {
           "id": "test/built-ins/AsyncDisposableStack/prototype/disposed/returns-true-when-disposed.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13435,6 +13449,11 @@
         {
           "id": "test/built-ins/Object/is/same-value-x-y-number.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13445,6 +13464,11 @@
         {
           "id": "test/built-ins/Map/prototype/forEach/deleted-values-during-foreach.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13455,6 +13479,11 @@
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-3-20.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13465,6 +13494,11 @@
         {
           "id": "test/built-ins/Iterator/concat/single-argument.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13475,6 +13509,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.8_A3_T27.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13485,6 +13524,11 @@
         {
           "id": "test/built-ins/Temporal/Duration/prototype/total/incorrect-properties-ignored.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13495,6 +13539,11 @@
         {
           "id": "test/built-ins/BigInt/prototype/proto.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13505,6 +13554,11 @@
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-8-c-i-20.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13515,6 +13569,11 @@
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-3-11.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13525,6 +13584,11 @@
         {
           "id": "test/built-ins/WeakMap/prototype/delete/delete-entry-with-object-key.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13535,6 +13599,11 @@
         {
           "id": "test/built-ins/Object/prototype/propertyIsEnumerable/S15.2.4.7_A6.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13545,6 +13614,11 @@
         {
           "id": "test/built-ins/Object/isSealed/15.2.3.11-4-13.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13555,6 +13629,11 @@
         {
           "id": "test/language/statements/switch/scope-lex-close-case.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13565,6 +13644,11 @@
         {
           "id": "test/built-ins/Number/prototype/toString/S15.7.4.2_A2_T15.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13575,6 +13659,11 @@
         {
           "id": "test/built-ins/String/prototype/trim/15.5.4.20-4-34.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13586,6 +13675,11 @@
           "id": "test/built-ins/Math/sumPrecise/sum.js",
           "reference": "core-js",
           "expected": "25",
+          "assertions": {
+            "zx": 25,
+            "portable": 25,
+            "native": 25
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13596,6 +13690,11 @@
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-7-2.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13606,6 +13705,11 @@
         {
           "id": "test/built-ins/Math/acosh/nan-returns.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13616,6 +13720,11 @@
         {
           "id": "test/language/rest-parameters/expected-argument-count-binding-pattern-arrow-function.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13626,6 +13735,11 @@
         {
           "id": "test/language/statements/class/syntax/class-method-propname-constructor.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13636,6 +13750,11 @@
         {
           "id": "test/built-ins/Object/hasOwn/hasown_own_getter_configurable_enumerable.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13646,6 +13765,11 @@
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-3-4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13656,6 +13780,11 @@
         {
           "id": "test/built-ins/Array/prototype/forEach/15.4.4.18-8-4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13666,6 +13795,11 @@
         {
           "id": "test/built-ins/Math/hypot/Math.hypot_NoArgs.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13676,6 +13810,11 @@
         {
           "id": "test/built-ins/NativeErrors/ReferenceError/prototype/not-error-object.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13686,6 +13825,11 @@
         {
           "id": "test/language/rest-parameters/expected-argument-count-binding-pattern-async-function.js",
           "expected": "10",
+          "assertions": {
+            "zx": 10,
+            "portable": 10,
+            "native": 10
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13696,6 +13840,11 @@
         {
           "id": "test/built-ins/Date/prototype/toString/invalid-date.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13706,6 +13855,11 @@
         {
           "id": "test/built-ins/String/prototype/codePointAt/return-first-code-unit.js",
           "expected": "12",
+          "assertions": {
+            "zx": 12,
+            "portable": 12,
+            "native": 12
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13716,6 +13870,11 @@
         {
           "id": "test/built-ins/WeakSet/prototype/has/returns-true-when-symbol-value-present.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13726,6 +13885,11 @@
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-24.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13736,6 +13900,11 @@
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/microsecond/prop-desc.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13746,6 +13915,11 @@
         {
           "id": "test/language/expressions/bitwise-and/bigint-wrapped-values.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13756,6 +13930,11 @@
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-4-463.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13766,6 +13945,11 @@
         {
           "id": "test/built-ins/isNaN/return-false-not-nan-numbers.js",
           "expected": "12",
+          "assertions": {
+            "zx": 12,
+            "portable": 12,
+            "native": 12
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13776,6 +13960,11 @@
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-249.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13786,6 +13975,11 @@
         {
           "id": "test/built-ins/Function/prototype/bind/15.3.4.5-6-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13796,6 +13990,11 @@
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-56.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13806,6 +14005,11 @@
         {
           "id": "test/language/expressions/coalesce/chainable-with-bitwise-and.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13816,6 +14020,11 @@
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-9-c-i-8.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13826,6 +14035,11 @@
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-58.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13836,6 +14050,11 @@
         {
           "id": "test/built-ins/parseFloat/S15.1.2.3_A3_T1.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13846,6 +14065,11 @@
         {
           "id": "test/language/expressions/logical-or/symbol-logical-or-evaluation.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13856,6 +14080,11 @@
         {
           "id": "test/language/expressions/assignment/8.12.5-5-b_1.js",
           "expected": "9",
+          "assertions": {
+            "zx": 9,
+            "portable": 9,
+            "native": 9
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13866,6 +14095,11 @@
         {
           "id": "test/built-ins/DisposableStack/prototype/disposed/returns-false-when-not-disposed.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13876,6 +14110,11 @@
         {
           "id": "test/built-ins/RegExp/prototype/Symbol.match/builtin-failure-g-set-lastindex.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13886,6 +14125,11 @@
         {
           "id": "test/language/statements/for/head-let-destructuring.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13896,6 +14140,11 @@
         {
           "id": "test/built-ins/ArrayBuffer/options-non-object.js",
           "expected": "7",
+          "assertions": {
+            "zx": 7,
+            "portable": 7,
+            "native": 7
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13906,6 +14155,11 @@
         {
           "id": "test/built-ins/RegExp/named-groups/functional-replace-non-global.js",
           "expected": "22",
+          "assertions": {
+            "zx": 22,
+            "portable": 22,
+            "native": 22
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13916,6 +14170,11 @@
         {
           "id": "test/language/expressions/compound-assignment/xor-whitespace.js",
           "expected": "20",
+          "assertions": {
+            "zx": 20,
+            "portable": 20,
+            "native": 20
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13926,6 +14185,11 @@
         {
           "id": "test/built-ins/Number/string-numeric-separator-literal-hil-hd-nsl-hds.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13936,6 +14200,11 @@
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-2-9.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13946,6 +14215,11 @@
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-47.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13956,6 +14230,11 @@
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-7-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13966,6 +14245,11 @@
         {
           "id": "test/language/statements/switch/scope-lex-open-case.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13976,6 +14260,11 @@
         {
           "id": "test/language/expressions/addition/coerce-bigint-to-string.js",
           "expected": "10",
+          "assertions": {
+            "zx": 10,
+            "portable": 10,
+            "native": 10
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13986,6 +14275,11 @@
         {
           "id": "test/built-ins/FinalizationRegistry/prototype/proto.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -13996,6 +14290,11 @@
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-233.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14006,6 +14305,11 @@
         {
           "id": "test/built-ins/WeakMap/prototype/has/returns-false-when-key-cannot-be-held-weakly.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14016,6 +14320,11 @@
         {
           "id": "test/built-ins/Number/string-numeric-separator-literal-oil-od-nsl-od.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14026,6 +14335,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/minute/basic.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14036,6 +14350,11 @@
         {
           "id": "test/language/expressions/optional-chaining/call-expression.js",
           "expected": "11",
+          "assertions": {
+            "zx": 11,
+            "portable": 11,
+            "native": 11
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14046,6 +14365,11 @@
         {
           "id": "test/built-ins/Object/values/inherited-properties-omitted.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14056,6 +14380,11 @@
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_getter_configurable_enumerable.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14066,6 +14395,11 @@
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_nonwritable_nonconfigurable_enumerable.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14076,6 +14410,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.6_A3_T8.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14086,6 +14425,11 @@
         {
           "id": "test/built-ins/Set/prototype/isSubsetOf/compares-Map.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14096,6 +14440,11 @@
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/round/builtin.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14106,6 +14455,11 @@
         {
           "id": "test/built-ins/DataView/prototype/getUint32/return-values-custom-offset.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14116,6 +14470,11 @@
         {
           "id": "test/built-ins/Symbol/isConcatSpreadable/cross-realm.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14126,6 +14485,11 @@
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-3-14.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14136,6 +14500,11 @@
         {
           "id": "test/language/statements/for-in/head-var-expr.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14146,6 +14515,11 @@
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-99.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14156,6 +14530,11 @@
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-2-11.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14166,6 +14545,11 @@
         {
           "id": "test/built-ins/Iterator/prototype/drop/proto.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14176,6 +14560,11 @@
         {
           "id": "test/language/expressions/optional-chaining/optional-expression.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14186,6 +14575,11 @@
         {
           "id": "test/built-ins/String/prototype/replace/replaceValue-evaluation-order-regexp-object.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14196,6 +14590,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/since/options-undefined.js",
           "expected": "18",
+          "assertions": {
+            "zx": 18,
+            "portable": 18,
+            "native": 18
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14206,6 +14605,11 @@
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-9-c-i-19.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14216,6 +14620,11 @@
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-118.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14226,6 +14635,11 @@
         {
           "id": "test/language/expressions/optional-chaining/optional-chain-prod-expression.js",
           "expected": "13",
+          "assertions": {
+            "zx": 13,
+            "portable": 13,
+            "native": 13
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14236,6 +14650,11 @@
         {
           "id": "test/built-ins/Object/isSealed/15.2.3.11-4-20.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14247,6 +14666,11 @@
           "id": "test/built-ins/Iterator/prototype/chunks/proto.js",
           "reference": "core-js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14257,6 +14681,11 @@
         {
           "id": "test/built-ins/BigInt/constructor-from-octal-string.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14267,6 +14696,11 @@
         {
           "id": "test/built-ins/Object/create/15.2.3.5-4-146.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14277,6 +14711,11 @@
         {
           "id": "test/built-ins/String/prototype/split/call-split-undefined-instance-is-string-hello.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14287,6 +14726,11 @@
         {
           "id": "test/built-ins/AsyncDisposableStack/instance-extensible.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14297,6 +14741,11 @@
         {
           "id": "test/built-ins/Temporal/PlainDateTime/prototype/day/basic.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14307,6 +14756,11 @@
         {
           "id": "test/language/statements/for-of/scope-body-var-none.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14317,6 +14771,11 @@
         {
           "id": "test/built-ins/Date/UTC/infinity-make-time.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14327,6 +14786,11 @@
         {
           "id": "test/built-ins/Object/defineProperties/15.2.3.7-5-b-62.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14337,6 +14801,11 @@
         {
           "id": "test/built-ins/Temporal/PlainMonthDay/prototype/equals/argument-string-time-separators.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14347,6 +14816,11 @@
         {
           "id": "test/built-ins/Proxy/getPrototypeOf/not-extensible-same-proto.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14357,6 +14831,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.3_A1_T6.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14367,6 +14846,11 @@
         {
           "id": "test/built-ins/Array/prototype/map/create-proxy.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14377,6 +14861,11 @@
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-9-c-ii-21.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14387,6 +14876,11 @@
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype-from-newtarget.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14397,6 +14891,11 @@
         {
           "id": "test/built-ins/Object/prototype/toString/symbol-tag-non-str-bigint.js",
           "expected": "14",
+          "assertions": {
+            "zx": 14,
+            "portable": 14,
+            "native": 14
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14407,6 +14906,11 @@
         {
           "id": "test/built-ins/String/prototype/endsWith/String.prototype.endsWith_Success_4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14417,6 +14921,11 @@
         {
           "id": "test/built-ins/Object/defineProperties/15.2.3.7-5-b-197.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14427,6 +14936,11 @@
         {
           "id": "test/built-ins/Iterator/prototype/every/proto.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14437,6 +14951,11 @@
         {
           "id": "test/built-ins/Array/prototype/every/15.4.4.16-7-3.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14447,6 +14966,11 @@
         {
           "id": "test/language/expressions/object/literal-property-name-bigint.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14457,6 +14981,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.7_A5_T5.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14467,6 +14996,11 @@
         {
           "id": "test/built-ins/String/prototype/includes/searchstring-not-found-with-position.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14477,6 +15011,11 @@
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_setter_configurable_nonenumerable.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14487,6 +15026,11 @@
         {
           "id": "test/built-ins/Math/acos/S15.8.2.2_A2.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14497,6 +15041,11 @@
         {
           "id": "test/built-ins/Math/floor/S15.8.2.9_A1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14507,6 +15056,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.10_A2.1_T2.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14517,6 +15071,11 @@
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-5-6.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14527,6 +15086,11 @@
         {
           "id": "test/built-ins/Temporal/Duration/prototype/toJSON/large-with-small-units.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14537,6 +15101,11 @@
         {
           "id": "test/language/expressions/strict-does-not-equals/bigint-and-boolean.js",
           "expected": "16",
+          "assertions": {
+            "zx": 16,
+            "portable": 16,
+            "native": 16
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14547,6 +15116,11 @@
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-3-7.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14557,6 +15131,11 @@
         {
           "id": "test/built-ins/Object/prototype/toString/proxy-function-async.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14567,6 +15146,11 @@
         {
           "id": "test/built-ins/Temporal/Duration/builtin.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14577,6 +15161,11 @@
         {
           "id": "test/built-ins/Number/prototype/toString/numeric-literal-tostring-radix-36.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14587,6 +15176,11 @@
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-9-2.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14597,6 +15191,11 @@
         {
           "id": "test/built-ins/Temporal/PlainMonthDay/prototype/monthCode/basic.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14607,6 +15206,11 @@
         {
           "id": "test/built-ins/Date/prototype/getUTCDay/this-value-invalid-date.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14617,6 +15221,11 @@
         {
           "id": "test/built-ins/NativeErrors/SyntaxError/proto.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14627,6 +15236,11 @@
         {
           "id": "test/built-ins/Array/prototype/reduce/15.4.4.21-7-5.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14637,6 +15251,11 @@
         {
           "id": "test/built-ins/Array/S15.4.1_A2.1_T1.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14647,6 +15266,11 @@
         {
           "id": "test/built-ins/Array/prototype/includes/tointeger-fromindex.js",
           "expected": "16",
+          "assertions": {
+            "zx": 16,
+            "portable": 16,
+            "native": 16
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14657,6 +15281,11 @@
         {
           "id": "test/built-ins/RegExp/prototype/test/S15.10.6.3_A1_T18.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14667,6 +15296,11 @@
         {
           "id": "test/language/literals/bigint/numeric-separators/numeric-separator-literal-bil-bds-nsl-bds.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14677,6 +15311,11 @@
         {
           "id": "test/language/expressions/array/11.1.4-0.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14687,6 +15326,11 @@
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-203.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14697,6 +15341,11 @@
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-7-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14707,6 +15356,11 @@
         {
           "id": "test/built-ins/String/fromCodePoint/to-number-conversions.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14717,6 +15371,11 @@
         {
           "id": "test/language/block-scope/syntax/for-in/mixed-values-in-iteration.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14727,6 +15386,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/round/roundingincrement-non-integer.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14737,6 +15401,11 @@
         {
           "id": "test/built-ins/Function/prototype/bind/15.3.4.5-0-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14747,6 +15416,11 @@
         {
           "id": "test/built-ins/Object/prototype/hasOwnProperty/8.12.1-1_24.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14757,6 +15431,11 @@
         {
           "id": "test/built-ins/Map/prototype/forEach/iterates-values-added-after-foreach-begins.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14767,6 +15446,11 @@
         {
           "id": "test/built-ins/Date/prototype/setUTCMinutes/this-value-valid-date.js",
           "expected": "18",
+          "assertions": {
+            "zx": 18,
+            "portable": 18,
+            "native": 18
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14777,6 +15461,11 @@
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-4-3.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14787,6 +15476,11 @@
         {
           "id": "test/built-ins/Map/prototype/size/returns-count-of-present-values-by-iterable.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14797,6 +15491,11 @@
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-4-5.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14807,6 +15506,11 @@
         {
           "id": "test/built-ins/Number/prototype/toFixed/return-type.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14817,6 +15521,11 @@
         {
           "id": "test/built-ins/Number/prototype/S15.7.4_A3.3.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14827,6 +15536,11 @@
         {
           "id": "test/language/expressions/class/scope-setter-paramsbody-var-close.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14837,6 +15551,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/equals/argument-propertybag-calendar-iso-string.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14847,6 +15566,11 @@
         {
           "id": "test/built-ins/Array/prototype/every/15.4.4.16-7-b-6.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14857,6 +15581,11 @@
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-5-1.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14867,6 +15596,11 @@
         {
           "id": "test/built-ins/Temporal/PlainDate/prototype/dayOfYear/basic.js",
           "expected": "21",
+          "assertions": {
+            "zx": 21,
+            "portable": 21,
+            "native": 21
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14877,6 +15611,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/withTimeZone/timezone-string.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14888,6 +15627,11 @@
           "id": "test/built-ins/Iterator/prototype/chunks/is-function.js",
           "reference": "core-js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14898,6 +15642,11 @@
         {
           "id": "test/built-ins/RegExp/escape/cross-realm.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14908,6 +15657,11 @@
         {
           "id": "test/built-ins/Temporal/Duration/prototype/hours/prop-desc.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14918,6 +15672,11 @@
         {
           "id": "test/built-ins/Array/length/S15.4.5.2_A3_T4.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14928,6 +15687,11 @@
         {
           "id": "test/built-ins/Object/isFrozen/15.2.3.12-2-a-12.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14938,6 +15702,11 @@
         {
           "id": "test/built-ins/Set/prototype/has/returns-true-when-value-present-undefined.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14948,6 +15717,11 @@
         {
           "id": "test/language/statements/continue/12.7-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14958,6 +15732,11 @@
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-3-10.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14968,6 +15747,11 @@
         {
           "id": "test/built-ins/Date/prototype/setMonth/this-value-invalid-date.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14978,6 +15762,11 @@
         {
           "id": "test/built-ins/String/15.5.5.5.2-7-2.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14988,6 +15777,11 @@
         {
           "id": "test/language/expressions/compound-assignment/add-whitespace.js",
           "expected": "20",
+          "assertions": {
+            "zx": 20,
+            "portable": 20,
+            "native": 20
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -14998,6 +15792,11 @@
         {
           "id": "test/built-ins/Iterator/prototype/Symbol.dispose/is-function.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15008,6 +15807,11 @@
         {
           "id": "test/built-ins/Temporal/PlainDate/prototype/day/prop-desc.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15018,6 +15822,11 @@
         {
           "id": "test/built-ins/Object/defineProperties/15.2.3.7-5-b-10.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15028,6 +15837,11 @@
         {
           "id": "test/built-ins/String/prototype/replaceAll/getSubstitution-0x0024-0x0027.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15038,6 +15852,11 @@
         {
           "id": "test/built-ins/Temporal/Duration/prototype/days/prop-desc.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15048,6 +15867,11 @@
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype/growable/return-growable.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15058,6 +15882,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/toString/roundingmode-undefined.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15068,6 +15897,11 @@
         {
           "id": "test/built-ins/Array/prototype/some/15.4.4.17-3-4.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15078,6 +15912,11 @@
         {
           "id": "test/built-ins/Array/prototype/every/15.4.4.16-7-c-ii-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15088,6 +15927,11 @@
         {
           "id": "test/built-ins/Math/max/S15.8.2.11_A1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15098,6 +15942,11 @@
         {
           "id": "test/built-ins/Date/prototype/S15.9.5_A19_T1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15108,6 +15957,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/startOfDay/basic.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15118,6 +15972,11 @@
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-8-b-i-1.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15128,6 +15987,11 @@
         {
           "id": "test/built-ins/parseInt/S15.1.2.2_A3.2_T2.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15138,6 +16002,11 @@
         {
           "id": "test/language/module-code/top-level-await/new-await-script-code.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15148,6 +16017,11 @@
         {
           "id": "test/built-ins/Object/getPrototypeOf/15.2.3.2-2-3.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15158,6 +16032,11 @@
         {
           "id": "test/language/statements/for-of/head-const-fresh-binding-per-iteration.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15168,6 +16047,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/daysInMonth/prop-desc.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15178,6 +16062,11 @@
         {
           "id": "test/built-ins/Boolean/S9.2_A3_T1.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15188,6 +16077,11 @@
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-222-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15198,6 +16092,11 @@
         {
           "id": "test/built-ins/Object/getPrototypeOf/15.2.3.2-2-26.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15209,6 +16108,11 @@
           "id": "test/built-ins/Iterator/prototype/chunks/iterator-already-exhausted.js",
           "reference": "core-js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15219,6 +16123,11 @@
         {
           "id": "test/built-ins/parseFloat/S15.1.2.3_A1_T3.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15229,6 +16138,11 @@
         {
           "id": "test/built-ins/Proxy/has/return-false-target-prop-exists.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15239,6 +16153,11 @@
         {
           "id": "test/built-ins/Array/isArray/15.4.3.2-1-11.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15249,6 +16168,11 @@
         {
           "id": "test/built-ins/Map/prototype/keys/returns-iterator.js",
           "expected": "10",
+          "assertions": {
+            "zx": 10,
+            "portable": 10,
+            "native": 10
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15259,6 +16183,11 @@
         {
           "id": "test/built-ins/String/prototype/includes/String.prototype.includes_lengthProp.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15269,6 +16198,11 @@
         {
           "id": "test/built-ins/Object/S9.9_A3.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15279,6 +16213,11 @@
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-8-a-8.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15289,6 +16228,11 @@
         {
           "id": "test/built-ins/Math/log/S15.8.2.10_A1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15299,6 +16243,11 @@
         {
           "id": "test/language/expressions/object/method-definition/yield-as-expression-without-rhs.js",
           "expected": "24",
+          "assertions": {
+            "zx": 24,
+            "portable": 24,
+            "native": 24
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15309,6 +16258,11 @@
         {
           "id": "test/language/expressions/yield/star-rhs-iter-nrml-res-done-no-value.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15319,6 +16273,11 @@
         {
           "id": "test/built-ins/String/prototype/split/separator-override-valueof.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15329,6 +16288,11 @@
         {
           "id": "test/built-ins/Temporal/PlainTime/compare/argument-string-unknown-annotation.js",
           "expected": "13",
+          "assertions": {
+            "zx": 13,
+            "portable": 13,
+            "native": 13
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15339,6 +16303,11 @@
         {
           "id": "test/built-ins/RegExp/prototype/exec/S15.10.6.2_A3_T1.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15349,6 +16318,11 @@
         {
           "id": "test/built-ins/Object/defineProperties/15.2.3.7-5-b-114.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15359,6 +16333,11 @@
         {
           "id": "test/built-ins/Map/prototype/getOrInsert/append-new-values-normalizes-zero-key.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15369,6 +16348,11 @@
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-2-26.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15379,6 +16363,11 @@
         {
           "id": "test/built-ins/Array/prototype/splice/set_length_no_args.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15389,6 +16378,11 @@
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/microsecond/prop-desc.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15399,6 +16393,11 @@
         {
           "id": "test/built-ins/JSON/parse/15.12.1.1-g6-3.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15409,6 +16408,11 @@
         {
           "id": "test/built-ins/Array/prototype/reduceRight/15.4.4.22-9-7.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15419,6 +16423,11 @@
         {
           "id": "test/language/expressions/left-shift/bigint-wrapped-values.js",
           "expected": "8",
+          "assertions": {
+            "zx": 8,
+            "portable": 8,
+            "native": 8
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15429,6 +16438,11 @@
         {
           "id": "test/language/expressions/coalesce/chainable-with-bitwise-xor.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15439,6 +16453,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.10_A4.1_T2.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15449,6 +16468,11 @@
         {
           "id": "test/built-ins/Array/of/proto-from-ctor-realm.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15459,6 +16483,11 @@
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-2-4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15469,6 +16498,11 @@
         {
           "id": "test/built-ins/RegExp/prototype/multiline/S15.10.7.4_A8.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15479,6 +16513,11 @@
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/toString/roundingmode-trunc.js",
           "expected": "7",
+          "assertions": {
+            "zx": 7,
+            "portable": 7,
+            "native": 7
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15489,6 +16528,11 @@
         {
           "id": "test/built-ins/RegExp/prototype/Symbol.match/y-fail-return.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15499,6 +16543,11 @@
         {
           "id": "test/built-ins/Array/prototype/concat/S15.4.4.4_A1_T2.js",
           "expected": "9",
+          "assertions": {
+            "zx": 9,
+            "portable": 9,
+            "native": 9
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15509,6 +16558,11 @@
         {
           "id": "test/built-ins/Object/hasOwn/hasown_inherited_nonwritable_configurable_nonenumerable.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15519,6 +16573,11 @@
         {
           "id": "test/built-ins/Object/isSealed/15.2.3.11-4-15.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15529,6 +16588,11 @@
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-4-131.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15539,6 +16603,11 @@
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-115.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15549,6 +16618,11 @@
         {
           "id": "test/built-ins/Object/isExtensible/15.2.3.13-2-7.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15559,6 +16633,11 @@
         {
           "id": "test/built-ins/WeakMap/prototype/has/returns-true-when-object-key-present.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15569,6 +16648,11 @@
         {
           "id": "test/built-ins/RegExp/named-groups/duplicate-names-search.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15579,6 +16663,11 @@
         {
           "id": "test/language/expressions/class/elements/fields-asi-2.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15589,6 +16678,11 @@
         {
           "id": "test/built-ins/Math/tan/S15.8.2.18_A4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15599,6 +16693,11 @@
         {
           "id": "test/built-ins/Function/prototype/toString/S15.3.4.2_A6.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15609,6 +16708,11 @@
         {
           "id": "test/built-ins/Promise/withResolvers/ctx-ctor.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15619,6 +16723,11 @@
         {
           "id": "test/built-ins/Math/clz32/Math.clz32_1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15629,6 +16738,11 @@
         {
           "id": "test/built-ins/RegExp/prototype/Symbol.replace/coerce-lastindex.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15639,6 +16753,11 @@
         {
           "id": "test/built-ins/Error/prototype/toString/15.11.4.4-6-2.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15649,6 +16768,11 @@
         {
           "id": "test/language/block-scope/shadowing/catch-parameter-shadowing-let-declaration.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15659,6 +16783,11 @@
         {
           "id": "test/built-ins/String/prototype/trim/15.5.4.20-3-4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15669,6 +16798,11 @@
         {
           "id": "test/language/white-space/between-vertical-tab.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15679,6 +16813,11 @@
         {
           "id": "test/built-ins/Temporal/Duration/prototype/total/precision-exact-mathematical-values-5.js",
           "expected": "7",
+          "assertions": {
+            "zx": 7,
+            "portable": 7,
+            "native": 7
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15689,6 +16828,11 @@
         {
           "id": "test/built-ins/Array/prototype/forEach/15.4.4.18-3-3.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15699,6 +16843,11 @@
         {
           "id": "test/language/expressions/new.target/value-via-new.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15709,6 +16858,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.8_A1_T3.js",
           "expected": "5",
+          "assertions": {
+            "zx": 5,
+            "portable": 5,
+            "native": 5
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15719,6 +16873,11 @@
         {
           "id": "test/built-ins/Date/prototype/S15.9.5_A18_T1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15729,6 +16888,11 @@
         {
           "id": "test/language/statements/for-of/map-contract.js",
           "expected": "3",
+          "assertions": {
+            "zx": 3,
+            "portable": 3,
+            "native": 3
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15739,6 +16903,11 @@
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-9-b-ii-11.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15749,6 +16918,11 @@
         {
           "id": "test/built-ins/Number/prototype/toString/numeric-literal-tostring-radix-13.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15759,6 +16933,11 @@
         {
           "id": "test/built-ins/Array/prototype/map/15.4.4.19-2-7.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15769,6 +16948,11 @@
         {
           "id": "test/built-ins/Object/defineProperty/15.2.3.6-3-141-1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15779,6 +16963,11 @@
         {
           "id": "test/built-ins/parseInt/S15.1.2.2_A6.1_T5.js",
           "expected": "34",
+          "assertions": {
+            "zx": 34,
+            "portable": 34,
+            "native": 34
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15789,6 +16978,11 @@
         {
           "id": "test/built-ins/GeneratorPrototype/return/try-finally-nested-try-catch-within-catch.js",
           "expected": "9",
+          "assertions": {
+            "zx": 9,
+            "portable": 9,
+            "native": 9
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15799,6 +16993,11 @@
         {
           "id": "test/built-ins/String/prototype/endsWith/String.prototype.endsWith_Fail_2.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15809,6 +17008,11 @@
         {
           "id": "test/language/expressions/super/prop-dot-cls-val-from-arrow.js",
           "expected": "2",
+          "assertions": {
+            "zx": 2,
+            "portable": 2,
+            "native": 2
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15819,6 +17023,11 @@
         {
           "id": "test/built-ins/Temporal/PlainDate/compare/argument-string-unknown-annotation.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15829,6 +17038,11 @@
         {
           "id": "test/built-ins/Array/prototype/indexOf/15.4.4.14-9-b-i-4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15839,6 +17053,11 @@
         {
           "id": "test/built-ins/Temporal/Instant/prototype/since/builtin.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15849,6 +17068,11 @@
         {
           "id": "test/built-ins/RegExp/S15.10.2.13_A3_T3.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15859,6 +17083,11 @@
         {
           "id": "test/language/block-scope/shadowing/dynamic-lookup-from-closure.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15869,6 +17098,11 @@
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-2-3.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15879,6 +17113,11 @@
         {
           "id": "test/built-ins/Object/prototype/hasOwnProperty/8.12.1-1_47.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15889,6 +17128,11 @@
         {
           "id": "test/built-ins/Date/prototype/setTime/this-value-valid-date-arg-non-finite.js",
           "expected": "6",
+          "assertions": {
+            "zx": 6,
+            "portable": 6,
+            "native": 6
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15899,6 +17143,11 @@
         {
           "id": "test/built-ins/Object/prototype/hasOwnProperty/8.12.1-1_40.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15909,6 +17158,11 @@
         {
           "id": "test/language/expressions/in/private-field-presence-accessor-shadowed.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15919,6 +17173,11 @@
         {
           "id": "test/built-ins/Temporal/Instant/prototype/toZonedDateTimeISO/timezone-string-multiple-offsets.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15929,6 +17188,11 @@
         {
           "id": "test/built-ins/Date/prototype/S15.9.5_A11_T1.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15939,6 +17203,11 @@
         {
           "id": "test/built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-34.js",
           "expected": "4",
+          "assertions": {
+            "zx": 4,
+            "portable": 4,
+            "native": 4
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15949,6 +17218,11 @@
         {
           "id": "test/built-ins/Number/prototype/S15.7.4_A3.4.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15959,6 +17233,11 @@
         {
           "id": "test/built-ins/ArrayBuffer/isView/arg-is-dataview-buffer.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",
@@ -15969,6 +17248,11 @@
         {
           "id": "test/language/statements/class/subclass/derived-class-return-override-catch-finally.js",
           "expected": "1",
+          "assertions": {
+            "zx": 1,
+            "portable": 1,
+            "native": 1
+          },
           "backends": {
             "zx": "pass",
             "portable": "pass",

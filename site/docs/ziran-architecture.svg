@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" font-family="system-ui,-apple-system,sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3ecfb2"/></marker>
+  </defs>
+  <rect width="1080" height="600" fill="#14161a"/>
+  <text x="40" y="44" fill="#e8eaed" font-size="24" font-weight="700">Ziran — one compiler, one portable image</text>
+  <text x="40" y="68" fill="#9aa0a6" font-size="14">Each runner supplies the host APIs that an application uses.</text>
+
+  <g font-size="15">
+    <rect x="40" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="140" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">TypeScript / TSX</text>
+    <text x="140" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">checked subset · UI · packages</text>
+
+    <rect x="307" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="407" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">JavaScript</text>
+    <text x="407" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">modules · website scripts</text>
+
+    <rect x="573" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="673" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">C99</text>
+    <text x="673" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">libvterm · libraries · services</text>
+
+    <rect x="840" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="940" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Lua 5.1</text>
+    <text x="940" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">LÖVE 11 games · scripts</text>
+  </g>
+
+  <path d="M140 164 V184 H940 V164 M407 164 V184 M673 164 V184" fill="none" stroke="#3ecfb2"/>
+  <path d="M540 184 V210" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
+
+  <rect x="330" y="210" width="420" height="86" rx="10" fill="#172a26" stroke="#3ecfb2" stroke-width="1.5"/>
+  <text x="540" y="240" fill="#3ecfb2" text-anchor="middle" font-size="17" font-weight="700">./ziran — compiler and linker</text>
+  <text x="540" y="262" fill="#9aa0a6" text-anchor="middle" font-size="13">one C binary · parse · type check · link · encode ZX · emit native C</text>
+  <text x="540" y="281" fill="#9aa0a6" text-anchor="middle" font-size="13">JavaScript compiles to ZX instructions</text>
+
+  <path d="M540 296 L540 330" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
+
+  <rect x="400" y="330" width="280" height="66" rx="10" fill="#1e2128" stroke="#3ecfb2"/>
+  <text x="540" y="356" fill="#e8eaed" text-anchor="middle" font-weight="700">app.zx — ZX02 image</text>
+  <text x="540" y="376" fill="#9aa0a6" text-anchor="middle" font-size="13">bytecode · resources · .zx.d.ts interface</text>
+
+  <path d="M540 396 L540 424" fill="none" stroke="#3ecfb2"/>
+  <path d="M110 424 L970 424" stroke="#3ecfb2" fill="none"/>
+  <path d="M110 424 L110 446" stroke="#3ecfb2" fill="none" marker-end="url(#ar)"/>
+  <path d="M325 424 L325 446" stroke="#3ecfb2" fill="none" marker-end="url(#ar)"/>
+  <path d="M540 424 L540 446" stroke="#3ecfb2" fill="none" marker-end="url(#ar)"/>
+  <path d="M755 424 L755 446" stroke="#3ecfb2" fill="none" marker-end="url(#ar)"/>
+  <path d="M970 424 L970 446" stroke="#3ecfb2" fill="none" marker-end="url(#ar)"/>
+
+  <g font-size="14">
+    <rect x="40" y="446" width="140" height="54" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="110" y="468" fill="#e8eaed" text-anchor="middle" font-weight="600">Linux runner</text>
+    <text x="110" y="486" fill="#9aa0a6" text-anchor="middle" font-size="11">ziran-run + zx-*.so</text>
+
+    <rect x="255" y="446" width="140" height="54" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="325" y="468" fill="#e8eaed" text-anchor="middle" font-weight="600">Native exe</text>
+    <text x="325" y="486" fill="#9aa0a6" text-anchor="middle" font-size="11">C via system cc</text>
+
+    <rect x="470" y="446" width="140" height="54" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="540" y="468" fill="#e8eaed" text-anchor="middle" font-weight="600">Browser</text>
+    <text x="540" y="486" fill="#9aa0a6" text-anchor="middle" font-size="11">WASM on demand</text>
+
+    <rect x="685" y="446" width="140" height="54" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="755" y="468" fill="#e8eaed" text-anchor="middle" font-weight="600">Android</text>
+    <text x="755" y="486" fill="#9aa0a6" text-anchor="middle" font-size="11">zx-runner.apk</text>
+
+    <rect x="900" y="446" width="140" height="54" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="970" y="468" fill="#e8eaed" text-anchor="middle" font-weight="600">Embedded</text>
+    <text x="970" y="486" fill="#9aa0a6" text-anchor="middle" font-size="11">libzx.a · 4 host ops</text>
+  </g>
+
+  <rect x="40" y="524" width="1000" height="44" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+  <text x="60" y="551" fill="#9aa0a6" font-size="13">host services load only when an image binds them:</text>
+  <text x="380" y="551" fill="#e8eaed" font-size="13" font-family="ui-monospace,Menlo,monospace">process · terminal · desktop · clipboard · theme · namespace · lua · sqlite</text>
+
+  <text x="40" y="590" fill="#5f6368" font-size="12">verified on this tree: compiler+runtime in C · identical replay on native and browser runners · post-quantum modules under modules/</text>
+</svg>

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Score behavior separately from inventory coverage at `/coverage/behavior`.
+  It runs every eligible Test262 and TypeScript conformance file with full
+  diagnostic positions, compares computed CSS values, HTML event handlers and
+  Web APIs with Chromium, and records screen reader output, rendered pixels,
+  compiler profiles and one checkout workflow on Linux, Chromium and Android.
+  Coverage counts open their individual cases and show changes since the
+  previous published run.
+
 - Continue an awaited value into the binary operators that follow it, as in
   `if (await hash(path) !== expected)`. Accept object types with several
   members in an arrow function's return type, and resolve a class named in

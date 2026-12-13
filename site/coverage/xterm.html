@@ -11,10 +11,11 @@
     <link rel="canonical" href="https://ziran-lang.org/coverage/xterm" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>xterm.js coverage · Ziran</title>
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=0eee5adb56ab" />
-    <script defer src="../assets/coverage.js?v=68e7d42a79b5"></script>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,6 +110,7 @@
         <a href="/coverage/javascript">JavaScript</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
+        <a href="/coverage/behavior">Behavior checks</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method">Measurement details</a>
       </nav>
@@ -175,7 +177,10 @@
             </svg>
             <p class="feature-total"><strong>478</strong> / 478 features exercised</p>
             <ul class="chart-key" aria-label="xterm.js feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>478 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/xterm?state=pass#xterm-features">478 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -184,6 +189,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/xterm?depth=single#xterm-features"
+                >424 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-13T19:31:58.981Z"
@@ -201,6 +211,19 @@
             </div>
           </article>
         </div>
+        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
+          <h2>What the cases cover</h2>
+          <p><strong>Inventory targets</strong> · ts, c, lua</p>
+          <p>
+            <strong>Behavior</strong> · No separate behavior profile for this inventory.
+          </p>
+          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
+          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
+          <p>
+            <strong>Changes</strong> · 773 comparable cases since 2026-12-13 · 0
+            regressed · 0 recovered · 0 added · 0 removed
+          </p>
+        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="xterm.js inventory categories">
@@ -216,260 +239,621 @@
             <tbody>
               <tr>
                 <th scope="row">Types</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a href="/coverage/xterm?state=all&amp;category=Types#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/xterm?state=pass&amp;category=Types#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ITerminalOptions</th>
-                <td data-label="Total">43</td>
-                <td data-label="Passing">43</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ITerminalOptions#xterm-features"
+                    >43</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ITerminalOptions#xterm-features"
+                    >43</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ITerminalInitOnlyOptions</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ITerminalInitOnlyOptions#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ITerminalInitOnlyOptions#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ITheme</th>
-                <td data-label="Total">29</td>
-                <td data-label="Passing">29</td>
+                <td data-label="Total">
+                  <a href="/coverage/xterm?state=all&amp;category=ITheme#xterm-features"
+                    >29</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ITheme#xterm-features"
+                    >29</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IWindowsPty</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IWindowsPty#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IWindowsPty#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ILogger</th>
-                <td data-label="Total">5</td>
-                <td data-label="Passing">5</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ILogger#xterm-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ILogger#xterm-features"
+                    >5</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IDisposable</th>
-                <td data-label="Total">1</td>
-                <td data-label="Passing">1</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IDisposable#xterm-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IDisposable#xterm-features"
+                    >1</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IEvent</th>
-                <td data-label="Total">1</td>
-                <td data-label="Passing">1</td>
+                <td data-label="Total">
+                  <a href="/coverage/xterm?state=all&amp;category=IEvent#xterm-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IEvent#xterm-features"
+                    >1</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IMarker</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IMarker#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IMarker#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IDisposableWithEvent</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IDisposableWithEvent#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IDisposableWithEvent#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IDecoration</th>
-                <td data-label="Total">4</td>
-                <td data-label="Passing">4</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IDecoration#xterm-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IDecoration#xterm-features"
+                    >4</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IDecorationOverviewRulerOptions</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IDecorationOverviewRulerOptions#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IDecorationOverviewRulerOptions#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IDecorationOptions</th>
-                <td data-label="Total">9</td>
-                <td data-label="Passing">9</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IDecorationOptions#xterm-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IDecorationOptions#xterm-features"
+                    >9</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ILocalizableStrings</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ILocalizableStrings#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ILocalizableStrings#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IOverviewRulerOptions</th>
-                <td data-label="Total">3</td>
-                <td data-label="Passing">3</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IOverviewRulerOptions#xterm-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IOverviewRulerOptions#xterm-features"
+                    >3</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IWindowOptions</th>
-                <td data-label="Total">22</td>
-                <td data-label="Passing">22</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IWindowOptions#xterm-features"
+                    >22</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IWindowOptions#xterm-features"
+                    >22</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Terminal</th>
-                <td data-label="Total">57</td>
-                <td data-label="Passing">57</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=Terminal#xterm-features"
+                    >57</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=Terminal#xterm-features"
+                    >57</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ITerminalAddon</th>
-                <td data-label="Total">1</td>
-                <td data-label="Passing">1</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ITerminalAddon#xterm-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ITerminalAddon#xterm-features"
+                    >1</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IViewportRange</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IViewportRange#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IViewportRange#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IViewportRangePosition</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IViewportRangePosition#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IViewportRangePosition#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ILinkHandler</th>
-                <td data-label="Total">4</td>
-                <td data-label="Passing">4</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ILinkHandler#xterm-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ILinkHandler#xterm-features"
+                    >4</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ILinkProvider</th>
-                <td data-label="Total">1</td>
-                <td data-label="Passing">1</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ILinkProvider#xterm-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ILinkProvider#xterm-features"
+                    >1</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ILink</th>
-                <td data-label="Total">7</td>
-                <td data-label="Passing">7</td>
+                <td data-label="Total">
+                  <a href="/coverage/xterm?state=all&amp;category=ILink#xterm-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/xterm?state=pass&amp;category=ILink#xterm-features"
+                    >7</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">ILinkDecorations</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=ILinkDecorations#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=ILinkDecorations#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IBufferRange</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IBufferRange#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IBufferRange#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IBufferCellPosition</th>
-                <td data-label="Total">2</td>
-                <td data-label="Passing">2</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IBufferCellPosition#xterm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IBufferCellPosition#xterm-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IBuffer</th>
-                <td data-label="Total">8</td>
-                <td data-label="Passing">8</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IBuffer#xterm-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IBuffer#xterm-features"
+                    >8</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IBufferElementProvider</th>
-                <td data-label="Total">1</td>
-                <td data-label="Passing">1</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IBufferElementProvider#xterm-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IBufferElementProvider#xterm-features"
+                    >1</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IBufferNamespace</th>
-                <td data-label="Total">4</td>
-                <td data-label="Passing">4</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IBufferNamespace#xterm-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IBufferNamespace#xterm-features"
+                    >4</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IBufferLine</th>
-                <td data-label="Total">4</td>
-                <td data-label="Passing">4</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IBufferLine#xterm-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IBufferLine#xterm-features"
+                    >4</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IBufferCell</th>
-                <td data-label="Total">23</td>
-                <td data-label="Passing">23</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IBufferCell#xterm-features"
+                    >23</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IBufferCell#xterm-features"
+                    >23</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IFunctionIdentifier</th>
-                <td data-label="Total">3</td>
-                <td data-label="Passing">3</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IFunctionIdentifier#xterm-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IFunctionIdentifier#xterm-features"
+                    >3</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IParser</th>
-                <td data-label="Total">4</td>
-                <td data-label="Passing">4</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IParser#xterm-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IParser#xterm-features"
+                    >4</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IUnicodeVersionProvider</th>
-                <td data-label="Total">3</td>
-                <td data-label="Passing">3</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IUnicodeVersionProvider#xterm-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IUnicodeVersionProvider#xterm-features"
+                    >3</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IUnicodeHandling</th>
-                <td data-label="Total">3</td>
-                <td data-label="Passing">3</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/xterm?state=all&amp;category=IUnicodeHandling#xterm-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IUnicodeHandling#xterm-features"
+                    >3</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">IModes</th>
-                <td data-label="Total">10</td>
-                <td data-label="Passing">10</td>
+                <td data-label="Total">
+                  <a href="/coverage/xterm?state=all&amp;category=IModes#xterm-features"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/xterm?state=pass&amp;category=IModes#xterm-features"
+                    >10</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">VT</th>
-                <td data-label="Total">204</td>
-                <td data-label="Passing">204</td>
+                <td data-label="Total">
+                  <a href="/coverage/xterm?state=all&amp;category=VT#xterm-features"
+                    >204</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/xterm?state=pass&amp;category=VT#xterm-features"
+                    >204</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
@@ -489,17 +873,23 @@
             <tbody>
               <tr>
                 <th scope="row">TypeScript · ZX</th>
-                <td>773</td>
+                <td>
+                  <a href="/coverage/xterm?outcome=ts%3Apass#xterm-features">773</a>
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">C · ZX</th>
-                <td>773</td>
+                <td>
+                  <a href="/coverage/xterm?outcome=c%3Apass#xterm-features">773</a>
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">Lua · ZX</th>
-                <td>773</td>
+                <td>
+                  <a href="/coverage/xterm?outcome=lua%3Apass#xterm-features">773</a>
+                </td>
                 <td>0</td>
               </tr>
             </tbody>
@@ -620,6 +1010,22 @@
                 <option value="pass">Passing cases</option>
                 <option value="fail">Failing cases</option>
                 <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="xterm-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (424)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="xterm-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="ts:pass">ts · passed</option>
+                <option value="c:pass">c · passed</option>
+                <option value="lua:pass">lua · passed</option>
               </select></label
             >
             <button type="button" id="xterm-reset">Reset</button
@@ -20660,7 +21066,50 @@
                 "tracked": true
               }
             ],
-            "generated_at": "2026-12-13T19:31:58.981Z"
+            "generated_at": "2026-12-13T19:31:58.981Z",
+            "comparison": {
+              "previous": "2026-12-13T18:22:38.546Z",
+              "compared": 773,
+              "regressed": [],
+              "recovered": [],
+              "added": 0,
+              "removed": 0
+            }
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [
+              0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 25, 26,
+              27, 28, 29, 30, 31, 32, 35, 36, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51,
+              52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+              70, 71, 72, 73, 74, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 90,
+              91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106,
+              107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121,
+              122, 123, 124, 127, 128, 129, 130, 131, 132, 133, 134, 135, 137, 138, 139,
+              140, 141, 142, 143, 144, 145, 146, 147, 148, 150, 151, 152, 153, 154, 155,
+              156, 157, 158, 159, 160, 161, 162, 164, 165, 166, 167, 168, 169, 170, 171,
+              172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186,
+              187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201,
+              202, 203, 204, 205, 206, 207, 208, 209, 211, 212, 213, 214, 216, 217, 218,
+              219, 220, 222, 248, 249, 250, 252, 253, 254, 255, 256, 257, 258, 259, 260,
+              261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275,
+              276, 277, 278, 279, 280, 281, 282, 284, 285, 286, 287, 288, 289, 290, 291,
+              292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306,
+              307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 321, 322, 323,
+              324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 337, 338, 339,
+              340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354,
+              355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368, 369,
+              370, 371, 372, 373, 374, 375, 376, 377, 378, 379, 380, 381, 382, 383, 384,
+              385, 386, 387, 388, 389, 390, 391, 392, 393, 394, 395, 396, 397, 398, 399,
+              400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414,
+              415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429,
+              430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444,
+              445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456, 457, 458, 459,
+              460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 470, 471, 472, 473, 474,
+              475, 476, 477
+            ]
           }
         }
       }

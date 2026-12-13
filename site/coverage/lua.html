@@ -11,10 +11,11 @@
     <link rel="canonical" href="https://ziran-lang.org/coverage/lua" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>Lua coverage · Ziran</title>
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=0eee5adb56ab" />
-    <script defer src="../assets/coverage.js?v=68e7d42a79b5"></script>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,6 +110,7 @@
         <a href="/coverage/javascript">JavaScript</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
+        <a href="/coverage/behavior">Behavior checks</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method">Measurement details</a>
       </nav>
@@ -121,6 +123,7 @@
               <strong>266 / 266 inventory features exercised.</strong> 271 / 271 cases
               passed, 0 failed.
             </p>
+
             <p>
               Cases compare the official Lua 5.1.5 interpreter with the C ZX
               interpreter, generated native executable and browser C/Wasm runtime. A
@@ -169,7 +172,10 @@
             </svg>
             <p class="feature-total"><strong>266</strong> / 266 features exercised</p>
             <ul class="chart-key" aria-label="Lua feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>266 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/lua?state=pass#lua-features">266 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -178,6 +184,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/lua?depth=single#lua-features"
+                >263 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-11T20:48:52.400Z"
@@ -195,6 +206,16 @@
             </div>
           </article>
         </div>
+        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
+          <h2>What the cases cover</h2>
+          <p><strong>Inventory targets</strong> · zx, native, portable</p>
+          <p>
+            <strong>Behavior</strong> · No separate behavior profile for this inventory.
+          </p>
+          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
+          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
+          <p><strong>Changes</strong> · No previous comparable run</p>
+        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="Lua inventory categories">
@@ -210,29 +231,63 @@
             <tbody>
               <tr>
                 <th scope="row">language</th>
-                <td data-label="Total">30</td>
-                <td data-label="Passing">30</td>
+                <td data-label="Total">
+                  <a href="/coverage/lua?state=all&amp;category=language#lua-features"
+                    >30</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/lua?state=pass&amp;category=language#lua-features"
+                    >30</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">syntax</th>
-                <td data-label="Total">70</td>
-                <td data-label="Passing">70</td>
+                <td data-label="Total">
+                  <a href="/coverage/lua?state=all&amp;category=syntax#lua-features"
+                    >70</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/lua?state=pass&amp;category=syntax#lua-features"
+                    >70</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">metamethods</th>
-                <td data-label="Total">19</td>
-                <td data-label="Passing">19</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/lua?state=all&amp;category=metamethods#lua-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/lua?state=pass&amp;category=metamethods#lua-features"
+                    >19</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">library</th>
-                <td data-label="Total">147</td>
-                <td data-label="Passing">147</td>
+                <td data-label="Total">
+                  <a href="/coverage/lua?state=all&amp;category=library#lua-features"
+                    >147</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/lua?state=pass&amp;category=library#lua-features"
+                    >147</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
@@ -252,22 +307,27 @@
             <tbody>
               <tr>
                 <th scope="row">zx</th>
-                <td>271</td>
+                <td><a href="/coverage/lua?outcome=zx%3Apass#lua-features">271</a></td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">native</th>
-                <td>271</td>
+                <td>
+                  <a href="/coverage/lua?outcome=native%3Apass#lua-features">271</a>
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">portable</th>
-                <td>271</td>
+                <td>
+                  <a href="/coverage/lua?outcome=portable%3Apass#lua-features">271</a>
+                </td>
                 <td>0</td>
               </tr>
             </tbody>
           </table>
         </div>
+
         <details id="lua-failures" class="case-failures">
           <summary>Observed failures · 0</summary>
           <ul>
@@ -298,6 +358,22 @@
                 <option value="pass">Passing cases</option>
                 <option value="fail">Failing cases</option>
                 <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="lua-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (263)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="lua-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="zx:pass">zx · passed</option>
+                <option value="native:pass">native · passed</option>
+                <option value="portable:pass">portable · passed</option>
               </select></label
             >
             <button type="button" id="lua-reset">Reset</button
@@ -8933,6 +9009,30 @@
               }
             ],
             "generated_at": "2026-12-11T20:48:52.400Z"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+              21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
+              40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57,
+              58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75,
+              76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93,
+              94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
+              110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124,
+              125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139,
+              140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154,
+              155, 156, 158, 159, 160, 161, 163, 164, 165, 166, 167, 168, 169, 170, 171,
+              172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186,
+              187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201,
+              202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216,
+              217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231,
+              232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246,
+              247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261,
+              262, 263, 264, 265
+            ]
           }
         }
       }

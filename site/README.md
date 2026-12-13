@@ -45,6 +45,11 @@ first paint. The site theme and exported Material UI theme are independent.
       python3 scripts/site_coverage.py render
       python3 scripts/site_conformance.py site/assets/conformance.json
 
+  `/coverage/behavior` and the overview use `assets/behavior.json`. Merge new
+  local results with `python3 scripts/site_behavior.py REPORT [...]`. See the
+  [behavior runners](../tests/coverage/behavior/README.md) for platform requirements,
+  source fingerprints, outcome rules and comparisons with previous runs.
+
   Update a suite's chart, cases, source hashes and searchable matrix together:
 
       python3 scripts/site_coverage.py capture css --output /tmp/ziran-css-inputs.json

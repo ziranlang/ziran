@@ -4,6 +4,10 @@ These suites measure progress toward current HTML, CSS, JavaScript and TypeScrip
 the Lua and C versions Ziran's frontends compile, and selected library APIs.
 Run them explicitly; `npm run check`, the default build and CI do not invoke them.
 
+For computed CSS, rendered pixels, event dispatch, accessibility, application workflows,
+platform parity, diagnostics and additional JavaScript profiles, see
+[behavior checks](behavior/README.md). Those results are scored separately.
+
 For upstream samples, boundary cases and generated comparisons, see the separate
 [conformance runner](conformance/README.md). Its standalone results do not alter inventory counts. The JavaScript inventory suite reuses its strict SameValue Test262 adapter.
 

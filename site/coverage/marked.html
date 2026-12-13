@@ -11,10 +11,11 @@
     <link rel="canonical" href="https://ziran-lang.org/coverage/marked" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>Marked coverage · Ziran</title>
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=0eee5adb56ab" />
-    <script defer src="../assets/coverage.js?v=68e7d42a79b5"></script>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,6 +110,7 @@
         <a href="/coverage/javascript">JavaScript</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
+        <a href="/coverage/behavior">Behavior checks</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method">Measurement details</a>
       </nav>
@@ -174,7 +176,10 @@
             </svg>
             <p class="feature-total"><strong>146</strong> / 146 features exercised</p>
             <ul class="chart-key" aria-label="Marked feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>146 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/marked?state=pass#marked-features">146 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -183,6 +188,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/marked?depth=single#marked-features"
+                >129 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-13T19:31:08.129Z"
@@ -200,6 +210,22 @@
             </div>
           </article>
         </div>
+        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
+          <h2>What the cases cover</h2>
+          <p>
+            <strong>Inventory targets</strong> · ts-zx, lua-zx, c-zx, ts-native,
+            lua-native, c-native
+          </p>
+          <p>
+            <strong>Behavior</strong> · No separate behavior profile for this inventory.
+          </p>
+          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
+          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
+          <p>
+            <strong>Changes</strong> · 2,009 comparable cases since 2026-12-13 · 0
+            regressed · 0 recovered · 0 added · 0 removed
+          </p>
+        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="Marked inventory categories">
@@ -215,71 +241,171 @@
             <tbody>
               <tr>
                 <th scope="row">Exports</th>
-                <td data-label="Total">18</td>
-                <td data-label="Passing">18</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Exports#marked-features"
+                    >18</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Exports#marked-features"
+                    >18</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Renderer</th>
-                <td data-label="Total">24</td>
-                <td data-label="Passing">24</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Renderer#marked-features"
+                    >24</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Renderer#marked-features"
+                    >24</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">TextRenderer</th>
-                <td data-label="Total">11</td>
-                <td data-label="Passing">11</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=TextRenderer#marked-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=TextRenderer#marked-features"
+                    >11</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Parser</th>
-                <td data-label="Total">5</td>
-                <td data-label="Passing">5</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Parser#marked-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Parser#marked-features"
+                    >5</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Tokenizer</th>
-                <td data-label="Total">27</td>
-                <td data-label="Passing">27</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Tokenizer#marked-features"
+                    >27</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Tokenizer#marked-features"
+                    >27</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Hooks</th>
-                <td data-label="Total">10</td>
-                <td data-label="Passing">10</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Hooks#marked-features"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Hooks#marked-features"
+                    >10</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Lexer</th>
-                <td data-label="Total">10</td>
-                <td data-label="Passing">10</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Lexer#marked-features"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Lexer#marked-features"
+                    >10</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Marked</th>
-                <td data-label="Total">15</td>
-                <td data-label="Passing">15</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Marked#marked-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Marked#marked-features"
+                    >15</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Options</th>
-                <td data-label="Total">10</td>
-                <td data-label="Passing">10</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Options#marked-features"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Options#marked-features"
+                    >10</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Function properties</th>
-                <td data-label="Total">16</td>
-                <td data-label="Passing">16</td>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/marked?state=all&amp;category=Function+properties#marked-features"
+                    >16</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/marked?state=pass&amp;category=Function+properties#marked-features"
+                    >16</a
+                  >
+                </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
@@ -299,32 +425,56 @@
             <tbody>
               <tr>
                 <th scope="row">TypeScript · ZX</th>
-                <td>2009</td>
+                <td>
+                  <a href="/coverage/marked?outcome=ts-zx%3Apass#marked-features"
+                    >2,009</a
+                  >
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">Lua · ZX</th>
-                <td>2009</td>
+                <td>
+                  <a href="/coverage/marked?outcome=lua-zx%3Apass#marked-features"
+                    >2,009</a
+                  >
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">C · ZX</th>
-                <td>2009</td>
+                <td>
+                  <a href="/coverage/marked?outcome=c-zx%3Apass#marked-features"
+                    >2,009</a
+                  >
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">TypeScript · Native</th>
-                <td>2009</td>
+                <td>
+                  <a href="/coverage/marked?outcome=ts-native%3Apass#marked-features"
+                    >2,009</a
+                  >
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">Lua · Native</th>
-                <td>2009</td>
+                <td>
+                  <a href="/coverage/marked?outcome=lua-native%3Apass#marked-features"
+                    >2,009</a
+                  >
+                </td>
                 <td>0</td>
               </tr>
               <tr>
                 <th scope="row">C · Native</th>
-                <td>2009</td>
+                <td>
+                  <a href="/coverage/marked?outcome=c-native%3Apass#marked-features"
+                    >2,009</a
+                  >
+                </td>
                 <td>0</td>
               </tr>
             </tbody>
@@ -418,6 +568,25 @@
                 <option value="pass">Passing cases</option>
                 <option value="fail">Failing cases</option>
                 <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="marked-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (129)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="marked-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="ts-zx:pass">ts-zx · passed</option>
+                <option value="lua-zx:pass">lua-zx · passed</option>
+                <option value="c-zx:pass">c-zx · passed</option>
+                <option value="ts-native:pass">ts-native · passed</option>
+                <option value="lua-native:pass">lua-native · passed</option>
+                <option value="c-native:pass">c-native · passed</option>
               </select></label
             >
             <button type="button" id="marked-reset">Reset</button
@@ -37575,7 +37744,30 @@
                 "tracked": true
               }
             ],
-            "generated_at": "2026-12-13T19:31:08.129Z"
+            "generated_at": "2026-12-13T19:31:08.129Z",
+            "comparison": {
+              "previous": "2026-12-13T18:22:27.696Z",
+              "compared": 2009,
+              "regressed": [],
+              "recovered": [],
+              "added": 0,
+              "removed": 0
+            }
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+              25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42,
+              43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 58, 60, 61, 62, 63,
+              64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81,
+              82, 83, 84, 85, 89, 90, 91, 92, 96, 97, 98, 102, 103, 104, 105, 106, 107,
+              108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 123,
+              124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138,
+              139, 140, 141, 142, 143, 144, 145
+            ]
           }
         }
       }

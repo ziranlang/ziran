@@ -157,12 +157,58 @@ function appendCaseEvidence(evidence, caseIds, cases, query) {
   }
 }
 
+// Links from cards and summary tables must open the same selection as the controls.
+function restoreFilters(name, keys) {
+  const url = new URL(location.href);
+  for (const key of keys) {
+    const input = byId(`${name}-${key}`);
+    const value = url.searchParams.get(key);
+    if (
+      input &&
+      value &&
+      (!input.options ||
+        Array.from(input.options).some((option) => option.value === value))
+    ) {
+      input.value = value;
+    }
+  }
+}
+
+function shareFilters(name, keys, anchor) {
+  const url = new URL(location.href);
+  for (const key of keys) {
+    const value = byId(`${name}-${key}`)?.value;
+    if (
+      value &&
+      (value !== "all" ||
+        key === "query" ||
+        (name === "conformance" && key === "state"))
+    ) {
+      url.searchParams.set(key, value);
+    } else {
+      url.searchParams.delete(key);
+    }
+  }
+  url.hash = anchor;
+  history.replaceState(null, "", url);
+}
+
 for (const explorer of document.querySelectorAll(".feature-explorer")) {
   const name = explorer.dataset.suite;
-  const suite = JSON.parse(byId("snapshot-data").textContent)[name];
+  const snapshot = JSON.parse(byId("snapshot-data").textContent);
+  const suite = snapshot[name];
+  const depth = byId(`${name}-depth`);
+  const keys = ["query", "category", "state", "kind", "depth", "outcome"];
+  const groups = new Map(
+    Object.entries(snapshot.groups ?? {}).map(([key, group]) => [
+      key,
+      new Set(group.indices)
+    ])
+  );
   const gallery = document.querySelector(`.report-links a[href="/${name}"]`);
   const cases = new Map(suite.results.map((item) => [item.id, item]));
-  const features = suite.features.map((feature) => ({
+  const features = suite.features.map((feature, index) => ({
+    index,
     ...feature,
     kind: name === "typescript" ? evidenceKind(feature, cases) : null,
     search: `${feature.id} ${feature.name} ${feature.cases.join(" ")}`.toLowerCase()
@@ -191,6 +237,7 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
     explorer.before(note);
     kindFilter.addEventListener("input", filter);
   }
+  restoreFilters(name, keys);
   let initialized = false;
   const pageSize = 100;
   const total = byId(`${name}-count`);
@@ -210,7 +257,10 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
     next.addEventListener("click", () => render(pager.start + pageSize));
   }
 
-  function filter() {
+  function filter(event) {
+    if (event) {
+      shareFilters(name, keys, explorer.id);
+    }
     render(0);
   }
 
@@ -218,11 +268,18 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
     const query = byId(`${name}-query`).value.trim().toLowerCase();
     const category = byId(`${name}-category`).value;
     const state = byId(`${name}-state`).value;
+    const selectedGroup = groups.get(depth?.value);
+    const [target, outcome] = byId(`${name}-outcome`).value.split(":");
+    const changed = snapshot.measurements[name].comparison?.[depth?.value];
+    const ids = Array.isArray(changed) ? new Set(changed) : null;
+    const filterCases = target !== "all" || ids;
+    const matches = new Set();
     const fragment = document.createDocumentFragment();
     let count = 0;
 
     for (const feature of features) {
       if (
+        (selectedGroup && !selectedGroup.has(feature.index)) ||
         (category !== "all" && category !== feature.category) ||
         (state !== "all" && state !== feature.status) ||
         (kindFilter &&
@@ -233,6 +290,24 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
         continue;
       }
 
+      const selectedCases = filterCases
+        ? feature.cases.filter((id) => {
+            if (ids && !ids.has(id)) {
+              return false;
+            }
+            const result = cases.get(id);
+            if (outcome) {
+              return result.backends?.[target] === outcome;
+            }
+            return target === "all" || result.status === target;
+          })
+        : feature.cases;
+      if (filterCases && !selectedCases.length) {
+        continue;
+      }
+      if (filterCases) {
+        selectedCases.forEach((id) => matches.add(id));
+      }
       // Keep filtering the full inventory, but only lay out the visible page.
       count++;
       if (pager && (count <= start || count > start + pageSize)) {
@@ -271,13 +346,13 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
         kind.textContent = evidenceKinds[feature.kind];
         evidence.append(kind);
       }
-      appendCaseEvidence(evidence, feature.cases, cases, query);
+      appendCaseEvidence(evidence, selectedCases, cases, query);
       fragment.append(row);
     }
 
     const table = byId(`${name}-table`);
     table.tBodies[0].replaceChildren(fragment);
-    total.textContent = `${count} / ${features.length} ${name === "javascript" ? "eligible Test262 files" : "features"}`;
+    total.textContent = `${filterCases ? matches.size.toLocaleString("en-US") + " cases · " : ""}${count} / ${features.length} ${name === "javascript" ? "eligible Test262 files" : "features"}`;
     if (pager) {
       pager.start = start;
       pager.previous.hidden = pager.next.hidden = count <= pageSize;
@@ -300,14 +375,19 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
   for (const key of ["query", "category", "state"]) {
     byId(`${name}-${key}`).addEventListener("input", filter);
   }
-  byId(`${name}-reset`).addEventListener("click", () => {
+  depth?.addEventListener("input", filter);
+  byId(`${name}-reset`).addEventListener("click", (event) => {
+    if (depth) {
+      depth.value = "all";
+    }
     byId(`${name}-query`).value = "";
     byId(`${name}-category`).value = "all";
     byId(`${name}-state`).value = "all";
+    byId(`${name}-outcome`).value = "all";
     if (kindFilter) {
       kindFilter.value = "all";
     }
-    filter();
+    filter(event);
   });
 }
 
@@ -322,6 +402,8 @@ function conformanceExplorer() {
   );
   const statuses = { pass: "Passed", fail: "Failed", unresolved: "Unresolved" };
   let defaultState = state.value;
+  const keys = ["suite", "state", "query"];
+  restoreFilters("conformance", keys);
   let cases;
   let loading = false;
 
@@ -376,7 +458,10 @@ function conformanceExplorer() {
     return lines.join("\n");
   }
 
-  function filter() {
+  function filter(event) {
+    if (event) {
+      shareFilters("conformance", keys, explorer.id);
+    }
     if (!cases) {
       return;
     }
@@ -475,11 +560,11 @@ function conformanceExplorer() {
   for (const control of [query, suite, state]) {
     control.addEventListener("input", filter);
   }
-  byId("conformance-reset").addEventListener("click", () => {
+  byId("conformance-reset").addEventListener("click", (event) => {
     query.value = "";
     suite.value = "all";
     state.value = defaultState;
-    filter();
+    filter(event);
   });
 }
 

@@ -11,10 +11,11 @@
     <link rel="canonical" href="https://ziran-lang.org/coverage" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <title>Standards coverage · Ziran</title>
-    <script src="assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=0eee5adb56ab" />
-    <script defer src="assets/coverage.js?v=68e7d42a79b5"></script>
+    <script src="assets/header.js"></script>
+    <link rel="stylesheet" href="assets/header.css" />
+    <link rel="stylesheet" href="assets/coverage.css" />
+    <link rel="stylesheet" href="assets/behavior.css" />
+    <script defer src="assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -98,6 +99,7 @@
         <a href="#frameworks">Frameworks and libraries</a>
         <a href="#languages">Languages</a>
         <a href="#web">Web standards</a>
+        <a href="#behavior">Behavior checks</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method">Measurement details</a>
       </nav>
@@ -108,8 +110,10 @@
           <strong>Inspect evidence</strong> to see its test cases and sources.
         </p>
         <p class="muted">
-          The rings show how much of each inventory was tested. Both passing and failing
-          cases count as exercised.
+          The rings count exercised inventory entries, including failures. Follow the
+          counts to individual cases or explore
+          <a href="#behavior">behavior checks</a> for rendering, accessibility,
+          application workflows and compiler results.
         </p>
       </div>
       <section id="frameworks" aria-labelledby="frameworks-title">
@@ -163,7 +167,10 @@
               <strong>422</strong> / 422 named exports exercised
             </p>
             <ul class="chart-key" aria-label="Three.js feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>422 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/three?state=pass#three-features">422 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -172,6 +179,15 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/three?depth=constants#three-features"
+                >196 constant exports</a
+              >
+              ·
+              <a href="/coverage/three?depth=single#three-features"
+                >422 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-13T19:35:22.493Z"
@@ -238,7 +254,10 @@
             </svg>
             <p class="feature-total"><strong>40</strong> / 40 features exercised</p>
             <ul class="chart-key" aria-label="React feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>40 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/react?state=pass#react-features">40 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -247,6 +266,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/react?depth=single#react-features"
+                >39 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T06:49:38.526Z"
@@ -315,7 +339,10 @@
               <strong>1,774</strong> / 1,774 features exercised
             </p>
             <ul class="chart-key" aria-label="LÖVE feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>1,774 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/love?state=pass#love-features">1,774 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -324,6 +351,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/love?depth=single#love-features"
+                >1,757 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T03:02:32.900Z"
@@ -390,7 +422,10 @@
             </svg>
             <p class="feature-total"><strong>478</strong> / 478 features exercised</p>
             <ul class="chart-key" aria-label="xterm.js feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>478 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/xterm?state=pass#xterm-features">478 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -399,6 +434,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/xterm?depth=single#xterm-features"
+                >424 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-13T19:31:58.981Z"
@@ -465,7 +505,10 @@
             </svg>
             <p class="feature-total"><strong>146</strong> / 146 features exercised</p>
             <ul class="chart-key" aria-label="Marked feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>146 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/marked?state=pass#marked-features">146 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -474,6 +517,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/marked?depth=single#marked-features"
+                >129 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-13T19:31:08.129Z"
@@ -540,7 +588,10 @@
             </svg>
             <p class="feature-total"><strong>129</strong> / 129 features exercised</p>
             <ul class="chart-key" aria-label="MUI feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>129 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/mui?state=pass#mui-features">129 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -549,6 +600,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/mui?depth=single#mui-features"
+                >127 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T06:51:55.236Z"
@@ -616,7 +672,10 @@
               <strong>12</strong> / 12 Ziran binding functions exercised
             </p>
             <ul class="chart-key" aria-label="CUI feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>12 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/cui?state=pass#cui-features">12 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -625,6 +684,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/cui?depth=single#cui-features"
+                >6 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T14:32:37.172Z"
@@ -696,7 +760,10 @@
             </svg>
             <p class="feature-total"><strong>475</strong> / 475 features exercised</p>
             <ul class="chart-key" aria-label="C feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>475 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/c?state=pass#c-features">475 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -705,6 +772,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/c?depth=single#c-features"
+                >474 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T14:53:17.133Z"
@@ -765,7 +837,12 @@
               <strong>1,966</strong> / 1,966 features exercised
             </p>
             <ul class="chart-key" aria-label="TypeScript feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>1,966 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/typescript?state=pass#typescript-features"
+                  >1,966 passing</a
+                >
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -774,6 +851,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/typescript?depth=single#typescript-features"
+                >1,952 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T17:44:13.489Z"
@@ -835,7 +917,10 @@
             </svg>
             <p class="feature-total"><strong>266</strong> / 266 features exercised</p>
             <ul class="chart-key" aria-label="Lua feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>266 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/lua?state=pass#lua-features">266 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -844,6 +929,11 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/lua?depth=single#lua-features"
+                >263 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-11T20:48:52.400Z"
@@ -877,8 +967,8 @@
               aria-labelledby="javascript-diagram-title"
             >
               <title id="javascript-diagram-title">
-                JavaScript inventory: 510 eligible Test262 files with passing cases, 0
-                with failures, 6123 untested, out of 6633.
+                JavaScript inventory: 6620 eligible Test262 files with passing cases, 13
+                with failures, 0 untested, out of 6633.
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -886,7 +976,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="21.25655 276.46015"
+                stroke-dasharray="275.91832 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -894,35 +984,53 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-21.25655"
+                stroke-dasharray="0.54183 276.46015"
+                stroke-dashoffset="-275.91832"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">7.69%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">
                 exercised
               </text>
             </svg>
             <p class="feature-total">
-              <strong>510</strong> / 6,633 eligible Test262 files exercised
+              <strong>6,633</strong> / 6,633 eligible Test262 files exercised
             </p>
             <ul class="chart-key" aria-label="JavaScript feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>510 passing</li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>6,123 untested</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/javascript?state=pass#javascript-features"
+                  >6,620 passing</a
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i
+                ><a href="/coverage/javascript?state=fail#javascript-features"
+                  >13 failing</a
+                >
+              </li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
             <div class="case-total">
-              <strong>510 / 512</strong> registered cases pass<span
-                >0 failing cases · 2 unresolved · 99.61% case pass rate</span
+              <strong>6,620 / 6,633</strong> registered cases pass<span
+                ><a href="/coverage/javascript?outcome=fail#javascript-features"
+                  >13 failing cases</a
+                >
+                · 99.8% case pass rate</span
               ><span
-                >Test262 assertions · 512 / 512 files passed on all three Ziran backends
-                (100.00%)</span
+                >Test262 execution · 6,620 / 6,633 files completed on all three Ziran
+                backends (99.80%)</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/javascript?depth=zero#javascript-features"
+                >2 with zero reference assertions</a
+              >
+            </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-13T17:31:01.988Z"
-                >2026-12-13 17:31:01.988 UTC</time
+              <time datetime="2026-12-13T19:48:11.663Z"
+                >2026-12-13 19:48:11.663 UTC</time
               >
             </p>
             <div class="card-actions">
@@ -987,7 +1095,10 @@
               <strong>1,718</strong> / 1,718 features exercised
             </p>
             <ul class="chart-key" aria-label="HTML feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>1,718 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/html?state=pass#html-features">1,718 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -996,6 +1107,15 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/html?depth=handlers#html-features"
+                >89 handler declarations</a
+              >
+              ·
+              <a href="/coverage/html?depth=single#html-features"
+                >1,682 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T17:38:11.913Z"
@@ -1059,7 +1179,10 @@
               <strong>1,786</strong> / 1,786 features exercised
             </p>
             <ul class="chart-key" aria-label="CSS feature evidence">
-              <li><i class="swatch pass" aria-hidden="true"></i>1,786 passing</li>
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i
+                ><a href="/coverage/css?state=pass#css-features">1,786 passing</a>
+              </li>
               <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
@@ -1068,6 +1191,15 @@
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
+            <p class="depth-links">
+              <a href="/coverage/css?depth=supports#css-features"
+                >526 properties checked by query in this inventory</a
+              >
+              ·
+              <a href="/coverage/css?depth=single#css-features"
+                >1,277 with one registered case</a
+              >
+            </p>
             <p class="measurement">
               Measured
               <time datetime="2026-12-12T17:45:23.542Z"
@@ -1083,6 +1215,316 @@
               >
             </div>
           </article>
+        </div>
+      </section>
+      <section id="behavior" aria-labelledby="behavior-title">
+        <div class="section-head">
+          <h2 id="behavior-title">Behavior checks</h2>
+          <a href="/coverage/behavior">Explore results and targets →</a>
+        </div>
+        <p>
+          These checks exercise specific behaviors beyond the inventory rings. Counts
+          can overlap across profiles. Select a result to inspect individual cases.
+        </p>
+        <div class="table-wrap">
+          <table class="behavior-summary" aria-label="Behavior profiles">
+            <thead>
+              <tr>
+                <th scope="col">Profile</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+                <th scope="col">Unresolved</th>
+                <th scope="col">Local run</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=async&amp;state=all#observations"
+                    >Test262 · async completion</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=async&amp;state=pass#observations"
+                    >84</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=async&amp;state=fail#observations"
+                    >30</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=async&amp;state=unresolved#observations"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=checkout&amp;state=all#observations"
+                    >Cross-platform checkout</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=checkout&amp;state=pass#observations"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=declarations&amp;state=all#observations"
+                    >Imports and declarations</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=declarations&amp;state=pass#observations"
+                    >16</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=all#observations"
+                    >Diagnostic accuracy</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
+                    >344</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
+                    >2,218</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=generated&amp;state=all#observations"
+                    >Generated programs</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=generated&amp;state=pass#observations"
+                    >512</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=handlers&amp;state=all#observations"
+                    >HTML event handlers</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=handlers&amp;state=pass#observations"
+                    >71</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=handlers&amp;state=fail#observations"
+                    >16</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=handlers&amp;state=unresolved#observations"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=modules&amp;state=all#observations"
+                    >JavaScript modules</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=modules&amp;state=pass#observations"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=parse&amp;state=all#observations"
+                    >Test262 · syntax errors</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=parse&amp;state=pass#observations"
+                    >23</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=parse&amp;state=fail#observations"
+                    >105</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=all#observations"
+                    >Computed CSS properties</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=pass#observations"
+                    >267</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=fail#observations"
+                    >72</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=properties&amp;state=unresolved#observations"
+                    >187</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=reader&amp;state=all#observations"
+                    >Screen reader</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=reader&amp;state=pass#observations"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">0</td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=rendering&amp;state=all#observations"
+                    >Visual rendering</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                    >52</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=rendering&amp;state=fail#observations"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=throws&amp;state=all#observations"
+                    >Test262 · exceptions</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=throws&amp;state=pass#observations"
+                    >96</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=throws&amp;state=fail#observations"
+                    >28</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">
+                  <a
+                    href="/coverage/behavior?suite=throws&amp;state=unresolved#observations"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=ts-corpus&amp;state=all#observations"
+                    >TypeScript upstream</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
+                    >2,010</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
+                    >1,185</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=web&amp;state=all#observations"
+                    >DOM and Web APIs</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=web&amp;state=pass#observations"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=web&amp;state=fail#observations"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
     </main>

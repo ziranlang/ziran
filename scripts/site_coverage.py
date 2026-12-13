@@ -14,6 +14,8 @@ import shlex
 import subprocess
 from string import Template
 
+import coverage_evidence as evidence_ui
+import site_behavior
 from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
 from site_header import site_header
@@ -46,7 +48,7 @@ GROUPS = {
 REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values() for name in names}
 if REPORTS.keys() != SUITES.keys():
     raise ValueError('Each coverage suite needs a group')
-REPORTS.update(conformance='Conformance', method='Measurement details')
+REPORTS.update(behavior='Behavior checks', conformance='Conformance', method='Measurement details')
 
 
 def write_page(name, title, description, content, snapshot=None):
@@ -58,7 +60,8 @@ def write_page(name, title, description, content, snapshot=None):
             navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
     else:
         navigation = [f'<a href="#{slug}">{title}</a>' for slug, (title, _) in GROUPS.items()]
-        navigation.extend(['<a href="/coverage/conformance">Conformance</a>',
+        navigation.extend(['<a href="#behavior">Behavior checks</a>',
+                           '<a href="/coverage/conformance">Conformance</a>',
                            '<a href="/coverage/method">Measurement details</a>'])
     data = ''
     if snapshot:
@@ -85,21 +88,27 @@ def write_suite(name, suite, measured):
     label = SUITES[name][0]
     write_page(name, f'{label} coverage',
                f'Ziran {label} test results, searchable inventory, case evidence and pinned sources.',
-               section(name, suite, measured), {name: suite, 'measurements': {name: measured}})
+               section(name, suite, measured),
+               {name: suite, 'measurements': {name: measured},
+                'groups': evidence_ui.groups(name, suite, measured)})
 
 
-def render(refresh_all=True):
+def render(refresh_all=True, *, seed_history=False):
+    evidence_ui.profiles.cache_clear()
+    profiles = evidence_ui.profiles()
     cards = {}
     for name in SUITES:
         data = read_snapshot(name)
         suite, measured = data[name], data['measurements'][name]
+        if seed_history and 'comparison' not in measured:
+            evidence_ui.previous_run(name, suite, measured, git)
         cards[name] = card(name, suite, measured)
         if refresh_all:
             write_suite(name, suite, measured)
     intro = '''<div class="intro standards-intro">
         <h1>Standards coverage</h1>
         <p>Open a framework to try it in C, TypeScript or Lua. Choose <strong>Inspect evidence</strong> to see its test cases and sources.</p>
-        <p class="muted">The rings show how much of each inventory was tested. Both passing and failing cases count as exercised.</p>
+        <p class="muted">The rings count exercised inventory entries, including failures. Follow the counts to individual cases or explore <a href="#behavior">behavior checks</a> for rendering, accessibility, application workflows and compiler results.</p>
       </div>'''
     sections = []
     for slug, (title, names) in GROUPS.items():
@@ -107,10 +116,12 @@ def render(refresh_all=True):
         sections.append(f'''<section id="{slug}" aria-labelledby="{slug}-title">
           <h2 id="{slug}-title">{title}</h2>
           <div class="standards-grid">{group}</div></section>''')
+    sections.append(site_behavior.overview(profiles))
     write_page('', 'Standards coverage',
                'Try live framework examples in C, TypeScript and Lua and compare Ziran coverage reports.',
                intro + '\n'.join(sections))
     if refresh_all:
+        site_behavior.render(profiles, write_page)
         write_page('method', 'Measurement details',
                    'How to read and reproduce Ziran coverage measurements and verify source hashes.',
                    Path(__file__).with_name('coverage_method.html').read_text())
@@ -342,7 +353,9 @@ def card(name, suite, measured, *, detail=False):
         units = "Ziran binding functions"
     if name == "three":
         units = "named exports"
-    unresolved = f" · {s['unresolved']} unresolved" if s.get("unresolved") else ""
+    unresolved = ''
+    if s.get('unresolved'):
+        unresolved = ' · ' + evidence_ui.count(name, s['unresolved'], ' unresolved', depth='unresolved')
     circumference = 2 * math.pi * 44
     arc = circumference * passed / total
     fail_arc = circumference * failed / total
@@ -373,17 +386,28 @@ def card(name, suite, measured, *, detail=False):
       </svg>
       <p class="feature-total"><strong>{s['tested_features']:,}</strong> / {total:,} {units} exercised</p>
       <ul class="chart-key" aria-label="{label} feature evidence">
-        <li><i class="swatch pass" aria-hidden="true"></i>{passed:,} passing</li>
-        <li><i class="swatch fail" aria-hidden="true"></i>{failed:,} failing</li>
-        <li><i class="swatch untested" aria-hidden="true"></i>{s['untested_features']:,} untested</li>
+        <li><i class="swatch pass" aria-hidden="true"></i>{evidence_ui.count(name, passed, ' passing', state='pass')}</li>
+        <li><i class="swatch fail" aria-hidden="true"></i>{evidence_ui.count(name, failed, ' failing', state='fail')}</li>
+        <li><i class="swatch untested" aria-hidden="true"></i>{evidence_ui.count(name, s['untested_features'], ' untested', state='untested')}</li>
       </ul>
-      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases{unresolved} · {s['case_pass_percent']:g}% case pass rate</span>{javascript_assertions(suite)}</div>
+      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{evidence_ui.count(name, s['failed'], ' failing cases', outcome='fail')}{unresolved} · {s['case_pass_percent']:g}% case pass rate</span>{javascript_assertions(suite)}</div>
+      {evidence_ui.depth(name, suite, measured)}
       <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
       <div class="card-actions">{link}</div>
     </article>'''
 
 
-def explorer(name, suite):
+def explorer(name, suite, measured):
+    groups = evidence_ui.groups(name, suite, measured)
+    depth_options = ''.join(f'<option value="{key}">{escape(group["title"].capitalize())} ({len(group["indices"]):,})</option>'
+                            for key, group in groups.items())
+    depth = (f'<label>Case coverage<select id="{name}-depth"><option value="all">All cases</option>'
+             f'{depth_options}</select></label>') if depth_options else ''
+    outcomes = ''
+    for key, counts in suite['summary'].get('backends', {}).items():
+        for state, field in [('pass', 'passed'), ('fail', 'failed')]:
+            if counts[field]:
+                outcomes += f'<option value="{escape(key)}:{state}">{escape(key)} · {field}</option>'
     label = SUITES[name][0]
     units = "eligible Test262 files" if name == "javascript" else "inventory features"
     if name == "cui":
@@ -397,6 +421,8 @@ def explorer(name, suite):
         <label>Find a feature<input id="{name}-query" type="search" placeholder="Feature, definition or case ID" /></label>
         <label>Category<select id="{name}-category"><option value="all">All categories</option>{options}</select></label>
         <label>Evidence state<select id="{name}-state"><option value="all">All states</option><option value="pass">Passing cases</option><option value="fail">Failing cases</option><option value="untested">Untested</option></select></label>
+        {depth}
+        <label>Case result<select id="{name}-outcome"><option value="all">All results</option><option value="pass">Passed</option><option value="fail">Failed</option>{outcomes}</select></label>
         <button type="button" id="{name}-reset">Reset</button><output id="{name}-count" aria-live="polite"></output>
       </div>
       <div class="table-wrap coverage-list" role="region" aria-label="{label} feature matrix" tabindex="0">
@@ -462,8 +488,10 @@ def section(name, suite, measured):
     s = suite["summary"]
     rows = []
     for category, counts in suite["categories"].items():
-        cells = "".join(f'<td data-label="{key.title()}">{counts[key]:,}</td>'
-                        for key in ("total", "passing", "failing", "untested"))
+        cells = ''
+        for key, state in [('total', 'all'), ('passing', 'pass'), ('failing', 'fail'), ('untested', 'untested')]:
+            value = evidence_ui.count(name, counts[key], state=state, category=category)
+            cells += f'<td data-label="{key.title()}">{value}</td>'
         rows.append(f'<tr><th scope="row">{escape(category)}</th>{cells}</tr>')
     failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{failure_detail(r)}</pre></li>" for r in suite["results"] if r["status"] == "fail")
     unresolved_results = [r for r in suite["results"] if r["status"] == "unresolved"]
@@ -483,7 +511,7 @@ def section(name, suite, measured):
         for key, language in frontend_names.items():
             backend_names[key] = backend_names[f"{key}-zx"] = f"{language} · ZX"
             backend_names[f"{key}-native"] = f"{language} · Native"
-    backend_rows = "".join(f'<tr><th scope="row">{escape(backend_names.get(k, k))}</th><td>{v["passed"]}</td><td>{v["failed"]}</td></tr>' for k, v in backends.items())
+    backend_rows = "".join(f'<tr><th scope="row">{escape(backend_names.get(k, k))}</th><td>{evidence_ui.count(name, v["passed"], outcome=k + ":pass")}</td><td>{evidence_ui.count(name, v["failed"], outcome=k + ":fail")}</td></tr>' for k, v in backends.items())
     backend_table = f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results"><thead><tr><th scope="col">{backend_label}</th><th scope="col">Passed</th><th scope="col">Failed</th></tr></thead><tbody>{backend_rows}</tbody></table></div>' if backends else ""
     evidence = []
     for item in measured.get("inputs", []):
@@ -559,12 +587,13 @@ def section(name, suite, measured):
         </div>
         {card(name, suite, measured, detail=True)}
       </div>
+      {evidence_ui.overview(name, suite, measured)}
       <h2>Inventory by category</h2>
       <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}
       {edit_benchmark(name)}
       <details id="{name}-failures" class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
-      {unresolved_details}{explorer(name, suite)}
+      {unresolved_details}{explorer(name, suite, measured)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
       {exclusions}
       <p class="muted">Measured checkout base <code>{measured['commit']}</code>. Local source changes, where present, are identified by exact input hashes below. This is a saved local measurement, not a CI result.</p>
@@ -624,6 +653,7 @@ def update(report_path, inputs_path=None):
     measured = {**baseline, "generated_at": report["generated_at"]}
     if frozen is not None:
         measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}
+    evidence_ui.record_comparison(name, read_snapshot(name), suite, measured)
     write_suite(name, suite, measured)
     print(f"Refreshed {name}: {suite['summary']['tested_feature_percent']}% inventory exercised")
 
@@ -631,7 +661,8 @@ def update(report_path, inputs_path=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("render", help="Rebuild the index, suite pages and method from saved measurements")
+    rebuild = commands.add_parser("render", help="Rebuild the index, suite pages and method from saved measurements")
+    rebuild.add_argument("--seed-history", action="store_true", help="Compare each suite with its previous published run")
     before = commands.add_parser("capture", help="Capture inputs immediately before running a suite")
     before.add_argument("suite", choices=SUITES)
     before.add_argument("--output", type=Path, required=True)
@@ -645,7 +676,7 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
     elif args.command == "render":
-        render()
+        render(seed_history=args.seed_history)
     else:
         update(args.report, args.inputs)
         render(refresh_all=False)

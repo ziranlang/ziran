@@ -179,6 +179,7 @@
   <url><loc>https://ziran-lang.org/coverage/javascript</loc></url>
   <url><loc>https://ziran-lang.org/coverage/html</loc></url>
   <url><loc>https://ziran-lang.org/coverage/css</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/behavior</loc></url>
   <url><loc>https://ziran-lang.org/coverage/conformance</loc></url>
   <url><loc>https://ziran-lang.org/coverage/method</loc></url>
   <url><loc>https://ziran-lang.org/modules</loc></url>
@@ -192,5 +193,6 @@
   <url><loc>https://ziran-lang.org/docs/packaging</loc></url>
   <url><loc>https://ziran-lang.org/docs/security-audits</loc></url>
   <url><loc>https://ziran-lang.org/docs/typescript</loc></url>
+  <url><loc>https://ziran-lang.org/docs/ui-components</loc></url>
   <url><loc>https://ziran-lang.org/docs/vision</loc></url>
 </urlset>

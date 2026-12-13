@@ -176,8 +176,29 @@
           <h2 id="build-and-inspect">Build and inspect</h2>
           <pre><code class="language-sh">./ziran build examples/greetings/main.ts -o build/greetings.zx
 ./ziran inspect build/greetings.zx
+./ziran inspect build/greetings.zx --details
 ./ziran run build/greetings.zx
 </code></pre>
+          <p>
+            <code>inspect</code> accepts <code>-</code> to read a binary image from
+            standard input. With <code>--details</code>, the JSON includes the format
+            version, string count, section layout, module initializers, export slots and
+            kinds, a <code>functionTable</code> and <code>resources</code>. Offsets
+            start at byte zero. Section sizes include table counts. Each module record
+            covers its header and exports, and each function record includes its
+            instructions. Resource ranges cover just the payload bytes.
+          </p>
+          <p>
+            Module inspection includes a language-agnostic <code>identity</code> ending
+            in <code>.zx</code>, <code>cSource</code> when the module records a C
+            source, and <code>nativeBindings</code> collected from its own compiled
+            instructions. Export <code>slot</code> and ZX value <code>kind</code> are
+            included with or without <code>--details</code>. The existing
+            <code>id</code> and <code>type</code> fields remain for linker and frontend
+            compatibility. Inspector interfaces use the ZX identity and value kinds,
+            without rendering frontend declaration signatures. The opened image's actual
+            path identifies its root module.
+          </p>
           <p>
             Rebuild old scene executables from their TypeScript or TSX sources. Keep the
             application identity and durable data keys when replacing an existing app.

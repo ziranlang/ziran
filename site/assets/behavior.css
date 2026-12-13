@@ -1,0 +1,118 @@
+/* Behavior summaries and direct links into coverage inventories. */
+.chart-key a,
+.case-total a,
+.depth-links a {
+  position: relative;
+  z-index: 1;
+}
+.chart-key a,
+.behavior-summary td a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.depth-links {
+  font-size: 0.83rem;
+  line-height: 1.65;
+  margin: 0.6rem 0 0;
+}
+.behavior-summary small,
+#behavior-results small {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 0.35rem;
+}
+.behavior-summary td,
+.behavior-summary thead th:not(:first-child) {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.behavior-summary .pass-count:has(a) {
+  color: var(--good);
+}
+.behavior-summary .fail-count:has(a) {
+  color: var(--bad);
+}
+.behavior-summary .unresolved-count:has(a) {
+  color: var(--warn);
+}
+.case-pages {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.case-pages output {
+  margin-right: auto;
+}
+#behavior-results {
+  table-layout: fixed;
+}
+#behavior-results th:nth-child(1) {
+  width: 34%;
+}
+#behavior-results th:nth-child(2) {
+  width: 23%;
+}
+#behavior-results td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#behavior-results .badge {
+  display: block;
+  width: fit-content;
+  white-space: normal;
+  margin-bottom: 0.25rem;
+}
+#observations,
+.feature-explorer {
+  scroll-margin-top: 1rem;
+}
+@media (max-width: 760px) {
+  .behavior-summary,
+  .behavior-summary tbody,
+  #behavior-results,
+  #behavior-results tbody {
+    display: block;
+  }
+  .behavior-summary thead,
+  #behavior-results thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .behavior-summary tr,
+  #behavior-results tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.8rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .behavior-summary tr > :is(th, td),
+  #behavior-results td {
+    display: block;
+    padding: 0.3rem 0.2rem;
+    text-align: left;
+    border: 0;
+  }
+  .behavior-summary tbody th,
+  #behavior-results td {
+    grid-column: 1 / -1;
+  }
+  .behavior-summary td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  .case-pages {
+    flex-wrap: wrap;
+  }
+  .case-pages output {
+    width: 100%;
+  }
+}

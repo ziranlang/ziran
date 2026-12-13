@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Try the interactive Material UI showcase at `/mui`. Compare the same TSX
+  on production React DOM and Ziran in 30 browser workloads with raw samples,
+  per-run medians, 95th percentiles and download sizes at `/benchmarks?compare=mui`.
+
+- Minify the web host and fetch the ZX image while the entry script loads.
+
 - Cache packaged carousel artwork at the display size on X11 so revisiting
   a page can reuse its decoded image within the existing memory budget.
 

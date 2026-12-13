@@ -183,9 +183,9 @@ export async function buildWeb(
       outfile: path.join(output, "main.js")
     });
   }
-  // Start the independent webview requests together instead of discovering
-  // them one after another as the entry module and native loader execute.
-  const preload = preview
+  // Fetch the image while the host module downloads and parses. The standalone
+  // runner has no bundled image and waits for the user to select one.
+  const preload = !runner
     ? '<link rel="preload" as="fetch" crossorigin href="./app.zx">' +
       (hasNatives
         ? '<link rel="modulepreload" href="./native-module.mjs"><link rel="preload" as="fetch" crossorigin href="./native-module.wasm">'
@@ -205,7 +205,7 @@ export async function buildWeb(
     nodePaths: [path.join(root, "node_modules")],
     bundle: true,
     metafile: !!inputs,
-    minify: runner || preview,
+    minify: true,
     write: false,
     format: "esm",
     platform: "browser",

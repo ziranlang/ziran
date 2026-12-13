@@ -402,6 +402,27 @@ function batches() {
   return Array.from({ length: pairs }, () => ({ ms: [] as number[] }));
 }
 
+interface Stats {
+  n: number;
+  median: number;
+  p95: number;
+  min: number;
+  max: number;
+  mean: number;
+  stdev: number;
+}
+
+// Median and p95 use the raw per-run milliseconds; p95 is the nearest-rank value.
+function statistics(ms: number[]): Stats {
+  const sorted = [...ms].sort((a, b) => a - b);
+  const n = sorted.length;
+  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  const p95 = sorted[Math.ceil(0.95 * n) - 1];
+  const mean = sorted.reduce((a, b) => a + b, 0) / n;
+  const stdev = Math.sqrt(sorted.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+  return { n, median, p95, min: sorted[0], max: sorted[n - 1], mean, stdev };
+}
+
 async function run(tmp: string) {
   execFileSync(
     path.join(root, "node_modules/.bin/tsc"),
@@ -488,7 +509,12 @@ async function run(tmp: string) {
           material: version("@mui/material"),
           emotion: version("@emotion/react"),
           esbuild: version("esbuild"),
+          playwright: version("playwright-core"),
           node: process.version
+        },
+        compiler: {
+          sha256: hash(fs.readFileSync(path.join(root, "build/ziran-compile"))),
+          bytes: fs.statSync(path.join(root, "build/ziran-compile")).size
         },
         bundles,
         workloads
@@ -519,7 +545,32 @@ async function run(tmp: string) {
       if (smoke) {
         return;
       }
-      fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
+      const summary = workloads.map((w) => {
+        const collect = (runtime: Runtime) => w[runtime].flatMap((b) => b.ms);
+        const mui = statistics(collect("mui"));
+        const zx = statistics(collect("zx"));
+        return {
+          group: w.group,
+          name: w.name,
+          work: w.work,
+          mui,
+          zx,
+          muiToZx: mui.median / zx.median
+        };
+      });
+      for (const row of summary) {
+        const display = (stats: Stats) =>
+          `${stats.median.toFixed(2)} ms (p95 ${stats.p95.toFixed(2)} ms)`;
+        console.log(
+          `${row.group} · ${row.name} · React ${display(row.mui)} · Ziran ${display(row.zx)}`
+        );
+      }
+      const wins = summary.filter((row) => row.muiToZx > 1).length;
+      const losses = summary.filter((row) => row.muiToZx < 1).length;
+      console.log(
+        `Lower medians · Ziran ${wins} · React ${losses} · Tied ${summary.length - wins - losses}`
+      );
+      fs.writeFileSync(output, JSON.stringify({ ...report, summary }, null, 2) + "\n");
       console.log(output);
     } finally {
       await browser.close();
@@ -529,7 +580,9 @@ async function run(tmp: string) {
   }
 }
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mui-bench-"));
+// Resolve symlinks: the import specifiers are computed relative to this
+// folder while the compiler resolves them from the real path.
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mui-bench-")));
 try {
   await run(tmp);
 } finally {

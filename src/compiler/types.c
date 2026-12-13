@@ -85,7 +85,7 @@ Type *frontend_element(Frontend *f, Type *t) {
 
 /* A literal index into a tuple has that member's type; others the element's. */
 Type *frontend_tuple_member(Frontend *f, Type *t, Node *index) {
-  if (t && t->kind == ZX_ARRAY && index && index->kind == N_NUMBER &&
+  if (t && frontend_kind(t) == ZX_ARRAY && index && index->kind == N_NUMBER &&
       index->number >= 0 && index->number < 4096 &&
       index->number == (double)(size_t)index->number) {
     return frontend_index_type(f, t, (size_t)index->number);
@@ -1097,7 +1097,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           "HTMLElement",       "HTMLDivElement",     "HTMLFormElement",
           "HTMLButtonElement", "HTMLDetailsElement", "HTMLCanvasElement",
           "HTMLInputElement",  "HTMLSelectElement",  "HTMLTextAreaElement",
-          "ShadowRoot",        "DocumentFragment"};
+          "ShadowRoot",        "DocumentFragment",   "WebSocket",
+          "URLSearchParams"};
       for (size_t i = 0; i < sizeof nodes / sizeof *nodes; i++) {
         if (!strcmp(name, nodes[i])) {
           t = frontend_primitive(f, TYPE_ANY);
@@ -1980,6 +1981,19 @@ static Type *object_fields(Frontend *f, const char *const *names, int kind) {
   return t;
 }
 
+Type *frontend_dom_element(Frontend *f, const char *name) {
+  static const char *names[] = {"id", "tagName", "localName", "className", NULL};
+  Type *element = object_fields(f, names, ZX_STRING);
+  property(f, element, "isConnected", frontend_primitive(f, ZX_BOOLEAN), 0);
+  property(f, element, "focus",
+           library_function(f, frontend_primitive(f, ZX_VOID), 0, NULL, NULL, NULL), 0);
+  if (name && !strcmp(name, "HTMLDetailsElement")) {
+    property(f, element, "open", frontend_primitive(f, ZX_BOOLEAN), 0);
+    property(f, element, "name", frontend_primitive(f, ZX_STRING), 0);
+  }
+  return element;
+}
+
 /* The host owns DOM nodes and resolves their tag-specific IDL members. Keep
  * the document entry points typed independently of the host node interface. */
 void frontend_web_globals(Frontend *f, Scope *scope) {
@@ -2015,6 +2029,8 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "AbortSignal",
                                         "innerWidth",
                                         "innerHeight",
+                                        "devicePixelRatio",
+                                        "crypto",
                                         "scrollTo",
                                         "scrollBy",
                                         "addEventListener",
@@ -2039,6 +2055,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                         "customElements",
                                         "HTMLElement",
                                         "HTMLButtonElement",
+                                        "HTMLDetailsElement",
                                         "navigator",
                                         "createImageBitmap"};
   static const char *const constructors[] = {"Option",
@@ -2053,6 +2070,7 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "URL",
                                              "MessageChannel",
                                              "EventSource",
+                                             "WebSocket",
                                              "Event",
                                              "KeyboardEvent",
                                              "PointerEvent",
@@ -2539,12 +2557,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     if (arg && arg->kind == TYPE_ANY && arg->name && !strcmp(arg->name, "WebIDL")) {
       return arg;
     }
-    static const char *names[] = {"id", "tagName", "localName", "className", NULL};
-    Type *element = object_fields(f, names, ZX_STRING);
-    property(f, element, "isConnected", frontend_primitive(f, ZX_BOOLEAN), 0);
-    property(f, element, "focus",
-             library_function(f, frontend_primitive(f, ZX_VOID), 0, NULL, NULL, NULL),
-             0);
+    Type *element = frontend_dom_element(f, NULL);
     return frontend_union(f, element, frontend_primitive(f, ZX_NULL));
   }
   case ZX_BUILTIN_DROPPED:
@@ -3110,7 +3123,32 @@ static const char *suggest_binding(Scope *scope, const char *name) {
   return suggestion;
 }
 
+static Type *infer_part(Frontend *f, Scope *scope, Node *n);
+
+// Generic callbacks can be inferred before checking their bodies. Model an
+// optional chain the same way in both passes, adding undefined only once at
+// the boundary so subsequent links retain the receiver's actual type.
 Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
+  if (n && n->type) {
+    return n->type;
+  }
+  Type *t = infer_part(f, scope, n);
+  if (n && (n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL) &&
+      check_optional_descent(n)) {
+    t = n->type = check_union(f, t, frontend_undefined(f));
+  }
+  return t;
+}
+
+static Type *infer_receiver(Frontend *f, Scope *scope, Node *link) {
+  Type *t = infer_part(f, scope, link->a);
+  if (link->flags & F_OPTIONAL) {
+    t = check_without(f, check_without(f, t, ZX_NULL), ZX_VOID);
+  }
+  return t ? t : frontend_primitive(f, TYPE_NEVER);
+}
+
+static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, ZX_VOID);
   }
@@ -3215,10 +3253,13 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         if (!strcmp(s->name, "URL")) {
           property(f, fn, "createObjectURL", t, 0);
           property(f, fn, "revokeObjectURL", t, 0);
-        } else if (!strcmp(s->name, "EventSource")) {
+        } else if (!strcmp(s->name, "EventSource") || !strcmp(s->name, "WebSocket")) {
           Type *number = frontend_primitive(f, ZX_NUMBER);
           property(f, fn, "CONNECTING", number, 0);
           property(f, fn, "OPEN", number, 0);
+          if (!strcmp(s->name, "WebSocket")) {
+            property(f, fn, "CLOSING", number, 0);
+          }
           property(f, fn, "CLOSED", number, 0);
         }
         t = fn;
@@ -3289,12 +3330,12 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     }
     t = frontend_builtin_function(f, n);
     if (!t) {
-      t = get_property(f, frontend_infer(f, scope, n->a), n->text);
+      t = get_property(f, infer_receiver(f, scope, n), n->text);
     }
     break;
   }
   case N_INDEX: {
-    Type *object = frontend_infer(f, scope, n->a);
+    Type *object = infer_receiver(f, scope, n);
     if (n->b->kind == N_STRING) {
       t = get_property(f, object, n->b->text);
     } else if (object->kind == ZX_STRING) {
@@ -3372,7 +3413,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       break;
     }
     if (n->a->kind == N_GET) {
-      Type *receiver = frontend_infer(f, scope, n->a->a);
+      Type *receiver = infer_receiver(f, scope, n->a);
       const char *method = n->a->text;
       if (frontend_stack_type(receiver) >= 0 && n->items &&
           (!strcmp(method, "use") || !strcmp(method, "adopt"))) {
@@ -3422,7 +3463,8 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
             mapped = frontend_infer(f, scope, n->items)->result;
           } else if (signature->result == ARRAY_ACCUMULATOR && n->items &&
                      n->items->next) {
-            accumulator = frontend_infer(f, scope, n->items->next);
+            accumulator = n->a->annotation ? frontend_type(f, scope, n->a->annotation)
+                                           : frontend_infer(f, scope, n->items->next);
           }
           t = frontend_array_result(f, signature, receiver, mapped, accumulator,
                                     n->items);
@@ -3450,7 +3492,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         break;
       }
     }
-    Type *fn = frontend_instantiate_call(f, scope, n, frontend_infer(f, scope, n->a));
+    Type *fn = frontend_instantiate_call(f, scope, n, infer_receiver(f, scope, n));
     t = fn->kind == ZX_FUNCTION ? fn->result : frontend_primitive(f, TYPE_UNKNOWN);
     break;
   }
@@ -3463,7 +3505,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         !strcmp(op, ">=")) {
       t = frontend_primitive(f, ZX_BOOLEAN);
     } else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
-      t = frontend_logical(f, a, b, op);
+      t = frontend_logical(f, a, b, n);
     } else if (!strcmp(op, "=") || !strcmp(op, ",")) {
       t = b;
     } else if ((!strcmp(op, "+") || !strcmp(op, "+=")) &&

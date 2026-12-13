@@ -13,12 +13,13 @@ typedef struct {
   Frontend *frontend;
   Scope *scope;
   Narrow *flow;
-  Type *result, *expected_result, *yield_context;
+  Type *result, *expected_result, *yield_context, *spread_context;
   int in_loop, in_async, const_context;
   int *switch_break;
 } Check;
 
 Type *check_expression(Check *, Node *, Type *);
+int check_optional_descent(Node *);
 int check_tracks_assignment(const Node *);
 int check_statement(Check *, Node *);
 Type *check_union(Frontend *, Type *, Type *);

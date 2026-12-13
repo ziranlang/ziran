@@ -160,6 +160,21 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
       return;
     }
   }
+  if (t->numeric_view && t->name) {
+    append(out, t->name);
+    return;
+  }
+  if (t->kind == ZX_OBJECT && t->collection_arguments) {
+    append(out, t->name);
+    append(out, "<");
+    signature(out, t->collection_arguments[0], node, seen, depth);
+    if (t->collection_arguments[1]) {
+      append(out, ", ");
+      signature(out, t->collection_arguments[1], node, seen, depth);
+    }
+    append(out, ">");
+    return;
+  }
   if (t->kind == TYPE_PROMISE) {
     append(out, "Promise<");
     signature(out, t->element, node, seen, depth);
@@ -191,8 +206,30 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     return;
   }
   if (t->kind == TYPE_UNION) {
-    Type *members[] = {t->element, t->result};
-    for (size_t i = 0; i < 2; i++) {
+    // Arrays of records produce a left-associated union. Its width is
+    // independent of the nesting limit for exported object properties.
+    size_t count = 1;
+    Type *slow = t;
+    for (Type *part = t; part->kind == TYPE_UNION;) {
+      part = part->element;
+      if (++count % 2) {
+        slow = slow->element;
+      }
+      if (slow == part) {
+        source_error(node->source, node->start,
+                     "recursive public union needs a named branch");
+      }
+    }
+    Type *pair[2];
+    Type **members = count == 2
+                         ? pair
+                         : source_alloc(&out->frontend->arena, count * sizeof *members);
+    for (size_t i = count - 1; i; i--) {
+      members[i] = t->result;
+      t = t->element;
+    }
+    members[0] = t;
+    for (size_t i = 0; i < count; i++) {
       if (i) {
         append(out, " | ");
       }

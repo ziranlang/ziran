@@ -40,6 +40,10 @@
   typed, and narrow values initialized inside a guard. Math functions that take
   a variable number of arguments now accept spread iterables.
 
+- Preserve array and collection types across optional chains, reductions and
+  module exports. Decode JSX character references once and support DOM tags
+  selected at render time, browser sockets and canvas gradients.
+
 - Type object-shaped generic arguments and utility types, narrow filtered arrays,
   and run `for await...of` with iterator cleanup. Client type queries can refer
   to server declarations without loading their implementation.

@@ -74,6 +74,7 @@ int frontend_disposal_key(Node *);
 int frontend_stack_type(Type *);
 int frontend_kind(Type *);
 Type *frontend_element(Frontend *, Type *);
+Type *frontend_dom_element(Frontend *, const char *);
 Type *frontend_from_element(Frontend *, Type *);
 Type *frontend_iteration_element(Frontend *, Type *);
 Type *frontend_async_iteration_element(Frontend *, Type *);
@@ -127,7 +128,7 @@ Type *frontend_array_result(Frontend *, const ArrayMethod *, Type *, Type *, Typ
                             Node *);
 Type *frontend_union(Frontend *, Type *, Type *);
 Type *frontend_indexed(Frontend *, Type *, Type *);
-Type *frontend_logical(Frontend *, Type *, Type *, const char *);
+Type *frontend_logical(Frontend *, Type *, Type *, Node *);
 int frontend_builtin(Node *);
 int frontend_math_constant(Node *, double *value);
 Type *frontend_index_type(Frontend *, Type *, size_t index);

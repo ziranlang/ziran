@@ -56,8 +56,17 @@ static Type *logical_left(Frontend *f, Type *t, const char *op) {
   return t;
 }
 
-Type *frontend_logical(Frontend *f, Type *left, Type *right, const char *op) {
-  return frontend_union(f, logical_left(f, left, op), right);
+Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
+  Type *keep = logical_left(f, left, expression->text);
+  // An empty array literal adds no possible elements to a typed array.
+  // Keep a distinct empty branch for tuple and readonly array receivers.
+  Node *other = expression->b;
+  if (frontend_kind(keep) == ZX_ARRAY && other->kind == N_ARRAY && !other->items &&
+      !other->b && right->kind == ZX_ARRAY && !right->syntax) {
+    right = frontend_primitive(f, ZX_ARRAY);
+    right->element = frontend_primitive(f, TYPE_NEVER);
+  }
+  return frontend_union(f, keep, right);
 }
 
 Type *frontend_indexed(Frontend *f, Type *object, Type *key) {

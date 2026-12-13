@@ -51,7 +51,7 @@ static Type *strip_nullish(Frontend *f, Type *t) {
 }
 
 /* Whether an access chain rooted at n contains a ?. link. */
-static int optional_descent(Node *n) {
+int check_optional_descent(Node *n) {
   for (; n; n = n->a) {
     if (n->flags & F_OPTIONAL) {
       return 1;
@@ -543,7 +543,16 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
   Type *item = frontend_element(f, receiver);
   Type *mapped = NULL, *accumulator = item;
   int kind = method->arguments;
-  if (kind == ARRAY_REDUCER && count == 2) {
+  if (kind == ARRAY_REDUCER && n->a->annotation) {
+    if (n->a->annotation->next || count != 2) {
+      source_error(
+          n->source, n->start,
+          "TS2558: typed reduction needs one type argument and an initializer");
+    }
+    accumulator = frontend_type(f, c->scope, n->a->annotation);
+    Node *initial = n->items->next;
+    require_type(initial, check_expression(c, initial, accumulator), accumulator);
+  } else if (kind == ARRAY_REDUCER && count == 2) {
     accumulator = widen(check_expression(c, n->items->next, NULL));
   }
   size_t i = 0;
@@ -1099,14 +1108,18 @@ static Type *call(Check *c, Node *n, Type *context) {
     case ZX_BUILTIN_IS_NAN:
     case ZX_BUILTIN_IS_SAFE_INTEGER:
     case ZX_BUILTIN_PARSE_FLOAT:
-    case 15:
-    case 16:
     case 17:
     case 20:
     case 21:
     case 28:
     case ZX_BUILTIN_SYMBOL:
       max = 1;
+      break;
+    case 15: // JSON.parse(value, reviver)
+      max = 2;
+      break;
+    case 16: // JSON.stringify(value, replacer, space)
+      max = 3;
       break;
     case ZX_BUILTIN_SYMBOL_FOR:
     case ZX_BUILTIN_SYMBOL_KEY_FOR:
@@ -1584,10 +1597,13 @@ static Type *jsx(Check *c, Node *n) {
       }
       fn = frontend_symbol_type(c->frontend, symbol);
     }
-    if (fn->kind != ZX_FUNCTION) {
+    // A renderer receives the tag as a value. A local binding such as
+    // const Row = linked ? "a" : "div" is an intrinsic at render time.
+    if (renderer && frontend_kind(fn) == ZX_STRING) {
+      intrinsic = 1;
+    } else if (fn->kind != ZX_FUNCTION) {
       source_error(n->source, n->start, "component must be a function");
-    }
-    if (fn->arity) {
+    } else if (fn->arity) {
       props = fn->parameters[0];
       /* An array of render functions declares a lazy child boundary. */
       Type *children = check_property(c->frontend, props, "children");
@@ -1804,7 +1820,7 @@ static Type *spread_shape(Check *c, Type *type) {
 Type *check_expression(Check *c, Node *n, Type *expected) {
   Type *t = check_part(c, n, expected);
   if (n && (n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL) &&
-      optional_descent(n)) {
+      check_optional_descent(n)) {
     t = check_union(c->frontend, t, frontend_undefined(c->frontend));
     n->type = t;
   }
@@ -1916,13 +1932,20 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_OBJECT: {
+    int spreading = expected && expected == c->spread_context;
     Type *context = check_without(
         c->frontend, check_without(c->frontend, expected, ZX_VOID), ZX_NULL);
     context = check_object_context(c, n, context);
     t = primitive(c, ZX_OBJECT);
     for (Node *p = n->items; p; p = p->next) {
       if (p->flags & F_SPREAD) {
-        Type *spread = check_expression(c, p->a, NULL);
+        // Object literals in a spread still receive contextual field types.
+        // Extra keys are allowed and the final object determines which fields
+        // are required, since later properties may override the spread.
+        Check source = *c;
+        source.spread_context = context;
+        Type *spread = check_expression(&source, p->a, context);
+        c->flow = source.flow;
         Type *present = strip_nullish(c->frontend, spread);
         if (!present ||
             (present->kind != TYPE_ANY && frontend_kind(present) != ZX_OBJECT)) {
@@ -2015,9 +2038,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         }
       }
       Type *target = check_context_property(c->frontend, context, p->text);
-      if (!target && context && context->kind == ZX_OBJECT && context->properties &&
-          !context->element && !context->number_index && !context->symbol_index &&
-          !context->library_name) {
+      if (!spreading && !target && context && context->kind == ZX_OBJECT &&
+          context->properties && !context->element && !context->number_index &&
+          !context->symbol_index && !context->library_name) {
         source_error(p->source, p->start,
                      "TS2353: unknown property %s in object literal", p->text);
       }
@@ -2027,7 +2050,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         target = context;
       }
       Type *value = check_expression(c, p->a, target);
-      require_type(p, value, target);
+      if (!spreading) {
+        require_type(p, value, target);
+      }
       Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
       prop->name = p->text;
       prop->type =
@@ -2276,7 +2301,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                                      check_without(c->frontend, a, ZX_VOID), ZX_NULL));
       }
       Type *b = check_expression(&branch, n->b, expected);
-      t = frontend_logical(c->frontend, a, b, op);
+      t = frontend_logical(c->frontend, a, b, n);
       break;
     }
     Type *b = check_expression(c, n->b, NULL);
@@ -2383,7 +2408,17 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     check_narrow(&no, n->a, 0);
     Type *a = check_expression(&yes, n->b, expected),
          *b = check_expression(&no, n->c, expected);
-    t = check_union(c->frontend, a, b);
+    // Match array literal inference in frontend_infer. A bare empty branch
+    // contributes no elements to the other branch's mutable array type.
+    if (n->b->kind == N_ARRAY && !n->b->items && !n->b->b && b->kind == ZX_ARRAY &&
+        !b->syntax && !b->readonly_array) {
+      t = b;
+    } else if (n->c->kind == N_ARRAY && !n->c->items && !n->c->b &&
+               a->kind == ZX_ARRAY && !a->syntax && !a->readonly_array) {
+      t = a;
+    } else {
+      t = check_union(c->frontend, a, b);
+    }
     break;
   }
   case N_AWAIT: {

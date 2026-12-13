@@ -201,6 +201,14 @@ void check_narrow(Check *c, Node *n, int truth) {
       join(c, &left, &right);
       return;
     }
+    if (truth && !strcmp(op, "instanceof") && n->b->kind == N_NAME) {
+      Symbol *ctor = frontend_resolve(n->b->symbol);
+      if (ctor && ctor->builtin == FRONTEND_WINDOW_MEMBER &&
+          !strcmp(ctor->name, "HTMLDetailsElement")) {
+        check_remember(c, n->a, frontend_dom_element(f, ctor->name));
+        return;
+      }
+    }
     if (!strcmp(op, "in") && n->a->kind == N_STRING) {
       Type *before = check_known(c, n->b);
       if (!before) {

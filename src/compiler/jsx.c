@@ -1,5 +1,6 @@
 #include "parser.h"
 #include "frontend.h"
+#include "../ui/html/document.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,6 +45,40 @@ Symbol *frontend_jsx_alias(Frontend *f, const char *name) {
     }
   }
   return NULL;
+}
+
+/* Decode JSX literals exactly once. Expressions in braces use ordinary JS
+ * strings. A trailing semicolon is required even for names like amp. */
+static void jsx_literal(Source *source, Node *node, const char *text, size_t length) {
+  node->text = text;
+  node->text_length = length;
+  if (!memchr(text, '&', length)) {
+    return;
+  }
+  // The shortest named reference is four bytes and can emit at most eight.
+  if (length > (SIZE_MAX - 1) / 2) {
+    source_error(source, node->start, "JSX literal is too long");
+  }
+  char *out = source_alloc(source->arena, length * 2 + 1);
+  size_t n = 0;
+  for (size_t i = 0; i < length; i++) {
+    if (text[i] == '&') {
+      char decoded[8];
+      size_t bytes;
+      size_t used =
+          html_terminated_reference(text + i + 1, length - i - 1, decoded, &bytes);
+      if (used) {
+        memcpy(out + n, decoded, bytes);
+        n += bytes;
+        i += used;
+        continue;
+      }
+    }
+    out[n++] = text[i];
+  }
+  out[n] = 0;
+  node->text = out;
+  node->text_length = n;
 }
 
 static char *jsx_text(Source *s, size_t from, size_t to) {
@@ -167,8 +202,7 @@ Node *parse_jsx(Parser *p) {
     if (token_take(l, "=")) {
       if (l->token.kind == TOK_STRING) {
         prop->a = source_node(s, N_STRING, l->token.start);
-        prop->a->text = l->token.text;
-        prop->a->text_length = l->token.text_length;
+        jsx_literal(s, prop->a, l->token.text, l->token.text_length);
         lex_next(l);
       } else {
         token_expect(l, "{");
@@ -236,8 +270,7 @@ Node *parse_jsx(Parser *p) {
     char *text = jsx_text(s, start, at);
     if (*text) {
       Node *part = source_node(s, N_STRING, start);
-      part->text = text;
-      part->text_length = strlen(text);
+      jsx_literal(s, part, text, strlen(text));
       parse_append(&children, &last, part);
     }
   }

@@ -2530,6 +2530,11 @@ function getProperty(obj, key) {
       (typeof History !== "undefined" && obj instanceof History) ||
       (typeof Location !== "undefined" && obj instanceof Location) ||
       (typeof Storage !== "undefined" && obj instanceof Storage) ||
+      (typeof CanvasRenderingContext2D !== "undefined" &&
+        obj instanceof CanvasRenderingContext2D) ||
+      (typeof CanvasGradient !== "undefined" && obj instanceof CanvasGradient) ||
+      (typeof Crypto !== "undefined" && obj instanceof Crypto) ||
+      (typeof WebSocket !== "undefined" && obj instanceof WebSocket) ||
       (typeof ResizeObserver !== "undefined" && obj instanceof ResizeObserver) ||
       (typeof IntersectionObserver !== "undefined" &&
         obj instanceof IntersectionObserver) ||

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Report JavaScript reference errors when the code runs. A name that is not
+  declared anywhere throws `ReferenceError` when it is read or assigned
+  instead of stopping the build. A `let`, `const` or parameter used before its
+  declaration has run throws `ReferenceError`, and assigning to a `const`
+  throws `TypeError`. TypeScript sources are unchanged.
+
 - Call Android Java providers such as HTTP from async functions. Async code
   runs on its own stack, and Android's runtime rejected Java calls made there
   with a stack overflow, so every request failed before it was sent.

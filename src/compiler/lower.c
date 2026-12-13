@@ -37,6 +37,8 @@ struct Function {
   Loop *loop;
   Symbol *generator;
   int tries, finishing;
+  Node *pending;   /* First parameter whose default has not been evaluated. */
+  Node *declaring; /* Lexical declaration whose initializer is being evaluated. */
 };
 
 static ZxFunction *output(Function *f) {
@@ -382,6 +384,7 @@ typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL } BindMode;
 static void bind_pattern(Function *, Node *, uint32_t, BindMode);
 static uint32_t named_value(Function *, Node *, const char *);
 static uint32_t property_key(Function *, uint32_t);
+static uint32_t unresolved_name(Function *, Node *);
 static uint32_t closure(Function *, Node *, const char *);
 static void start(Function *, Frontend *, SourceModule *, Function *, const char *,
                   size_t);
@@ -554,9 +557,53 @@ static Place location(Function *f, Symbol *symbol, Node *node) {
   return (Place){.kind = 2, .slot = l->slot};
 }
 
-static void check_lexical(Function *f, Symbol *symbol) {
+/* A JavaScript let, const or class binding cannot be used before its
+ * declaration has run. A use in the same function always fails when it
+ * precedes the declaration in the source or sits in its own initializer, and
+ * so does a parameter default that reads a parameter not yet initialized. */
+static int dead_zone(Function *f, Symbol *s, Node *use) {
+  if (!frontend_javascript(f->module)) {
+    return 0;
+  }
+  for (Node *p = f->pending; p; p = p->next) {
+    if (p->a->kind == N_NAME && frontend_resolve(p->a->symbol) == s) {
+      return 1;
+    }
+  }
+  Node *declared = s->declaration;
+  if (!declared || s->module || declared->kind != N_BIND || (declared->flags & F_VAR) ||
+      declared->source != use->source || !strncmp(s->name, "[[", 2)) {
+    return 0;
+  }
+  /* Desugared code reuses source positions, so the name must be written at
+   * the use. */
+  size_t length = strlen(s->name);
+  if (use->start + length > use->source->length ||
+      memcmp(use->source->text + use->start, s->name, length)) {
+    return 0;
+  }
+  int local = 0;
+  for (Location *l = f->bindings; l && !local; l = l->next) {
+    local = l->symbol == s;
+  }
+  if (!local) {
+    return 0;
+  }
+  return use->start < declared->start || declared == f->declaring;
+}
+
+static void check_lexical(Function *f, Symbol *symbol, Node *use) {
   Symbol *s = frontend_resolve(symbol);
-  if (!s || !s->lexical_ready) {
+  if (!s) {
+    return;
+  }
+  if (use && dead_zone(f, s, use)) {
+    uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
+    EMIT(f, THROW,
+         TEMP(f, CALL, error, string(f, "Cannot access binding before initialization")));
+    return;
+  }
+  if (!s->lexical_ready) {
     return;
   }
   uint32_t ready = TEMP(f, GLOBAL_GET, s->module->index, s->lexical_ready);
@@ -570,7 +617,7 @@ static void check_lexical(Function *f, Symbol *symbol) {
 }
 
 static uint32_t read_symbol(Function *f, Symbol *s, Node *n) {
-  check_lexical(f, s);
+  check_lexical(f, s, n);
   Place l = location(f, s, n);
   if (!l.kind) {
     return TEMP(f, GLOBAL_GET, l.module, l.slot);
@@ -741,12 +788,18 @@ static const char *binding_name(Node *target) {
 
 static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   if (p->kind == N_NAME) {
+    if (!p->symbol && mode == BIND_EXISTING && frontend_javascript(f->module)) {
+      unresolved_name(f, p);
+      return;
+    }
     if (mode == BIND_LEXICAL) {
       initialize_lexical(f, p->symbol, p, value);
       return;
     }
     if (mode == BIND_LOCAL) {
       local(f, p->symbol);
+    } else if (mode == BIND_EXISTING) {
+      check_lexical(f, p->symbol, p);
     }
     write_symbol(f, p->symbol, value, p);
     return;
@@ -972,7 +1025,9 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
       uint32_t absent = undefined(&child),
                condition = TEMP(&child, BINARY, 6, value, absent),
                skip = EMIT(&child, BRANCH, condition, 0);
+      child.pending = p;
       value = named_value(&child, p->b, binding_name(p->a));
+      child.pending = NULL;
       EMIT(&child, LOCAL_SET, i, value);
       output(&child)->code[skip].args[1] = output(&child)->length;
       value = TEMP(&child, LOCAL_GET, i);
@@ -1084,7 +1139,8 @@ static Reference reference(Function *f, Node *n) {
   }
   Reference ref = {.node = n};
   if (n->kind == N_NAME) {
-    if (!n->symbol) {
+    /* JavaScript reports a name it cannot resolve when the reference is used. */
+    if (!n->symbol && !frontend_javascript(f->module)) {
       source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
     }
     ref.symbol = n->symbol;
@@ -1115,7 +1171,16 @@ static uint32_t property_key(Function *f, uint32_t key) {
   return TEMP(f, GET, names, number(f, 0));
 }
 
+static uint32_t unresolved_name(Function *f, Node *n) {
+  uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
+  EMIT(f, THROW, TEMP(f, CALL, error, string(f, n->text)));
+  return undefined(f);
+}
+
 static uint32_t read_reference(Function *f, Reference *ref) {
+  if (ref->node->kind == N_NAME && !ref->symbol) {
+    return unresolved_name(f, ref->node);
+  }
   if (frontend_javascript(f->module) && ref->node->kind == N_INDEX &&
       ref->node->b->kind != N_NUMBER && ref->node->b->kind != N_STRING) {
     ref->key = property_key(f, ref->key);
@@ -1129,6 +1194,10 @@ static uint32_t read_reference(Function *f, Reference *ref) {
 }
 
 static void write_reference(Function *f, Reference r, uint32_t value) {
+  if (r.node->kind == N_NAME && !r.symbol) {
+    unresolved_name(f, r.node);
+    return;
+  }
   if (r.symbol) {
     if (r.symbol->alias && frontend_javascript(f->module)) {
       uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
@@ -1136,7 +1205,14 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
            TEMP(f, CALL, error, string(f, "Assignment to an import binding")));
       return;
     }
-    check_lexical(f, r.symbol);
+    Symbol *target = frontend_resolve(r.symbol);
+    if (frontend_javascript(f->module) && target && target->declaration &&
+        target->declaration->kind == N_BIND && (target->declaration->flags & F_CONST)) {
+      uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+      EMIT(f, THROW, TEMP(f, CALL, error, string(f, "Assignment to constant variable")));
+      return;
+    }
+    check_lexical(f, r.symbol, r.node);
     write_symbol(f, r.symbol, value, r.node);
   } else if (r.node->c) {
     uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_SET);
@@ -2486,7 +2562,9 @@ static void statement(Function *f, Node *n, int global) {
       if ((n->flags & F_VAR) && !b->b) {
         continue;
       }
+      f->declaring = b;
       uint32_t value = named_value(f, b->b, binding_name(b->a));
+      f->declaring = NULL;
       BindMode mode = global || (n->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL;
       if (global && (f->module->script || f->module->cycle) && !(n->flags & F_VAR)) {
         mode = BIND_LEXICAL;

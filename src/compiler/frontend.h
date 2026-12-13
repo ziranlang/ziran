@@ -20,6 +20,11 @@ const char *frontend_html_head_url(const struct HtmlNode *, const char *tag,
                                    const char *rel);
 char *frontend_html_path(Arena *, const char *url, const char *base);
 void frontend_website(Frontend *);
+void frontend_pack_website(Frontend *);
+SourceModule *frontend_script(Frontend *, const char *path, const char *source,
+                              int classic);
+const char *frontend_script_path(Frontend *, SourceModule *, Node *);
+void frontend_script_call(Frontend *, SourceModule *, Node *);
 
 SourceModule **frontend_package_imports(Frontend *, ZxRuntime *input);
 void frontend_bind_package(Frontend *, uint32_t module, SourceModule *target);

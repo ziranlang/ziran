@@ -362,7 +362,10 @@ try {
   }
   const services: Record<string, string | null> = JSON.parse(directories);
   const program = decode(fs.readFileSync(path.join(staging, "app.zx")));
-  if (process.env.ZIRAN_WEB_RUNNER === "1" || !publishSite(program, staging, output)) {
+  if (
+    process.env.ZIRAN_WEB_RUNNER === "1" ||
+    !(await publishSite(program, staging, output))
+  ) {
     const hasC = await buildWeb(
       program,
       staging,

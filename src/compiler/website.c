@@ -1,7 +1,6 @@
-/* Preserve the public URL graph alongside the executable ZX view. A browser
- * needs document bytes (including the head and parser-ordered scripts), not
- * just the elements that a native window paints. Only referenced files enter
- * the image. The last resource maps URL paths to already linked resources. */
+/* Discover local documents, media and scripts before linking. JavaScript
+ * enters the regular module graph. The site index connects public URLs to
+ * resources and parser-ordered script tags to executable ZX entry points. */
 #include "frontend.h"
 #include "../ui/html/document.h"
 #include "../zx/json.h"
@@ -15,15 +14,19 @@ typedef struct File File;
 
 struct File {
   const char *path, *route, *base;
-  uint32_t index;
-  int manifest;
+  unsigned char *bytes;
+  size_t length;
+  HtmlNode *head;
+  int manifest, scripted, changed;
   File *next;
 };
 
-typedef struct {
+typedef struct Website {
   Frontend *frontend;
+  Arena document_arena;
+  unsigned inline_count;
   const char *origin;
-  File *files, **tail;
+  File *files, **tail, *document;
 } Site;
 
 static int extension(const char *path, const char *suffix) {
@@ -200,73 +203,237 @@ static void stylesheet(Site *site, File *file, const char *text) {
   }
 }
 
-/* Discover literal module and asset references without compiling the host
- * script as a ZX entry. Use the JS lexer for strings, comments and escapes.
- * Computed URLs and bare imports belong to the browser's module map. */
-static void module_urls(Site *site, File *file, const char *text) {
-  if (!strstr(text, "import") && !strstr(text, "export")) {
+/* Imported scripts and HTML script entries share the compiler's module
+ * registry. Only the public document and media graph becomes resources. */
+static File *script_file(Site *site, const File *from, const char *url) {
+  File *script = include_url(site, from, url, 1);
+  if (!script || strcmp(mime_type(script->path), "text/javascript")) {
+    zx_error("%s: expected a local .js or .mjs script: %s", from->path, url);
+  }
+  return script;
+}
+
+static File script_base(Frontend *f, SourceModule *m) {
+  if (m->inline_script) {
+    return *f->website->document;
+  }
+  return (File){.path = m->path, .route = m->path + strlen(f->entry_dir) + 1};
+}
+
+const char *frontend_script_path(Frontend *f, SourceModule *m, Node *import) {
+  File from = script_base(f, m);
+  return script_file(f->website, &from, import->text)->path;
+}
+
+/* Resolve literal dynamic imports during binding. They have a real module
+ * interface and a lazy evaluator, but create no static initialization edge. */
+void frontend_script_call(Frontend *f, SourceModule *m, Node *call) {
+  Node *arg = call->items;
+  const char *name = call->a->text;
+  if (!strcmp(name, "import")) {
+    if (!arg || arg->kind != N_STRING || arg->next) {
+      source_error(call->source, call->start,
+                   "website import() requires one literal URL");
+    }
+    const char *path = frontend_script_path(f, m, arg);
+    SourceModule *target = frontend_script(f, path, NULL, 0);
+    call->a->text = "[[import]]";
+    arg->kind = N_NUMBER;
+    arg->number = target->index;
     return;
   }
-  Arena arena = {0};
-  Source input = {file->path, text, strlen(text), &arena};
-  Lexer l = {.source = &input};
-  int operand = 1;
-  for (lex_next(&l); l.token.kind != TOK_END; lex_next(&l)) {
-    if (token_is(&l, "`")) {
-      const char *end = quoted_end(text + l.token.start);
-      l.at = end - text + !!*end;
-      operand = 0;
-      continue;
-    }
-    if (operand && (token_is(&l, "/") || token_is(&l, "/="))) {
-      /* The lexer leaves division versus RegExp to the expression parser. */
-      int bracket = 0;
-      for (const char *p = text + l.token.start + 1; *p && *p != '\n'; p++) {
-        if (*p == '\\' && p[1]) {
-          p++;
-        } else if (*p == '/' && !bracket) {
-          l.at = p - text + 1;
-          break;
-        } else if (*p == '[' || *p == ']') {
-          bracket = *p == '[';
-        }
-      }
-      operand = 0;
-      continue;
-    }
-    operand =
-        (l.token.kind == TOK_OPERATOR && !token_is(&l, ")") && !token_is(&l, "]") &&
-         !token_is(&l, "}") && !token_is(&l, "++") && !token_is(&l, "--")) ||
-        token_is(&l, "return") || token_is(&l, "throw");
-    int asset = token_is(&l, "URL"), import = token_is(&l, "import");
-    if (!asset && !import && !token_is(&l, "from")) {
-      continue;
-    }
-    Lexer look = l;
-    lex_next(&look);
-    int call = (asset || import) && token_take(&look, "(");
-    if (look.token.kind != TOK_STRING) {
-      continue;
-    }
-    const char *url = look.token.text;
-    if (asset) {
-      lex_next(&look);
-      if (!call || !token_take(&look, ",") || !token_take(&look, "import") ||
-          !token_take(&look, ".") || !token_take(&look, "meta") ||
-          !token_take(&look, ".") || !token_is(&look, "url")) {
-        continue;
-      }
-    } else if (call) {
-      lex_next(&look);
-      if (!token_is(&look, ")") && !token_is(&look, ",")) {
-        continue;
-      }
-    }
-    if (asset || *url == '.' || *url == '/' || strstr(url, "://")) {
-      include_url(site, file, url, 1);
+  if (!strcmp(name, "eval") || !strcmp(name, "Function")) {
+    Symbol *s = frontend_find(call->scope, name, 0);
+    if (s && (s->builtin == FRONTEND_WINDOW_MEMBER ||
+              s->builtin == FRONTEND_WINDOW_CONSTRUCTOR)) {
+      source_error(call->source, call->start,
+                   "dynamic script source cannot be compiled to ZX");
     }
   }
-  source_free(&arena);
+  if (strcmp(name, "URL") || !(call->flags & F_CONSTRUCT) || !arg ||
+      arg->kind != N_STRING) {
+    return;
+  }
+  Node *base = arg->next;
+  if (base && base->kind == N_GET && !strcmp(base->text, "url") &&
+      base->a->kind == N_GET && !strcmp(base->a->text, "meta") &&
+      base->a->a->kind == N_NAME && !strcmp(base->a->a->text, "import")) {
+    File from = script_base(f, m);
+    include_url(f->website, &from, arg->text, 1);
+  }
+}
+
+static SourceModule *inline_script(Site *site, File *file, const char *text,
+                                   int classic) {
+  Frontend *f = site->frontend;
+  char *path = source_alloc(&f->arena, strlen(file->path) + 48);
+  sprintf(path, "%s.inline-%u.js", file->path, ++site->inline_count);
+  return frontend_script(f, path, text, classic);
+}
+
+static HtmlAttribute *attribute(Site *site, const char *name, const char *value,
+                                const HtmlAttribute *next) {
+  HtmlAttribute *a = source_alloc(&site->document_arena, sizeof *a);
+  *a = (HtmlAttribute){.name = name, .value = value, .next = next};
+  return a;
+}
+
+static void document_files(Site *, File *, HtmlNode *, unsigned);
+static void publish_document(Site *, File *, const HtmlNode *);
+
+static const char *embedded_document(Site *site, File *parent, const char *text,
+                                     unsigned depth) {
+  HtmlDocument *doc = html_document_parse(text, strlen(text));
+  if (!doc) {
+    zx_error("cannot parse embedded HTML in %s", parent->path);
+  }
+  HtmlNode root = *html_document_root(doc);
+  File frame = {.path = parent->path,
+                .route = parent->route,
+                .base = frontend_html_head_url(&root, "base", NULL)};
+  if (!frame.base) {
+    frame.base = parent->base;
+  }
+  site->document = &frame;
+  document_files(site, &frame, &root, depth + 1);
+  site->document = parent;
+  if (frame.changed || frame.scripted) {
+    publish_document(site, &frame, &root);
+    text = source_text(&site->document_arena, (const char *)frame.bytes, frame.length);
+    free(frame.bytes);
+    parent->changed = 1;
+  }
+  html_document_free(doc);
+  return text;
+}
+
+static void document_attributes(Site *site, File *file, HtmlNode *node,
+                                unsigned depth) {
+  Arena *arena = &site->document_arena;
+  const HtmlAttribute **tail = &node->attributes;
+  for (const HtmlAttribute *a = node->attributes; a; a = a->next) {
+    HtmlAttribute *out = attribute(site, a->name, a->value, NULL);
+    *tail = out;
+    tail = &out->next;
+    if (!strcmp(a->name, "srcdoc") && !strcmp(node->name, "iframe")) {
+      out->value = embedded_document(site, file, a->value, depth);
+      continue;
+    }
+    if ((!strcmp(a->name, "href") || !strcmp(a->name, "src") ||
+         !strcmp(a->name, "xlink:href") || !strcmp(a->name, "action") ||
+         !strcmp(a->name, "formaction")) &&
+        !strncasecmp(space(a->value), "javascript:", 11)) {
+      zx_error("%s: javascript: URLs cannot be compiled as page scripts", file->path);
+    }
+    if (strncmp(a->name, "on", 2) || !a->name[2]) {
+      continue;
+    }
+    char *body = source_alloc(arena, strlen(a->value) + 64);
+    sprintf(body, "export function handle(event) {\n%s\n}", a->value);
+    SourceModule *handler = inline_script(site, file, body, 0);
+    handler->script_entry = SCRIPT_HANDLER;
+    char *name = source_alloc(arena, strlen(a->name) + 9);
+    sprintf(name, "data-zx-%s", a->name);
+    char *id = source_alloc(arena, 16);
+    sprintf(id, "%d", handler->index);
+    out->name = name;
+    out->value = id;
+    file->scripted = 1;
+  }
+}
+
+/* HTML also recognizes the legacy JavaScript MIME spellings. Keep inert
+ * data blocks (notably JSON-LD) verbatim in the document. */
+static int script_type(const char *type) {
+  if (!type || !*space(type)) {
+    return 1;
+  }
+  type = space(type);
+  size_t len = strcspn(type, " \t\n\r\f;");
+  if (len == 6 && !strncasecmp(type, "module", len)) {
+    return 2;
+  }
+  static const char *const mime[] = {"application/javascript",
+                                     "application/ecmascript",
+                                     "application/x-javascript",
+                                     "application/x-ecmascript",
+                                     "text/javascript",
+                                     "text/ecmascript",
+                                     "text/jscript",
+                                     "text/livescript",
+                                     "text/x-ecmascript",
+                                     "text/x-javascript"};
+  for (size_t i = 0; i < sizeof mime / sizeof *mime; i++) {
+    if (len == strlen(mime[i]) && !strncasecmp(type, mime[i], len)) {
+      return 1;
+    }
+  }
+  return len == 18 && !strncasecmp(type, "text/javascript1.", 17) && type[17] >= '0' &&
+         type[17] <= '5';
+}
+
+static int script_element(Site *site, File *file, HtmlNode *node) {
+  int type = script_type(html_element_attribute(node, "type"));
+  if (!type) {
+    return 0;
+  }
+  int module = type == 2;
+  Arena *arena = &site->document_arena;
+  const char *src = html_element_attribute(node, "src");
+  if (node->ns != HTML_NS_HTML) {
+    zx_error("%s: script elements outside HTML are unsupported", file->path);
+  }
+  SourceModule *script;
+  if (src) {
+    File *target = script_file(site, file, src);
+    script = frontend_script(site->frontend, target->path, NULL, !module);
+  } else {
+    size_t length = 0;
+    for (const HtmlNode *c = node->first_child; c; c = c->next_sibling) {
+      length += c->data_length;
+    }
+    char *text = source_alloc(arena, length + 1);
+    size_t at = 0;
+    for (const HtmlNode *c = node->first_child; c; c = c->next_sibling) {
+      memcpy(text + at, c->data, c->data_length);
+      at += c->data_length;
+    }
+    script = inline_script(site, file, text, !module);
+  }
+  script->script_entry = SCRIPT_TAG;
+  char *url = source_alloc(arena, 40);
+  sprintf(url, "/_zx/%d.js", script->index);
+  const HtmlAttribute *attrs = attribute(site, "src", url, NULL);
+  for (const HtmlAttribute *a = node->attributes; a; a = a->next) {
+    if (strcmp(a->name, "src") && strcmp(a->name, "integrity") &&
+        (src || module || (strcmp(a->name, "async") && strcmp(a->name, "defer")))) {
+      attrs = attribute(site, a->name, a->value, attrs);
+    }
+  }
+  node->attributes = attrs;
+  node->first_child = NULL;
+  file->scripted = 1;
+  return 1;
+}
+
+static void publish_document(Site *site, File *file, const HtmlNode *root) {
+  if (!file->head || !frontend_html_document(file->path)) {
+    zx_error("%s: scripts require an HTML document", file->path);
+  }
+  if (file->scripted) {
+    HtmlNode *loader = source_alloc(&site->document_arena, sizeof *loader);
+    *loader = (HtmlNode){.type = HTML_ELEMENT,
+                         .name = "script",
+                         .parent = file->head,
+                         .attributes = attribute(site, "src", "/_zx/runtime.js", NULL),
+                         .next_sibling = file->head->first_child};
+    file->head->first_child = loader;
+  }
+  free(file->bytes);
+  file->bytes = (unsigned char *)html_serialize_children(root, &file->length);
+  if (!file->bytes) {
+    zx_error("cannot serialize website document %s", file->path);
+  }
 }
 
 static void srcset(Site *site, File *file, const char *p) {
@@ -285,18 +452,43 @@ static void srcset(Site *site, File *file, const char *p) {
   }
 }
 
-static void document_files(Site *site, File *file, const HtmlNode *parent,
-                           unsigned depth) {
+static void document_files(Site *site, File *file, HtmlNode *parent, unsigned depth) {
   if (depth > 256) {
     zx_error("website document nesting is too deep: %s", file->path);
   }
-  for (const HtmlNode *n = parent->first_child; n; n = n->next_sibling) {
+  // Rewrite a transient tree and keep the parser's owned nodes immutable.
+  const HtmlNode **tail = &parent->first_child;
+  for (const HtmlNode *input = parent->first_child; input;
+       input = input->next_sibling) {
+    HtmlNode *n = source_alloc(&site->document_arena, sizeof *n);
+    *n = *input;
+    n->parent = parent;
+    n->next_sibling = NULL;
+    *tail = n;
     if (n->type != HTML_ELEMENT) {
+      tail = &n->next_sibling;
       continue;
     }
     const char *tag = n->name;
+    if (!strcmp(tag, "head")) {
+      file->head = n;
+    }
     const char *href = html_element_attribute(n, "href");
     const char *rel = html_element_attribute(n, "rel");
+    const char *as = html_element_attribute(n, "as");
+    if (!strcmp(tag, "link") && rel &&
+        (!strcasecmp(rel, "modulepreload") ||
+         (!strcasecmp(rel, "preload") && as && !strcasecmp(as, "script")))) {
+      /* This dependency is linked into the same image as its importer. */
+      *tail = NULL;
+      file->changed = 1;
+      continue;
+    }
+    tail = &n->next_sibling;
+    document_attributes(site, file, n, depth);
+    if (!strcmp(tag, "script") && script_element(site, file, n)) {
+      continue;
+    }
     if (href && strcmp(tag, "base") && !(rel && !strcasecmp(rel, "canonical"))) {
       int linked = !strcmp(tag, "link");
       File *target = include_url(site, file, href,
@@ -342,22 +534,19 @@ static void document_files(Site *site, File *file, const HtmlNode *parent,
     if (style) {
       stylesheet(site, file, style);
     }
-    if (!strcmp(tag, "style") || !strcmp(tag, "script")) {
-      const char *type = html_element_attribute(n, "type");
+    if (!strcmp(tag, "style")) {
       for (const HtmlNode *c = n->first_child; c; c = c->next_sibling) {
-        if (c->type == HTML_TEXT && !strcmp(tag, "style")) {
+        if (c->type == HTML_TEXT) {
           stylesheet(site, file, c->data);
-        } else if (c->type == HTML_TEXT &&
-                   (!type || !*type || !strcasecmp(type, "module") ||
-                    !strcasecmp(type, "text/javascript") ||
-                    !strcasecmp(type, "application/javascript"))) {
-          module_urls(site, file, c->data);
         }
       }
     }
     document_files(site, file, n, depth + 1);
     if (n->template_content) {
-      document_files(site, file, n->template_content, depth + 1);
+      HtmlNode *content = source_alloc(&site->document_arena, sizeof *content);
+      *content = *n->template_content;
+      n->template_content = content;
+      document_files(site, file, content, depth + 1);
     }
   }
 }
@@ -387,9 +576,7 @@ static void manifest_files(Site *site, File *file, const char *text) {
   }
 }
 
-static uint32_t pack_file(Site *site, File *file) {
-  Frontend *f = site->frontend;
-  ZxProgram *p = &f->runtime->program;
+static void read_file(Frontend *f, File *file) {
   FILE *in = frontend_open(f, file->path);
   if (!in || fseek(in, 0, SEEK_END) || ftell(in) < 0) {
     zx_error("cannot read website resource %s", file->path);
@@ -401,6 +588,14 @@ static uint32_t pack_file(Site *site, File *file) {
     zx_error("cannot load website resource %s", file->path);
   }
   bytes[size] = 0;
+  file->bytes = bytes;
+  file->length = size;
+}
+
+static uint32_t pack_file(Frontend *f, File *file) {
+  ZxProgram *p = &f->runtime->program;
+  unsigned char *bytes = file->bytes;
+  size_t size = file->length;
   const char *mime = mime_type(file->path);
   /* The view and the site should share the same binary pictures. */
   for (uint32_t i = 0; i < p->resource_count; i++) {
@@ -418,51 +613,114 @@ void frontend_website(Frontend *f) {
   if (!frontend_html_document(path)) {
     return;
   }
-  Site site = {.frontend = f};
-  site.tail = &site.files;
-  include_url(&site, NULL, strrchr(path, '/') + 1, 1);
-  ZxRuntime *r = f->runtime;
-  ZxValue routes = zx_array(r, NULL, 0);
-  for (File *file = site.files; file; file = file->next) {
-    file->index = pack_file(&site, file);
-    ZxResource resource = r->program.resources[file->index];
-    const char *text = (const char *)resource.bytes;
-    if (!strcmp(resource.mime, "text/html") ||
-        !strcmp(resource.mime, "image/svg+xml")) {
-      HtmlDocument *doc = html_document_parse(text, resource.length);
+  Site *site = f->website = source_alloc(&f->arena, sizeof *site);
+  site->frontend = f;
+  site->tail = &site->files;
+  include_url(site, NULL, strrchr(path, '/') + 1, 1);
+  for (File *file = site->files; file; file = file->next) {
+    const char *mime = mime_type(file->path);
+    if (!strcmp(mime, "text/javascript")) {
+      continue;
+    }
+    read_file(f, file);
+    const char *text = (const char *)file->bytes;
+    if (!strcmp(mime, "text/html") || !strcmp(mime, "image/svg+xml")) {
+      HtmlDocument *doc = html_document_parse(text, file->length);
       if (!doc) {
         zx_error("cannot parse website document %s", file->path);
       }
       const HtmlNode *root = html_document_root(doc);
-      if (file == site.files) {
+      if (file == site->files) {
         const char *href = frontend_html_head_url(root, "link", "canonical");
         if (href &&
             (!strncasecmp(href, "https://", 8) || !strncasecmp(href, "http://", 7))) {
           const char *host = strstr(href, "://") + 3;
-          site.origin =
+          site->origin =
               source_text(&f->arena, href, host - href + strcspn(host, "/?#"));
         }
       }
       file->base = frontend_html_head_url(root, "base", NULL);
-      if (site.origin && file->base &&
-          !strncasecmp(file->base, site.origin, strlen(site.origin)) &&
-          file->base[strlen(site.origin)] == '/') {
-        file->base += strlen(site.origin);
+      if (site->origin && file->base &&
+          !strncasecmp(file->base, site->origin, strlen(site->origin)) &&
+          file->base[strlen(site->origin)] == '/') {
+        file->base += strlen(site->origin);
       }
-      document_files(&site, file, root, 0);
+      site->document = file;
+      HtmlNode document = *root;
+      document_files(site, file, &document, 0);
+      site->document = NULL;
+      if (file->scripted || file->changed) {
+        publish_document(site, file, &document);
+      }
+      source_free(&site->document_arena);
+      file->head = NULL;
       file->base = NULL;
       html_document_free(doc);
-    } else if (!strcmp(resource.mime, "text/css")) {
-      stylesheet(&site, file, text);
-    } else if (!strcmp(resource.mime, "text/javascript")) {
-      module_urls(&site, file, text);
+    } else if (!strcmp(mime, "text/css")) {
+      stylesheet(site, file, text);
     } else if (file->manifest || extension(file->path, ".webmanifest")) {
-      manifest_files(&site, file, text);
+      manifest_files(site, file, text);
     }
-    ZxValue pair[] = {zx_utf8(r, file->route), zx_number(file->index)};
+  }
+}
+
+void frontend_pack_website(Frontend *f) {
+  if (!f->website) {
+    return;
+  }
+  ZxRuntime *r = f->runtime;
+  ZxValue routes = zx_array(r, NULL, 0), scripts = zx_array(r, NULL, 0);
+  for (File *file = f->website->files; file; file = file->next) {
+    if (!file->bytes) {
+      continue;
+    }
+    ZxValue pair[] = {zx_utf8(r, file->route), zx_number(pack_file(f, file))};
     zx_set(r, routes, zx_number(routes.heap->length), zx_array(r, pair, 2));
   }
-  char *json = zx_to_utf8(r, zx_json_stringify(r, routes));
+  ZxValue bindings = zx_array(r, NULL, 0);
+  for (SourceModule *m = f->modules; m; m = m->next) {
+    if (!m->script) {
+      continue;
+    }
+    ZxValue name = zx_utf8(r, m->path + strlen(f->entry_dir) + 1);
+    const char *role = m->script_entry == SCRIPT_TAG       ? "tag"
+                       : m->script_entry == SCRIPT_HANDLER ? "handler"
+                       : m->script_entry == SCRIPT_IMPORT  ? "import"
+                                                           : "dependency";
+    ZxValue entry[] = {zx_number(m->index), name, zx_utf8(r, role)};
+    zx_set(r, scripts, zx_number(scripts.heap->length), zx_array(r, entry, 3));
+    for (Symbol *s = m->scope->symbols; s; s = s->next) {
+      if (s->module != m || s->is_type || s->slot < 0) {
+        continue;
+      }
+      Node *n = s->declaration;
+      const char *kind;
+      if (n->kind == N_NAME) {
+        if (!strcmp(s->name, "[[import]]")) {
+          kind = "import";
+        } else if (!strcmp(s->name, "[[import.meta]]")) {
+          if (m->classic) {
+            source_error(n->source, n->start, "import.meta requires a module script");
+          }
+          kind = m->inline_script ? "documentMeta" : "moduleMeta";
+        } else if (!strcmp(s->name, "this")) {
+          kind = m->classic ? "window" : "undefined";
+        } else {
+          kind = "reference";
+        }
+      } else if (m->classic) {
+        kind = n->kind == N_FUNCTION || (n->flags & F_VAR) ? "var" : "lexical";
+      } else {
+        continue;
+      }
+      ZxValue record[] = {name, zx_number(s->slot), zx_utf8(r, kind),
+                          zx_utf8(r, s->name)};
+      zx_set(r, bindings, zx_number(bindings.heap->length), zx_array(r, record, 4));
+    }
+  }
+  ZxValue keys[] = {zx_utf8(r, "files"), zx_utf8(r, "scripts"), zx_utf8(r, "bindings")};
+  ZxValue values[] = {routes, scripts, bindings};
+  char *json = zx_to_utf8(r, zx_json_stringify(r, zx_object(r, keys, values, 3)));
   zx_resource_append(r, "application/vnd.ziran.site+json", (unsigned char *)json,
                      strlen(json));
 }

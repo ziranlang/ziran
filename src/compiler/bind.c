@@ -320,9 +320,22 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       }
     }
     return;
+  case N_GET:
+    if (m->script && !strcmp(n->text, "meta") && n->a->kind == N_NAME &&
+        !strcmp(n->a->text, "import")) {
+      n->kind = N_NAME;
+      n->text = "[[import.meta]]";
+      n->a = NULL;
+      bind_node(f, m, scope, n);
+      return;
+    }
+    break;
   case N_CALL:
     if (bind_literal_call(f, m, scope, n)) {
       return;
+    }
+    if (m->script && n->a->kind == N_NAME) {
+      frontend_script_call(f, m, n);
     }
     break;
   case N_JSX:
@@ -336,6 +349,31 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     return;
   case N_NAME:
     n->symbol = frontend_find(scope, n->text, 0);
+    if (m->script && !strcmp(n->text, "this")) {
+      // Arrows retain the nearest ordinary function's hidden receiver.
+      for (Scope *owner = scope; owner; owner = owner->parent) {
+        if (n->symbol && owner == n->symbol->scope) {
+          break;
+        }
+        Node *fn = owner->owner;
+        if (fn && fn->kind == N_FUNCTION && !(fn->flags & F_ARROW)) {
+          if (fn->flags & F_NEW_TARGET) {
+            source_error(n->source, n->start, "cannot combine this and new.target");
+          }
+          Node *param = source_node(n->source, N_PARAM, n->start);
+          param->scope = owner;
+          param->a = source_node(n->source, N_NAME, n->start);
+          param->a->text = "this";
+          param->annotation = source_node(n->source, N_TYPE_NAME, n->start);
+          param->annotation->text = "any";
+          param->next = fn->items;
+          fn->items = param;
+          pattern(f, m, owner, param->a, param, 0);
+          n->symbol = param->a->symbol;
+          break;
+        }
+      }
+    }
     if (!strcmp(n->text, "arguments")) {
       for (Scope *owner = scope; owner; owner = owner->parent) {
         if (n->symbol && owner == n->symbol->scope) {
@@ -348,6 +386,15 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
           break;
         }
       }
+    }
+    if (m->script && !n->symbol) {
+      // A free name can be declared by another classic script in this
+      // document. Its slot is resolved in the document's global environment.
+      Symbol *ref = frontend_declare(f, m->scope, n->text, n, 0);
+      ref->module = m;
+      ref->slot = f->runtime->program.modules[m->index].slots++;
+      ref->type = frontend_primitive(f, TYPE_ANY);
+      n->symbol = ref;
     }
     if ((m->tree->flags & F_WEB_SCRIPT) && (!n->symbol || n->symbol->builtin != -1)) {
       if (!strcmp(n->text, "[[HostGlobal]]")) {

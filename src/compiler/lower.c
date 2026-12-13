@@ -1930,10 +1930,56 @@ static void statement(Function *f, Node *n, int global) {
   }
 }
 
+// Scripts use ordinary ZX globals and closures. A module body runs on first
+// evaluation, after its dependencies. Classic script tags run at each use.
+static void lower_script(Function *init, SourceModule *module) {
+  Frontend *frontend = init->frontend;
+  ZxModule *m = &frontend->runtime->program.modules[module->index];
+  module->evaluator = m->slots++;
+  Function body;
+  start(&body, frontend, module, NULL, "<script>", 0);
+  if (!module->classic) {
+    uint32_t flag = m->slots++;
+    uint32_t evaluated = TEMP(&body, GLOBAL_GET, module->index, flag);
+    uint32_t first = EMIT(&body, BRANCH, evaluated, 0);
+    uint32_t done = undefined(&body);
+    EMIT(&body, RETURN, done);
+    output(&body)->code[first].args[1] = output(&body)->length;
+    uint32_t yes = TEMP(&body, BOOLEAN, 1);
+    EMIT(&body, GLOBAL_SET, module->index, flag, yes);
+  }
+  for (Node *n = module->tree->items; n; n = n->next) {
+    if (n->kind != N_IMPORT || !n->a || (n->flags & F_TYPE_ONLY)) {
+      continue;
+    }
+    for (SourceModule *dep = frontend->modules; dep; dep = dep->next) {
+      if (dep->script && !strcmp(dep->path, n->a->text)) {
+        uint32_t evaluate = TEMP(&body, GLOBAL_GET, dep->index, dep->evaluator);
+        TEMP(&body, CALL, evaluate);
+        break;
+      }
+    }
+  }
+  block(&body, module->tree, 1);
+  finish(&body);
+  uint32_t closure = TEMP(init, CLOSURE, body.index);
+  EMIT(init, GLOBAL_SET, module->index, module->evaluator, closure);
+  if (module->script_entry) {
+    m->exports = resize(m->exports, m->export_count + 1, sizeof *m->exports);
+    m->exports[m->export_count++] =
+        (ZxExport){frontend_name(frontend, "[[evaluate]]"), module->evaluator,
+                   frontend_name(frontend, "() => void"), ZX_FUNCTION};
+  }
+}
+
 void frontend_lower(Frontend *frontend, SourceModule *module) {
   Function f;
   start(&f, frontend, module, NULL, "<init>", 0);
   frontend->runtime->program.modules[module->index].init = f.index;
-  block(&f, module->tree, 1);
+  if (module->script) {
+    lower_script(&f, module);
+  } else {
+    block(&f, module->tree, 1);
+  }
   finish(&f);
 }

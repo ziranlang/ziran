@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compile linked and inline JavaScript and HTML event handlers to ZX modules.
+  Run them in the web runtime with browser script ordering, shared document
+  globals and lazy imports. Rebuild existing website images from HTML.
 - Route X11 input method events to their own windows so apps receive
   keyboard input when IBus is running.
 - Start Terminal in Home by default. Restore saved tabs only when requested

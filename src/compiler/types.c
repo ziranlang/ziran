@@ -904,6 +904,26 @@ static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
   }
 }
 
+// Assignability alone can discard optional fields contributed by the other
+// operand, as in Omit<T, "group"> & {group?: U}.
+static int covers_members(Type *base, Type *other) {
+  if (base == other || base->kind != ZX_OBJECT || other->kind != ZX_OBJECT) {
+    return 1;
+  }
+  for (Symbol *p = other->properties; p; p = p->next) {
+    if (p->optional) {
+      Symbol *q = base->properties;
+      while (q && strcmp(p->name, q->name)) {
+        q = q->next;
+      }
+      if (!q) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
 static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   if (depth > 64) {
     return frontend_primitive(f, TYPE_NEVER);
@@ -925,10 +945,10 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
            : right->kind == TYPE_NEVER ? left
                                        : frontend_union(f, left, right);
   }
-  if (check_assignable(a, b, 0)) {
+  if (check_assignable(a, b, 0) && covers_members(a, b)) {
     return a;
   }
-  if (check_assignable(b, a, 0)) {
+  if (check_assignable(b, a, 0) && covers_members(b, a)) {
     return b;
   }
   if (a->kind != ZX_OBJECT || b->kind != ZX_OBJECT) {
@@ -1354,7 +1374,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Type *member = frontend_type(f, scope, item);
       element = element ? frontend_union(f, element, member) : member;
     }
-    t = array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN));
+    t = array(f, element ? element : frontend_primitive(f, TYPE_NEVER));
     t->readonly_array = !!(n->flags & F_READONLY);
     t->syntax = n;
     size_t i = 0;
@@ -2389,7 +2409,11 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case ZX_BUILTIN_OBJECT_VALUES:
   case ZX_BUILTIN_OBJECT_ENTRIES: {
     Type *source = args ? frontend_infer(f, scope, args) : NULL;
-    Type *item = source ? source->element : NULL;
+    // Enumeration skips missing keys, but an explicitly undefined value
+    // is still present and must stay in the item type.
+    Type *item =
+        source ? (source->present_element ? source->present_element : source->element)
+               : NULL;
     if (source && source->kind == ZX_STRING) {
       item = frontend_primitive(f, ZX_STRING);
     }
@@ -2815,6 +2839,9 @@ int frontend_math_constant(Node *n, double *value) {
 
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
+  if (id == 18) { // Date.now can be passed as a zero-argument initializer.
+    return library_function(f, frontend_primitive(f, ZX_NUMBER), 0, NULL, NULL, NULL);
+  }
   if (id >= ZX_BUILTIN_OBJECT_VALUES && id <= ZX_BUILTIN_OBJECT_ASSIGN) {
     Type *arg = frontend_primitive(f, TYPE_UNKNOWN);
     return library_function(
@@ -3193,7 +3220,12 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     break;
   }
   case N_NON_NULL:
-    return frontend_infer(f, scope, n->a);
+    t = check_without(f, check_without(f, frontend_infer(f, scope, n->a), ZX_NULL),
+                      ZX_VOID);
+    if (!t) {
+      t = frontend_primitive(f, TYPE_NEVER);
+    }
+    break;
   case N_CAST:
     t = frontend_type(f, scope, n->annotation);
     if (t->kind == TYPE_UNKNOWN) {
@@ -3363,9 +3395,12 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
           t = frontend_primitive(f, ZX_STRING);
         } else if (signature) {
           Type *mapped = NULL, *accumulator = frontend_element(f, receiver);
-          if (signature->result == ARRAY_MAPPED ||
-              signature->result == ARRAY_FLAT_MAPPED ||
-              (!strcmp(method, "filter") && n->items)) {
+          if (signature->result == ARRAY_MAPPED && n->a->annotation &&
+              !receiver->numeric_view) {
+            mapped = frontend_type(f, scope, n->a->annotation);
+          } else if (signature->result == ARRAY_MAPPED ||
+                     signature->result == ARRAY_FLAT_MAPPED ||
+                     (!strcmp(method, "filter") && n->items)) {
             if (n->items && n->items->kind == N_FUNCTION && n->items->items) {
               n->items->items->type = accumulator;
               Symbol *s = n->items->items->a->symbol;
@@ -3449,10 +3484,22 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
                               : !strcmp(n->text, "typeof") ? ZX_STRING
                                                            : ZX_NUMBER);
     break;
-  case N_CONDITIONAL:
-    t = frontend_union(f, frontend_infer(f, scope, n->b),
-                       frontend_infer(f, scope, n->c));
+  case N_AWAIT:
+    t = awaited_type(f, frontend_infer(f, scope, n->a));
     break;
+  case N_CONDITIONAL: {
+    Type *yes = frontend_infer(f, scope, n->b), *no = frontend_infer(f, scope, n->c);
+    // A bare [] contributes no elements to inference from the other array
+    // branch. Preserve both branches for ordinary conditional unions.
+    if (n->b->kind == N_ARRAY && !n->b->items && no->kind == ZX_ARRAY) {
+      t = no;
+    } else if (n->c->kind == N_ARRAY && !n->c->items && yes->kind == ZX_ARRAY) {
+      t = yes;
+    } else {
+      t = frontend_union(f, yes, no);
+    }
+    break;
+  }
   case N_JSX:
     t = frontend_primitive(f, TYPE_ELEMENT);
     break;

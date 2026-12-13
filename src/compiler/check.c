@@ -15,8 +15,12 @@ int check_tracks_assignment(const Node *decl) {
 static void join_assignments(Check *c, Narrow *base, Check *first, Check *other) {
   for (Narrow *v = first->flow; v && v != base; v = v->next) {
     Node *name = v->expression;
-    if (name->kind != N_NAME || !name->symbol ||
-        !check_tracks_assignment(name->symbol->declaration) || check_known(c, name)) {
+    if (name->kind != N_NAME || !name->symbol || check_known(c, name)) {
+      continue;
+    }
+    Node *decl = name->symbol->declaration;
+    if (!check_tracks_assignment(decl) &&
+        (!other || !decl || (decl->kind != N_BIND && decl->kind != N_PARAM))) {
       continue;
     }
     if (!other) {
@@ -47,13 +51,17 @@ int check_statement(Check *c, Node *n) {
     for (Node *item = n->items; item; item = item->next) {
       if (item->kind == N_FUNCTION && item->annotation && item->type_parameters) {
         check_expression(&declarations, item, NULL);
-      } else if (item->kind != N_FUNCTION) {
+      } else if (item->kind != N_FUNCTION && item->kind != N_TYPE) {
         terminal |= check_statement(c, item);
       }
     }
     for (Node *item = n->items; item; item = item->next) {
       if (item->kind == N_FUNCTION) {
         check_expression(&declarations, item, NULL);
+      } else if (item->kind == N_TYPE) {
+        // Earlier uses resolve aliases on demand. Checking unused aliases
+        // here lets typeof see the checked results of preceding functions.
+        check_statement(&declarations, item);
       }
     }
     break;
@@ -100,7 +108,8 @@ int check_statement(Check *c, Node *n) {
       c->flow = no.flow;
     } else if (b && !a) {
       c->flow = yes.flow;
-    } else if (!a && !b && n->c) {
+    } else if (!a && !b) {
+      // An implicit else can narrow a binding just as a write in the body can.
       join_assignments(c, c->flow, &yes, &no);
     }
     terminal = a && b;

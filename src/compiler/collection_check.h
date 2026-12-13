@@ -1,3 +1,19 @@
+// Give iterable-producing calls such as array.map separate key and value
+// positions. Unspecified positions are inferred from the checked callback.
+static Type *entry_context(Check *c, Node *arg, Type *key, Type *value) {
+  if (arg->kind != N_CALL) {
+    return NULL;
+  }
+  Node *pair = source_node(arg->source, N_TYPE_TUPLE, arg->start);
+  pair->items = source_node(arg->source, N_TYPE_NAME, arg->start);
+  pair->items->type = key ? key : primitive(c, TYPE_UNKNOWN);
+  pair->items->next = source_node(arg->source, N_TYPE_NAME, arg->start);
+  pair->items->next->type = value ? value : primitive(c, TYPE_UNKNOWN);
+  Type *entries = primitive(c, ZX_ARRAY);
+  entries->element = frontend_type(c->frontend, c->scope, pair);
+  return entries;
+}
+
 static Type *collection_call(Check *c, Node *n, int id) {
   Frontend *f = c->frontend;
   Node *arg = n->items, *annotation = n->a->annotation;
@@ -62,7 +78,8 @@ static Type *collection_call(Check *c, Node *n, int id) {
       key = target;
     }
   } else if (arg && arg->kind != N_NULL) {
-    Type *source = check_expression(c, arg, NULL);
+    Type *context = map ? entry_context(c, arg, key, value) : NULL;
+    Type *source = check_expression(c, arg, context);
     Type *item = frontend_from_element(f, source);
     if (!item) {
       source_error(arg->source, arg->start, "TS2769: expected an iterable");

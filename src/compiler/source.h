@@ -230,6 +230,7 @@ struct Type {
   int resolving;
   Type *predicate;
   size_t predicate_parameter;
+  Type *present_element; // Indexed value before Partial adds a missing-key case.
   int assertion;
 };
 

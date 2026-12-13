@@ -1645,7 +1645,16 @@ static uint32_t expression(Function *f, Node *n) {
       for (Node *item = n->items; item; item = item->next) {
         if (item->flags & F_SPREAD) {
           push(&entries, TEMP(f, BOOLEAN, 1));
-          push(&entries, expression(f, item->a));
+          // Null and undefined contribute no properties. Reuse the nullish
+          // coalescing path so the spread expression is evaluated once.
+          Node empty = {.kind = N_OBJECT, .source = item->source, .start = item->start};
+          Node source = {.kind = N_BINARY,
+                         .source = item->source,
+                         .start = item->start,
+                         .text = "??",
+                         .a = item->a,
+                         .b = &empty};
+          push(&entries, expression(f, item->flags & F_OPTIONAL ? &source : item->a));
           push(&entries, undefined(f));
         } else {
           push(&entries, TEMP(f, BOOLEAN, 0));
@@ -1781,7 +1790,7 @@ static uint32_t expression(Function *f, Node *n) {
       }
     }
     if (spreads) {
-      if (id >= 0) {
+      if (id >= 0 && id != 10 && id != 11 && id != ZX_BUILTIN_HYPOT) {
         source_error(n->source, n->start,
                      "spread arguments are unsupported for builtin calls");
       }

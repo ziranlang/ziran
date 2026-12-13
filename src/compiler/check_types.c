@@ -129,9 +129,6 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (to->syntax && to->syntax->kind == N_TYPE_PARAMETER) {
     return from == to || from->kind == TYPE_ANY;
   }
-  if (from->syntax && from->syntax->kind == N_TYPE_PARAMETER) {
-    return assignable(from->element, to, depth + 1, path);
-  }
   if (from == to || to->kind == TYPE_UNKNOWN || to->kind == TYPE_ANY ||
       from->kind == TYPE_ANY) {
     return 1;
@@ -146,6 +143,11 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (to->kind == TYPE_UNION) {
     return assignable(from, to->element, depth + 1, path) ||
            assignable(from, to->result, depth + 1, path);
+  }
+  // Match a parameter against the individual alternatives of T | null
+  // before consulting its (possibly much wider) constraint.
+  if (from->syntax && from->syntax->kind == N_TYPE_PARAMETER) {
+    return assignable(from->element, to, depth + 1, path);
   }
   if (to->syntax && to->syntax->kind == N_TYPE_TEMPLATE) {
     return from->kind == TYPE_LITERAL && from->element->kind == ZX_STRING &&

@@ -3,10 +3,10 @@
 #include <string.h>
 
 Type *frontend_union(Frontend *f, Type *a, Type *b) {
-  if (!a) {
+  if (!a || (b && a->kind == TYPE_NEVER)) {
     return b;
   }
-  if (!b || a == b) {
+  if (!b || b->kind == TYPE_NEVER || a == b) {
     return a;
   }
   Type *t = frontend_primitive(f, TYPE_UNION);

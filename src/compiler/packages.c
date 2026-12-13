@@ -946,6 +946,22 @@ char *package_type_interface(Frontend *f, const char *image,
   return path;
 }
 
+int package_has_mapping(Frontend *f, const char *import) {
+  if (f->package_snapshot.type != ZX_OBJECT) {
+    const char *root = package_find_root(&f->arena, f->entry_dir);
+    if (!root) {
+      return 0;
+    }
+    const char *lock = package_path(&f->arena, root, PACKAGE_LOCK);
+    if (!package_exists(lock)) {
+      return 0;
+    }
+    f->package_snapshot = read_lock(f->runtime, &f->arena, lock);
+  }
+  ZxValue imports = package_field(f->runtime, f->package_snapshot, "imports");
+  return package_field(f->runtime, imports, import).type == ZX_STRING;
+}
+
 char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   Arena *arena = &f->arena;
   ZxRuntime *r = f->runtime;

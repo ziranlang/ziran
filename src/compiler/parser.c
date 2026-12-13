@@ -236,6 +236,8 @@ static int arrow_ahead(Lexer from) {
   return token_is(&l, "=>");
 }
 
+static int generic_ahead(Lexer l, int arrow);
+
 static Node *arrow(Parser *p, int single, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
@@ -243,6 +245,7 @@ static Node *arrow(Parser *p, int single, int is_async) {
   if (is_async) {
     n->flags |= F_ASYNC;
   }
+  n->type_parameters = parse_type_parameters(p);
   if (single) {
     Node *param = make(p, N_PARAM);
     param->a = parse_pattern(p);
@@ -695,6 +698,8 @@ static Node *primary(Parser *p) {
       single = 1;
     } else if (token_is(&look, "(")) {
       is_arrow = arrow_ahead(look);
+    } else if (token_is(&look, "<") && !look.token.line_break_before) {
+      is_arrow = generic_ahead(look, 1);
     }
     if (is_arrow) {
       lex_next(l);
@@ -705,6 +710,9 @@ static Node *primary(Parser *p) {
     return function(p, 0, 0);
   }
   if (token_is(l, "<")) {
+    if (generic_ahead(*l, 1)) {
+      return arrow(p, 0, 0);
+    }
     size_t length = strlen(l->source->path);
     if (length >= 3 && !strcmp(l->source->path + length - 3, ".ts")) {
       lex_next(l);
@@ -1143,10 +1151,26 @@ static int precedence(const char *op) {
   return 0;
 }
 
-static int type_arguments_ahead(Parser *p) {
-  Lexer l = p->lex;
+static int generic_ahead(Lexer l, int arrow) {
   if (!token_take(&l, "<")) {
     return 0;
+  }
+  if (arrow) {
+    Lexer first = l;
+    if (first.token.kind != TOK_NAME) {
+      return 0;
+    }
+    lex_next(&first);
+    // In TSX a single unqualified parameter needs a trailing comma. Leave
+    // the text after a plain opening tag to the JSX scanner.
+    const char *extension = strrchr(l.source->path, '.');
+    if (token_is(&first, ">") && extension && !strcmp(extension, ".tsx")) {
+      return 0;
+    }
+    if (!token_is(&first, ">") && !token_is(&first, ",") &&
+        !token_is(&first, "extends") && !token_is(&first, "=")) {
+      return 0;
+    }
   }
   int depth = 1, braces = 0;
   while (l.token.kind != TOK_END) {
@@ -1162,7 +1186,7 @@ static int type_arguments_ahead(Parser *p) {
       lex_next(&l);
       continue;
     }
-    if (token_is(&l, ";") || token_is(&l, "=")) {
+    if (token_is(&l, ";") || (!arrow && token_is(&l, "="))) {
       return 0;
     }
     if (token_is(&l, "||") || token_is(&l, "&&") || token_is(&l, "+") ||
@@ -1177,7 +1201,7 @@ static int type_arguments_ahead(Parser *p) {
       depth -= (int)strlen(l.token.text);
       if (depth <= 0) {
         lex_next(&l);
-        return token_is(&l, "(");
+        return arrow ? depth == 0 && arrow_ahead(l) : token_is(&l, "(");
       }
     }
     lex_next(&l);
@@ -1322,7 +1346,7 @@ Node *parse_expression(Parser *p, int minimum) {
       left = get;
       continue;
     }
-    if (token_is(l, "<") && type_arguments_ahead(p)) {
+    if (token_is(l, "<") && generic_ahead(*l, 0)) {
       lex_next(l);
       Node *types = NULL, *tail = NULL;
       do {

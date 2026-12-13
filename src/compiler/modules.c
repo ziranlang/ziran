@@ -827,7 +827,11 @@ imports:
   ModuleImport **tail = &m->imports;
   for (Node *n = m->tree->items; n; n = n->next) {
     if (n->kind == N_IMPORT && !n->b) {
-      if (!runtime && !declaration_import(m->tree, n)) {
+      // An inferred return may use a mapped SDK value, even without an
+      // explicit signature. Bind its declaration in the query scope only.
+      if (!runtime && !declaration_import(m->tree, n) &&
+          (!n->items || n->text[0] == '.' || n->text[0] == '/' ||
+           !package_has_mapping(f, n->text))) {
         continue;
       }
       if (!strcmp(n->text, "ziran")) {

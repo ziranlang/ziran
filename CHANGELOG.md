@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Size positioned percentage widths against their containing block so animated
+  layers stay aligned with their artwork when the left edge is inset.
 - Install the ZX builds of Explorer and Terminal as Linux desktop commands.
   Explorer opens your home folder and accepts a directory from the launcher.
 - Copy numeric arrays into 32-bit ZX views in one pass during scrollback.

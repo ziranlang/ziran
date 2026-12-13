@@ -42,6 +42,18 @@ enum {
   CSS_INDETERMINATE = 256
 };
 
+/* The caller owns the resolved resource and canonical path through css_reset. */
+typedef struct {
+  const char *path, *mime;
+  const unsigned char *bytes;
+  size_t length;
+  int index;
+} CssResource;
+
+typedef int (*CssResolve)(const char *base, const char *url, CssResource *);
+typedef void (*CssFontFace)(const char *family, const CssResource *);
+void css_resources(CssResolve resolve, CssFontFace font);
+int css_width_pixels(const struct CssWidth *, int available);
 void css_add_file(const char *path);
 void css_add_text(const char *text);
 void css_add_scoped_text(const char *text, const char *scope);

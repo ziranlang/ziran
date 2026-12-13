@@ -9,6 +9,7 @@ typedef struct {
   const char *text;
   const CssNumericContext *context;
   unsigned depth, terms;
+  const int *percentage_basis;
 } NumericParser;
 
 static int sum(NumericParser *, CssNumeric *);
@@ -45,7 +46,12 @@ static int dimension(NumericParser *p, CssNumeric *out) {
   }
   out->unit = CSS_NUM_NUMBER;
   if (*p->text == '%') {
-    out->unit = CSS_NUM_PERCENT;
+    if (p->percentage_basis) {
+      out->value *= *p->percentage_basis / 100.0;
+      out->unit = CSS_NUM_PX;
+    } else {
+      out->unit = CSS_NUM_PERCENT;
+    }
     p->text++;
     return 1;
   }
@@ -411,15 +417,33 @@ static int sum(NumericParser *p, CssNumeric *out) {
   }
 }
 
-int css_numeric_calculate(const char *text, const CssNumericContext *context,
-                          CssNumeric *out) {
-  NumericParser parser = {.text = text, .context = context};
+static int calculate(const char *text, const CssNumericContext *context,
+                     const int *basis, CssNumeric *out) {
+  NumericParser parser = {.text = text, .context = context, .percentage_basis = basis};
   CssNumeric result;
   if (!text || !context || spaces(&parser) < 0 || *parser.text == '(' ||
       !primary(&parser, &result) || spaces(&parser) < 0 || *parser.text) {
     return 0;
   }
   *out = result;
+  return 1;
+}
+
+int css_numeric_calculate(const char *text, const CssNumericContext *context,
+                          CssNumeric *out) {
+  return calculate(text, context, NULL, out);
+}
+
+int css_numeric_length(const char *text, const CssNumericContext *context, int basis,
+                       int *pixels) {
+  CssNumeric result;
+  if (!calculate(text, context, &basis, &result) || result.unit != CSS_NUM_PX ||
+      !isfinite(result.value)) {
+    return 0;
+  }
+  *pixels = result.value < 0       ? 0
+            : result.value > 32767 ? 32767
+                                   : (int)(result.value + 0.5);
   return 1;
 }
 

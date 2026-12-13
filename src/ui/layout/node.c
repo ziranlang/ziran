@@ -4,6 +4,7 @@
 #include "../../accessibility.h"
 #include "../svg.h"
 #include "../scroll.h"
+#include "../tree.h"
 #include "../scene3d.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -243,6 +244,32 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   if (bw < 0) {
     bw = 0;
   }
+  if (st->inline_box && !n->nkids && n->text && n->parent >= 0 &&
+      (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO)) {
+    const Style *parent = &b->style[b->node[n->parent].style_id];
+    if (parent->display != STYLE_DISPLAY_FLEX &&
+        parent->display != STYLE_DISPLAY_GRID) {
+      int width =
+          layout_text_width(
+              n, st, (TextFont){font, size, weight, italic, st->letter_spacing}) +
+          pl + pr;
+      if (width < bw) {
+        bw = width;
+      }
+      /* A lone inline-level box still participates in the parent's line. */
+      int strut =
+          layout_line_height(parent, inh_size, inh_font, inh_weight, inh_italic);
+      int extra = strut - layout_line_height(st, size, font, weight, italic) - pt - pb;
+      if (extra > 0 && !has_height) {
+        by += (extra + 1) / 2;
+        mb += extra / 2;
+      }
+    }
+  }
+  int free_width = avail - ml - mr - bw;
+  if (free_width > 0 && (st->margin_auto & 8)) {
+    bx += (st->margin_auto & 2) ? free_width / 2 : free_width;
+  }
   cx = bx + pl;
   cy = by + pt;
   cw = bw - pl - pr;
@@ -463,6 +490,60 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   return by + n->h + mb;
 }
 
+/* Direct text interleaved with elements forms anonymous flex items. Keep
+ * them out of the retained tree so selectors and events see only elements. */
+static void flex_text_items(Bundle *b, Node *parent, const Style *style,
+                            const uint16_t *children, int count) {
+  size_t start = 0;
+  parent->nkids = 0;
+  for (int i = 0; i <= count; i++) {
+    size_t end =
+        i == count ? parent->text_length : b->node[children[i]].parent_text_offset;
+    if (end < start || end > parent->text_length) {
+      bundle_fatal("invalid child text range");
+    }
+    if (start < end && strspn(parent->text + start, " \t\r\n\f") < end - start) {
+      if (b->nnode >= BUNDLE_MAX_NODE || b->nstyle >= BUNDLE_MAX_STYLE ||
+          parent->nkids >= BUNDLE_MAX_KIDS) {
+        bundle_fatal("too many flex items");
+      }
+      int id = b->nnode++;
+      Node *item = &b->node[id];
+      *item = (Node){.tag = UI_TAG_div,
+                     .parent = parent - b->node,
+                     .style_id = b->nstyle++,
+                     .event = 0xffff,
+                     .context_event = 0xffff,
+                     .pointer_event = {0xffff},
+                     .drag_event = 0xffff,
+                     .drop_event = 0xffff,
+                     .text = strndup(parent->text + start, end - start),
+                     .text_length = end - start};
+      if (!item->text) {
+        bundle_fatal("cannot allocate flex text");
+      }
+      b->style[item->style_id] =
+          (Style){.html = 1,
+                  .flags = style->flags & (STYLE_LINE_HEIGHT | STYLE_LETTER_SPACING |
+                                           STYLE_TEXT_ALIGN),
+                  .line_height = style->line_height,
+                  .line_height_relative = style->line_height_relative,
+                  .letter_spacing = style->letter_spacing,
+                  .text_align = style->text_align,
+                  .white_space = style->white_space,
+                  .text_transform = style->text_transform};
+      parent->kids[parent->nkids++] = id;
+    }
+    if (i < count) {
+      if (parent->nkids >= BUNDLE_MAX_KIDS) {
+        bundle_fatal("too many flex items");
+      }
+      parent->kids[parent->nkids++] = children[i];
+    }
+    start = end;
+  }
+}
+
 static int containing_height = -1;
 
 static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
@@ -471,6 +552,16 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
   Style *style = &b->style[n->style_id], saved = *style;
+  /* The layout routines use padding as the distance from the outer box
+   * to its content. Include used HTML borders while resolving this box. */
+  if (style->html && (style->edge_width_set || style->border_css.style_set ||
+                      (style->flags & STYLE_BORDER))) {
+    for (int i = 0; i < 4; i++) {
+      int inset = style->padding[i] + css_border_width(style, i);
+      style->padding[i] = inset > 32767 ? 32767 : inset;
+    }
+    style->flags |= STYLE_PADDING;
+  }
   int saved_cb_x = cb_x, saved_cb_y = cb_y, saved_cb_w = cb_w, saved_cb_h = cb_h,
       saved_cb_owner = cb_owner;
   int parent_height = b->overlay_root == idx + 1 ? b->scene.h : containing_height,
@@ -511,8 +602,24 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   LayoutContents content = {layout_scene_mark(b), layout_scene_mark(b)};
   LayoutMark self_from = content.from;
   int border_paint = b->scene.npaint;
+  uint16_t original[BUNDLE_MAX_KIDS];
+  int count = n->nkids, first = b->nnode;
+  int mixed = style->html && style->display == STYLE_DISPLAY_FLEX && count && n->text &&
+              n->text[strspn(n->text, " \t\n\r\f")];
+  if (mixed) {
+    memcpy(original, n->kids, count * sizeof *original);
+    flex_text_items(b, n, style, original, count);
+  }
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
+  if (mixed) {
+    memcpy(n->kids, original, count * sizeof *original);
+    n->nkids = count;
+    while (b->nnode > first) {
+      free(b->node[--b->nnode].text);
+      b->nstyle--;
+    }
+  }
   if ((style->border_css.radius_set || style->border_css.style_set ||
        style->border_css.current_color || style->border_css.shape_set ||
        style->background_css.set) &&
@@ -533,6 +640,11 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     }
   }
   containing_height = outer_height;
+  if (style->html) {
+    memcpy(style->padding, saved.padding, sizeof style->padding);
+    style->flags =
+        (style->flags & ~(unsigned)STYLE_PADDING) | (saved.flags & STYLE_PADDING);
+  }
   if (percent) {
     style->height_mode = saved.height_mode;
     style->height = saved.height;
@@ -977,6 +1089,24 @@ int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long col
   return bottom;
 }
 
+/* A transparent HTML root propagates the body's background to the canvas,
+ * including the part below a short document. */
+static unsigned long html_canvas_color(const Bundle *b, const Node *root) {
+  const Style *style = &b->style[root->style_id];
+  if (root->tag == UI_TAG_html && !style->background_gradient &&
+      (!(style->flags & STYLE_BG) || style->bg == STYLE_TRANSPARENT)) {
+    for (int i = 0; i < root->nkids; i++) {
+      const Node *child = &b->node[root->kids[i]];
+      if (child->tag == UI_TAG_body) {
+        style = &b->style[child->style_id];
+        break;
+      }
+    }
+  }
+  return (style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT ? style->bg
+                                                                     : 0xffffff;
+}
+
 void bundle_layout_all(Bundle *b) {
   int y = 0;
 
@@ -1008,7 +1138,13 @@ void bundle_layout_all(Bundle *b) {
   cb_owner = -1;
   ndef = 0;
   for (int i = 0; i < b->nrootkids; i++) {
-    y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, 0xFFFFFF, 16, 0, 0, 0);
+    const Node *root = &b->node[b->rootkids[i]];
+    int html = b->style[root->style_id].html;
+    if (html) {
+      b->scene.bg = html_canvas_color(b, root);
+    }
+    y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, html ? 0 : 0xffffff, 16, 0, 0,
+                    0);
   }
   /* Positioned children of the window itself paint above everything. */
   flush_deferred(b, -1);

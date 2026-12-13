@@ -51,6 +51,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 char *layout_copy_text(const Node *node);
 void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
+int layout_text_width(const Node *, const Style *, TextFont);
 int layout_line_height(const Style *style, int size, int font, int weight, int italic);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 

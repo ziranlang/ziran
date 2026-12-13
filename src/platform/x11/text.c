@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 enum {
@@ -24,6 +25,12 @@ typedef struct {
 
 static TextMetrics *widths[WIDTH_CACHE_SETS][WIDTH_CACHE_WAYS];
 static size_t font_count;
+static int web_fonts;
+
+void x11_text_web_fonts(int enabled) {
+  web_fonts = enabled;
+}
+
 static uint64_t next_font_id;
 
 struct X11TextCache {
@@ -44,6 +51,13 @@ X11TextFont *x11_text_font_open(const char *families, int size, int weight,
   PangoFontMap *map = pango_cairo_font_map_get_default();
   PangoContext *context = pango_font_map_create_context(map);
   PangoFontDescription *description = pango_font_description_new();
+  if (web_fonts) {
+    /* CSS optical sizing follows the used font size in CSS pixels. */
+    char variation[32];
+    snprintf(variation, sizeof variation, "opsz=%d", size);
+    pango_font_description_set_variations(description, variation);
+    pango_context_set_round_glyph_positions(context, FALSE);
+  }
   pango_font_description_set_family(description, families);
   pango_font_description_set_absolute_size(description, (double)size * PANGO_SCALE);
   pango_font_description_set_weight(description, weight);
@@ -210,7 +224,13 @@ int x11_text_width(X11TextFont *font, const char *text, size_t length, float spa
     return entry->width;
   }
   int width;
-  pango_layout_get_pixel_size(prepare(font, text, length, spacing), &width, NULL);
+  PangoLayout *layout = prepare(font, text, length, spacing);
+  if (web_fonts) {
+    pango_layout_get_size(layout, &width, NULL);
+    width = PANGO_PIXELS(width);
+  } else {
+    pango_layout_get_pixel_size(layout, &width, NULL);
+  }
   if (entry) {
     entry->width = width;
     entry->width_valid = 1;

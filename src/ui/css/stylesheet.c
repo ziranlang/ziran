@@ -1,4 +1,5 @@
 #include "grid.h"
+#include "font.h"
 #include "gradient.h"
 #include <ctype.h>
 #include <limits.h>
@@ -101,7 +102,16 @@ static int media_active(const MediaCondition *condition) {
   return 1;
 }
 
-typedef struct {
+static CssResolve resolve_resource;
+static CssFontFace register_font;
+
+void css_resources(CssResolve resolve, CssFontFace font) {
+  resolve_resource = resolve;
+  register_font = font;
+}
+
+typedef struct CP {
+  const struct CP *importer;
   const char *path;
   const char *s;
   const char *scope;
@@ -456,12 +466,14 @@ static int add_rule(CP *p, const char *selector) {
     if (!*s) {
       css_die(p, "empty selector");
     }
-    if (strchr(s, '@')) {
+    if (!resolve_resource && strchr(s, '@')) {
       css_die(p, "unsupported at-rule in selector");
     }
     int brackets = 0;
     char quote = 0;
-    for (const char *q = s; *q; q++) {
+    /* On the web, an unknown pseudo-class invalidates its selector, not the
+     * whole sheet. Let the selector compiler reject it during matching. */
+    for (const char *q = s; !resolve_resource && *q; q++) {
       if (*q == '\\' && q[1]) {
         q++;
         continue;
@@ -1006,6 +1018,50 @@ static CssSelector *scope_selector(CP *p, char **query) {
   return selector;
 }
 
+static void next_token(const char **cursor, CssLexeme *t) {
+  do {
+    css_token_next(cursor, t);
+  } while (t->kind == CSS_TOKEN_WHITESPACE);
+}
+
+static int resource_url(const char **cursor, CssLexeme *url) {
+  next_token(cursor, url);
+  if (url->kind == CSS_TOKEN_FUNCTION && !strcasecmp(url->text, "url")) {
+    next_token(cursor, url);
+    CssLexeme end;
+    next_token(cursor, &end);
+    if (url->kind != CSS_TOKEN_STRING || end.kind != ')') {
+      return 0;
+    }
+  }
+  return (url->kind == CSS_TOKEN_STRING || url->kind == CSS_TOKEN_URL) &&
+         !url->truncated && *url->text;
+}
+
+static void font_face(CP *p, const char *descriptors) {
+  if (!register_font || !resolve_resource) {
+    return;
+  }
+  CssDeclaration d;
+  char families[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
+  int count = 0;
+  CssResource font = {0};
+  while (css_declaration(&descriptors, &d)) {
+    if (!strcasecmp(d.name, "font-family")) {
+      count = css_font_families(d.value, families);
+    } else if (!strcasecmp(d.name, "src")) {
+      const char *src = d.value;
+      CssLexeme url;
+      if (resource_url(&src, &url)) {
+        resolve_resource(p->path, url.text, &font);
+      }
+    }
+  }
+  if (count == 1 && font.mime && !strncmp(font.mime, "font/", 5)) {
+    register_font(families[0], &font);
+  }
+}
+
 static void definition_block(CP *p, char *header, int function) {
   char descriptors[CSS_MAX_DECLS] = {0};
   size_t used = 0;
@@ -1022,7 +1078,11 @@ static void definition_block(CP *p, char *header, int function) {
     descriptors[used++] = ';';
   } while (kind != '}');
   if (media_active(p->media)) {
-    css_define(header, descriptors, function);
+    if (header) {
+      css_define(header, descriptors, function);
+    } else {
+      font_face(p, descriptors);
+    }
   }
 }
 
@@ -1058,6 +1118,54 @@ static void watch_style_features(CP *p, const char *query) {
   }
 }
 
+static void parse_sheet(CP *p, int nested);
+
+static void import_sheet(CP *p, const char *cursor) {
+  CssLexeme url;
+  CssResource sheet;
+  if (!resource_url(&cursor, &url) || !resolve_resource(p->path, url.text, &sheet) ||
+      strcmp(sheet.mime, "text/css")) {
+    css_die(p, "cannot resolve stylesheet import");
+  }
+  int depth = 0;
+  for (const CP *parent = p; parent; parent = parent->importer) {
+    if (!strcmp(parent->path, sheet.path)) {
+      return;
+    }
+    if (++depth > 32) {
+      css_die(p, "stylesheet import nesting too deep");
+    }
+  }
+  CP child = {.path = sheet.path,
+              .importer = p,
+              .line = 1,
+              .scope = p->scope,
+              .media = p->media,
+              .layer = p->layer};
+  while (isspace((unsigned char)*cursor)) {
+    cursor++;
+  }
+  if (*cursor) {
+    MediaCondition *condition = calloc(1, sizeof *condition);
+    if (!condition) {
+      css_die(p, "cannot allocate import condition");
+    }
+    copy_selector(p, condition->query, cursor);
+    condition->parent = p->media;
+    condition->depth = p->media ? p->media->depth + 1 : 1;
+    condition->next = media_conditions;
+    media_conditions = condition;
+    child.media = condition;
+  }
+  char *text = strndup((const char *)sheet.bytes, sheet.length);
+  if (!text) {
+    css_die(p, "cannot allocate imported stylesheet");
+  }
+  child.s = text;
+  parse_sheet(&child, 0);
+  free(text);
+}
+
 static void parse_sheet(CP *p, int nested) {
   MediaCondition *chain = NULL;
   for (;;) {
@@ -1087,6 +1195,10 @@ static void parse_sheet(CP *p, int nested) {
     int otherwise = at_rule(s, "@else");
     if (!otherwise) {
       chain = NULL;
+    }
+    if (resolve_resource && kind == ';' && !nested && at_rule(s, "@import")) {
+      import_sheet(p, s + 7);
+      continue;
     }
     if (kind == ';' && at_rule(s, "@layer")) {
       char *list = trim(s + 6), *save = NULL;
@@ -1118,6 +1230,10 @@ static void parse_sheet(CP *p, int nested) {
         }
         parse_sheet(p, 1);
         p->layer = outer;
+        continue;
+      }
+      if (resolve_resource && at_rule(s, "@font-face")) {
+        definition_block(p, NULL, 0);
         continue;
       }
       if (at_rule(s, "@property") || at_rule(s, "@function")) {
@@ -1275,6 +1391,7 @@ static void rules_changed(void) {
 }
 
 void css_reset(void) {
+  css_resources(NULL, NULL);
   for (int i = 0; i < nrules; i++) {
     css_selector_free(rules[i].compiled);
     free_declarations(rules[i].decls);
@@ -2058,6 +2175,35 @@ static const CssAnimationFrames *resolve_keyframes(const CssMotionSpec *spec,
   return next;
 }
 
+static void image_hints(const CssNode *node, Style *style) {
+  for (size_t i = 0; i < node->attribute_count; i++) {
+    const CssAttribute *a = &node->attributes[i];
+    int width = !strcmp(a->name, "width");
+    if (!width && strcmp(a->name, "height")) {
+      continue;
+    }
+    char *end;
+    long value = strtol(a->value, &end, 10);
+    if (end == a->value || value < 0 || value > 32767 || (*end && strcmp(end, "%"))) {
+      continue;
+    }
+    int mode = *end ? STYLE_PERCENT : STYLE_PX;
+    if (width) {
+      style->width = value;
+      style->width_mode = mode;
+      style->flags |= STYLE_WIDTH;
+    } else {
+      style->height = value;
+      style->height_mode = mode;
+      style->flags |= STYLE_HEIGHT;
+    }
+  }
+  if (style->width_mode == STYLE_PX && style->height_mode == STYLE_PX &&
+      style->height) {
+    style->aspect_ratio = (float)style->width / style->height;
+  }
+}
+
 void css_compute(const CssNode *node, Style *style) {
   if (css_cache_get(node, style)) {
     return;
@@ -2096,6 +2242,13 @@ void css_compute(const CssNode *node, Style *style) {
          !strcmp(node->tag, "select"))) {
       inherited &= ~(unsigned)STYLE_TEXT_ALIGN;
     }
+    if (resolve_resource) {
+      inherited |= STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC | STYLE_SIZE;
+      style->font = parent->font;
+      style->weight = parent->weight;
+      style->italic = parent->italic;
+      style->size = parent->size;
+    }
     style->flags = parent->flags & inherited;
     style->line_height = parent->line_height;
     style->line_height_relative = parent->line_height_relative;
@@ -2107,6 +2260,10 @@ void css_compute(const CssNode *node, Style *style) {
     style->text_transform = parent->text_transform;
     style->writing_mode = parent->writing_mode;
     style->text_direction = parent->text_direction;
+  }
+  if (resolve_resource && node->tag && !node->pseudo_element &&
+      (!strcmp(node->tag, "img") || !strcmp(node->tag, "svg"))) {
+    image_hints(node, style);
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
@@ -2134,6 +2291,13 @@ void css_compute(const CssNode *node, Style *style) {
     }
   }
   free_declarations(inline_style);
+  style->html = resolve_resource != NULL;
+  if (style->html &&
+      (style->position == POSITION_ABSOLUTE || style->position == POSITION_FIXED) &&
+      !(style->flags & STYLE_DISPLAY)) {
+    style->display = STYLE_DISPLAY_BLOCK;
+    style->flags |= STYLE_DISPLAY;
+  }
   if (style->pointer_events == 2) {
     style->pointer_events = parent ? parent->pointer_events : 0;
   }

@@ -83,13 +83,33 @@ static Node *resource(HtmlPage *page, const char *url) {
   return import;
 }
 
+/* Keep linked sheets as URLs into the packaged site. This preserves the base
+ * for relative imports and font URLs without embedding each stylesheet twice. */
+static void linked_sheet(HtmlPage *page, const char *path) {
+  Source *s = page->source;
+  char *body = source_alloc(s->arena, 2 * strlen(path) + 16);
+  strcpy(body, "@import \"");
+  char *out = body + strlen(body);
+  for (; *path; path++) {
+    if (*path == '"' || *path == '\\') {
+      *out++ = '\\';
+    }
+    if (*path == '\n' || *path == '\r' || *path == '\f') {
+      source_error(s, 0, "invalid stylesheet URL");
+    }
+    *out++ = *path;
+  }
+  strcpy(out, "\";");
+  resource(page, NULL)->b = literal(s, body, out - body + 2);
+}
+
 static Node *image_source(HtmlPage *page, const char *url) {
   Source *s = page->source;
   const char *path = frontend_html_path(s->arena, url, page->base);
   const char *ext = path ? strrchr(path, '.') : NULL;
   if (!ext || (strcmp(ext, ".png") && strcmp(ext, ".webp") && strcmp(ext, ".avif"))) {
-    // The browser resolves URL images against the published document.
-    return literal(s, url, strlen(url));
+    const char *src = path ? path : url;
+    return literal(s, src, strlen(src));
   }
   Node *import = resource(page, path);
   char name[48];
@@ -189,7 +209,7 @@ static Node *page_children(HtmlPage *page, const HtmlNode *parent, unsigned dept
             s->arena, html_element_attribute(child, "href"), page->base);
         const char *ext = url ? strrchr(url, '.') : NULL;
         if (ext && !strcmp(ext, ".css")) {
-          resource(page, url);
+          linked_sheet(page, url);
         }
       }
       continue;

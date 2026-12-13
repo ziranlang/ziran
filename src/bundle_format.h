@@ -140,7 +140,11 @@ enum {
   STYLE_PX = 1,
   STYLE_PERCENT = 2,
   STYLE_CONTENT = 3,
+  STYLE_CALC = 4,
+  STYLE_CH = 5,
 };
+
+enum { OBJECT_FILL, OBJECT_CONTAIN, OBJECT_COVER };
 
 enum {
   STYLE_DISPLAY_DEFAULT = 0,
@@ -191,6 +195,10 @@ typedef struct {
 } BoxShadows;
 
 typedef struct {
+  const struct CssWidth *width_expression;
+  float aspect_ratio;
+  unsigned char margin_auto, html, inline_box, object_fit;
+  signed char object_x, object_y; /* Percentage offset from center. */
   short margin[4];
   short padding[4];
   short width;

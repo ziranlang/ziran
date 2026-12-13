@@ -127,6 +127,10 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
 
   int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 100, avail);
   int ih = fixed_h ? fixed_h : 60;
+  if (!fixed_h && st->aspect_ratio > 0) {
+    double height = iw / st->aspect_ratio;
+    ih = layout_limit_height(st, height > 32767 ? 32767 : (int)(height + 0.5));
+  }
   int loaded = n->image.bytes || n->image.load;
   int filled = (st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT;
   if (loaded && (filled || st->shadows.count || border)) {
@@ -144,6 +148,10 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
     AppImage *image = &b->scene.image[b->scene.nimage++];
     *image = n->image;
     image->owner_node = idx + 1;
+    image->html = st->html;
+    image->object_fit = st->object_fit;
+    image->object_x = st->object_x + 50;
+    image->object_y = st->object_y + 50;
     image->x = bx + inset;
     image->y = by + inset;
     image->w = iw - inset * 2;

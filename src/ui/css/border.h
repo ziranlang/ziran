@@ -5,6 +5,7 @@
 int css_border_corner_sequence(const char *, const Style *, int[4]);
 int css_border_declaration(const char *, const char *, Style *, const Style *,
                            const CssNumericContext *);
+int css_border_width(const Style *, int side);
 void css_border_prepare(const Style *, int, int, unsigned long, CssBorderPaint *);
 struct AppRect;
 /* The same bounded tile painter is used by the native X11 and Android hosts. */

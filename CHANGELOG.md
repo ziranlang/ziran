@@ -15,6 +15,8 @@
 - Use the ZX linker for browser scripts. Preserve top-level JavaScript
   declaration rules and failed module imports across scripts. Keep ordinary
   HTML attributes such as `once` separate from event handlers.
+- Render packaged HTML stylesheets, web fonts and images in the native X11
+  viewer. Honor responsive widths, automatic margins and image aspect ratios.
 - Browse Material UI at `/mui` with a dedicated page for each of 129 components.
   Try 52 live examples and copy their TSX. Customize the color, corner radius,
   density and appearance in the theme editor and download the resulting CSS.

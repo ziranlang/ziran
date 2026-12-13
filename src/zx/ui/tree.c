@@ -701,6 +701,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (parent->nkids >= BUNDLE_MAX_KIDS) {
     zx_error("too many child elements");
   }
+  node->parent_text_offset = parent->text_length;
   parent->kids[parent->nkids++] = id;
   build_children(value, node, depth, css_node);
   if (!node->text) {

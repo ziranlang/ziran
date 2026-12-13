@@ -16,6 +16,15 @@ static unsigned char effective_style(const Style *s, int side) {
              : CSS_BORDER_NONE;
 }
 
+int css_border_width(const Style *style, int side) {
+  if (effective_style(style, side) <= CSS_BORDER_HIDDEN) {
+    return 0;
+  }
+  return (style->edge_width_set & (1u << side)) ? style->edge_width[side]
+         : (style->flags & STYLE_BORDER)        ? style->border
+                                                : 3;
+}
+
 static unsigned long effective_color(const Style *s, int side, unsigned long current) {
   return (s->border_css.current_color & (1u << side)) ? current
          : (s->edge_color_set & (1u << side))         ? s->edge_color[side]
@@ -506,15 +515,8 @@ void css_border_prepare(const Style *s, int w, int h, unsigned long current,
       }
       out->radius[2 * i + j] = r;
     }
-    unsigned bit = 1u << i;
-    int legacy = (s->flags & STYLE_BORDER) || (s->edge_width_set & bit);
-    out->style[i] = (s->border_css.style_set & bit) ? s->border_css.style[i]
-                    : legacy                        ? CSS_BORDER_SOLID
-                                                    : CSS_BORDER_NONE;
-    out->width[i] = out->style[i] <= CSS_BORDER_HIDDEN ? 0
-                    : (s->edge_width_set & bit)        ? s->edge_width[i]
-                    : (s->flags & STYLE_BORDER)        ? s->border
-                                                       : 3;
+    out->style[i] = effective_style(s, i);
+    out->width[i] = css_border_width(s, i);
     unsigned long color = effective_color(s, i, current);
     out->shape[i] = (s->border_css.shape_set & (1u << i)) ? s->border_css.shape[i] : 1;
     out->color[i] = color == STYLE_TRANSPARENT ? 0 : 0xff000000u | (uint32_t)color;

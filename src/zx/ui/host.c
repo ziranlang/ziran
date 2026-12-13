@@ -1,6 +1,7 @@
 #include "../../ui/text_layout.h"
 #include "internal.h"
 #include "../styles.h"
+#include "../json.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -145,6 +146,104 @@ static int close_requested(void) {
 }
 #endif
 
+/* Site URLs refer exclusively to resources packed with this program. Keep
+ * paths in native storage so they survive VM collections and tree rebuilds. */
+static CssResource *site_files;
+static size_t site_count;
+CssFontFace zx_ui_font_face;
+
+int zx_ui_is_site(void) {
+  return site_files != NULL;
+}
+
+int zx_ui_site_resource(const char *base, const char *url, CssResource *out) {
+  if (!site_count || !*url || !strncmp(url, "//", 2) ||
+      url[strcspn(url, "/?#:")] == ':') {
+    return 0;
+  }
+  const char *slash = base && *url != '/' ? strrchr(base, '/') : NULL;
+  size_t prefix = slash ? (size_t)(slash - base + 1) : 0;
+  char *path = malloc(prefix + strlen(url) + 1);
+  if (!path) {
+    zx_error("out of memory");
+  }
+  if (prefix) {
+    memcpy(path, base, prefix);
+  }
+  size_t used = prefix;
+  while (*url && *url != '?' && *url != '#') {
+    size_t n = strcspn(url, "/?#");
+    if (n == 2 && !strncmp(url, "..", 2)) {
+      if (used) {
+        used--;
+        while (used && path[used - 1] != '/') {
+          used--;
+        }
+      }
+    } else if (n && !(n == 1 && *url == '.')) {
+      memcpy(path + used, url, n);
+      used += n;
+      if (url[n] == '/') {
+        path[used++] = '/';
+      }
+    }
+    url += n + (url[n] == '/');
+  }
+  path[used] = 0;
+  for (size_t i = 0; i < site_count; i++) {
+    if (!strcmp(site_files[i].path, path)) {
+      *out = site_files[i];
+      free(path);
+      return 1;
+    }
+  }
+  free(path);
+  return 0;
+}
+
+static void site_open(ZxRuntime *r) {
+  const ZxProgram *p = &r->program;
+  if (!p->resource_count) {
+    return;
+  }
+  const ZxResource *index = &p->resources[p->resource_count - 1];
+  if (strcmp(index->mime, "application/vnd.ziran.site+json")) {
+    return;
+  }
+  ZxValue manifest =
+      zx_json_parse(r, zx_utf8_bytes(r, (const char *)index->bytes, index->length), 0);
+  ZxRoots roots = {r->roots, &manifest, 1};
+  r->roots = &roots;
+  ZxValue files = zx_get(r, manifest, zx_utf8(r, "files"));
+  if (files.type != ZX_ARRAY) {
+    zx_error("invalid site file table");
+  }
+  site_count = files.heap->length;
+  site_files = calloc(site_count, sizeof *site_files);
+  if (site_count && !site_files) {
+    zx_error("out of memory");
+  }
+  for (size_t i = 0; i < site_count; i++) {
+    ZxValue pair = files.heap->items[i];
+    if (pair.type != ZX_ARRAY || pair.heap->length != 2 ||
+        pair.heap->items[0].type != ZX_STRING) {
+      zx_error("invalid site file record");
+    }
+    ZxValue id = pair.heap->items[1];
+    if (id.type != ZX_NUMBER ||
+        !(id.number >= 0 && id.number < p->resource_count - 1) ||
+        floor(id.number) != id.number) {
+      zx_error("invalid site file index");
+    }
+    const ZxResource *file = &p->resources[(uint32_t)id.number];
+    site_files[i] = (CssResource){zx_to_utf8(r, pair.heap->items[0]), file->mime,
+                                  file->bytes, file->length, (int)id.number};
+  }
+  r->roots = roots.parent;
+  css_resources(zx_ui_site_resource, zx_ui_font_face);
+  css_add_text(":where(pre,textarea){white-space:pre-wrap}");
+}
+
 static int ui_wake(ZxRuntime *r, int descriptor, int on) {
   (void)r;
   return platform_wake(descriptor, on);
@@ -152,6 +251,7 @@ static int ui_wake(ZxRuntime *r, int descriptor, int on) {
 
 void zx_ui_open(ZxRuntime *r) {
   css_reset();
+  site_open(r);
   css_add_text(":where(dialog){background:var(--mui-surface-raised,#ffffff)}");
   zx_ui.stylesheet_count = 0;
   zx_ui.runtime = r;
@@ -235,6 +335,9 @@ int zx_ui_frame(double time) {
 void zx_ui_close(void) {
   text_layout_clear_cache();
   platform_close();
+  if (zx_ui_font_face && zx_ui_is_site()) {
+    zx_ui_font_face(NULL, NULL);
+  }
   select_dispose(&zx_ui.dropdown);
   choice_dispose(&zx_ui.choices);
   range_dispose(&zx_ui.ranges);
@@ -246,6 +349,12 @@ void zx_ui_close(void) {
   zx_frames_dispose(&zx_ui.frames);
   zx_ui_motion_dispose();
   css_reset();
+  for (size_t i = 0; i < site_count; i++) {
+    free((char *)site_files[i].path);
+  }
+  free(site_files);
+  site_files = NULL;
+  site_count = 0;
   zx_ui.stylesheet_count = 0;
   zx_ui_input_focus(-1);
   zx_ui_tree_clear();

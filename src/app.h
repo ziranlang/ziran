@@ -101,6 +101,7 @@ typedef struct AppImage {
   int sx, sy, sw, sh;
   int x, y, w, h;
   int radius;
+  unsigned char html, object_fit, object_x, object_y;
 } AppImage;
 
 // Queued resources must outlive scene changes. Never retain provider handles

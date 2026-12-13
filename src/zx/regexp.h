@@ -476,6 +476,48 @@ static size_t regexp_surrogate(Replacement *out, const uint16_t *s, size_t n,
 
 /* Translate only tokens outside of escaped text. The original pattern is
  * preserved separately for .source and for cloning with different flags. */
+/* Length of a complete {n}, {n,} or {n,m} quantifier starting at s[i], or 0. */
+static size_t regexp_braces(const uint16_t *s, size_t n, size_t i) {
+  size_t j = i + 1, digits = 0;
+  while (j < n && s[j] >= '0' && s[j] <= '9') {
+    j++;
+    digits++;
+  }
+  if (!digits) {
+    return 0;
+  }
+  if (j < n && s[j] == ',') {
+    j++;
+    while (j < n && s[j] >= '0' && s[j] <= '9') {
+      j++;
+    }
+  }
+  return j < n && s[j] == '}' ? j + 1 - i : 0;
+}
+
+/* (?add-remove:...) takes each of i, m and s at most once overall and needs
+ * at least one flag. */
+static void regexp_modifiers(ZxRuntime *r, const uint16_t *s, size_t n, size_t i) {
+  unsigned seen = 0;
+  int removing = 0, flags = 0;
+  for (; i < n && s[i] != ':'; i++) {
+    if (s[i] == '-' && !removing) {
+      removing = 1;
+      continue;
+    }
+    const char *flag = s[i] && s[i] < 128 ? strchr("ims", (int)s[i]) : NULL;
+    unsigned bit = flag ? 1u << (flag - "ims") : 0;
+    if (!bit || (seen & bit)) {
+      regexp_error(r, "invalid regular expression modifiers");
+    }
+    seen |= bit;
+    flags++;
+  }
+  if (i == n || !flags) {
+    regexp_error(r, "invalid regular expression modifiers");
+  }
+}
+
 static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
                               ZxValue names, uint32_t *options) {
   unsigned mode = *mode_out;
@@ -516,6 +558,10 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
                             (s[i + 1] > 127 || !strchr(":=!<ims-", s[i + 1])))) {
           regexp_error(r, "invalid regular expression group");
         }
+        if (!pass && s[i] == '?' && i + 1 < n && s[i + 1] < 128 && s[i + 1] &&
+            strchr("ims-", s[i + 1])) {
+          regexp_modifiers(r, s, n, i + 1);
+        }
         if (i + 2 < n && s[i] == '?' && s[i + 1] == '<') {
           if (s[i + 2] != '!' && s[i + 2] != '=') {
             regexp_emit(&out, "(?<");
@@ -528,6 +574,15 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
             *options &= ~PCRE2_MATCH_UNSET_BACKREF;
           }
         }
+      }
+      if (!bracket && (mode & (RX_UNICODE | RX_SETS)) && (c == '{' || c == '}')) {
+        size_t quantifier = c == '{' ? regexp_braces(s, n, start) : 0;
+        if (!quantifier) {
+          regexp_error(r, "lone quantifier brackets");
+        }
+        emit_units(&out, s + start, quantifier);
+        i = start + quantifier;
+        continue;
       }
       if (c != '\\' || i == n) {
         emit_units(&out, s + start, 1);
@@ -565,10 +620,24 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
           if (alias) {
             emit_units(&out, s + start, 3);
             regexp_emit(&out, alias);
-            i = j;
+            regexp_emit(&out, "}");
+            i = j + 1;
             continue;
           }
 #endif
+        }
+      }
+      /* A braced escape keeps its braces, which are not quantifier brackets. */
+      if ((mode & (RX_UNICODE | RX_SETS)) && (c == 'p' || c == 'P' || c == 'u') &&
+          i < n && s[i] == '{') {
+        size_t close = i;
+        while (close < n && s[close] != '}') {
+          close++;
+        }
+        if (close < n) {
+          emit_units(&out, s + start, close + 1 - start);
+          i = close + 1;
+          continue;
         }
       }
       emit_units(&out, s + start, 2);

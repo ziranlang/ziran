@@ -15,6 +15,10 @@
   on production React DOM and Ziran in 30 browser workloads with raw samples,
   per-run medians, 95th percentiles and download sizes at `/benchmarks?compare=mui`.
 
+- Compare Ziran .zx and native C across eight CUI workloads at
+  `/benchmarks?compare=cui`. Download raw timings and matching frame hashes,
+  or run `npm run bench:cui` on Linux.
+
 - Minify the web host and fetch the ZX image while the entry script loads.
 
 - Cache packaged carousel artwork at the display size on X11 so revisiting

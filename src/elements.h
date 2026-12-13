@@ -180,6 +180,13 @@ enum {
   X(shaderMaterial, ELEM_OBJECT3D, 0, 0, 0)                                            \
   X(rawShaderMaterial, ELEM_OBJECT3D, 0, 0, 0)                                         \
   X(color, ELEM_OBJECT3D, 0, 0, 0)                                                     \
-  X(fog, ELEM_OBJECT3D, 0, 0, 0)
+  X(fog, ELEM_OBJECT3D, 0, 0, 0)                                                       \
+  X(threeLine, ELEM_OBJECT3D, 0, 0, 0)                                                 \
+  X(lineSegments, ELEM_OBJECT3D, 0, 0, 0)                                              \
+  X(lineLoop, ELEM_OBJECT3D, 0, 0, 0)                                                  \
+  X(points, ELEM_OBJECT3D, 0, 0, 0)                                                    \
+  X(lineBasicMaterial, ELEM_OBJECT3D, 0, 0, 0)                                         \
+  X(pointsMaterial, ELEM_OBJECT3D, 0, 0, 0)                                            \
+  X(instancedMesh, ELEM_OBJECT3D, 0, 0, 0)
 
 #endif

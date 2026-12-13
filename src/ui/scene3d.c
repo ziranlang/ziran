@@ -13,6 +13,11 @@ static const char *const tags[Scene3dKindCount] = {
     "threeCanvas",
     "group",
     "mesh",
+    "threeLine",
+    "lineSegments",
+    "lineLoop",
+    "points",
+    "instancedMesh",
     "perspectiveCamera",
     "orthographicCamera",
     "ambientLight",
@@ -34,6 +39,8 @@ static const char *const tags[Scene3dKindCount] = {
     "meshStandardMaterial",
     "shaderMaterial",
     "rawShaderMaterial",
+    "lineBasicMaterial",
+    "pointsMaterial",
     "color",
     "fog",
 };
@@ -68,9 +75,27 @@ const char *scene3d_tag_name(int kind) {
   return kind >= 0 && kind < Scene3dKindCount ? tags[kind] : "3D element";
 }
 
+int scene3d_primitive(int kind) {
+  switch (kind) {
+  case Scene3dMesh:
+  case Scene3dInstancedMesh:
+    return Scene3dTriangles;
+  case Scene3dLine:
+    return Scene3dLineStrip;
+  case Scene3dLineSegments:
+    return Scene3dLineList;
+  case Scene3dLineLoop:
+    return Scene3dLineRing;
+  case Scene3dPoints:
+    return Scene3dPointList;
+  default:
+    return -1;
+  }
+}
+
 int scene3d_is_object(int kind) {
-  return kind == Scene3dGroup || kind == Scene3dMesh || scene3d_is_camera(kind) ||
-         scene3d_is_light(kind);
+  return kind == Scene3dGroup || scene3d_primitive(kind) >= 0 ||
+         scene3d_is_camera(kind) || scene3d_is_light(kind);
 }
 
 int scene3d_is_geometry(int kind) {
@@ -78,7 +103,7 @@ int scene3d_is_geometry(int kind) {
 }
 
 int scene3d_is_material(int kind) {
-  return kind >= Scene3dBasicMaterial && kind <= Scene3dRawShaderMaterial;
+  return kind >= Scene3dBasicMaterial && kind <= Scene3dPointsMaterial;
 }
 
 int scene3d_is_light(int kind) {
@@ -133,6 +158,9 @@ Scene3dNode *scene3d_create(const char *tag) {
   material->fog = kind != Scene3dShaderMaterial && kind != Scene3dRawShaderMaterial;
   material->roughness = 1;
   material->emissive_intensity = 1;
+  material->size = 1;
+  material->line_width = 1;
+  material->size_attenuation = 1;
 
   white(&node->color);
   white(&node->ground);
@@ -175,6 +203,8 @@ void scene3d_dispose(Scene3dNode *node) {
   }
   free(node->material.uniforms);
   free(node->array);
+  free(node->instance_matrices);
+  free(node->instance_colors);
   scene3d_geometry_clear(&node->geometry);
   free(node->scene.draws);
   free(node->scene.lights);
@@ -283,6 +313,12 @@ static void material_flag(Scene3dNode *node, const char *name, double value) {
     material->metalness = (float)value;
   } else if (!strcmp(name, "emissiveIntensity") && lit) {
     material->emissive_intensity = (float)value;
+  } else if (!strcmp(name, "size") && node->kind == Scene3dPointsMaterial) {
+    material->size = (float)value;
+  } else if (!strcmp(name, "sizeAttenuation") && node->kind == Scene3dPointsMaterial) {
+    material->size_attenuation = value != 0;
+  } else if (!strcmp(name, "linewidth") && node->kind == Scene3dLineBasicMaterial) {
+    material->line_width = (float)value;
   } else {
     unsupported(node, name);
   }
@@ -382,6 +418,14 @@ void scene3d_number(Scene3dNode *node, const char *name, double value) {
       node->render_order = (int)value;
       return;
     }
+    if (!strcmp(name, "count") && node->kind == Scene3dInstancedMesh) {
+      if (value < 0 || value != floor(value)) {
+        scene3d_fail("instancedMesh count must be a whole number");
+      }
+      node->instance_limit = (size_t)value;
+      node->has_instance_limit = 1;
+      return;
+    }
     if (!strcmp(name, "frustumCulled")) {
       return;
     }
@@ -435,7 +479,9 @@ static void set_color_text(Scene3dColorInput *color, const char *text) {
 static Scene3dColorInput *color_input(Scene3dNode *node, const char *name) {
   int lit =
       node->kind == Scene3dLambertMaterial || node->kind == Scene3dStandardMaterial;
-  int plain = node->kind == Scene3dBasicMaterial || lit;
+  int plain = node->kind == Scene3dBasicMaterial ||
+              node->kind == Scene3dLineBasicMaterial ||
+              node->kind == Scene3dPointsMaterial || lit;
   if (!strcmp(name, "color") && (plain || scene3d_is_light(node->kind))) {
     return &node->color;
   }
@@ -477,6 +523,28 @@ void scene3d_numbers(Scene3dNode *node, const char *name, const double *values,
     node->array = scene3d_allocate(count, sizeof *node->array);
     memcpy(node->array, values, count * sizeof *values);
     node->array_count = count;
+    return;
+  }
+  if (node->kind == Scene3dInstancedMesh && !strcmp(name, "instanceMatrix")) {
+    if (count % 16) {
+      scene3d_fail("instancedMesh instanceMatrix needs 16 numbers per instance");
+    }
+    free(node->instance_matrices);
+    node->instance_matrices = scene3d_allocate(count, sizeof *node->instance_matrices);
+    memcpy(node->instance_matrices, values, count * sizeof *values);
+    node->instance_matrix_count = count / 16;
+    return;
+  }
+  if (node->kind == Scene3dInstancedMesh && !strcmp(name, "instanceColor")) {
+    if (count % 3) {
+      scene3d_fail("instancedMesh instanceColor needs three numbers per instance");
+    }
+    free(node->instance_colors);
+    node->instance_colors = scene3d_allocate(count, sizeof *node->instance_colors);
+    for (size_t i = 0; i < count; i++) {
+      node->instance_colors[i] = (float)values[i];
+    }
+    node->instance_color_count = count / 3;
     return;
   }
   unsupported(node, name);
@@ -528,7 +596,7 @@ static Scene3dArgument *argument(Scene3dNode *node, size_t index) {
                  SCENE3D_MAX_ARGS);
   }
   if (scene3d_is_material(node->kind) || node->kind == Scene3dRoot ||
-      node->kind == Scene3dGroup || node->kind == Scene3dMesh) {
+      node->kind == Scene3dGroup || scene3d_primitive(node->kind) >= 0) {
     scene3d_fail("%s does not take constructor args", scene3d_tag_name(node->kind));
   }
   Scene3dArgument *slot = &node->args[index];

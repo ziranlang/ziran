@@ -207,7 +207,7 @@ static const char *default_attach(int kind) {
 
 static void add_draw(Layout *layout, int index, const double world[16],
                      const Scene3dGeometry *geometry, const Scene3dMaterial *material,
-                     int pickable) {
+                     const float *tint, int primitive, int pickable) {
   Scene3dNode *root = layout->root;
   Scene3d *scene = &root->scene;
   if (scene->draw_count == root->draw_capacity) {
@@ -227,6 +227,10 @@ static void add_draw(Layout *layout, int index, const double world[16],
   mat4_to_float(draw->world, world);
   draw->geometry = geometry;
   draw->material = material;
+  for (int i = 0; i < 3; i++) {
+    draw->tint[i] = tint ? tint[i] : 1;
+  }
+  draw->primitive = primitive;
   draw->render_order = layout->bundle->node[index].scene3d->render_order;
   draw->node = index;
 }
@@ -253,8 +257,10 @@ static void register_target(Layout *layout, int index) {
 
 static void traverse(Layout *layout, int index, const double parent[16], int pickable);
 
+/* primitive is what the owning object draws, or -1 when it draws nothing. */
 static void traverse_children(Layout *layout, int index, const double world[16],
-                              int pickable, int mesh) {
+                              int pickable, int primitive) {
+  int mesh = primitive >= 0;
   Node *node = &layout->bundle->node[index];
   const Scene3dGeometry *geometry = NULL;
   const Scene3dMaterial *material = NULL;
@@ -269,7 +275,8 @@ static void traverse_children(Layout *layout, int index, const double world[16],
     if (scene3d_is_geometry(s->kind) || scene3d_is_material(s->kind)) {
       const char *attach = s->attach ? s->attach : default_attach(s->kind);
       if (!mesh) {
-        scene3d_fail("%s must be inside a mesh", scene3d_tag_name(s->kind));
+        scene3d_fail("%s must be inside a mesh, line or points object",
+                     scene3d_tag_name(s->kind));
       }
       if (strcmp(attach, default_attach(s->kind))) {
         scene3d_fail("unsupported attach %s for %s", attach, scene3d_tag_name(s->kind));
@@ -278,6 +285,7 @@ static void traverse_children(Layout *layout, int index, const double world[16],
         if (geometry) {
           scene3d_fail("a mesh takes one geometry");
         }
+        s->primitive = primitive;
         scene3d_geometry_build(layout->bundle, child, s);
         geometry = &s->geometry;
       } else {
@@ -304,9 +312,34 @@ static void traverse_children(Layout *layout, int index, const double world[16],
                                                      .tone_mapped = 1,
                                                      .fog = 1,
                                                      .roughness = 1,
-                                                     .emissive_intensity = 1};
-    add_draw(layout, index, world, geometry, material ? material : &default_material,
-             pickable);
+                                                     .emissive_intensity = 1,
+                                                     .size = 1,
+                                                     .line_width = 1,
+                                                     .size_attenuation = 1};
+    /* Picking intersects triangles. Lines and points are drawn only. */
+    pickable = pickable && primitive == Scene3dTriangles;
+    if (!material) {
+      material = &default_material;
+    }
+    const Scene3dNode *owner = node->scene3d;
+    if (owner->kind == Scene3dInstancedMesh) {
+      /* One draw per instance, each with its own matrix below this object. */
+      size_t count = owner->instance_matrix_count;
+      if (owner->has_instance_limit && owner->instance_limit < count) {
+        count = owner->instance_limit;
+      }
+      for (size_t i = 0; i < count; i++) {
+        double placed[16];
+        mat4_multiply(placed, world, owner->instance_matrices + i * 16);
+        add_draw(layout, index, placed, geometry, material,
+                 i < owner->instance_color_count ? owner->instance_colors + i * 3
+                                                 : NULL,
+                 primitive, pickable);
+      }
+      pickable = pickable && count;
+    } else {
+      add_draw(layout, index, world, geometry, material, NULL, primitive, pickable);
+    }
     if (pickable) {
       register_target(layout, index);
     }
@@ -362,7 +395,8 @@ static void traverse(Layout *layout, int index, const double parent[16], int pic
     return;
   }
   if (!scene3d_is_object(s->kind)) {
-    scene3d_fail("%s must be inside a mesh", scene3d_tag_name(s->kind));
+    scene3d_fail("%s must be inside a mesh, line or points object",
+                 scene3d_tag_name(s->kind));
   }
   if (s->attach) {
     scene3d_fail("%s does not support attach", scene3d_tag_name(s->kind));
@@ -403,7 +437,7 @@ static void traverse(Layout *layout, int index, const double parent[16], int pic
   } else if (scene3d_is_light(s->kind)) {
     add_light(layout, s, world);
   }
-  traverse_children(layout, index, world, pickable, s->kind == Scene3dMesh);
+  traverse_children(layout, index, world, pickable, scene3d_primitive(s->kind));
 }
 
 static void default_camera(Layout *layout) {
@@ -706,13 +740,14 @@ static uint64_t hash_image(uint64_t hash, const AppImage *image) {
 }
 
 static uint64_t hash_material(uint64_t hash, const Scene3dMaterial *m) {
-  int flags[] = {m->kind,       m->transparent, m->side,        m->blending,
-                 m->depth_test, m->depth_write, m->tone_mapped, m->vertex_colors,
-                 m->fog,        m->has_map};
-  float values[] = {m->color[0],    m->color[1],          m->color[2],
-                    m->emissive[0], m->emissive[1],       m->emissive[2],
-                    m->opacity,     m->alpha_test,        m->roughness,
-                    m->metalness,   m->emissive_intensity};
+  int flags[] = {m->kind,        m->transparent,     m->side,
+                 m->blending,    m->depth_test,      m->depth_write,
+                 m->tone_mapped, m->vertex_colors,   m->fog,
+                 m->has_map,     m->size_attenuation};
+  float values[] = {
+      m->color[0],           m->color[1], m->color[2],   m->emissive[0], m->emissive[1],
+      m->emissive[2],        m->opacity,  m->alpha_test, m->roughness,   m->metalness,
+      m->emissive_intensity, m->size,     m->line_width};
   hash = mix(hash, flags, sizeof flags);
   hash = mix(hash, values, sizeof values);
   if (m->has_map) {
@@ -750,6 +785,8 @@ uint64_t scene3d_frame_hash(const Scene3d *scene) {
     hash = mix(hash, d->world, sizeof d->world);
     hash = mix(hash, &d->geometry->key, sizeof d->geometry->key);
     hash = mix(hash, &d->render_order, sizeof d->render_order);
+    hash = mix(hash, &d->primitive, sizeof d->primitive);
+    hash = mix(hash, d->tint, sizeof d->tint);
     hash = hash_material(hash, d->material);
   }
   if (scene->light_count) {

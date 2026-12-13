@@ -138,18 +138,44 @@ def language_examples(library, sources):
     return variants
 
 
-def gallery_runtimes(library, runtime, variants, stylesheet=None):
-    """Compile the C and Lua downloads for the featured gallery preview."""
+def gallery_runtimes(library, runtime, variants, styles=None):
+    """Bundle each frontend once. Instantiate only the example in this frame."""
     runtimes = {'tsx': runtime}
     with TemporaryDirectory(prefix='ziran-gallery-') as directory:
-        modules = os.path.relpath(ROOT / 'modules', directory)
-        if stylesheet is not None:
-            (Path(directory) / 'showcase.css').write_text(stylesheet)
+        staging = Path(directory)
+        modules = os.path.relpath(ROOT / 'modules', staging)
+        prefix = 'ziran/cui/' if library == 'cui' else '../../modules/'
+        local = modules + ('/cui/' if library == 'cui' else '/')
+        for filename, css in (styles or {}).items():
+            (staging / filename).write_text(css)
         for language in ('c', 'lua'):
-            entry = Path(directory) / f'main.{language}'
-            prefix = 'ziran/cui/' if library == 'cui' else '../../modules/'
-            local = modules + ('/cui/' if library == 'cui' else '/')
-            entry.write_text(variants[language].replace('"' + prefix, '"' + local))
+            imports = []
+            for name, sources in variants.items():
+                path = staging / f'{name}.{language}'
+                source = sources[language].replace('"' + prefix, '"' + local)
+                # Each download returns a window. Delay its construction until the
+                # document is mounted, just as the TSX gallery does for its views.
+                if language == 'lua':
+                    source = 'return function()\n' + source.removeprefix('--!view\n') + 'end\n'
+                    imports.append(f'import {name} from "./{path.name}";')
+                else:
+                    source = f'#define zx_view gallery_{name}\n' + source
+                    imports.append(f'import {{ gallery_{name} as {name} }} from "./{path.name}";')
+                path.write_text(source)
+            entry = staging / 'gallery.tsx'
+            entry.write_text('\n'.join(imports) + f'''
+const views: Record<string, () => any> = {{ {', '.join(variants)} }};
+let preview: JSX.Element | undefined;
+function select(name: string) {{
+  preview = views[name]().children[0];
+}}
+export default (
+  <div>
+    <input id="gallery-view" type="hidden" onInput={{select}} />
+    {{preview}}
+  </div>
+);
+''')
             runtimes[language] = compile_preview(f'{library}-{language}', entry, group=library)
     return runtimes
 

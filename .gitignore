@@ -65,3 +65,6 @@ __pycache__/
 /site/assets/mui-runtime/
 /site/mui.html
 /site/mui/
+/site/assets/cui-runtime/
+/site/cui.html
+/site/cui/

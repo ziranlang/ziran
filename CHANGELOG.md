@@ -39,6 +39,8 @@
   HTML attributes such as `once` separate from event handlers.
 - Render packaged HTML stylesheets, web fonts and images in the native X11
   viewer. Honor responsive widths, automatic margins and image aspect ratios.
+- Explore all 12 CUI functions at `/cui` with live previews and downloadable
+  TSX. Adjust a waveform or record samples in the interactive playground.
 - Browse Material UI at `/mui` with a dedicated page for each of 129 components.
   Try 52 live examples and copy their TSX. Customize the color, corner radius,
   density and appearance in the theme editor and download the resulting CSS.

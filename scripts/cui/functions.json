@@ -1,0 +1,14 @@
+{
+  "create": ["Counters", "Give each mounted surface a unique ID. These counters use the same button ID on separate surfaces, so each keeps its own count."],
+  "view": ["Appearance", "Mount a surface in a parent with an explicit height. The draw callback runs each frame. A second callback tells CUI when to paint in dark mode."],
+  "column": ["Stack", "Stack items vertically. Padding sets the space around the group and gap sets the distance between its children."],
+  "row": ["Toolbar", "Place controls side by side. The row wraps onto another line when space runs out. Try narrowing the preview."],
+  "heading": ["Title", "Draw a level-one heading. Edit the notebook title to see the heading and its accessible name change together."],
+  "text": ["Tally", "Show a line of text. Each time you clap, the next frame displays the updated count."],
+  "button": ["Tally", "Run an action when the button returns true. Click Clap or focus it and press Enter to increase the count."],
+  "input": ["Title", "Edit one line of text and keep the returned value for the next frame. The placeholder also names the field for screen readers."],
+  "textarea": ["Notebook", "Edit several lines in a scrollable field. The optional height is in points and defaults to 96. Try pasting a paragraph or pressing Enter."],
+  "slider": ["Tempo", "Choose a value between two limits. Drag the thumb or use the arrow keys to change the tempo and see how long each beat lasts."],
+  "dialog": ["Confirmation", "Open a modal and keep its returned state. Confirm to clear the drafts, or press Escape to dismiss the dialog and return focus to the button."],
+  "lineChart": ["Wave", "Plot a named series of up to 1,024 numbers. Move the slider to change the number of cycles, then hover over the curve to inspect a sample."]
+}

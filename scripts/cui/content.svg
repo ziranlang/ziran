@@ -1,0 +1,11 @@
+<svg class="layers" viewBox="0 0 130 112" aria-hidden="true">
+  <g transform="matrix(1 -.25 0 1 18 35)" stroke="currentColor" stroke-width="1.3">
+    <rect x="5" y="5" width="90" height="65" rx="7" fill="currentColor"/>
+    <rect width="90" height="65" rx="7" fill="var(--face)"/>
+    <path d="M11 12H36M11 19H28" stroke-width="3" stroke-linecap="round"/>
+    <path d="M11 32H80M11 44H80M11 56H80" opacity=".35" stroke-dasharray="3 3"/>
+    <path d="M11 46 30 32 46 41 61 25 79 15V56H11Z" fill="currentColor" fill-opacity=".2" stroke="none"/>
+    <path d="M11 46 30 32 46 41 61 25 79 15" stroke-width="2.7" fill="none"/>
+    <g fill="white" stroke-width="2"><circle cx="30" cy="32" r="3"/><circle cx="46" cy="41" r="3"/><circle cx="79" cy="15" r="3"/></g>
+  </g>
+</svg>

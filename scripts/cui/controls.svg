@@ -1,0 +1,15 @@
+<svg class="layers" viewBox="0 0 130 112" aria-hidden="true">
+  <g transform="matrix(1 -.25 0 1 16 32)" stroke="currentColor" stroke-width="1.4">
+    <g fill="currentColor">
+      <rect x="4" y="5" width="94" height="30" rx="8"/>
+      <rect x="4" y="46" width="94" height="30" rx="8"/>
+    </g>
+    <g fill="var(--face)">
+      <rect width="94" height="30" rx="8"/>
+      <rect y="41" width="94" height="30" rx="8"/>
+    </g>
+    <path d="M13 15H81M13 56H81" stroke-linecap="round" stroke-width="4" opacity=".3"/>
+    <path d="M13 15H60M13 56H34" stroke-linecap="round" stroke-width="4"/>
+    <g fill="white" stroke-width="2"><circle cx="60" cy="15" r="7"/><circle cx="34" cy="56" r="7"/></g>
+  </g>
+</svg>

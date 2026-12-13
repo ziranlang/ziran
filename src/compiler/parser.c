@@ -754,7 +754,14 @@ static Node *primary(Parser *p) {
         token_expect(l, "]");
         prop->text = prop->b->kind == N_STRING ? prop->b->text : "";
       } else {
+        Token key = l->token;
         prop->text = parse_property_name(p);
+        /* Static names use NUL-terminated spelling. Route embedded NULs
+         * through the length-aware string constant path instead. */
+        if (key.kind == TOK_STRING && memchr(key.text, 0, key.text_length)) {
+          prop->b = class_node(prop, N_STRING, key.text);
+          prop->b->text_length = key.text_length;
+        }
       }
       if ((generator || accessor || async_method) && !token_is(l, "(") &&
           !token_is(l, "<")) {
@@ -868,6 +875,17 @@ static Node *primary(Parser *p) {
       prototype = NULL;
     } else if (duplicate) {
       source_error(l->source, duplicate->start, "duplicate __proto__ setter");
+    }
+    if (frontend_javascript_source(l->source)) {
+      /* Convert each computed name before evaluating its value. This also
+       * preserves the order across a yield or a descriptor definition. */
+      for (Node *prop = n->items; prop; prop = prop->next) {
+        if (prop->b && prop->b->kind != N_STRING && prop->b->kind != N_NUMBER) {
+          Node *key = class_node(prop, N_UNARY, "[[ToPropertyKey]]");
+          key->a = prop->b;
+          prop->b = key;
+        }
+      }
     }
     Node *result = accessors || prototype ? literal_accessors(n, prototype) : n;
     if (home->text) {
@@ -1011,17 +1029,21 @@ static void assignment_pattern(Node *pattern) {
   }
 }
 
+int parse_assignment_operator(const char *op) {
+  return !strcmp(op, "=") || !strcmp(op, "+=") || !strcmp(op, "-=") ||
+         !strcmp(op, "*=") || !strcmp(op, "**=") || !strcmp(op, "/=") ||
+         !strcmp(op, "%=") || !strcmp(op, "&=") || !strcmp(op, "|=") ||
+         !strcmp(op, "^=") || !strcmp(op, "&&=") || !strcmp(op, "||=") ||
+         !strcmp(op, "?"
+                     "?=") ||
+         !strcmp(op, "<<=") || !strcmp(op, ">>=") || !strcmp(op, ">>>=");
+}
+
 static int precedence(const char *op) {
   if (!strcmp(op, ",")) {
     return 1;
   }
-  if (!strcmp(op, "=") || !strcmp(op, "+=") || !strcmp(op, "-=") || !strcmp(op, "*=") ||
-      !strcmp(op, "**=") || !strcmp(op, "/=") || !strcmp(op, "%=") ||
-      !strcmp(op, "&=") || !strcmp(op, "|=") || !strcmp(op, "^=") ||
-      !strcmp(op, "&&=") || !strcmp(op, "||=") ||
-      !strcmp(op, "?"
-                  "?=") ||
-      !strcmp(op, "<<=") || !strcmp(op, ">>=") || !strcmp(op, ">>>=")) {
+  if (parse_assignment_operator(op)) {
     return 2;
   }
   if (!strcmp(op, "?")) {

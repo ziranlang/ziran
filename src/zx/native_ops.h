@@ -2,6 +2,7 @@
 #define ZIRAN_ZX_NATIVE_OPS_H
 
 #include "heap.h"
+#include <string.h>
 
 /* A value is larger than an ARM argument register. Share the copies, bounds
    checks and heap checks across generated call sites in size builds. Keep

@@ -44,6 +44,12 @@
   The terminal reuses the libvterm engine. Inspect individual case results for
   each frontend and run the selected language across both UI galleries.
 
+- Compare all 422 named exports of Three.js r180 with the C `three` module on
+  the ZX interpreter and as native code. The module adds generated geometry,
+  lines, points, instanced and skinned meshes, helpers, loaders, keyframe
+  playback, a renderer that draws through the native canvas, and audio objects
+  that drive a host-supplied audio graph.
+
 - Pass C99 functions such as `void reverse(void)` and `void update(double dt)`
   directly to ZX modules with `zxv_callback`. Use `zxv_bind` for captured state.
 

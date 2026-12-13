@@ -222,9 +222,12 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     append(out, "Array<");
     signature(out, t->element, node, seen, depth);
     append(out, ">");
-    return;
+    if (!t->properties || t->numeric_view || t->name) {
+      return;
+    }
+    append(out, " & ");
   }
-  if (t->kind == ZX_OBJECT) {
+  if (t->kind == ZX_OBJECT || t->kind == ZX_ARRAY) {
     append(out, "{ ");
     for (Symbol *p = t->properties; p; p = p->next) {
       quote(out, p->name);
@@ -232,7 +235,7 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
       signature(out, p->type, node, seen, depth);
       append(out, "; ");
     }
-    if (t->element) {
+    if (t->kind == ZX_OBJECT && t->element) {
       append(out, "[key: string]: ");
       signature(out, t->element, node, seen, depth);
       append(out, "; ");
@@ -241,7 +244,9 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     return;
   }
   if (t->kind == ZX_FUNCTION) {
-    int overloaded = t->next != NULL;
+    Symbol *members =
+        t->properties && t->properties->declaration ? t->properties : NULL;
+    int overloaded = t->next != NULL || members != NULL;
     if (overloaded) {
       append(out, "{ ");
     }
@@ -285,6 +290,12 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
       }
     }
     if (overloaded) {
+      for (Symbol *p = members; p; p = p->next) {
+        quote(out, p->name);
+        append(out, p->optional ? "?: " : ": ");
+        signature(out, p->type, node, seen, depth);
+        append(out, "; ");
+      }
       append(out, "}");
     }
     return;

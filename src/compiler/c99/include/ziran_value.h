@@ -5,6 +5,24 @@
 
 typedef __zx_value zx_value;
 
+/* Public bindings for static void zx_module_init(void). Types are read only by
+ * the compiler. The same value slots serve C, Lua and TypeScript callers. */
+void __zxv_export(const char *name, zx_value value, const char *signature);
+void __zxv_types(const char *declarations);
+#define zxv_export __zxv_export
+#define zxv_types __zxv_types
+
+zx_value __zxv_regexp(zx_value source, zx_value flags);
+zx_value __zxv_new_set(zx_value iterable);
+zx_value __zxv_error(zx_value message);
+zx_value __zxv_promise_resolve(zx_value value);
+zx_value __zxv_promise_all(zx_value values);
+#define zxv_regexp __zxv_regexp
+#define zxv_new_set __zxv_new_set
+#define zxv_error __zxv_error
+#define zxv_promise_resolve __zxv_promise_resolve
+#define zxv_promise_all __zxv_promise_all
+
 /* Named and side-effect imports use literal paths resolved at build time. */
 zx_value __zxv_import(const char *path, const char *name);
 void __zxv_load(const char *path);

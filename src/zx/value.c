@@ -1543,6 +1543,9 @@ static ZxValue read_jsx_binding(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue string_raw(ZxRuntime *, const ZxValue *, size_t);
 static ZxValue create_realm(ZxRuntime *);
+#ifndef ZX_NO_ASYNC
+static ZxValue import_call(ZxRuntime *, const ZxValue *, size_t);
+#endif
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   if (id == ZX_BUILTIN_STRING_RAW) {
@@ -1563,6 +1566,11 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_ATOMICS) {
     return atomics_namespace(r);
   }
+#ifndef ZX_NO_ASYNC
+  if (id == ZX_BUILTIN_DYNAMIC_IMPORT) {
+    return import_call(r, args, n);
+  }
+#endif
   if (id == ZX_BUILTIN_CREATE_REALM) {
     return create_realm(r);
   }
@@ -1578,7 +1586,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id >= ZX_BUILTIN_OBJECT && id <= ZX_BUILTIN_REFLECT_CONSTRUCT) {
     return reflection_builtin(r, id, args, n);
   }
-  if (id >= ZX_BUILTIN_OBJECT_VALUES && id <= ZX_BUILTIN_OBJECT_ASSIGN) {
+  if (id == ZX_BUILTIN_FOR_IN_KEYS ||
+      (id >= ZX_BUILTIN_OBJECT_VALUES && id <= ZX_BUILTIN_OBJECT_ASSIGN)) {
     return object_builtin(r, id, args, n);
   }
   if (id == ZX_BUILTIN_ITERATOR_FROM) {
@@ -2162,9 +2171,13 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
                         zx_boolean(r->focus != NULL)};
     return zx_object(r, keys, values, 3);
   }
+  if (id == ZX_BUILTIN_DOCUMENT) {
+    /* A DOM host replaces this binding when attached. Host-free programs
+     * must be able to test for a document before touching document APIs. */
+    return zx_void();
+  }
   if (id == ZX_BUILTIN_QUERY_SELECTOR || id == ZX_BUILTIN_ELEMENT_BY_ID ||
-      id == ZX_BUILTIN_DOCUMENT || id == ZX_BUILTIN_DOM_PARSER ||
-      id == ZX_BUILTIN_PARSE_HTML_UNSAFE) {
+      id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_PARSE_HTML_UNSAFE) {
     zx_error("document access requires a DOM host");
   }
   if (id == ZX_BUILTIN_HOST_LOCALE) {
@@ -2577,6 +2590,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
 #include "reflection.h"
 #include "realm.h"
 #include "shadow_realm.h"
+#include "module_import.h"
 #include "temporal.h"
 #include "intl.h"
 #include "regexp.h"

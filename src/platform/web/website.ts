@@ -1,5 +1,6 @@
 import type { ZxProgram } from "../../zx/format.ts";
 import { Runtime } from "./runtime.ts";
+import { importAttributes, ModuleNamespaces } from "./modules.ts";
 
 export type ScriptEntry = [
   id: number,
@@ -19,6 +20,7 @@ export type Binding = [
     | "import"
     | "moduleImport"
     | "documentImport"
+    | "reexport"
     | "namespace"
     | "moduleMeta"
     | "documentMeta"
@@ -136,9 +138,17 @@ class ScriptBindings {
 
 // A document has one set of module slots, shared by all its script tags.
 // Only the parser (or a handler declaration) starts a script's body.
-export function install(image: ZxProgram, entries: ScriptEntry[], bindings: Binding[]) {
+export function install(
+  image: ZxProgram,
+  entries: ScriptEntry[],
+  bindings: Binding[],
+  factory?: Function
+) {
   const runtime = new Runtime(image);
   runtime.attachDocument();
+  if (factory) {
+    runtime.installCompiled(factory);
+  }
   runtime.initialize();
   const names = new Map(
     entries
@@ -153,36 +163,15 @@ export function install(image: ZxProgram, entries: ScriptEntry[], bindings: Bind
       .filter(([, , role]) => role === "import" || role === "module")
       .map(([id, name]) => [name, id])
   );
-  const namespaces = new Map<string, object>();
+  const namespaces = new ModuleNamespaces(runtime);
   function namespace(name: string) {
-    const cached = namespaces.get(name);
-    if (cached) {
-      return cached;
-    }
-    const module = modules.get(name);
-    if (module === undefined) {
-      throw Error(`Unknown ZX module ${name}`);
-    }
-    const value = Object.create(null);
-    const exports = new Map(
-      image.modules[module].exports.map((item) => [image.strings[item.name], item.slot])
-    );
-    exports.delete("[[evaluate]]");
-    for (const key of Array.from(exports.keys()).sort()) {
-      const slot = exports.get(key);
-      Object.defineProperty(value, key, {
-        enumerable: true,
-        get: () => runtime.globals[module][slot]
-      });
-    }
-    Object.defineProperty(value, Symbol.toStringTag, { value: "Module" });
-    namespaces.set(name, Object.freeze(value));
-    return value;
+    return namespaces.get(name);
   }
-  function importModule(id: number) {
-    // import() returns a fresh promise. The evaluation record and live
-    // namespace are shared with every static and dynamic importer.
-    return Promise.resolve().then(() => namespace(evaluate(id)));
+  async function importModule(id: number, options?: unknown) {
+    // Each import has its own promise and shares the module evaluation record.
+    importAttributes(options);
+    await undefined;
+    return namespace(evaluate(id));
   }
   function moduleURL(name: string) {
     return new URL(
@@ -191,9 +180,10 @@ export function install(image: ZxProgram, entries: ScriptEntry[], bindings: Bind
     );
   }
   function importURL(base?: URL) {
-    return (specifier: unknown) => {
+    return (specifier: unknown, options?: unknown) => {
       try {
         const path = `${specifier}`;
+        importAttributes(options);
         if (!/^(?:\.{1,2}\/|\/|[a-z][a-z0-9+.-]*:)/i.test(path)) {
           throw TypeError(`Invalid module specifier ${path}`);
         }
@@ -226,6 +216,23 @@ export function install(image: ZxProgram, entries: ScriptEntry[], bindings: Bind
     }
     if (kind === "import") {
       runtime.globals[i][slot] = importModule;
+      continue;
+    }
+    if (kind === "reexport") {
+      const target = modules.get(name);
+      const source = binding[4];
+      if (
+        target === undefined ||
+        source === undefined ||
+        !Number.isInteger(source) ||
+        source < 0 ||
+        source >= runtime.globals[target].length
+      ) {
+        throw Error(`Invalid re-export ${module}:${name}`);
+      }
+      Object.defineProperty(runtime.globals[i], slot, {
+        get: () => runtime.globals[target][source]
+      });
       continue;
     }
     if (kind === "namespace") {

@@ -295,14 +295,20 @@ static Node *value_reexports(Parser *p, Node *exports) {
     Node *binding = class_node(e, N_BIND, e->text);
     char *alias = source_alloc(e->source->arena, 48);
     snprintf(alias, 48, "[[Reexport%zu]]", e->start);
-    /* ZX module exports point at a slot owned by the forwarding module. */
+    binding->a = class_node(e, N_NAME, alias);
+    parse_append(&request->items, &tail, binding);
+    if (p->website) {
+      // The document linker forwards the import's live slot. Reading the
+      // binding here would snapshot its value during module evaluation.
+      e->text = alias;
+      continue;
+    }
+    /* Standalone ZX exports point at a slot owned by the forwarding module. */
     char *slot = source_alloc(e->source->arena, 48);
     snprintf(slot, 48, "[[ExportSlot%zu]]", e->start);
     last = last->next =
         class_binding(class_node(e, N_NAME, slot), class_node(e, N_NAME, alias));
     e->text = slot;
-    binding->a = class_node(e, N_NAME, alias);
-    parse_append(&request->items, &tail, binding);
   }
   last->next = exports;
   return request;

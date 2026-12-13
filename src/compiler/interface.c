@@ -396,8 +396,15 @@ void frontend_exports(Frontend *f, SourceModule *m) {
       continue;
     }
     Symbol *target = frontend_resolve(s);
+    uint32_t slot = target->slot;
     if (target->module != m) {
-      source_error(n->source, n->start, "export aliases must refer to local bindings");
+      if (!m->script || !target->module || !target->module->script) {
+        source_error(n->source, n->start,
+                     "export aliases must refer to local bindings");
+      }
+      // The document linker exposes the imported live binding in this slot.
+      s->module = m;
+      s->slot = slot = module->slots++;
     }
     Type *type = frontend_symbol_type(f, target);
     int kind = frontend_kind(type);
@@ -415,8 +422,8 @@ void frontend_exports(Frontend *f, SourceModule *m) {
     if (!module->exports) {
       zx_error("out of memory");
     }
-    module->exports[module->export_count++] = (ZxExport){
-        frontend_name(f, s->name), target->slot, frontend_name(f, text.data), kind};
+    module->exports[module->export_count++] =
+        (ZxExport){frontend_name(f, s->name), slot, frontend_name(f, text.data), kind};
     free(text.data);
   }
 }

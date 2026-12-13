@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
+import { compileSource } from "../../src/platform/web/compile.ts";
 import { decode, type ZxProgram } from "../../src/zx/format.ts";
 import type { Binding, ScriptEntry } from "../../src/platform/web/website.ts";
 
@@ -50,19 +51,23 @@ async function scriptFiles(
   if (image.resources?.length) {
     throw Error("Unexpected resources in website script image");
   }
+  // Use the same ZX-to-JavaScript compiler as standalone web builds. The
+  // factory is part of the static bundle, before parser-ordered scripts run.
+  const factory = compileSource(image);
   const instructions = JSON.stringify(image);
   const root = path.resolve(import.meta.dirname, "../..");
   const bundle = await build({
     stdin: {
       contents: `import {install} from "./src/platform/web/website.ts";
         const image = JSON.parse(${JSON.stringify(instructions)});
-        install(image, ${JSON.stringify(entries)}, ${JSON.stringify(bindings)});`,
+        install(image, ${JSON.stringify(entries)}, ${JSON.stringify(bindings)}, ${factory ?? "undefined"});`,
       resolveDir: root
     },
     bundle: true,
     write: false,
     platform: "browser",
     format: "iife",
+    define: { __ZIRAN_PRECOMPILED_IMAGE__: "true" },
     target: "es2022",
     minify: true
   });

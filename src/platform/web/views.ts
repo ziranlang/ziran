@@ -46,7 +46,10 @@ const HostDataView: new (
   offset?: number,
   length?: number
 ) => globalThis.DataView = globalThis.DataView;
-export class DataView extends HostDataView {
+// Keep DataView an intrinsic constructor, not a subclass visible to the
+// program. The host allocates the internal slots and reads newTarget.prototype
+// once, including when newTarget is itself a proxy.
+const float16Methods = class DataView extends HostDataView {
   getFloat16(offset: number, littleEndian = false) {
     return halfValue(super.getUint16(offset, littleEndian));
   }
@@ -61,7 +64,27 @@ export class DataView extends HostDataView {
     }
     super.setUint16(index, halfBits(+value), littleEndian);
   }
-}
+};
+
+export const DataView = new Proxy(
+  class DataView {
+    constructor(_buffer: ArrayBufferLike) {}
+  },
+  {
+    construct(_, args, newTarget) {
+      const view = Reflect.construct(HostDataView, args, newTarget);
+      if (Object.getPrototypeOf(view) === HostDataView.prototype) {
+        Object.setPrototypeOf(view, DataView.prototype);
+      }
+      return view;
+    }
+  }
+) as typeof globalThis.DataView;
+Object.defineProperties(DataView.prototype, {
+  ...Object.getOwnPropertyDescriptors(HostDataView.prototype),
+  ...Object.getOwnPropertyDescriptors(float16Methods.prototype),
+  constructor: { value: DataView, writable: true, configurable: true }
+});
 
 // Indexed by the numeric kind minus two. DataView occupies kind 12.
 export const numericViews = [

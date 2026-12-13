@@ -113,7 +113,36 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
                name);
 }
 
+static void check_field_write(Node *, Type *);
+
+static Type *writable_member(Check *c, Node *member, Type *current) {
+  // A remembered access can skip its children. Resolve the receiver
+  // before looking up the writable field, rather than using its cache.
+  Type *object = check_expression(c, member->a, NULL);
+  check_field_write(member, object);
+  if (object->numeric_view && member->kind == N_GET) {
+    source_error(member->source, member->start,
+                 "TS2540: typed array metadata is read only");
+  }
+  if (frontend_readonly_array(object)) {
+    source_error(member->source, member->start,
+                 "TS2542: cannot write to a readonly array");
+  }
+  if (member->kind == N_GET) {
+    return check_property(c->frontend, object, member->text);
+  } else if (object->element) {
+    return frontend_kind(object) == ZX_ARRAY ? frontend_element(c->frontend, object)
+                                             : object->element;
+  }
+  return current;
+}
+
 static void assign_pattern(Check *c, Node *n, Type *t) {
+  if (n->kind == N_GET || n->kind == N_INDEX) {
+    Type *current = check_expression(c, n, NULL);
+    require_type(n, t, writable_member(c, n, current));
+    return;
+  }
   if (n->kind == N_NAME) {
     Symbol *symbol = frontend_resolve(n->symbol);
     if (!symbol) {
@@ -2241,23 +2270,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         a = frontend_symbol_type(c->frontend, s);
       }
       if (n->a->kind == N_GET || n->a->kind == N_INDEX) {
-        // A remembered access can skip its children. Resolve the receiver
-        // before looking up the writable field, rather than using its cache.
-        Type *object = check_expression(c, n->a->a, NULL);
-        check_field_write(n->a, object);
-        if (object->numeric_view && n->a->kind == N_GET) {
-          source_error(n->source, n->start,
-                       "TS2540: typed array metadata is read only");
-        }
-        if (frontend_readonly_array(object)) {
-          source_error(n->source, n->start, "TS2542: cannot write to a readonly array");
-        }
-        if (n->a->kind == N_GET) {
-          a = check_property(c->frontend, object, n->a->text);
-        } else if (object->element) {
-          a = frontend_kind(object) == ZX_ARRAY ? frontend_element(c->frontend, object)
-                                                : object->element;
-        }
+        a = writable_member(c, n->a, a);
       }
       if ((n->flags & F_GENERATOR) && c->yield_context && c->yield_context->result) {
         a = c->yield_context->result;

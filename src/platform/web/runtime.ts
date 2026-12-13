@@ -15,6 +15,7 @@ import {
   type Settlement
 } from "./promise.ts";
 import { compile } from "./compile.ts";
+import { ModuleNamespaces } from "./modules.ts";
 import {
   DataView,
   f16round,
@@ -25,7 +26,7 @@ import {
   viewMember
 } from "./views.ts";
 import { linkNumeric } from "./numeric.ts";
-import { escapeRegExp, portableRegExp } from "./regexp.ts";
+import { escapeRegExp, portableRegExp, stringMatchAll } from "./regexp.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
@@ -97,7 +98,6 @@ const intrinsicFunctions: Record<number, Function> = {
   161: Reflect.ownKeys,
   162: Reflect.defineProperty,
   163: Reflect.deleteProperty,
-  164: Reflect.getPrototypeOf,
   165: Reflect.setPrototypeOf,
   166: Reflect.isExtensible,
   167: Reflect.preventExtensions,
@@ -305,13 +305,20 @@ export class Runtime {
   // Keep constructor properties and prototype writes within this runtime.
   // The native constructors have non-configurable prototype properties, so a
   // Proxy around them cannot expose the guest prototypes to reflection.
+  private prototypes = new Map<object, object>();
+  private stringPrototype = Object.defineProperties(
+    Object.setPrototypeOf(new String(""), this.objectPrototype),
+    Object.getOwnPropertyDescriptors(String.prototype)
+  );
   private functionPrototype = Object.defineProperties(
     Object.setPrototypeOf(() => undefined, this.objectPrototype),
     {
       ...Object.getOwnPropertyDescriptors(Function.prototype),
+      [Symbol.hasInstance]: { value: this.hasInstanceMethod() },
       toString: { value: functionToString, configurable: true, writable: true }
     }
   );
+  private functionConstructor: Function;
   private objectConstructor: Function;
   private arrayConstructor: Function;
   private regexpPrototype = Object.create(this.objectPrototype);
@@ -322,6 +329,7 @@ export class Runtime {
   });
   private resourcesAPI: ReturnType<typeof resourceIntrinsics>;
   private errors = new Map<string, Function>();
+  private moduleNamespaces?: ModuleNamespaces;
   private reflectNamespace?: object;
   private mathNamespace?: object;
   private jsonNamespace?: object;
@@ -427,14 +435,29 @@ export class Runtime {
     this.program = program;
     const runtime = this;
     realmFunctions.add(this.functionPrototype);
-    this.realmConstructor(
+    Object.defineProperty(this.objectPrototype, "isPrototypeOf", {
+      value: {
+        isPrototypeOf(this: unknown, value: unknown) {
+          if (Object(value) !== value) {
+            return false;
+          }
+          if (this == null) {
+            throw new TypeError("Missing prototype receiver");
+          }
+          return runtime.hasPrototype(value, Object(this));
+        }
+      }.isPrototypeOf,
+      writable: true,
+      configurable: true
+    });
+    this.functionConstructor = this.realmConstructor(
       Function,
       this.functionPrototype,
       function (...args: unknown[]) {
         return Reflect.construct(
           Function,
           args,
-          new.target ?? runtime.functionPrototype.constructor
+          new.target ?? runtime.functionConstructor
         );
       }
     );
@@ -498,6 +521,9 @@ export class Runtime {
         );
       }
     );
+    Object.defineProperty(this.stringPrototype, "matchAll", {
+      value: stringMatchAll(this.regexpConstructor)
+    });
     this.objectConstructor = this.realmConstructor(
       Object,
       this.objectPrototype,
@@ -555,7 +581,36 @@ export class Runtime {
         localStorage.setItem(`ziran:${namespace}:main:${key}`, JSON.stringify(value));
       });
   }
+  // Host intrinsics, including functions returned by built-in methods, share
+  // the same prototype identities as values created directly by guest code.
+  private prototypeOf(value: unknown) {
+    const parent = Object.getPrototypeOf(value);
+    return this.prototypes.get(parent) ?? parent;
+  }
+  private hasPrototype(value: unknown, prototype: object) {
+    for (let p = this.prototypeOf(value); p !== null; p = this.prototypeOf(p)) {
+      if (p === prototype) {
+        return true;
+      }
+    }
+    return false;
+  }
+  private hasInstanceMethod() {
+    const runtime = this;
+    return {
+      [Symbol.hasInstance](this: Function, value: unknown) {
+        if (this === runtime.functionConstructor) {
+          return (
+            Object(value) === value &&
+            runtime.hasPrototype(value, runtime.functionPrototype)
+          );
+        }
+        return Reflect.apply(Function.prototype[Symbol.hasInstance], this, [value]);
+      }
+    }[Symbol.hasInstance];
+  }
   private realmConstructor(intrinsic: Function, prototype: object, ctor: Function) {
+    this.prototypes.set(intrinsic.prototype, prototype);
     Object.setPrototypeOf(ctor, this.functionPrototype);
     Object.defineProperties(ctor, {
       ...Object.getOwnPropertyDescriptors(intrinsic),
@@ -575,7 +630,15 @@ export class Runtime {
   // Host code creates arrays on the shared host prototype. Move them onto the
   // realm's own chain so Array.prototype identity stays consistent.
   normalizeArray(value: unknown) {
-    if (Array.isArray(value) && Object.getPrototypeOf(value) === Array.prototype) {
+    // Proxy results must be returned untouched. Even IsArray can throw for
+    // a revoked proxy and GetPrototypeOf would call a user trap.
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      !guestProxies.has(value) &&
+      Array.isArray(value) &&
+      Object.getPrototypeOf(value) === Array.prototype
+    ) {
       Object.setPrototypeOf(value, this.arrayPrototype);
     }
     return value;
@@ -618,7 +681,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 192 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 194 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     // Return the intrinsic itself where identity is observable through a
@@ -800,19 +863,41 @@ export class Runtime {
           const [body, receiver, captureArguments, length] = args;
           const publicArity = body.arity - Number(Boolean(receiver)) - captureArguments;
           const invoke = function (this: unknown, ...values: unknown[]) {
-            // Own element writes keep a poisoned Array.prototype index setter
-            // away from frame arguments.
-            const params = [];
-            for (let i = 0; i < publicArity; i++) {
-              defineElement(params, i, values[i]);
+            const self = receiver === 2 ? new.target : this;
+            // Forward common signatures directly. A missing argument is
+            // undefined even if Array.prototype has an indexed accessor.
+            if (!captureArguments && values.length >= publicArity) {
+              if (values.length === publicArity && !receiver) {
+                return body(...values);
+              }
+              if (receiver) {
+                switch (publicArity) {
+                  case 0:
+                    return body(self);
+                  case 1:
+                    return body(self, values[0]);
+                  case 2:
+                    return body(self, values[0], values[1]);
+                  case 3:
+                    return body(self, values[0], values[1], values[2]);
+                  case 4:
+                    return body(self, values[0], values[1], values[2], values[3]);
+                }
+              }
             }
-            if (receiver) {
-              params.unshift(receiver === 2 ? new.target : this);
+            // Define own elements to avoid inherited setters on argument arrays.
+            const params = receiver ? [self] : [];
+            for (let i = 0; i < publicArity; i++) {
+              defineElement(
+                params,
+                params.length,
+                i < values.length ? values[i] : undefined
+              );
             }
             if (captureArguments) {
-              params.push(arguments);
+              defineElement(params, params.length, arguments);
             }
-            return body(...params);
+            return Reflect.apply(body, undefined, params);
           };
           // A concise method supplies dynamic this without acquiring [[Construct]]
           // or a prototype property. Ordinary constructors also need new.target.
@@ -847,9 +932,14 @@ export class Runtime {
         case 172: {
           // Preserve the target's actual prototype chain and constructibility.
           const [target, handler] = args;
-          return id === 171
-            ? new Proxy(target, handler)
-            : Proxy.revocable(target, handler);
+          if (id === 171) {
+            const proxy = new Proxy(target, handler);
+            guestProxies.add(proxy);
+            return proxy;
+          }
+          const record = Proxy.revocable(target, handler);
+          guestProxies.add(record.proxy);
+          return record;
         }
         case 170: {
           const [target, items, newTarget = target] = args;
@@ -879,20 +969,13 @@ export class Runtime {
             return generation === this.jsxGeneration ? value : read();
           };
         }
-        case 103: {
-          const parent = Object.getPrototypeOf(args[0]);
-          return parent === Error.prototype
-            ? this.errorPrototype
-            : parent === RegExp.prototype
-              ? this.regexpPrototype
-              : parent === Function.prototype
-                ? this.functionPrototype
-                : parent === Object.prototype
-                  ? this.objectPrototype
-                  : parent === Array.prototype
-                    ? this.arrayPrototype
-                    : parent;
-        }
+        case 164:
+          if (Object(args[0]) !== args[0]) {
+            throw new TypeError("Expected an object");
+          }
+          return this.prototypeOf(args[0]);
+        case 103:
+          return this.prototypeOf(args[0]);
         case 104: {
           if (args[0] === "ShadowRealmConstructor") {
             this.shadowRealm ??= shadowRealmIntrinsic();
@@ -919,6 +1002,9 @@ export class Runtime {
           if (this.errors.has(args[0])) {
             return this.errors.get(args[0]).prototype;
           }
+          if (args[0] === "String") {
+            return this.stringPrototype;
+          }
           if (args[0] === "RegExp") {
             return this.regexpPrototype;
           }
@@ -932,6 +1018,11 @@ export class Runtime {
           if (args[0] === "Reflect") {
             this.reflectNamespace ??= Object.create(this.objectPrototype, {
               ...Object.getOwnPropertyDescriptors(Reflect),
+              getPrototypeOf: {
+                value: this.builtin(164),
+                writable: true,
+                configurable: true
+              },
               construct: {
                 value: this.builtin(170),
                 writable: true,
@@ -1287,6 +1378,16 @@ export class Runtime {
           );
           return target;
         }
+        case 193: {
+          const keys: string[] = [];
+          for (const key in args[0]) {
+            defineElement(keys, keys.length, key);
+          }
+          return keys;
+        }
+        case 192:
+          this.moduleNamespaces ??= new ModuleNamespaces(this);
+          return fromHost(this.moduleNamespaces.load(args[0], args[1], args[2]));
         case 191:
           if (!this.createRealm) {
             throw Error("this host does not provide JavaScript realms");
@@ -1312,7 +1413,7 @@ export class Runtime {
       ? 0
       : id === 49
         ? 4
-        : id === 4 || id === 12 || id === 13 || id === 24
+        : id === 4 || id === 12 || id === 13 || id === 24 || id === 192
           ? 3
           : id === 23 ||
               id === 37 ||
@@ -1353,16 +1454,29 @@ export class Runtime {
     }
   }
 
+  private readProperty = (obj, key) => {
+    if (typeof obj === "string" && key === "matchAll") {
+      return this.stringPrototype.matchAll;
+    }
+    return getProperty(obj, key);
+  };
+  private invokeMethod = (obj, name, args) => {
+    if (typeof obj === "string" && name === "matchAll") {
+      return Reflect.apply(this.stringPrototype.matchAll, obj, args);
+    }
+    return method(obj, name, args);
+  };
+
   installCompiled(factory: Function) {
     const { compiled, numeric } = factory(
       this,
       binary,
-      getProperty,
+      this.readProperty,
       setProperty,
       valueType,
       (id: number, count: number) =>
         this.missingArguments(this.program.functions[id], count),
-      method,
+      this.invokeMethod,
       (pairs: unknown[]) => spreadArguments((value) => value, pairs, 0),
       unary
     );
@@ -1745,11 +1859,7 @@ export class Runtime {
           write(a[1], this.builtin(a[2]));
           break;
         case OP.ARRAY: {
-          const values = operands(read, a, 2);
-          const array = new Array(values.length);
-          for (let i = 0; i < values.length; i++) {
-            defineElement(array, i, values[i]);
-          }
+          const array = operands(read, a, 2);
           Object.setPrototypeOf(array, this.arrayPrototype);
           write(a[1], array);
           break;
@@ -1763,7 +1873,7 @@ export class Runtime {
           break;
         }
         case OP.GET:
-          write(a[1], getProperty(read(a[2]), read(a[3])));
+          write(a[1], this.readProperty(read(a[2]), read(a[3])));
           break;
         case OP.SET:
           setProperty(read(a[1]), read(a[2]), read(a[3]));
@@ -1774,7 +1884,11 @@ export class Runtime {
           write(
             a[1],
             this.normalizeArray(
-              method(read(a[2]), this.program.strings[a[3]], values(read, a, 4))
+              this.invokeMethod(
+                read(a[2]),
+                this.program.strings[a[3]],
+                values(read, a, 4)
+              )
             )
           );
           break;
@@ -1862,6 +1976,19 @@ export class Runtime {
                 throw error;
               }
               tag = 5;
+              // Native operations (e.g. Reflect.get on null) throw host errors.
+              // Preserve the object and its stack when crossing into the guest.
+              if (
+                typeof error === "object" &&
+                error !== null &&
+                !guestProxies.has(error) &&
+                error instanceof Error
+              ) {
+                const proto = this.prototypes.get(Object.getPrototypeOf(error));
+                if (proto && Object.isExtensible(error)) {
+                  Object.setPrototypeOf(error, proto);
+                }
+              }
               result = yield* this.callTryThunk(catcher, [error], suspend);
             }
           } finally {
@@ -2208,6 +2335,53 @@ function createTemporal() {
     temporalNamespace[name] = create;
   }
 
+  // Derive both ends of a fractional calendar unit from the original date.
+  // Advancing from a constrained February date would move a January 31
+  // anchor to March 28/29 instead of March 31.
+  const durationTotal = Temporal.Duration.prototype.total;
+  Object.defineProperty(Temporal.Duration.prototype, "total", {
+    configurable: true,
+    writable: true,
+    value: {
+      total(options: any) {
+        if (Object(options) !== options) {
+          return durationTotal.call(this, options);
+        }
+        const relativeTo = options.relativeTo;
+        const unit = options.unit;
+        if (
+          !(relativeTo instanceof Temporal.PlainDate) ||
+          relativeTo.calendarId !== "iso8601" ||
+          (unit !== "months" && unit !== "month" && unit !== "years" && unit !== "year")
+        ) {
+          return durationTotal.call(this, { relativeTo, unit });
+        }
+        const start = relativeTo.toPlainDateTime();
+        const end = start.add(this as any);
+        const direction = Temporal.PlainDateTime.compare(end, start);
+        if (!direction) {
+          return 0;
+        }
+        const step = unit.startsWith("year") ? 12 : 1;
+        let whole = Math.trunc(
+          ((end.year - start.year) * 12 + end.month - start.month) / step
+        );
+        const at = (offset: number) => start.add({ months: offset * step });
+        let anchor = at(whole);
+        if (direction * Temporal.PlainDateTime.compare(end, anchor) < 0) {
+          whole -= direction;
+          anchor = at(whole);
+        }
+        if (anchor.equals(end)) {
+          return whole;
+        }
+        const remainder = anchor.until(end).total("nanoseconds");
+        const span = anchor.until(at(whole + direction)).total("nanoseconds");
+        return whole + remainder / Math.abs(span);
+      }
+    }.total
+  });
+
   // The polyfill applies overflow to the reference day, but ISO year-month
   // arithmetic never overflows. Keep the option's validation and force its
   // constrained behavior.
@@ -2303,6 +2477,7 @@ function canBeHeldWeakly(value: unknown) {
 // call/apply/bind can move the receiver into the real dispatch.
 // ZX images carry a function's declared name but no source text. Keep that
 // original name even if the program later changes the public name property.
+const guestProxies = new WeakSet<object>();
 const realmFunctions = new WeakSet<Function>();
 const functionNames = new WeakMap<Function, string>();
 const functionToString = {
@@ -2365,6 +2540,17 @@ function getProperty(obj, key) {
   if ((key === "length" || typeof key === "number") && Array.isArray(obj)) {
     return obj[key];
   }
+  // Ordinary data reads and ZX functions need no browser receiver adapter.
+  // Read the member once, including when it comes from an accessor or proxy.
+  const value = obj[key];
+  if (
+    typeof obj === "object" &&
+    !Array.isArray(obj) &&
+    ((value !== undefined && typeof value !== "function" && key !== "constructor") ||
+      functionNames.has(value))
+  ) {
+    return value;
+  }
   const extension = iteratorExtension(obj, key);
   if (extension) {
     return extension;
@@ -2373,9 +2559,9 @@ function getProperty(obj, key) {
     obj &&
     typeof obj === "object" &&
     Object.getPrototypeOf(obj) === null &&
-    obj[key] === Object.prototype[key]
+    value === Object.prototype[key]
   ) {
-    return obj[key];
+    return value;
   }
   // Extracted prototype methods must accept the receiver supplied by .call
   // and .apply. Binding these to the prototype loses generic array semantics.
@@ -2386,7 +2572,7 @@ function getProperty(obj, key) {
     obj === Function.prototype ||
     realmFunctions.has(obj)
   ) {
-    return obj[key];
+    return value;
   }
   if (
     obj === Number.prototype ||
@@ -2395,17 +2581,17 @@ function getProperty(obj, key) {
   ) {
     // Generic methods must receive the receiver supplied through .call and
     // .apply instead of the prototype object itself.
-    return obj[key];
+    return value;
   }
   if (typeof key === "symbol" && (Array.isArray(obj) || typeof obj === "string")) {
-    const member = obj[key];
+    const member = value;
     return key === Symbol.iterator && typeof member === "function"
       ? member.bind(obj)
       : member;
   }
   if (
-    (obj instanceof Map || obj instanceof WeakMap) &&
     (key === "getOrInsert" || key === "getOrInsertComputed") &&
+    (obj instanceof Map || obj instanceof WeakMap) &&
     !Object.hasOwn(obj, key)
   ) {
     return (entry, value) => {
@@ -2431,14 +2617,14 @@ function getProperty(obj, key) {
     if (key === "constructor") {
       return temporalConstructors.get(Object.getPrototypeOf(obj));
     }
-    const member = obj[key];
+    const member = value;
     return typeof member === "function" ? temporalCall(obj, member) : member;
   }
   if (intlConstructors.has(obj)) {
-    return obj[key];
+    return value;
   }
   if (intlInstances.has(obj)) {
-    const member = obj[key];
+    const member = value;
     if (typeof member !== "function") {
       return member;
     }
@@ -2463,24 +2649,24 @@ function getProperty(obj, key) {
       return original[key].bind(original);
     }
     if (key === "call" || key === "apply" || key === "bind") {
-      return obj[key];
+      return value;
     }
     if (key === "toString") {
-      const member = obj[key];
+      const member = value;
       return member === Function.prototype.toString ? functionToString : member;
     }
     if (["length", "name", "prototype", "arguments", "caller"].includes(key)) {
-      return obj[key];
+      return value;
     }
   }
   if (typeof obj === "symbol") {
-    return obj[key];
+    return value;
   }
   if (
     typeof obj === "bigint" &&
     ["valueOf", "toString", "toLocaleString"].includes(key)
   ) {
-    return obj[key].bind(obj);
+    return value.bind(obj);
   }
   if (
     (typeof obj === "number" && numberMethods.has(key)) ||
@@ -2492,7 +2678,7 @@ function getProperty(obj, key) {
         )))
   ) {
     const callable = (...args: unknown[]) => method(obj, key, args);
-    const member = obj[key];
+    const member = value;
     Object.defineProperty(callable, wrappedMethod, { value: member });
     if (typeof member === "function") {
       Object.defineProperties(callable, {
@@ -2502,7 +2688,7 @@ function getProperty(obj, key) {
     }
     return callable;
   }
-  const member = viewMember(obj[key]);
+  const member = viewMember(value);
   if (dateSetters.has(member)) {
     return dateSetters.get(member);
   }
@@ -2561,6 +2747,29 @@ function setProperty(obj, key, value) {
 }
 
 function operands(read, instruction: number[], start: number) {
+  // Array literals define own elements, even with an indexed setter on a
+  // prototype. Avoid per-element descriptors in common call signatures.
+  switch (instruction.length - start) {
+    case 0:
+      return [];
+    case 1:
+      return [read(instruction[start])];
+    case 2:
+      return [read(instruction[start]), read(instruction[start + 1])];
+    case 3:
+      return [
+        read(instruction[start]),
+        read(instruction[start + 1]),
+        read(instruction[start + 2])
+      ];
+    case 4:
+      return [
+        read(instruction[start]),
+        read(instruction[start + 1]),
+        read(instruction[start + 2]),
+        read(instruction[start + 3])
+      ];
+  }
   const values = new Array(instruction.length - start);
   for (let i = start; i < instruction.length; i++) {
     defineElement(values, i - start, read(instruction[i]));
@@ -2569,35 +2778,21 @@ function operands(read, instruction: number[], start: number) {
 }
 
 function spreadArguments(read, a, first) {
-  let count = 0;
+  // Size grows as we consume each iterator. A counting pass would drain
+  // generators and repeat observable iterator lookups and side effects.
+  const args: unknown[] = [];
   for (let i = first; i < a.length; i += 2) {
     const kind = read(a[i + 1]);
     if (kind === undefined) {
-      count++;
+      args.length++;
     } else if (kind) {
-      for (const _ of read(a[i])) {
-        count++;
+      for (const item of read(a[i])) {
+        defineElement(args, args.length, item);
       }
     } else {
-      count++;
+      defineElement(args, args.length, read(a[i]));
     }
   }
-  const args = new Array(count);
-  let at = 0;
-  for (let i = first; i < a.length; i += 2) {
-    const value = read(a[i]);
-    const kind = read(a[i + 1]);
-    if (kind === undefined) {
-      at++;
-    } else if (kind) {
-      for (const item of value) {
-        defineElement(args, at++, item);
-      }
-    } else {
-      defineElement(args, at++, value);
-    }
-  }
-  args.length = count;
   return args;
 }
 

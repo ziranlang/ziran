@@ -599,7 +599,7 @@ static void binary_types(Frontend *f, SourceModule *m) {
   *out = 0;
   Source *declarations = source_alloc(&f->arena, sizeof *declarations);
   *declarations = (Source){path, types, (size_t)(out - types), &f->arena};
-  Node *tree = source_parse(declarations);
+  Node *tree = source_parse(declarations, 0);
   for (Node *n = tree->items; n; n = n->next) {
     if (n->kind != N_TYPE) {
       source_error(declarations, n->start, "invalid published type declaration");
@@ -838,8 +838,9 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     zx_json_parse(f->runtime,
                   zx_utf8_bytes(f->runtime, m->source.text, m->source.length), 0);
   }
-  m->tree = ends(path, ".html") || ends(path, ".htm") ? frontend_html(&m->source)
-                                                      : source_parse(&m->source);
+  m->tree = ends(path, ".html") || ends(path, ".htm")
+                ? frontend_html(&m->source)
+                : source_parse(&m->source, m->script);
   if (m->script && (m->tree->flags & F_WEB_SCRIPT)) {
     source_error(&m->source, 0, "reserved host script extension in website");
   }

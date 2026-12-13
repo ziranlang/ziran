@@ -644,7 +644,7 @@ static Node *primary(Parser *p) {
     n->kind = N_CALL;
     n->flags |= F_CONSTRUCT;
     if (token_is(l, "new") || token_is(l, "(") || token_is(l, "function") ||
-        token_is(l, "class")) {
+        token_is(l, "class") || token_is(l, "{") || token_is(l, "[")) {
       if (++p->depth > 512) {
         source_error(l->source, l->token.start, "expression nesting too deep");
       }
@@ -654,7 +654,15 @@ static Node *primary(Parser *p) {
       n->a = make(p, N_NAME);
       n->a->text = parse_name(p);
     }
-    while (token_is(l, ".") || token_is(l, "`")) {
+    while (token_is(l, ".") || token_is(l, "[") || token_is(l, "`")) {
+      if (token_take(l, "[")) {
+        Node *member = source_node(l->source, N_INDEX, n->a->start);
+        member->a = n->a;
+        member->b = parse_expression(p, 1);
+        token_expect(l, "]");
+        n->a = member;
+        continue;
+      }
       if (token_is(l, "`")) {
         n->a = template(p, n->a);
         continue;
@@ -1057,7 +1065,8 @@ static void assignment_pattern(Node *pattern) {
       }
       if (target->kind == N_OBJECT || target->kind == N_ARRAY) {
         assignment_pattern(target);
-      } else if (target->kind != N_NAME) {
+      } else if (target->kind != N_NAME && target->kind != N_GET &&
+                 target->kind != N_INDEX) {
         source_error(target->source, target->start,
                      "TS2364: expected a destructuring assignment target");
       }
@@ -2189,8 +2198,8 @@ static void web_module_statement(Node *item) {
   }
 }
 
-Node *source_parse(Source *s) {
-  Parser p = {.lex = {.source = s}};
+Node *source_parse(Source *s, int website) {
+  Parser p = {.lex = {.source = s}, .website = website};
   lex_next(&p.lex);
   Node *root = source_node(s, N_BLOCK, 0), *tail = NULL;
   size_t length = strlen(s->path);

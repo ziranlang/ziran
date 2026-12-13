@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Speed up bursts of plain text in Terminal by scrolling whole lines together
+  in the portable ZX engine. The Linux provider no longer ships a second screen
+  implementation.
 - Size positioned percentage widths against their containing block so animated
   layers stay aligned with their artwork when the left edge is inset.
 - Install the ZX builds of Explorer and Terminal as Linux desktop commands.

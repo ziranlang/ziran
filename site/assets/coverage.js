@@ -125,7 +125,8 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
     }
 
     byId(`${name}-table`).tBodies[0].replaceChildren(fragment);
-    byId(`${name}-count`).textContent = `${count} / ${features.length} features`;
+    byId(`${name}-count`).textContent =
+      `${count} / ${features.length} ${name === "javascript" ? "eligible Test262 files" : "features"}`;
     byId(`${name}-empty`).hidden = count !== 0;
     initialized = true;
   }

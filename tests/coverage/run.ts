@@ -22,6 +22,7 @@ import { nativeCompiler } from "./native.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
+import { javascript } from "./javascript/run.ts";
 import { c } from "./c/run.ts";
 import { love } from "./love/run.ts";
 import { cui } from "./cui/run.ts";
@@ -53,7 +54,14 @@ import { cases as borderCases } from "./css/border.ts";
 import { cases as gridCases } from "./css/grid.ts";
 import { publish } from "./publish.ts";
 
-type Feature = { id: string; category: string; name: string; url: string };
+type Feature = {
+  id: string;
+  category: string;
+  name: string;
+  url: string;
+  reason?: string;
+  count?: number;
+};
 type Inventory = {
   suite: string;
   sources: {
@@ -69,7 +77,7 @@ type Inventory = {
 type Result = {
   id: string;
   feature: string;
-  status: "pass" | "fail";
+  status: "pass" | "fail" | "unresolved";
   detail?: string;
   backends?: Record<string, string>;
 };
@@ -81,6 +89,7 @@ const suiteNames = [
   "html",
   "css",
   "typescript",
+  "javascript",
   "lua",
   "c",
   "love",
@@ -93,9 +102,30 @@ if (![...suiteNames, "ui", "all", "publish"].includes(selected)) {
   throw Error(`Use ${suiteNames.join(", ")}, ui, all or publish`);
 }
 let output: string | undefined;
+let javascriptLimit = 256;
+let javascriptSeed = 262;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--output" && args[i + 1]) {
     output = path.resolve(args[++i]);
+  } else if (
+    selected === "javascript" &&
+    ["--limit", "--seed"].includes(args[i]) &&
+    args[i + 1]
+  ) {
+    const option = args[i];
+    const value = Number(args[++i]);
+    if (
+      !Number.isSafeInteger(value) ||
+      value < (option === "--seed" ? 0 : 1) ||
+      value > 0xffffffff
+    ) {
+      throw Error(`Invalid ${option}: ${args[i]}`);
+    }
+    if (option === "--limit") {
+      javascriptLimit = value;
+    } else {
+      javascriptSeed = value;
+    }
   } else if (!["--json", "--require-complete"].includes(args[i])) {
     throw Error(`Unknown option: ${args[i]}`);
   }
@@ -1035,6 +1065,8 @@ try {
     html,
     css,
     typescript,
+    javascript: (reference) =>
+      javascript(reference, scratch, env, javascriptLimit, javascriptSeed),
     lua,
     c,
     love,
@@ -1050,7 +1082,9 @@ try {
         : suiteNames;
   for (const name of requested) {
     const reference = inventory(name);
-    const results = await runners[name](reference);
+    const results = (await runners[name](reference)) as Result[] & {
+      measurement?: unknown;
+    };
     const ids = new Set(reference.features.map((feature) => feature.id));
     const caseIds = new Set<string>();
     for (const result of results) {
@@ -1066,7 +1100,7 @@ try {
       const cases = results.filter((result) => result.feature === feature.id);
       return {
         ...feature,
-        status: cases.length
+        status: cases.some((result) => result.status !== "unresolved")
           ? cases.every((result) => result.status === "pass")
             ? "pass"
             : "fail"
@@ -1135,6 +1169,9 @@ try {
       };
     }
     const passed = results.filter((result) => result.status === "pass").length;
+    const unresolved = results.filter(
+      (result) => result.status === "unresolved"
+    ).length;
     const tested = features.filter((feature) => feature.status !== "untested").length;
     const backends: Record<string, { passed: number; failed: number }> = {};
     for (const result of results) {
@@ -1148,6 +1185,23 @@ try {
       inventory_version: reference.sources[0].version,
       sources: reference.sources,
       excluded: reference.excluded,
+      ...(results.measurement ? { measurement: results.measurement } : {}),
+      ...(name === "javascript"
+        ? {
+            sampling: {
+              seed: javascriptSeed,
+              limit: javascriptLimit,
+              selected: results.length,
+              eligible: features.length,
+              excluded_files: reference.excluded.reduce(
+                (sum, item) => sum + (item.count ?? 0),
+                0
+              ),
+              metric:
+                "Test262 files eligible for the strict SameValue adapter; not ECMAScript features"
+            }
+          }
+        : {}),
       summary: {
         features: features.length,
         tested_features: tested,
@@ -1155,7 +1209,8 @@ try {
         tested_feature_percent: percent(tested, features.length),
         cases: results.length,
         passed,
-        failed: results.length - passed,
+        failed: results.length - passed - unresolved,
+        ...(unresolved ? { unresolved } : {}),
         case_pass_percent: percent(passed, results.length),
         inventory_complete: features.every((feature) => feature.status === "pass"),
         backends
@@ -1188,7 +1243,7 @@ try {
     for (const suite of suites) {
       const s = suite.summary;
       console.log(
-        `${suite.name}: ${s.passed}/${s.cases} behavior cases pass; ${s.failed} fail; ${s.tested_features}/${s.features} inventory features exercised (${s.tested_feature_percent}%); ${s.untested_features} untested. Full conformance not established.`
+        `${suite.name}: ${s.passed}/${s.cases} behavior cases pass; ${s.failed} fail; ${s.unresolved ?? 0} unresolved; ${s.tested_features}/${s.features} inventory features exercised (${s.tested_feature_percent}%); ${s.untested_features} untested. Full conformance not established.`
       );
       if (suite.recognition) {
         console.log("  CSS recognition: " + JSON.stringify(suite.recognition));

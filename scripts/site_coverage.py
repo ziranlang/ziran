@@ -6,14 +6,17 @@ import hashlib
 from html import escape
 import json
 import math
+import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/coverage.html"
 SUITES = {
+    "javascript": ("JavaScript", "JavaScript · Test262 sample", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. A deterministic bounded sample runs against the pinned Node reference and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the completed reference assertion count. Compiler rejections are failures. Unusable reference results are unresolved and receive no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
     "cui": ("CUI", "CUI widgets", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
     "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
@@ -35,15 +38,55 @@ def digest(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def javascript_inputs():
+    # Query the compiler's existing dependency target and preprocess the exact
+    # headless runner source list with its production flags. DOM/CSS parsers
+    # linked into ziran-run remain inputs; display/layout providers do not.
+    runner_rule = ("coverage-javascript-inputs:\n"
+                   "\t@$(CC) -std=gnu11 -O2 -Isrc $(ZX_RUN_FLAGS) "
+                   "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript "
+                   "$(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST)\n"
+                   "\t@$(CC) $(COMPILER_FLAGS) -MM -MT coverage-javascript-native "
+                   "$(ZX_CORE) src/zx/execute.c $(ZX_POSIX_HOST)\n")
+    paths = set()
+    for args in (["make", "-s", "ziran-compiler-inputs"],
+                 ["make", "-s", "--eval=" + runner_rule, "coverage-javascript-inputs"]):
+        text = subprocess.check_output(args, cwd=ROOT, text=True)
+        for rule in text.replace("\\\n", " ").splitlines():
+            paths.update(shlex.split(rule.split(":", 1)[1]))
+    # Generated native programs include this header even though the compiler
+    # itself only emits its name, so discover its transitive inputs separately.
+    emitted = subprocess.check_output(
+        [os.environ.get("CC", "cc"), "-std=gnu11", "-DZIRAN_NATIVE", "-Isrc", "-MM", "-MT", "coverage-native-header", "-x", "c", "-"],
+        input='#include "zx/native_ops.h"\n', cwd=ROOT, text=True)
+    for rule in emitted.replace("\\\n", " ").splitlines():
+        paths.update(shlex.split(rule.split(":", 1)[1]))
+    # Read esbuild's actual input graph, including the pinned installed reference
+    # modules. No generated bundle or metafile is written to the checkout.
+    script = r"""
+      import {buildSync} from 'esbuild';
+      const options = {bundle:true, write:false, metafile:true, logLevel:'silent'};
+      const worker = buildSync({...options, entryPoints:['tests/coverage/conformance/execute.ts'], platform:'node', format:'esm'});
+      const reference = buildSync({...options, stdin:{contents:`require("core-js/configurator")({usePolyfill:["Iterator.prototype.chunks","Math.sumPrecise"]});
+        require("core-js/modules/es.iterator.chunks");require("core-js/modules/es.math.sum-precise");`,resolveDir:process.cwd()},format:'iife'});
+      console.log(JSON.stringify([...Object.keys(worker.metafile.inputs),...Object.keys(reference.metafile.inputs)].filter(path=>path!=='<stdin>')));
+    """
+    paths.update(json.loads(subprocess.check_output(
+        ["node", "--input-type=module", "-e", script], cwd=ROOT, text=True)))
+    return paths
+
+
 def capture(name):
     paths = {"Makefile", "package.json", "package-lock.json", "ziran",
              "tests/coverage/run.ts", "tests/coverage/compiler.ts",
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
-    if name in {"c", "typescript"}:
+    if name == "javascript":
+        directories.append("tests/coverage/conformance")
+    if name in {"c", "typescript", "javascript"}:
         paths.add("tests/coverage/native.ts")
-    if name in {"c", "typescript", "html"}:
+    if name in {"c", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
     if name in {"html", "css"}:
@@ -73,6 +116,8 @@ def capture(name):
                         "modules/love", "modules/math", "modules/audio",
                         "modules/files", "modules/host", "modules/raster",
                         "modules/bytes", "modules/zip", "modules/crypto", "src/ui/html"]
+    elif name == "javascript":
+        paths.update(javascript_inputs())
     elif name == "lua":
         # Pure Lua links the compiler and non-UI runtime, not native UI layout.
         # Keep the HTML parser because it is part of the compiler executable,
@@ -84,7 +129,7 @@ def capture(name):
     else:
         directories += ["src"]
     for directory in directories:
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file() and not any(part in {".git", "build", "node_modules"} for part in p.relative_to(ROOT).parts))
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / directory).rglob("*") if p.is_file() and not any(part in {".git", "build", "node_modules", "__pycache__"} for part in p.relative_to(ROOT).parts))
     if name in {"love", "lua"}:
         paths = {p for p in paths if not p.startswith("src/zx/ui/")}
     modified = set(git("diff", "HEAD", "--name-only").splitlines())
@@ -122,6 +167,8 @@ def capture(name):
 def reference_link(name, suite):
     source = suite["sources"][0]
     url = source.get("definitions", source["url"])
+    if name == "javascript":
+        url = url.replace("/blob/", "/tree/")
     if name == "typescript":
         url += "/internal/bundled/libs"
     version = ("Webref " if name == "css" else "") + suite["inventory_version"]
@@ -137,6 +184,8 @@ def card(name, suite, measured):
     passed = sum(f["status"] == "pass" for f in suite["features"])
     failed = sum(f["status"] == "fail" for f in suite["features"])
     total = s["features"]
+    units = "eligible Test262 files" if name == "javascript" else "features"
+    unresolved = f" · {s['unresolved']} unresolved" if s.get("unresolved") else ""
     circumference = 2 * math.pi * 44
     arc = circumference * passed / total
     fail_arc = circumference * failed / total
@@ -145,20 +194,20 @@ def card(name, suite, measured):
       <div class="card-heading"><h2 id="{name}-card-title"><a href="{'/mui' if name == 'mui' else '#' + name}">{label}</a></h2>
         {reference_link(name, suite)}</div>
       <svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
-        <title id="{name}-diagram-title">{label} inventory: {passed} features with passing cases, {failed} with failures, {s['untested_features']} untested, out of {total}.</title>
+        <title id="{name}-diagram-title">{label} inventory: {passed} {units} with passing cases, {failed} with failures, {s['untested_features']} untested, out of {total}.</title>
         <circle class="ring-track" cx="60" cy="60" r="44" />
         <circle class="ring-pass" cx="60" cy="60" r="44" stroke-dasharray="{arc:.5f} {circumference:.5f}" transform="rotate(-90 60 60)" />
         <circle class="ring-fail" cx="60" cy="60" r="44" stroke-dasharray="{fail_arc:.5f} {circumference:.5f}" stroke-dashoffset="{-arc:.5f}" transform="rotate(-90 60 60)" />
         <text class="ring-value" x="60" y="58" text-anchor="middle">{s['tested_feature_percent']:g}%</text>
         <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
       </svg>
-      <p class="feature-total"><strong>{s['tested_features']:,}</strong> / {total:,} features exercised</p>
+      <p class="feature-total"><strong>{s['tested_features']:,}</strong> / {total:,} {units} exercised</p>
       <ul class="chart-key" aria-label="{label} feature evidence">
         <li><i class="swatch pass" aria-hidden="true"></i>{passed:,} passing</li>
         <li><i class="swatch fail" aria-hidden="true"></i>{failed:,} failing</li>
         <li><i class="swatch untested" aria-hidden="true"></i>{s['untested_features']:,} untested</li>
       </ul>
-      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases · {s['case_pass_percent']:g}% case pass rate</span></div>
+      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases{unresolved} · {s['case_pass_percent']:g}% case pass rate</span></div>
       <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
       <a class="detail-link" href="#{section_id(name)}">Inspect {label} evidence <span aria-hidden="true">→</span></a>
     </article>'''
@@ -166,9 +215,10 @@ def card(name, suite, measured):
 
 def explorer(name, suite):
     label = SUITES[name][0]
+    units = "eligible Test262 files" if name == "javascript" else "inventory features"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
     return f'''<details class="feature-explorer" data-suite="{name}">
-      <summary>Explore all {suite['summary']['features']:,} {label} inventory features</summary>
+      <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
       <div class="toolbar">
         <label>Find a feature<input id="{name}-query" type="search" placeholder="Feature, definition or case ID" /></label>
         <label>Category<select id="{name}-category"><option value="all">All categories</option>{options}</select></label>
@@ -199,6 +249,10 @@ def section(name, suite, measured):
     coverage = "100% of inventory exercised" if s["features"] and not s["untested_features"] else "partial"
     rows = "".join(f'<tr><th scope="row">{escape(c)}</th>' + "".join(f"<td>{v[k]:,}</td>" for k in ["total", "passing", "failing", "untested"]) + "</tr>" for c, v in suite["categories"].items())
     failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{failure_detail(r)}</pre></li>" for r in suite["results"] if r["status"] == "fail")
+    unresolved_results = [r for r in suite["results"] if r["status"] == "unresolved"]
+    unresolved_details = ('<details><summary>Unresolved reference results</summary><ul>' +
+                          ''.join(f"<li><code>{escape(r['id'])}</code><pre>{failure_detail(r)}</pre></li>" for r in unresolved_results) +
+                          '</ul></details>') if unresolved_results else ''
     recognition = ""
     if "recognition" in suite:
         r = suite["recognition"]
@@ -220,18 +274,38 @@ def section(name, suite, measured):
         sources += (f'<li><a href="{repository}/internal/bundled/libs">ESNext library declarations</a></li>'
                     f'<li><a href="{repository.replace("/tree/", "/blob/")}/internal/ast/kind_generated.go">AST syntax kinds</a></li>')
     excluded = suite.get("excluded", [])
+    if name == "javascript":
+        excluded = [{**item, "url": item["url"].replace("/blob/", "/tree/")} for item in excluded]
     exclusion_rows = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a>: {escape(x["reason"])}</li>' for x in excluded)
-    exclusions = f'<details><summary>Reference exclusions · {len(excluded)}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
+    excluded_count = sum(x.get("count", 1) for x in excluded)
+    exclusions = f'<details><summary>Reference exclusions · {excluded_count:,}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
     inputs = f'<details><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
+    sampling = ""
+    if name == "javascript":
+        sample = suite["sampling"]
+        sampling = (f'<p>Seed {sample["seed"]} · {sample["selected"]:,} selected / '
+                    f'{sample["eligible"]:,} eligible files · {sample["eligible"] - sample["selected"]:,} unsampled · '
+                    f'{sample["excluded_files"]:,} excluded / {sample["eligible"] + sample["excluded_files"]:,} total Test262 JavaScript files. '
+                    f'{s.get("unresolved", 0)} selected cases unresolved; these remain untested in the inventory. '
+                    'The percentage measures eligible test files exercised, not ECMAScript feature coverage.</p>')
+    if measured.get("freeze"):
+        freeze = measured["freeze"]
+        sampling += ('<details><summary>Validated frozen execution artifacts</summary>'
+                     '<p>Source hashes matched before and after freezing the compiler, interpreters, reference bundle, native runtime and headers. '
+                     'These artifacts remained unchanged through case execution.</p><ul>' +
+                     ''.join(f'<li>{escape(key)}<code class="digest">SHA-256 {value}</code></li>' for key, value in freeze["artifacts"].items()) +
+                     f'</ul><p class="digest">Capture SHA-256 {freeze["capture_sha256"]}</p></details>')
+    unresolved = f'; {s["unresolved"]} unresolved' if s.get("unresolved") else ""
+    units = "eligible Test262 files" if name == "javascript" else "inventory features"
     gallery = '<a href="/mui">Browse live Material UI examples →</a>' if name == 'mui' else ''
     return f'''<section id="{section_id(name)}" aria-labelledby="{name}-title">
       <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2>{gallery}<p>Local tests · {measured['generated_at']} · {reference_link(name, suite)}</p></div>
-      <p><strong>{s['tested_features']:,} / {s['features']:,} inventory features exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed.</p>
-      <p>{description}</p>
+      <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed{unresolved}.</p>
+      <p>{description}</p>{sampling}
       <div class="table-wrap"><table aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{rows}</tbody></table></div>
       {recognition}{backend_table}
       <details class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
-      {explorer(name, suite)}
+      {unresolved_details}{explorer(name, suite)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
       {exclusions}
       <p class="muted">Measured checkout base <code>{measured['commit']}</code>. Local source changes, where present, are identified by exact input hashes below. This is a saved local measurement, not a CI result.</p>
@@ -239,23 +313,58 @@ def section(name, suite, measured):
     </section>'''
 
 
-def update(report_path, inputs_path):
+def validated_capture(suite):
+    measurement = suite.get("measurement")
+    if measurement is None:
+        return None
+    expected_artifacts = {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"}
+    if (suite["name"] != "javascript"
+            or measurement.get("validated_before_and_after_freeze") is not True
+            or measurement.get("artifacts_stable") is not True
+            or set(measurement.get("artifacts", {})) != expected_artifacts
+            or not all(re.fullmatch("[a-f0-9]{64}", value) for value in measurement["artifacts"].values())):
+        raise ValueError("Invalid frozen JavaScript measurement")
+    capture = measurement["capture"]
+    canonical = json.dumps(capture, separators=(",", ":"), ensure_ascii=False).encode()
+    if hashlib.sha256(canonical).hexdigest() != measurement.get("capture_sha256"):
+        raise ValueError("Frozen capture digest mismatch")
+    if (capture.get("suite") != "javascript" or not capture.get("inputs")
+            or len({item["path"] for item in capture["inputs"]}) != len(capture["inputs"])
+            or not all(re.fullmatch("[a-f0-9]{64}", item["sha256"]) for item in capture["inputs"])):
+        raise ValueError("Invalid frozen source inputs")
+    return capture
+
+
+def update(report_path, inputs_path=None):
     report = json.loads(report_path.read_text())
-    baseline = json.loads(inputs_path.read_text())
+    if inputs_path is None:
+        suite, = report["suites"]
+        baseline = validated_capture(suite)
+        if baseline is None:
+            raise ValueError("--inputs is required without a validated frozen measurement")
+    else:
+        baseline = json.loads(inputs_path.read_text())
+        suite, = [s for s in report["suites"] if s["name"] == baseline["suite"]]
     name = baseline["suite"]
-    suite, = [s for s in report["suites"] if s["name"] == name]
-    if report["commit"] != baseline["commit"]:
-        raise ValueError("Report checkout base differs from captured input base")
-    current = {x["path"]: x["sha256"] for x in capture(name)["inputs"]}
-    recorded = {x["path"]: x["sha256"] for x in baseline["inputs"]}
-    changed = sorted(path for path in current.keys() | recorded.keys()
-                     if current.get(path) != recorded.get(path))
-    if changed:
-        raise ValueError(f"Inputs changed during/after measurement; rerun: {changed}")
+    frozen = validated_capture(suite)
+    if frozen is not None:
+        if frozen != baseline:
+            raise ValueError("Provided inputs differ from the validated frozen capture")
+    else:
+        if report["commit"] != baseline["commit"]:
+            raise ValueError("Report checkout base differs from captured input base")
+        current = {x["path"]: x["sha256"] for x in capture(name)["inputs"]}
+        recorded = {x["path"]: x["sha256"] for x in baseline["inputs"]}
+        changed = sorted(path for path in current.keys() | recorded.keys()
+                         if current.get(path) != recorded.get(path))
+        if changed:
+            raise ValueError(f"Inputs changed during/after measurement; rerun: {changed}")
     text = PAGE.read_text()
     match = re.search(r'(<script type="application/json" id="snapshot-data">)(.*?)(</script>)', text, re.S)
     snapshot = json.loads(match[2])
     measured = {**baseline, "generated_at": report["generated_at"]}
+    if frozen is not None:
+        measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}
     snapshot[name] = suite
     snapshot["measurements"][name] = measured
     # Escaping '<' keeps future fixture strings from closing the JSON script tag.
@@ -284,7 +393,7 @@ def main():
     before.add_argument("--output", type=Path, required=True)
     after = commands.add_parser("update", help="Refresh one suite, preserving other saved measurements")
     after.add_argument("--report", type=Path, required=True)
-    after.add_argument("--inputs", type=Path, required=True)
+    after.add_argument("--inputs", type=Path)
     args = parser.parse_args()
     if args.command == "capture":
         if args.output.resolve().is_relative_to(ROOT):

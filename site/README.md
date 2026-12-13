@@ -8,7 +8,7 @@ Pages project `ziran` from this directory.
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
-- `coverage.html`: C, CSS, TypeScript, HTML, Lua, LÖVE, React, MUI and CUI coverage statistics and diagrams,
+- `coverage.html`: C, CSS, JavaScript, TypeScript, HTML, Lua, LÖVE, React, MUI and CUI coverage statistics and diagrams,
   followed by source evidence and searchable feature matrices. Each suite keeps
   its own measurement time. Each version links to the pinned source used for
   that inventory. The embedded reports are saved local results. A feature counts
@@ -23,6 +23,13 @@ Pages project `ziran` from this directory.
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
       npx prettier --write site/coverage.html
 
+  For JavaScript, use `javascript` and `coverage:javascript`. This uses a bounded
+  Test262 sample on the C ZX interpreter, native executable and portable
+  interpreter. The denominator is eligible Test262 files, not ECMAScript
+  features; excluded files, unsampled cases and unresolved references remain
+  explicit. JavaScript reports embed source hashes validated around artifact
+  freeze, plus unchanged tool/runtime/header hashes, so subsequent checkout
+  edits do not invalidate that measured snapshot. See [the coverage workflow](../tests/coverage/README.md#javascript--test262).
   For React and Material UI, use `react` and `mui` with `coverage:react` and
   `coverage:mui`. Both compare the pinned packages and ZX views in headless
   Chromium. Set `CHROMIUM` when the executable is outside PATH.

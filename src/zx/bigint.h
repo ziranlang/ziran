@@ -71,7 +71,7 @@ static int big_space(uint16_t c) {
          c == 0x205f || c == 0x3000 || c == 0xfeff;
 }
 
-static BigInt *big_parse(ZxValue text, int comparison) {
+static BigInt *big_parse(ZxValue text) {
   const uint16_t *s = text.heap->text;
   size_t i = 0, end = text.heap->length;
   while (i < end && big_space(s[i])) {
@@ -95,10 +95,7 @@ static BigInt *big_parse(ZxValue text, int comparison) {
     }
   }
   if (i == end) {
-    if (comparison) {
-      return NULL;
-    }
-    zx_error("missing BigInt digits");
+    return NULL;
   }
   BigInt *v = big_new((end - i - 1) / 8 + 1);
   v->n = 0;
@@ -110,10 +107,7 @@ static BigInt *big_parse(ZxValue text, int comparison) {
                                                           : 16;
     if (digit >= base) {
       free(v);
-      if (comparison) {
-        return NULL;
-      }
-      zx_error("invalid BigInt digit");
+      return NULL;
     }
     uint64_t carry = digit;
     for (size_t j = 0; j < v->n; j++) {
@@ -144,7 +138,11 @@ static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
     zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR,
                    "BigInt requires an integer, boolean or string");
   }
-  return big_value(r, big_parse(v, 0));
+  BigInt *parsed = big_parse(v);
+  if (!parsed) {
+    zx_throw_error(r, ZX_BUILTIN_SYNTAX_ERROR, "invalid BigInt string");
+  }
+  return big_value(r, parsed);
 }
 
 static char *big_digits(const BigInt *a, unsigned base) {
@@ -407,7 +405,7 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
       if (other.type == ZX_STRING) {
         /* StringToBigInt is exact. Invalid syntax gives an unordered
          * comparison, even for <= and >=, and never throws SyntaxError. */
-        BigInt *parsed = big_parse(other, 1);
+        BigInt *parsed = big_parse(other);
         if (!parsed) {
           return zx_boolean(0);
         }

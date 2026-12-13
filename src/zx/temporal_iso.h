@@ -40,19 +40,56 @@ static const char *temporal_ascii(ZxRuntime *r, ZxValue value, char *text,
   return text;
 }
 
-static ZxValue temporal_option(ZxRuntime *r, ZxValue options, const char *key) {
+/* An options argument is undefined or an object. Symbols and BigInts are
+ * userdata, so the heap type alone does not tell them from objects. */
+static void temporal_options(ZxRuntime *r, ZxValue options) {
   if (options.type == ZX_VOID) {
-    return zx_void();
+    return;
   }
-  if (options.type != ZX_OBJECT && options.type != ZX_FUNCTION &&
-      options.type != ZX_USERDATA) {
+  if ((options.type != ZX_OBJECT && options.type != ZX_ARRAY &&
+       options.type != ZX_FUNCTION && options.type != ZX_USERDATA) ||
+      zx_is_symbol(options) || big_data(options)) {
     property_error(r, "expected a Temporal options object");
   }
-  return read_field(r, options, key);
+}
+
+static ZxValue temporal_option(ZxRuntime *r, ZxValue options, const char *key) {
+  temporal_options(r, options);
+  return options.type == ZX_VOID ? zx_void() : read_field(r, options, key);
+}
+
+static ZxValue temporal_string_option(ZxRuntime *r, ZxValue options, const char *key) {
+  ZxValue v = temporal_option(r, options, key);
+  if (v.type == ZX_VOID) {
+    return v;
+  }
+  v = ordinary_primitive(r, v, 1);
+  if (zx_is_symbol(v)) {
+    property_error(r, "cannot convert a symbol to a string");
+  }
+  return zx_text(r, v);
+}
+
+static void temporal_disambiguation(ZxRuntime *r, ZxValue options) {
+  ZxValue mode = temporal_string_option(r, options, "disambiguation");
+  if (mode.type != ZX_VOID && !named(mode, "compatible") && !named(mode, "earlier") &&
+      !named(mode, "later") && !named(mode, "reject")) {
+    temporal_range(r, "invalid disambiguation");
+  }
+}
+
+static ZxValue temporal_zone_options(ZxRuntime *r, ZxValue options) {
+  temporal_disambiguation(r, options);
+  ZxValue mode = temporal_string_option(r, options, "offset");
+  if (mode.type != ZX_VOID && !named(mode, "use") && !named(mode, "ignore") &&
+      !named(mode, "prefer") && !named(mode, "reject")) {
+    temporal_range(r, "invalid offset option");
+  }
+  return mode;
 }
 
 static int temporal_int(ZxRuntime *r, ZxValue value, int min, int max) {
-  double n = trunc(zx_builtin_number(r, &value, 1).number);
+  double n = trunc(property_number(r, value));
   if (!(n >= min && n <= max)) {
     temporal_range(r, "Temporal component out of range");
   }
@@ -119,6 +156,15 @@ static void iso_validate(ZxRuntime *r, IsoDate date) {
   }
 }
 
+/* A year-month is limited by its month. The day only has to exist. */
+static void iso_validate_month(ZxRuntime *r, IsoDate date) {
+  int month = date.year * 12 + date.month;
+  if (date.day < 1 || date.day > iso_days(date.year, date.month) ||
+      month < -271821 * 12 + 4 || month > 275760 * 12 + 9) {
+    temporal_range(r, "invalid ISO year and month");
+  }
+}
+
 static void iso_shift(ZxRuntime *r, IsoTime *t, int64_t delta) {
   int64_t time = t->time + delta;
   int64_t days = time / NS_DAY - (time % NS_DAY < 0);
@@ -137,6 +183,14 @@ static IsoTime iso_utc(ZxRuntime *r, IsoTime t) {
   return t;
 }
 
+/* Both endpoints must be instants, even for a fixed-offset day. */
+static void iso_day_boundaries(ZxRuntime *r, IsoTime t) {
+  t.time = 0;
+  iso_utc(r, t);
+  iso_shift(r, &t, NS_DAY);
+  iso_utc(r, t);
+}
+
 static ZxValue iso_epoch(ZxRuntime *r, IsoTime t) {
   t = iso_utc(r, t);
   ZxValue days = zx_bigint_i64(r, iso_day(t.date));
@@ -145,9 +199,7 @@ static ZxValue iso_epoch(ZxRuntime *r, IsoTime t) {
 }
 
 static IsoTime iso_instant(ZxRuntime *r, ZxValue ns) {
-  if (!big_data(ns)) {
-    property_error(r, "epoch nanoseconds require a BigInt");
-  }
+  ns = property_bigint(r, ns);
   if (big_data(ns)->n > 3) {
     temporal_range(r, "instant outside the Temporal range");
   }
@@ -268,17 +320,46 @@ static void iso_resolve_offset(ZxRuntime *r, IsoTime *t, int64_t ns, ZxValue mod
   int64_t delta = t->offset * NS_MINUTE - ns;
   if (named(mode, "use")) {
     iso_shift(r, t, delta);
-  } else if (!named(mode, "ignore") && !named(mode, "prefer")) {
-    if (mode.type != ZX_VOID && !named(mode, "reject")) {
-      temporal_range(r, "invalid offset option");
-    }
+    return;
+  }
+  if (named(mode, "ignore")) {
+    return;
+  }
+  /* Matching the offset looks the wall-clock time up in the zone, so its
+   * date has to be in range even when the instant itself is. */
+  int day = iso_day(t->date);
+  if (day < -100000000 || day > 100000000) {
+    temporal_range(r, "wall-clock time outside the Temporal range");
+  }
+  if (!named(mode, "prefer")) {
     if (delta) {
       temporal_range(r, "time zone offset mismatch");
     }
   }
 }
 
-static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue offset_mode) {
+/* A time zone annotation is a numeric offset or a name made of components
+ * separated by slashes. Types without a time zone still reject other text. */
+static void iso_zone_syntax(ZxRuntime *r, const char *id) {
+  if (*id == '+' || *id == '-') {
+    iso_offset_ns(r, &id, 0);
+    if (*id) {
+      temporal_range(r, "invalid time zone");
+    }
+    return;
+  }
+  for (int leading = 1; *id || leading; id++) {
+    int letter = (*id >= 'a' && *id <= 'z') || (*id >= 'A' && *id <= 'Z') ||
+                 *id == '.' || *id == '_';
+    int later = (*id >= '0' && *id <= '9') || *id == '-' || *id == '+';
+    if (!(letter || (!leading && (later || *id == '/')))) {
+      temporal_range(r, "invalid time zone");
+    }
+    leading = *id == '/';
+  }
+}
+
+static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue options) {
   IsoTime t = {.date = {1972, 1, 1}};
   size_t leading = strspn(p, "0123456789");
   int date_prefix =
@@ -324,7 +405,11 @@ static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue offset_m
       t.date.day = date_digits(&p, 2);
     }
   }
-  iso_validate(r, t.date);
+  if (kind == T_YEAR_MONTH) {
+    iso_validate_month(r, t.date);
+  } else {
+    iso_validate(r, t.date);
+  }
   int has_time = *p == 'T' || *p == 't' || (!time_only && *p == ' ');
   if (has_time) {
     p++;
@@ -339,7 +424,7 @@ static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue offset_m
     temporal_range(r, "offset without time");
   }
   int64_t offset_ns = 0;
-  int exact_utc = *p == 'Z' || *p == 'z';
+  int exact_utc = *p == 'Z' || *p == 'z', offset_seconds = 0;
   if (exact_utc) {
     if (kind != T_INSTANT && kind != T_ZONED && kind != T_ZONE_ID) {
       temporal_range(r, "unexpected UTC designator");
@@ -347,8 +432,11 @@ static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue offset_m
     p++;
     t.utc = 1;
   } else if (has_offset) {
+    const char *offset = p;
     offset_ns = iso_offset_ns(r, &p, 1);
     t.offset = (int)(offset_ns / NS_MINUTE);
+    /* Hours and minutes take at most six characters, as in +07:00. */
+    offset_seconds = p - offset > 6;
   }
   int zone = 0, calendar = 0, critical_calendar = 0;
   while (*p == '[') {
@@ -363,17 +451,32 @@ static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue offset_m
     char part[256];
     memcpy(part, start, (size_t)(end - start));
     part[end - start] = 0;
-    if (!strchr(part, '=')) {
-      if (zone++) {
+    /* A key is lowercase letters, digits, hyphens and underscores, and does
+     * not start with a digit or hyphen. */
+    const char *equals = strchr(part, '=');
+    for (const char *c = part; equals && c < equals; c++) {
+      int leading = (*c >= 'a' && *c <= 'z') || *c == '_';
+      if (!leading && (c == part || !((*c >= '0' && *c <= '9') || *c == '-'))) {
+        temporal_range(r, "invalid ISO annotation key");
+      }
+    }
+    if (equals) {
+      int leading = 1;
+      for (const char *c = equals + 1; *c || leading; c++) {
+        if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') ||
+              (*c >= '0' && *c <= '9') || (!leading && *c == '-'))) {
+          temporal_range(r, "invalid ISO annotation value");
+        }
+        leading = *c == '-';
+      }
+    }
+    if (!equals) {
+      if (zone++ || calendar) {
         temporal_range(r, "duplicate time zone");
       }
+      iso_zone_syntax(r, part);
       if (kind == T_ZONE_ID || kind == T_ZONED) {
         iso_zone(r, &t, part);
-        if (kind == T_ZONED && exact_utc) {
-          iso_shift(r, &t, t.offset * NS_MINUTE);
-        } else if (kind == T_ZONED && has_offset) {
-          iso_resolve_offset(r, &t, offset_ns, offset_mode);
-        }
       }
     } else if (!strncmp(part, "u-ca=", 5)) {
       if (!part[5] || (calendar && (critical_calendar || critical))) {
@@ -385,7 +488,7 @@ static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue offset_m
       }
       calendar = 1;
       critical_calendar = critical;
-    } else if (critical || part[0] == '=' || !strchr(part, '=')[1]) {
+    } else if (critical || equals == part) {
       temporal_range(r, "invalid or unsupported ISO annotation");
     }
     p = end + 1;
@@ -394,10 +497,16 @@ static IsoTime iso_parse(ZxRuntime *r, const char *p, int kind, ZxValue offset_m
       (kind == T_ZONE_ID && !zone && !has_offset)) {
     temporal_range(r, "invalid ISO string");
   }
-  if (kind == T_ZONE_ID && !zone && offset_ns % NS_MINUTE) {
+  if (kind == T_ZONE_ID && !zone && offset_seconds) {
     temporal_range(r, "sub-minute precision in a fixed-offset zone");
   }
   if (kind == T_ZONED) {
+    ZxValue mode = temporal_zone_options(r, options);
+    if (exact_utc) {
+      iso_shift(r, &t, t.offset * NS_MINUTE);
+    } else if (has_offset) {
+      iso_resolve_offset(r, &t, offset_ns, mode);
+    }
     iso_utc(r, t);
   }
   if (kind == T_INSTANT) {

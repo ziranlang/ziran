@@ -24,6 +24,14 @@ static int temporal_unit(ZxRuntime *r, ZxValue name) {
   temporal_range(r, "unknown Temporal unit");
 }
 
+static int temporal_required_unit(ZxRuntime *r, ZxValue options, const char *key) {
+  ZxValue name = options.type == ZX_STRING ? options : temporal_option(r, options, key);
+  if (options.type != ZX_VOID && name.type == ZX_VOID) {
+    temporal_range(r, "missing required Temporal unit");
+  }
+  return temporal_unit(r, name);
+}
+
 static int duration_sign(const TemporalDuration *d) {
   for (int i = 0; i < 10; i++) {
     if (d->fields[i]) {
@@ -128,7 +136,7 @@ static TemporalDuration duration_fields_from(ZxRuntime *r, ZxValue value,
     int i = order[j];
     ZxValue v = read_field(r, value, duration_fields[i]);
     if (v.type != ZX_VOID) {
-      d.fields[i] = zx_builtin_number(r, &v, 1).number + 0.0;
+      d.fields[i] = property_number(r, v) + 0.0;
       supplied = 1;
     }
   }
@@ -309,38 +317,82 @@ static IsoDate iso_add_months(ZxRuntime *r, IsoDate start, int64_t months) {
   return date;
 }
 
-static IsoDate duration_relative_date(ZxRuntime *r, ZxValue relative) {
-  if (relative.type == ZX_STRING) {
-    char text[1024];
-    const char *p = strchr(temporal_ascii(r, relative, text, sizeof text), '[');
-    // A zone is the first bracketed annotation and has no key/value pair.
-    if (p && p[strcspn(p, "=]")] == ']') {
-      return iso_parse(r, text, T_ZONED, zx_void()).date;
-    }
+typedef struct {
+  IsoTime start;
+  int present, zoned;
+} DurationRelative;
+
+static DurationRelative duration_relative(ZxRuntime *r, ZxValue options) {
+  DurationRelative result = {.start = {.date = {1970, 1, 1}}};
+  ZxValue value = temporal_option(r, options, "relativeTo");
+  if (value.type == ZX_VOID) {
+    return result;
   }
-  return temporal_from_iso(r, T_DATE, relative).date;
+  result.present = 1;
+  int kind = temporal_kind(value);
+  if (value.type == ZX_STRING) {
+    char text[1024];
+    const char *p = strchr(temporal_ascii(r, value, text, sizeof text), '[');
+    result.zoned = p && p[strcspn(p, "=]")] == ']';
+    result.start = iso_parse(r, text, result.zoned ? T_ZONED : T_DATE, zx_void());
+  } else if (kind == T_ZONED || kind == T_DATE || kind == T_DATETIME) {
+    result.zoned = kind == T_ZONED;
+    result.start = temporal_from_iso(r, result.zoned ? T_ZONED : T_DATE, value);
+  } else {
+    result.start = temporal_bag(r, T_RELATIVE, value, zx_void(), NULL, &result.zoned);
+  }
+  return result;
 }
 
+static ZxValue duration_day_ns(ZxRuntime *r, int days) {
+  return big_binary(r, 2, zx_bigint_i64(r, days), zx_bigint_i64(r, NS_DAY));
+}
+
+/* Resolve calendar units against the original date. Keep the time part as
+ * integer nanoseconds so the last tick at either epoch limit stays exact. */
 static ZxValue duration_relative_ns(ZxRuntime *r, const TemporalDuration *d,
-                                    IsoDate start) {
-  IsoDate end =
-      iso_add_months(r, start, (int64_t)d->fields[0] * 12 + (int64_t)d->fields[1]);
+                                    DurationRelative relative, int unit) {
+  if (!relative.present) {
+    if (unit < 3 || duration_largest(d) < 3) {
+      temporal_range(r, "calendar units require relativeTo");
+    }
+    return duration_ns(r, d, 3);
+  }
+  IsoTime start = relative.start, end = start;
+  int sign = duration_sign(d);
+  if (!relative.zoned && sign && unit >= 0 && iso_day(start.date) == -100000001) {
+    temporal_range(r, "relative date-time outside the Temporal range");
+  }
+  end.date =
+      iso_add_months(r, start.date, (int64_t)d->fields[0] * 12 + (int64_t)d->fields[1]);
   ZxValue ns = duration_ns(r, d, 2);
-  int days = iso_day(end) - iso_day(start);
+  int days = iso_day(end.date) - iso_day(start.date);
   if (days) {
-    ns = big_binary(r, 0, ns,
-                    big_binary(r, 2, zx_bigint_i64(r, days), zx_bigint_i64(r, NS_DAY)));
+    ns = big_binary(r, 0, ns, duration_day_ns(r, days));
+  }
+  if (relative.zoned || duration_largest(d) < 3 || (unit >= 0 && unit < 3)) {
+    ZxValue day = zx_bigint_i64(r, NS_DAY);
+    int64_t whole = (int64_t)big_low64(big_data(big_binary(r, 3, ns, day)));
+    int64_t rem = (int64_t)big_low64(big_data(big_binary(r, 4, ns, day)));
+    end.date = iso_date(r, iso_day(start.date) + whole);
+    iso_shift(r, &end, rem);
+    if (relative.zoned) {
+      iso_utc(r, end);
+      /* A fractional calendar day is measured between adjacent local
+       * times, even when the remaining time is zero. */
+      if (unit >= 0 && unit <= 3) {
+        IsoTime boundary = start;
+        boundary.date = iso_date(r, iso_day(start.date) + whole + (sign < 0 ? -1 : 1));
+        iso_utc(r, boundary);
+      }
+    }
   }
   return ns;
 }
 
 static int duration_compare(ZxRuntime *r, const TemporalDuration *a,
                             const TemporalDuration *b, ZxValue options) {
-  ZxValue relative = temporal_option(r, options, "relativeTo");
-  IsoDate start = {1970, 1, 1};
-  if (relative.type != ZX_VOID) {
-    start = duration_relative_date(r, relative);
-  }
+  DurationRelative relative = duration_relative(r, options);
   int i = 0;
   while (i < 10 && a->fields[i] == b->fields[i]) {
     i++;
@@ -348,41 +400,55 @@ static int duration_compare(ZxRuntime *r, const TemporalDuration *a,
   if (i == 10) {
     return 0;
   }
-  if (relative.type == ZX_VOID &&
-      (duration_largest(a) < 3 || duration_largest(b) < 3)) {
+  /* Time-only differences need no date arithmetic, even when relativeTo
+   * is the last nanosecond of the instant range. */
+  if (duration_largest(a) > 3 && duration_largest(b) > 3) {
+    relative.present = 0;
+  }
+  if (!relative.present && (duration_largest(a) < 3 || duration_largest(b) < 3)) {
     temporal_range(r, "calendar units require relativeTo");
   }
-  ZxValue left = duration_relative_ns(r, a, start);
-  ZxValue right = duration_relative_ns(r, b, start);
+  int unit = relative.present ? -1 : 3;
+  ZxValue left = duration_relative_ns(r, a, relative, unit);
+  ZxValue right = duration_relative_ns(r, b, relative, unit);
   return big_compare(big_data(left), big_data(right));
+}
+
+/* Splitting an integer into a quotient and a decimal remainder avoids
+ * double rounding the division in extended precision. The divisor is at
+ * most a week in nanoseconds, so multiplying the remainder by ten fits. */
+static double duration_divide(ZxRuntime *r, ZxValue ns, int64_t divisor) {
+  ZxValue scale = zx_bigint_i64(r, divisor);
+  ZxValue quotient = big_binary(r, 3, ns, scale);
+  int64_t remainder = llabs((int64_t)big_low64(big_data(big_binary(r, 4, ns, scale))));
+  char *whole = big_digits(big_data(quotient), 10);
+  char text[128];
+  size_t used =
+      snprintf(text, sizeof text, "%s%s.",
+               big_data(ns)->negative && !big_data(quotient)->n ? "-" : "", whole);
+  free(whole);
+  while (remainder && used + 1 < sizeof text) {
+    remainder *= 10;
+    text[used++] = '0' + remainder / divisor;
+    remainder %= divisor;
+  }
+  text[used] = 0;
+  return strtod(text, NULL);
 }
 
 static ZxValue duration_total(ZxRuntime *r, const TemporalDuration *d,
                               ZxValue options) {
-  int direct = options.type == ZX_STRING;
-  int unit = temporal_unit(r, direct ? options : temporal_option(r, options, "unit"));
-  ZxValue relative = direct ? zx_void() : temporal_option(r, options, "relativeTo");
-  if (relative.type == ZX_VOID &&
-      (unit < 3 || d->fields[0] || d->fields[1] || d->fields[2])) {
-    temporal_range(r, "calendar units require relativeTo");
+  DurationRelative relative =
+      duration_relative(r, options.type == ZX_STRING ? zx_void() : options);
+  int unit = temporal_required_unit(r, options, "unit");
+  ZxValue nanos = duration_relative_ns(r, d, relative, unit);
+  if (unit >= 2) {
+    return zx_number(duration_divide(r, nanos, temporal_sizes[unit]));
   }
-  IsoDate start = relative.type == ZX_VOID ? (IsoDate){1970, 1, 1}
-                                           : duration_relative_date(r, relative);
-  ZxValue nanos = duration_relative_ns(r, d, start);
+  IsoDate start = relative.start.date;
   char *decimal = big_digits(big_data(nanos), 10);
-  // A decimal exponent scales seconds and their subdivisions before the
-  // single correctly rounded conversion to Number, even above 2^53.
-  if (unit >= 6) {
-    char scaled[64];
-    snprintf(scaled, sizeof scaled, "%se-%d", decimal, 3 * (9 - unit));
-    free(decimal);
-    return zx_number(strtod(scaled, NULL));
-  }
   long double ns = strtold(decimal, NULL);
   free(decimal);
-  if (unit >= 2) {
-    return zx_number((double)(ns / temporal_sizes[unit]));
-  }
   int sign = duration_sign(d);
   if (!sign) {
     return zx_number(0);
@@ -395,6 +461,9 @@ static ZxValue duration_total(ZxRuntime *r, const TemporalDuration *d,
   if (sign * (ns - (long double)anchor * NS_DAY) < 0) {
     whole -= sign;
     anchor = iso_day(iso_add_months(r, start, whole * step)) - iso_day(start);
+  }
+  if (ns == (long double)anchor * NS_DAY) {
+    return zx_number(whole);
   }
   int next = iso_day(iso_add_months(r, start, (whole + sign) * step)) - iso_day(start);
   long double remainder = ns - (long double)anchor * NS_DAY;

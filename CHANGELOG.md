@@ -41,7 +41,12 @@
 
 - Minify the web host and fetch the ZX image while the entry script loads.
   Compile synchronous UI callbacks with shared local bindings and defer
-  calendar initialization until an application uses Temporal.
+  calendar initialization until an application uses Temporal. Standalone
+  views omit the dynamic compiler and calendar library when unused.
+
+- Resolve exact `node:` imports from project mappings and verify source-pinned
+  host providers. The process SDK now exposes POSIX path operations, the home
+  directory and the host name through portable entries.
 
 - Cache packaged carousel artwork at the display size on X11 so revisiting
   a page can reuse its decoded image within the existing memory budget.

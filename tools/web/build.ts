@@ -24,6 +24,21 @@ import { publishSite } from "./site.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+// A fixed declarative view with no host bindings cannot receive Date objects
+// from another program. Retain the calendar implementation for Date and
+// Temporal construction, prototype access, DOM objects and embedded realms.
+// The numeric identifiers are the ZX builtin ABI in src/zx/runtime.h.
+function needsCalendar(program: ZxProgram) {
+  const dateOrHost = new Set([54, 55, 56, 87, 88, 94, 104, 190, 191]);
+  return (
+    program.view < 0 ||
+    program.strings.includes("toTemporalInstant") ||
+    program.functions.some((fn) =>
+      fn.code.some(([op, , id]) => op === OP.BUILTIN && dateOrHost.has(id))
+    )
+  );
+}
+
 export async function buildWeb(
   program: ZxProgram,
   output,
@@ -217,7 +232,14 @@ export async function buildWeb(
   );
   // Resolve the original TypeScript graph once. Tree shaking removes unused
   // hosts (for example Three in a Lua window) without staging adapter scripts.
+  // A standalone image already includes the compiler's output. Runners and
+  // previews must still compile newly supplied images in the browser.
+  const fixedView = !!factory && !hosted.length && !hasNatives && !hasLiveProvider;
   const bundle = await build({
+    define: {
+      __ZIRAN_PRECOMPILED_IMAGE__: String(fixedView),
+      __ZIRAN_INCLUDE_CALENDAR__: String(!fixedView || needsCalendar(program))
+    },
     absWorkingDir: root,
     stdin: { contents: entry, resolveDir: root, sourcefile: "main.js" },
     nodePaths: [path.join(root, "node_modules")],

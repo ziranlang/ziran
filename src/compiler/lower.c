@@ -166,8 +166,11 @@ static void chain_guard(Function *f, uint32_t base, Chain *chain) {
  * `this`, even when its inferred type has no receiver. Evaluate the object
  * and key once, then the arguments, keeping `this` out of the argument list. */
 static int needs_receiver(Function *f, Node *call) {
-  return frontend_javascript(f->module) ||
-         frontend_infer(f->frontend, call->scope, call->a)->receiver ||
+  if (frontend_javascript(f->module)) {
+    return 1;
+  }
+  Type *method = frontend_infer(f->frontend, call->scope, call->a);
+  return method->receiver || method->implicit_receiver || method->kind == TYPE_ANY ||
          frontend_infer(f->frontend, call->scope, call->a->a)->kind == TYPE_PROMISE;
 }
 
@@ -231,7 +234,10 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
   if (n->kind == N_CALL) {
     return chain_call(f, n, chain);
   }
-  uint32_t base = chain_member(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
+  /* Preserve intrinsic and namespace lookup on the ordinary prefix. Only
+   * optional links need to share the chain's exit jumps. */
+  uint32_t base =
+      chain_optional(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
   if (n->flags & F_OPTIONAL) {
     chain_guard(f, base, chain);
   }
@@ -894,9 +900,11 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   finish(&child);
   uint32_t raw = close_child(f, &child, node);
   /* In JavaScript a callee can flow through a variable without a static
-   * signature. Supply missing parameters at the call boundary as well. */
+   * signature. TypeScript methods with optional parameters can also be
+   * called indirectly, including via the iterator protocol. */
   if (!type->receiver && !type->takes_arguments && !type->rest &&
-      (!type->arity || !frontend_javascript(f->module))) {
+      (!type->arity ||
+       (!frontend_javascript(f->module) && type->required == type->arity))) {
     return child.generator ? generator_function(f, child.generator, raw, node) : raw;
   }
   size_t length = 0;
@@ -1546,7 +1554,7 @@ static uint32_t expression(Function *f, Node *n) {
     /* Anonymous ordinary functions have an empty name and a prototype.
      * Arrows and concise methods use the non-constructible lambda form. */
     return closure(f, n,
-                   n->flags & F_CLASS       ? n->text
+                   n->flags & F_CLASS       ? (n->text ? n->text : "")
                    : n->flags & F_CONSTRUCT ? ""
                                             : NULL);
   case N_ARRAY:
@@ -1842,7 +1850,7 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_BINARY: {
     const char *op = n->text;
-    if ((n->flags & F_TEMPLATE) && frontend_javascript(f->module)) {
+    if (n->flags & F_TEMPLATE) {
       /* Template substitutions use ToString, whereas + first requests the
        * default primitive hint. The prefix is always a primitive string. */
       uint32_t prefix = expression(f, n->a);

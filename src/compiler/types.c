@@ -175,8 +175,7 @@ Type *frontend_iterator(Frontend *f, Type *item) {
   Type *result = frontend_primitive(f, ZX_OBJECT);
   property(f, result, "done", frontend_primitive(f, ZX_BOOLEAN), 0);
   property(f, result, "value", frontend_union(f, item, frontend_undefined(f)), 0);
-  Type *next = frontend_primitive(f, ZX_FUNCTION);
-  next->result = result;
+  Type *next = library_function(f, result, 0, NULL, NULL, NULL);
   Type *iterator = frontend_primitive(f, ZX_OBJECT);
   iterator->name = "ArrayIterator";
   iterator->result = item;
@@ -209,11 +208,6 @@ Type *frontend_iterator(Frontend *f, Type *item) {
            0);
   property(f, iterator, "flatMap",
            library_function(f, iterator, 1, callback, NULL, NULL), 0);
-  /* Iterator helpers share their prototype methods. Pass the actual instance
-   * through Reflect.apply, as for a JavaScript method call. */
-  for (Symbol *member = iterator->properties; member; member = member->next) {
-    member->type->receiver = iterator;
-  }
   return iterator;
 }
 
@@ -350,6 +344,7 @@ Type *frontend_function_member(Frontend *f, Type *fn, const char *name) {
   method->required = bind ? 1 : fn->required + 1;
   method->rest = fn->rest;
   method->takes_arguments = 1;
+  method->implicit_receiver = 1;
   method->parameters =
       source_alloc(&f->arena, method->arity * sizeof *method->parameters);
   method->parameters[0] = receiver;

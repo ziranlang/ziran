@@ -3,6 +3,9 @@
 static Type *library_function(Frontend *f, Type *result, int required, Type *first,
                               Type *second, Type *third) {
   Type *fn = frontend_primitive(f, ZX_FUNCTION);
+  /* An implicit method receiver affects dispatch, never the structural
+   * signature. A mutable collection remains assignable to its readonly view. */
+  fn->implicit_receiver = 1;
   fn->result = result;
   fn->required = required;
   fn->arity = third ? 3 : second ? 2 : first ? 1 : 0;

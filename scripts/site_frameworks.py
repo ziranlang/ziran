@@ -1,4 +1,4 @@
-"""Build live framework pages from their downloadable C, TypeScript and Lua sources."""
+"""Build live framework pages from their downloadable TypeScript, JavaScript, Lua and C sources."""
 
 from html import escape
 from string import Template
@@ -31,7 +31,7 @@ def build_example(name):
     label, note = DEMOS[name]
     extension = 'ts' if name == 'love' else 'tsx'
     entries = {key: EXAMPLES / f'{name}.{ext}' for key, ext in
-               [('tsx', extension), ('c', 'c'), ('lua', 'lua')]}
+               [('tsx', extension), ('js', 'js' if name == 'love' else 'jsx'), ('c', 'c'), ('lua', 'lua')]}
     runtimes = {key: compile_preview(f'{name}-{entry.suffix[1:]}', entry, group='framework')
                 for key, entry in entries.items()}
     sources = {key: entry.read_text() for key, entry in entries.items()}
@@ -51,7 +51,7 @@ def build_example(name):
                            panel=panel, licenses=licenses)
     (SITE / 'examples').mkdir(exist_ok=True)
     (SITE / f'examples/{name}.html').write_text(html)
-    print(f'Built {label} live example in TypeScript, C and Lua')
+    print(f'Built {label} live example in TypeScript, JavaScript, C and Lua')
 
 
 def build():

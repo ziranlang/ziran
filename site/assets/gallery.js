@@ -217,7 +217,7 @@ function sourceTools(onSelect) {
       byId("entry-file").textContent = panel.dataset.file;
     }
     onSelect(button);
-    if (["tsx", "lua", "c"].includes(key)) {
+    if (["tsx", "js", "lua", "c"].includes(key)) {
       try {
         localStorage.setItem("ziran-example-language", key);
       } catch {

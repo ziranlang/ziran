@@ -109,6 +109,11 @@ are available before evaluation, and reading a lexical binding before its
 declaration runs raises `ReferenceError`. Static namespace imports and
 `import()` share live exports in the browser.
 
+A `.js` or `.jsx` entry can use JSX and import the same modules as a TSX
+entry. The live examples for [React](https://ziran-lang.org/examples/react),
+[Material UI](https://ziran-lang.org/mui) and the other frameworks include a
+JavaScript source next to TypeScript, Lua and C.
+
 The compiler packages local `import()` targets as ZX. For example,
 `` import(`./locales/${language}.js`) `` selects matching files under
 `locales/` at build time and evaluates the requested module on first use.

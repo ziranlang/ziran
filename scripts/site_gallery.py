@@ -123,6 +123,20 @@ def language_examples(library, sources):
     return variants
 
 
+def javascript_view(source):
+    """Turn a standalone JavaScript entry into a module that builds its view on demand."""
+    imports = re.match(r'(?:import\b[^;]*;\n)*', source)[0]
+    body = re.sub(r'^export function ', 'function ', source[len(imports):], flags=re.M)
+    # The gallery frame is the window, so return the single child the entry gives it.
+    window = re.search(r'^export default \(\n *<window\b[^>]*>\n *(.*)\n *</window>\n\);\n\Z', body, re.M | re.S)
+    if not window:
+        raise ValueError('A JavaScript gallery entry must export one window')
+    child = window[1]
+    if child.startswith('{') and child.endswith('}') and '{' not in child[1:-1]:
+        child = child[1:-1]
+    return imports + 'export default function () {\n' + body[:window.start()] + f'return (\n{child}\n);\n}}\n'
+
+
 def gallery_runtimes(library, runtime, variants, styles=None):
     """Bundle each frontend once. Instantiate only the example in this frame."""
     runtimes = {'tsx': runtime}
@@ -133,26 +147,36 @@ def gallery_runtimes(library, runtime, variants, styles=None):
         local = modules + ('/cui/' if library == 'cui' else '/')
         for filename, css in (styles or {}).items():
             (staging / filename).write_text(css)
-        for language in ('c', 'lua'):
+        for language in ('js', 'c', 'lua'):
             imports = []
+            javascript = language == 'js'
+            suffix = 'jsx' if javascript else language
             for name, sources in variants.items():
-                path = staging / f'{name}.{language}'
+                path = staging / f'{name}.{suffix}'
                 source = sources[language].replace('"' + prefix, '"' + local)
                 # Each download returns a window. Delay its construction until the
                 # document is mounted, just as the TSX gallery does for its views.
-                if language == 'lua':
+                if javascript:
+                    source = javascript_view(source)
+                    imports.append(f'import {name} from "./{path.name}";')
+                elif language == 'lua':
                     source = 'return function()\n' + source.removeprefix('--!view\n') + 'end\n'
                     imports.append(f'import {name} from "./{path.name}";')
                 else:
                     source = f'#define zx_view gallery_{name}\n' + source
                     imports.append(f'import {{ gallery_{name} as {name} }} from "./{path.name}";')
                 path.write_text(source)
-            entry = staging / 'gallery.tsx'
+            # The JavaScript examples are selected from a JavaScript entry.
+            views = 'const views = ' if javascript else 'const views: Record<string, () => any> = '
+            state = 'let preview;' if javascript else 'let preview: JSX.Element | undefined;'
+            parameter = 'name' if javascript else 'name: string'
+            child = '' if javascript else '.children[0]'
+            entry = staging / ('gallery.jsx' if javascript else 'gallery.tsx')
             entry.write_text('\n'.join(imports) + f'''
-const views: Record<string, () => any> = {{ {', '.join(variants)} }};
-let preview: JSX.Element | undefined;
-function select(name: string) {{
-  preview = views[name]().children[0];
+{views}{{ {', '.join(variants)} }};
+{state}
+function select({parameter}) {{
+  preview = views[name](){child};
 }}
 export default (
   <div>
@@ -166,7 +190,8 @@ export default (
 
 
 def source_panel(name, source, variants, *, react=None, css=None, runtimes=None, extension='tsx'):
-    examples = {'tsx': ('TSX', source), 'lua': ('Lua', variants['lua']), 'c': ('C', variants['c'])}
+    examples = {'tsx': ('TSX', source), 'js': ('JavaScript', variants['js']),
+                'lua': ('Lua', variants['lua']), 'c': ('C', variants['c'])}
     if react:
         examples['react'] = ('React', react)
     if css:
@@ -177,7 +202,8 @@ def source_panel(name, source, variants, *, react=None, css=None, runtimes=None,
     for key, (label, text) in examples.items():
         active = key == 'tsx'
         selected = 'true' if active else 'false'
-        filename = {'react': 'Showcase.tsx', 'css': css, 'tsx': f'main.{extension}'}.get(key, f'main.{key}')
+        filename = {'react': 'Showcase.tsx', 'css': css, 'tsx': f'main.{extension}',
+                    'js': 'main.js' if extension == 'ts' else 'main.jsx'}.get(key, f'main.{key}')
         runtime = f' data-runtime="{runtimes[key]}"' if runtimes and key in runtimes else ''
         tabs.append(f'<button type="button" role="tab" id="tab-{key}" aria-selected="{selected}" '
                     f'aria-controls="{key}" tabindex="{0 if active else -1}" data-tab="{key}"{runtime}>{label}</button>')

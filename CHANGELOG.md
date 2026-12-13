@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add a JavaScript source to every live example. The framework pages and the
+  Material UI and CUI galleries show and run a `.jsx` or `.js` entry next to
+  TypeScript, Lua and C. A `.jsx` file compiles as JavaScript.
+
 - Accept computed keys in destructuring patterns, such as
   `const { [name]: value, ...rest } = record`, in declarations, parameters and
   assignments. The key is converted once and left out of a rest element.

@@ -120,7 +120,7 @@ export default <div>{{render()}}</div>;
         gallery.write(category, category, note, f'''<div class="crumb">{link('', title='CUI')} / API reference</div>
           <h1>{category}</h1><p class="lead">{note}</p><div class="list">{rows}</div>''')
     overview = Template((TEMPLATES / 'overview.html').read_text())
-    gallery.write('', 'Widget library', 'Explore CUI in Ziran with live controls, charts and TSX, Lua and C examples.',
+    gallery.write('', 'Widget library', 'Explore CUI in Ziran with live controls, charts and TSX, JavaScript, Lua and C examples.',
                   overview.substitute(reference=CUI_REFERENCE, cards='\n'.join(cards), count=len(functions),
                                       wave=stage.substitute(view='Wave', runtime=runtime,
                                                             label='Waveform', action=link('lineChart', title='View code'))))

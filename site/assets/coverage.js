@@ -45,9 +45,9 @@ function followFragment() {
     location.replace(galleryPage("mui", id.slice(4)) + query);
   } else {
     const slug = id.split("-")[0];
-    const page = Array.from(document.querySelectorAll(".section-nav a")).find(
-      (link) => link.pathname === `/coverage/${slug}`
-    );
+    const page = Array.from(
+      document.querySelectorAll(".standards-grid a, .section-nav a")
+    ).find((link) => link.pathname === `/coverage/${slug}`);
     if (page) {
       const fragment = id === slug || id === "mui-evidence" ? "" : location.hash;
       location.replace(page.pathname + query + fragment);

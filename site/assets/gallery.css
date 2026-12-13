@@ -97,6 +97,9 @@ svg:not(.layers, .site-header svg) {
   background: var(--paper);
   z-index: 5;
 }
+#showcase {
+  scroll-margin-top: calc(var(--top) + 20px);
+}
 .gallery-header {
   position: sticky;
   top: 0;

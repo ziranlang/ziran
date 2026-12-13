@@ -56,8 +56,9 @@ export default {
     // Each preview uses the same content-versioned interpreter and image.
     if (
       response.ok &&
-      (url.pathname.startsWith("/assets/mui-runtime/mui-gallery") ||
-        url.pathname.startsWith("/assets/cui-runtime/cui-gallery")) &&
+      (url.pathname.startsWith("/assets/mui-runtime/") ||
+        url.pathname.startsWith("/assets/cui-runtime/") ||
+        url.pathname.startsWith("/assets/framework-runtime/")) &&
       url.searchParams.has("v")
     ) {
       headers.set("Cache-Control", "public, max-age=31536000, immutable");

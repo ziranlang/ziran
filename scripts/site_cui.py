@@ -8,7 +8,7 @@ import re
 from string import Template
 from tempfile import TemporaryDirectory
 
-from site_gallery import ASSETS, CUI_REFERENCE, ROOT, Gallery, compile_preview, language_examples, slug, source_panel
+from site_gallery import ASSETS, CUI_REFERENCE, ROOT, Gallery, compile_preview, gallery_runtimes, language_examples, slug, source_panel
 
 TEMPLATES = ROOT / 'scripts/cui'
 EXAMPLES = ROOT / 'examples/cui-gallery/examples.tsx'
@@ -92,7 +92,7 @@ function render() {{
 }}
 export default <div>{{render()}}</div>;
 ''')
-        runtime = compile_preview('cui', entry, native=True)
+        runtime = compile_preview('cui', entry)
 
     module = ROOT / 'modules/cui'
     assets = json.loads((module / 'zx-package.json').read_text())['assets']
@@ -139,8 +139,9 @@ export default <div>{{render()}}</div>;
             if name == 'textarea':
                 signature += '<p>This example requires the <a href="/cui#sdk">current SDK source</a>.</p>'
         related = ''.join(link(other) for other in used if other != name)
+        runtimes = gallery_runtimes('cui', runtime, variants[demo]) if name == 'Playground' else None
         content = example.substitute(crumb=crumb, name=name, note=escape(note),
-                                     signature=signature, panel=source_panel(name, source, variants[demo]),
+                                     signature=signature, panel=source_panel(name, source, variants[demo], runtimes=runtimes),
                                      stage=stage.substitute(view=demo, runtime=runtime,
                                                             label='Live preview', action=''),
                                      related=related)

@@ -130,7 +130,7 @@ function mount(stage, configure) {
   frame.addEventListener("preview-ready", () => {
     const doc = frame.contentDocument;
     configure(doc);
-    const view = doc.querySelector("main");
+    const view = doc.querySelector(stage.dataset.view === "love" ? "canvas" : "main");
     const resize = () => {
       frame.style.height = view.offsetHeight + "px";
     };
@@ -146,7 +146,24 @@ function mount(stage, configure) {
   stage.append(frame);
 }
 
-function sourceTools() {
+function previewTools(stage, configure) {
+  const reset = () => mount(stage, configure);
+  byId("reset").onclick = reset;
+  if (byId("tsx")) {
+    sourceTools((button) => {
+      const runtime = button.dataset.runtime;
+      if (runtime && runtime !== stage.dataset.runtime) {
+        stage.dataset.runtime = runtime;
+        reset();
+      }
+    });
+  }
+  if (!stage.querySelector("iframe")) {
+    reset();
+  }
+}
+
+function sourceTools(onSelect) {
   const copy = byId("copy");
   const download = byId("download");
   const stylesheet = byId("stylesheet");
@@ -184,10 +201,12 @@ function sourceTools() {
     download.textContent = `Download ${panel.dataset.file} ↓`;
     if (stylesheet) {
       stylesheet.hidden = key === "css";
-      const entry = byId("entry-file");
       byId("entry-note").hidden = key === "css" || key === "react";
-      entry.textContent = panel.dataset.file;
     }
+    if (byId("entry-file")) {
+      byId("entry-file").textContent = panel.dataset.file;
+    }
+    onSelect(button);
     if (["tsx", "lua", "c"].includes(key)) {
       try {
         localStorage.setItem("ziran-example-language", key);

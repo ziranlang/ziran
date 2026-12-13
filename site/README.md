@@ -21,6 +21,12 @@ first paint. The site theme and exported Material UI theme are independent.
   in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
+- Framework cards open a live example. The separate **Inspect evidence** link
+  opens the report. Language and web standards cards open their reports directly.
+  `scripts/site_frameworks.py` registers these routes and builds `/examples/three`,
+  `/examples/react` and `/examples/love` from `examples/frameworks/`. Each C,
+  TypeScript or Lua tab loads its own compiled program. The Material UI showcase
+  and CUI playground use the same tab behavior with their generated entries.
 - `/coverage/conformance` has a separate case explorer and JSON download.
   `/coverage/method` explains the measurements. The index forwards old
   fragments to the corresponding reports, including `#mui-evidence` to
@@ -106,10 +112,11 @@ first paint. The site theme and exported Material UI theme are independent.
 ## Checks
 
 - Run `python3 scripts/site_assets.py` before previewing or deploying. It builds
-  both galleries with `./ziran`, checks the examples against their pinned
+  the live framework pages and both galleries with `./ziran`, checks the examples against their pinned
   inventories and versions local CSS/JS URLs by content hash. Include the generated
   `site/mui.html`, `site/mui/`, `site/assets/mui-runtime/`, `site/cui.html`,
-  `site/cui/` and `site/assets/cui-runtime/` in the upload.
+  `site/cui/`, `site/assets/cui-runtime/`, `site/examples/` and
+  `site/assets/framework-runtime/` in the upload.
   These outputs are ignored by Git.
 - `python3 scripts/site_links.py` verifies that every local href/src names a
   file in `site/` and every fragment names an id on its target page.

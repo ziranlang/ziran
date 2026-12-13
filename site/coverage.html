@@ -6,15 +6,15 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare Ziran language, web and UI coverage, independent conformance tests and measurement details."
+      content="Try live framework examples in C, TypeScript and Lua and compare Ziran coverage reports."
     />
     <link rel="canonical" href="https://ziran-lang.org/coverage" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <title>Standards coverage · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=20c8bfd047c9" />
-    <script defer src="assets/coverage.js?v=44c2a2fab9fe"></script>
+    <link rel="stylesheet" href="assets/coverage.css?v=aab8f30160b7" />
+    <script defer src="assets/coverage.js?v=9a67b63e0a0d"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -95,741 +95,846 @@
     </header>
     <main id="main">
       <nav class="section-nav" aria-label="Coverage reports">
-        <a href="/coverage" aria-current="page">Overview</a>
-        <a href="/coverage/c">C</a>
-        <a href="/coverage/javascript">JavaScript</a>
-        <a href="/coverage/typescript">TypeScript</a>
-        <a href="/coverage/lua">Lua</a>
-        <a href="/coverage/love">LÖVE</a>
-        <a href="/coverage/three">Three.js</a>
-        <a href="/coverage/html">HTML</a>
-        <a href="/coverage/css">CSS</a>
-        <a href="/coverage/react">React</a>
-        <a href="/coverage/mui">MUI</a>
-        <a href="/coverage/cui">CUI</a>
+        <a href="#frameworks">Frameworks and libraries</a>
+        <a href="#languages">Languages</a>
+        <a href="#web">Web standards</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method">Measurement details</a>
       </nav>
       <div class="intro standards-intro">
         <h1>Standards coverage</h1>
         <p>
-          Choose a suite to search its inventory, inspect failures and trace results to
-          their sources.
+          Open a framework to try it in C, TypeScript or Lua. Choose
+          <strong>Inspect evidence</strong> to see its test cases and sources.
         </p>
         <p class="muted">
-          A feature counts as exercised even if its case fails. Compare these
-          inventories with the
-          <a href="/coverage/conformance">independent conformance tests</a> or read
-          <a href="/coverage/method">how coverage is measured</a>.
+          The rings show how much of each inventory was tested. Both passing and failing
+          cases count as exercised.
         </p>
       </div>
-      <div class="standards-grid" aria-label="Standards statistics">
-        <article class="standard-card" aria-labelledby="c-card-title">
-          <div class="card-heading">
-            <h2 id="c-card-title"><a href="/coverage/c">C</a></h2>
-            <a
-              class="baseline"
-              title="C99 TC3 / N1256"
-              href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
-              aria-label="C reference, C99 TC3 / N1256"
-              >Reference · C99 TC3 / N1256</a
+      <section id="frameworks" aria-labelledby="frameworks-title">
+        <h2 id="frameworks-title">Frameworks and libraries</h2>
+        <div class="standards-grid">
+          <article class="standard-card" aria-labelledby="three-card-title">
+            <div class="card-heading">
+              <h3 id="three-card-title">Three.js</h3>
+              <a
+                class="baseline"
+                title="0.180.0"
+                href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+                aria-label="Three.js reference, 0.180.0"
+                >Reference · 0.180.0</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="three-diagram-title"
             >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="c-diagram-title"
-          >
-            <title id="c-diagram-title">
-              C inventory: 475 features with passing cases, 0 with failures, 0 untested,
-              out of 475.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>475</strong> / 475 features exercised</p>
-          <ul class="chart-key" aria-label="C feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>475 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>476 / 476</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
+              <title id="three-diagram-title">
+                Three.js inventory: 18 named exports with passing cases, 0 with
+                failures, 404 untested, out of 422.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="11.79214 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-11.79214"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">4.27%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total">
+              <strong>18</strong> / 422 named exports exercised
+            </p>
+            <ul class="chart-key" aria-label="Three.js feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>18 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>404 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>18 / 18</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-13T17:26:03.942Z"
+                >2026-12-13 17:26:03.942 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/examples/three"
+                aria-label="Open Three.js live example"
+                >Live example <span aria-hidden="true">→</span></a
+              ><a
+                class="evidence-link"
+                href="/coverage/three"
+                aria-label="Inspect Three.js evidence"
+                >Inspect evidence</a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="react-card-title">
+            <div class="card-heading">
+              <h3 id="react-card-title">React</h3>
+              <a
+                class="baseline"
+                title="19.3.1"
+                href="https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js"
+                aria-label="React reference, 19.3.1"
+                >Reference · 19.3.1</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="react-diagram-title"
             >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T14:53:17.133Z">2026-12-12 14:53:17.133 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/c"
-              >Inspect C evidence <span aria-hidden="true">→</span></a
+              <title id="react-diagram-title">
+                React inventory: 40 features with passing cases, 0 with failures, 0
+                untested, out of 40.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total"><strong>40</strong> / 40 features exercised</p>
+            <ul class="chart-key" aria-label="React feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>40 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>41 / 41</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T06:49:38.526Z"
+                >2026-12-12 06:49:38.526 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/examples/react"
+                aria-label="Open React live example"
+                >Live example <span aria-hidden="true">→</span></a
+              ><a
+                class="evidence-link"
+                href="/coverage/react"
+                aria-label="Inspect React evidence"
+                >Inspect evidence</a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="love-card-title">
+            <div class="card-heading">
+              <h3 id="love-card-title">LÖVE</h3>
+              <a
+                class="baseline"
+                title="11.5 / 447486c14b7a"
+                href="https://github.com/love2d-community/love-api/tree/447486c14b7af6ffb610c47d9b800703b4e628f4"
+                aria-label="LÖVE reference, 11.5 / 447486c14b7a"
+                >Reference · 11.5 / 447486c14b7a</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="love-diagram-title"
             >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="javascript-card-title">
-          <div class="card-heading">
-            <h2 id="javascript-card-title">
-              <a href="/coverage/javascript">JavaScript</a>
-            </h2>
-            <a
-              class="baseline"
-              title="e4a5a93b463b02653ce963c58c9fabbfaec528d3"
-              href="https://github.com/tc39/test262/tree/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/"
-              aria-label="JavaScript reference, e4a5a93b463b02653ce963c58c9fabbfaec528d3"
-              >Reference · e4a5a93b463b</a
+              <title id="love-diagram-title">
+                LÖVE inventory: 1774 features with passing cases, 0 with failures, 0
+                untested, out of 1774.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total">
+              <strong>1,774</strong> / 1,774 features exercised
+            </p>
+            <ul class="chart-key" aria-label="LÖVE feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>1,774 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>1,793 / 1,793</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T03:02:32.900Z"
+                >2026-12-12 03:02:32.900 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/examples/love"
+                aria-label="Open LÖVE live example"
+                >Live example <span aria-hidden="true">→</span></a
+              ><a
+                class="evidence-link"
+                href="/coverage/love"
+                aria-label="Inspect LÖVE evidence"
+                >Inspect evidence</a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="mui-card-title">
+            <div class="card-heading">
+              <h3 id="mui-card-title">MUI</h3>
+              <a
+                class="baseline"
+                title="9.6.0"
+                href="https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs"
+                aria-label="MUI reference, 9.6.0"
+                >Reference · 9.6.0</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="mui-diagram-title"
             >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="javascript-diagram-title"
-          >
-            <title id="javascript-diagram-title">
-              JavaScript inventory: 510 eligible Test262 files with passing cases, 0
-              with failures, 6123 untested, out of 6633.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="21.25655 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-21.25655"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">7.69%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total">
-            <strong>510</strong> / 6,633 eligible Test262 files exercised
-          </p>
-          <ul class="chart-key" aria-label="JavaScript feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>510 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>6,123 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>510 / 512</strong> registered cases pass<span
-              >0 failing cases · 2 unresolved · 99.61% case pass rate</span
-            ><span
-              >Test262 assertions · 512 / 512 files passed on all three Ziran backends
-              (100.00%)</span
+              <title id="mui-diagram-title">
+                MUI inventory: 129 features with passing cases, 0 with failures, 0
+                untested, out of 129.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total"><strong>129</strong> / 129 features exercised</p>
+            <ul class="chart-key" aria-label="MUI feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>129 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>131 / 131</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T06:51:55.236Z"
+                >2026-12-12 06:51:55.236 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/mui#showcase"
+                aria-label="Open MUI live example"
+                >Live example <span aria-hidden="true">→</span></a
+              ><a
+                class="evidence-link"
+                href="/coverage/mui"
+                aria-label="Inspect MUI evidence"
+                >Inspect evidence</a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="cui-card-title">
+            <div class="card-heading">
+              <h3 id="cui-card-title">CUI</h3>
+              <a
+                class="baseline"
+                href="https://yappologistic.github.io/CUI/#/"
+                aria-label="CUI reference"
+                >CUI reference ↗</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="cui-diagram-title"
             >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-13T17:31:01.988Z">2026-12-13 17:31:01.988 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/javascript"
-              >Inspect JavaScript evidence <span aria-hidden="true">→</span></a
+              <title id="cui-diagram-title">
+                CUI inventory: 12 Ziran binding functions with passing cases, 0 with
+                failures, 0 untested, out of 12.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total">
+              <strong>12</strong> / 12 Ziran binding functions exercised
+            </p>
+            <ul class="chart-key" aria-label="CUI feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>12 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>20 / 20</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T14:32:37.172Z"
+                >2026-12-12 14:32:37.172 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/cui/playground"
+                aria-label="Open CUI live example"
+                >Live example <span aria-hidden="true">→</span></a
+              ><a
+                class="evidence-link"
+                href="/coverage/cui"
+                aria-label="Inspect CUI evidence"
+                >Inspect evidence</a
+              >
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="languages" aria-labelledby="languages-title">
+        <h2 id="languages-title">Languages</h2>
+        <div class="standards-grid">
+          <article class="standard-card" aria-labelledby="c-card-title">
+            <div class="card-heading">
+              <h3 id="c-card-title">C</h3>
+              <a
+                class="baseline"
+                title="C99 TC3 / N1256"
+                href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
+                aria-label="C reference, C99 TC3 / N1256"
+                >Reference · C99 TC3 / N1256</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="c-diagram-title"
             >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="typescript-card-title">
-          <div class="card-heading">
-            <h2 id="typescript-card-title">
-              <a href="/coverage/typescript">TypeScript</a>
-            </h2>
-            <a
-              class="baseline"
-              title="7.0.2"
-              href="https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs"
-              aria-label="TypeScript reference, 7.0.2"
-              >Reference · 7.0.2</a
+              <title id="c-diagram-title">
+                C inventory: 475 features with passing cases, 0 with failures, 0
+                untested, out of 475.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total"><strong>475</strong> / 475 features exercised</p>
+            <ul class="chart-key" aria-label="C feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>475 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>476 / 476</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T14:53:17.133Z"
+                >2026-12-12 14:53:17.133 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a class="card-link" href="/coverage/c" aria-label="Inspect C evidence"
+                >Inspect evidence <span aria-hidden="true">→</span></a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="typescript-card-title">
+            <div class="card-heading">
+              <h3 id="typescript-card-title">TypeScript</h3>
+              <a
+                class="baseline"
+                title="7.0.2"
+                href="https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs"
+                aria-label="TypeScript reference, 7.0.2"
+                >Reference · 7.0.2</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="typescript-diagram-title"
             >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="typescript-diagram-title"
-          >
-            <title id="typescript-diagram-title">
-              TypeScript inventory: 1966 features with passing cases, 0 with failures, 0
-              untested, out of 1966.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>1,966</strong> / 1,966 features exercised</p>
-          <ul class="chart-key" aria-label="TypeScript feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>1,966 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>1,998 / 1,998</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
+              <title id="typescript-diagram-title">
+                TypeScript inventory: 1966 features with passing cases, 0 with failures,
+                0 untested, out of 1966.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total">
+              <strong>1,966</strong> / 1,966 features exercised
+            </p>
+            <ul class="chart-key" aria-label="TypeScript feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>1,966 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>1,998 / 1,998</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T17:44:13.489Z"
+                >2026-12-12 17:44:13.489 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/coverage/typescript"
+                aria-label="Inspect TypeScript evidence"
+                >Inspect evidence <span aria-hidden="true">→</span></a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="lua-card-title">
+            <div class="card-heading">
+              <h3 id="lua-card-title">Lua</h3>
+              <a
+                class="baseline"
+                title="5.1"
+                href="https://www.lua.org/manual/5.1/manual.html"
+                aria-label="Lua reference, 5.1"
+                >Reference · 5.1</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="lua-diagram-title"
             >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T17:44:13.489Z">2026-12-12 17:44:13.489 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/typescript"
-              >Inspect TypeScript evidence <span aria-hidden="true">→</span></a
+              <title id="lua-diagram-title">
+                Lua inventory: 266 features with passing cases, 0 with failures, 0
+                untested, out of 266.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total"><strong>266</strong> / 266 features exercised</p>
+            <ul class="chart-key" aria-label="Lua feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>266 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>271 / 271</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-11T20:48:52.400Z"
+                >2026-12-11 20:48:52.400 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/coverage/lua"
+                aria-label="Inspect Lua evidence"
+                >Inspect evidence <span aria-hidden="true">→</span></a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="javascript-card-title">
+            <div class="card-heading">
+              <h3 id="javascript-card-title">JavaScript</h3>
+              <a
+                class="baseline"
+                title="e4a5a93b463b02653ce963c58c9fabbfaec528d3"
+                href="https://github.com/tc39/test262/tree/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/"
+                aria-label="JavaScript reference, e4a5a93b463b02653ce963c58c9fabbfaec528d3"
+                >Reference · e4a5a93b463b</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="javascript-diagram-title"
             >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="lua-card-title">
-          <div class="card-heading">
-            <h2 id="lua-card-title"><a href="/coverage/lua">Lua</a></h2>
-            <a
-              class="baseline"
-              title="5.1"
-              href="https://www.lua.org/manual/5.1/manual.html"
-              aria-label="Lua reference, 5.1"
-              >Reference · 5.1</a
+              <title id="javascript-diagram-title">
+                JavaScript inventory: 510 eligible Test262 files with passing cases, 0
+                with failures, 6123 untested, out of 6633.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="21.25655 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-21.25655"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">7.69%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total">
+              <strong>510</strong> / 6,633 eligible Test262 files exercised
+            </p>
+            <ul class="chart-key" aria-label="JavaScript feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>510 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>6,123 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>510 / 512</strong> registered cases pass<span
+                >0 failing cases · 2 unresolved · 99.61% case pass rate</span
+              ><span
+                >Test262 assertions · 512 / 512 files passed on all three Ziran backends
+                (100.00%)</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-13T17:31:01.988Z"
+                >2026-12-13 17:31:01.988 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/coverage/javascript"
+                aria-label="Inspect JavaScript evidence"
+                >Inspect evidence <span aria-hidden="true">→</span></a
+              >
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="web" aria-labelledby="web-title">
+        <h2 id="web-title">Web standards</h2>
+        <div class="standards-grid">
+          <article class="standard-card" aria-labelledby="html-card-title">
+            <div class="card-heading">
+              <h3 id="html-card-title">HTML</h3>
+              <a
+                class="baseline"
+                title="11 December 2026 / 1c556c5897b7"
+                href="https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/"
+                aria-label="HTML reference, 11 December 2026 / 1c556c5897b7"
+                >Reference · 11 December 2026 / 1c556c5897b7</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="html-diagram-title"
             >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="lua-diagram-title"
-          >
-            <title id="lua-diagram-title">
-              Lua inventory: 266 features with passing cases, 0 with failures, 0
-              untested, out of 266.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>266</strong> / 266 features exercised</p>
-          <ul class="chart-key" aria-label="Lua feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>266 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>271 / 271</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
+              <title id="html-diagram-title">
+                HTML inventory: 1718 features with passing cases, 0 with failures, 0
+                untested, out of 1718.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total">
+              <strong>1,718</strong> / 1,718 features exercised
+            </p>
+            <ul class="chart-key" aria-label="HTML feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>1,718 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>1,915 / 1,915</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T17:38:11.913Z"
+                >2026-12-12 17:38:11.913 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/coverage/html"
+                aria-label="Inspect HTML evidence"
+                >Inspect evidence <span aria-hidden="true">→</span></a
+              >
+            </div>
+          </article>
+          <article class="standard-card" aria-labelledby="css-card-title">
+            <div class="card-heading">
+              <h3 id="css-card-title">CSS</h3>
+              <a
+                class="baseline"
+                title="Webref 8.8.2"
+                href="https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json"
+                aria-label="CSS reference, Webref 8.8.2"
+                >Reference · Webref 8.8.2</a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="css-diagram-title"
             >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-11T20:48:52.400Z">2026-12-11 20:48:52.400 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/lua"
-              >Inspect Lua evidence <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="love-card-title">
-          <div class="card-heading">
-            <h2 id="love-card-title"><a href="/coverage/love">LÖVE</a></h2>
-            <a
-              class="baseline"
-              title="11.5 / 447486c14b7a"
-              href="https://github.com/love2d-community/love-api/tree/447486c14b7af6ffb610c47d9b800703b4e628f4"
-              aria-label="LÖVE reference, 11.5 / 447486c14b7a"
-              >Reference · 11.5 / 447486c14b7a</a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="love-diagram-title"
-          >
-            <title id="love-diagram-title">
-              LÖVE inventory: 1774 features with passing cases, 0 with failures, 0
-              untested, out of 1774.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>1,774</strong> / 1,774 features exercised</p>
-          <ul class="chart-key" aria-label="LÖVE feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>1,774 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>1,793 / 1,793</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
-            >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T03:02:32.900Z">2026-12-12 03:02:32.900 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/love"
-              >Inspect LÖVE evidence <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="three-card-title">
-          <div class="card-heading">
-            <h2 id="three-card-title"><a href="/coverage/three">Three.js</a></h2>
-            <a
-              class="baseline"
-              title="0.180.0"
-              href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
-              aria-label="Three.js reference, 0.180.0"
-              >Reference · 0.180.0</a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="three-diagram-title"
-          >
-            <title id="three-diagram-title">
-              Three.js inventory: 18 named exports with passing cases, 0 with failures,
-              404 untested, out of 422.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="11.79214 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-11.79214"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">4.27%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>18</strong> / 422 named exports exercised</p>
-          <ul class="chart-key" aria-label="Three.js feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>18 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>404 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>18 / 18</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
-            >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-13T17:26:03.942Z">2026-12-13 17:26:03.942 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/three"
-              >Inspect Three.js evidence <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="html-card-title">
-          <div class="card-heading">
-            <h2 id="html-card-title"><a href="/coverage/html">HTML</a></h2>
-            <a
-              class="baseline"
-              title="11 December 2026 / 1c556c5897b7"
-              href="https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/"
-              aria-label="HTML reference, 11 December 2026 / 1c556c5897b7"
-              >Reference · 11 December 2026 / 1c556c5897b7</a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="html-diagram-title"
-          >
-            <title id="html-diagram-title">
-              HTML inventory: 1718 features with passing cases, 0 with failures, 0
-              untested, out of 1718.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>1,718</strong> / 1,718 features exercised</p>
-          <ul class="chart-key" aria-label="HTML feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>1,718 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>1,915 / 1,915</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
-            >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T17:38:11.913Z">2026-12-12 17:38:11.913 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/html"
-              >Inspect HTML evidence <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="css-card-title">
-          <div class="card-heading">
-            <h2 id="css-card-title"><a href="/coverage/css">CSS</a></h2>
-            <a
-              class="baseline"
-              title="Webref 8.8.2"
-              href="https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json"
-              aria-label="CSS reference, Webref 8.8.2"
-              >Reference · Webref 8.8.2</a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="css-diagram-title"
-          >
-            <title id="css-diagram-title">
-              CSS inventory: 1786 features with passing cases, 0 with failures, 0
-              untested, out of 1786.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>1,786</strong> / 1,786 features exercised</p>
-          <ul class="chart-key" aria-label="CSS feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>1,786 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>2,897 / 2,897</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
-            >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T17:45:23.542Z">2026-12-12 17:45:23.542 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/css"
-              >Inspect CSS evidence <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="react-card-title">
-          <div class="card-heading">
-            <h2 id="react-card-title"><a href="/coverage/react">React</a></h2>
-            <a
-              class="baseline"
-              title="19.3.1"
-              href="https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js"
-              aria-label="React reference, 19.3.1"
-              >Reference · 19.3.1</a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="react-diagram-title"
-          >
-            <title id="react-diagram-title">
-              React inventory: 40 features with passing cases, 0 with failures, 0
-              untested, out of 40.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>40</strong> / 40 features exercised</p>
-          <ul class="chart-key" aria-label="React feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>40 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>41 / 41</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
-            >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T06:49:38.526Z">2026-12-12 06:49:38.526 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/react"
-              >Inspect React evidence <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="mui-card-title">
-          <div class="card-heading">
-            <h2 id="mui-card-title"><a href="/coverage/mui">MUI</a></h2>
-            <a
-              class="baseline"
-              title="9.6.0"
-              href="https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs"
-              aria-label="MUI reference, 9.6.0"
-              >Reference · 9.6.0</a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="mui-diagram-title"
-          >
-            <title id="mui-diagram-title">
-              MUI inventory: 129 features with passing cases, 0 with failures, 0
-              untested, out of 129.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total"><strong>129</strong> / 129 features exercised</p>
-          <ul class="chart-key" aria-label="MUI feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>129 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>131 / 131</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
-            >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T06:51:55.236Z">2026-12-12 06:51:55.236 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/mui"
-              >Inspect MUI evidence <span aria-hidden="true">→</span></a
-            >
-            <a class="detail-link" href="/mui">Live examples ↗</a>
-          </div>
-        </article>
-        <article class="standard-card" aria-labelledby="cui-card-title">
-          <div class="card-heading">
-            <h2 id="cui-card-title"><a href="/coverage/cui">CUI</a></h2>
-            <a
-              class="baseline"
-              href="https://yappologistic.github.io/CUI/#/"
-              aria-label="CUI reference"
-              >CUI reference ↗</a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="cui-diagram-title"
-          >
-            <title id="cui-diagram-title">
-              CUI inventory: 12 Ziran binding functions with passing cases, 0 with
-              failures, 0 untested, out of 12.
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-          </svg>
-          <p class="feature-total">
-            <strong>12</strong> / 12 Ziran binding functions exercised
-          </p>
-          <ul class="chart-key" aria-label="CUI feature evidence">
-            <li><i class="swatch pass" aria-hidden="true"></i>12 passing</li>
-            <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-            <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
-          </ul>
-          <div class="case-total">
-            <strong>20 / 20</strong> registered cases pass<span
-              >0 failing cases · 100% case pass rate</span
-            >
-          </div>
-          <p class="measurement">
-            Measured
-            <time datetime="2026-12-12T14:32:37.172Z">2026-12-12 14:32:37.172 UTC</time>
-          </p>
-          <div>
-            <a class="detail-link" href="/coverage/cui"
-              >Inspect CUI evidence <span aria-hidden="true">→</span></a
-            >
-            <a class="detail-link" href="/cui">Live examples ↗</a>
-          </div>
-        </article>
-      </div>
+              <title id="css-diagram-title">
+                CSS inventory: 1786 features with passing cases, 0 with failures, 0
+                untested, out of 1786.
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">
+                exercised
+              </text>
+            </svg>
+            <p class="feature-total">
+              <strong>1,786</strong> / 1,786 features exercised
+            </p>
+            <ul class="chart-key" aria-label="CSS feature evidence">
+              <li><i class="swatch pass" aria-hidden="true"></i>1,786 passing</li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+            </ul>
+            <div class="case-total">
+              <strong>2,897 / 2,897</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
+              >
+            </div>
+            <p class="measurement">
+              Measured
+              <time datetime="2026-12-12T17:45:23.542Z"
+                >2026-12-12 17:45:23.542 UTC</time
+              >
+            </p>
+            <div class="card-actions">
+              <a
+                class="card-link"
+                href="/coverage/css"
+                aria-label="Inspect CSS evidence"
+                >Inspect evidence <span aria-hidden="true">→</span></a
+              >
+            </div>
+          </article>
+        </div>
+      </section>
     </main>
     <footer>
       Saved local measurements · <a href="/coverage">All suites</a> ·

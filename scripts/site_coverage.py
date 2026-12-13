@@ -13,13 +13,13 @@ import shlex
 import subprocess
 from string import Template
 
+from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
 from site_header import site_header
 
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-GALLERIES = {"mui": "Material UI", "cui": "CUI"}
 SUITES = {
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "javascript": ("JavaScript", "JavaScript · Test262 sample", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. A deterministic bounded sample runs against the pinned Node reference and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the completed reference assertion count. Compiler rejections are failures. Unusable reference results are unresolved and receive no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
@@ -35,17 +35,28 @@ SUITES = {
 }
 
 
-REPORTS = {name: suite[0] for name, suite in SUITES.items()}
+GROUPS = {
+    'frameworks': ('Frameworks and libraries', tuple(FRAMEWORKS)),
+    'languages': ('Languages', ('c', 'typescript', 'lua', 'javascript')),
+    'web': ('Web standards', ('html', 'css')),
+}
+REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values() for name in names}
+if REPORTS.keys() != SUITES.keys():
+    raise ValueError('Each coverage suite needs a group')
 REPORTS.update(conformance='Conformance', method='Measurement details')
 
 
 def write_page(name, title, description, content, snapshot=None):
     path = '/coverage' + (f'/{name}' if name else '')
-    current = '' if name else ' aria-current="page"'
-    navigation = [f'<a href="/coverage"{current}>Overview</a>']
-    for slug, label in REPORTS.items():
-        current = ' aria-current="page"' if slug == name else ''
-        navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
+    if name:
+        navigation = ['<a href="/coverage">Overview</a>']
+        for slug, label in REPORTS.items():
+            current = ' aria-current="page"' if slug == name else ''
+            navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
+    else:
+        navigation = [f'<a href="#{slug}">{title}</a>' for slug, (title, _) in GROUPS.items()]
+        navigation.extend(['<a href="/coverage/conformance">Conformance</a>',
+                           '<a href="/coverage/method">Measurement details</a>'])
     data = ''
     if snapshot:
         # Fixture strings must never close the JSON script tag.
@@ -75,24 +86,27 @@ def write_suite(name, suite, measured):
 
 
 def render(refresh_all=True):
-    cards = []
+    cards = {}
     for name in SUITES:
         data = read_snapshot(name)
         suite, measured = data[name], data['measurements'][name]
-        cards.append(card(name, suite, measured))
+        cards[name] = card(name, suite, measured)
         if refresh_all:
             write_suite(name, suite, measured)
     intro = '''<div class="intro standards-intro">
         <h1>Standards coverage</h1>
-        <p>Choose a suite to search its inventory, inspect failures and trace results to their sources.</p>
-        <p class="muted">A feature counts as exercised even if its case fails. Compare these inventories with the
-        <a href="/coverage/conformance">independent conformance tests</a> or read
-        <a href="/coverage/method">how coverage is measured</a>.</p>
+        <p>Open a framework to try it in C, TypeScript or Lua. Choose <strong>Inspect evidence</strong> to see its test cases and sources.</p>
+        <p class="muted">The rings show how much of each inventory was tested. Both passing and failing cases count as exercised.</p>
       </div>'''
-    grid = '<div class="standards-grid" aria-label="Standards statistics">' + '\n'.join(cards) + '</div>'
+    sections = []
+    for slug, (title, names) in GROUPS.items():
+        group = '\n'.join(cards[name] for name in names)
+        sections.append(f'''<section id="{slug}" aria-labelledby="{slug}-title">
+          <h2 id="{slug}-title">{title}</h2>
+          <div class="standards-grid">{group}</div></section>''')
     write_page('', 'Standards coverage',
-               'Compare Ziran language, web and UI coverage, independent conformance tests and measurement details.',
-               intro + grid)
+               'Try live framework examples in C, TypeScript and Lua and compare Ziran coverage reports.',
+               intro + '\n'.join(sections))
     if refresh_all:
         write_page('method', 'Measurement details',
                    'How to read and reproduce Ziran coverage measurements and verify source hashes.',
@@ -101,6 +115,10 @@ def render(refresh_all=True):
         text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n' for name in REPORTS)
+        text = text.replace(marker, marker + entries)
+        text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
+        marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'
+        entries = ''.join(f'  <url><loc>https://ziran-lang.org/examples/{name}</loc></url>\n' for name in DEMOS)
         sitemap.write_text(text.replace(marker, marker + entries))
 
 
@@ -299,14 +317,20 @@ def card(name, suite, measured, *, detail=False):
     arc = circumference * passed / total
     fail_arc = circumference * failed / total
     timestamp = measured["generated_at"]
-    heading = f'''<div class="card-heading"><h2 id="{name}-card-title"><a href="/coverage/{name}">{label}</a></h2>
-        {reference_link(name, suite)}</div>'''
-    link = f'<a class="detail-link" href="/coverage/{name}">Inspect {label} evidence <span aria-hidden="true">→</span></a>'
-    if name in GALLERIES:
-        link += f' <a class="detail-link" href="/{name}">Live examples ↗</a>'
     if detail:
         heading = f'<h2 class="eyebrow" id="{name}-card-title">Inventory coverage</h2>'
         link = reference_link(name, suite)
+    else:
+        heading = f'''<div class="card-heading"><h3 id="{name}-card-title">{label}</h3>
+            {reference_link(name, suite)}</div>'''
+        report = f'/coverage/{name}'
+        evidence = f'<a class="evidence-link" href="{report}" aria-label="Inspect {label} evidence">Inspect evidence</a>'
+        if name in FRAMEWORKS:
+            destination = FRAMEWORKS[name][1]
+            action = f'<a class="card-link" href="{destination}" aria-label="Open {label} live example">Live example <span aria-hidden="true">→</span></a>'
+            link = action + evidence
+        else:
+            link = f'<a class="card-link" href="{report}" aria-label="Inspect {label} evidence">Inspect evidence <span aria-hidden="true">→</span></a>'
     return f'''<article class="standard-card" aria-labelledby="{name}-card-title">
       {heading}
       <svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
@@ -325,7 +349,7 @@ def card(name, suite, measured, *, detail=False):
       </ul>
       <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases{unresolved} · {s['case_pass_percent']:g}% case pass rate</span>{javascript_assertions(suite)}</div>
       <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
-      <div>{link}</div>
+      <div class="card-actions">{link}</div>
     </article>'''
 
 
@@ -422,8 +446,11 @@ def section(name, suite, measured):
         units = "binding functions"
     if name == "three":
         units = "named exports"
-    gallery = (f'<a href="/{name}">Browse live {GALLERIES[name]} examples →</a>'
-               if name in GALLERIES else '')
+    gallery = ''
+    if name in FRAMEWORKS:
+        gallery = f'<a href="{FRAMEWORKS[name][1]}">Try the {label} live example →</a>'
+    if name in GALLERIES:
+        gallery += f'<a href="/{name}">Browse all {label} examples →</a>'
     source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''
     return f'''<section id="{name}" aria-labelledby="{name}-title">
       <div class="suite-overview">

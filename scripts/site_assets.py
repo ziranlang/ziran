@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 import site_cui
+import site_frameworks
 import site_mui
 from site_header import sync_header
 
@@ -41,4 +42,5 @@ def version_assets():
 if __name__ == "__main__":
     site_mui.build()
     site_cui.build()
+    site_frameworks.build()
     version_assets()

@@ -12,11 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("site-theme-change", paintPage);
   const stage = document.querySelector(".preview");
   if (stage) {
-    const reset = () => mount(stage, paintPage);
-    byId("reset").onclick = reset;
-    reset();
-  }
-  if (byId("tsx")) {
-    sourceTools();
+    previewTools(stage, paintPage);
   }
 });

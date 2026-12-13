@@ -218,8 +218,7 @@ function init() {
     style.textContent = previewTheme();
     doc.head.append(style);
   }
-  mount(stage, configure);
-  byId("reset").onclick = () => mount(stage, configure);
+  previewTools(stage, configure);
   const customize = byId("customize");
   if (customize) {
     customize.onclick = () => {
@@ -256,7 +255,6 @@ function init() {
     theme = { ...defaults };
     save();
   };
-  sourceTools();
 }
 
 document.addEventListener("DOMContentLoaded", init);

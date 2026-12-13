@@ -78,6 +78,8 @@
 - Prepare LÖVE libraries with `make native-host`. The first `zx run` or
   `ziran run` can then use them with an empty user cache. `make preview-host`
   optimizes the shared WebAssembly runtime for faster editor previews.
+  With an empty cache, Play reads the prepared SDK directly. Browser-only
+  changes rebuild JavaScript and reuse the matching WebAssembly runtime.
 
 - Speed up the first native launch by compiling provider sources in parallel.
   Reuse unchanged C objects when rebuilding the runner and its libraries.

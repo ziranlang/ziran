@@ -56,6 +56,11 @@ this subset. Type declarations cover more operations than the runtime.
   destructured parameters/bindings. Types are checked before code generation.
   Optional properties accept explicit `undefined` under the frontend's strict
   non-exact-optional rules, while other supplied values retain their field type.
+- An interface can extend `Uint8Array` or another array type with further
+  methods, as Node's `Buffer` does. Values keep their element access and
+  built-in methods, and the declared methods are properties that the module
+  creating the value supplies. Overloaded call signatures and repeated method
+  declarations are selected by argument count and type.
 - `var` binds in the enclosing function or module. The binding starts as
   `undefined`. Initializers run in source order and repeating `var x` leaves
   the current value intact. Closures created in a `for (var i …)` loop share

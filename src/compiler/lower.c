@@ -267,6 +267,15 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
   return member_read(f, n, base);
 }
 
+/* Numbers, strings and arrays call their built-in methods by name. A method
+ * that an interface declares on an array type is a property of the value. */
+static int builtin_method(Function *f, Node *call) {
+  Type *receiver = frontend_infer(f->frontend, call->scope, call->a->a);
+  int kind = frontend_kind(receiver);
+  return (kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY) &&
+         !frontend_declared_method(receiver, call->a->text);
+}
+
 static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
   int id = frontend_builtin(n->a);
   if (id >= 0 && !chain_optional(n->a)) {
@@ -276,11 +285,7 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
     call.flags &= ~F_OPTIONAL;
     return expression(f, &call);
   }
-  int method = 0;
-  if (n->a->kind == N_GET) {
-    int kind = frontend_kind(frontend_infer(f->frontend, n->scope, n->a->a));
-    method = kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY;
-  }
+  int method = n->a->kind == N_GET && builtin_method(f, n);
   uint32_t receiver;
   if (n->a->kind == N_GET || n->a->kind == N_INDEX) {
     Node *base_node = n->a->a;
@@ -1832,11 +1837,7 @@ static uint32_t expression(Function *f, Node *n) {
                                     : TEMP(f, VALUE_SERVICE, key);
     }
     Words args = {0};
-    int method = 0;
-    if (id < 0 && n->a->kind == N_GET) {
-      int kind = frontend_kind(frontend_infer(f->frontend, n->scope, n->a->a));
-      method = kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY;
-    }
+    int method = id < 0 && n->a->kind == N_GET && builtin_method(f, n);
     if (id < 0 && !method && !(n->flags & F_CONSTRUCT) &&
         (n->a->kind == N_GET || n->a->kind == N_INDEX) && needs_receiver(f, n)) {
       return call_member(f, n, expression(f, n->a->a), NULL);

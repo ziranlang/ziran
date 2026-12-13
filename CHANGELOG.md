@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Declare further methods on `Uint8Array` or another array type with an
+  interface that extends it. C99 modules create byte arrays with
+  `zxv_new_bytes` and attach such methods with `zxv_set_prototype`.
+
 - Read JavaScript array patterns through the iterator of the value, so sets,
   maps, generators and other iterables destructure like arrays. A pattern that
   ends before its source calls the iterator's `return` method.

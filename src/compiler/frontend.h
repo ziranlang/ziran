@@ -55,6 +55,7 @@ void frontend_declare_type_parameters(Frontend *, Scope *, Node *);
 Type *frontend_type(Frontend *, Scope *, Node *);
 Type *frontend_instantiate_call(Frontend *, Scope *, Node *, Type *);
 Type *frontend_literal(Frontend *, Node *, int);
+int frontend_declared_method(Type *, const char *);
 Type *frontend_library_type(Frontend *, Scope *, Node *);
 Type *frontend_infer(Frontend *, Scope *, Node *);
 Type *frontend_primitive(Frontend *, int);

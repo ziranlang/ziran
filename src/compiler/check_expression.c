@@ -1420,7 +1420,8 @@ static Type *call(Check *c, Node *n, Type *context) {
       }
       return frontend_iterator(f, widen(item));
     }
-    if (kind == ZX_ARRAY || kind == ZX_STRING || kind == ZX_NUMBER) {
+    if ((kind == ZX_ARRAY || kind == ZX_STRING || kind == ZX_NUMBER) &&
+        !frontend_declared_method(receiver, method)) {
       size_t count = argument_count(n->items);
       Type *value = NULL;
       const ArrayMethod *signature =

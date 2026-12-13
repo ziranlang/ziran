@@ -2330,6 +2330,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"task_promise", 0},
                     {"promise_with_resolvers", 0},
                     {"define_property", 3},
+                    {"new_bytes", 1},
+                    {"set_prototype", 2},
                     {"throw", 1},
                     {"print", 1},
                     {"call0", 1},
@@ -2461,6 +2463,11 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "define_property")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_DEFINE), &args);
+  } else if (!strcmp(op, "set_prototype")) {
+    result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_SET_PROTOTYPE), &args);
+  } else if (!strcmp(op, "new_bytes")) {
+    uint32_t constructor = TEMP(e, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY);
+    result = TEMP(e, CALL, constructor, number(e, ZX_TA_U8), number(e, ZX_TA_NEW), a);
   } else if (!strcmp(op, "partial")) {
     result = helper_call(e, HELPER_VALUE_PARTIAL, args.data, args.count);
   } else if (!strcmp(op, "bind")) {

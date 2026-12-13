@@ -145,8 +145,23 @@ static Node *constant_script(Node *arg) {
   return literal;
 }
 
+static Node *literal_target(Node *, Node **);
+static int literal_member(Node *, const char *);
+
 static void bind_indirect_eval(Frontend *f, SourceModule *m, Node *call) {
   Node *target = eval_reference(call->a);
+  int isolated = 0;
+  if (!target && literal_member(call->a, "evaluate")) {
+    Node *creation = literal_target(call->a->a, NULL);
+    if (creation && creation->kind == N_CALL && (creation->flags & F_CONSTRUCT) &&
+        creation->a->kind == N_NAME) {
+      Symbol *s = frontend_resolve(creation->a->symbol);
+      if (s && s->builtin == -2 && !strcmp(s->name, "ShadowRealm")) {
+        target = creation->a;
+        isolated = 1;
+      }
+    }
+  }
   Node *literal = target ? constant_script(call->items) : NULL;
   if (!literal) {
     return;
@@ -164,10 +179,15 @@ static void bind_indirect_eval(Frontend *f, SourceModule *m, Node *call) {
   body->items = literal;
   body->text = text;
   body->text_length = length;
-  Scope *globals = script_globals(f, m);
+  Scope *globals = isolated ? f->builtins : script_globals(f, m);
   body->scope = globals;
-  if (!bind_literal_call(f, m, globals, body)) {
+  if (!bind_literal_call(f, m, globals, body, isolated)) {
     source_error(call->source, call->start, "cannot compile indirect eval source");
+  }
+  body->next = target->items;
+  target->items = body;
+  if (isolated) {
+    return;
   }
   /* Reuse the literal binder's duplicate declaration and hoisting rules,
    * but publish var/function declarations in the script environment. Each
@@ -188,8 +208,6 @@ static void bind_indirect_eval(Frontend *f, SourceModule *m, Node *call) {
     s->slot = cell->slot;
     s->lexical_ready = cell->lexical_ready;
   }
-  body->next = target->items;
-  target->items = body;
 }
 
 /* Follow declaration initializers and default derived constructors. Limit
@@ -303,7 +321,7 @@ static void bind_constructor_source(Frontend *f, SourceModule *m, Node *call) {
     Node *source = source_node(call->source, N_CALL, call->start);
     source->a = target;
     source->items = entry->items;
-    if (!bind_literal_call(f, m, f->builtins, source)) {
+    if (!bind_literal_call(f, m, f->builtins, source, 0)) {
       return;
     }
     entry->a = source;
@@ -709,7 +727,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
         n->items = source;
       }
     }
-    if (bind_literal_call(f, m, scope, n)) {
+    if (bind_literal_call(f, m, scope, n, 0)) {
       return;
     }
     if (m->script && n->a->kind == N_NAME) {

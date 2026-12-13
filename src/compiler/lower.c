@@ -1356,14 +1356,14 @@ static uint32_t compiled_constructor(Function *f, Node *ctor) {
 /* A standalone image has no host evaluator. An indirect eval value calls
  * the compiled script for its source argument, in the global environment.
  * Evaluating the callee normally preserves ordinary property replacement. */
-static uint32_t indirect_eval(Function *f, Node *n) {
+static uint32_t indirect_eval(Function *f, Node *n, int isolated) {
   Function child;
   start(&child, f->frontend, f->module, f, "eval", n->start);
-  child.locals = 1;
+  child.locals = isolated ? 2 : 1;
   ZxFunction *fn = output(&child);
-  fn->arity = 1;
-  fn->parameters = resize(NULL, 1, 1);
-  fn->parameters[0] = TYPE_UNKNOWN;
+  fn->arity = child.locals;
+  fn->parameters = resize(NULL, fn->arity, 1);
+  memset(fn->parameters, TYPE_UNKNOWN, fn->arity);
   uint32_t source = TEMP(&child, LOCAL_GET, 0);
   for (Node *body = n->items; body; body = body->next) {
     uint32_t literal = TEMP(
@@ -1376,7 +1376,13 @@ static uint32_t indirect_eval(Function *f, Node *n) {
              TEMP(&child, BOOLEAN, 1));
       }
     }
-    uint32_t result = expression(&child, body);
+    uint32_t result;
+    if (isolated) {
+      uint32_t thunk = expression(&child, body->a);
+      result = TEMP(&child, CALL, thunk, TEMP(&child, LOCAL_GET, 1));
+    } else {
+      result = expression(&child, body);
+    }
     EMIT(&child, RETURN, result);
     output(&child)->code[next].args[1] = output(&child)->length;
   }
@@ -1479,12 +1485,13 @@ static uint32_t expression(Function *f, Node *n) {
     Symbol *s = frontend_resolve(n->symbol);
     if (s && s->builtin == -2 &&
         (!strcmp(s->name, "Math") || !strcmp(s->name, "JSON") ||
-         !strcmp(s->name, "Iterator"))) {
+         !strcmp(s->name, "Iterator") || !strcmp(s->name, "ShadowRealm"))) {
       /* Shared named intrinsics also back constructor.prototype references. */
       uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
-      return TEMP(
-          f, CALL, get,
-          string(f, !strcmp(s->name, "Iterator") ? "IteratorConstructor" : s->name));
+      return TEMP(f, CALL, get,
+                  string(f, !strcmp(s->name, "Iterator")      ? "IteratorConstructor"
+                            : !strcmp(s->name, "ShadowRealm") ? "ShadowRealmConstructor"
+                                                              : s->name));
     }
     int view_op;
     if (s &&
@@ -1507,7 +1514,7 @@ static uint32_t expression(Function *f, Node *n) {
     }
     if (s && s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "eval") &&
         frontend_javascript(f->module) && !f->module->script) {
-      return indirect_eval(f, n);
+      return indirect_eval(f, n, 0);
     }
     if (s && s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Temporal")) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_TEMPORAL);
@@ -1745,7 +1752,16 @@ static uint32_t expression(Function *f, Node *n) {
                    .scope = n->scope};
       uint32_t values = expression(f, &list);
       uint32_t construct = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_CONSTRUCT);
-      return TEMP(f, CALL, construct, target, values);
+      uint32_t instance = TEMP(f, CALL, construct, target, values);
+      if (target_symbol && target_symbol->builtin == -2 &&
+          !strcmp(target_symbol->name, "ShadowRealm") && n->a->items) {
+        /* Keep the script table private, separate from user arguments and
+         * ordinary instance properties, even with a spread argument. */
+        uint32_t link = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+        uint32_t scripts = indirect_eval(f, n->a, 1);
+        return TEMP(f, CALL, link, string(f, "ShadowRealm"), instance, scripts);
+      }
+      return instance;
     }
     int spreads = 0;
     for (Node *a = n->items; a; a = a->next) {

@@ -1181,6 +1181,7 @@ static Scope *core(Frontend *f) {
                ZX_ERROR_CLASSES(ZX_ERROR_GLOBAL)
 #undef ZX_ERROR_GLOBAL
                    {"Iterator", -2},
+               {"ShadowRealm", -2},
                {"Symbol", -2},
                {"BigInt", -2},
                {"Date", -2},

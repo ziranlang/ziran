@@ -402,6 +402,7 @@ struct ZxRuntime {
   size_t heap_count, next_collection, allocation_bytes, next_collection_bytes;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
   ZxValue prototypes, symbol_registry, well_known_symbols, intl;
+  ZxValue active_realm;
   ZxValue atomics, atomic_waiters, temporal;
   ZxNative function_constructor;
   void (*promise_rejection)(ZxRuntime *, ZxValue, int handled);

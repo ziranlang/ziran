@@ -1,7 +1,7 @@
 /* Realms share the heap, symbol registry and well-known symbols of their
  * agent. Build fresh intrinsic caches without invoking user code, then pin
  * each constructor's prototype explicitly before restoring the parent. */
-static ZxValue create_realm(ZxRuntime *r) {
+static ZxValue initialize_realm(ZxRuntime *r, ZxValue *snapshot) {
   ZxValue parent[ZX_BUILTIN_COUNT + 1];
   memcpy(parent, r->builtins, sizeof r->builtins);
   parent[ZX_BUILTIN_COUNT] = r->prototypes;
@@ -67,8 +67,18 @@ static ZxValue create_realm(ZxRuntime *r) {
                 intrinsic_prototype(r, zx_utf8(r, "IteratorConstructor")), method);
   builtin_field(r, global, "Math", intrinsic_prototype(r, zx_utf8(r, "Math")), method);
   builtin_field(r, global, "JSON", intrinsic_prototype(r, zx_utf8(r, "JSON")), method);
+  builtin_field(r, global, "ShadowRealm",
+                intrinsic_prototype(r, zx_utf8(r, "ShadowRealmConstructor")), method);
+  if (snapshot) {
+    memcpy(snapshot, r->builtins, sizeof r->builtins);
+    snapshot[ZX_BUILTIN_COUNT] = r->prototypes;
+  }
   r->prototypes = parent[ZX_BUILTIN_COUNT];
   memcpy(r->builtins, parent, sizeof r->builtins);
   r->roots = roots.parent;
   return global;
+}
+
+static ZxValue create_realm(ZxRuntime *r) {
+  return initialize_realm(r, NULL);
 }

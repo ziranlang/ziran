@@ -405,7 +405,7 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
       child_layout.padding[3] = pl;
     }
     if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
-        st->direction != FLEX_COLUMN) {
+        st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE) {
       layout_flex_row(b, n, &child_layout, bx, by, bwidth, bwidth - pl - pr, cy, color,
                       size, font, weight, italic, intrinsic ? -1 : bh);
     } else {

@@ -367,11 +367,11 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
 
   content->from = layout_scene_mark(b);
   if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
+    int column = st->direction == FLEX_COLUMN || st->direction == FLEX_COLUMN_REVERSE;
     if (!n->nkids && n->text && *n->text) {
       /* A flex container's direct text is one anonymous flex item. */
       unsigned saved_flags = st->flags;
       unsigned char saved_align = st->text_align;
-      int column = st->direction == FLEX_COLUMN;
       int centered = column ? st->align == ALIGN_CENTER : st->justify == JUSTIFY_CENTER;
       int ended = column ? st->align == ALIGN_END : st->justify == JUSTIFY_END;
       st->flags |= STYLE_TEXT_ALIGN;
@@ -387,6 +387,11 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       int extra = n->h - (end - by + pb);
       int middle = column ? st->justify == JUSTIFY_CENTER : st->align == ALIGN_CENTER;
       int bottom = column ? st->justify == JUSTIFY_END : st->align == ALIGN_END;
+      if (st->direction == FLEX_COLUMN_REVERSE) {
+        middle = middle || st->justify == JUSTIFY_SPACE_AROUND ||
+                 st->justify == JUSTIFY_SPACE_EVENLY;
+        bottom = !middle && !bottom;
+      }
       if (extra > 0 && (middle || bottom)) {
         layout_scene_shift(b, start, layout_scene_mark(b), 0,
                            middle ? extra / 2 : extra);
@@ -399,7 +404,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       layout_register_gestures(b, n);
       return by + n->h + mb;
     }
-    if (st->direction == FLEX_COLUMN) {
+    if (column) {
       layout_flex_column(b, n, st, bx, by, bw, cw, cy, color, size, font, weight,
                          italic, has_height ? fixed_h : -1);
     } else {

@@ -68,8 +68,11 @@ ZxValue zx_collection_new(ZxRuntime *r, int kind) {
   }
   Collection *c = allocate(sizeof *c);
   c->kind = kind;
-  return zx_userdata(r, &collection_classes[kind - ZX_BUILTIN_MAP], c,
-                     zx_native_closure(r, collection_access, NULL, 0));
+  const ZxClass *cls = &collection_classes[kind - ZX_BUILTIN_MAP];
+  ZxValue result =
+      zx_userdata(r, cls, c, zx_native_closure(r, collection_access, NULL, 0));
+  result.heap->items[1] = intrinsic_prototype(r, zx_utf8(r, cls->name));
+  return result;
 }
 
 static size_t collection_hash(ZxValue key) {

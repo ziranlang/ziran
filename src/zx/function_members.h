@@ -63,14 +63,38 @@ static const struct {
                       {"setPrototypeOf", ZX_BUILTIN_OBJECT_SET_PROTOTYPE},
                       {"values", ZX_BUILTIN_OBJECT_VALUES}};
 
+/* The species accessor is inherited by derived constructors. Its value is
+ * the receiver, including when the getter is invoked explicitly. */
+static ZxValue species_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)n;
+  return zx_void();
+}
+
+static void define_species(ZxRuntime *r, ZxValue fields) {
+  ZxValue key = well_known_key(r, "species");
+  put_field(r, fields, key, zx_void());
+  save_state(r, fields, key,
+             (PropertyState){.flags = PROP_ACCESSOR | PROP_CONFIG,
+                             .get = zx_native_closure(r, species_getter, NULL, 0)});
+}
+
 static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
   ZxHeap *h = fn.heap;
   if (h->builtin == ZX_HEAP_NATIVE && h->function_properties) {
     return *h->function_properties;
   }
-  if (!h->data && (create || h->builtin == ZX_BUILTIN_OBJECT)) {
+  int species = h->builtin == ZX_BUILTIN_ARRAY || h->builtin == ZX_BUILTIN_MAP ||
+                h->builtin == ZX_BUILTIN_SET || h->builtin == ZX_BUILTIN_REGEXP ||
+                h->builtin == ZX_BUILTIN_PROMISE;
+  if (!h->data && (create || species || h->builtin == ZX_BUILTIN_OBJECT)) {
     ZxValue fields = zx_object(r, NULL, NULL, 0);
     h->data = fields.heap;
+    if (species) {
+      define_species(r, fields);
+    }
     if (h->builtin == ZX_BUILTIN_OBJECT) {
       builtin_field(r, fields, "prototype",
                     intrinsic_prototype(r, zx_utf8(r, "Object")), 0);
@@ -86,11 +110,23 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
 static const struct {
   int id;
   const char *name;
-} constructors[] = {{ZX_BUILTIN_OBJECT, "Object"}, {ZX_BUILTIN_BOOLEAN, "Boolean"},
-                    {ZX_BUILTIN_NUMBER, "Number"}, {2, "String"},
-                    {ZX_BUILTIN_ARRAY, "Array"},   {ZX_BUILTIN_DATE, "Date"},
-                    {ZX_BUILTIN_REGEXP, "RegExp"}, {ZX_BUILTIN_BIGINT, "BigInt"},
-                    {ZX_BUILTIN_SYMBOL, "Symbol"}, {ZX_BUILTIN_PROMISE, "Promise"},
+} constructors[] = {{ZX_BUILTIN_OBJECT, "Object"},
+                    {ZX_BUILTIN_BOOLEAN, "Boolean"},
+                    {ZX_BUILTIN_NUMBER, "Number"},
+                    {2, "String"},
+                    {ZX_BUILTIN_ARRAY, "Array"},
+                    {ZX_BUILTIN_DATE, "Date"},
+                    {ZX_BUILTIN_REGEXP, "RegExp"},
+                    {ZX_BUILTIN_BIGINT, "BigInt"},
+                    {ZX_BUILTIN_SYMBOL, "Symbol"},
+                    {ZX_BUILTIN_PROMISE, "Promise"},
+
+                    {ZX_BUILTIN_MAP, "Map"},
+                    {ZX_BUILTIN_SET, "Set"},
+                    {ZX_BUILTIN_WEAK_MAP, "WeakMap"},
+                    {ZX_BUILTIN_WEAK_SET, "WeakSet"},
+                    {ZX_BUILTIN_WEAK_REF, "WeakRef"},
+                    {ZX_BUILTIN_FINALIZATION_REGISTRY, "FinalizationRegistry"},
 
 #define ERROR_CTOR(id, name) {id, #name},
                     ZX_ERROR_CLASSES(ERROR_CTOR)
@@ -162,6 +198,10 @@ static ZxValue promise_capability(ZxRuntime *r, ZxValue ctor) {
 
 static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t n, ZxValue new_target) {
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_REGEXP &&
+      new_target.type != ZX_VOID) {
+    return regexp_construct(r, args, n);
+  }
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_ARRAY_OF &&
       receiver.type == ZX_FUNCTION && receiver.heap->builtin != ZX_BUILTIN_ARRAY) {
     /* Array.of uses its constructor receiver and defines each element on the
@@ -181,6 +221,9 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_capability(r, receiver);
   }
+  if (native_function_is(r, fn, species_getter)) {
+    return receiver;
+  }
   if (native_function_is(r, fn, object_method_call) &&
       fn.heap->items[2].type != ZX_BOOLEAN) {
     ZxValue method = object_member(r, receiver, fn.heap->items[1]);
@@ -191,7 +234,21 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return zx_call(r, method, args, n);
   }
   if (native_function_is(r, fn, bound_sequence_call)) {
-    return call_sequence_method(r, receiver, fn.heap->items[1], args, n);
+    return call_sequence_method(r, fn, receiver, args, n);
+  }
+  if (native_function_is(r, fn, temporal_unbound)) {
+    if (temporal_kind(receiver) != (int)fn.heap->items[0].number) {
+      property_error(r, "incompatible Temporal receiver");
+    }
+    if (zx_truth(fn.heap->items[2])) {
+      return temporal_field(r, receiver, fn.heap->items[1]);
+    }
+    ZxValue captured[] = {receiver, fn.heap->items[1]};
+    return zx_call(r, zx_native_closure(r, temporal_method, captured, 2), args, n);
+  }
+  if (native_function_is(r, fn, regexp_call)) {
+    ZxValue captured[] = {receiver, fn.heap->items[1]};
+    return zx_call(r, zx_native_closure(r, regexp_call, captured, 2), args, n);
   }
   if (native_function_is(r, fn, date_method)) {
     ZxValue captured[] = {receiver, fn.heap->items[1]};
@@ -287,12 +344,29 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     ZxValue captures[] = {fn, key};
     return zx_native_closure(r, function_method, captures, 2);
   }
+  if (named(key, "constructor")) {
+    return zx_get(r, object_prototype(r, fn), key);
+  }
   if (object_method_name(key)) {
     return object_member(r, fn, key);
   }
-  if (named(key, "prototype") || named(key, "name")) {
+  if (fn.heap->builtin == 20 && (named(key, "name") || named(key, "length"))) {
+    return named(key, "name") ? zx_utf8(r, "isArray") : zx_number(1);
+  }
+  if (named(key, "prototype") || named(key, "name") || named(key, "length")) {
     for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
       if (fn.heap->builtin == constructors[i].id) {
+        if (named(key, "length")) {
+          int id = fn.heap->builtin;
+          return zx_number(id == ZX_BUILTIN_DATE ? 7
+                           : (id == ZX_BUILTIN_SYMBOL ||
+                              (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_WEAK_SET))
+                               ? 0
+                           : id == ZX_BUILTIN_SUPPRESSED_ERROR ? 3
+                           : id == ZX_BUILTIN_REGEXP || id == ZX_BUILTIN_AGGREGATE_ERROR
+                               ? 2
+                               : 1);
+        }
         ZxValue name = zx_utf8(r, constructors[i].name);
         return named(key, "name") ? name : intrinsic_prototype(r, name);
       }
@@ -303,10 +377,14 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     if (named(key, "name")) {
       return method;
     }
-    if (named(key, "length") && fn.heap->items[0].type == ZX_STRING) {
+    if (named(key, "length") && fn.heap->items[2].number == ZX_STRING) {
       for (size_t i = 0; i < sizeof zx_string_api / sizeof *zx_string_api; i++) {
         if (named(method, zx_string_api[i].name)) {
-          return zx_number(zx_string_api[i].required);
+          if (named(method, "split") || named(method, "slice") ||
+              named(method, "substring")) {
+            return zx_number(2);
+          }
+          return zx_number(named(method, "concat") ? 1 : zx_string_api[i].required);
         }
       }
     }

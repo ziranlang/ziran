@@ -260,10 +260,14 @@ int check_statement(Check *c, Node *n) {
   return terminal;
 }
 
+int frontend_javascript_source(const Source *source) {
+  const char *extension = strrchr(source->path, '.');
+  return extension && (!strcmp(extension, ".js") || !strcmp(extension, ".mjs"));
+}
+
 int frontend_javascript(SourceModule *module) {
-  const char *extension = strrchr(module->source.path, '.');
-  return !(module->tree->flags & F_WEB_SCRIPT) && extension &&
-         (!strcmp(extension, ".js") || !strcmp(extension, ".mjs"));
+  return !(module->tree->flags & F_WEB_SCRIPT) &&
+         frontend_javascript_source(&module->source);
 }
 
 void frontend_check(Frontend *f, SourceModule *module) {

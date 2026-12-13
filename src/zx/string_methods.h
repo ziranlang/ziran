@@ -1,12 +1,12 @@
 /* String operations use UTF-16 code units, as the TS frontend does. */
 #include "string_case.h"
 
-static size_t string_position(const ZxValue *args, size_t n, size_t index,
+static size_t string_position(ZxRuntime *r, const ZxValue *args, size_t n, size_t index,
                               size_t initial, size_t length) {
   if (index >= n || args[index].type == ZX_VOID) {
     return initial;
   }
-  long value = integer(args[index]);
+  long value = integer(r, args[index]);
   return value < 0 ? 0 : (size_t)value > length ? length : (size_t)value;
 }
 
@@ -48,6 +48,8 @@ static ZxValue string_concat(ZxRuntime *r, ZxValue value, const ZxValue *args,
                              size_t count) {
   size_t total = value.heap->length;
   ZxValue parts = heap(r, ZX_ARRAY, count);
+  ZxRoots roots = {r->roots, &parts, 1};
+  r->roots = &roots;
   for (size_t i = 0; i < count; i++) {
     ZxValue part = parts.heap->items[i] = zx_text(r, args[i]);
     if (total > ZX_STRING_LIMIT || part.heap->length > ZX_STRING_LIMIT - total) {
@@ -63,6 +65,7 @@ static ZxValue string_concat(ZxRuntime *r, ZxValue value, const ZxValue *args,
            part.heap->length * sizeof(uint16_t));
     at += part.heap->length;
   }
+  r->roots = roots.parent;
   return result;
 }
 
@@ -104,7 +107,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
   }
   if (named(name, "at") || named(name, "codePointAt")) {
     int relative = named(name, "at");
-    long index = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+    long index = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0;
     if (relative && index < 0 && length <= LONG_MAX) {
       index += (long)length;
     }
@@ -126,7 +129,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     size_t width = args[0].heap->length;
     size_t from = n < 2 || args[1].type == ZX_VOID || isnan(args[1].number)
                       ? length
-                      : string_position(args, n, 1, length, length);
+                      : string_position(r, args, n, 1, length, length);
     *result = zx_number(-1);
     if (width <= length) {
       size_t at = from > length - width ? length - width : from;
@@ -143,7 +146,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     return 1;
   }
   if (named(name, "repeat")) {
-    long count = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+    long count = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0;
     if (count < 0 || (n && isinf(args[0].number)) ||
         (length && (size_t)count > ZX_STRING_LIMIT / length)) {
       zx_error("invalid repetition count");
@@ -152,7 +155,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     return 1;
   }
   if (named(name, "padStart") || named(name, "padEnd")) {
-    long width = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+    long width = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0;
     ZxValue fill =
         n < 2 || args[1].type == ZX_VOID ? zx_utf8(r, " ") : zx_text(r, args[1]);
     *result = width <= 0 || (size_t)width <= length
@@ -161,17 +164,40 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
                                 named(name, "padStart"));
     return 1;
   }
-  if ((named(name, "replace") || named(name, "replaceAll")) && n == 2 &&
-      args[0].type == ZX_USERDATA &&
-      regexp_replace(r, value, args[0], args[1], named(name, "replaceAll"), result)) {
-    return 1;
-  }
-  if ((named(name, "replace") || named(name, "replaceAll")) && n == 2 &&
-      args[0].type == ZX_STRING) {
-    ZxValue replacement = args[1].type == ZX_FUNCTION
-                              ? args[1]
-                              : zx_text(r, ordinary_primitive(r, args[1], 1));
-    *result = string_replace(r, value, args[0], replacement, named(name, "replaceAll"));
+  if (named(name, "replace") || named(name, "replaceAll")) {
+    ZxValue search = n ? args[0] : zx_void();
+    ZxValue replacement = n > 1 ? args[1] : zx_void();
+    int all = named(name, "replaceAll");
+    if (proxy_object(search)) {
+      if (all && zx_truth(zx_get(r, search, well_known_key(r, "match")))) {
+        ZxValue flags = zx_get(r, search, zx_utf8(r, "flags"));
+        if (flags.type == ZX_VOID || flags.type == ZX_NULL) {
+          property_error(r, "expected regular expression flags");
+        }
+        flags = zx_text(r, flags);
+        size_t i = 0;
+        while (i < flags.heap->length && flags.heap->text[i] != 'g') {
+          i++;
+        }
+        if (i == flags.heap->length) {
+          property_error(r, "replaceAll requires a global regular expression");
+        }
+      }
+      ZxValue method = zx_get(r, search, well_known_key(r, "replace"));
+      if (method.type != ZX_VOID && method.type != ZX_NULL) {
+        ZxValue params[] = {value, replacement};
+        *result = invoke_with_receiver(r, method, search, params, 2);
+        return 1;
+      }
+    }
+    search = zx_text(r, search);
+    ZxRoots roots = {r->roots, &search, 1};
+    r->roots = &roots;
+    if (replacement.type != ZX_FUNCTION) {
+      replacement = zx_text(r, replacement);
+    }
+    *result = string_replace(r, value, search, replacement, all);
+    r->roots = roots.parent;
     return 1;
   }
   if ((named(name, "trim") || named(name, "trimStart") || named(name, "trimEnd")) &&
@@ -191,8 +217,8 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     return 1;
   }
   if (named(name, "substring") && n <= 2) {
-    size_t start = string_position(args, n, 0, 0, length);
-    size_t end = string_position(args, n, 1, length, length);
+    size_t start = string_position(r, args, n, 0, 0, length);
+    size_t end = string_position(r, args, n, 1, length, length);
     if (start > end) {
       size_t swap = start;
       start = end;
@@ -205,27 +231,36 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
       args[0].type == ZX_STRING) {
     size_t count = args[0].heap->length;
     int end = named(name, "endsWith");
-    size_t position = string_position(args, n, 1, end ? length : 0, length);
+    size_t position = string_position(r, args, n, 1, end ? length : 0, length);
     int fits = end ? count <= position : count <= length - position;
     size_t offset = end && fits ? position - count : position;
     *result = zx_boolean(
         fits && !memcmp(text + offset, args[0].heap->text, count * sizeof *text));
     return 1;
   }
-  if (named(name, "split") && n <= 2) {
-    uint32_t limit = UINT32_MAX;
-    if (n == 2 && args[1].type != ZX_VOID) {
-      double number = args[1].number;
-      limit =
-          !isfinite(number) ? 0 : (uint32_t)(int64_t)fmod(trunc(number), 4294967296.0);
+  if (named(name, "split")) {
+    ZxValue delimiter = n ? args[0] : zx_void();
+    ZxValue bound = n > 1 ? args[1] : zx_void();
+    if (proxy_object(delimiter)) {
+      ZxValue method = zx_get(r, delimiter, well_known_key(r, "split"));
+      if (method.type != ZX_VOID && method.type != ZX_NULL) {
+        ZxValue params[] = {value, bound};
+        *result = invoke_with_receiver(r, method, delimiter, params, 2);
+        return 1;
+      }
+    }
+    uint32_t limit =
+        bound.type == ZX_VOID ? UINT32_MAX : uint32(property_number(r, bound));
+    if (delimiter.type != ZX_VOID) {
+      delimiter = zx_text(r, delimiter);
     }
     *result = zx_array(r, NULL, 0);
     ZxRoots roots = {r->roots, result, 1};
     r->roots = &roots;
-    if (limit && (!n || args[0].type == ZX_VOID)) {
+    if (limit && delimiter.type == ZX_VOID) {
       zx_set(r, *result, zx_number(0), value);
-    } else if (limit && args[0].type == ZX_STRING) {
-      size_t separator = args[0].heap->length;
+    } else if (limit) {
+      size_t separator = delimiter.heap->length;
       size_t start = 0, index = 0;
       if (!separator) {
         for (size_t at = 0; at < length && index < limit; at++) {
@@ -234,7 +269,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
         }
       } else {
         for (size_t at = 0; at <= length && separator <= length - at; at++) {
-          if (!memcmp(text + at, args[0].heap->text, separator * sizeof *text)) {
+          if (!memcmp(text + at, delimiter.heap->text, separator * sizeof *text)) {
             ZxValue part = zx_string(r, text + start, at - start);
             zx_set(r, *result, zx_number((double)index++), part);
             start = at + separator;
@@ -249,8 +284,6 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
           zx_set(r, *result, zx_number((double)index), part);
         }
       }
-    } else if (limit) {
-      zx_error("split requires a string separator");
     }
     r->roots = roots.parent;
     return 1;

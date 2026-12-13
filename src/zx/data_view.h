@@ -1,24 +1,18 @@
 /* DataView offsets are relative to the view, can be unaligned, and default to
  * big-endian. Reuse the numeric view conversions on a single local element. */
-static size_t buffer_index(ZxValue value);
 static const ZxClass data_view_class = {"DataView", free, trace_view};
 
 static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
-  (void)r;
   NumericView *view = zx_userdata_data(fn.heap->items[0], &data_view_class);
   int kind = (int)fn.heap->items[1].number;
   int writing = zx_truth(fn.heap->items[2]);
   size_t required = writing ? 2 : 1;
   unsigned width = zx_typed_bytes(kind);
-  if (!view || !refresh_view(view) || count < required ||
-      count > required + (width > 1)) {
-    zx_error("invalid DataView arguments");
+  if (!view) {
+    property_error(r, "invalid DataView receiver");
   }
-  size_t offset = buffer_index(args[0]);
-  if (offset > view->length || width > view->length - offset) {
-    zx_error("DataView offset is out of bounds");
-  }
+  size_t offset = count ? buffer_index(r, args[0]) : 0;
   int little = count > required && zx_truth(args[required]);
   const uint16_t one = 1;
   int reverse = little != *(const unsigned char *)&one;
@@ -26,7 +20,13 @@ static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   NumericView element = {
       .length = 1, .data = bytes, .kind = kind, .width = width, .runtime = r};
   if (writing) {
-    view_write(&element, 0, args[1]);
+    view_write(&element, 0, count > 1 ? args[1] : zx_void());
+  }
+  if (!refresh_view(view)) {
+    property_error(r, "out-of-bounds DataView");
+  }
+  if (offset > view->length || width > view->length - offset) {
+    numeric_range_error(r, "DataView offset is out of bounds");
   }
   for (unsigned i = 0; i < width; i++) {
     size_t at = offset + (reverse ? width - 1 - i : i);
@@ -47,10 +47,13 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   NumericView *view = zx_userdata_data(args[0], &data_view_class);
   ZxValue key = args[1];
+  if (named(key, "constructor")) {
+    return zx_get(r, object_prototype(r, args[0]), key);
+  }
   if (named(key, "buffer")) {
     return view->buffer;
   }
-  if (!refresh_view(view)) {
+  if ((named(key, "byteLength") || named(key, "byteOffset")) && !refresh_view(view)) {
     property_error(r, "out-of-bounds DataView");
   }
   if (named(key, "byteLength")) {
@@ -87,17 +90,23 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
   NumericBuffer *buffer = count ? as_buffer(args[0]) : NULL;
-  if (!buffer || buffer->detached || count > 3) {
-    zx_error("DataView requires a buffer, optional offset and optional length");
+  if (!buffer) {
+    property_error(r, "DataView requires a buffer");
   }
-  size_t offset = count > 1 ? buffer_index(args[1]) : 0;
+  size_t offset = count > 1 ? buffer_index(r, args[1]) : 0;
+  if (buffer->detached) {
+    property_error(r, "detached DataView buffer");
+  }
   if (offset > buffer->size) {
-    zx_error("invalid DataView offset");
+    numeric_range_error(r, "invalid DataView offset");
   }
-  size_t length = count > 2 && args[2].type != ZX_VOID ? buffer_index(args[2])
+  size_t length = count > 2 && args[2].type != ZX_VOID ? buffer_index(r, args[2])
                                                        : buffer->size - offset;
-  if (length > buffer->size - offset) {
-    zx_error("invalid DataView length");
+  if (buffer->detached) {
+    property_error(r, "detached DataView buffer");
+  }
+  if (offset > buffer->size || length > buffer->size - offset) {
+    numeric_range_error(r, "invalid DataView length");
   }
   NumericView *view = allocate(sizeof *view);
   *view = (NumericView){args[0],

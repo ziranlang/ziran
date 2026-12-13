@@ -2,11 +2,14 @@
  * exposed to user code are snapshots, never references to the side table. */
 static ZxValue empty_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
-static ZxValue construct_buffer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t n) {
-  ZxValue values[] = {fn.heap->items[0], zx_number(ZX_TA_NEW),
-                      n ? args[0] : zx_number(0), n > 1 ? args[1] : zx_void()};
-  return numeric_constructor(r, values, 4);
+static ZxValue construct_numeric(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t n) {
+  ZxValue values[5] = {fn.heap->items[0], zx_number(ZX_TA_NEW)};
+  size_t count = n > 3 ? 3 : n;
+  for (size_t i = 0; i < count; i++) {
+    values[i + 2] = args[i];
+  }
+  return numeric_constructor(r, values, count + 2);
 }
 
 static int has_field(ZxRuntime *r, ZxValue obj, const char *name) {
@@ -35,8 +38,8 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
   if (equal(object_prototype(r, obj), parent)) {
     return 1;
   }
-  if ((obj.type != ZX_OBJECT && (obj.type != ZX_USERDATA || !proxy_object(obj))) ||
-      !extensible(obj) || equal(obj, known_prototype(r, "Object"))) {
+  if (!proxy_object(obj) || !extensible(obj) ||
+      equal(obj, known_prototype(r, "Object"))) {
     return 0;
   }
   for (ZxValue v = parent; proxy_object(v); v = object_prototype(r, v)) {
@@ -46,6 +49,10 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
   }
   if (obj.type == ZX_USERDATA) {
     obj.heap->items[1] = parent;
+  } else if (obj.type == ZX_FUNCTION) {
+    object_info(r, function_fields(r, obj, 1))->prototype = parent;
+  } else if (obj.type == ZX_ARRAY) {
+    object_info(r, array_fields(r, obj, 1))->prototype = parent;
   } else {
     object_info(r, obj)->prototype = parent;
   }
@@ -55,6 +62,17 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
 static ZxValue property_storage(ZxRuntime *r, ZxValue target, int create) {
   if (target.type == ZX_FUNCTION) {
     return function_fields(r, target, create);
+  }
+  ZxValue regexp = regexp_fields(target);
+  if (regexp.type == ZX_OBJECT) {
+    return regexp;
+  }
+  if (as_buffer(target)) {
+    ZxValue *fields = target.heap->items[0].heap->items;
+    if (fields->type == ZX_VOID && create) {
+      *fields = zx_object(r, NULL, NULL, 0);
+    }
+    return *fields;
   }
   if (zx_userdata_data(target, &date_class)) {
     ZxValue *fields = target.heap->items[0].heap->items;
@@ -374,7 +392,8 @@ static ZxValue object_tag(ZxRuntime *r, ZxValue target) {
   if (target.type == ZX_OBJECT && target.heap->data) {
     primitive = ((ObjectIndex *)target.heap->data)->boxed;
   }
-  const char *tag = target.type == ZX_ARRAY                 ? "Array"
+  const char *tag = regexp_fields(target).type == ZX_OBJECT ? "RegExp"
+                    : target.type == ZX_ARRAY               ? "Array"
                     : target.type == ZX_FUNCTION            ? "Function"
                     : primitive.type == ZX_STRING           ? "String"
                     : primitive.type == ZX_BOOLEAN          ? "Boolean"
@@ -404,14 +423,39 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ZxValue arg = n ? args[0] : zx_void();
   if (named(name, "isPrototypeOf")) {
-    while (arg.type == ZX_OBJECT || arg.type == ZX_ARRAY || arg.type == ZX_FUNCTION ||
-           arg.type == ZX_USERDATA) {
+    if (!proxy_object(arg)) {
+      return zx_boolean(0);
+    }
+    if (target.type == ZX_VOID || target.type == ZX_NULL) {
+      property_error(r, "invalid isPrototypeOf receiver");
+    }
+    while (proxy_object(arg)) {
       arg = object_prototype(r, arg);
       if (equal(target, arg)) {
         return zx_boolean(1);
       }
     }
     return zx_boolean(0);
+  }
+  if (named(name, "__lookupGetter__") || named(name, "__lookupSetter__")) {
+    if (target.type == ZX_NULL || target.type == ZX_VOID) {
+      property_error(r, "invalid accessor lookup receiver");
+    }
+    ZxValue key = property_key(r, arg);
+    ZxRoots roots = {r->roots, &key, 1};
+    r->roots = &roots;
+    ZxValue result = zx_void();
+    while (target.type != ZX_NULL) {
+      ZxValue desc = get_descriptor(r, target, key);
+      if (desc.type != ZX_VOID) {
+        result = raw_field(r, desc,
+                           zx_utf8(r, named(name, "__lookupGetter__") ? "get" : "set"));
+        break;
+      }
+      target = object_prototype(r, target);
+    }
+    r->roots = roots.parent;
+    return result;
   }
   if (named(name, "hasOwnProperty") || named(name, "propertyIsEnumerable")) {
     ZxValue key = property_key(r, arg), desc = get_descriptor(r, target, key);
@@ -431,7 +475,8 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static int object_method_name(ZxValue key) {
-  return named(key, "hasOwnProperty") || named(key, "propertyIsEnumerable") ||
+  return named(key, "__lookupGetter__") || named(key, "__lookupSetter__") ||
+         named(key, "hasOwnProperty") || named(key, "propertyIsEnumerable") ||
          named(key, "isPrototypeOf") || named(key, "valueOf") ||
          named(key, "toString") || named(key, "toLocaleString");
 }
@@ -587,6 +632,11 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     return target;
   }
   case ZX_BUILTIN_REFLECT_GET:
+    /* A data property's identity is independent of the supplied receiver. */
+    if (target.type == ZX_OBJECT && own_field(r, target, arg) &&
+        !(property_state(r, target, arg).flags & PROP_ACCESSOR)) {
+      return raw_field(r, target, arg);
+    }
     return target.type == ZX_OBJECT
                ? read_record_as(r, target, property_key(r, arg), n > 2 ? third : target)
                : zx_get(r, target, arg);
@@ -669,6 +719,21 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       builtin_field(r, function_fields(r, constructor, 1), "prototype", prototype,
                     PROP_WRITE);
     }
+    if (!proxy_object(prototype) &&
+        native_function_is(r, constructor, empty_function)) {
+      ZxValue intrinsics = constructor.heap->items[1];
+      if (native_function_is(r, target, construct_numeric)) {
+        prototype =
+            read_field(r, intrinsics, zx_view_names[(int)target.heap->items[0].number]);
+      } else {
+        for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
+          if (target.heap->builtin == constructors[i].id) {
+            prototype = read_field(r, intrinsics, constructors[i].name);
+            break;
+          }
+        }
+      }
+    }
     if (proxy_object(prototype)) {
       object_info(r, receiver)->prototype = prototype;
     } else if (native_function_is(r, constructor, empty_function)) {
@@ -677,8 +742,21 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     }
     ZxValue result = invoke_with_context(r, target, receiver, arg.heap->items,
                                          arg.heap->length, constructor);
-    if (native_function_is(r, target, construct_buffer) && proxy_object(prototype)) {
+    if (native_function_is(r, target, construct_numeric) && proxy_object(prototype)) {
       result.heap->items[1] = prototype;
+    }
+    if (!equal(target, constructor) && proxy_object(prototype) &&
+        proxy_object(result) &&
+        (target.heap->builtin == ZX_BUILTIN_ARRAY ||
+         (target.heap->builtin >= ZX_BUILTIN_MAP &&
+          target.heap->builtin <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
+         target.heap->builtin == ZX_BUILTIN_REGEXP ||
+         target.heap->builtin == ZX_BUILTIN_DATE ||
+         ZX_ERROR_CONSTRUCTOR(target.heap->builtin) ||
+         native_function_is(r, target, temporal_construct))) {
+      if (!set_parent(r, result, prototype)) {
+        property_error(r, "cannot initialize constructed prototype");
+      }
     }
     r->roots = roots.parent;
     return proxy_object(result) ? result : receiver;
@@ -693,17 +771,26 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
   }
 }
 
-static ZxValue array_species_create(ZxRuntime *r, ZxValue source, size_t length) {
-  ZxValue target = source;
+static int is_array_object(ZxRuntime *r, ZxValue target) {
   while (is_proxy(target)) {
     target = proxy_data(target)->target;
     if (target.type == ZX_VOID) {
       property_error(r, "revoked array proxy");
     }
   }
-  if (target.type == ZX_ARRAY &&
-      (is_proxy(source) || target.heap->data || target.heap->array_prototype)) {
+  return target.type == ZX_ARRAY;
+}
+
+static ZxValue array_species_create(ZxRuntime *r, ZxValue source, size_t length) {
+  if (is_array_object(r, source) &&
+      (is_proxy(source) || source.heap->data || source.heap->array_prototype)) {
     ZxValue ctor = read_field(r, source, "constructor");
+    /* A foreign intrinsic Array constructor does not provide species for
+     * an array created in the active realm. */
+    if (ctor.type == ZX_FUNCTION && ctor.heap->builtin == ZX_BUILTIN_ARRAY &&
+        ctor.heap != zx_builtin(r, ZX_BUILTIN_ARRAY).heap) {
+      ctor = zx_void();
+    }
     if (proxy_object(ctor)) {
       ZxRoots roots = {r->roots, &ctor, 1};
       r->roots = &roots;
@@ -722,6 +809,9 @@ static ZxValue array_species_create(ZxRuntime *r, ZxValue source, size_t length)
       r->roots = roots.parent;
       return result;
     }
+  }
+  if (length > UINT32_MAX) {
+    numeric_range_error(r, "invalid array length");
   }
   ZxValue size = zx_number(length);
   return builtin_call(r, ZX_BUILTIN_ARRAY, &size, 1);
@@ -745,7 +835,7 @@ static ZxValue standalone_function(ZxRuntime *r, ZxValue fn, const ZxValue *args
     property_error(r, "Function source must be known at compile time");
   }
   ZxValue object_proto = fn.heap->items[1];
-  ZxValue created = zx_native_closure(r, empty_function, &object_proto, 1);
+  ZxValue created = zx_native_closure(r, empty_function, fn.heap->items + 1, 2);
   ZxValue proto = zx_object(r, NULL, NULL, 0);
   object_info(r, proto)->prototype = object_proto;
   builtin_field(r, proto, "constructor", created, PROP_WRITE | PROP_CONFIG);
@@ -767,20 +857,41 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
       break;
     }
   }
-  if (named(name, "ArrayBuffer") || named(name, "SharedArrayBuffer")) {
-    ZxValue kind =
-        zx_number(named(name, "ArrayBuffer") ? ZX_TA_BUFFER : ZX_TA_SHARED_BUFFER);
-    ZxValue ctor = zx_native_closure(r, construct_buffer, &kind, 1);
+  for (int i = ZX_TA_BUFFER; i < ZX_TA_COUNT; i++) {
+    if (!named(name, zx_view_names[i])) {
+      continue;
+    }
+    ZxValue kind = zx_number(i);
+    ZxValue ctor = zx_native_closure(r, construct_numeric, &kind, 1);
     builtin_field(r, proto, "constructor", ctor, method);
     ZxValue fields = function_fields(r, ctor, 1);
     builtin_field(r, fields, "prototype", proto, 0);
     builtin_field(r, fields, "name", name, PROP_CONFIG);
-    builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
-  } else if (named(name, "Object")) {
+    if (zx_buffer_kind(i)) {
+      define_species(r, fields);
+    }
+    int typed = !zx_buffer_kind(i) && i != ZX_TA_DATA_VIEW;
+    builtin_field(r, fields, "length", zx_number(typed ? 3 : 1), PROP_CONFIG);
+    if (typed) {
+      ZxValue width = zx_number(zx_typed_bytes(i));
+      builtin_field(r, fields, "BYTES_PER_ELEMENT", width, 0);
+      builtin_field(r, proto, "BYTES_PER_ELEMENT", width, 0);
+    }
+    return;
+  }
+  for (int i = ZX_BUILTIN_MAP; i <= ZX_BUILTIN_FINALIZATION_REGISTRY; i++) {
+    if (named(name, collection_classes[i - ZX_BUILTIN_MAP].name)) {
+      ZxValue tag = well_known_key(r, "toStringTag");
+      put_field(r, proto, tag, name);
+      save_state(r, proto, tag, (PropertyState){.flags = PROP_CONFIG});
+      return;
+    }
+  }
+  if (named(name, "Object")) {
     object_info(r, proto)->prototype = zx_null();
     const char *const names[] = {
-        "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable",
-        "toLocaleString", "toString",      "valueOf"};
+        "__lookupGetter__",     "__lookupSetter__", "hasOwnProperty", "isPrototypeOf",
+        "propertyIsEnumerable", "toLocaleString",   "toString",       "valueOf"};
     for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
       builtin_field(r, proto, names[i], object_member(r, proto, zx_utf8(r, names[i])),
                     method);
@@ -789,14 +900,20 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
     if (document.type == ZX_FUNCTION && document.heap->builtin == ZX_HEAP_NATIVE) {
       ZxValue view = read_field(r, zx_call(r, document, NULL, 0), "defaultView");
-      builtin_field(r, proto, "constructor", read_field(r, view, "Function"), method);
+      ZxValue ctor = read_field(r, view, "Function");
+      ZxValue fields = function_fields(r, ctor, 1);
+      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
+      builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+      builtin_field(r, fields, "prototype", proto, 0);
+      builtin_field(r, proto, "constructor", ctor, method);
     } else {
       ZxValue fields = zx_object(r, NULL, NULL, 0);
       builtin_field(r, fields, "prototype", proto, 0);
       builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
       builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
-      ZxValue captures[] = {fields, intrinsic_prototype(r, zx_utf8(r, "Object"))};
-      ZxValue ctor = zx_native_closure(r, standalone_function, captures, 2);
+      ZxValue captures[] = {fields, intrinsic_prototype(r, zx_utf8(r, "Object")),
+                            r->prototypes};
+      ZxValue ctor = zx_native_closure(r, standalone_function, captures, 3);
       ctor.heap->function_properties = ctor.heap->items;
       builtin_field(r, proto, "constructor", ctor, method);
     }
@@ -822,9 +939,9 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
                           : sizeof zx_string_api / sizeof *zx_string_api;
     for (size_t i = 0; i < count; i++) {
       const char *key = number ? numbers[i] : zx_string_api[i].name;
-      ZxValue capture[] = {primitive, zx_utf8(r, key)};
       builtin_field(r, proto, key,
-                    zx_native_closure(r, bound_sequence_call, capture, 2), method);
+                    sequence_member(r, primitive.type, primitive, zx_utf8(r, key)),
+                    method);
     }
   } else if (named(name, "Boolean")) {
     object_info(r, proto)->boxed = zx_boolean(0);

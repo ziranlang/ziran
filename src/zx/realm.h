@@ -35,11 +35,11 @@ static ZxValue create_realm(ZxRuntime *r) {
     }
     builtin_field(r, global, label, ctor, method);
   }
-  const char *extra[] = {"Function", "ArrayBuffer", "SharedArrayBuffer"};
-  for (size_t i = 0; i < sizeof extra / sizeof *extra; i++) {
-    ZxValue proto = intrinsic_prototype(r, zx_utf8(r, extra[i]));
+  for (int i = 0; i < ZX_TA_COUNT; i++) {
+    const char *label = i ? zx_view_names[i] : "Function";
+    ZxValue proto = intrinsic_prototype(r, zx_utf8(r, label));
     object_info(r, proto)->prototype = object;
-    builtin_field(r, global, extra[i], read_field(r, proto, "constructor"), method);
+    builtin_field(r, global, label, read_field(r, proto, "constructor"), method);
   }
   ZxValue symbol = function_fields(r, zx_builtin(r, ZX_BUILTIN_SYMBOL), 1);
   static const char *const keys[] = {

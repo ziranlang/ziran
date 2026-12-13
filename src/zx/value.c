@@ -303,7 +303,14 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
 #include "errors.h"
 #include "symbols.h"
 
+static int proxy_object(ZxValue);
+static ZxValue ordinary_primitive(ZxRuntime *, ZxValue, int);
+static void property_error(ZxRuntime *, const char *);
 static ZxValue temporal_namespace(ZxRuntime *);
+static ZxValue temporal_unbound(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue temporal_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue temporal_field(ZxRuntime *, ZxValue, ZxValue);
+static ZxValue temporal_construct(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static int temporal_kind(ZxValue);
 static ZxValue temporal_string(ZxRuntime *, ZxValue, ZxValue);
 
@@ -334,7 +341,11 @@ ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   if (error_kind(v)) {
     return error_text(r, v);
   }
-  zx_error("conversion to string requires a primitive value");
+  if (proxy_object(v)) {
+    return zx_text(r, ordinary_primitive(r, v, 1));
+  }
+  property_error(r, "cannot convert value to a string");
+  return zx_void();
 }
 
 size_t zx_encode_utf8(const ZxHeap *string, char *s) {
@@ -869,7 +880,14 @@ static ZxValue call_sequence_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue
 
 static ZxValue bound_sequence_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                    size_t n) {
-  return call_sequence_method(r, fn.heap->items[0], fn.heap->items[1], args, n);
+  return call_sequence_method(r, fn, fn.heap->items[0], args, n);
+}
+
+/* A borrowed prototype method keeps its intrinsic even when .call supplies
+ * a receiver belonging to a different class. */
+static ZxValue sequence_member(ZxRuntime *r, int kind, ZxValue receiver, ZxValue key) {
+  ZxValue capture[] = {receiver, key, zx_number(kind)};
+  return zx_native_closure(r, bound_sequence_call, capture, 3);
 }
 
 static int sequence_method_name(int type, ZxValue key) {
@@ -917,9 +935,13 @@ static void math_namespace(ZxRuntime *, ZxValue);
 
 #include "properties.h"
 static int is_proxy(ZxValue);
+static int is_array_object(ZxRuntime *, ZxValue);
 static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue intl_namespace(ZxRuntime *);
 static ZxValue regexp_builtin(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue regexp_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue regexp_fields(ZxValue);
+static ZxValue regexp_construct(ZxRuntime *, const ZxValue *, size_t);
 static ZxValue uri_builtin(ZxRuntime *, int, ZxValue);
 static ZxValue proxy_reflect(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
@@ -936,7 +958,15 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     if (own_field(r, fields, key)) {
       return read_record_as(r, fields, key, v);
     }
-    return function_member(r, v, key);
+    ZxValue own = function_member(r, v, key);
+    if (own.type != ZX_VOID) {
+      return own;
+    }
+    ZxValue parent = object_prototype(r, v);
+    if (parent.type == ZX_OBJECT) {
+      return read_record_as(r, parent, key, v);
+    }
+    return proxy_object(parent) ? zx_get(r, parent, key) : zx_void();
   }
   if (v.type == ZX_ARRAY && key.type != ZX_STRING && !zx_is_symbol(key)) {
     size_t index;
@@ -958,18 +988,28 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
       equal(key, well_known_key(r, "iterator"))) {
     key = zx_utf8(r, "values");
   }
+  if (v.type == ZX_ARRAY && explicit_parent(r, v).type != ZX_VOID) {
+    ZxValue parent = explicit_parent(r, v);
+    if (parent.type == ZX_NULL) {
+      return zx_void();
+    }
+    if (parent.type == ZX_OBJECT) {
+      return read_record_as(r, parent, key, v);
+    }
+    if (sequence_method_name(ZX_ARRAY, key) && parent.type == ZX_ARRAY) {
+      return sequence_member(r, ZX_ARRAY, v, key);
+    }
+    return zx_get(r, parent, key);
+  }
   if (v.type == ZX_ARRAY && named(key, "constructor")) {
-    return v.heap->array_prototype
-               ? zx_get(r, (ZxValue){ZX_OBJECT, 0, v.heap->array_prototype}, key)
-               : zx_builtin(r, ZX_BUILTIN_ARRAY);
+    return zx_builtin(r, ZX_BUILTIN_ARRAY);
   }
   if (v.type == ZX_STRING && named(key, "length")) {
     return zx_number((double)v.heap->length);
   }
   if ((v.type == ZX_STRING || v.type == ZX_ARRAY || v.type == ZX_NUMBER) &&
       key.type == ZX_STRING && sequence_method_name(v.type, key)) {
-    ZxValue captured[] = {v, key};
-    return zx_native_closure(r, bound_sequence_call, captured, 2);
+    return sequence_member(r, v.type, v, key);
   }
   if (v.type == ZX_ARRAY) {
     size_t i;
@@ -988,8 +1028,12 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   }
   if (v.type == ZX_STRING) {
     size_t i;
-    return array_key(key, &i) && i < v.heap->length ? zx_string(r, v.heap->text + i, 1)
-                                                    : zx_void();
+    if (array_key(key, &i)) {
+      return i < v.heap->length ? zx_string(r, v.heap->text + i, 1) : zx_void();
+    }
+  }
+  if (v.type == ZX_BOOLEAN || v.type == ZX_STRING || v.type == ZX_NUMBER) {
+    return read_record_as(r, object_prototype(r, v), property_key(r, key), v);
   }
   if (v.type == ZX_USERDATA) {
     ZxValue proto = v.heap->items[1];
@@ -1144,6 +1188,16 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   if (op == 6 || op == 7) {
     return zx_boolean(op == 6 ? equal(a, b) : !equal(a, b));
   }
+  /* ToPrimitive is observable. Perform it left-to-right and keep the
+   * first result alive across the second conversion. */
+  if (proxy_object(a) || proxy_object(b)) {
+    int hint = op == 0 ? -1 : 0;
+    a = ordinary_primitive(r, a, hint);
+    ZxRoots roots = {r->roots, &a, 1};
+    r->roots = &roots;
+    b = ordinary_primitive(r, b, hint);
+    r->roots = roots.parent;
+  }
   if (op == 0 && (a.type == ZX_STRING || b.type == ZX_STRING)) {
     a = zx_text(r, a);
     b = zx_text(r, b);
@@ -1153,8 +1207,6 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
     return v;
   }
   if (big_data(a) || big_data(b)) {
-    a = ordinary_primitive(r, a, 0);
-    b = ordinary_primitive(r, b, 0);
     return big_binary(r, op, a, b);
   }
   if (a.type == ZX_STRING && b.type == ZX_STRING && op >= 8 && op <= 11) {
@@ -1171,7 +1223,9 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
     }
     return zx_boolean(op == 8 ? c < 0 : op == 9 ? c <= 0 : op == 10 ? c > 0 : c >= 0);
   }
-  zx_error("numeric operator requires numbers");
+  a = zx_number(property_number(r, a));
+  b = zx_number(property_number(r, b));
+  return zx_binary(r, op, a, b);
 }
 
 ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
@@ -1229,10 +1283,10 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
 }
 
 ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
-  (void)r;
   if (op == 0) {
     return zx_boolean(!zx_truth(v));
   }
+  v = ordinary_primitive(r, v, 0);
   if (big_data(v)) {
     if (op == 1) {
       BigInt *result = big_copy(big_data(v));
@@ -1242,10 +1296,10 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
     if (op == 3) {
       return big_binary(r, 14, v, zx_bigint_i64(r, -1));
     }
-    zx_error("invalid unary operator on BigInt");
+    property_error(r, "invalid unary operator on BigInt");
   }
   if (v.type != ZX_NUMBER) {
-    zx_error("numeric unary operator requires a number");
+    v = zx_number(property_number(r, v));
   }
   if (op == 3) {
     return zx_number(signed32(~uint32(v.number)));
@@ -1307,6 +1361,12 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_USERDATA && value.heap->items[1].type != ZX_VOID) {
     return value.heap->items[1];
   }
+  if (value.type == ZX_FUNCTION || value.type == ZX_ARRAY) {
+    ZxValue parent = explicit_parent(r, value);
+    if (parent.type != ZX_VOID) {
+      return parent;
+    }
+  }
   if (value.type == ZX_FUNCTION && ZX_ERROR_CONSTRUCTOR(value.heap->builtin) &&
       value.heap->builtin != ZX_BUILTIN_ERROR) {
     return zx_builtin(r, ZX_BUILTIN_ERROR);
@@ -1330,9 +1390,6 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
     return intrinsic_prototype(
         r, zx_utf8(r, error_names[error_kind(value) - ZX_BUILTIN_ERROR]));
   }
-  if (value.type == ZX_ARRAY && value.heap->array_prototype) {
-    return (ZxValue){ZX_OBJECT, 0, value.heap->array_prototype};
-  }
   if (r->prototypes.type == ZX_OBJECT && value.type == ZX_OBJECT) {
     for (size_t i = 0; i < r->prototypes.heap->length; i++) {
       if (equal(r->prototypes.heap->items[i], value)) {
@@ -1346,6 +1403,10 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
                    : intrinsic_prototype(r, zx_utf8(r, "Object"));
       }
     }
+  }
+  NumericView *view = as_view(value);
+  if (view) {
+    return intrinsic_prototype(r, zx_utf8(r, zx_view_names[view->kind]));
   }
   const char *name = value.type == ZX_USERDATA   ? value.heap->userdata_class->name
                      : value.type == ZX_NUMBER   ? "Number"
@@ -1483,6 +1544,11 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   }
   if (id == ZX_BUILTIN_ARRAY && n == 1 && args[0].type == ZX_NUMBER) {
     size_t length = checked_array_length(r, args[0]);
+    if (length > 1048576) {
+      ZxValue result = zx_array(r, NULL, 0);
+      resize_array(r, result, length);
+      return result;
+    }
     ZxValue result = heap(r, ZX_ARRAY, length);
     for (size_t i = 0; i < length; i++) {
       result.heap->items[i] = array_hole();
@@ -1623,7 +1689,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return zx_boolean(n && zx_truth(args[0]));
   }
   if (id == ZX_BUILTIN_GLOBAL_NAN || id == ZX_BUILTIN_GLOBAL_FINITE) {
-    double x = n ? zx_builtin_number(r, args, n).number : NAN;
+    double x = n ? property_number(r, args[0]) : NAN;
     return zx_boolean(id == ZX_BUILTIN_GLOBAL_NAN ? isnan(x) : isfinite(x));
   }
   if (id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK) {
@@ -1657,25 +1723,33 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return zx_is_symbol(value) ? symbol_text(r, value) : zx_text(r, value);
   }
   if (id == ZX_BUILTIN_BIGINT) {
-    if (n != 1) {
-      zx_error("BigInt requires one argument");
+    ZxValue value = n ? ordinary_primitive(r, args[0], 0) : zx_void();
+    if (value.type == ZX_NUMBER &&
+        (!isfinite(value.number) || trunc(value.number) != value.number)) {
+      numeric_range_error(r, "BigInt requires an integer");
     }
-    return big_convert(r, args[0]);
+    if (value.type == ZX_NULL || value.type == ZX_VOID || zx_is_symbol(value)) {
+      property_error(r, "cannot convert value to BigInt");
+    }
+    return big_convert(r, value);
   }
   if (id == ZX_BUILTIN_BIGINT_AS_INT_N || id == ZX_BUILTIN_BIGINT_AS_UINT_N) {
-    if (n != 2) {
-      zx_error("expected width and BigInt value");
+    double width = n ? trunc(property_number(r, args[0])) : 0;
+    if (width < 0 || width > 9007199254740991.0) {
+      numeric_range_error(r, "invalid BigInt width");
     }
-    return big_truncate(r, args[0], args[1], id == ZX_BUILTIN_BIGINT_AS_INT_N);
+    ZxValue value = property_bigint(r, n > 1 ? args[1] : zx_void());
+    return big_truncate(r, zx_number(width), value, id == ZX_BUILTIN_BIGINT_AS_INT_N);
   }
   if (id == ZX_BUILTIN_NUMBER) {
-    if (n && big_data(args[0])) {
-      char *s = big_digits(big_data(args[0]), 10);
-      double value = strtod(s, NULL);
+    ZxValue value = n ? ordinary_primitive(r, args[0], 0) : zx_number(0);
+    if (big_data(value)) {
+      char *s = big_digits(big_data(value), 10);
+      double number = strtod(s, NULL);
       free(s);
-      return zx_number(value);
+      return zx_number(number);
     }
-    return zx_builtin_number(r, args, n);
+    return zx_number(property_number(r, value));
   }
   if (id >= ZX_BUILTIN_IS_FINITE && id <= ZX_BUILTIN_IS_SAFE_INTEGER) {
     if (!n || args[0].type != ZX_NUMBER) {
@@ -1696,10 +1770,13 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     if (!n) {
       return zx_number(NAN);
     }
-    uint32_t radix = id == ZX_BUILTIN_PARSE_INT && n > 1
-                         ? uint32(zx_builtin_number(r, args + 1, 1).number)
-                         : 0;
-    return zx_parse_number(zx_text(r, args[0]), id == ZX_BUILTIN_PARSE_INT, radix);
+    ZxValue text = zx_text(r, args[0]);
+    ZxRoots roots = {r->roots, &text, 1};
+    r->roots = &roots;
+    uint32_t radix =
+        id == ZX_BUILTIN_PARSE_INT && n > 1 ? uint32(property_number(r, args[1])) : 0;
+    r->roots = roots.parent;
+    return zx_parse_number(text, id == ZX_BUILTIN_PARSE_INT, radix);
   }
   if (id == ZX_BUILTIN_RANDOM) {
     uint64_t bits;
@@ -1867,10 +1944,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return zx_utf8(r, names[args[0].type]);
   }
   if (id == 20) {
-    if (n != 1) {
-      zx_error("Array.isArray requires one argument");
-    }
-    return zx_boolean(args[0].type == ZX_ARRAY);
+    ZxValue item = n ? args[0] : zx_void();
+    return zx_boolean(is_array_object(r, item));
   }
   if (id == 21) {
     if (n != 1) {
@@ -2312,10 +2387,8 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
   }
 }
 
-static long integer(ZxValue v) {
-  if (v.type != ZX_NUMBER) {
-    zx_error("index requires a number");
-  }
+static long integer(ZxRuntime *r, ZxValue v) {
+  v = zx_number(property_number(r, v));
   if (isnan(v.number)) {
     return 0;
   }
@@ -2408,7 +2481,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
     property_error(r, "missing raw template strings");
   }
   ZxValue length = zx_get(r, live[0], zx_utf8(r, "length"));
-  double count = floor(zx_builtin_number(r, &length, 1).number);
+  double count = floor(property_number(r, length));
   if (count > UINT32_MAX) {
     zx_error("template is too long");
   }
@@ -2467,7 +2540,7 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
     int fixed = named(name, "toFixed"), exponential = named(name, "toExponential");
     if (fixed || exponential || named(name, "toPrecision") || named(name, "toString")) {
       int omitted = !n || args[0].type == ZX_VOID;
-      double digits = omitted ? 0 : zx_builtin_number(r, args, 1).number;
+      double digits = omitted ? 0 : property_number(r, args[0]);
       if (named(name, "toString")) {
         return zx_radix_string(r, v.number, omitted ? 10 : digits);
       }
@@ -2492,20 +2565,23 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
   if (named(name, "toString") && !n) {
     return zx_text(r, v);
   }
+  if (object_method_name(name) && !sequence_method_name(v.type, name)) {
+    return zx_call(r, object_member(r, v, name), args, n);
+  }
   if (v.type == ZX_STRING) {
     if (named(name, "charAt") && n <= 1) {
-      long i = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+      long i = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0;
       return i >= 0 && (size_t)i < v.heap->length ? zx_string(r, v.heap->text + i, 1)
                                                   : zx_utf8(r, "");
     }
     if (named(name, "charCodeAt") && n <= 1) {
-      long i = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+      long i = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0;
       return zx_number(i >= 0 && (size_t)i < v.heap->length ? v.heap->text[i] : NAN);
     }
     if (named(name, "slice") && n <= 2) {
       long len = (long)v.heap->length,
-           a = n && args[0].type != ZX_VOID ? integer(args[0]) : 0,
-           b = n == 2 && args[1].type != ZX_VOID ? integer(args[1]) : len;
+           a = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0,
+           b = n == 2 && args[1].type != ZX_VOID ? integer(r, args[1]) : len;
       if (a < 0) {
         a = len + a;
       }
@@ -2528,7 +2604,7 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
     }
     if ((named(name, "indexOf") || named(name, "includes")) && (n == 1 || n == 2) &&
         args[0].type == ZX_STRING) {
-      long from = n == 2 && args[1].type != ZX_VOID ? integer(args[1]) : 0;
+      long from = n == 2 && args[1].type != ZX_VOID ? integer(r, args[1]) : 0;
       if (from < 0) {
         from = 0;
       }

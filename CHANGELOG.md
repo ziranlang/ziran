@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reject invalid regular expression modifiers such as `(?s-s:a)` and `(?-:a)`,
+  and lone or incomplete quantifier braces like `/a{1,/u` in Unicode mode,
+  with a `SyntaxError` as JavaScript requires.
+
 - Throw `TypeError` for `new` on built-in functions that are not
   constructors, such as promise resolving functions and iterator helper
   methods, and for `Reflect` calls whose target is a symbol.

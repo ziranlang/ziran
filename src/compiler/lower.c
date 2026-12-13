@@ -34,6 +34,7 @@ struct Function {
   uint32_t index, registers, locals, ncaptures;
   Location *bindings, *captures;
   Loop *loop;
+  Symbol *generator;
   int tries, finishing;
 };
 
@@ -724,10 +725,50 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   }
 }
 
+/* A generator captures its own function identity. Its public binding may be
+ * reassigned, and the prototype is looked up afresh on each invocation. */
+static uint32_t generator_function(Function *f, Symbol *self, uint32_t fn, Node *node) {
+  uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+  const char *family =
+      node->a->flags & F_ASYNC ? "AsyncGeneratorFunction" : "GeneratorFunction";
+  uint32_t parent = TEMP(f, CALL, get, string(f, family));
+  uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_SET_PROTOTYPE);
+  TEMP(f, CALL, set, fn, parent);
+  uint32_t create = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_CREATE);
+  uint32_t base = TEMP(f, CALL, get, string(f, self->name));
+  uint32_t prototype = TEMP(f, CALL, create, base);
+  uint32_t desc = TEMP(f, OBJECT, frontend_name(f->frontend, "value"), prototype,
+                       frontend_name(f->frontend, "writable"), TEMP(f, BOOLEAN, 1));
+  uint32_t define = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE);
+  TEMP(f, CALL, define, fn, string(f, "prototype"), desc);
+  write_symbol(f, self, fn, node);
+  return fn;
+}
+
+static uint32_t generator_instance(Function *f, Node *at, uint32_t instance) {
+  uint32_t self = read_symbol(f, f->generator, at);
+  uint32_t prototype = TEMP(f, GET, self, string(f, "prototype"));
+  uint32_t box = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT);
+  uint32_t primitive =
+      TEMP(f, BINARY, binary_id("!=="), TEMP(f, CALL, box, prototype), prototype);
+  uint32_t ready = EMIT(f, BRANCH, primitive, 0);
+  uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+  EMIT(f, MOVE, prototype, TEMP(f, CALL, get, string(f, f->generator->name)));
+  output(f)->code[ready].args[1] = output(f)->length;
+  uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_SET_PROTOTYPE);
+  return TEMP(f, CALL, set, instance, prototype);
+}
+
 static uint32_t closure(Function *f, Node *node, const char *name) {
   Function child;
   start(&child, f->frontend, f->module, f, name ? name : "<lambda>", node->start);
   Type *type = frontend_infer(f->frontend, node->scope, node);
+  if ((node->flags & F_GENERATOR) && frontend_javascript(f->module)) {
+    child.generator = source_alloc(&f->frontend->arena, sizeof *child.generator);
+    child.generator->name = node->a->flags & F_ASYNC ? "AsyncGenerator" : "Generator";
+    uint32_t slot = local(f, child.generator);
+    EMIT(f, LOCAL_NEW, slot, undefined(f));
+  }
   uint32_t arity = 0;
   for (Node *p = node->items; p; p = p->next) {
     if (p->a->kind == N_NAME) {
@@ -806,7 +847,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
    * signature. Supply missing parameters at the call boundary as well. */
   if (!type->receiver && !type->takes_arguments && !type->rest &&
       (!type->arity || !frontend_javascript(f->module))) {
-    return raw;
+    return child.generator ? generator_function(f, child.generator, raw, node) : raw;
   }
   size_t length = 0;
   for (Node *p = type->receiver ? node->items->next : node->items;
@@ -819,7 +860,9 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
                                     : !!type->receiver),
            arguments = number(f, type->takes_arguments || type->rest),
            size = number(f, length);
-  return TEMP(f, CALL, wrapper, raw, receiver, arguments, size);
+  uint32_t wrapped = TEMP(f, CALL, wrapper, raw, receiver, arguments, size);
+  return child.generator ? generator_function(f, child.generator, wrapped, node)
+                         : wrapped;
 }
 
 static int binary_id(const char *op) {
@@ -881,7 +924,12 @@ static uint32_t property_key(Function *f, uint32_t key) {
   return TEMP(f, GET, names, number(f, 0));
 }
 
-static uint32_t read_reference(Function *f, Reference r) {
+static uint32_t read_reference(Function *f, Reference *ref) {
+  if (frontend_javascript(f->module) && ref->node->kind == N_INDEX &&
+      ref->node->b->kind != N_NUMBER && ref->node->b->kind != N_STRING) {
+    ref->key = property_key(f, ref->key);
+  }
+  Reference r = *ref;
   if (r.node->c) {
     uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_GET);
     return TEMP(f, CALL, get, r.object, r.key, r.receiver);
@@ -1621,11 +1669,8 @@ static uint32_t expression(Function *f, Node *n) {
       Reference ref = {0};
       if (assignment) {
         ref = reference(f, n->a);
-        if (ref.node->kind == N_INDEX) {
-          ref.key = property_key(f, ref.key);
-        }
       }
-      uint32_t left = assignment ? read_reference(f, ref) : expression(f, n->a),
+      uint32_t left = assignment ? read_reference(f, &ref) : expression(f, n->a),
                out = TEMP(f, MOVE, left), test = left;
       if (op[0] == '|') {
         test = TEMP(f, UNARY, 0, left);
@@ -1654,7 +1699,7 @@ static uint32_t expression(Function *f, Node *n) {
     }
     if (assignment) {
       Reference ref = reference(f, n->a);
-      uint32_t left = strcmp(op, "=") ? read_reference(f, ref) : 0,
+      uint32_t left = strcmp(op, "=") ? read_reference(f, &ref) : 0,
                right = expression(f, n->b), value = right;
       if (strcmp(op, "=")) {
         char operator[8];
@@ -1683,7 +1728,7 @@ static uint32_t expression(Function *f, Node *n) {
   case N_POSTFIX: {
     if (!strcmp(n->text, "++") || !strcmp(n->text, "--")) {
       Reference ref = reference(f, n->a);
-      uint32_t before = read_reference(f, ref), one = number(f, 1);
+      uint32_t before = read_reference(f, &ref), one = number(f, 1);
       if (frontend_javascript(f->module)) {
         numeric_operand(f, before, &one);
       } else if (n->a->type && n->a->type->kind == TYPE_BIGINT) {
@@ -1699,6 +1744,9 @@ static uint32_t expression(Function *f, Node *n) {
       return string(f, "undefined");
     }
     uint32_t value = expression(f, n->a);
+    if (!strcmp(n->text, "[[ToPropertyKey]]")) {
+      return property_key(f, value);
+    }
     if (!strcmp(n->text, "void")) {
       return undefined(f);
     }
@@ -1913,7 +1961,11 @@ static void statement(Function *f, Node *n, int global) {
       if ((n->flags & F_VAR) && !b->b) {
         continue;
       }
-      uint32_t value = expression(f, b->b);
+      uint32_t value = frontend_javascript(f->module) && b->a->kind == N_NAME && b->b &&
+                               b->b->kind == N_FUNCTION && !b->b->text &&
+                               (b->b->flags & (F_CONSTRUCT | F_GENERATOR))
+                           ? closure(f, b->b, b->a->text)
+                           : expression(f, b->b);
       BindMode mode = global || (n->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL;
       if (global && (f->module->script || f->module->cycle) && !(n->flags & F_VAR)) {
         mode = BIND_LEXICAL;
@@ -1931,6 +1983,9 @@ static void statement(Function *f, Node *n, int global) {
   }
   case N_RETURN: {
     uint32_t value = expression(f, n->a);
+    if (f->generator) {
+      value = generator_instance(f, n, value);
+    }
     if (f->tries > 0) {
       if (f->finishing) {
         source_error(n->source, n->start, "return inside finally is unsupported");

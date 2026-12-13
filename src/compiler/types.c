@@ -2994,8 +2994,12 @@ Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiv
   }
   case ARRAY_FLAT: {
     double depth = args && args->kind == N_NUMBER ? args->number : 1;
-    while (depth >= 1 && item && item->kind == ZX_ARRAY) {
-      item = item->element;
+    while (depth >= 1) {
+      Type *element = frontend_element(f, item);
+      if (!element || element == item) {
+        break;
+      }
+      item = element;
       depth--;
     }
     return array(f, item);

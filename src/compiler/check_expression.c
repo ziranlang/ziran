@@ -870,6 +870,8 @@ static Type *array_factory(Check *c, Node *n, int id) {
   return result;
 }
 
+static Type *check_part(Check *c, Node *n, Type *expected);
+
 static Type *call(Check *c, Node *n, Type *context) {
   int op;
   int view = frontend_view_call(n->a, &op);
@@ -1264,7 +1266,7 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   if (n->a->kind == N_GET) {
     Node *member = n->a;
-    Type *receiver = check_expression(c, member->a, NULL);
+    Type *receiver = check_part(c, member->a, NULL);
     if (member->flags & F_OPTIONAL) {
       receiver = strip_nullish(f, receiver);
     }
@@ -1290,8 +1292,7 @@ static Type *call(Check *c, Node *n, Type *context) {
         require_type(n->items, item, signature->parameters[0]);
       }
       member->type = signature;
-      return (member->flags & F_OPTIONAL) ? check_union(f, item, frontend_undefined(f))
-                                          : item;
+      return item;
     }
     if (receiver->name && !strcmp(receiver->name, "ArrayIterator") &&
         !strcmp(method, "reduce") && n->items && n->items->next &&
@@ -1336,9 +1337,7 @@ static Type *call(Check *c, Node *n, Type *context) {
       if (value) {
         member->type = primitive(c, ZX_FUNCTION);
         member->type->result = value;
-        return (member->flags & F_OPTIONAL)
-                   ? check_union(f, value, frontend_undefined(f))
-                   : value;
+        return value;
       }
       if ((kind == ZX_ARRAY || kind == ZX_NUMBER) &&
           !strcmp(method, "toLocaleString")) {
@@ -1405,13 +1404,10 @@ static Type *call(Check *c, Node *n, Type *context) {
       }
       member->type = primitive(c, ZX_FUNCTION);
       member->type->result = value;
-      if (member->flags & F_OPTIONAL) {
-        value = check_union(f, value, frontend_undefined(f));
-      }
       return value;
     }
   }
-  Type *fn = frontend_instantiate_call(f, c->scope, n, check_expression(c, n->a, NULL));
+  Type *fn = frontend_instantiate_call(f, c->scope, n, check_part(c, n->a, NULL));
   if (n->a->kind == N_GET && n->a->a->type) {
     Type *overload = frontend_atomic_overload(f, c->scope, n, n->a->a->type);
     if (overload) {
@@ -1421,8 +1417,7 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (fn->constructor && !fn->callable_constructor && !(n->flags & F_CONSTRUCT)) {
     source_error(n->source, n->start, "TS2348: class constructor requires new");
   }
-  int optional_call = optional_descent(n->a);
-  if (optional_call) {
+  if (n->flags & F_OPTIONAL) {
     fn = strip_nullish(f, fn);
   }
   if (fn->kind == TYPE_ANY) {
@@ -1535,7 +1530,7 @@ static Type *call(Check *c, Node *n, Type *context) {
       }
     }
   }
-  return optional_call ? check_union(f, result, frontend_undefined(f)) : result;
+  return result;
 }
 
 static Type *jsx(Check *c, Node *n) {
@@ -1721,7 +1716,20 @@ static void check_truthiness(Node *n) {
   }
 }
 
+/* A short circuit skips the rest of the chain. Add its undefined result
+ * only at the boundary, leaving genuine nullable properties in intermediate
+ * types so that a?.required.value and a?.optional.value stay distinct. */
 Type *check_expression(Check *c, Node *n, Type *expected) {
+  Type *t = check_part(c, n, expected);
+  if (n && (n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL) &&
+      optional_descent(n)) {
+    t = check_union(c->frontend, t, frontend_undefined(c->frontend));
+    n->type = t;
+  }
+  return t;
+}
+
+static Type *check_part(Check *c, Node *n, Type *expected) {
   if (!n) {
     return primitive(c, ZX_VOID);
   }
@@ -1909,20 +1917,16 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     if (t) {
       break;
     }
-    Type *object = check_expression(c, n->a, NULL);
+    Type *object = check_part(c, n->a, NULL);
     int optional = (n->flags & F_OPTIONAL) != 0;
     if (optional) {
       object = strip_nullish(c->frontend, object);
     }
     t = property(c, n, object, n->text);
-    if (optional) {
-      t = check_union(c->frontend, t, frontend_undefined(c->frontend));
-    }
     break;
   }
   case N_INDEX: {
-    Type *object = check_expression(c, n->a, NULL),
-         *key = check_expression(c, n->b, NULL);
+    Type *object = check_part(c, n->a, NULL), *key = check_expression(c, n->b, NULL);
     int optional = (n->flags & F_OPTIONAL) != 0;
     if (optional) {
       object = strip_nullish(c->frontend, object);
@@ -1983,9 +1987,6 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         source_error(n->source, n->start,
                      "TS7053: value cannot be indexed by this expression");
       }
-    }
-    if (optional) {
-      t = check_union(c->frontend, t, frontend_undefined(c->frontend));
     }
     break;
   }

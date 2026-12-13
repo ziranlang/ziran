@@ -1883,10 +1883,10 @@ static void append_node_key(const CssNode *node) {
 static void build_node_key(const CssNode *node) {
   node_key_length = 0;
   append_node_key(node);
-  if (needs_sibling_info) {
-    for (const CssNode *p = node->previous_sibling; p; p = p->previous_sibling) {
-      append_node_key(p);
-    }
+  size_t limit = css_sibling_limit(node);
+  for (const CssNode *p = node->previous_sibling; p && limit;
+       p = p->previous_sibling, limit--) {
+    append_node_key(p);
   }
 }
 

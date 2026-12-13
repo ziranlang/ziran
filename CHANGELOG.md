@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reuse computed styles across repeated rows in native ZX apps. Check earlier
+  siblings only where a CSS selector can match them, and keep exact positions
+  for rules that use `:nth-*`.
 - Speed up navigation in native ZX apps by parsing CSS declarations once per
   stylesheet, indexing rules that depend on pointer state and retaining cached
   styles across unrelated focus changes. Avoid a duplicate Android layout when

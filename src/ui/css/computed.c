@@ -114,17 +114,18 @@ static int text(const char *value) {
 static int append_node(const CssNode *p, unsigned observed) {
   unsigned state = css_cache_state(p) & observed;
   const char *id = css_selector_observes_id(p->id) ? p->id : NULL;
+  /* Repeated rows can share a style if every observed tree predicate has
+   * the same result. Only :nth-* requires the actual sibling positions. */
+  unsigned char position = css_cache_position(p);
   if (!append(&state, sizeof state) || !text(p->tag) || !text(id) ||
       !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element) ||
-      !append(&p->child_index, sizeof p->child_index) ||
-      !append(&p->child_count, sizeof p->child_count) ||
-      !append(&p->child_elements, sizeof p->child_elements) ||
-      !append(&p->type_index, sizeof p->type_index) ||
-      !append(&p->type_count, sizeof p->type_count)) {
+      !append(&position, sizeof position)) {
     return 0;
   }
-  unsigned char empty_text = css_text_is_empty(p->text);
-  if (!append(&empty_text, sizeof empty_text)) {
+  if (css_indexed_positions() && (!append(&p->child_index, sizeof p->child_index) ||
+                                  !append(&p->child_count, sizeof p->child_count) ||
+                                  !append(&p->type_index, sizeof p->type_index) ||
+                                  !append(&p->type_count, sizeof p->type_count))) {
     return 0;
   }
   size_t attribute_count = 0, count_position = key_length;
@@ -182,22 +183,20 @@ int css_cache_get(const CssNode *node, Style *style) {
       key_length = 0;
       return 0;
     }
-    if (css_sibling_info_needed()) {
-      size_t count = 0;
-      for (const CssNode *q = p->previous_sibling; q; q = q->previous_sibling) {
-        count++;
-      }
-      if (!append(&count, sizeof count)) {
+    size_t limit = css_sibling_limit(p), count = 0, offset = key_length;
+    if (!append(&count, sizeof count)) {
+      key_length = 0;
+      return 0;
+    }
+    for (const CssNode *q = p->previous_sibling; q && count < limit;
+         q = q->previous_sibling) {
+      if (!append_node(q, ~0u)) {
         key_length = 0;
         return 0;
       }
-      for (const CssNode *q = p->previous_sibling; q; q = q->previous_sibling) {
-        if (!append_node(q, ~0u)) {
-          key_length = 0;
-          return 0;
-        }
-      }
+      count++;
     }
+    memcpy(key + offset, &count, sizeof count);
   }
   if (!append(&ancestor, sizeof ancestor)) {
     key_length = 0;

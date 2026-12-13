@@ -16,17 +16,19 @@ first paint. The site theme and exported Material UI theme are independent.
   with this checkout's `./ziran`.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
-  `javascript`, `typescript`, `lua`, `love`, `three`, `html`, `css`, `react`, `mui`
-  and `cui`. Each page embeds only its own report and measurement metadata
-  in `#snapshot-data`. Keep these files under version control. Each suite has
+  `javascript`, `typescript`, `lua`, `love`, `three`, `html`, `css`, `react`, `mui`,
+  `cui`, `xterm` and `marked`. Each page embeds its own report and measurement
+  metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
 - Framework cards open a live example. The separate **Inspect evidence** link
   opens the report. Language and web standards cards open their reports directly.
   `scripts/site_frameworks.py` registers these routes and builds `/examples/three`,
-  `/examples/react` and `/examples/love` from `examples/frameworks/`. Each C,
-  TypeScript or Lua tab loads its own compiled program. The Material UI showcase
-  and CUI playground use the same tab behavior with their generated entries.
+  `/examples/react`, `/examples/love`, `/examples/xterm` and `/examples/marked`
+  from `examples/frameworks/`. Each C, TypeScript or Lua tab loads its own
+  compiled program. All Material UI and CUI examples use the same tab behavior.
+  The galleries compile one bundle per language and instantiate the selected
+  view in a fresh frame.
 - `/coverage/conformance` has a separate case explorer and JSON download.
   `/coverage/method` explains the measurements. The index forwards old
   fragments to the corresponding reports, including `#mui-evidence` to
@@ -48,6 +50,13 @@ first paint. The site theme and exported Material UI theme are independent.
 
   Use `three` and `coverage:three` to compare the native and ZX constructor
   behavior with all named exports of the pinned Three.js module in the inventory.
+
+  Use `marked` and `coverage:marked` to compare Markdown parsing, tokens,
+  renderers and extensions across C, TypeScript and Lua against pinned Marked.
+  Use `CC=clang-19` to compile the large native fixtures efficiently.
+
+  Use `xterm` and `coverage:xterm` for the terminal API and VT sequences. It
+  compares all three frontends with xterm.js in Node and headless Chromium.
 
   For JavaScript, use `javascript` and `coverage:javascript`. This uses a bounded
   Test262 sample on the C ZX interpreter, native executable and portable

@@ -24,9 +24,11 @@ main {
 .stage {
   align-self: start;
 }
+.preview {
+  min-height: 0;
+}
 .preview[data-view="love"] {
   background: #0d142e;
-  min-height: 0;
 }
 .preview[data-view="three"] {
   background: #101e30;

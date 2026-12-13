@@ -603,6 +603,21 @@ main nav a[aria-current="page"] {
   width: 52%;
   overflow-wrap: anywhere;
 }
+.feature-table details {
+  margin-top: 0.25rem;
+}
+.feature-table details ul {
+  padding: 0 0.75rem 0 0;
+  list-style: none;
+  max-height: 15rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.feature-table details li + li {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+  margin-top: 0.5rem;
+}
 .case-failures pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

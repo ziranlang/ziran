@@ -6,6 +6,8 @@
   <url><loc>https://ziran-lang.org/examples/three</loc></url>
   <url><loc>https://ziran-lang.org/examples/react</loc></url>
   <url><loc>https://ziran-lang.org/examples/love</loc></url>
+  <url><loc>https://ziran-lang.org/examples/xterm</loc></url>
+  <url><loc>https://ziran-lang.org/examples/marked</loc></url>
   <url><loc>https://ziran-lang.org/ui</loc></url>
   <url><loc>https://ziran-lang.org/cui</loc></url>
   <url><loc>https://ziran-lang.org/cui/button</loc></url>
@@ -167,6 +169,8 @@
   <url><loc>https://ziran-lang.org/coverage/three</loc></url>
   <url><loc>https://ziran-lang.org/coverage/react</loc></url>
   <url><loc>https://ziran-lang.org/coverage/love</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/xterm</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/marked</loc></url>
   <url><loc>https://ziran-lang.org/coverage/mui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/cui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/c</loc></url>

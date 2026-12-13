@@ -13,8 +13,8 @@
     <title>Measurement details · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=aab8f30160b7" />
-    <script defer src="../assets/coverage.js?v=9a67b63e0a0d"></script>
+    <link rel="stylesheet" href="../assets/coverage.css?v=0eee5adb56ab" />
+    <script defer src="../assets/coverage.js?v=549ab6c928ab"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -99,6 +99,8 @@
         <a href="/coverage/three">Three.js</a>
         <a href="/coverage/react">React</a>
         <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/marked">Marked</a>
         <a href="/coverage/mui">MUI</a>
         <a href="/coverage/cui">CUI</a>
         <a href="/coverage/c">C</a>
@@ -149,6 +151,19 @@
           native program must match. The suite measures API behavior and excludes pixel
           comparisons.
         </p>
+        <p>
+          The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and
+          Lua frontends with the pinned Marked package. It checks API results and uses
+          the
+          <a href="https://spec.commonmark.org/0.31.2/">CommonMark 0.31.2 examples</a>
+          as additional inputs. Marked supplies the expected HTML for these comparisons.
+        </p>
+        <p>
+          The <a href="/coverage/xterm">xterm.js suite</a> combines browser and headless
+          API declarations with VT sequences from the reference input handler. C,
+          TypeScript and Lua share Ziran’s libvterm engine. Cases compare observable
+          results with xterm.js, including buffer contents, events and option values.
+        </p>
         <h2>Reproducing a measurement</h2>
         <p>
           Each suite page lists its measured inputs and source hashes. The complete
@@ -162,11 +177,13 @@
         <p>
           Run from the checkout. Lua, LÖVE and CUI coverage require Emscripten on PATH
           or the
-          <code>EMCC</code> compiler path set. React, MUI, CUI and LÖVE require Chromium
-          on PATH or the <code>CHROMIUM</code> executable path.
+          <code>EMCC</code> compiler path set. React, MUI, CUI, xterm.js and LÖVE
+          require Chromium on PATH or the <code>CHROMIUM</code> executable path.
         </p>
         <pre><code>npm run coverage:javascript -- --output /tmp/ziran-javascript.json
 npm run coverage:three -- --output /tmp/ziran-three.json
+npm run coverage:xterm -- --require-complete --output /tmp/ziran-xterm.json
+npm run coverage:marked -- --require-complete --output /tmp/ziran-marked.json
 NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tmp/ziran-css.json
 NODE_OPTIONS=--experimental-transform-types npm run coverage:typescript -- --output /tmp/ziran-typescript.json
 NODE_OPTIONS=--experimental-transform-types npm run coverage:love -- --output /tmp/ziran-love.json

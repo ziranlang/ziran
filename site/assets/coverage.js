@@ -80,6 +80,59 @@ function evidenceKind(feature, cases) {
   return "none";
 }
 
+function appendCaseEvidence(evidence, caseIds, cases, query) {
+  if (!caseIds.length) {
+    const note = document.createElement("small");
+    note.textContent = "No registered behavior case";
+    evidence.append(note);
+    return;
+  }
+  const matching = query
+    ? caseIds.filter((id) => id.toLowerCase().includes(query))
+    : [];
+  const ids = matching.length ? matching : caseIds;
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = `${ids.length.toLocaleString("en-US")} ${ids.length === 1 ? "case" : "cases"}`;
+  if (ids.length !== caseIds.length) {
+    summary.textContent += ` matching your search`;
+  }
+  details.append(summary);
+  // One API can have hundreds of inputs. Only construct the individual
+  // results when opened, and keep a case-ID search focused on its hits.
+  details.addEventListener("toggle", () => {
+    if (!details.open || details.childElementCount > 1) {
+      return;
+    }
+    const list = document.createElement("ul");
+    for (const id of ids) {
+      const result = cases.get(id);
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = `${id} · ${result.status}`;
+      item.append(title);
+      if (result.backends) {
+        const outcomes = document.createElement("small");
+        outcomes.textContent = Object.entries(result.backends)
+          .map(([backend, outcome]) => `${backend} ${outcome}`)
+          .join(" · ");
+        item.append(outcomes);
+      }
+      if (result.detail) {
+        const detail = document.createElement("small");
+        detail.textContent = result.detail;
+        item.append(detail);
+      }
+      list.append(item);
+    }
+    details.append(list);
+  });
+  evidence.append(details);
+  if (matching.length && matching.length <= 3) {
+    details.open = true;
+  }
+}
+
 for (const explorer of document.querySelectorAll(".feature-explorer")) {
   const name = explorer.dataset.suite;
   const suite = JSON.parse(byId("snapshot-data").textContent)[name];
@@ -166,13 +219,7 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
         kind.textContent = evidenceKinds[feature.kind];
         evidence.append(kind);
       }
-      const note = document.createElement("small");
-      note.textContent = feature.cases.length
-        ? feature.cases
-            .map((id) => `${id}: ${cases.get(id)?.status ?? "unknown"}`)
-            .join("; ")
-        : "No registered behavior case";
-      evidence.append(note);
+      appendCaseEvidence(evidence, feature.cases, cases, query);
       fragment.append(row);
       count++;
     }

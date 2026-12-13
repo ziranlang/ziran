@@ -26,6 +26,8 @@ SUITES = {
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
+    "xterm": ("xterm.js", "xterm.js terminal API", "The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on."),
+    "marked": ("Marked", "Marked Markdown API", "The inventory covers the pinned Marked module’s exports, public parser, lexer, renderer and extension methods, function properties, grammar and default options. C, TypeScript and Lua call one C implementation. The ZX interpreter and compiled native program must both match upstream Marked on each observation. CommonMark examples supply Markdown inputs for the comparison. The expected HTML comes from Marked."),
     "three": ("Three.js", "Three.js API", "Every named export of the pinned Three.js r180 module is in the inventory, including constants. Cases compare specific constructors, transforms, geometry and material settings with the upstream implementation. Ziran runs the C-backed API in the ZX interpreter and a compiled native executable. Passing a case describes just that operation. Pixel equivalence, add-ons and full class behavior are outside this measurement."),
     "html": ("HTML", "HTML engine", "Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance."),
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
@@ -186,6 +188,25 @@ def capture(name):
     if name == "css":
         directories += ["src/ui/css"]
         paths.update(["src/app.h", "src/bundle_format.h", "src/numeric_text.h"])
+    elif name in {"marked", "xterm"}:
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        directories += ["src/compiler", "src/zx", "src/platform/posix", "src/ui/html",
+                        "modules/text", "modules/host"]
+        paths.update(["tools/compiler-cache.py", "node_modules/typescript/lib/typescript.js"])
+        if name == "marked":
+            paths.add("tests/coverage/lua/native.ts")
+            paths.update(f"node_modules/marked/{file}" for file in
+                         ("package.json", "lib/marked.d.ts", "lib/marked.esm.js"))
+        else:
+            directories.append("modules/terminal")
+            paths.update(["modules/ui/components.h", "node_modules/@xterm/xterm/css/xterm.css",
+                          "node_modules/@xterm/xterm/src/common/InputHandler.ts",
+                          "node_modules/@xterm/xterm/src/common/data/Charsets.ts"])
+            for package in ("xterm", "headless"):
+                directory = f"node_modules/@xterm/{package}"
+                manifest = json.loads((ROOT / directory / "package.json").read_text())
+                paths.update(f"{directory}/{file}" for file in
+                             ("package.json", manifest["main"], manifest["types"]))
     elif name == "three":
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/ui/html", "modules/three", "modules/host"]
@@ -400,8 +421,16 @@ def section(name, suite, measured):
         r = suite["recognition"]
         recognition = f'''<h3>Property recognition · {r['recognized']} / {r['total']}</h3><p>{r['percent']:g}% of property names have implementation branches. Partial value support counts as recognized; this does not measure rendering or complete value grammars.</p><details><summary>Recognized property names</summary><p><code>{escape(', '.join(r['names']))}</code></p></details>'''
     backends = suite["summary"].get("backends", {})
-    backend_rows = "".join(f'<tr><th scope="row">{escape(k)}</th><td>{v["passed"]}</td><td>{v["failed"]}</td></tr>' for k, v in backends.items())
-    backend_table = f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results"><thead><tr><th scope="col">Backend</th><th scope="col">Passed</th><th scope="col">Failed</th></tr></thead><tbody>{backend_rows}</tbody></table></div>' if backends else ""
+    backend_names = {}
+    backend_label = "Backend"
+    if name in {"marked", "xterm"}:
+        frontend_names = {"c": "C", "ts": "TypeScript", "lua": "Lua"}
+        backend_label = "Frontend and runtime"
+        for key, language in frontend_names.items():
+            backend_names[key] = backend_names[f"{key}-zx"] = f"{language} · ZX"
+            backend_names[f"{key}-native"] = f"{language} · Native"
+    backend_rows = "".join(f'<tr><th scope="row">{escape(backend_names.get(k, k))}</th><td>{v["passed"]}</td><td>{v["failed"]}</td></tr>' for k, v in backends.items())
+    backend_table = f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results"><thead><tr><th scope="col">{backend_label}</th><th scope="col">Passed</th><th scope="col">Failed</th></tr></thead><tbody>{backend_rows}</tbody></table></div>' if backends else ""
     evidence = []
     for item in measured.get("inputs", []):
         path = escape(item["path"])
@@ -530,7 +559,6 @@ def update(report_path, inputs_path=None):
     if frozen is not None:
         measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}
     write_suite(name, suite, measured)
-    render(refresh_all=False)
     print(f"Refreshed {name}: {suite['summary']['tested_feature_percent']}% inventory exercised")
 
 
@@ -554,6 +582,7 @@ def main():
         render()
     else:
         update(args.report, args.inputs)
+        render(refresh_all=False)
 
 
 if __name__ == "__main__":

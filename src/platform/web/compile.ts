@@ -15,6 +15,7 @@ function label({ kind, pc }: Label) {
 }
 
 const imul = 77; // ZX_BUILTIN_IMUL
+const reflectApply = 168; // ZX_BUILTIN_REFLECT_APPLY
 const isWord = (n: number) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
 const operators = [
   "+",
@@ -122,8 +123,12 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   };
   const params = names("l", fn.arity);
   const variables = [...names("l", fn.locals, fn.arity), ...names("r", fn.registers)];
+  // A concise method has its own arguments and no [[Construct]]. Generating
+  // it directly avoids a forwarding closure for every lambda invocation.
+  const lambda = program.strings[fn.name] === "<lambda>";
+  const head = lambda ? "({" : "function ";
   out.push(
-    `compiled[${id}]=${fn.captures ? "captures=>" : ""}function zx${id}(${params}){`,
+    `compiled[${id}]=${fn.captures ? "captures=>" : ""}${head}zx${id}(${params}){`,
     `if(vm.depth===512)throw Error("function call depth exceeded");`
   );
   if (fn.arity) {
@@ -323,6 +328,9 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           }
         }
         break;
+      case OP.TRY:
+        expression = `vm.runTry(${reg(b)},${reg(c)},${reg(d)})`;
+        break;
       case OP.CLOSURE:
         expression = `vm.closure(${b},[${instruction.slice(3).map(reg)}])`;
         break;
@@ -336,6 +344,9 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         expression = `vm.builtin(${b})`;
         if (b === imul) {
           kind = "imul";
+        } else if (b === reflectApply) {
+          expression = "apply";
+          kind = "apply";
         }
         break;
       case OP.CALL: {
@@ -348,6 +359,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           }
           expression = `Math.imul(${args})`;
           kind = "number";
+        } else if (kinds.get(b) === "apply" && args.length === 3) {
+          expression = `vm.normalizeArray(${reg(b)}(${args}))`;
         } else {
           calls.add(args.length);
           expression = `invoke${args.length}(${[id, reg(b), ...args]})`;
@@ -369,12 +382,37 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         }
         expression = `Object.setPrototypeOf(spread([${instruction.slice(2).map(reg)}]),vm.arrayPrototype)`;
         break;
-      case OP.ARRAY:
-        // Realm arrays inherit the runtime's Object.prototype view.
-        expression = `Object.setPrototypeOf([${instruction
-          .slice(2)
-          .map(reg)}],vm.arrayPrototype)`;
+      case OP.ARRAY: {
+        const literal = `[${instruction.slice(2).map(reg)}]`;
+        expression = `Object.setPrototypeOf(${literal},vm.arrayPrototype)`;
+        // A method call passes a fresh argument list to Reflect.apply. Its
+        // own indexed elements are the only observable part if no successor
+        // reads the list. Keep the guest prototype for every escaping array.
+        const builtin = code[pc + 1],
+          call = code[pc + 2];
+        if (
+          a < fn.registers &&
+          builtin?.[0] === OP.BUILTIN &&
+          builtin[2] === reflectApply &&
+          builtin[1] !== a &&
+          call?.[0] === OP.CALL &&
+          call.length === 6 &&
+          call[2] === builtin[1] &&
+          call[3] !== a &&
+          call[4] !== a &&
+          call[5] === a &&
+          !flow.targets.has(pc + 1) &&
+          !flow.targets.has(pc + 2)
+        ) {
+          removable.push({
+            pc: pc + 2,
+            line: out.length,
+            bit: 1n << BigInt(a),
+            replacement: `r${a}=${literal};`
+          });
+        }
         break;
+      }
       case OP.OBJECT: {
         const fields = new Map<string, string>();
         const entries = ["__proto__:vm.objectPrototype"];
@@ -427,6 +465,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       op === OP.UNDEFINED ||
       op === OP.NULL ||
       op === OP.BOOLEAN ||
+      (op === OP.BUILTIN && b === reflectApply) ||
       (op === OP.MOVE && constants.has(b)) ||
       (op === OP.LOCAL_GET && !cells.has(b) && !mutable.has(b));
     out.push(`${dest(a, !!record || constant || kind === "imul")}=${expression};`);
@@ -447,13 +486,13 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   out.push(
     ...flow.before[code.length].map(label),
     `throw Error("function has no return");`,
-    `}finally{vm.depth--;}};`
+    `}finally{vm.depth--;}}${lambda ? `}).zx${id}` : ""};`
   );
   dropUnused(code, reads, writes, removable, out);
   return { source: out.join("\n"), numeric, calls };
 }
 
-type Assignment = { pc: number; line: number; bit: bigint };
+type Assignment = { pc: number; line: number; bit: bigint; replacement?: string };
 
 function dropUnused(
   code: number[][],
@@ -490,9 +529,9 @@ function dropUnused(
       }
     }
   } while (changed);
-  for (const { pc, line, bit } of removable) {
+  for (const { pc, line, bit, replacement } of removable) {
     if (!(after(pc) & bit)) {
-      out[line] = "";
+      out[line] = replacement ?? "";
     }
   }
 }
@@ -527,7 +566,7 @@ export function compileSource(program: ZxProgram) {
   }
   return [
     `function(vm, binary, get, set, valueType, missing, method, spread, unary){`,
-    `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings;`,
+    `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings,apply=vm.builtin(${reflectApply});`,
     // Share checks without allocating a rest array on each VM call.
     ...Array.from(calls, (count) => {
       const args = names("arg", count);

@@ -95,6 +95,9 @@
   with `npm run bindings` and check them with `npm run bindings:check`.
   Reuse unchanged xterm rows and Marked blocks, share Unicode 15.1 widths
   and measure edit latency, memory and throughput with `npm run bench:modules`.
+  The benchmark also times bulk terminal output and Markdown parsing, runs as ZX
+  images and native executables, compares each result with xterm.js and Marked,
+  and can build on one machine and measure on another.
 
 - Judge Test262 files that V8 cannot complete on the pinned JavaScriptCore and
   then on engine262, so JavaScript coverage no longer leaves them unresolved.

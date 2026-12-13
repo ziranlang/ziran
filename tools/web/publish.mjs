@@ -67,11 +67,16 @@ function publishWeb(staging, output, host) {
 
 // Both the SDK-wide host and each editor output use the compiler's stat
 // record format. A changed input must still be visible on the next build.
-function stamps(files, started) {
+function stamps(files, started, generated) {
   const rows = [];
   for (const file of files) {
     const stat = fs.statSync(file, { bigint: true });
-    if (file.includes("\n") || (started && stat.ctimeMs >= BigInt(started))) {
+    if (
+      file.includes("\n") ||
+      (started &&
+        stat.ctimeMs >= BigInt(started) &&
+        generated.get(file) !== stat.ctimeNs)
+    ) {
       return null;
     }
     rows.push(`${stat.ctimeNs} ${stat.size} ${path.resolve(file)}\n`);
@@ -104,7 +109,7 @@ function saveHost(host, staging, inputs, started) {
   inputs.add(process.execPath);
   inputs.add(path.join(root, "package-lock.json"));
   inputs.add(path.join(root, "node_modules/esbuild/package.json"));
-  const rows = stamps(inputs, started);
+  const rows = stamps(inputs, started, inputs.generated);
   if (rows === null) {
     return null;
   }
@@ -141,19 +146,18 @@ async function publish() {
     rows = fs.readFileSync(host + ".preview", "utf8").replace(/end\n$/, "");
   } else {
     const started = Date.now();
-    const inputs = record ? new Set() : undefined;
     const { compileWeb } = await import("./build.ts");
-    const { site, reusable } = await compileWeb(
+    const { site, inputs } = await compileWeb(
       staging,
       output,
       directories,
       natives,
-      inputs
+      !!record
     );
     if (site) {
       return;
     }
-    if (reusable) {
+    if (inputs) {
       rows = saveHost(host, staging, inputs, started);
     }
   }

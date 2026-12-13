@@ -10,7 +10,12 @@ import {
   type ZxProgram
 } from "../../src/zx/format.ts";
 import { buildCService } from "./c-service.ts";
-import { buildNatives, nativeArtifacts, type NativeBuild } from "./natives.ts";
+import {
+  buildNatives,
+  nativeArtifacts,
+  PreviewInputs,
+  type NativeBuild
+} from "./natives.ts";
 import { webServices } from "./services.ts";
 import { publishSite } from "./site.ts";
 
@@ -21,7 +26,7 @@ export async function buildWeb(
   output,
   directories,
   linked: NativeBuild,
-  inputs?: Set<string>
+  inputs?: PreviewInputs
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const preview = !runner && process.env.ZIRAN_WEB_PREVIEW === "1";
@@ -263,8 +268,9 @@ export async function compileWeb(
   output: string,
   directories: string,
   natives: string,
-  inputs?: Set<string>
+  preview: boolean
 ) {
+  const inputs = preview ? new PreviewInputs() : undefined;
   const services: Record<string, string | null> = JSON.parse(directories);
   const program = decode(fs.readFileSync(path.join(staging, "app.zx")));
   if (
@@ -285,5 +291,5 @@ export async function compileWeb(
       }
     }
   }
-  return { site: false, reusable: inputs && !hasC };
+  return { site: false, inputs: hasC ? undefined : inputs };
 }

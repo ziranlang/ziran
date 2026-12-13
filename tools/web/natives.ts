@@ -5,6 +5,10 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { hostCache } from "./host-cache.ts";
 
+export class PreviewInputs extends Set<string> {
+  readonly generated = new Map<string, bigint>();
+}
+
 export interface NativeBuild {
   initializers: string[];
   sources: string[];
@@ -50,7 +54,7 @@ export function buildNatives(
   root: string,
   output: string,
   natives: NativeBuild,
-  inputs?: Set<string>
+  inputs?: PreviewInputs
 ) {
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
@@ -256,6 +260,38 @@ export function buildNatives(
       "-o",
       path.join(output, "native-module.mjs")
     ];
+    // A first SDK build may have just produced these files. Snapshot them
+    // before hashing and linking, so a later edit still prevents reuse.
+    const libraryFiles = [
+      ...(theora
+        ? [
+            path.join(theora, "include/theora/theoradec.h"),
+            path.join(theora, "lib/libtheoradec.a"),
+            path.join(theora, "licenses.txt")
+          ]
+        : []),
+      ...(avif
+        ? [
+            path.join(avif, "include/avif/avif.h"),
+            path.join(avif, "lib/libavif.a"),
+            path.join(avif, "lib/libdav1d.a"),
+            path.join(avif, "licenses.txt")
+          ]
+        : []),
+      ...(cairo
+        ? [
+            path.join(cairo, "lib/libcairo.a"),
+            path.join(cairo, "lib/libpixman-1.a"),
+            path.join(cairo, "licenses.txt")
+          ]
+        : []),
+      ...(openssl ? [path.join(openssl, "libcrypto.a")] : [])
+    ];
+    if (inputs) {
+      for (const file of libraryFiles) {
+        inputs.generated.set(file, fs.statSync(file, { bigint: true }).ctimeNs);
+      }
+    }
     const cache = hostCache(
       root,
       output,
@@ -280,29 +316,7 @@ export function buildNatives(
           ? [fileURLToPath(new URL(`./${deriveWorker}`, import.meta.url))]
           : []),
         ...[...files.values()],
-        ...(theora
-          ? [
-              path.join(theora, "include/theora/theoradec.h"),
-              path.join(theora, "lib/libtheoradec.a"),
-              path.join(theora, "licenses.txt")
-            ]
-          : []),
-        ...(avif
-          ? [
-              path.join(avif, "include/avif/avif.h"),
-              path.join(avif, "lib/libavif.a"),
-              path.join(avif, "lib/libdav1d.a"),
-              path.join(avif, "licenses.txt")
-            ]
-          : []),
-        ...(cairo
-          ? [
-              path.join(cairo, "lib/libcairo.a"),
-              path.join(cairo, "lib/libpixman-1.a"),
-              path.join(cairo, "licenses.txt")
-            ]
-          : []),
-        ...(openssl ? [path.join(openssl, "libcrypto.a")] : [])
+        ...libraryFiles
       ],
       natives.includes,
       assets,

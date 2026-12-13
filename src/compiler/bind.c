@@ -182,6 +182,101 @@ static void bind_indirect_eval(Frontend *f, SourceModule *m, Node *call) {
   target->items = body;
 }
 
+/* Follow declaration initializers and default derived constructors. Limit
+ * the walk because var initializers can form cycles. An arbitrary binding
+ * called GeneratorFunction never by itself identifies an intrinsic. */
+static Node *literal_target(Node *n) {
+  for (int depth = 0; n && depth < 64; depth++) {
+    if (n->kind == N_NAME && n->symbol && n->symbol->declaration) {
+      Node *decl = n->symbol->declaration;
+      if (decl->kind == N_BIND) {
+        n = decl->b;
+        continue;
+      }
+      if (decl->kind == N_FUNCTION && decl->symbol == n->symbol) {
+        n = decl;
+      }
+    }
+    if (n->kind == N_FUNCTION && (n->flags & F_CLASS) && n->d) {
+      n = n->d;
+      continue;
+    }
+    return n;
+  }
+  return NULL;
+}
+
+static int literal_member(Node *n, const char *name) {
+  return n && ((n->kind == N_GET && !strcmp(n->text, name)) ||
+               (n->kind == N_INDEX && n->b->kind == N_STRING &&
+                n->b->text_length == strlen(name) && !strcmp(n->b->text, name)));
+}
+
+static Symbol *generator_binding(SourceModule *m, Node *target) {
+  Node *value = literal_target(target);
+  if (!literal_member(value, "constructor")) {
+    return NULL;
+  }
+  Symbol *s = value->symbol;
+  return s && s->scope == m->scope->parent && s->declaration &&
+                 s->declaration->kind == N_GET && (s->declaration->flags & F_GENERATOR)
+             ? s
+             : NULL;
+}
+
+static void bind_generator_constructor(Frontend *f, SourceModule *m, Node *member) {
+  Node *target = literal_target(member->a);
+  if (literal_member(target, "prototype")) {
+    /* A constructor reached again through its prototype has the same identity. */
+    member->symbol = generator_binding(m, target->a);
+    return;
+  }
+  if (target && target->kind == N_CALL &&
+      frontend_builtin(target->a) == ZX_BUILTIN_GET_PROTOTYPE_OF && target->items) {
+    target = literal_target(target->items);
+  }
+  if (!target || target->kind != N_FUNCTION || !(target->flags & F_GENERATOR)) {
+    return;
+  }
+  int async = !!(target->a->flags & F_ASYNC);
+  const char *name = async ? "[[AsyncGeneratorFunction]]" : "[[GeneratorFunction]]";
+  Scope *globals = script_globals(f, m);
+  Symbol *s = frontend_find(globals, name, 0);
+  if (!s) {
+    Node *ctor = source_node(member->source, N_GET, member->start);
+    ctor->text = async ? "AsyncGeneratorFunction" : "GeneratorFunction";
+    ctor->flags = F_GENERATOR | (async ? F_ASYNC : 0);
+    s = frontend_declare(f, globals, name, ctor, 0);
+    declare_global(f, m, s);
+    s->type = frontend_primitive(f, TYPE_ANY);
+  }
+  member->symbol = s;
+}
+
+static void bind_generator_source(Frontend *f, SourceModule *m, Node *call) {
+  Symbol *binding = generator_binding(m, call->a);
+  if (!binding) {
+    return;
+  }
+  Node *ctor = binding->declaration;
+  Node *entry = source_node(call->source, N_CALL, call->start);
+  Node *body = NULL;
+  for (Node *arg = call->items; arg; arg = arg->next) {
+    Node *literal = constant_script(arg);
+    if (!literal) {
+      return;
+    }
+    parse_append(&entry->items, &body, literal);
+  }
+  Source *source =
+      literal_source(call, body ? body->text : "", body ? body->text_length : 0);
+  Node *parameters = literal_parameters(entry, body);
+  entry->a = parse_generator_literal(source, parameters, !!(ctor->flags & F_ASYNC));
+  bind_node(f, m, m->scope->parent, entry->a);
+  entry->next = ctor->items;
+  ctor->items = entry;
+}
+
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
                     int global) {
   if (!p) {
@@ -454,6 +549,9 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   case N_IMPORT:
     return;
   case N_FUNCTION: {
+    if ((n->flags & F_CLASS) && n->d) {
+      bind_node(f, m, scope, n->d);
+    }
     Scope *child = frontend_scope(f, scope, n);
     n->scope = child;
     for (Node *p = n->items; p; p = p->next) {
@@ -702,8 +800,13 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   for (Node *item = n->items; item; item = item->next) {
     bind_node(f, m, scope, item);
   }
-  if (n->kind == N_CALL && frontend_javascript(m) && !m->script) {
-    bind_indirect_eval(f, m, n);
+  if (frontend_javascript(m) && !m->script) {
+    if (literal_member(n, "constructor")) {
+      bind_generator_constructor(f, m, n);
+    } else if (n->kind == N_CALL) {
+      bind_indirect_eval(f, m, n);
+      bind_generator_source(f, m, n);
+    }
   }
 }
 
@@ -720,7 +823,16 @@ void frontend_bind(Frontend *f, SourceModule *m) {
     }
     bind_node(f, m, m->scope, m->tree->d);
     if (m->scope->parent && m->scope->parent->owner == m->tree) {
-      resolve_globals(m->tree, m->scope->parent);
+      Scope *globals = m->scope->parent;
+      resolve_globals(m->tree, globals);
+      /* Compiled constructor bodies also see globals introduced later by
+       * indirect eval. They hang off intrinsic symbols, outside the tree. */
+      for (Symbol *s = globals->symbols; s; s = s->next) {
+        Node *decl = s->declaration;
+        if (decl->kind == N_GET && (decl->flags & F_GENERATOR)) {
+          resolve_globals(decl, globals);
+        }
+      }
     }
   } else {
     block(f, m, m->scope, m->tree, 1);

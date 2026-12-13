@@ -164,45 +164,55 @@ function result(id: string, upstream: Run, zx: Run) {
   };
 }
 
-async function measure(browser: Browser, scratch: string) {
+// Compile every pair before starting any journey. Once the inputs have been
+// verified, the browser needs only the in-memory reference and private files.
+function prepare(scratch: string, app: App) {
+  const dir = path.join(scratch, app);
+  fs.mkdirSync(dir);
+  const { html, script } = reference(app);
+  const open = async (page: Page) => {
+    await page.route(target + "**", (route) =>
+      route.request().url() === target
+        ? route.fulfill({ contentType: "text/html", body: html })
+        : route.request().url() === target + "reference.js"
+          ? route.fulfill({ contentType: "text/javascript", body: script })
+          : route.fulfill({ status: 404 })
+    );
+    await page.goto(target);
+  };
+  let rejection: string | undefined;
+  try {
+    ziran(app, dir);
+  } catch (error) {
+    if (typeof (error as { status?: number }).status !== "number") {
+      throw error;
+    }
+    rejection = message(error, dir);
+  }
+  return { app, dir, html, script, open, rejection };
+}
+
+type Prepared = ReturnType<typeof prepare>;
+
+function fingerprint({ app, dir, html, script }: Prepared) {
+  return {
+    app,
+    reference: { html: digest(html), script: digest(script) },
+    ziran: fs
+      .readdirSync(dir)
+      .filter((file) => file.startsWith("view"))
+      .map((file) => ({
+        file,
+        sha256: digest(fs.readFileSync(path.join(dir, file)))
+      }))
+  };
+}
+
+async function measure(browser: Browser, programs: Prepared[]) {
   const results = new Map(
     suites.map((suite) => [suite.name, [] as ReturnType<typeof result>[]])
   );
-  const artifacts = [];
-  for (const app of Object.keys(apps) as App[]) {
-    const dir = path.join(scratch, app);
-    fs.mkdirSync(dir);
-    const { html, script } = reference(app);
-    const open = async (page: Page) => {
-      await page.route(target + "**", (route) =>
-        route.request().url() === target
-          ? route.fulfill({ contentType: "text/html", body: html })
-          : route.request().url() === target + "reference.js"
-            ? route.fulfill({ contentType: "text/javascript", body: script })
-            : route.fulfill({ status: 404 })
-      );
-      await page.goto(target);
-    };
-    let rejection: string | undefined;
-    try {
-      ziran(app, dir);
-    } catch (error) {
-      if (typeof (error as { status?: number }).status !== "number") {
-        throw error;
-      }
-      rejection = message(error, dir);
-    }
-    artifacts.push({
-      app,
-      reference: { html: digest(html), script: digest(script) },
-      ziran: fs
-        .readdirSync(dir)
-        .filter((file) => file.startsWith("view"))
-        .map((file) => ({
-          file,
-          sha256: digest(fs.readFileSync(path.join(dir, file)))
-        }))
-    });
+  for (const { app, dir, open, rejection } of programs) {
     for (const suite of suites) {
       for (const test of suite.cases.filter((test) => test.app === app)) {
         for (const width of [1280, 390]) {
@@ -223,7 +233,6 @@ async function measure(browser: Browser, scratch: string) {
   }
   const ids = new Set<string>();
   return {
-    artifacts,
     suites: suites.map(({ cases, ...suite }) => {
       const rows = results.get(suite.name)!;
       assert.equal(rows.length, cases.length * 2);
@@ -245,23 +254,33 @@ try {
     );
   }
   buildCompiler();
+  const compiler = digest(read("build/ziran-compile"));
+  const programs = (Object.keys(apps) as App[]).map((app) => prepare(scratch, app));
+  const artifacts = programs.map(fingerprint);
+  const after = capture(scratch);
+  assert.deepEqual(after.sources, inputs.sources, "Sources changed during compilation");
+  assert.equal(
+    digest(read("build/ziran-compile")),
+    compiler,
+    "Compiler changed during compilation"
+  );
   const browser = await launchBrowser(process.env);
   try {
-    const measurement = await measure(browser, scratch);
-    const changed = inputs.sources
-      .filter((item) => digest(read(item.path)) !== item.sha256)
-      .map((item) => item.path);
+    const measurement = await measure(browser, programs);
+    assert.deepEqual(
+      programs.map(fingerprint),
+      artifacts,
+      "Browser artifacts changed during measurement"
+    );
     const report = {
       measured: new Date().toISOString(),
       ...inputs,
       browser: browser.version(),
-      changed,
+      compiler,
+      artifacts,
       ...measurement
     };
     fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
-    if (changed.length) {
-      console.warn("Inputs changed during measurement:", changed);
-    }
     console.log(output);
   } finally {
     await browser.close();

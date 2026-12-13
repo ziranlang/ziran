@@ -129,13 +129,13 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       row.dataset.feature = feature.id;
       const definition = row.insertCell();
       const link = document.createElement("a");
-      link.href = feature.url;
+      link.href = name === "cui" ? galleryPage(name, feature.id) : feature.url;
       link.textContent = feature.name;
       definition.append(link);
       const id = document.createElement("small");
       id.textContent = feature.id;
       definition.append(id);
-      if (gallery) {
+      if (gallery && name !== "cui") {
         const preview = document.createElement("a");
         preview.href = galleryPage(name, feature.id);
         preview.textContent = "Try live example";

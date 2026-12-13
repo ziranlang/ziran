@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Open the official CUI documentation from the reference links. Label coverage
+  as Ziran binding functions and link each function to its live example.
+
 - Reuse native styles and inherited variables outside the reach of `:has()`
   selectors. Skip inactive transitions and look up only the event handlers
   a control can use when rebuilding a screen.

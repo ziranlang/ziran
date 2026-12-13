@@ -10,6 +10,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / 'site'
 ASSETS = SITE / 'assets'
+CUI_REFERENCE = 'https://yappologistic.github.io/CUI/#/'
 
 
 def compile_preview(library, entry, native=False):

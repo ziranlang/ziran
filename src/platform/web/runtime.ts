@@ -4185,10 +4185,12 @@ export function mount(runtime, container = document.body): MountedView {
     const rich = value.tag === "textarea" && evaluate(props.richText);
     const selection =
       rich && document.activeElement === element ? richSelection(element) : undefined;
+    // A plain textarea keeps its default value as text content.
     if (
       value.tag !== "img" &&
       value.tag !== "threeCanvas" &&
-      !(rich && composing.has(element))
+      !(rich && composing.has(element)) &&
+      !(value.tag === "textarea" && !rich && !value.children.length)
     ) {
       patchChildren(element, value.children);
     }

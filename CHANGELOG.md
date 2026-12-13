@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep the default value of a plain `<textarea>` in the browser host. Patching
+  its absent children no longer clears the text. React views convert
+  `style={{...}}` objects to CSS, and Material UI matches more components.
+
 - Lead the Material UI gallery with its live showcase and run every example
   on its category page. Previews use the module's dark palette, the
   JavaScript showcase loads its stylesheet and the category icons show again.

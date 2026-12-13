@@ -71,7 +71,7 @@ static int pan_index = -1;
 static unsigned pan_generation;
 static int pan_eligible;
 static jmethodID measure, height, invalidate, invalidate_pan, box, label, clipped_label;
-static jmethodID register_image, create_rgba, prepare_image, restore_page, draw_image,
+static jmethodID register_image, create_rgba, prepare_image, restore_image, draw_image,
     drop_image, draw_svg;
 static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
@@ -112,9 +112,14 @@ static ZxValue from_java(jstring s) {
 enum { TEXT_SLOTS = 256, FONT_SLOTS = 32, LABEL_BYTES = 96 };
 
 typedef struct {
+  int size, weight, italic, width;
+} LabelWidth;
+
+typedef struct {
   char bytes[LABEL_BYTES];
   jstring string;
-  int points, size, weight, italic, width, measured;
+  int points, measured;
+  LabelWidth widths[2];
 } Label;
 
 static Label labels[TEXT_SLOTS];
@@ -137,8 +142,17 @@ static Label *short_label(const char *s) {
     points += (c & 0xc0) != 0x80;
   }
   Label *entry = &labels[hash % TEXT_SLOTS];
-  if (entry->string && !strcmp(entry->bytes, s)) {
-    return entry;
+  // Colliding buttons on one screen would otherwise evict each other on
+  // every layout pass. There are no holes until the entire table resets.
+  for (unsigned offset = 0; offset < 4; offset++) {
+    Label *candidate = &labels[(hash + offset) % TEXT_SLOTS];
+    if (!candidate->string) {
+      entry = candidate;
+      break;
+    }
+    if (!strcmp(candidate->bytes, s)) {
+      return candidate;
+    }
   }
   jstring local = ascii ? (*jni)->NewStringUTF(jni, s) : java_text(s);
   if (!local) {
@@ -168,16 +182,23 @@ int platform_text_width(int font, int size, int weight, int italic, float spacin
   (void)font;
   Label *entry = short_label(s);
   if (entry) {
-    if (!entry->measured || entry->size != size || entry->weight != weight ||
-        entry->italic != italic) {
-      entry->width = (*jni)->CallIntMethod(jni, activity, measure, entry->string, size,
-                                           weight, italic);
-      entry->size = size;
-      entry->weight = weight;
-      entry->italic = italic;
-      entry->measured = 1;
+    // A destination name often appears both in the tab bar and in the page.
+    int extra = (int)lroundf(entry->points * spacing);
+    for (int i = 0; i < entry->measured; i++) {
+      const LabelWidth *cached = &entry->widths[i];
+      if (cached->size == size && cached->weight == weight &&
+          cached->italic == italic) {
+        return cached->width + extra;
+      }
     }
-    return entry->width + (int)lroundf(entry->points * spacing);
+    int width = (*jni)->CallIntMethod(jni, activity, measure, entry->string, size,
+                                      weight, italic);
+    if (entry->measured) {
+      entry->widths[1] = entry->widths[0];
+    }
+    entry->widths[0] = (LabelWidth){size, weight, italic, width};
+    entry->measured = entry->measured ? 2 : 1;
+    return width + extra;
   }
   size_t points = 0;
   for (const unsigned char *point = (const unsigned char *)s; *point; point++) {
@@ -654,8 +675,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BI)Z");
   create_rgba = (*env)->GetMethodID(env, activity_class, "createRgba",
                                     "(III)Landroid/graphics/Bitmap;");
-  restore_page = (*env)->GetMethodID(env, activity_class, "restorePage", "(I)Z");
-  prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
+  restore_image = (*env)->GetMethodID(env, activity_class, "restoreImage", "(IZ)Z");
+  prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BZ)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIIIZ)V");
@@ -1395,6 +1416,49 @@ static int *image_slot(int resource) {
   return free_slot;
 }
 
+// The worker only sees a copy of immutable package data. Providers and the
+// lifetime of the ZX image stay on the UI thread.
+static int queue_image(JNIEnv *env, int id, jboolean icon) {
+  const ZxResource *resource = &machine.program.resources[id];
+  jbyteArray bytes = (*env)->NewByteArray(env, (jsize)resource->length);
+  if (!bytes) {
+    return 0;
+  }
+  (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)resource->length,
+                             (const jbyte *)resource->bytes);
+  (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes, icon);
+  (*env)->DeleteLocalRef(env, bytes);
+  return !(*env)->ExceptionCheck(env);
+}
+
+// After the first frame, queue a bounded set of small PNGs. Check the IHDR
+// before copying anything. A tiny compressed file can expand into a large bitmap.
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *env,
+                                                                        jobject self) {
+  (void)self;
+  unsigned remaining = 16, pixels = 160 * 1024;
+  for (uint32_t id = 0; id < machine.program.resource_count && id < 512 && remaining;
+       id++) {
+    const ZxResource *resource = &machine.program.resources[id];
+    const unsigned char *data = resource->bytes;
+    if (loaded_images[id] || resource->length < 24 || resource->length > 20 * 1024 ||
+        strcmp(resource->mime, "image/png") ||
+        memcmp(data, "\211PNG\r\n\032\n\0\0\0\rIHDR", 16) || data[16] || data[17] ||
+        data[18] || data[20] || data[21] || data[22]) {
+      continue;
+    }
+    unsigned width = data[19], height = data[23];
+    if (!width || !height || width > 128 || height > 128 || width * height > pixels) {
+      continue;
+    }
+    if (!queue_image(env, (int)id, JNI_TRUE)) {
+      return;
+    }
+    remaining--;
+    pixels -= width * height;
+  }
+}
+
 // Register only mounted pages. Android may retain their decoded artwork in
 // its bounded cache. Dynamic frame providers stay on the UI thread.
 static void prepare_pages(JNIEnv *env) {
@@ -1405,21 +1469,10 @@ static void prepare_pages(JNIEnv *env) {
         loaded_images[id]) {
       continue;
     }
-    if (!(*env)->CallBooleanMethod(env, activity, restore_page, id)) {
-      if ((*env)->ExceptionCheck(env)) {
-        return;
-      }
-      jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
-      if (!bytes) {
-        return;
-      }
-      (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
-                                 (const jbyte *)image->bytes);
-      (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes,
-                             image->decode_edge);
-      (*env)->DeleteLocalRef(env, bytes);
-    }
-    if ((*env)->ExceptionCheck(env)) {
+    jboolean restored =
+        (*env)->CallBooleanMethod(env, activity, restore_image, id, JNI_TRUE);
+    if ((*env)->ExceptionCheck(env) ||
+        (!restored && !queue_image(env, id, JNI_FALSE))) {
       return;
     }
     loaded_images[id] = 1;
@@ -1738,8 +1791,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       }
       if (dynamic ? *slot != image->resource : !loaded_images[image->resource]) {
         jboolean decoded;
-        if (!dynamic && image->paged &&
-            (*env)->CallBooleanMethod(env, activity, restore_page, image->resource)) {
+        if (!dynamic &&
+            (*env)->CallBooleanMethod(env, activity, restore_image, image->resource,
+                                      (jboolean)image->paged)) {
           decoded = JNI_TRUE;
         } else if ((*env)->ExceptionCheck(env)) {
           return;

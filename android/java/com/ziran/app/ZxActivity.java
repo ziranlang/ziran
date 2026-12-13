@@ -11,14 +11,17 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -70,6 +73,7 @@ public class ZxActivity extends ResultActivity {
     private native void nativePictureEvent(String event);
     private native void nativePlaybackVisibility(boolean visible, double time);
     private native boolean nativePan(int[] metadata);
+    private native void nativePrepareIcons();
     private native void nativeDraw(Canvas canvas, int part, int padding);
     private native boolean nativeFrame(double time);
     private native int nativeFrameDelay(int unchanged);
@@ -94,6 +98,11 @@ public class ZxActivity extends ResultActivity {
     private final Paint imagePaint =
         new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final SparseArray<Bitmap> images = new SparseArray<>();
+    private final SparseArray<BitmapShader> roundedImages = new SparseArray<>();
+    private final Matrix imageMatrix = new Matrix();
+    private final Rect imageSource = new Rect();
+    private final RectF imageTarget = new RectF();
+    private final Path imageClip = new Path();
     // Keep the last displayed page separate so its neighbours cannot evict it.
     // A 1536 x 768 page with three full-size layers takes 13.5 MiB. The second
     // cache holds completed previews only while their pager is unmounted.
@@ -111,6 +120,12 @@ public class ZxActivity extends ResultActivity {
         };
     }
     private final SparseArray<FutureTask<Bitmap>> preparing = new SparseArray<>();
+    private final SparseArray<FutureTask<Bitmap>> icons = new SparseArray<>();
+    private boolean iconsScheduled;
+    private final Runnable prepareIcons = () -> {
+        if (this.started && !this.stopped)
+            nativePrepareIcons();
+    };
     private ThreadPoolExecutor imageWorker;
     private final SparseArray<PorterDuffColorFilter> imageColors = new SparseArray<>();
     private FrameLayout root;
@@ -428,9 +443,21 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
+    private void discardUnusedIcons() {
+        if (view != null)
+            view.removeCallbacks(prepareIcons);
+        for (int i = 0; i < icons.size(); i++) {
+            FutureTask<Bitmap> task = icons.valueAt(i);
+            imageWorker.remove(task);
+            task.cancel(false);
+        }
+        icons.clear();
+    }
+
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        discardUnusedIcons();
         recentPages.evictAll();
         previews.evictAll();
     }
@@ -446,6 +473,8 @@ public class ZxActivity extends ResultActivity {
         if (view != null)
             view.frame.close();
         shadows.close();
+        discardUnusedIcons();
+        roundedImages.clear();
         for (int i = 0; i < images.size(); i++)
             images.valueAt(i).recycle();
         images.clear();
@@ -757,7 +786,15 @@ public class ZxActivity extends ResultActivity {
     }
 
     // Query before JNI allocates or copies any compressed bytes.
-    public boolean restorePage(int id) {
+    public boolean restoreImage(int id, boolean paged) {
+        FutureTask<Bitmap> task = icons.get(id);
+        if (task != null) {
+            icons.remove(id);
+            preparing.put(id, task);
+            return true;
+        }
+        if (!paged)
+            return false;
         Bitmap image = recentPages.get(id);
         if (image == null)
             image = previews.remove(id);
@@ -800,19 +837,20 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    // Only immutable packaged bytes cross threads. The UI owns both maps.
-    public void prepareImage(int id, byte[] bytes, int edge) {
+    // Only packaged resources enter this queue. A live image's requested
+    // thumbnail size belongs to its provider and is handled by registerImage.
+    public void prepareImage(int id, byte[] bytes, boolean icon) {
         if (imageWorker == null) {
             imageWorker = new ThreadPoolExecutor(
                 1, 1, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
             imageWorker.allowCoreThreadTimeOut(true);
         }
         FutureTask<Bitmap> task = new FutureTask<>(() -> {
-            Bitmap image = decodeImage(id, bytes, edge);
+            Bitmap image = decodeImage(id, bytes, 0);
             image.prepareToDraw();
             return image;
         });
-        preparing.put(id, task);
+        (icon ? icons : preparing).put(id, task);
         imageWorker.execute(task);
     }
 
@@ -861,6 +899,7 @@ public class ZxActivity extends ResultActivity {
     public void dropImage(int id, boolean leavingPager) {
         Bitmap image = images.get(id);
         images.remove(id);
+        roundedImages.remove(id);
         FutureTask<Bitmap> task = preparing.get(id);
         if (task != null) {
             preparing.remove(id);
@@ -945,15 +984,36 @@ public class ZxActivity extends ResultActivity {
             }
         }
         imagePaint.setColorFilter(filter);
-        int saved = canvas.save();
-        if (radius > 0) {
-            float r = Math.min(radius, Math.min(w, h) * 0.5f);
-            Path clip = new Path();
-            clip.addRoundRect(new RectF(x, y, x + w, y + h), r, r, Path.Direction.CW);
-            canvas.clipPath(clip);
+        imageTarget.set(x, y, x + w, y + h);
+        float r = Math.min(radius, Math.min(w, h) * 0.5f);
+        if (r > 0 && id >= 0 && !paged && sw == image.getWidth()
+            && sh == image.getHeight()) {
+            // Draw a rounded bitmap in one operation. A path clip needs an
+            // additional GPU mask for every icon on the screen.
+            BitmapShader shader = roundedImages.get(id);
+            if (shader == null) {
+                shader = new BitmapShader(
+                    image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                roundedImages.put(id, shader);
+            }
+            imageMatrix.setScale((float) w / sw, (float) h / sh);
+            imageMatrix.postTranslate(x, y);
+            shader.setLocalMatrix(imageMatrix);
+            imagePaint.setShader(shader);
+            canvas.drawRoundRect(imageTarget, r, r, imagePaint);
+            imagePaint.setShader(null);
+            return;
         }
-        canvas.drawBitmap(image, new Rect(sx, sy, sx + sw, sy + sh),
-            new RectF(x, y, x + w, y + h), imagePaint);
+        imageSource.set(sx, sy, sx + sw, sy + sh);
+        if (r <= 0) {
+            canvas.drawBitmap(image, imageSource, imageTarget, imagePaint);
+            return;
+        }
+        int saved = canvas.save();
+        imageClip.rewind();
+        imageClip.addRoundRect(imageTarget, r, r, Path.Direction.CW);
+        canvas.clipPath(imageClip);
+        canvas.drawBitmap(image, imageSource, imageTarget, imagePaint);
         canvas.restoreToCount(saved);
     }
 
@@ -1461,6 +1521,10 @@ public class ZxActivity extends ResultActivity {
                     Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
                         && nativePan(frame.pan));
                 frameDrawn = true;
+                if (!iconsScheduled) {
+                    iconsScheduled = true;
+                    post(prepareIcons);
+                }
             }
         }
         @Override

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep BigInt results of arithmetic in collected frame slots in native
+  executables. A collection between two operations could free an intermediate
+  BigInt that the generated code still held in a C variable.
+
 - Accept `Float32Array`, `Uint32Array` and the other real-valued typed arrays
   in Three element `args` and numeric properties, as react-three-fiber does
   for `bufferAttribute`. C providers create and read typed arrays with

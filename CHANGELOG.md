@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep recently displayed carousel artwork on the X11 display when switching
+  screens. Reuse up to 16 MiB of packaged images and discard unused previews
+  and live frames when their pages unmount.
 - Reuse decoded artwork when returning to Android carousel pages. Give
   previously displayed images priority over neighbouring previews within
   the existing cache limit. Draw the destination of Android Back during

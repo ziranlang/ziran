@@ -16,7 +16,7 @@ typedef struct Image {
   const unsigned char *bytes;
   Picture picture;
   Pixmap pixmap;
-  int w, h, resource, paged;
+  int w, h, resource, paged, displayed;
   struct Image *next;
 } Image;
 
@@ -194,15 +194,24 @@ static int scene_has_image(const App *app, int resource) {
 static void prune(Display *d, const App *app) {
   pending_count = 0;
   if (!app->pan) {
+    // Keep recently drawn packaged pages on the server. A three-layer
+    // 1536 x 768 page fits in 16 MiB. Limit X resources for tiny pages too.
+    size_t remaining = 16 * 1024 * 1024;
+    int slots = 16;
     Image **cached = &images;
     while (*cached) {
       Image *image = *cached;
       if (image->paged && !scene_has_image(app, image->resource)) {
-        *cached = image->next;
-        drop(d, image);
-      } else {
-        cached = &image->next;
+        size_t bytes = (size_t)image->w * image->h * 4;
+        if (!image->displayed || !slots || bytes > remaining) {
+          *cached = image->next;
+          drop(d, image);
+          continue;
+        }
+        remaining -= bytes;
+        slots--;
       }
+      cached = &image->next;
     }
     for (int i = 0; i < app->nimage; i++) {
       const AppImage *image = &app->image[i];
@@ -269,8 +278,14 @@ static unsigned char *thumbnail(unsigned char *rgba, int *w, int *h, int edge) {
 static Image *load(Display *d, Window win, const AppImage *source) {
   int dynamic = source->resource < 0;
   Image **cache = dynamic ? &dynamic_images : &images;
-  for (Image *image = *cache; image; image = image->next) {
+  for (Image **slot = cache; *slot; slot = &(*slot)->next) {
+    Image *image = *slot;
     if (dynamic ? image->resource == source->resource : image->bytes == source->bytes) {
+      if (image->paged && !dynamic && slot != cache) {
+        *slot = image->next;
+        image->next = *cache;
+        *cache = image;
+      }
       return image;
     }
   }
@@ -367,6 +382,11 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
   app_image_result(source, image != NULL);
   if (!image) {
     return;
+  }
+  // Speculative neighbours and live provider images cannot displace artwork
+  // the user actually saw when a carousel unmounts.
+  if (app_page_image(source)) {
+    image->displayed = 1;
   }
   int sw = source->sw ? source->sw : image->w;
   int sh = source->sh ? source->sh : image->h;

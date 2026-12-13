@@ -28,15 +28,21 @@ supported hosts.
 
 ## Install Explorer and Terminal on Linux
 
-From the Ziran root, build each app from its locked SDK packages. The native
-binaries use the same ZX images that run in the browser.
+From the Ziran root, restore the locked SDK packages and build the Linux
+executables from the portable ZX images. The new Terminal view requires the
+[Terminal SDK publication](../../plans/2026-12-12-portable-desktop.md#terminal-package-delivery)
+before a fresh checkout can restore that version.
 
 ```sh
-(cd apps/kryon/explorer && ../../../ziran install)
-(cd apps/kryon/terminal && ../../../ziran install)
-./ziran build apps/kryon/explorer/explorer.tsx --target zx -o apps/kryon/explorer/build/explorer.zx
-./ziran build apps/kryon/explorer/build/explorer.zx --target native -o apps/kryon/explorer/build/explorer
-make -C apps/kryon/terminal
+set -e
+for name in explorer terminal; do
+    app=apps/kryon/$name
+    (cd "$app" && ../../../ziran install)
+    mkdir -p "$app/build"
+    ./ziran build "$app/$name.tsx" --target zx -o "$app/build/$name.zx"
+    ./ziran build "$app/build/$name.zx" --target native \
+        --sdk-from "$app/$name.tsx" -o "$app/build/$name"
+done
 apps/kryon/install-desktop
 ```
 

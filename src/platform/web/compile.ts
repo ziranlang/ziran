@@ -427,7 +427,9 @@ function dropUnused(
   }
 }
 
-export async function compile(program: ZxProgram) {
+// A standalone build can emit the very same factory as the dynamic runner.
+// Only emit() constructs executable text. Guest data stays in the ZX image.
+export function compileSource(program: ZxProgram) {
   // Keep preparation bounded for large linked images. Functions outside
   // this budget continue to use the VM's ordinary lazy execution frames.
   const sources: string[] = [];
@@ -445,15 +447,20 @@ export async function compile(program: ZxProgram) {
   if (!sources.length) {
     return;
   }
-  const module = new Blob(
-    [
-      `export default function(vm, binary, get, set, valueType, missing){\n`,
-      `const compiled=[],globals=vm.globals,strings=vm.program.strings;\n`,
-      sources.join("\n"),
-      `\nreturn compiled;}`
-    ],
-    { type: "text/javascript" }
-  );
+  return [
+    `function(vm, binary, get, set, valueType, missing){`,
+    `const compiled=[],globals=vm.globals,strings=vm.program.strings;`,
+    ...sources,
+    `return compiled;}`
+  ].join("\n");
+}
+
+export async function compile(program: ZxProgram) {
+  const source = compileSource(program);
+  if (!source) {
+    return;
+  }
+  const module = new Blob(["export default ", source], { type: "text/javascript" });
   const url = URL.createObjectURL(module);
   try {
     return (await import(url)).default;

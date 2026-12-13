@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reuse the frame’s text storage for SVG attributes and inline styles,
+  including numeric dimensions, when native views refresh.
+
 - Preserve optional callback signatures after lazy initialization across
   conditional branches.
 

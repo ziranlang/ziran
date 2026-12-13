@@ -480,52 +480,116 @@
             </tbody>
           </table>
         </div>
-        <details id="edit-performance">
-          <summary>Editing performance</summary>
+        <details id="performance">
+          <summary>Performance</summary>
+          <h3>Editing latency</h3>
           <p>
             One paragraph changes in a Markdown document. The full run reparses the
-            entire source. Both modes produced identical output on all 20 measured
-            edits.
+            entire source, as Marked does. Every row produced identical output on each
+            measured edit.
           </p>
           <div class="table-wrap">
-            <table class="inventory" aria-label="Editing performance">
+            <table class="inventory" aria-label="Editing latency">
               <thead>
                 <tr>
-                  <th scope="col">Mode</th>
-                  <th scope="col">Median</th>
-                  <th scope="col">p95</th>
-                  <th scope="col">Edits/s</th>
-                  <th scope="col">Peak RSS</th>
-                  <th scope="col">Reused blocks (min)</th>
+                  <th scope="col">Runtime and mode</th>
+                  <th scope="col">Median (µs)</th>
+                  <th scope="col">p95 (µs)</th>
+                  <th scope="col">Edits per second</th>
+                  <th scope="col">Peak memory (MiB)</th>
+                  <th scope="col">Reused blocks (minimum)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">Full</th>
-                  <td data-label="Median">37 ms</td>
-                  <td data-label="p95">47 ms</td>
-                  <td data-label="Edits/s">26.4</td>
-                  <td data-label="Peak RSS">27.2 MiB</td>
-                  <td data-label="Reused blocks (min)">0 / 52</td>
+                  <th scope="row">Marked 18.4.1 · Node · full</th>
+                  <td data-label="Median (µs)">182</td>
+                  <td data-label="p95 (µs)">238</td>
+                  <td data-label="Edits per second">5,000</td>
+                  <td data-label="Peak memory (MiB)">86.8</td>
+                  <td data-label="Reused blocks (minimum)">–</td>
                 </tr>
                 <tr>
-                  <th scope="row">Incremental</th>
-                  <td data-label="Median">3 ms</td>
-                  <td data-label="p95">6 ms</td>
-                  <td data-label="Edits/s">312.5</td>
-                  <td data-label="Peak RSS">27.2 MiB</td>
-                  <td data-label="Reused blocks (min)">48 / 52</td>
+                  <th scope="row">Ziran native · full</th>
+                  <td data-label="Median (µs)">21,700</td>
+                  <td data-label="p95 (µs)">21,700</td>
+                  <td data-label="Edits per second">46.4</td>
+                  <td data-label="Peak memory (MiB)">10</td>
+                  <td data-label="Reused blocks (minimum)">0 / 52</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran native · incremental</th>
+                  <td data-label="Median (µs)">1,640</td>
+                  <td data-label="p95 (µs)">1,680</td>
+                  <td data-label="Edits per second">606</td>
+                  <td data-label="Peak memory (MiB)">9.97</td>
+                  <td data-label="Reused blocks (minimum)">48 / 52</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran ZX interpreter · full</th>
+                  <td data-label="Median (µs)">33,300</td>
+                  <td data-label="p95 (µs)">34,300</td>
+                  <td data-label="Edits per second">29.8</td>
+                  <td data-label="Peak memory (MiB)">6.76</td>
+                  <td data-label="Reused blocks (minimum)">0 / 52</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran ZX interpreter · incremental</th>
+                  <td data-label="Median (µs)">2,470</td>
+                  <td data-label="p95 (µs)">2,590</td>
+                  <td data-label="Edits per second">399</td>
+                  <td data-label="Peak memory (MiB)">6.8</td>
+                  <td data-label="Reused blocks (minimum)">48 / 52</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Parsing throughput</h3>
+          <p>
+            A 16.8 kB document with headings, lists, tables, code and reference links is
+            parsed to HTML. All three produced identical output.
+          </p>
+          <div class="table-wrap">
+            <table class="inventory" aria-label="Parsing throughput">
+              <thead>
+                <tr>
+                  <th scope="col">Runtime</th>
+                  <th scope="col">Throughput (kB/s)</th>
+                  <th scope="col">Median per input (ms)</th>
+                  <th scope="col">Peak memory (MiB)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Marked 18.4.1 · Node</th>
+                  <td data-label="Throughput (kB/s)">5,470</td>
+                  <td data-label="Median per input (ms)">3.06</td>
+                  <td data-label="Peak memory (MiB)">105</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran native</th>
+                  <td data-label="Throughput (kB/s)">59.2</td>
+                  <td data-label="Median per input (ms)">283</td>
+                  <td data-label="Peak memory (MiB)">13.4</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran ZX interpreter</th>
+                  <td data-label="Throughput (kB/s)">38.7</td>
+                  <td data-label="Median per input (ms)">433</td>
+                  <td data-label="Peak memory (MiB)">10.1</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            Local ZX interpreter run on Linux x86_64 · 2026-12-13. Timings exclude 3
-            warm-up edits. Memory includes the entire runner process. These measurements
-            are separate from API coverage.
+            Measured on Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz · Linux x86_64 ·
+            2026-12-13. Each of 20 samples repeats its step until 40 ms have passed,
+            after 3 warm-up steps. Memory is the peak of the entire process, including
+            the Node runtime for Marked. These measurements are separate from API
+            coverage.
           </p>
           <p>
-            <a href="/assets/module-edits.json" download>Download timings</a> ·
+            <a href="/assets/module-performance.json" download>Download timings</a> ·
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/modules"
               >Reproduce the benchmark</a

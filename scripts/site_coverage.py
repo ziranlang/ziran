@@ -451,34 +451,85 @@ def failure_detail(result):
     return escape("\n".join(line.rstrip() for line in detail.splitlines()))
 
 
-def edit_benchmark(name):
+def figure(value):
+    """At most three significant digits, with thousands separators."""
+    if not value:
+        return "0"
+    places = 2 - math.floor(math.log10(abs(value)))
+    text = f"{round(value, places):,.{max(places, 0)}f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def performance_table(caption, columns, rows):
+    head = "".join(f'<th scope="col">{title}</th>' for title in columns)
+    body = "".join(
+        f'<tr><th scope="row">{escape(label)}</th>' +
+        "".join(f'<td data-label="{title}">{value}</td>' for title, value in zip(columns[1:], cells)) +
+        "</tr>" for label, cells in rows)
+    return (f'<div class="table-wrap"><table class="inventory" aria-label="{caption}">'
+            f'<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+
+
+def performance(name):
     if name not in {"xterm", "marked"}:
         return ""
-    report = json.loads((SITE / "assets/module-edits.json").read_text())
-    modes = report[name]
-    workload = ("One character changes on row ten of an 80 × 24 terminal. The full run refreshes every row."
-                if name == "xterm" else
-                "One paragraph changes in a Markdown document. The full run reparses the entire source.")
-    unit = "rows" if name == "xterm" else "blocks"
-    rows = []
-    for key, label in (("full", "Full"), ("incremental", "Incremental")):
-        run = modes[key]
-        values = (("Median", f'{run["median_ms"]:g} ms'), ("p95", f'{run["p95_ms"]:g} ms'),
-                  ("Edits/s", f'{run["edits_per_second"]:,.1f}'),
-                  ("Peak RSS", f'{run["peak_rss_kib"] / 1024:.1f} MiB'),
-                  (f"Reused {unit} (min)", f'{run["min_reused"]} / {run["total"]}'))
-        cells = ''.join(f'<td data-label="{title}">{value}</td>' for title, value in values)
-        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
-    return f'''<details id="edit-performance"><summary>Editing performance</summary>
-      <p>{workload} Both modes produced identical output on all {modes["full"]["edits"]} measured edits.</p>
-      <div class="table-wrap"><table class="inventory" aria-label="Editing performance">
-      <thead><tr><th scope="col">Mode</th><th scope="col">Median</th><th scope="col">p95</th>
-      <th scope="col">Edits/s</th><th scope="col">Peak RSS</th><th scope="col">Reused {unit} (min)</th></tr></thead>
-      <tbody>{"".join(rows)}</tbody></table></div>
-      <p>Local ZX interpreter run on {escape(report["platform"])} · {escape(report["measured"][:10])}.
-      Timings exclude {report["warmup"]} warm-up edits. Memory includes the entire runner process.
-      These measurements are separate from API coverage.</p>
-      <p><a href="/assets/module-edits.json" download>Download timings</a> ·
+    report = json.loads((SITE / "assets/module-performance.json").read_text())
+    module = report[name]
+    library = "xterm.js" if name == "xterm" else "Marked"
+    upstream = f'{library} {report["references"]["@xterm/headless" if name == "xterm" else "marked"]} · Node'
+    runtimes = (("reference", upstream), ("native", "Ziran native"), ("zx", "Ziran ZX interpreter"))
+    memory = lambda run: figure(run["peak_rss_kib"] / 1024)
+    # One unit per table, chosen so the smallest median still reads as a whole figure.
+    edits = [(label, mode, run) for key, label in runtimes if key in module["edit"]
+             for mode, run in module["edit"][key].items()]
+    scale, unit = (1000, "µs") if min(run["median_ms"] for _, _, run in edits) < 1 else (1, "ms")
+    reused = "rows" if name == "xterm" else "blocks"
+    edit_rows = [(f"{label} · {mode}",
+                  (figure(run["median_ms"] * scale), figure(run["p95_ms"] * scale),
+                   figure(run["edits_per_second"]), memory(run),
+                   f'{run["min_reused"]} / {run["total"]}' if "total" in run else "–"))
+                 for label, mode, run in edits]
+    bulk = [(label, module["bulk"][key]) for key, label in runtimes]
+    slowest = max(run["median_ms"] for _, run in bulk)
+    bulk_scale, bulk_unit = (1000, "µs") if slowest < 10 else (1, "ms")
+    size = figure(bulk[0][1]["bytes"] / 1000)
+    bulk_rows = [(label, (figure(run["megabytes_per_second"] * 1000),
+                          figure(run["median_ms"] * bulk_scale), memory(run)))
+                 for label, run in bulk]
+    if name == "xterm":
+        editing = ("One character changes on row ten of an 80 × 24 terminal and its rows are drawn again. "
+                   "The full run refreshes every row. xterm.js draws rows only in a browser, "
+                   "so this table has no upstream row.")
+        output = (f"{size} kB of colored lines with wide characters is written to an 80 × 24 terminal "
+                  "that has no view attached.")
+        bulk_title = "Output throughput"
+    else:
+        editing = ("One paragraph changes in a Markdown document. The full run reparses the entire source, "
+                   "as Marked does.")
+        output = (f"A {size} kB document with headings, lists, tables, code and reference links "
+                  "is parsed to HTML.")
+        bulk_title = "Parsing throughput"
+    sampling = report["sampling"]
+    edit_table = performance_table(
+        "Editing latency",
+        ("Runtime and mode", f"Median ({unit})", f"p95 ({unit})", "Edits per second",
+         "Peak memory (MiB)", f"Reused {reused} (minimum)"), edit_rows)
+    bulk_table = performance_table(
+        bulk_title,
+        ("Runtime", "Throughput (kB/s)", f"Median per input ({bulk_unit})", "Peak memory (MiB)"),
+        bulk_rows)
+    return f'''<details id="performance"><summary>Performance</summary>
+      <h3>Editing latency</h3>
+      <p>{editing} Every row produced identical output on each measured edit.</p>
+      {edit_table}
+      <h3>{bulk_title}</h3>
+      <p>{output} All three produced identical output.</p>
+      {bulk_table}
+      <p>Measured on {escape(report["cpu"])} · {escape(report["platform"])} · {escape(report["measured"][:10])}.
+      Each of {sampling["samples"]} samples repeats its step until {sampling["minimum_sample_ms"]} ms have passed,
+      after {sampling["warmup_steps"]} warm-up steps. Memory is the peak of the entire process, including
+      the Node runtime for {library}. These measurements are separate from API coverage.</p>
+      <p><a href="/assets/module-performance.json" download>Download timings</a> ·
       <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/modules">Reproduce the benchmark</a></p>
     </details>'''
 
@@ -591,7 +642,7 @@ def section(name, suite, measured):
       <h2>Inventory by category</h2>
       <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}
-      {edit_benchmark(name)}
+      {performance(name)}
       <details id="{name}-failures" class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
       {unresolved_details}{explorer(name, suite, measured)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>

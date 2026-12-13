@@ -895,52 +895,109 @@
             </tbody>
           </table>
         </div>
-        <details id="edit-performance">
-          <summary>Editing performance</summary>
+        <details id="performance">
+          <summary>Performance</summary>
+          <h3>Editing latency</h3>
           <p>
-            One character changes on row ten of an 80 × 24 terminal. The full run
-            refreshes every row. Both modes produced identical output on all 20 measured
-            edits.
+            One character changes on row ten of an 80 × 24 terminal and its rows are
+            drawn again. The full run refreshes every row. xterm.js draws rows only in a
+            browser, so this table has no upstream row. Every row produced identical
+            output on each measured edit.
           </p>
           <div class="table-wrap">
-            <table class="inventory" aria-label="Editing performance">
+            <table class="inventory" aria-label="Editing latency">
               <thead>
                 <tr>
-                  <th scope="col">Mode</th>
-                  <th scope="col">Median</th>
-                  <th scope="col">p95</th>
-                  <th scope="col">Edits/s</th>
-                  <th scope="col">Peak RSS</th>
-                  <th scope="col">Reused rows (min)</th>
+                  <th scope="col">Runtime and mode</th>
+                  <th scope="col">Median (ms)</th>
+                  <th scope="col">p95 (ms)</th>
+                  <th scope="col">Edits per second</th>
+                  <th scope="col">Peak memory (MiB)</th>
+                  <th scope="col">Reused rows (minimum)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row">Full</th>
-                  <td data-label="Median">167.5 ms</td>
-                  <td data-label="p95">230 ms</td>
-                  <td data-label="Edits/s">5.5</td>
-                  <td data-label="Peak RSS">22.7 MiB</td>
-                  <td data-label="Reused rows (min)">0 / 24</td>
+                  <th scope="row">Ziran native · full</th>
+                  <td data-label="Median (ms)">68</td>
+                  <td data-label="p95 (ms)">69</td>
+                  <td data-label="Edits per second">14.7</td>
+                  <td data-label="Peak memory (MiB)">17.8</td>
+                  <td data-label="Reused rows (minimum)">0 / 24</td>
                 </tr>
                 <tr>
-                  <th scope="row">Incremental</th>
-                  <td data-label="Median">9 ms</td>
-                  <td data-label="p95">14 ms</td>
-                  <td data-label="Edits/s">103.6</td>
-                  <td data-label="Peak RSS">26.9 MiB</td>
-                  <td data-label="Reused rows (min)">23 / 24</td>
+                  <th scope="row">Ziran native · incremental</th>
+                  <td data-label="Median (ms)">3.91</td>
+                  <td data-label="p95 (ms)">4.18</td>
+                  <td data-label="Edits per second">251</td>
+                  <td data-label="Peak memory (MiB)">18.6</td>
+                  <td data-label="Reused rows (minimum)">23 / 24</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran ZX interpreter · full</th>
+                  <td data-label="Median (ms)">93.5</td>
+                  <td data-label="p95 (ms)">96</td>
+                  <td data-label="Edits per second">10.7</td>
+                  <td data-label="Peak memory (MiB)">11.5</td>
+                  <td data-label="Reused rows (minimum)">0 / 24</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran ZX interpreter · incremental</th>
+                  <td data-label="Median (ms)">5.44</td>
+                  <td data-label="p95 (ms)">5.71</td>
+                  <td data-label="Edits per second">183</td>
+                  <td data-label="Peak memory (MiB)">11.6</td>
+                  <td data-label="Reused rows (minimum)">23 / 24</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Output throughput</h3>
+          <p>
+            18.2 kB of colored lines with wide characters is written to an 80 × 24
+            terminal that has no view attached. All three produced identical output.
+          </p>
+          <div class="table-wrap">
+            <table class="inventory" aria-label="Output throughput">
+              <thead>
+                <tr>
+                  <th scope="col">Runtime</th>
+                  <th scope="col">Throughput (kB/s)</th>
+                  <th scope="col">Median per input (ms)</th>
+                  <th scope="col">Peak memory (MiB)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">xterm.js 6.0.0 · Node</th>
+                  <td data-label="Throughput (kB/s)">10,700</td>
+                  <td data-label="Median per input (ms)">1.7</td>
+                  <td data-label="Peak memory (MiB)">96.6</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran native</th>
+                  <td data-label="Throughput (kB/s)">51</td>
+                  <td data-label="Median per input (ms)">356</td>
+                  <td data-label="Peak memory (MiB)">28.6</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ziran ZX interpreter</th>
+                  <td data-label="Throughput (kB/s)">39.4</td>
+                  <td data-label="Median per input (ms)">461</td>
+                  <td data-label="Peak memory (MiB)">22.6</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            Local ZX interpreter run on Linux x86_64 · 2026-12-13. Timings exclude 3
-            warm-up edits. Memory includes the entire runner process. These measurements
-            are separate from API coverage.
+            Measured on Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz · Linux x86_64 ·
+            2026-12-13. Each of 20 samples repeats its step until 40 ms have passed,
+            after 3 warm-up steps. Memory is the peak of the entire process, including
+            the Node runtime for xterm.js. These measurements are separate from API
+            coverage.
           </p>
           <p>
-            <a href="/assets/module-edits.json" download>Download timings</a> ·
+            <a href="/assets/module-performance.json" download>Download timings</a> ·
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/modules"
               >Reproduce the benchmark</a

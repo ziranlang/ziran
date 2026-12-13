@@ -18,6 +18,8 @@ struct HtmlNode;
 int frontend_html_document(const char *path);
 Symbol *frontend_jsx_runtime(Frontend *);
 Symbol *frontend_jsx_alias(Frontend *, const char *);
+Symbol *frontend_jsx_form_event(Frontend *);
+int frontend_jsx_text_control(const Node *element);
 int frontend_jsx_event(const Node *attribute);
 const char *frontend_html_head_url(const struct HtmlNode *, const char *tag,
                                    const char *rel);

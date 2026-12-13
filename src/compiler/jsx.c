@@ -74,6 +74,36 @@ Symbol *frontend_jsx_runtime(Frontend *f) {
   return renderer;
 }
 
+/* A view library that adapts intrinsic form events exports JSXFormEvent. Its
+ * adapter delivers that object to onSubmit and to text onChange handlers. */
+Symbol *frontend_jsx_form_event(Frontend *f) {
+  for (SourceModule *m = f->modules; m; m = m->next) {
+    Symbol *symbol = m->index >= 0 ? jsx_export(m, "JSXFormEvent") : NULL;
+    if (symbol) {
+      return symbol;
+    }
+  }
+  return NULL;
+}
+
+/* A text input or textarea, as opposed to a choice or range control. */
+int frontend_jsx_text_control(const Node *element) {
+  if (!strcmp(element->text, "textarea")) {
+    return 1;
+  }
+  if (strcmp(element->text, "input")) {
+    return 0;
+  }
+  for (const Node *a = element->items; a; a = a->next) {
+    if (!(a->flags & F_SPREAD) && !strcmp(a->text, "type") && a->a->kind == N_STRING &&
+        (!strcmp(a->a->text, "checkbox") || !strcmp(a->a->text, "radio") ||
+         !strcmp(a->a->text, "range"))) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 /* A JSX library may expose qualified public types alongside its named imports. */
 Symbol *frontend_jsx_alias(Frontend *f, const char *name) {
   const char *dot = strchr(name, '.');

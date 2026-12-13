@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- React views built with `createRoot(App)` remount the children of a keyed
+  `Fragment`, render elements made with `createElement(Component, ...)`, give
+  text `onChange` handlers an event with `event.target.value` after each edit,
+  and give `onSubmit` handlers an event with `preventDefault`. A view library
+  opts in by exporting a `JSXFormEvent` type.
+
 - Report JavaScript reference errors when the code runs. A name that is not
   declared anywhere throws `ReferenceError` when it is read or assigned
   instead of stopping the build. A `let`, `const` or parameter used before its

@@ -1639,6 +1639,7 @@ static Type *call(Check *c, Node *n, Type *context) {
 static Type *jsx(Check *c, Node *n) {
   Type *props = NULL;
   Symbol *renderer = frontend_jsx_runtime(c->frontend);
+  Symbol *form_event = renderer ? NULL : frontend_jsx_form_event(c->frontend);
   int intrinsic = !n->b && (!n->text[0] || (n->text[0] >= 'a' && n->text[0] <= 'z'));
   if (!intrinsic) {
     Type *fn;
@@ -1705,6 +1706,10 @@ static Type *jsx(Check *c, Node *n) {
         handler->arity = handler->required = 1;
         handler->parameters[0] =
             event ? frontend_symbol_type(c->frontend, event) : primitive(c, TYPE_ANY);
+      } else if (form_event &&
+                 (!strcmp(p->text, "onSubmit") ||
+                  (!strcmp(p->text, "onChange") && frontend_jsx_text_control(n)))) {
+        handler->parameters[0] = frontend_symbol_type(c->frontend, form_event);
       } else if (!strcmp(p->text, "onFrame")) {
         handler->parameters[0] = primitive(c, ZX_NUMBER);
       } else if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange")) {

@@ -56,10 +56,15 @@ def prepare(directory, modules):
                                                   cwd=ROOT / path, text=True).strip()
                  for project, path in [('ziran', '.'), ('terminal', 'modules/terminal'),
                                        ('text', 'modules/text')]}
+    # The revisions name commits. Local compiler or runtime edits change the
+    # built programs, so the report lists them beside the artifact digests.
+    status = subprocess.check_output(['git', 'status', '--porcelain', '--', 'src', 'Makefile'],
+                                     cwd=ROOT, text=True)
     artifacts = {path.name: digest(path) for path in sorted(directory.iterdir())
                  if path.name != 'manifest.json'}
     (directory / 'manifest.json').write_text(json.dumps(
         dict(modules=modules, revisions=revisions, references=versions,
+             uncommitted_sources=[line[3:] for line in status.splitlines()],
              artifacts=artifacts), indent=2) + '\n')
 
 
@@ -135,6 +140,7 @@ def measure(directory, modules):
                   platform=f'{platform.system()} {platform.machine()}', cpu=cpu, node=node,
                   sampling=dict(warmup_steps=3, samples=20, minimum_sample_ms=40),
                   revisions=manifest['revisions'], references=manifest['references'],
+                  uncommitted_sources=manifest['uncommitted_sources'],
                   artifacts=manifest['artifacts'])
     for name in modules:
         full_key, incremental_key = EDITS[name]

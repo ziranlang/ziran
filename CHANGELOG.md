@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use a class imported by name as a type as well as a value. A value import
+  now also brings the type exported under the same name from that module.
+
 - Use `<zx.h>` to pass numbers, strings and callbacks directly from C99. The
   framework examples and both UI galleries use `Value`, `zx_call` and
   `zx_bind` with positional event arguments.

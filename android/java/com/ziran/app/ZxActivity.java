@@ -73,7 +73,7 @@ public class ZxActivity extends ResultActivity {
     private native void nativeDraw(Canvas canvas, int part, int padding);
     private native boolean nativeFrame(double time);
     private native int nativeFrameDelay(int unchanged);
-    private native void nativeClick(int x, int y, int modifiers);
+    private native void nativeTap(int x, int y, int modifiers);
     private native void nativeContextMenu(int x, int y, int modifiers);
     private native boolean nativePointer(
         int kind, int x, int y, int modifiers, int tool);
@@ -1489,8 +1489,9 @@ public class ZxActivity extends ResultActivity {
                     invalidate();
             } else if (action == MotionEvent.ACTION_UP) {
                 if (!captured && !dragging)
-                    nativeClick(x, y, modifiers);
-                nativePointer(2, x, y, modifiers, event.getToolType(0));
+                    nativeTap(x, y, modifiers);
+                else
+                    nativePointer(2, x, y, modifiers, event.getToolType(0));
                 presentTap = framePending;
                 // A posted requestFrame can miss the current traversal when input
                 // arrives during vsync. The native scene is already up to date.

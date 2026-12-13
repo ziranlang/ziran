@@ -853,14 +853,13 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrameDelay(JNIEnv *en
   return wake_pending ? 0 : zx_ui_frame_delay(unchanged);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env,
-                                                                 jobject self, jint x,
-                                                                 jint y,
-                                                                 jint modifiers) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeTap(JNIEnv *env,
+                                                               jobject self, jint x,
+                                                               jint y, jint modifiers) {
   (void)self;
   jni = env;
   input_modifiers = (unsigned)modifiers;
-  zx_ui_click(x, y);
+  zx_ui_pointer_tap(x, y);
   input_modifiers = 0;
 }
 

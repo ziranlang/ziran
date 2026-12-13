@@ -22,6 +22,7 @@ static const CssNode *key_node;
 
 typedef struct {
   const CssNode *node;
+  const Style *computed;
   uint64_t identity;
 } Ancestor;
 
@@ -49,9 +50,9 @@ static Ancestor *ancestor_slot(const CssNode *node) {
                     (sizeof ancestors / sizeof *ancestors)];
 }
 
-static void remember_ancestor(const Entry *entry) {
+static void remember_ancestor(const Entry *entry, const Style *computed) {
   if (key_node) {
-    *ancestor_slot(key_node) = (Ancestor){key_node, entry->identity};
+    *ancestor_slot(key_node) = (Ancestor){key_node, computed, entry->identity};
   }
 }
 
@@ -153,9 +154,17 @@ int css_cache_get(const CssNode *node, Style *style) {
   const Style *inherited = node->pseudo_element ? node->computed
                            : node->parent       ? node->parent->computed
                                                 : NULL;
-  unsigned char has_inherited = inherited != NULL;
-  if (!append(&has_inherited, sizeof has_inherited) ||
-      (inherited && !append(inherited, sizeof *inherited))) {
+  /* During a tree pass the direct parent's identity already identifies its
+   * exact computed style. Avoid copying and hashing that style for each child.
+   * A pseudo-element inherits from its origin, which is outside this chain. */
+  const Ancestor *parent =
+      key_node && node->parent ? ancestor_slot(node->parent) : NULL;
+  int known_parent = parent && parent->node == node->parent;
+  unsigned char inheritance = !inherited                                      ? 0
+                              : known_parent && parent->computed == inherited ? 2
+                                                                              : 1;
+  if (!append(&inheritance, sizeof inheritance) ||
+      (inheritance == 1 && !append(inherited, sizeof *inherited))) {
     key_length = 0;
     return 0;
   }
@@ -212,7 +221,7 @@ int css_cache_get(const CssNode *node, Style *style) {
         unlink_recency(entry);
         append_recency(entry);
       }
-      remember_ancestor(entry);
+      remember_ancestor(entry, style);
       *style = entry->style;
       return 1;
     }
@@ -258,5 +267,5 @@ void css_cache_put(const Style *style) {
   *bucket = entry;
   append_recency(entry);
   bytes += size;
-  remember_ancestor(entry);
+  remember_ancestor(entry, style);
 }

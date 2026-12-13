@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Avoid an extra layout on Android tab changes and redundant CSS work on
+  light-themed screens. Reuse Breeze navigation icons and the Practice alert,
+  create preference controls when Settings opens, and reduce temporary objects
+  when building portable UI components.
 - Save the selected Practice card once per swipe within a category. Remember
   each category’s last card when leaving it, including after an app restart.
 - Route taps through the target’s parents and reuse measured positions during

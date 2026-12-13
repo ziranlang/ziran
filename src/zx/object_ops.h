@@ -109,12 +109,13 @@ static ZxValue object_group(ZxRuntime *r, ZxValue source, ZxValue callback) {
   if (callback.type != ZX_FUNCTION) {
     zx_error("Object.groupBy requires a callback");
   }
-  ZxValue live[] = {zx_object(r, NULL, NULL, 0), iterator_from(r, source), zx_void()};
+  ZxValue live[] = {zx_object(r, NULL, NULL, 0), iterator_open(r, source, 1),
+                    zx_void()};
   live[0].heap->builtin = ZX_NULL_PROTOTYPE;
   ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
   size_t index = 0;
-  while (iterator_pull(r, live[1], &live[2])) {
+  while (iterator_read(r, live[1], &live[2])) {
     ZxValue args[] = {live[2], zx_number(index++)};
     ZxValue key = property_key(r, array_callback(r, callback, args, 2));
     ZxValue group = zx_get(r, live[0], key);
@@ -129,10 +130,11 @@ static ZxValue object_group(ZxRuntime *r, ZxValue source, ZxValue callback) {
 }
 
 static ZxValue object_from_entries(ZxRuntime *r, ZxValue source) {
-  ZxValue live[] = {zx_object(r, NULL, NULL, 0), iterator_from(r, source), zx_void()};
+  ZxValue live[] = {zx_object(r, NULL, NULL, 0), iterator_open(r, source, 1),
+                    zx_void()};
   ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
-  while (iterator_pull(r, live[1], &live[2])) {
+  while (iterator_read(r, live[1], &live[2])) {
     ZxValue item = live[2];
     if (item.type != ZX_OBJECT && item.type != ZX_ARRAY) {
       zx_error("expected a key-value entry");

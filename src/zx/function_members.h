@@ -202,6 +202,9 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
       new_target.type != ZX_VOID) {
     return regexp_construct(r, args, n);
   }
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_ARRAY_FROM) {
+    return array_from_constructor(r, receiver, args, n);
+  }
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_ARRAY_OF &&
       receiver.type == ZX_FUNCTION && receiver.heap->builtin != ZX_BUILTIN_ARRAY) {
     /* Array.of uses its constructor receiver and defines each element on the
@@ -230,8 +233,11 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return zx_call(r, method, args, n);
   }
   if (native_function_is(r, fn, iterator_call)) {
-    ZxValue method = iterator_access(r, receiver, fn.heap->items[1]);
-    return zx_call(r, method, args, n);
+    return iterator_dispatch(r, receiver, fn.heap->items[0], args, n);
+  }
+  if (native_function_is(r, fn, iterator_constructor) && new_target.type != ZX_VOID &&
+      !equal(fn, new_target)) {
+    return receiver;
   }
   if (native_function_is(r, fn, bound_sequence_call)) {
     return call_sequence_method(r, fn, receiver, args, n);

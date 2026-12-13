@@ -57,6 +57,8 @@ static ZxValue create_realm(ZxRuntime *r) {
   ZxValue array = function_fields(r, zx_builtin(r, ZX_BUILTIN_ARRAY), 1);
   builtin_field(r, array, "of", zx_builtin(r, ZX_BUILTIN_ARRAY_OF), method);
   builtin_field(r, array, "from", zx_builtin(r, ZX_BUILTIN_ARRAY_FROM), method);
+  builtin_field(r, global, "Iterator",
+                intrinsic_prototype(r, zx_utf8(r, "IteratorConstructor")), method);
   builtin_field(r, global, "Math", intrinsic_prototype(r, zx_utf8(r, "Math")), method);
   builtin_field(r, global, "JSON", intrinsic_prototype(r, zx_utf8(r, "JSON")), method);
   r->prototypes = parent[ZX_BUILTIN_COUNT];

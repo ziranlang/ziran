@@ -236,15 +236,6 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
       }
       return value;
     }
-    if (v.heap->builtin == ZX_ARRAY_ITERATOR) {
-      return iterator_access(r, v, key);
-    }
-    if (named(key, "chunks") &&
-        raw_field(r, v, zx_utf8(r, "next")).type == ZX_FUNCTION &&
-        raw_field(r, v, zx_utf8(r, "throw")).type == ZX_FUNCTION &&
-        raw_field(r, v, zx_utf8(r, "return")).type == ZX_FUNCTION) {
-      return iterator_access(r, v, key);
-    }
     if (error_kind(v) && named(key, "toString")) {
       return zx_native_closure(r, error_string_method, &v, 1);
     }

@@ -454,6 +454,19 @@ static ZxValue array_splice(ZxRuntime *r, ZxValue v, size_t first, size_t remove
   return result;
 }
 
+enum IteratorKind {
+  ITER_ARRAY = 1,
+  ITER_STRING,
+  ITER_MAP,
+  ITER_SET,
+  ITER_REGEXP,
+  ITER_WRAPPER,
+  ITER_HELPER
+};
+
+static ZxValue iterator_object(ZxRuntime *, enum IteratorKind, ZxValue);
+static ZxValue iterator_step(ZxRuntime *, int, ZxValue);
+
 /* The iterator observes the source length on each advance. Once exhausted,
  * it must remain exhausted even if the source later grows. */
 static ZxValue array_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
@@ -476,95 +489,108 @@ static ZxValue array_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       }
     }
   }
-  ZxValue keys[] = {zx_utf8(r, "done"), zx_utf8(r, "value")};
-  ZxValue values[] = {zx_boolean(done), item};
-  return zx_object(r, keys, values, 2);
+  return iterator_step(r, done, item);
 }
 
 static ZxValue array_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
   ZxValue captures[] = {source, zx_number(0), mode};
-  ZxValue key = zx_utf8(r, "next"),
-          next = zx_native_closure(r, array_next, captures, 3);
-  ZxValue iterator = zx_object(r, &key, &next, 1);
-  iterator.heap->builtin = ZX_ARRAY_ITERATOR;
-  return iterator;
+  return iterator_object(r, ITER_ARRAY, zx_native_closure(r, array_next, captures, 3));
 }
 
-/* Iterable array sources observe mutation between calls to the mapper. For
- * array-like records the length is acquired once, before any callback. */
-static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
-  if (!n || args[0].type == ZX_NULL || args[0].type == ZX_VOID) {
-    zx_error("Array.from needs a source");
-  }
+static ZxValue iterator_direct(ZxRuntime *, ZxValue);
+static ZxValue iterator_invoke(ZxRuntime *, ZxValue, ZxValue);
+static int iterator_read(ZxRuntime *, ZxValue, ZxValue *);
+static void close_records(ZxRuntime *, ZxValue, ZxValue, int, ZxValue);
+static int apply_descriptor(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+
+/* Read the iterator method before construction, and open it afterwards.
+ * The result constructor receives a length only for array-like input. */
+static ZxValue array_from_fill(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t n) {
+  ZxValue *state = fn.heap->items;
   ZxValue source = args[0], mapper = n > 1 ? args[1] : zx_void();
-  if (mapper.type != ZX_VOID && mapper.type != ZX_FUNCTION) {
-    zx_error("Array.from mapper must be a function");
+  ZxValue receiver = n > 2 ? args[2] : zx_void();
+  ZxValue constructor = state[0];
+  int custom =
+      constructor.type == ZX_FUNCTION && constructor.heap->builtin != ZX_BUILTIN_ARRAY;
+  ZxValue method = state[1] = zx_get(r, source, well_known_key(r, "iterator"));
+  int iterable = method.type != ZX_VOID && method.type != ZX_NULL;
+  if (iterable && method.type != ZX_FUNCTION) {
+    property_error(r, "Array.from requires a callable iterator method");
   }
-  int collection = zx_collection_kind(source);
-  if (collection == ZX_BUILTIN_MAP || collection == ZX_BUILTIN_SET) {
-    source = collection_iterator(
-        r, source, zx_utf8(r, collection == ZX_BUILTIN_MAP ? "entries" : "values"));
+  size_t length = iterable ? 0 : array_like_length(r, source);
+  if (!custom && length > UINT32_MAX) {
+    ZxValue message = zx_utf8(r, "invalid array length");
+    zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &message, 1));
   }
-  bool iterator = source.type == ZX_OBJECT && source.heap->builtin == ZX_ARRAY_ITERATOR;
-  bool sequence = source.type == ZX_ARRAY || as_view(source);
-  size_t length = 0;
-  if (!iterator && !sequence &&
-      (source.type == ZX_OBJECT || source.type == ZX_USERDATA)) {
-    ZxValue size = zx_get(r, source, zx_utf8(r, "length"));
-    double count = trunc(property_number(r, size));
-    if (count > UINT32_MAX) {
-      zx_error("invalid array length");
-    }
-    length = count > 0 ? (size_t)count : 0;
+  if (custom) {
+    ZxValue size = zx_number(length);
+    ZxValue params[] = {constructor, zx_array(r, &size, !iterable)};
+    state[2] = reflection_builtin(r, ZX_BUILTIN_REFLECT_CONSTRUCT, params, 2);
+  } else {
+    state[2] = zx_array(r, NULL, 0);
   }
-  ZxValue live[] = {zx_array(r, NULL, 0), zx_void(), zx_void(), zx_void(), zx_void()};
-  ZxRoots roots = {r->roots, live, 5};
-  r->roots = &roots;
-  if (iterator) {
-    live[2] = zx_get(r, source, zx_utf8(r, "next"));
-    live[3] = zx_utf8(r, "done");
-    live[4] = zx_utf8(r, "value");
+  ZxValue result = state[2];
+  if (iterable) {
+    state[3] = iterator_direct(r, iterator_invoke(r, source, method));
   }
-  size_t unit = 0;
-  for (size_t i = 0;; i++) {
-    ZxValue index = zx_number((double)i);
-    if (iterator) {
-      ZxValue step = zx_call(r, live[2], NULL, 0);
-      if (zx_truth(zx_get(r, step, live[3]))) {
+  size_t i = 0;
+  for (;; i++) {
+    if (iterable) {
+      if (!iterator_read(r, state[3], &state[4])) {
         break;
       }
-      live[1] = zx_get(r, step, live[4]);
-    } else if (source.type == ZX_STRING) {
-      if (unit == source.heap->length) {
-        break;
-      }
-      const uint16_t *text = source.heap->text + unit;
-      size_t width = text[0] >= 0xd800 && text[0] <= 0xdbff &&
-                             unit + 1 < source.heap->length && text[1] >= 0xdc00 &&
-                             text[1] <= 0xdfff
-                         ? 2
-                         : 1;
-      live[1] = zx_string(r, text, width);
-      unit += width;
-    } else if (sequence) {
-      if (i >= sequence_length(source)) {
-        break;
-      }
-      live[1] = sequence_item(source, i);
+    } else if (i < length) {
+      state[4] = array_like_item(r, source, i);
     } else {
-      if (i >= length) {
-        break;
-      }
-      live[1] = zx_get(r, source, source.type == ZX_OBJECT ? zx_text(r, index) : index);
+      break;
     }
+    ZxValue index = zx_number(i);
     if (mapper.type == ZX_FUNCTION) {
-      ZxValue call[] = {live[1], index};
-      live[1] = array_callback(r, mapper, call, 2);
+      ZxValue call[] = {state[4], index};
+      state[4] = mapper.heap->builtin >= 0
+                     ? array_callback(r, mapper, call, 2)
+                     : invoke_with_receiver(r, mapper, receiver, call, 2);
     }
-    zx_set(r, live[0], index, live[1]);
+    if (custom) {
+      ZxValue keys[] = {zx_utf8(r, "value"), zx_utf8(r, "writable"),
+                        zx_utf8(r, "enumerable"), zx_utf8(r, "configurable")};
+      ZxValue values[] = {state[4], zx_boolean(1), zx_boolean(1), zx_boolean(1)};
+      ZxValue spec = zx_object(r, keys, values, 4);
+      if (!apply_descriptor(r, result, zx_text(r, index), spec)) {
+        property_error(r, "cannot create Array.from result property");
+      }
+    } else {
+      put_array_index(r, result, i, state[4]);
+    }
+  }
+  if (custom) {
+    zx_set(r, result, zx_utf8(r, "length"), zx_number(i));
+  }
+  return result;
+}
+
+static ZxValue array_from_constructor(ZxRuntime *r, ZxValue constructor,
+                                      const ZxValue *args, size_t n) {
+  if (!n || args[0].type == ZX_NULL || args[0].type == ZX_VOID) {
+    property_error(r, "Array.from needs a source");
+  }
+  if (n > 1 && args[1].type != ZX_VOID && args[1].type != ZX_FUNCTION) {
+    property_error(r, "Array.from mapper must be a function");
+  }
+  ZxValue state[5] = {constructor};
+  ZxValue fill = zx_native_closure(r, array_from_fill, state, 5), result;
+  ZxRoots roots = {r->roots, &fill, 1};
+  r->roots = &roots;
+  if (!zx_protected_call(r, fill, args, n, &result)) {
+    close_records(r, zx_void(), fill.heap->items[3], 1, result);
   }
   r->roots = roots.parent;
-  return live[0];
+  return result;
+}
+
+static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
+  return array_from_constructor(r, zx_void(), args, n);
 }
 
 static ZxValue concat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *args,

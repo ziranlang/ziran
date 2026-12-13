@@ -748,7 +748,8 @@ enum { OBJECT_INDEX_MIN = 16 };
 typedef struct {
   size_t capacity;
   ZxValue descriptors, prototype, boxed;
-  int fixed;
+  ZxHeap *iterator_state;
+  int iterator_kind, fixed;
   size_t slots[];
 } ObjectIndex;
 
@@ -922,21 +923,20 @@ static int sequence_method_name(int type, ZxValue key) {
   return 0;
 }
 
-enum {
-  ZX_ARRAY_ITERATOR = 1,
-  ZX_NULL_PROTOTYPE = 2,
-  ZX_TEMPLATE_ARRAY = 3,
-  ZX_JSON_RAW = 4
-};
+enum { ZX_NULL_PROTOTYPE = 2, ZX_TEMPLATE_ARRAY = 3, ZX_JSON_RAW = 4 };
 
 static bool template_array(ZxValue v) {
   return v.type == ZX_ARRAY && v.heap->builtin == ZX_TEMPLATE_ARRAY;
 }
 
+static ZxValue array_from_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue iterator_from(ZxRuntime *, ZxValue);
-static ZxValue iterator_access(ZxRuntime *, ZxValue, ZxValue);
+static int iterator_instance(ZxRuntime *, ZxValue);
+static ZxValue iterator_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
+                                 size_t);
+static ZxValue iterator_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue iterator_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
-static void iterator_intrinsic(ZxRuntime *, ZxValue, ZxValue);
+static ZxValue iterator_intrinsic(ZxRuntime *, ZxValue, ZxValue);
 static void math_namespace(ZxRuntime *, ZxValue);
 
 #include "properties.h"
@@ -1002,7 +1002,8 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   }
   if (v.type == ZX_ARRAY && zx_is_symbol(key) &&
       equal(key, well_known_key(r, "iterator"))) {
-    key = zx_utf8(r, "values");
+    /* Resolve the actual symbol on the prototype, including replacements. */
+    intrinsic_prototype(r, zx_utf8(r, "Array"));
   }
   if (v.type == ZX_ARRAY && explicit_parent(r, v).type != ZX_VOID) {
     ZxValue parent = explicit_parent(r, v);
@@ -1378,7 +1379,7 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
       builtin_field(r, prototype, "stringify", zx_builtin(r, 16),
                     PROP_WRITE | PROP_CONFIG);
     } else if (named(key, "Iterator") || named(key, "IteratorConstructor")) {
-      iterator_intrinsic(r, key, prototype);
+      prototype = iterator_intrinsic(r, key, prototype);
     } else {
       initialize_prototype(r, key, prototype);
     }
@@ -1413,12 +1414,6 @@ static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   }
   if (value.type == ZX_OBJECT && value.heap->builtin == ZX_NULL_PROTOTYPE) {
     return zx_null();
-  }
-  if (value.type == ZX_OBJECT && value.heap->builtin == ZX_ARRAY_ITERATOR) {
-    return intrinsic_prototype(r, zx_utf8(r, "ArrayIterator"));
-  }
-  if (value.type == ZX_OBJECT && equal(value, known_prototype(r, "ArrayIterator"))) {
-    return intrinsic_prototype(r, zx_utf8(r, "Iterator"));
   }
   if (error_kind(value)) {
     return intrinsic_prototype(
@@ -1518,8 +1513,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return iterator_from(r, n ? args[0] : zx_void());
   }
   if (id == ZX_BUILTIN_IS_ITERATOR) {
-    return zx_boolean(n && args[0].type == ZX_OBJECT &&
-                      args[0].heap->builtin == ZX_ARRAY_ITERATOR);
+    return zx_boolean(n && iterator_instance(r, args[0]));
   }
   if (id == ZX_BUILTIN_JSX_BINDING) {
     if (n != 2 || args[0].type != ZX_FUNCTION) {
@@ -2729,6 +2723,9 @@ static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
           mark(info->descriptors);
           mark(info->prototype);
           mark(info->boxed);
+          if (info->iterator_state) {
+            mark((ZxValue){ZX_FUNCTION, 0, info->iterator_state});
+          }
         }
       } else if (heap->type == ZX_FUNCTION) {
         if (heap->builtin == ZX_HEAP_CLOSURE && heap->closure_prototype) {

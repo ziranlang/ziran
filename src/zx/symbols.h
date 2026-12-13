@@ -58,13 +58,6 @@ static ZxValue symbol_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t 
     }
     return data->registered ? data->description : zx_void();
   }
-  /* The JS host uses the public Node resource-management protocol. These
-   * keys participate in Symbol.for/keyFor and are ineligible as weak keys. */
-  if (id == ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
-      (named(key, "dispose") || named(key, "asyncDispose"))) {
-    key = zx_binary(r, 0, zx_utf8(r, "nodejs."), key);
-    id = ZX_BUILTIN_SYMBOL_FOR;
-  }
   int registered = id == ZX_BUILTIN_SYMBOL_FOR;
   ZxValue *registry = registered                           ? &r->symbol_registry
                       : id == ZX_BUILTIN_WELL_KNOWN_SYMBOL ? &r->well_known_symbols

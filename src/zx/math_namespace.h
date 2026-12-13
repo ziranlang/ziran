@@ -59,24 +59,22 @@ static ZxValue math_sum_precise(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!n) {
     property_error(r, "Math.sumPrecise requires an iterable");
   }
-  ZxValue live[] = {iterator_from(r, args[0]), zx_void()};
+  ZxValue live[] = {iterator_open(r, args[0], 1), zx_void()};
   ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
   uint32_t positive[SUM_WORDS] = {0}, negative[SUM_WORDS] = {0};
   int minus_zero = 1;
   double exceptional = 0;
   uint64_t count = 0;
-  while (iterator_pull(r, live[0], &live[1])) {
+  while (iterator_read(r, live[0], &live[1])) {
     if (++count > UINT64_C(9007199254740991)) {
       ZxValue message = zx_utf8(r, "too many numbers for Math.sumPrecise");
       zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &message, 1));
     }
     if (live[1].type != ZX_NUMBER) {
-      ZxValue close = zx_get(r, live[0], zx_utf8(r, "return"));
-      if (close.type == ZX_FUNCTION) {
-        zx_call(r, close, NULL, 0);
-      }
-      property_error(r, "Math.sumPrecise requires numbers");
+      ZxValue message = zx_utf8(r, "Math.sumPrecise requires numbers");
+      close_records(r, zx_void(), live[0], 1,
+                    error_new(r, ZX_BUILTIN_TYPE_ERROR, &message, 1));
     }
     double x = live[1].number;
     if (!isfinite(x)) {

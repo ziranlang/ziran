@@ -306,6 +306,14 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (named(key, "buffer")) {
     return view->buffer;
   }
+  if (view->kind != ZX_TA_DATA_VIEW && zx_is_symbol(key) &&
+      equal(key, well_known_key(r, "iterator"))) {
+    key = zx_utf8(r, "values");
+  }
+  if (view->kind != ZX_TA_DATA_VIEW &&
+      (named(key, "keys") || named(key, "values") || named(key, "entries"))) {
+    return sequence_member(r, ZX_USERDATA, args[0], key);
+  }
   /* Dynamic receivers use GET then CALL instead of a direct METHOD opcode.
    * Bind exactly the operations supported by typed_method. */
   static const char *const methods[] = {

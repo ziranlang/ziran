@@ -196,7 +196,6 @@
 	path = apps/waozi/shovey
 	url = https://git.waozi.xyz/waozi/shovey.git
 	branch = master
-	shallow = true
 [submodule "modules/gnumeric"]
 	path = modules/gnumeric
 	url = https://git.waozi.xyz/ziran/gnumeric.git

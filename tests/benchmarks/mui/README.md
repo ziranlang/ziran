@@ -20,7 +20,8 @@ only the React and Material import paths, checks that the substitution reverses
 exactly, and type-checks both sets of components. The two entry points in
 `harness/` adapt each runtime's mounting API. Production React DOM and Material UI
 use an esbuild bundle with automatic JSX, minification and production mode.
-`./ziran build --target web` builds the SDK's web output. Both use their default
+`./ziran build --target web` builds the SDK's minified web host and preloads
+the linked ZX image. Both use their default
 component styles. The site's surrounding navigation and CSS are outside the test.
 
 ## Reading the results
@@ -43,6 +44,13 @@ component styles. The site's surrounding navigation and CSS are outside the test
 - Raw output includes every sample, runtime versions, source and artifact hashes,
   and per-file sizes. Gzip sizes sum each file compressed separately at level 9.
   They estimate a cold download and exclude protocol overhead.
+
+## Report summary
+
+For each workload, `summary` gives sample counts, medians, p95, ranges, means
+and population standard deviations for each runtime. `muiToZx` divides the
+React median by the Ziran median. Values above one indicate a faster Ziran
+result. The report also records the SDK compiler's SHA-256 at build time.
 
 Publish a complete report as `site/assets/mui-benchmarks.json`. Update the pinned
 source links in `site/benchmarks.html` with the revision used for that run.

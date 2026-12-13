@@ -119,11 +119,21 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   }
   ZxRestyle result = ZX_RESTYLE_SAME;
   int related_change = 0;
-  if (css_pointer_relatives_needed()) {
+  unsigned relative = css_relative_states() & pointer_states;
+  if (relative) {
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      if ((retained[i].css.state ^ zx_ui.pointer.state[i]) & relative) {
+        related_change = 1;
+        break;
+      }
+    }
+  }
+  if (related_change) {
+    /* :has() may read a later node. Publish every state before matching
+       relatives. Keep the old states for the incremental path below. */
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       unsigned state =
           (retained[i].css.state & ~pointer_states) | zx_ui.pointer.state[i];
-      related_change |= state != retained[i].css.state;
       retained[i].css.state = zx_ui.bundle->node[i].control_state = state;
     }
   }

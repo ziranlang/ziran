@@ -209,9 +209,9 @@ static uint64_t candidates(const RuleIndex *block, const CssNodeFilter *node) {
 
 static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
-static unsigned observed_states;
+static unsigned observed_states, relative_states;
 static int has_transition_rules;
-static int structural_head, stateful_relatives, needs_sibling_info, needs_relatives;
+static int structural_head, needs_sibling_info, needs_relatives;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
 
@@ -554,10 +554,10 @@ static int add_rule(CP *p, const char *selector) {
   copy_selector(p, r->selector, trim(buf));
   r->compiled = css_selector_compile(r->selector, &r->filter);
   index_rule(index, &r->filter);
-  int structural = 0;
+  int structural = 0, relative = 0;
   for (const char *q = r->selector; *q; q++) {
     if (!strncasecmp(q, ":has(", 5)) {
-      structural = needs_relatives = stateful_relatives = 1;
+      structural = needs_relatives = relative = 1;
     }
     if (*q == ':' &&
         (!strncasecmp(q + 1, "first-", 6) || !strncasecmp(q + 1, "last-", 5) ||
@@ -567,11 +567,19 @@ static int add_rule(CP *p, const char *selector) {
     }
   }
   if (strchr(r->selector, '+') || strchr(r->selector, '~')) {
-    needs_sibling_info = structural = 1;
-    /* A static sibling combinator cannot observe hover, press or focus.
-     * Stay conservative for pseudo-classes, scoped and conditional rules. */
-    if (strchr(r->selector, ':') || p->scope || p->media) {
-      stateful_relatives = 1;
+    needs_sibling_info = structural = relative = 1;
+  }
+  if (relative) {
+    /* A static :has() and a sibling rule for :focus-visible do not depend
+       on hover or press. Include states inside selector arguments and on
+       the final compound. Scope boundaries can have their own selectors. */
+    relative_states |= css_observed_states(r->selector, 1);
+    for (const MediaCondition *condition = p->media; condition;
+         condition = condition->parent) {
+      if (condition->scoped || condition->container) {
+        relative_states = ~0u;
+        break;
+      }
     }
   }
   if (structural) {
@@ -1229,8 +1237,8 @@ int css_tree_info_needed(void) {
   return structural_head != 0;
 }
 
-int css_pointer_relatives_needed(void) {
-  return stateful_relatives;
+unsigned css_relative_states(void) {
+  return relative_states;
 }
 
 /* The filter only excludes impossible targets. Include pseudo-elements
@@ -1277,8 +1285,8 @@ void css_reset(void) {
   rules = NULL;
   nrules = 0;
   rule_capacity = 0;
-  observed_states = 0;
-  structural_head = stateful_relatives = needs_sibling_info = needs_relatives = 0;
+  observed_states = relative_states = 0;
+  structural_head = needs_sibling_info = needs_relatives = 0;
   css_selector_observations_clear();
   has_transition_rules = 0;
   rules_changed();

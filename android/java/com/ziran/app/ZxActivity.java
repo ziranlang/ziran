@@ -457,9 +457,13 @@ public class ZxActivity extends ResultActivity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        discardUnusedIcons();
-        recentPages.evictAll();
+        // Neighbours can be decoded off-thread. Evicting the last visible
+        // page also forces a synchronous decode on the next tab switch.
         previews.evictAll();
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            discardUnusedIcons();
+            recentPages.evictAll();
+        }
     }
 
     @Override

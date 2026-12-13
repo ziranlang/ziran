@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Avoid restyling the whole screen on a press when sibling and `:has()`
+  selectors only watch other states. On Android, drop page previews first
+  under moderate memory pressure so the last visible page can reopen quickly.
+- Speed up Practice banners by reusing cloud samples and skipping the still
+  image beneath opaque artwork. Keep the original reduced-motion images.
 - Prepare small packaged WebP icon sheets on Android's image worker after
   the first frame. Keep a separate pixel budget for these sheets so opening
   the app launcher can reuse decoded profile artwork.

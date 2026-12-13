@@ -90,7 +90,7 @@ int css_selector_match(const CssSelector *, const CssNode *, const CssNode *, in
 unsigned css_observed_states(const char *, int custom_properties);
 int css_tree_info_needed(void);
 int css_sibling_info_needed(void);
-int css_pointer_relatives_needed(void);
+unsigned css_relative_states(void);
 int css_structural_target(const CssNode *node);
 int css_relative_info_needed(void);
 int css_text_is_empty(const char *);

@@ -12,6 +12,27 @@ from the root checkout with `./ziran run examples/NAME/main.tsx`.
 | [Folder](../examples/desktop/main.tsx) | Show hidden files, refresh and change a file outside the window | A hook owns a paged directory, polls changes and releases it on unmount. Set `ZX_NAMESPACE_ROOT` before running on Linux. |
 | [Shell](../examples/terminal/main.tsx) | Run `echo hello` in the shell, then enter `hello` in Find | An effect owns a session. The same screen explains when the host cannot run a local shell. |
 
+## Check components with the app’s renderer
+
+For a project that mounts through React DOM, set the renderer in `ziran.toml`
+so `ziran check src/Component.tsx` sees the same event types and JSX semantics
+as the complete app. Use an exact [package mapping](packaging.md) or a locked
+entry such as `ziran/react/client`.
+
+```toml
+[jsx]
+renderer = "react-dom/client"
+
+[imports]
+"react-dom/client" = "ziran/react/client"
+```
+
+The compiler reads the entry’s exported `JSXRuntime` and `JSXEvent` types.
+The application still imports `createRoot` to mount the UI. A conflicting
+renderer is an error. Omit `[jsx]` for native ZX views. Without this setting,
+only a value import of a renderer declaring `JSXRuntime = "preserve"` changes
+how JSX is compiled.
+
 ## Compose the screen
 
 Use stable IDs for items, one state owner per choice, and ordinary CSS classes.

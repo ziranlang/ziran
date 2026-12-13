@@ -524,8 +524,14 @@ static void page_preloads(ZxValue props) {
 }
 
 void zx_ui_bind_events(Node *node, ZxValue props, int id) {
-  node->swipe_threshold = zx_ui_numeric(props, "swipeThreshold", 0);
-  if (node->swipe_threshold > 0 && zx_ui.page_preloads) {
+  ZxValue threshold = zx_ui_evaluate(zx_ui_get(props, "swipeThreshold"));
+  node->swipe_threshold = threshold.type == ZX_NUMBER ? (int)threshold.number : 0;
+  // A one-slide or reduced-motion carousel still owns packaged previews.
+  // Use the same image cache without enabling a horizontal gesture.
+  node->page_artwork =
+      node->swipe_threshold > 0 || (threshold.type == ZX_NUMBER &&
+                                    zx_ui_get(props, "preloadImages").type != ZX_VOID);
+  if (node->page_artwork && zx_ui.page_preloads) {
     page_preloads(props);
   }
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));

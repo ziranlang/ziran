@@ -1,3 +1,6 @@
+import { updates } from "./updates.ts";
+import { hookUpdates } from "./hook-updates.ts";
+import { lifecycle } from "./lifecycle.ts";
 import { components } from "./components.ts";
 import { hooks } from "./hooks.ts";
 import type { Probe } from "../components/run.ts";
@@ -5,6 +8,9 @@ import type { Probe } from "../components/run.ts";
 export const cases: Probe[] = [
   ...components,
   ...hooks,
+  ...lifecycle,
+  ...updates,
+  ...hookUpdates,
   {
     id: "state-replace-slide-key",
     feature: "useState",

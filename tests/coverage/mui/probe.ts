@@ -8,7 +8,9 @@ export function view(
   markup: string,
   read: Probe["read"],
   expected: string | string[],
-  options: Partial<Pick<Probe, "selector" | "ready" | "steps" | "imports">> & {
+  options: Partial<
+    Pick<Probe, "selector" | "ready" | "detached" | "steps" | "imports">
+  > & {
     setup?: string;
   } = {}
 ): Probe {

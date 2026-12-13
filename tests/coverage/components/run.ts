@@ -1,10 +1,17 @@
 import { strict as assert } from "node:assert";
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { buildSync } from "esbuild";
-import { chromium, type Browser, type Page } from "playwright-core";
+import {
+  compileWeb,
+  launchBrowser,
+  openWeb,
+  root,
+  settle,
+  target,
+  verifyReference
+} from "./browser.ts";
+import type { Browser, Page } from "playwright-core";
 import { buildCompiler } from "../compiler.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
@@ -13,6 +20,7 @@ type Step =
   | string
   | { fill: string; value: string }
   | { press: string; key: string }
+  | { key: string }
   | { hover: string };
 
 export type Probe = {
@@ -25,13 +33,12 @@ export type Probe = {
   steps?: Step[];
   selector?: string;
   ready?: string[];
+  detached?: string[];
   read?: (node: HTMLElement) => string;
   expected: string[];
 };
 
-const root = path.resolve(import.meta.dirname, "../../..");
 const modules = path.join(root, "modules");
-const target = "http://127.0.0.1/";
 
 // Import the API under test first, before helpers that a compound view needs.
 function dependencies(probe: Probe, material: boolean) {
@@ -93,8 +100,7 @@ function referenceBundle(probes: Probe[], material: boolean) {
   return bundle.outputFiles[0].contents;
 }
 
-async function observe(page: Page, probe: Probe) {
-  const trace: string[] = [];
+async function observe(page: Page, probe: Probe, trace: string[] = []) {
   for (const step of [null, ...(probe.steps ?? [])]) {
     if (typeof step === "string") {
       await page.locator(step).click();
@@ -102,6 +108,8 @@ async function observe(page: Page, probe: Probe) {
       await page.locator(step.fill).fill(step.value);
     } else if (step && "press" in step) {
       await page.locator(step.press).press(step.key);
+    } else if (step && "key" in step) {
+      await page.keyboard.press(step.key);
     } else if (step && "hover" in step) {
       await page.locator(step.hover).hover();
     }
@@ -109,12 +117,11 @@ async function observe(page: Page, probe: Probe) {
     if (ready) {
       await page.locator(ready).waitFor({ state: "attached" });
     }
-    await page.evaluate(
-      () =>
-        new Promise<void>((done) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => done()))
-        )
-    );
+    const detached = probe.detached?.[trace.length];
+    if (detached) {
+      await page.locator(detached).waitFor({ state: "detached" });
+    }
+    await settle(page);
     const node = page.locator(probe.selector ?? "#probe");
     trace.push(
       probe.read ? await node.evaluate(probe.read) : (await node.textContent())!.trim()
@@ -170,24 +177,9 @@ export async function components(
   env: NodeJS.ProcessEnv
 ) {
   const material = reference.suite === "mui";
-  const name = material ? "@mui/material" : "react";
-  const entry = material ? "index.mjs" : "cjs/react.production.js";
-  const installed = path.join(root, "node_modules", name);
-  const source = fs.readFileSync(path.join(installed, entry));
-  assert.equal(
-    createHash("sha256").update(source).digest("hex"),
-    reference.sources[0].sha256
-  );
-  assert.equal(
-    JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8")).version,
-    reference.sources[0].version
-  );
+  verifyReference(reference);
   buildCompiler();
-  const browser = await chromium.launch({
-    executablePath:
-      env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
-    env
-  });
+  const browser = await launchBrowser(env);
   const results = [];
   try {
     const probes = material ? mui : react;
@@ -199,32 +191,15 @@ export async function components(
       const input = path.join(dir, "probe.tsx");
       fs.writeFileSync(input, program(probe, material, dir));
       const errors: string[] = [];
+      const actual: string[] = [];
       let page: Page | undefined;
       try {
-        execFileSync(
-          path.join(root, "build/ziran-compile"),
-          ["build", input, "--target", "web", "-o", path.join(dir, "view")],
-          {
-            cwd: root,
-            env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: path.join(root, "build") },
-            stdio: "pipe",
-            timeout: 30000
-          }
-        );
+        compileWeb(input, dir, env);
         page = await browser.newPage();
         page.setDefaultTimeout(5000);
         page.on("pageerror", (e) => errors.push(e.message));
-        await page.route(target + "**", (route) => {
-          const file = path.join(
-            dir,
-            path.basename(new URL(route.request().url()).pathname)
-          );
-          return fs.existsSync(file)
-            ? route.fulfill({ path: file })
-            : route.fulfill({ status: 404 });
-        });
-        await page.goto(target + "view.html");
-        const actual = await observe(page, probe);
+        await openWeb(page, dir);
+        await observe(page, probe, actual);
         assert.deepEqual(errors, []);
         assert.deepEqual(actual, expected);
         results.push({
@@ -250,6 +225,7 @@ export async function components(
           id,
           feature,
           expected,
+          actual,
           status: "fail" as const,
           backends: page ? { compile: "pass", browser: "fail" } : { compile: "fail" },
           detail

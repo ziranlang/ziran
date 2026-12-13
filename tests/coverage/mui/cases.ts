@@ -1,3 +1,8 @@
+import { variants } from "./variants.ts";
+import { formStates } from "./form-states.ts";
+import { overlayStates } from "./overlay-states.ts";
+import { navigationStates } from "./navigation-states.ts";
+import { interactions } from "./interactions.ts";
 import { surfaces } from "./surfaces.ts";
 import { forms } from "./forms.ts";
 import { navigation } from "./navigation.ts";
@@ -9,6 +14,11 @@ export const cases: Probe[] = [
   ...forms,
   ...navigation,
   ...overlays,
+  ...interactions,
+  ...variants,
+  ...formStates,
+  ...overlayStates,
+  ...navigationStates,
   {
     id: "button-click-and-disable",
     feature: "Button",

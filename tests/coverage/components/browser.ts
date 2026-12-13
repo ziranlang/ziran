@@ -1,0 +1,89 @@
+import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium, type Page } from "playwright-core";
+
+export const root = path.resolve(import.meta.dirname, "../../..");
+export const target = "http://127.0.0.1/";
+
+export function verifyReference(reference: {
+  suite: string;
+  sources: { sha256: string; version: string }[];
+}) {
+  const material = reference.suite === "mui";
+  const name = material ? "@mui/material" : "react";
+  const entry = material ? "index.mjs" : "cjs/react.production.js";
+  const installed = path.join(root, "node_modules", name);
+  const source = fs.readFileSync(path.join(installed, entry));
+  assert.equal(
+    createHash("sha256").update(source).digest("hex"),
+    reference.sources[0].sha256
+  );
+  assert.equal(
+    JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8")).version,
+    reference.sources[0].version
+  );
+}
+
+export function launchBrowser(env: NodeJS.ProcessEnv) {
+  // The shared runner removes all display variables. Only opt in to a headed
+  // browser when explicitly launched inside xvfb-run's private session.
+  const headed = process.env.ZIRAN_COVERAGE_XVFB === "1";
+  const clean = { ...env, HARMONY_DESKTOP_RECOVERY: "0" } as NodeJS.ProcessEnv;
+  for (const key of [
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "XAUTHORITY",
+    "DBUS_SESSION_BUS_ADDRESS"
+  ]) {
+    delete clean[key];
+  }
+  if (headed) {
+    const { DISPLAY, XAUTHORITY } = process.env;
+    assert(
+      DISPLAY && /^:[1-9]\d*$/.test(DISPLAY) && XAUTHORITY?.includes("/xvfb-run."),
+      "Run headed coverage inside xvfb-run -a"
+    );
+    Object.assign(clean, { DISPLAY, XAUTHORITY });
+  }
+  return chromium.launch({
+    executablePath:
+      env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
+    headless: !headed,
+    env: clean
+  });
+}
+
+export function compileWeb(input: string, dir: string, env: NodeJS.ProcessEnv) {
+  execFileSync(
+    path.join(root, "build/ziran-compile"),
+    ["build", input, "--target", "web", "-o", path.join(dir, "view")],
+    {
+      cwd: root,
+      env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: path.join(root, "build") },
+      stdio: "pipe",
+      timeout: 30000
+    }
+  );
+}
+
+export async function openWeb(page: Page, dir: string) {
+  await page.route(target + "**", (route) => {
+    const file = path.join(dir, path.basename(new URL(route.request().url()).pathname));
+    return fs.existsSync(file) && fs.statSync(file).isFile()
+      ? route.fulfill({ path: file })
+      : route.fulfill({ status: 404 });
+  });
+  await page.goto(target + "view.html");
+}
+
+export async function settle(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done()))
+      )
+  );
+}

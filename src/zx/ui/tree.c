@@ -48,7 +48,12 @@ static size_t region_slot(ZxHeap *token) {
 
 static Node *prior_nodes;
 static StyleInput *prior_styles;
-static int prior_count;
+
+/* Keep at most one window of explicitly memoized rows across short visits
+   to other views. Repeated rebuilds without a list expire it. */
+enum { REGION_LIFETIME = 32 };
+
+static int prior_count, prior_age;
 static size_t prior_capacity;
 static unsigned char transferred[BUNDLE_MAX_NODE];
 static ZxValue prior_events, prior_roots, region_tokens;
@@ -209,13 +214,7 @@ static int same_css(const StyleInput *a, const StyleInput *b) {
       memcmp(&a->base, &b->base, sizeof a->base) ||
       x->attribute_count != y->attribute_count || !same_text(x->tag, y->tag) ||
       !same_text(x->id, y->id) || !same_text(x->classes, y->classes) ||
-      !same_text(x->inline_style, y->inline_style) ||
-      /* A virtual row changes sibling position when the first visible row
-       * leaves. Only structural selectors can observe that change. */
-      (css_tree_info_needed() && x->child_index != y->child_index) ||
-      x->child_count != y->child_count || x->type_index != y->type_index ||
-      x->type_count != y->type_count || css_sibling_info_needed() ||
-      x->child_elements != y->child_elements || same_text(x->text, y->text) == 0) {
+      !same_text(x->inline_style, y->inline_style)) {
     return 0;
   }
   for (size_t i = 0; i < x->attribute_count; i++) {
@@ -305,13 +304,21 @@ static int restore_region(ZxValue token, Node *parent) {
   const size_t first_event = zx_ui.events.heap->length;
   const size_t events = region->end_event - region->first_event;
   const int event_offset = (int)first_event - (int)region->first_event;
-  if (region->revision != css_revision() || !same_ancestors(id, old_id) ||
-      end > BUNDLE_MAX_NODE || first_style + end - id - 1 > BUNDLE_MAX_STYLE ||
+  if (region->revision != css_revision() || end > BUNDLE_MAX_NODE ||
+      first_style + end - id - 1 > BUNDLE_MAX_STYLE ||
       first_event + events > EVENT_ENTRY) {
     return 0;
   }
+  /* Structural fields only exist after the sibling pass. Comparing them to
+     an unfinished tree made one :last-child anywhere disable all row reuse.
+     Recompute styles against the new ancestry, then run the normal sibling
+     pass. Inline text may already have been flattened into its parent. */
+  int restyle = prior_age || css_tree_info_needed() || !same_ancestors(id, old_id);
   for (int i = id + 1; i < end; i++) {
-    if ((prior_nodes[i - offset].control_state & pointer) != zx_ui.pointer.state[i]) {
+    const Node *node = &prior_nodes[i - offset];
+    if ((node->control_state & pointer) != zx_ui.pointer.state[i] ||
+        (restyle && ui_elements[node->tag].kind == ELEM_INLINE) ||
+        (offset && !strncmp(select_string(node, SEM_ID), "ziran-control-", 14))) {
       return 0;
     }
   }
@@ -359,7 +366,14 @@ static int restore_region(ZxValue token, Node *parent) {
     }
     zx_css_copy_node(css);
     css->parent = &retained[node->parent].css;
-    css->computed = &retained[i].base;
+    if (restyle) {
+      css->child_count = css->child_elements = css->type_count = css->type_index = 0;
+      css->first_child = css->previous_sibling = css->next_sibling = NULL;
+      css->text = NULL;
+      apply_style(i);
+    } else {
+      css->computed = &retained[i].base;
+    }
     b->style[node->style_id] = retained[i].base;
   }
   b->nnode = end;
@@ -382,7 +396,7 @@ static int can_retain_region(int id) {
     const Node *n = &b->node[i];
     if (!strcmp(retained[i].css.tag, "label") || n->child || n->dialog_open ||
         n->popover_open || n->placeholder_style || n->scene3d || n->option_label ||
-        n->option_value || n->range || choice_kind(n) ||
+        n->option_value || n->range || n->image.load || choice_kind(n) ||
         !strcmp(retained[i].css.tag, "select")) {
       return 0;
     }
@@ -767,8 +781,37 @@ static void forget_prior_tree(void) {
     free((void *)prior_styles[i].css.inline_style);
     dispose_node(&prior_nodes[i]);
   }
-  prior_count = 0;
+  prior_count = prior_age = 0;
   prior_events = prior_roots = zx_void();
+}
+
+/* No row transferred to the current tree. Discard unrelated nodes and
+   handlers before keeping the row tokens and their event slots alive. The
+   other CSS arena stays untouched until a new memoized window replaces it. */
+static void keep_prior_rows(void) {
+  if (!prior_age) {
+    size_t event = 0;
+    for (int i = 0; i < prior_count; i++) {
+      const NativeRegion *region = &prior_regions[i];
+      if (region->token.type == ZX_ARRAY) {
+        while (event < region->first_event) {
+          prior_events.heap->items[event++] = zx_void();
+        }
+        event = region->end_event;
+        i = region->end - 1;
+      } else {
+        free((void *)prior_styles[i].css.inline_style);
+        dispose_node(&prior_nodes[i]);
+        transferred[i] = 1;
+      }
+    }
+    while (event < prior_events.heap->length) {
+      prior_events.heap->items[event++] = zx_void();
+    }
+  }
+  prior_age++;
+  ZxValue roots[] = {zx_ui.events, prior_roots};
+  zx_ui.runtime->retained = zx_array(zx_ui.runtime, roots, 2);
 }
 
 static void save_prior_tree(void) {
@@ -868,9 +911,9 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
 }
 
 void zx_ui_tree_refresh(void) {
-  forget_prior_tree();
   int keep = region_count != 0;
   if (keep) {
+    forget_prior_tree();
     save_prior_tree();
   }
   clear_tree(keep);
@@ -924,8 +967,13 @@ void zx_ui_tree_refresh(void) {
     }
     css_cache_tree(0);
   }
+  if (prior_count && !region_count && prior_age < REGION_LIFETIME &&
+      styles_before == zx_ui.stylesheet_count) {
+    keep_prior_rows();
+  } else {
+    forget_prior_tree();
+  }
   zx_ui.runtime->roots = prior.parent;
-  forget_prior_tree();
   styles_settled = styles_before == zx_ui.stylesheet_count;
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
   choice_end(&zx_ui.choices);

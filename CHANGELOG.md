@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reuse unchanged virtual list rows when returning to a screen and update
+  their styles after a reorder. Skip redundant layout of fixed-height flex
+  columns when the child’s size is independent of its content.
+
 - Run xterm.js and Marked examples from Coverage in C, TypeScript and Lua.
   The terminal reuses the libvterm engine. Inspect individual case results for
   each frontend and run the selected language across both UI galleries.

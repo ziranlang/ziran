@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Spread any iterable in array literals and calls, as in `[...new Set(items)]`
+  and `Math.max(...values.keys())`; values without an iterator throw a
+  `TypeError`. `Set` methods such as `union` and `isSubsetOf` accept set-like
+  objects with `size`, `has` and `keys`, validating `size` as JavaScript does.
+
 - Reject invalid regular expression modifiers such as `(?s-s:a)` and `(?-:a)`,
   and lone or incomplete quantifier braces like `/a{1,/u` in Unicode mode,
   with a `SyntaxError` as JavaScript requires.

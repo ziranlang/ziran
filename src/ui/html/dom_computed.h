@@ -492,6 +492,7 @@ enum {
 typedef struct {
   double width, height, font_size;
   const char *current_color;
+  int vertical;
 } ComputedBox;
 
 static int computed_token_is(const char *token, size_t length, const char *word) {
@@ -658,7 +659,22 @@ static void computed_serialize(const char *key, char *value, size_t size,
     computed_shadows(value, size, 0);
   } else if (!strcmp(key, "box-shadow")) {
     computed_shadows(value, size, 1);
-  } else if (!strcmp(key, "text-emphasis")) {
+  } else if (!strcmp(key, "text-size-adjust") && !strcasecmp(value, "none")) {
+    snprintf(value, size, "100%%");
+  } else if (!strcmp(key, "text-box")) {
+    /* An omitted trim with an explicit edge means trim-both. The initial
+     * auto edge is omitted when serializing an explicit trim. */
+    if (!strcasecmp(value, "auto")) {
+      snprintf(value, size, "trim-both");
+    } else if (!strncmp(value, "trim-", 5) && computed_ends_with(value, " auto")) {
+      value[strlen(value) - 5] = 0;
+    }
+  } else if (!strcmp(key, "text-emphasis") || !strcmp(key, "text-emphasis-style")) {
+    if (!strcasecmp(value, "filled") || !strcasecmp(value, "open")) {
+      int open = !strcasecmp(value, "open");
+      snprintf(value, size, "%s%s", open ? "open " : "",
+               box->vertical ? "sesame" : "dot");
+    }
     if (!strncmp(value, "filled ", 7) || !strncmp(value, "open ", 5)) {
       size_t at = 0, length = computed_token(value, &at), next = at + length;
       int shape = 0;
@@ -672,6 +688,9 @@ static void computed_serialize(const char *key, char *value, size_t size,
       if (shape && !strncmp(value, "filled ", 7)) {
         memmove(value, value + 7, strlen(value + 7) + 1);
       }
+    }
+    if (!strcmp(key, "text-emphasis-style")) {
+      return;
     }
     computed_rewrite(value, size, COMPUTED_COLORS, box);
     size_t at = 0, last = 0, length;
@@ -718,9 +737,10 @@ static void computed_serialize(const char *key, char *value, size_t size,
     strncat(value, " links", size - strlen(value) - 1);
   } else if (!strcmp(key, "timeline-trigger-active-range") &&
              !strncmp(value, "auto ", 5)) {
-    char rest[256];
-    snprintf(rest, sizeof rest, "%s", value + 5);
-    snprintf(value, size, "normal %s", rest);
+    if (strlen(value) + 2 < size) {
+      memmove(value + 7, value + 5, strlen(value + 5) + 1);
+      memcpy(value, "normal ", 7);
+    }
   } else if (!strcmp(key, "math-depth") && !strcmp(value, "auto-add")) {
     snprintf(value, size, "0");
   } else if (!strcmp(key, "zoom")) {

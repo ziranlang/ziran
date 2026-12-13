@@ -55,7 +55,7 @@ export function RatingStars() {
       <Rating
         name="experience"
         value={score}
-        onChange={(_, value) => setScore(value)}
+        onChange={(_, value) => setScore(value ?? 0)}
       />
       <strong>{score} / 5</strong>
     </div>

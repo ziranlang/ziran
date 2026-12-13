@@ -13,6 +13,8 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/epoll.h>
+#include <unistd.h>
 #include "../../zx/ui.h"
 #include "../../accessibility.h"
 #include "../../platform.h"
@@ -88,6 +90,8 @@ static int dynamic_images[7];
 static int page_images[MAX_IMAGE], page_image_count;
 static unsigned input_modifiers;
 static int dispatching_frame;
+static int wake_queue = -1, wake_pending;
+static jmethodID schedule_wake;
 void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
 void zx_native_bind(ZxRuntime *);
@@ -559,18 +563,28 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeDispose(JNIEnv *e
   (void)host;
   jni = env;
   zx_dispose(&machine);
+  if (wake_queue >= 0) {
+    ALooper_removeFd(ALooper_forThread(), wake_queue);
+    close(wake_queue);
+    wake_queue = -1;
+    wake_pending = 0;
+  }
   memset(&machine, 0, sizeof machine);
   started_view = 0;
 }
 
-/* A readable wake descriptor asks the activity for a frame, where the module
-   that registered it drains it. */
+/* ALooper is level triggered. A module may not drain its descriptor until a
+   later frame (or until the window returns). Consume only readiness edges here,
+   leaving the data for the module, so a paused activity cannot spin the UI thread. */
 static int wake_ready(int descriptor, int events, void *data) {
-  (void)descriptor;
   (void)events;
   (void)data;
-  if (jni && activity) {
-    (*jni)->CallVoidMethod(jni, activity, invalidate);
+  struct epoll_event ready[16];
+  if (epoll_wait(descriptor, ready, 16, 0) > 0 && !wake_pending) {
+    wake_pending = 1;
+    if (jni && activity) {
+      (*jni)->CallVoidMethod(jni, activity, schedule_wake);
+    }
   }
   return 1;
 }
@@ -581,13 +595,25 @@ int platform_wake(int descriptor, int on) {
     return -1;
   }
   if (!on) {
-    ALooper_removeFd(looper, descriptor);
+    if (wake_queue >= 0) {
+      epoll_ctl(wake_queue, EPOLL_CTL_DEL, descriptor, NULL);
+    }
     return 0;
   }
-  return ALooper_addFd(looper, descriptor, ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT,
-                       wake_ready, NULL) == 1
-             ? 0
-             : -1;
+  if (wake_queue < 0) {
+    wake_queue = epoll_create1(EPOLL_CLOEXEC);
+    if (wake_queue < 0) {
+      return -1;
+    }
+    if (ALooper_addFd(looper, wake_queue, ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT,
+                      wake_ready, NULL) != 1) {
+      close(wake_queue);
+      wake_queue = -1;
+      return -1;
+    }
+  }
+  struct epoll_event edge = {.events = EPOLLIN | EPOLLET};
+  return epoll_ctl(wake_queue, EPOLL_CTL_ADD, descriptor, &edge);
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
@@ -599,6 +625,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
       (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;III)I");
   height = (*env)->GetMethodID(env, activity_class, "textHeight", "(III)I");
   invalidate = (*env)->GetMethodID(env, activity_class, "requestFrame", "()V");
+  schedule_wake =
+      (*env)->GetMethodID(env, activity_class, "scheduleServiceFrame", "()V");
   invalidate_page = (*env)->GetMethodID(env, activity_class, "requestPageFrame", "()V");
   picture_available =
       (*env)->GetMethodID(env, activity_class, "pictureInPictureAvailable", "()Z");
@@ -807,6 +835,7 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env
                                                                      jdouble time) {
   (void)self;
   jni = env;
+  wake_pending = 0;
   dispatching_frame = 1;
   int changed = zx_ui_frame(time);
   dispatching_frame = 0;
@@ -817,7 +846,7 @@ JNIEXPORT jboolean JNICALL
 Java_com_ziran_app_ZxActivity_nativeFramesPending(JNIEnv *env, jobject self) {
   (void)self;
   jni = env;
-  return zx_ui_frames_pending() ? JNI_TRUE : JNI_FALSE;
+  return wake_pending || zx_ui_frames_pending() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env,

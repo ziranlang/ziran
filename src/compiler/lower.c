@@ -277,7 +277,7 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
   return temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
 }
 
-typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_SCRIPT } BindMode;
+typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL } BindMode;
 
 static void bind_pattern(Function *, Node *, uint32_t, BindMode);
 static void start(Function *, Frontend *, SourceModule *, Function *, const char *,
@@ -429,7 +429,23 @@ static Place location(Function *f, Symbol *symbol, Node *node) {
   return (Place){.kind = 2, .slot = l->slot};
 }
 
+static void check_lexical(Function *f, Symbol *symbol) {
+  Symbol *s = frontend_resolve(symbol);
+  if (!s || !s->lexical_ready) {
+    return;
+  }
+  uint32_t ready = TEMP(f, GLOBAL_GET, s->module->index, s->lexical_ready);
+  uint32_t fail = EMIT(f, BRANCH, ready, 0);
+  uint32_t valid = EMIT(f, JUMP, 0);
+  output(f)->code[fail].args[1] = output(f)->length;
+  uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
+  EMIT(f, THROW,
+       TEMP(f, CALL, error, string(f, "Cannot access binding before initialization")));
+  output(f)->code[valid].args[0] = output(f)->length;
+}
+
 static uint32_t read_symbol(Function *f, Symbol *s, Node *n) {
+  check_lexical(f, s);
   Place l = location(f, s, n);
   if (!l.kind) {
     return TEMP(f, GLOBAL_GET, l.module, l.slot);
@@ -536,14 +552,25 @@ static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
   return result;
 }
 
+// Only declaration evaluation ends the temporal dead zone. The document
+// host owns lexical cells for scripts, standalone cycles use a ZX flag.
+static void initialize_lexical(Function *f, Symbol *s, Node *node, uint32_t value) {
+  ZxModule *out = &f->frontend->runtime->program.modules[f->module->index];
+  if (f->module->script) {
+    s->script_initializer = out->slots++;
+    EMIT(f, GLOBAL_SET, f->module->index, s->script_initializer, value);
+  } else {
+    write_symbol(f, s, value, node);
+    if (s->lexical_ready) {
+      EMIT(f, GLOBAL_SET, f->module->index, s->lexical_ready, TEMP(f, BOOLEAN, 1));
+    }
+  }
+}
+
 static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   if (p->kind == N_NAME) {
-    if (mode == BIND_SCRIPT) {
-      /* Only a declaration may end the temporal dead zone, even when its
-       * initializer calls a function that assigns to the same variable. */
-      ZxModule *m = &f->frontend->runtime->program.modules[f->module->index];
-      p->symbol->script_initializer = m->slots++;
-      EMIT(f, GLOBAL_SET, f->module->index, p->symbol->script_initializer, value);
+    if (mode == BIND_LEXICAL) {
+      initialize_lexical(f, p->symbol, p, value);
       return;
     }
     if (mode == BIND_LOCAL) {
@@ -757,6 +784,13 @@ static uint32_t read_reference(Function *f, Reference r) {
 
 static void write_reference(Function *f, Reference r, uint32_t value) {
   if (r.symbol) {
+    if (r.symbol->alias && frontend_javascript(f->module)) {
+      uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+      EMIT(f, THROW,
+           TEMP(f, CALL, error, string(f, "Assignment to an import binding")));
+      return;
+    }
+    check_lexical(f, r.symbol);
     write_symbol(f, r.symbol, value, r.node);
   } else {
     EMIT(f, SET, r.object, r.key, value);
@@ -1563,13 +1597,17 @@ static void block_declarations(Function *f, Node *node, int global) {
   }
 }
 
-static void block(Function *f, Node *node, int global) {
-  block_declarations(f, node, global);
+static void block_statements(Function *f, Node *node, int global) {
   for (Node *n = node->items; n; n = n->next) {
     if (n->kind != N_FUNCTION) {
       statement(f, n, global);
     }
   }
+}
+
+static void block(Function *f, Node *node, int global) {
+  block_declarations(f, node, global);
+  block_statements(f, node, global);
 }
 
 static void patch_loop(Function *f, Loop *loop, uint32_t step) {
@@ -1687,8 +1725,8 @@ static void statement(Function *f, Node *n, int global) {
       }
       uint32_t value = expression(f, b->b);
       BindMode mode = global || (n->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL;
-      if (global && f->module->script && !(n->flags & F_VAR)) {
-        mode = BIND_SCRIPT;
+      if (global && (f->module->script || f->module->cycle) && !(n->flags & F_VAR)) {
+        mode = BIND_LEXICAL;
       }
       bind_pattern(f, b->a, value, mode);
     }
@@ -1930,7 +1968,8 @@ static void statement(Function *f, Node *n, int global) {
   case N_EXPORT:
     if (n->flags & F_DEFAULT) {
       uint32_t value = expression(f, n->a);
-      write_symbol(f, n->symbol, value, n);
+      n->flags |= F_CONST;
+      initialize_lexical(f, n->symbol, n, value);
     }
     return;
   case N_IMPORT:
@@ -1964,10 +2003,23 @@ static uint32_t module_evaluator(Frontend *frontend, SourceModule *module,
   Function eval;
   start(&eval, frontend, module, NULL, "<evaluate>", 0);
   uint32_t slot = frontend->runtime->program.modules[module->index].slots++;
+  SourceModule *cycle = module->cycle;
+  if (cycle) {
+    uint32_t error = TEMP(&eval, GLOBAL_GET, cycle->index, cycle->failure_slot);
+    uint32_t clear = EMIT(&eval, BRANCH, error, 0);
+    uint32_t reason = TEMP(&eval, GET, error, number(&eval, 1));
+    EMIT(&eval, THROW, reason);
+    output(&eval)->code[clear].args[1] = output(&eval)->length;
+  }
   uint32_t result = TEMP(&eval, GLOBAL_GET, module->index, slot);
   uint32_t first = EMIT(&eval, BRANCH, result, 0);
   uint32_t cached = EMIT(&eval, JUMP, 0);
   output(&eval)->code[first].args[1] = output(&eval)->length;
+  if (cycle) {
+    // A back edge sees an in-progress evaluation and returns immediately.
+    uint32_t running = protocol(&eval, 0, undefined(&eval));
+    EMIT(&eval, GLOBAL_SET, module->index, slot, running);
+  }
   uint32_t run = TEMP(&eval, CLOSURE, body);
   uint32_t fail = TEMP(&eval, CLOSURE, catcher.index);
   uint32_t outcome = TEMP(&eval, TRY, run, fail, undefined(&eval));
@@ -1976,6 +2028,9 @@ static uint32_t module_evaluator(Frontend *frontend, SourceModule *module,
   output(&eval)->code[cached].args[0] = output(&eval)->length;
   uint32_t failed = TEMP(&eval, GET, result, number(&eval, 0));
   uint32_t success = EMIT(&eval, BRANCH, failed, 0);
+  if (cycle) {
+    EMIT(&eval, GLOBAL_SET, cycle->index, cycle->failure_slot, result);
+  }
   uint32_t reason = TEMP(&eval, GET, result, number(&eval, 1));
   EMIT(&eval, THROW, reason);
   output(&eval)->code[success].args[1] = output(&eval)->length;
@@ -1988,22 +2043,20 @@ static uint32_t module_evaluator(Frontend *frontend, SourceModule *module,
 static void lower_script(Function *init, SourceModule *module) {
   Frontend *frontend = init->frontend;
   ZxModule *m = &frontend->runtime->program.modules[module->index];
-  module->evaluator = m->slots++;
+  if (!module->classic) {
+    block_declarations(init, module->tree, 1);
+  }
   Function body;
   start(&body, frontend, module, NULL, "<script>", 0);
-  for (Node *n = module->tree->items; n; n = n->next) {
-    if (n->kind != N_IMPORT || !n->a || (n->flags & F_TYPE_ONLY)) {
-      continue;
-    }
-    for (SourceModule *dep = frontend->modules; dep; dep = dep->next) {
-      if (dep->script && !strcmp(dep->path, n->a->text)) {
-        uint32_t evaluate = TEMP(&body, GLOBAL_GET, dep->index, dep->evaluator);
-        TEMP(&body, CALL, evaluate);
-        break;
-      }
-    }
+  for (ModuleImport *edge = module->imports; edge; edge = edge->next) {
+    SourceModule *dep = edge->target;
+    uint32_t evaluate = TEMP(&body, GLOBAL_GET, dep->index, dep->evaluator);
+    TEMP(&body, CALL, evaluate);
   }
-  block(&body, module->tree, 1);
+  if (module->classic) {
+    block_declarations(&body, module->tree, 1);
+  }
+  block_statements(&body, module->tree, 1);
   finish(&body);
   uint32_t evaluator = body.index;
   if (!module->classic && module->script_entry != SCRIPT_HANDLER) {
@@ -2025,6 +2078,19 @@ void frontend_lower(Frontend *frontend, SourceModule *module) {
   frontend->runtime->program.modules[module->index].init = f.index;
   if (module->script) {
     lower_script(&f, module);
+  } else if (module->cycle) {
+    // Standalone ZX executes initializers in image order. Instantiate every
+    // function in the component before the first member's top-level code.
+    if (module->cycle == module) {
+      for (SourceModule *m = frontend->modules; m; m = m->next) {
+        if (m->cycle == module) {
+          f.module = m;
+          block_declarations(&f, m->tree, 1);
+        }
+      }
+      f.module = module;
+    }
+    block_statements(&f, module->tree, 1);
   } else {
     block(&f, module->tree, 1);
   }

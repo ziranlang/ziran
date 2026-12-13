@@ -645,7 +645,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   for (m = f->modules; m; m = m->next) {
     if (!strcmp(m->path, path)) {
       if (m->state == 1) {
-        if (!runtime) {
+        if (!runtime || (m->tree && frontend_javascript(m))) {
           return m;
         }
         source_error(&m->source, 0, "cyclic module initialization is unsupported");
@@ -746,6 +746,15 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     }
   }
 imports:
+  if (runtime && frontend_javascript(m)) {
+    // Browser modules install evaluators during initialization. Assign their
+    // public ids before linking even a dynamic import back into this module.
+    if (m->script) {
+      append_module(f, m);
+    }
+    frontend_declare_javascript(f, m);
+  }
+  ModuleImport **tail = &m->imports;
   for (Node *n = m->tree->items; n; n = n->next) {
     if (n->kind == N_IMPORT && !n->b) {
       if (!strcmp(n->text, "ziran")) {
@@ -809,8 +818,14 @@ imports:
         }
         SourceModule *dependency =
             load_module(f, target, builtins, runtime && values, NULL);
+        if (runtime && values && frontend_javascript(m) && dependency->tree &&
+            frontend_javascript(dependency)) {
+          *tail = source_alloc(&f->arena, sizeof **tail);
+          (*tail)->target = dependency;
+          tail = &(*tail)->next;
+        }
         for (Node *b = n->items; b; b = b->next) {
-          if (b->a->symbol) {
+          if (b->a->symbol && strcmp(b->text, "*")) {
             continue;
           }
           int is_type = !!((n->flags | b->flags) & F_TYPE_ONLY);
@@ -819,7 +834,15 @@ imports:
               source_error(b->source, b->start,
                            "type-only namespace imports are unsupported");
             }
-            if (runtime) {
+            if (runtime && m->script) {
+              // The browser installs a live namespace before evaluation. The
+              // parser's synthetic object literal would snapshot its values.
+              n->next->kind = N_EMPTY;
+              b->a->symbol->namespace_module = dependency;
+              if (!dependency->script_entry) {
+                dependency->script_entry = SCRIPT_IMPORT;
+              }
+            } else if (runtime) {
               import_namespace(f, m, b, dependency);
             }
             continue;
@@ -875,11 +898,83 @@ imports:
     }
   }
   if (runtime) {
-    append_module(f, m);
+    if (m->index < 0) {
+      append_module(f, m);
+    }
     frontend_bind(f, m);
   }
   m->state = 2;
   return m;
+}
+
+// Tarjan's algorithm over static JS imports. A cycle shares an evaluation
+// failure, even when a member returned before another member threw. The
+// lowest image index is the first initializer on standalone ZX runners.
+static void javascript_cycles(SourceModule *m, SourceModule **stack, unsigned *visit) {
+  m->ancestor = m->visit = ++*visit;
+  m->stack_next = *stack;
+  *stack = m;
+  for (ModuleImport *edge = m->imports; edge; edge = edge->next) {
+    SourceModule *dep = edge->target;
+    unsigned low = dep->visit;
+    if (!low) {
+      javascript_cycles(dep, stack, visit);
+      low = dep->ancestor;
+    }
+    if (dep->ancestor && low < m->ancestor) {
+      m->ancestor = low;
+    }
+  }
+  if (m->ancestor != m->visit) {
+    return;
+  }
+  SourceModule *first = m;
+  for (SourceModule *p = *stack; p != m; p = p->stack_next) {
+    if (p->index < first->index) {
+      first = p;
+    }
+  }
+  int cyclic = *stack != m;
+  for (ModuleImport *edge = m->imports; !cyclic && edge; edge = edge->next) {
+    cyclic = edge->target == m;
+  }
+  while (*stack) {
+    SourceModule *p = *stack;
+    *stack = p->stack_next;
+    p->ancestor = 0;
+    p->cycle = cyclic ? first : NULL;
+    if (p == m) {
+      break;
+    }
+  }
+}
+
+static void link_javascript(Frontend *f) {
+  SourceModule *stack = NULL;
+  unsigned visit = 0;
+  for (SourceModule *m = f->modules; m; m = m->next) {
+    if (m->index < 0 || !m->tree || !frontend_javascript(m)) {
+      continue;
+    }
+    if (!m->visit) {
+      javascript_cycles(m, &stack, &visit);
+    }
+    ZxModule *out = &f->runtime->program.modules[m->index];
+    if (m->script) {
+      m->evaluator = out->slots++;
+      if (m->cycle == m) {
+        m->failure_slot = out->slots++;
+      }
+    } else if (m->cycle) {
+      for (Symbol *s = m->scope->symbols; s; s = s->next) {
+        Node *n = s->declaration;
+        if (s->module == m && !s->is_type && !(n->flags & F_VAR) &&
+            (n->kind == N_BIND || n->kind == N_EXPORT)) {
+          s->lexical_ready = out->slots++;
+        }
+      }
+    }
+  }
 }
 
 SourceModule *frontend_load_path(Frontend *f, const char *path, int runtime) {
@@ -1015,6 +1110,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   f.builtins = builtins;
   f.entry = load_module(&f, resolved, builtins, 1, NULL);
   frontend_website(&f);
+  link_javascript(&f);
   free(resolved);
   /* Dependency initialization follows program module order, not registry order.
    */

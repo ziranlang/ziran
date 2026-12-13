@@ -188,8 +188,9 @@ struct Symbol {
   Type *type;
   Scope *scope;
   Symbol *next, *alias;
-  SourceModule *module;
+  SourceModule *module, *namespace_module;
   int slot, builtin, is_type, checking, optional;
+  uint32_t lexical_ready; /* Standalone JS cycles read this before a lexical slot. */
   uint32_t script_initializer; /* Separate from assignment for script let/const. */
 };
 
@@ -247,6 +248,11 @@ struct StaticInit {
 
 enum ScriptEntry { SCRIPT_DEPENDENCY, SCRIPT_IMPORT, SCRIPT_HANDLER, SCRIPT_TAG };
 
+typedef struct ModuleImport {
+  SourceModule *target;
+  struct ModuleImport *next;
+} ModuleImport;
+
 struct SourceModule {
   Scope *type_exports;
   Source source;
@@ -260,6 +266,11 @@ struct SourceModule {
   int script, classic, inline_script;
   enum ScriptEntry script_entry;
   uint32_t evaluator;
+  // Ordered static imports only. Dynamic imports start a separate evaluation.
+  ModuleImport *imports;
+  SourceModule *cycle, *stack_next;
+  unsigned visit, ancestor;
+  uint32_t failure_slot;
   void *lua;
   void *c99;
   StaticInit *initializers;

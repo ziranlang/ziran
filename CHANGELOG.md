@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Link circular JavaScript imports and compile computed local `import()` URLs
+  into website images. Share live module namespaces across importers. Decode
+  the linked ZX instructions during web export to shorten browser startup.
+- Measure JavaScript separately on the coverage page with a pinned Test262
+  sample run through the ZX interpreter, native code and portable web runtime.
 - Run the hosted Taiji shell in ZX Terminal and open ZX Explorer in the same
   filesystem. Install the desktop launcher from `apps/taiji` with `make install`.
 - Use the ZX linker for browser scripts. Preserve top-level JavaScript

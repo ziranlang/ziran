@@ -5,6 +5,13 @@ static void bind_node(Frontend *, SourceModule *, Scope *, Node *);
 
 #include "bind_literal.h"
 
+static void declare_global(Frontend *f, SourceModule *m, Symbol *s) {
+  s->module = m;
+  if (m->index >= 0) {
+    s->slot = f->runtime->program.modules[m->index].slots++;
+  }
+}
+
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
                     int global) {
   if (!p) {
@@ -28,8 +35,7 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
     Symbol *s = frontend_declare(f, scope, p->text, decl, 0);
     p->symbol = s;
     if (global) {
-      s->module = m;
-      s->slot = f->runtime->program.modules[m->index].slots++;
+      declare_global(f, m, s);
     }
   } else {
     for (Node *b = p->items; b; b = b->next) {
@@ -175,8 +181,7 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
       Symbol *s = frontend_declare(f, scope, name, n, 0);
       n->symbol = s;
       if (global) {
-        s->module = m;
-        s->slot = f->runtime->program.modules[m->index].slots++;
+        declare_global(f, m, s);
       }
       if ((n->flags & F_DEFAULT) && strcmp(name, "default")) {
         Symbol *alias = frontend_declare(f, scope, "default", n, 0);
@@ -193,8 +198,7 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
       }
     } else if (global && n->kind == N_EXPORT && (n->flags & F_DEFAULT)) {
       Symbol *s = frontend_declare(f, scope, "default", n, 0);
-      s->module = m;
-      s->slot = f->runtime->program.modules[m->index].slots++;
+      declare_global(f, m, s);
       n->symbol = s;
     }
   }
@@ -221,6 +225,34 @@ static void bind_defaults(Frontend *f, SourceModule *m, Scope *scope, Node *targ
     if (item->kind != N_EMPTY) {
       bind_node(f, m, scope, item->b);
       bind_defaults(f, m, scope, item->a);
+    }
+  }
+}
+
+static void declare_export(Frontend *f, Scope *scope, Node *n, Node *e, Symbol *s) {
+  if (strcmp(e->a->text, s->name)) {
+    e->symbol = frontend_declare(f, scope, e->a->text, n, s->is_type);
+    e->symbol->alias = s;
+  } else {
+    e->symbol = s;
+    s->declaration->flags |= F_EXPORT;
+  }
+}
+
+// Publish local declarations before traversing import edges. Slots are
+// allocated in dependency order once the entire local scope is known.
+void frontend_declare_javascript(Frontend *f, SourceModule *m) {
+  hoist_variables(f, m, m->scope, m->tree, 1);
+  predeclare(f, m, m->scope, m->tree->items, 1);
+  for (Node *n = m->tree->items; n; n = n->next) {
+    if (n->kind != N_EXPORT || (n->flags & (F_TYPE_ONLY | F_DEFAULT))) {
+      continue;
+    }
+    for (Node *e = n->items; e; e = e->next) {
+      Symbol *s = frontend_find(m->scope, e->text, 0);
+      if (s && s->scope == m->scope) {
+        declare_export(f, m->scope, n, e, s);
+      }
     }
   }
 }
@@ -304,6 +336,9 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       bind_node(f, m, scope, n->a);
     } else {
       for (Node *e = n->items; e; e = e->next) {
+        if (e->symbol) {
+          continue;
+        }
         Symbol *s = frontend_find(scope, e->text, 0);
         if (!s) {
           s = frontend_find(scope, e->text, 1);
@@ -311,12 +346,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
         if (!s) {
           source_error(e->source, e->start, "unknown export %s", e->text);
         }
-        if (strcmp(e->a->text, s->name)) {
-          Symbol *alias = frontend_declare(f, scope, e->a->text, n, s->is_type);
-          alias->alias = s;
-        } else {
-          s->declaration->flags |= F_EXPORT;
-        }
+        declare_export(f, scope, n, e, s);
       }
     }
     return;
@@ -461,5 +491,11 @@ void frontend_bind(Frontend *f, SourceModule *m) {
       s->slot = module->slots++;
     }
   }
-  block(f, m, m->scope, m->tree, 1);
+  if (frontend_javascript(m)) {
+    for (Node *n = m->tree->items; n; n = n->next) {
+      bind_node(f, m, m->scope, n);
+    }
+  } else {
+    block(f, m, m->scope, m->tree, 1);
+  }
 }

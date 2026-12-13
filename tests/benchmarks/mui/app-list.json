@@ -1,0 +1,41 @@
+{
+  "ready": "rows().length===60 && rows()[59].id==='row-59'",
+  "steps": [
+    {
+      "name": "Rotate statuses",
+      "work": "Change the status chips on all 60 rows",
+      "target": "#btn-rotate",
+      "until": "Array.from({length:60},(_,i)=>text('status-'+i)).every((v,i)=>v===['Aging','Old','Fresh'][i%3])"
+    },
+    {
+      "name": "Reverse a list",
+      "work": "Reverse the order of 60 keyed rows",
+      "target": "#btn-reverse",
+      "until": "rows().length===60 && rows().every((n,i)=>n.id==='row-'+(59-i))"
+    },
+    {
+      "name": "Filter completed rows",
+      "work": "Remove 20 of 60 items",
+      "target": "#btn-filter",
+      "until": "rows().length===40 && rows().every(n=>Number(n.id.slice(4))%3!==0)"
+    },
+    {
+      "name": "Restore the list",
+      "work": "Show all 60 rows again",
+      "target": "#btn-filter",
+      "until": "rows().length===60 && rows()[59].id==='row-0'"
+    },
+    {
+      "name": "Grow to 240 rows",
+      "work": "Append 180 items to the reversed list",
+      "target": "#btn-240",
+      "until": "rows().length===240 && rows()[0].id==='row-239'"
+    },
+    {
+      "name": "Grow to 480 rows",
+      "work": "Append 240 more items to the reversed list",
+      "target": "#btn-480",
+      "until": "rows().length===480 && rows()[0].id==='row-479'"
+    }
+  ]
+}

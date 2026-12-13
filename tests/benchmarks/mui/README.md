@@ -15,7 +15,7 @@ error, timeout or invalid sample stops the run.
 ## Shared source
 
 The [gallery showcase](../../../examples/material-gallery/showcase.tsx) and the
-five `app-*.tsx` files each have a single implementation. The runner rewrites
+`app-*.tsx` files each have a single implementation. The runner rewrites
 only the React and Material import paths, checks that the substitution reverses
 exactly, and type-checks both sets of components. The two entry points in
 `harness/` adapt each runtime's mounting API. Production React DOM and Material UI
@@ -25,6 +25,17 @@ web host. The browser preloads the matching ZX image for program data and
 functions that execute in the VM. The size table counts both files. Both
 runtimes use their default component styles. The site's surrounding navigation
 and CSS are outside the test.
+
+## Adding an application
+
+The runner reads every `app-<name>.json` in this folder in name order and pairs
+it with the source `app-<name>.tsx` in the same folder. The manifest lists the
+`ready` DOM expression and the ordered `steps` (`name`, `work`, `target`,
+`until`, optional `key` and `index`). Adding an application means adding those
+two files; nothing else changes. A manifest can instead point `source` at a
+shared file outside this folder with `staged: true` when that source imports
+the SDK modules directly, and `export` names a non-`App` export, as the
+gallery showcase does.
 
 ## Reading the results
 

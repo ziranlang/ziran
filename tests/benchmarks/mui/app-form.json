@@ -1,0 +1,45 @@
+{
+  "ready": "text('form-summary').includes('size m - volume 50')",
+  "steps": [
+    {
+      "name": "Type a character",
+      "work": "Reflect the name in the form summary",
+      "target": "#input-name",
+      "key": "a",
+      "until": "text('form-summary').startsWith('a -')"
+    },
+    {
+      "name": "Validate email",
+      "work": "Display a helper message for an invalid address",
+      "target": "#input-email",
+      "key": "b",
+      "until": "text('form-summary').includes(' - b -') && text('form').includes('Email needs an @')"
+    },
+    {
+      "name": "Check a box",
+      "work": "Mark the task as done",
+      "target": "input[type=checkbox]",
+      "until": "text('form-summary').includes(' - done -')"
+    },
+    {
+      "name": "Toggle a switch",
+      "work": "Unsubscribe and update the summary",
+      "target": "input[type=checkbox], input[role=switch]",
+      "index": 1,
+      "until": "text('form-summary').includes(' - unsubscribed -')"
+    },
+    {
+      "name": "Select a radio button",
+      "work": "Change size from medium to large",
+      "target": "input[type=radio][value=l]",
+      "until": "text('form-summary').includes('size l')"
+    },
+    {
+      "name": "Move a slider",
+      "work": "Increase volume from 50 to 55 with the keyboard",
+      "target": "input[type=range]",
+      "key": "ArrowRight",
+      "until": "text('form-summary').includes('volume 55')"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "source": "../../../examples/material-gallery/showcase.tsx",
+  "staged": true,
+  "export": "Showcase",
+  "ready": "document.querySelector('.cart-actions output')?.textContent==='0 items in cart' && !!document.querySelector('.song-settings input') && !!document.querySelector('[aria-label=\"Play music\"]')",
+  "steps": [
+    {
+      "name": "Add to cart",
+      "work": "Update the item count in the live demo",
+      "target": ".cart-actions button",
+      "index": 1,
+      "until": "document.querySelector('.cart-actions output')?.textContent==='1 item in cart'"
+    },
+    {
+      "name": "Show the cart table",
+      "work": "Replace the buttons with both summary rows",
+      "target": "[role=tab]",
+      "index": 2,
+      "until": "document.querySelectorAll('.sample-body tr').length===2 && document.querySelector('.sample-body tr:last-child td:last-child')?.textContent==='1'"
+    },
+    {
+      "name": "Show the cart alert",
+      "work": "Display the success message for the current cart",
+      "target": "[role=tab]",
+      "index": 3,
+      "until": "document.querySelector('.sample-body')?.textContent.includes('Your cart is ready.')"
+    },
+    {
+      "name": "Play music",
+      "work": "Toggle the player control to Pause",
+      "target": "[aria-label=\"Play music\"]",
+      "until": "!!document.querySelector('[aria-label=\"Pause music\"]')"
+    },
+    {
+      "name": "Adjust the volume",
+      "work": "Move the slider and update the volume chip",
+      "target": "input[type=range]",
+      "key": "ArrowRight",
+      "until": "document.querySelector('.volume-label')?.textContent.includes('66%')"
+    }
+  ]
+}

@@ -10,6 +10,7 @@
   color: var(--zx);
 }
 .love,
+.cui,
 .react,
 .mui,
 .wasm4 {
@@ -46,6 +47,7 @@ main {
   color: var(--panel);
   background: var(--accent);
 }
+#comparison[aria-labelledby="cui"],
 #comparison[aria-labelledby="mui"],
 #comparison[aria-labelledby="react-native"] {
   --bar-label: 5.8rem;
@@ -312,6 +314,9 @@ dd {
   .verdict {
     max-width: 6.5rem;
     font-size: 0.8rem;
+  }
+  #method [data-suite="cui"] pre {
+    white-space: pre-wrap;
   }
   #machine {
     grid-template-columns: 1fr;

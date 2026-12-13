@@ -91,9 +91,11 @@ first paint. The site theme and exported Material UI theme are independent.
   `assets/coverage.js` and `assets/coverage-modules.js` respectively.
 - `benchmarks.html` has separate tabs for [LÖVE](../tests/benchmarks/love/README.md),
   [React Native on Android](../tests/benchmarks/react-native/README.md),
-  [WASM-4 in Chromium](../tests/benchmarks/wasm4/README.md) and
-  [React Material UI](../tests/benchmarks/mui/README.md). Use `?compare=love`,
-  `?compare=react-native`, `?compare=wasm4` or `?compare=mui` to link to a comparison. Each suite
+  [WASM-4 in Chromium](../tests/benchmarks/wasm4/README.md),
+  [React Material UI](../tests/benchmarks/mui/README.md) and
+  [native CUI on Linux](../tests/benchmarks/cui/README.md). Use `?compare=love`,
+  `?compare=react-native`, `?compare=wasm4`, `?compare=mui` or `?compare=cui`
+  to link to a comparison. Each suite
   documents its build and measurement procedure. Replace only that suite’s complete
   `assets/<suite>-benchmarks.json` report and update its pinned source links when
   the workload, module or runner changes. The page computes medians from individual samples.

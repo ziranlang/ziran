@@ -6,9 +6,16 @@ const labels = {
   love: ".love",
   react: "React Native",
   wasm4: "WASM-4",
+  cui: "Native CUI",
   mui: "React MUI"
 };
 const suites = {
+  cui: {
+    key: "cui",
+    title: "Linux · CUI surface rendering",
+    intro:
+      "How fast can Ziran and native C redraw the same CUI widgets? Each sample covers eight frames, from button presses to charts with 256 points. Both apps must draw identical pixels."
+  },
   mui: {
     key: "mui",
     title: "Browser · Material UI",
@@ -157,7 +164,7 @@ function workload(row, other) {
       element("strong", `${labels[platform]} run medians`, platform),
       ` · ${medians.join(" · ")}`
     );
-    if (other === "mui" && !row.problems) {
+    if ((other === "mui" || other === "cui") && !row.problems) {
       const values = row[platform].flatMap((batch) => batch.ms).sort((a, b) => a - b);
       line.append(
         element(
@@ -263,20 +270,34 @@ function show(data, other) {
               ],
               ["C SHA-256", data.sha256["cart.c"]]
             ]
-          : [
-              ["Host", `${data.cpu} · ${data.system}`],
-              [
-                "Stock LÖVE",
-                `${data.runtimes[other].version.slice(0, 3).join(".")} · ${data.runtimes[other].engine[0]} · ${data.runtimes[other].renderer.slice(0, 2).join(" ")}`
-              ],
-              [
-                "Ziran",
-                `${revision(data.ziran)} · LÖVE module ${revision(data.module)} · ${data.runtimes.zx.renderer[1]}`
-              ],
-              ["Renderer", data.runtimes.zx.renderer[3]],
-              ["Save volume", `${data.filesystem} · no explicit disk sync`],
-              ["Lua SHA-256", data.sha256["main.lua"]]
-            ];
+          : other === "cui"
+            ? [
+                ["Host", `${data.cpu} · ${data.system}`],
+                [
+                  "Renderer",
+                  `${data.renderer} · ${data.viewport.width} × ${data.viewport.height}`
+                ],
+                ["Native CUI", `Upstream ${data.upstream.slice(0, 12)} · ${data.cc}`],
+                [
+                  "Ziran",
+                  `${revision(data.ziran)} · CUI module ${revision(data.module)}`
+                ],
+                ["ZX SHA-256", data.sha256["scenes.zx"]]
+              ]
+            : [
+                ["Host", `${data.cpu} · ${data.system}`],
+                [
+                  "Stock LÖVE",
+                  `${data.runtimes[other].version.slice(0, 3).join(".")} · ${data.runtimes[other].engine[0]} · ${data.runtimes[other].renderer.slice(0, 2).join(" ")}`
+                ],
+                [
+                  "Ziran",
+                  `${revision(data.ziran)} · LÖVE module ${revision(data.module)} · ${data.runtimes.zx.renderer[1]}`
+                ],
+                ["Renderer", data.runtimes.zx.renderer[3]],
+                ["Save volume", `${data.filesystem} · no explicit disk sync`],
+                ["Lua SHA-256", data.sha256["main.lua"]]
+              ];
   for (const [label, value] of machine) {
     byId("machine").append(element("dt", label), element("dd", value));
   }

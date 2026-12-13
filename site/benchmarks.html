@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare Ziran .zx with LÖVE, React Native, WASM-4 and React Material UI. Explore verified workloads, median timings and raw samples."
+      content="Compare Ziran .zx with LÖVE, React Native, WASM-4, React Material UI and native CUI. Explore verified workloads, median timings and raw samples."
     />
     <link rel="canonical" href="https://ziran-lang.org/benchmarks" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=20c8bfd047c9" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=8720a2a51cde" />
-    <script defer src="assets/benchmarks.js?v=b93cd881e273"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=0bd349cf8698" />
+    <script defer src="assets/benchmarks.js?v=f927716a1345"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -134,6 +134,16 @@
           tabindex="-1"
         >
           .zx vs React MUI
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="cui"
+          aria-controls="comparison"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          .zx vs Native CUI
         </button>
       </div>
       <div id="comparison" role="tabpanel" aria-labelledby="love" tabindex="0">
@@ -347,8 +357,55 @@
               </p>
             </div>
           </div>
+          <div class="notes" data-suite="cui" hidden>
+            <div>
+              <h3>Two paths to the same pixels</h3>
+              <p>
+                Ziran runs a TypeScript app compiled to .zx through the CUI module. The
+                reference app calls CUI directly from C. Both draw into a 640 × 480
+                buffer with the same incremental software renderer on one thread.
+              </p>
+              <p>
+                We simulate presses and releases for the counter and change the other
+                widgets in code. We compare SHA-256 hashes of every frame, including
+                warmups. A pixel mismatch or an incorrect count stops the run.
+              </p>
+            </div>
+            <div>
+              <h3>Eight frames per sample</h3>
+              <p>
+                We add up the time spent updating and drawing eight frames. Ziran also
+                runs the app bytecode and updates accessibility metadata. We exclude
+                startup, window layout, hashing and screen presentation.
+              </p>
+              <p>
+                Four pairs of fresh processes alternate which path runs first. Each runs
+                two warmup batches and five timed batches. Open a row for the run
+                medians and p95 across 20 samples. Small differences can reflect load on
+                this shared host.
+              </p>
+            </div>
+          </div>
           <dl id="machine"></dl>
           <h3>Run it locally</h3>
+          <div data-suite="cui" hidden>
+            <pre><code>npm run bench:cui -- --json /tmp/cui-benchmarks.json</code></pre>
+            <div class="links">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/52bf7ccf15e7085e878eee8e7662b23f269797c1/tests/benchmarks/cui"
+                >Source and prerequisites ↗</a
+              >
+              <a
+                href="https://git.waozi.xyz/ziran/cui/src/commit/8af2d2407317b1782376b86523e89c6f150587cb"
+                >Ziran CUI module ↗</a
+              >
+              <a
+                href="https://github.com/yappologistic/CUI/tree/5f1f2f0439cbe31f2b42175553859ded51610ac4"
+                >Upstream CUI ↗</a
+              >
+              <a href="/cui/playground">Try the playground</a>
+            </div>
+          </div>
           <div data-suite="mui" hidden>
             <pre><code>npm run bench:mui -- --json /tmp/mui-benchmarks.json</code></pre>
             <div class="links">

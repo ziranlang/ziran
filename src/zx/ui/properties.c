@@ -182,7 +182,10 @@ void zx_ui_sem(Node *node, int key, ZxValue value) {
     a->int_value = (int)value.number;
   } else {
     a->type = SEM_STRING;
-    a->str = zx_ui_text_value(value);
+    /* Range controls replace SEM_VALUE with their normalized string. Other
+       attributes are immutable and share the current style arena. */
+    a->str = key == SEM_VALUE ? zx_ui_text_value(value)
+                              : zx_css_text(zx_ui.runtime, zx_ui_evaluate(value));
   }
 }
 

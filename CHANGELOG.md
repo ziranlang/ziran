@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reuse native UI strings and render only the distinct parts of rounded shadows.
+  Prepare saved Practice cards after the local profile loads on Android.
+
 - Map exact project imports to locked SDK entries, load literal dynamic imports
   on demand and install pinned Git sources offline from the package checkout.
 

@@ -38,7 +38,7 @@ typedef struct {
   int nkids;
   uint16_t kids[BUNDLE_MAX_KIDS];
   int parent;
-  char *key;
+  const char *key;
   struct ScrollBox *scroll;
   int x, y, w, h;
   int clipped;

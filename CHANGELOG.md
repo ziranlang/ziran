@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Run the hosted Taiji shell in ZX Terminal and open ZX Explorer in the same
+  filesystem. Install the desktop launcher from `apps/taiji` with `make install`.
 - Use the ZX linker for browser scripts. Preserve top-level JavaScript
   declaration rules and failed module imports across scripts. Keep ordinary
   HTML attributes such as `once` separate from event handlers.

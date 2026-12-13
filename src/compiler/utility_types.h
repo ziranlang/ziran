@@ -6,7 +6,12 @@ static Type *utility_select(Frontend *f, Node *use, Type *value, Type *constrain
                           utility_select(f, use, value->result, constraint));
   }
   if (constraint) {
-    return check_assignable(value, constraint, 0) ? value : NULL;
+    if (value->kind == TYPE_ANY && constraint->kind != TYPE_ANY &&
+        constraint->kind != TYPE_UNKNOWN) {
+      return value;
+    }
+    int matches = check_assignable(value, constraint, 0) != 0;
+    return matches == !strcmp(use->text, "Extract") ? value : NULL;
   }
   if (!strcmp(use->text, "NonNullable")) {
     return value->kind == ZX_NULL || value->kind == ZX_VOID ? NULL : value;
@@ -117,7 +122,8 @@ static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
 
 static Type *utility_type(Frontend *f, Scope *scope, Node *use) {
   const char *name = use->text;
-  int pair = !strcmp(name, "Pick") || !strcmp(name, "Omit") || !strcmp(name, "Extract");
+  int pair = !strcmp(name, "Pick") || !strcmp(name, "Omit") ||
+             !strcmp(name, "Extract") || !strcmp(name, "Exclude");
   if (!pair && strcmp(name, "Partial") && strcmp(name, "Required") &&
       strcmp(name, "NonNullable") && strcmp(name, "ReturnType") &&
       strcmp(name, "Awaited")) {
@@ -133,8 +139,8 @@ static Type *utility_type(Frontend *f, Scope *scope, Node *use) {
   if (!strcmp(name, "Awaited")) {
     return awaited_type(f, base);
   }
-  if (!strcmp(name, "Extract") || !strcmp(name, "NonNullable") ||
-      !strcmp(name, "ReturnType")) {
+  if (!strcmp(name, "Extract") || !strcmp(name, "Exclude") ||
+      !strcmp(name, "NonNullable") || !strcmp(name, "ReturnType")) {
     Type *result = utility_select(f, use, base, keys);
     return result ? result : frontend_primitive(f, TYPE_NEVER);
   }

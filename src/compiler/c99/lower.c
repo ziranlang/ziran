@@ -2328,6 +2328,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"new_set", 1},
                     {"error", 1},
                     {"task_promise", 0},
+                    {"promise_with_resolvers", 0},
                     {"throw", 1},
                     {"print", 1},
                     {"call0", 1},
@@ -2451,10 +2452,11 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                                                  : ZX_BUILTIN_ERROR;
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "protect") || !strcmp(op, "promise_info") ||
-             !strcmp(op, "task_promise")) {
+             !strcmp(op, "task_promise") || !strcmp(op, "promise_with_resolvers")) {
     unsigned id = !strcmp(op, "protect")        ? ZX_BUILTIN_PROTECT
                   : !strcmp(op, "promise_info") ? ZX_BUILTIN_PROMISE_INFO
-                                                : ZX_BUILTIN_TASK_PROMISE;
+                  : !strcmp(op, "task_promise") ? ZX_BUILTIN_TASK_PROMISE
+                                                : ZX_BUILTIN_PROMISE_WITH_RESOLVERS;
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "partial")) {
     result = helper_call(e, HELPER_VALUE_PARTIAL, args.data, args.count);

@@ -264,6 +264,15 @@ Native measurements live in the optional `src/ui/bounds.c` module. Browser
 measurements use DOM rectangles from a completed layout, so expressions never
 read a partially updated dialog or popover. Both hosts refresh measured bindings
 when scrolling.
+
+For a stable, uniquely identified sizing element, `data-ziran-measure="retain"`
+lets the native renderer start with its previous rectangle when the element
+mounts again. Place the element before any binding that measures it. An absent
+ID still returns `undefined`. The renderer compares the estimate with the new
+layout before painting and reruns bindings if the size or position changed.
+Use this only for geometry that converges from either an estimate or an empty
+measurement. Cached rectangles are bounded and can be discarded at any time.
+
 The shared [virtual list](../modules/ui/README.md) uses these measurements to
 keep long, fixed-height lists within the native scene's node limit.
 

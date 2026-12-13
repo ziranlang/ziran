@@ -71,13 +71,27 @@ void ui_bounds_begin(UiBounds *cache, int scroll) {
   cache->scroll = scroll;
   for (size_t i = 0; i < cache->count; i++) {
     cache->items[i].read = 0;
+    cache->items[i].requested = 0;
+  }
+}
+
+void ui_bounds_probe(UiBounds *cache, const char *id) {
+  if (strlen(id) > 128) {
+    return;
+  }
+  UiMeasurement *item = measurement(cache, id);
+  item->requested = 1;
+  /* A read before remount already saw an absent element. Let that pass
+   * settle normally. Never make an unmounted ID visible to an event. */
+  if (!item->found && item->remember && !item->read) {
+    item->predicted = 1;
   }
 }
 
 int ui_bounds_read(UiBounds *cache, const char *id, UiBox *box) {
   UiMeasurement *item = measurement(cache, id);
   item->read = 1;
-  if (!item->found) {
+  if (!item->found && !item->predicted) {
     return 0;
   }
   *box = item->box;
@@ -116,9 +130,9 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
       UiMeasurement *item = measurement(cache, attr->str);
       UiBox box = {node->x, node->y, node->w, node->h};
       if (!item->seen && item->read &&
-          (!item->found || box.x != item->box.x || box.y != item->box.y ||
-           box.width != item->box.width || box.height != item->box.height ||
-           scroll != cache->scroll)) {
+          ((!item->found && !item->predicted) || box.x != item->box.x ||
+           box.y != item->box.y || box.width != item->box.width ||
+           box.height != item->box.height || scroll != cache->scroll)) {
         changed = 1;
       }
       item->box = box;
@@ -127,17 +141,26 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
       item->seen = 1;
     }
   }
-  size_t kept = 0;
+  size_t kept = 0, remembered = 0;
   for (size_t i = 0; i < cache->count; i++) {
     UiMeasurement item = cache->items[i];
-    if (!item.seen) {
-      if (!item.read) {
+    if (item.seen) {
+      item.remember = item.requested && !item.duplicate;
+    } else {
+      /* Keep a bounded set of geometry only, never a node or its handlers. */
+      if (item.remember && remembered++ >= 64) {
+        item.remember = 0;
+      }
+      if (!item.read && !item.remember) {
         free(item.id);
         continue;
       }
-      changed |= item.found;
-      item.box = (UiBox){0};
+      changed |= item.read && (item.found || item.predicted);
+      if (!item.remember) {
+        item.box = (UiBox){0};
+      }
     }
+    item.predicted = 0;
     item.found = item.seen;
     item.seen = 0;
     cache->items[kept++] = item;

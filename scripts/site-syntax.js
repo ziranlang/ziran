@@ -14,7 +14,7 @@ import "prismjs/components/prism-toml.js";
 import "prismjs/components/prism-ignore.js";
 
 Prism.languages.insertBefore("lua", "comment", { directive: /^--!view(?=\r?\n|$)/ });
-Prism.languages.insertBefore("c", "keyword", { builtin: /\bzx_value\b/ });
+Prism.languages.insertBefore("c", "keyword", { builtin: /\b(?:zx_value|Value)\b/ });
 Prism.languages.insertBefore("bash", "function", {
   command: {
     pattern: /(^|[\s;&|])(?:(?:\.\.?\/)+)?ziran(?:-ui)?(?=\s|$)/,

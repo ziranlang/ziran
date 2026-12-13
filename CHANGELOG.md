@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Use `<zx.h>` to pass numbers, strings and callbacks directly from C99. The
+  framework examples and both UI galleries use `Value`, `zx_call` and
+  `zx_bind` with positional event arguments.
+
 - Reuse unchanged virtual list rows when returning to a screen and update
   their styles after a reorder. Skip redundant layout of fixed-height flex
   columns when the child’s size is independent of its content.

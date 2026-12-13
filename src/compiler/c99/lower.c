@@ -63,6 +63,8 @@ enum {
   HELPER_HEAP_FAILURE,
   HELPER_VALUE_BIND,
   HELPER_VALUE_CALLBACK,
+  HELPER_VALUE_PARTIAL,
+  HELPER_VALUE_FORWARD,
   HELPER_STRING_COPY,
   HELPER_COPY_WORDS,
   HELPER_COPY_WORDS_BODY,
@@ -70,12 +72,14 @@ enum {
 };
 
 static const char *const helper_names[HELPER_COUNT] = {
-    "__c_block_new",    "__c_byte_at",        "__c_set_byte",       "__c_memcpy",
-    "__c_memmove",      "__c_memset",         "__c_float_round",    "__c_strlen",
-    "__c_strcmp",       "__c_strncmp",        "__c_assert_fail",    "__c_malloc",
-    "__c_calloc",       "__c_realloc",        "__c_free",           "__c_heap_block",
-    "__c_heap_failure", "__c_value_bind",     "__c_value_callback", "__c_string_copy",
-    "__c_copy_words",   "__c_copy_words_body"};
+    "__c_block_new",      "__c_byte_at",       "__c_set_byte",
+    "__c_memcpy",         "__c_memmove",       "__c_memset",
+    "__c_float_round",    "__c_strlen",        "__c_strcmp",
+    "__c_strncmp",        "__c_assert_fail",   "__c_malloc",
+    "__c_calloc",         "__c_realloc",       "__c_free",
+    "__c_heap_block",     "__c_heap_failure",  "__c_value_bind",
+    "__c_value_callback", "__c_value_partial", "__c_value_forward",
+    "__c_string_copy",    "__c_copy_words",    "__c_copy_words_body"};
 
 typedef struct {
   uint32_t *data;
@@ -2145,38 +2149,90 @@ static size_t argument_count(CExpr *args) {
   return count;
 }
 
+/* A C function already lowers to a ZX closure. Only expose signatures that
+ * take positional ZX arguments without C conversions or varargs. */
+static uint32_t callback_value(Emit *e, CExpr *fn) {
+  if (fn->kind != CX_NAME || !function_pointer(fn->type) ||
+      ((CVar *)fn->cast)->type->kind != C_FUNCTION) {
+    c99_error(e->m->c, fn->line, fn->file, "zxv_callback expects a function name");
+  }
+  CType *signature = fn->type->base;
+  if (signature->variadic ||
+      (signature->base->kind != C_VOID && signature->base->kind != C_VALUE &&
+       signature->base->kind != C_DOUBLE)) {
+    c99_error(e->m->c, fn->line, fn->file,
+              "callback '%s' must be non-variadic and return void, double or zx_value",
+              fn->text);
+  }
+  for (size_t i = 0; i < signature->param_count; i++) {
+    CType *param = signature->params[i];
+    if (param->kind != C_VALUE && param->kind != C_DOUBLE) {
+      c99_error(e->m->c, fn->line, fn->file,
+                "callback '%s' parameter %zu must be double or zx_value", fn->text,
+                i + 1);
+    }
+  }
+  return expression(e, fn);
+}
+
+/* Keep conversions local to <zx.h> calls. C assignments, other variadic
+ * calls and the explicit <ziran_value.h> interface retain their types. */
+static uint32_t value_argument(Emit *e, CExpr *item) {
+  CType *type = item->type;
+  if (type->kind == C_VALUE) {
+    return expression(e, item);
+  }
+  if (c99_is_arithmetic(type) && !c99_is_complex(type)) {
+    return convert(e, expression(e, item), type, c99_int_type(C_DOUBLE));
+  }
+  if (function_pointer(type)) {
+    return callback_value(e, item);
+  }
+  if (type->kind == C_POINTER && type->base->kind == C_CHAR) {
+    size_t length;
+    const char *text = constant_ascii(item, &length);
+    if (text) {
+      return TEMP(e, STRING, frontend_string(e->frontend, text, length));
+    }
+    for (CFn *fn = e->m->c->functions; fn; fn = fn->next) {
+      if (fn->defined && !strcmp(fn->name, "__zxv_decode_utf8")) {
+        uint32_t decoder =
+            TEMP(e, GLOBAL_GET, (uint32_t)e->m->module->index, (uint32_t)fn->slot);
+        return TEMP(e, CALL, decoder, expression(e, item));
+      }
+    }
+  }
+  c99_error(e->m->c, item->line, item->file,
+            "expected a ZX value, number, UTF-8 string or callback function");
+}
+
 /* These operations expose ZX values to portable C without a provider ABI.
  * The opcodes and builtins are shared by the native and browser runners. */
 static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   const char *op = name + 6;
   if (!strcmp(op, "callback")) {
-    /* A C function already lowers to a ZX closure. Only expose signatures
-     * that take positional ZX arguments without a C conversion or varargs. */
     CExpr *label = expr->args;
     CExpr *fn = label ? label->next : NULL;
-    if (!fn || fn->next || label->kind != CX_STRING || fn->kind != CX_NAME ||
-        !function_pointer(fn->type) || ((CVar *)fn->cast)->type->kind != C_FUNCTION) {
+    if (!fn || fn->next || label->kind != CX_STRING) {
       c99_error(e->m->c, expr->line, expr->file,
                 "zxv_callback expects a function name");
     }
-    CType *signature = fn->type->base;
-    if (signature->variadic ||
-        (signature->base->kind != C_VOID && signature->base->kind != C_VALUE &&
-         signature->base->kind != C_DOUBLE)) {
-      c99_error(
-          e->m->c, expr->line, expr->file,
-          "callback '%s' must be non-variadic and return void, double or zx_value",
-          fn->text);
+    return callback_value(e, fn);
+  }
+  if (!strcmp(op, "box") || !strcmp(op, "join")) {
+    CExpr *item = expr->args ? expr->args->next : NULL;
+    int join = !strcmp(op, "join");
+    if (!item || (!join && item->next)) {
+      c99_error(e->m->c, expr->line, expr->file, "invalid argument count for '%s'", op);
     }
-    for (size_t i = 0; i < signature->param_count; i++) {
-      CType *param = signature->params[i];
-      if (param->kind != C_VALUE && param->kind != C_DOUBLE) {
-        c99_error(e->m->c, expr->line, expr->file,
-                  "callback '%s' parameter %zu must be double or zx_value", fn->text,
-                  i + 1);
-      }
+    if (!join) {
+      return value_argument(e, item);
     }
-    return expression(e, fn);
+    uint32_t result = TEMP(e, STRING, name_index(e, ""));
+    for (; item; item = item->next) {
+      result = TEMP(e, BINARY, BIN_ADD, result, value_argument(e, item));
+    }
+    return result;
   }
   if (expr->import) {
     if (!strcmp(op, "load")) {
@@ -2194,24 +2250,31 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     c99_error(e->m->c, expr->line, expr->file, "module does not export '%.*s'",
               (int)key->length, key->text);
   }
-  if (!strcmp(op, "invoke") || !strcmp(op, "list") || !strcmp(op, "record")) {
-    int record = !strcmp(op, "record"), invoke = !strcmp(op, "invoke");
+  int items = !strcmp(op, "items");
+  int automatic = items || !strcmp(op, "apply") || !strcmp(op, "props");
+  int record = !strcmp(op, "record") || !strcmp(op, "props");
+  int invoke = !strcmp(op, "invoke") || !strcmp(op, "apply");
+  if (invoke || record || items || !strcmp(op, "list")) {
     CWords operands = {0};
     uint32_t result = fresh(e);
     words_push(&operands, result);
-    for (CExpr *item = expr->args; item; item = item->next) {
+    CExpr *first = items && expr->args ? expr->args->next : expr->args;
+    for (CExpr *item = first; item; item = item->next) {
       if (record) {
         if (item->kind != CX_STRING || !item->next) {
           c99_error(e->m->c, expr->line, expr->file,
                     "expected literal key and ZX value");
         }
-        words_push(&operands, string_index(e, item->text, item->length));
+        uint32_t key = automatic
+                           ? frontend_string(e->frontend, item->text, item->length)
+                           : string_index(e, item->text, item->length);
+        words_push(&operands, key);
         item = item->next;
       }
-      if (item->type->kind != C_VALUE) {
+      if (!automatic && item->type->kind != C_VALUE) {
         c99_error(e->m->c, item->line, item->file, "zxv_%s requires ZX values", op);
       }
-      words_push(&operands, expression(e, item));
+      words_push(&operands, automatic ? value_argument(e, item) : expression(e, item));
     }
     emit_words(e,
                invoke   ? ZX_OP_CALL
@@ -2265,6 +2328,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"method3", 5},
                     {"less_equal", 2},
                     {"bind", 2},
+                    {"partial", 2},
                     {"value_service", 1},
                     {"json_parse_safe", 1},
                     {"json_stringify", 1},
@@ -2294,13 +2358,16 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
       break;
     }
   }
-  if (expected == (size_t)-1 || argument_count(expr->args) != expected) {
+  int method = !strcmp(op, "method");
+  size_t count = argument_count(expr->args);
+  if (method ? count < 2 : (expected == (size_t)-1 || count != expected)) {
     c99_error(e->m->c, expr->line, expr->file,
               "invalid ZX value operation '%s' or argument count", op);
   }
   CWords args = {0};
   for (CExpr *item = expr->args; item; item = item->next) {
-    words_push(&args, expression(e, item));
+    words_push(&args, method && args.count >= 2 ? value_argument(e, item)
+                                                : expression(e, item));
   }
   uint32_t a = args.count ? args.data[0] : 0;
   uint32_t b = args.count > 1 ? args.data[1] : 0;
@@ -2361,6 +2428,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                   : !strcmp(op, "promise_info") ? ZX_BUILTIN_PROMISE_INFO
                                                 : ZX_BUILTIN_TASK_PROMISE;
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
+  } else if (!strcmp(op, "partial")) {
+    result = helper_call(e, HELPER_VALUE_PARTIAL, args.data, args.count);
   } else if (!strcmp(op, "bind")) {
     result = helper_call(e, HELPER_VALUE_BIND, args.data, args.count);
   } else if (!strcmp(op, "json_parse_safe") || !strcmp(op, "json_stringify")) {
@@ -3972,22 +4041,34 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
     helper_begin(&h, m, index, helper, 1, any_one);
     EMIT(&h.e, RETURN, null_pointer(&h.e));
     break;
-  case HELPER_VALUE_BIND: {
+  case HELPER_VALUE_BIND:
+  case HELPER_VALUE_PARTIAL: {
     static const unsigned char any_two[] = {255, 255};
     helper_begin(&h, m, index, helper, 2, any_two);
     uint32_t function = TEMP(&h.e, CELL_LOCAL, 0);
     uint32_t context = TEMP(&h.e, CELL_LOCAL, 1);
-    uint32_t callback = TEMP(&h.e, CLOSURE, m->c->function_base + HELPER_VALUE_CALLBACK,
-                             function, context);
+    unsigned body =
+        helper == HELPER_VALUE_BIND ? HELPER_VALUE_CALLBACK : HELPER_VALUE_FORWARD;
+    uint32_t callback =
+        TEMP(&h.e, CLOSURE, m->c->function_base + body, function, context);
     EMIT(&h.e, RETURN, callback);
     break;
   }
+  case HELPER_VALUE_FORWARD:
   case HELPER_VALUE_CALLBACK: {
     helper_begin(&h, m, index, helper, 0, NULL);
     output(&h.e)->captures = 2;
     uint32_t function = TEMP(&h.e, CAPTURE_GET, 0);
     uint32_t context = TEMP(&h.e, CAPTURE_GET, 1);
     uint32_t arguments = TEMP(&h.e, VARARGS, 0);
+    if (helper == HELPER_VALUE_FORWARD) {
+      /* Pass the context as one argument, even when it is itself an array. */
+      uint32_t single = TEMP(&h.e, BOOLEAN, 0);
+      uint32_t spread = TEMP(&h.e, BOOLEAN, 1);
+      EMIT(&h.e, RETURN,
+           TEMP(&h.e, CALL_SPREAD, function, context, single, arguments, spread));
+      break;
+    }
     /* VARARGS carries Lua's multiple-return marker in the native runtime.
      * A C callback exposes an ordinary ZX array, including when returned. */
     uint32_t values = TEMP(&h.e, SPREAD_ARRAY, arguments, TEMP(&h.e, BOOLEAN, 1));
@@ -4474,7 +4555,7 @@ void c99_lower(C99 *c) {
    * allocator runs, because __c_block_new lives in a helper slot. */
   for (int helper = 0; helper < HELPER_COUNT; helper++) {
     if (helper == HELPER_HEAP_BLOCK || helper == HELPER_COPY_WORDS_BODY ||
-        helper == HELPER_VALUE_CALLBACK) {
+        helper == HELPER_VALUE_CALLBACK || helper == HELPER_VALUE_FORWARD) {
       continue;
     }
     uint32_t closure = TEMP(&e, CLOSURE, function_base + (uint32_t)helper);

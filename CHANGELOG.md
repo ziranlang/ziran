@@ -16,6 +16,10 @@
 - Create a pending promise in a C99 module with `zxv_promise_with_resolvers()`
   and settle it later from a bound callback.
 
+- Add the `ziran/tray` module: a status icon with a menu in the desktop
+  notification area, activations that wake the UI loop, and hiding the window
+  to the icon. Linux uses StatusNotifierItem and dbusmenu; Android reports no
+  tray.
 - Map names that existing code uses without importing them to package
   exports with a `[globals]` table in `ziran.toml`. `ziran update` records the
   table in the lock, and each project source that uses a name receives it.

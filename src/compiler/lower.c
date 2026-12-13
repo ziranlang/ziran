@@ -752,11 +752,21 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   while (last && last->next) {
     last = last->next;
   }
-  int iterate = p->kind == N_ARRAY && last && (last->flags & F_REST);
+  /* JavaScript reads every array pattern through the iterator its value
+   * provides. Typed sources index the array unless a rest element collects
+   * the remaining items. */
+  int protocol = p->kind == N_ARRAY && frontend_javascript(f->module);
+  int iterate = protocol || (p->kind == N_ARRAY && last && (last->flags & F_REST));
   uint32_t iterator = 0, next = 0, active = 0;
-  if (iterate) {
+  if (protocol) {
+    uint32_t symbol = TEMP(f, BUILTIN, ZX_BUILTIN_WELL_KNOWN_SYMBOL);
+    uint32_t key = TEMP(f, CALL, symbol, string(f, "iterator"));
+    iterator = iterator_call(f, value, TEMP(f, GET, value, key), 0);
+  } else if (iterate) {
     uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
     iterator = TEMP(f, CALL, from, value);
+  }
+  if (iterate) {
     next = TEMP(f, GET, iterator, string(f, "next"));
     active = TEMP(f, BOOLEAN, 1);
   }
@@ -773,9 +783,16 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
       item = b->flags & F_REST ? temporary(f, ZX_OP_ARRAY, NULL, 0) : undefined(f);
       uint32_t exhausted = EMIT(f, BRANCH, active, 0);
       if (b->flags & F_REST) {
+        uint32_t source = iterator;
+        if (protocol) {
+          /* The iterator itself need not be iterable. */
+          uint32_t wrap = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
+          source = TEMP(f, CALL, wrap, iterator);
+        }
         uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ARRAY_FROM);
-        uint32_t remaining = TEMP(f, CALL, from, iterator);
+        uint32_t remaining = TEMP(f, CALL, from, source);
         EMIT(f, MOVE, item, remaining);
+        EMIT(f, MOVE, active, TEMP(f, BOOLEAN, 0));
       } else {
         uint32_t record = iterator_call(f, iterator, next, 0);
         uint32_t done = TEMP(f, GET, record, string(f, "done"));
@@ -812,6 +829,16 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
     } else {
       bind_pattern(f, b->a, item, mode);
     }
+  }
+  if (protocol) {
+    /* A pattern that ends before its source closes the iterator. */
+    uint32_t open = EMIT(f, BRANCH, active, 0);
+    uint32_t close = TEMP(f, GET, iterator, string(f, "return"));
+    uint32_t present = TEMP(f, BINARY, binary_id("!="), close, TEMP(f, NULL));
+    uint32_t skip = EMIT(f, BRANCH, present, 0);
+    iterator_call(f, iterator, close, 0);
+    output(f)->code[skip].args[1] = output(f)->length;
+    output(f)->code[open].args[1] = output(f)->length;
   }
 }
 

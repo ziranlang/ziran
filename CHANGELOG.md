@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Allocate small object literals, including JSX props, with their keys and
+  values in one block to reduce allocation work during screen changes.
 - Open the public ID QR code on the first username tap in Diary. Read current
   values when a hidden view first appears on native and web screens.
 - Open signed-in Diary offline and save edits on the device before the first

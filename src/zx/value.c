@@ -47,9 +47,10 @@ static size_t item_width(int type) {
 
 static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string) {
   const bool string = type == ZX_STRING;
-  /* Keep small arrays, including Lua multiple returns, in a single block.
-     A growing array moves its payload out of the header on first growth. */
-  const bool fixed = fixed_items(type) || (type == ZX_ARRAY && n <= 8);
+  /* Small literals (including JSX elements and their props) normally never
+     grow. Keep up to eight value slots next to their header until they do. */
+  const bool fixed = fixed_items(type) || (type == ZX_ARRAY && n <= 8) ||
+                     (type == ZX_OBJECT && n && n <= 4);
   size_t header = fixed ? sizeof(FixedHeap) : sizeof(ZxHeap);
   size_t width = string ? sizeof(uint16_t) : item_width(type);
   if (n > (SIZE_MAX - header) / width - string) {
@@ -85,9 +86,9 @@ static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string)
     h->items = ((FixedHeap *)h)->items;
   } else if (bytes) {
     h->items = allocate(bytes);
-    if (type == ZX_OBJECT) {
-      h->keys = h->items + n;
-    }
+  }
+  if (type == ZX_OBJECT && n) {
+    h->keys = h->items + n;
   }
   return (ZxValue){type, 0, h};
 }
@@ -151,8 +152,9 @@ void zx_object_clear_index(ZxHeap *object) {
   object->data = NULL;
 }
 
-static bool inline_array(const ZxHeap *h) {
-  return h->type == ZX_ARRAY && h->items == ((const FixedHeap *)h)->items;
+static bool inline_values(const ZxHeap *h) {
+  return (h->type == ZX_ARRAY || h->type == ZX_OBJECT) &&
+         h->items == ((const FixedHeap *)h)->items;
 }
 
 static void release(ZxRuntime *r, ZxHeap *h) {
@@ -175,7 +177,7 @@ static void release(ZxRuntime *r, ZxHeap *h) {
   } else if (h->type == ZX_OBJECT) {
     zx_object_clear_index(h);
   }
-  if (h->capacity && !fixed_items(h->type) && !inline_array(h)) {
+  if (h->capacity && !fixed_items(h->type) && !inline_values(h)) {
     free(h->items);
   }
   free(h);
@@ -797,7 +799,7 @@ void zx_reserve_values(ZxRuntime *r, ZxHeap *heap, size_t needed) {
   if (capacity < needed || capacity > limit) {
     capacity = needed;
   }
-  bool move = old && inline_array(heap);
+  bool move = old && inline_values(heap);
   ZxValue *items = realloc(old && !move ? heap->items : NULL, capacity * width);
   if (!items) {
     zx_error("out of memory");
@@ -806,16 +808,17 @@ void zx_reserve_values(ZxRuntime *r, ZxHeap *heap, size_t needed) {
     memcpy(items, heap->items, heap->length * sizeof *items);
   }
   if (heap->type == ZX_OBJECT) {
-    heap->keys = items + capacity;
     if (heap->length) {
-      memmove(heap->keys, items + old, heap->length * sizeof *items);
+      memmove(items + capacity, move ? heap->keys : items + old,
+              heap->length * sizeof *items);
     }
+    heap->keys = items + capacity;
   } else if (heap->type == ZX_TABLE) {
     memset(items + old, 0, (capacity - old) * width);
   }
   heap->items = items;
   heap->capacity = capacity;
-  r->allocation_bytes += (capacity - old) * width;
+  r->allocation_bytes += (move ? capacity : capacity - old) * width;
 }
 
 #include "string_api.h"

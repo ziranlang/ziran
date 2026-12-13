@@ -1,9 +1,9 @@
 {
-  "base": "255568165a6ddfc28c8006b92c29428da95f5c3c",
-  "inputs": "71e81358fee3f218ba3fc7a6c83d34a24cbc9472605a4e223a5bd36c97703faf",
-  "modified": 16,
+  "base": "2a36421a5cefcccd69053fa0660fc6f53a5337cf",
+  "inputs": "a4d0d1a7e9cf1bf3f6955a88d9ce5e6e3a56dbac1862b2d2f4beb763b73df7e8",
+  "modified": 15,
   "stable": true,
-  "measured": "2026-12-13T00:01:15.659Z",
+  "measured": "2026-12-13T00:43:56.893Z",
   "node": "v22.23.5",
   "seed": 262,
   "limit": 256,
@@ -10247,8 +10247,8 @@
       },
       "eligible": 3195,
       "selected": 256,
-      "passed": 223,
-      "failed": 33,
+      "passed": 256,
+      "failed": 0,
       "unresolved": 0,
       "results": [
         {
@@ -10373,10 +10373,9 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/undefinedIsSubtypeOfEverything.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2612",
-          "observed": "TS2451",
-          "detail": "<case>/case.ts:83:11: TS2451: cannot redeclare block-scoped variable f"
+          "observed": "TS2612"
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNamesIncompatibleModifiers.ts",
@@ -10392,10 +10391,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNames3_ES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS7034",
-          "observed": "TS7032",
-          "detail": "<case>/case.ts:8:5: TS7032: Setter '[[Computed136]]' implicitly has an 'any' type."
+          "observed": "TS7034"
         },
         {
           "id": "tests/cases/conformance/classes/members/accessibility/protectedClassPropertyAccessibleWithinClass.ts",
@@ -10405,10 +10403,9 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameMethodClassExpression.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2584",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:11:1: private field access requires this"
+          "observed": "TS2584"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript6/ComputedPropertyNames/parserComputedPropertyName1.ts",
@@ -10448,10 +10445,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNames34_ES6.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2302",
-          "observed": "TS2304",
-          "detail": "<case>/case.ts:6:18: TS2304: unknown type T"
+          "observed": "TS2302"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/TypeArgumentLists/parserX_TypeArgumentList1.ts",
@@ -10479,10 +10475,9 @@
         },
         {
           "id": "tests/cases/conformance/Symbols/ES5SymbolProperty5.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2403",
-          "observed": "TS2554",
-          "detail": "<case>/case.ts:8:2: TS2554: invalid argument count"
+          "observed": "TS2403"
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInCall.ts",
@@ -10618,17 +10613,15 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameFieldUnaryMutation.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:29:9: private field access requires this"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/types/union/discriminatedUnionTypes1.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2367",
-          "observed": "TS2345",
-          "detail": "<case>/case.ts:52:37: TS2345: argument is not assignable to the parameter"
+          "observed": "TS2367"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInWhileES6.ts",
@@ -10710,17 +10703,15 @@
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractGeneric.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2564",
-          "observed": "TS7010",
-          "detail": "<case>/case.ts:7:14: TS7010: 'bar' lacks a return-type annotation and implicitly has an 'any' return type."
+          "observed": "TS2564"
         },
         {
           "id": "tests/cases/conformance/internalModules/DeclarationMerging/TwoInternalModulesThatMergeEachWithExportedClassesOfTheSameName.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2300",
-          "observed": "TS2451",
-          "detail": "<case>/case.ts:9:11: TS2451: cannot redeclare block-scoped variable A"
+          "observed": "TS2300"
         },
         {
           "id": "tests/cases/conformance/functions/parameterInitializersForwardReferencing.ts",
@@ -10742,10 +10733,9 @@
         },
         {
           "id": "tests/cases/conformance/expressions/functionCalls/typeArgumentInferenceTransitiveConstraints.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "TS2403",
-          "detail": "<case>/case.ts:8:5: TS2403: subsequent variable declarations must have the same type"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolProperty6.ts",
@@ -10761,10 +10751,9 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameStaticAccessors.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2540",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:5:12: private accessors are unsupported"
+          "observed": "TS2540"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractInheritance2.ts",
@@ -10834,10 +10823,9 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity1.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2552",
-          "observed": "TS2304",
-          "detail": "<case>/case.ts:3:2: TS2304: unknown binding notregexp"
+          "observed": "TS2552"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/AccessibilityAfterStatic/parserAccessibilityAfterStatic1.ts",
@@ -10865,10 +10853,9 @@
         },
         {
           "id": "tests/cases/conformance/enums/enumBasics.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS7015",
-          "observed": "TS2322",
-          "detail": "<case>/case.ts:58:15: TS2322: value is not assignable to the declared type"
+          "observed": "TS7015"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Types/parserTypeQuery2.ts",
@@ -10974,10 +10961,9 @@
         },
         {
           "id": "tests/cases/conformance/types/conditional/variance.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "TS2304",
-          "detail": "<case>/case.ts:23:17: TS2304: unknown type T"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/functionPropertyAssignments/FunctionPropertyAssignments1_es6.ts",
@@ -11029,10 +11015,9 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/typeAndMemberIdentity/objectTypesIdentityWithPrivates.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2564",
-          "observed": "TS7010",
-          "detail": "<case>/case.ts:30:1: TS7010: 'foo1' lacks a return-type annotation and implicitly has an 'any' return type."
+          "observed": "TS2564"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/bestCommonType/bestCommonTypeOfConditionalExpressions2.ts",
@@ -11132,10 +11117,9 @@
         },
         {
           "id": "tests/cases/conformance/Symbols/ES5SymbolProperty2.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS7015",
-          "observed": "TS2464",
-          "detail": "<case>/case.ts:7:9: TS2464: invalid computed property key"
+          "observed": "TS7015"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractConstructorAssignability.ts",
@@ -11211,10 +11195,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolProperty51.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "TS2464",
-          "detail": "<case>/case.ts:6:9: TS2464: invalid computed property key"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/expressions/binaryOperators/comparisonOperator/comparisonOperatorWithIdenticalObjects.ts",
@@ -11272,10 +11255,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck44.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:4:14: unsupported expression in type checking"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/enums/enumConstantMemberWithTemplateLiterals.ts",
@@ -11405,10 +11387,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck21.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2564",
-          "observed": "TS1109",
-          "detail": "<case>/case.ts:6:11: TS1109: Expression expected."
+          "observed": "TS2564"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInSwitchAndCase.ts",
@@ -11436,17 +11417,15 @@
         },
         {
           "id": "tests/cases/conformance/types/typeParameters/typeArgumentLists/constraintSatisfactionWithAny.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "TS2454",
-          "detail": "<case>/case.ts:15:10: TS2454: variable b is used before being assigned"
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypesOfTypeParameter.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2564",
-          "observed": "TS2451",
-          "detail": "<case>/case.ts:22:11: TS2451: cannot redeclare block-scoped variable f"
+          "observed": "TS2564"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Generics/parserGreaterThanTokenAmbiguity8.ts",
@@ -11462,10 +11441,9 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/typeAndMemberIdentity/objectTypesIdentityWithGenericConstructSignaturesOptionalParams3.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "TS7010",
-          "detail": "<case>/case.ts:26:1: TS7010: 'foo1b' lacks a return-type annotation and implicitly has an 'any' return type."
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-of10.ts",
@@ -11475,10 +11453,9 @@
         },
         {
           "id": "tests/cases/conformance/expressions/valuesAndReferences/assignments.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2708",
-          "observed": "TS2588",
-          "detail": "<case>/case.ts:13:3: TS2588: cannot assign to a constant"
+          "observed": "TS2708"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/PropertySignatures/parserPropertySignature12.ts",
@@ -11488,10 +11465,9 @@
         },
         {
           "id": "tests/cases/conformance/types/typeParameters/typeArgumentLists/wrappedAndRecursiveConstraints4.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2345",
-          "observed": "TS2300",
-          "detail": "<case>/case.ts:4:9: TS2300: duplicate binding U"
+          "observed": "TS2345"
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions18.ts",
@@ -11501,10 +11477,9 @@
         },
         {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-of20.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS7022",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:6:15: const bindings require an initializer"
+          "observed": "TS7022"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/anyAssignableToEveryType.ts",
@@ -11514,10 +11489,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck26.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "TS1109",
-          "detail": "<case>/case.ts:4:11: TS1109: Expression expected."
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/interfaces/interfacesExtendingClasses/interfaceExtendingClassWithPrivates.ts",
@@ -11545,10 +11519,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck46.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "TS1109",
-          "detail": "<case>/case.ts:6:10: TS1109: Expression expected."
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/es6/memberFunctionDeclarations/MemberFunctionDeclaration3_es6.ts",
@@ -11594,10 +11567,9 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameSetterExprReturnValue.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2584",
-          "observed": "unclassified rejection",
-          "detail": "<case>/case.ts:4:5: private accessors are unsupported"
+          "observed": "TS2584"
         },
         {
           "id": "tests/cases/conformance/es6/computedProperties/computedPropertyNames23_ES6.ts",
@@ -11613,10 +11585,9 @@
         },
         {
           "id": "tests/cases/conformance/expressions/assignmentOperator/assignmentTypeNarrowing.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2454",
-          "observed": "TS1005",
-          "detail": "<case>/case.ts:19:5: TS1005: ',' expected, got '='"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInPropertyAssignment.ts",
@@ -11686,10 +11657,9 @@
         },
         {
           "id": "tests/cases/conformance/internalModules/DeclarationMerging/ClassAndModuleThatMergeWithModulesExportedGenericFunctionAndNonGenericClassStaticFunctionOfTheSameName.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2564",
-          "observed": "TS2451",
-          "detail": "<case>/case.ts:9:11: TS2451: cannot redeclare block-scoped variable clodule"
+          "observed": "TS2564"
         },
         {
           "id": "tests/cases/conformance/types/any/narrowExceptionVariableInCatchClause.ts",
@@ -11723,10 +11693,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck8.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "TS2304",
-          "detail": "<case>/case.ts:2:50: TS2304: unknown type Iterable"
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/types/nonPrimitive/assignObjectToNonPrimitive.ts",
@@ -11736,10 +11705,9 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/recursiveTypes/objectTypeWithRecursiveWrappedProperty.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2564",
-          "observed": "TS2589",
-          "detail": "<case>/case.ts:6:16: TS2589: recursive generic instantiation"
+          "observed": "TS2564"
         },
         {
           "id": "tests/cases/conformance/classes/members/accessibility/protectedClassPropertyAccessibleWithinSubclass2.ts",
@@ -11761,10 +11729,9 @@
         },
         {
           "id": "tests/cases/conformance/es6/for-ofStatements/for-of48.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS2322",
-          "observed": "TS1005",
-          "detail": "<case>/case.ts:5:12: TS1005: ',' expected, got '='"
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithGenericCallSignatures.ts",
@@ -13441,8 +13408,8 @@
       },
       "eligible": 6633,
       "selected": 256,
-      "passed": 243,
-      "failed": 13,
+      "passed": 256,
+      "failed": 0,
       "unresolved": 0,
       "results": [
         {
@@ -14069,11 +14036,12 @@
         {
           "id": "test/language/expressions/optional-chaining/call-expression.js",
           "expected": "11",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:37:3: expected a derived constructor beginning with a compatible super() call"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/values/inherited-properties-omitted.js",
@@ -14148,11 +14116,12 @@
         {
           "id": "test/built-ins/Symbol/isConcatSpreadable/cross-realm.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:19:15: TS2304: unknown binding $262"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/filter/15.4.4.20-3-14.js",
@@ -14418,11 +14387,12 @@
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype-from-newtarget.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:31:37: unsupported binding SharedArrayBuffer"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/prototype/toString/symbol-tag-non-str-bigint.js",
@@ -14858,12 +14828,11 @@
           "id": "test/language/expressions/class/scope-setter-paramsbody-var-close.js",
           "expected": "2",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: property assignment requires an object\nportable file://<case>/execute.mjs:11267\n                throw Error(\"value is not callable\");\n                      ^\n\nError: value is not callable\n    at _Runtime.executeFrame (file://<case>/execute.mjs:11267:23)\n    at executeFrame.next (<anonymous>)\n    at _Runtime.step (file://<case>/execute.mjs:10999:24)\n    at _Runtime.e\nnative ziran: property assignment requires an object"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/prototype/equals/argument-propertybag-calendar-iso-string.js",
@@ -14929,11 +14898,12 @@
         {
           "id": "test/built-ins/RegExp/escape/cross-realm.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:18:15: TS2304: unknown binding $262"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/Duration/prototype/hours/prop-desc.js",
@@ -15168,11 +15138,12 @@
         {
           "id": "test/language/module-code/top-level-await/new-await-script-code.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:20:44: TS1109: Expression expected."
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Object/getPrototypeOf/15.2.3.2-2-3.js",
@@ -15338,11 +15309,12 @@
         {
           "id": "test/language/expressions/yield/star-rhs-iter-nrml-res-done-no-value.js",
           "expected": "6",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:47:9: TS1109: Expression expected."
+          "status": "pass"
         },
         {
           "id": "test/built-ins/String/prototype/split/separator-override-valueof.js",
@@ -15477,11 +15449,12 @@
         {
           "id": "test/built-ins/Array/of/proto-from-ctor-realm.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:30:13: TS2304: unknown binding $262"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Array/prototype/lastIndexOf/15.4.4.15-2-4.js",
@@ -15637,12 +15610,11 @@
           "id": "test/built-ins/Promise/withResolvers/ctx-ctor.js",
           "expected": "2",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: value is not callable\nportable file://<case>/execute.mjs:11267\n                throw Error(\"value is not callable\");\n                      ^\n\nError: value is not callable\n    at _Runtime.executeFrame (file://<case>/execute.mjs:11267:23)\n    at executeFrame.next (<anonymous>)\n    at _Runtime.step (file://<case>/execute.mjs:10999:24)\n    at _Runtime.e\nnative ziran: value is not callable"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Math/clz32/Math.clz32_1.js",
@@ -15727,11 +15699,12 @@
         {
           "id": "test/language/expressions/new.target/value-via-new.js",
           "expected": "2",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:36:15: TS17013: new.target requires a constructor"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/RegExp/S15.10.2.8_A1_T3.js",
@@ -15837,12 +15810,11 @@
           "id": "test/language/expressions/super/prop-dot-cls-val-from-arrow.js",
           "expected": "2",
           "backends": {
-            "zx": "fail",
-            "portable": "fail",
-            "native": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "status": "fail",
-          "detail": "zx ziran: property assignment requires an object\nportable file://<case>/execute.mjs:11267\n                throw Error(\"value is not callable\");\n                      ^\n\nError: value is not callable\n    at _Runtime.executeFrame (file://<case>/execute.mjs:11267:23)\n    at executeFrame.next (<anonymous>)\n    at _Runtime.step (file://<case>/execute.mjs:10999:24)\n    at _Runtime.e\nnative ziran: property assignment requires an object"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/compare/argument-string-unknown-annotation.js",
@@ -15937,11 +15909,12 @@
         {
           "id": "test/language/expressions/in/private-field-presence-accessor-shadowed.js",
           "expected": "4",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:31:3: private accessors are unsupported"
+          "status": "pass"
         },
         {
           "id": "test/built-ins/Temporal/Instant/prototype/toZonedDateTimeISO/timezone-string-multiple-offsets.js",
@@ -15996,11 +15969,12 @@
         {
           "id": "test/language/statements/class/subclass/derived-class-return-override-catch-finally.js",
           "expected": "1",
-          "status": "fail",
           "backends": {
-            "compiler": "fail"
+            "zx": "pass",
+            "portable": "pass",
+            "native": "pass"
           },
-          "detail": "<case>/case.mjs:19:17: TS1005: ';' expected."
+          "status": "pass"
         }
       ]
     }

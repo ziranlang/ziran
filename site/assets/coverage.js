@@ -158,6 +158,7 @@ function conformanceExplorer() {
     Array.from(suite.options, (option) => [option.value, option.text])
   );
   const statuses = { pass: "Passed", fail: "Failed", unresolved: "Unresolved" };
+  let defaultState = state.value;
   let cases;
   let loading = false;
 
@@ -295,6 +296,12 @@ function conformanceExplorer() {
           };
         });
       });
+      if (cases.every((item) => item.status === "pass")) {
+        defaultState = "all";
+        if (state.value === "issues") {
+          state.value = defaultState;
+        }
+      }
       filter();
     } catch {
       count.textContent = "Could not load case results. Reopen to retry.";
@@ -308,7 +315,7 @@ function conformanceExplorer() {
   byId("conformance-reset").addEventListener("click", () => {
     query.value = "";
     suite.value = "all";
-    state.value = "issues";
+    state.value = defaultState;
     filter();
   });
 }

@@ -36680,6 +36680,68 @@
       }
     },
     {
+      "name": "platform",
+      "title": "Platform parity",
+      "scope": "Cross-backend parity of the same probe images: the combined SDK program and the websocket program must print identical CASE reports on the ZX interpreter, the native executable, the browser web build and the Android APK, including the Files-workspace report round trip. Android reuses the report file because headless APK runs have no console. Unresolved Android entries carry the exact reason.",
+      "inputs": {
+        "tests/coverage/platform/config.ts": "6f15ef3e38925f4bfde2e005454b6a7c36b7907a6bb753d0401e7b5c31331bb5",
+        "tests/coverage/platform/run.ts": "f1f5a285fcf64954e663970f92a14508fc1d577210a279fde0c743f804201223",
+        "tests/coverage/platform/server.ts": "ae218a52d9f5517177d1435ead08fda0630a22b7b63b0f798f96ea565aee474a",
+        "tests/coverage/platform/browser.ts": "f9587b12c74e7e58eeee74fd7981005b580ce9c57b89ddaff7d870811162e812",
+        "tests/coverage/platform/android.ts": "34e58a8827500b87a459e926613278f853716ead6a268e527f13a859ffd4eae7",
+        "tests/coverage/platform/AndroidManifest.xml": "6759ab8da1b4be7f399c6458316b72daa63bba8c83c71f8f208fce604d1177ce",
+        "tests/coverage/platform/programs/harness.ts": "99fe1babbcccbba113056f85043826a16cc04ea4f9f663c57b34a4bfc08ac3b5",
+        "tests/coverage/platform/programs/sqlite.ts": "5fc29db4e908c117e65ef715ba0ad52d09120ba45f9a8f175d9ac7f4bd8e642f",
+        "tests/coverage/platform/programs/files.ts": "966dd7de752e78ba0ad0054a16ff1ee59eee72398d92907ee89842e3df2c11ee",
+        "tests/coverage/platform/programs/http.ts": "26f06af913b96597c777cf8b780338197d8ee7651842090b028bff8321a57992",
+        "tests/coverage/platform/programs/audio.ts": "6d1e2c0a904de0a70882905cab1597253bdb59b01efb2cd9de997a32304c2506",
+        "tests/coverage/platform/programs/modules.ts": "93a655245981456be5b7bf2ec1d147ba0c19fc56118eca2bbf1b15d87d7a7212",
+        "tests/coverage/platform/programs/websocket.ts": "70462a65fdb79ba047d61fa83a67d8e5e320123bfc8565e5a79c2a9cad9c82e1",
+        "tests/coverage/platform/programs/all.ts": "e3eb45d4fa68f1d8b81ce84d6de831dd36fa4736777a8c5532fd99540a719b6d",
+        "tests/coverage/platform/programs/socket.ts": "3e8760c5c26c5d258f8b2f94cc6c46217802e30d226b97822d04fba83b2202f7",
+        "modules/sqlite/sqlite.ts": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+        "modules/sqlite/database.c": "afa8c2ca2465026af052f0f8d7b22afc5f9fee706785d8ab0e81a284e1d0586e",
+        "modules/files/workspace.ts": "8bd3c6479d8e41e4a0b8f82d746a007aca0084d90c72a89bfcec93612d00101b",
+        "modules/files/workspace.c": "f78df354789426279013616d5f8f0e6ade974049d66542f21a347c45192c0914",
+        "modules/http/text.ts": "d873d6d638197609d3aa07113f83201bb6659baeb7ebab4393603a4e9ae6dfb5",
+        "modules/websocket/websocket.ts": "865e28fbd330624f8804fb6a25224308e4b008359544f27fa1478eacadc9d18b",
+        "modules/audio/audio.ts": "5708058f65946a4f9505e1964657cb6c1ce7658714ebaaa92ab0cccfc4862c25",
+        "modules/json/json.ts": "8b403a11c5f6f59235c7c72ffec1d94210f053e0a9c8c0244733cc02988bc567",
+        "modules/csv/csv.ts": "d732d18b37a2ba31128a4d3d4bdf2214b3b9c9fe1b95f4b1a67eb65583dc6064",
+        "modules/bytes/hex.ts": "dc152f4eff6e95af4b9b565cb45daac6459758bdd05923800708bb040bb1f10a",
+        "modules/bytes/base64url.ts": "d33a1fb0ec2df7c0a7ac89b8061a5e191726d6aff6147a43e1874932c4083ef5",
+        "modules/crypto/sha256.ts": "9935b290e91df1a472e08c3ae76a9d30d065f7b09e7500b5366f1d385983b3d0",
+        "modules/crypto/hmac.ts": "988652433709763d30bf6fb33f2dfa14807ab27fca3580eb3d4ab9b244ba18a5",
+        "modules/text/utf8.d.ts": "8c2fba815b5bb030adc7015715ea27fe841b10a01d2950a442f5e413207b14ec"
+      },
+      "results": [
+        {
+          "id": "probe-programs",
+          "status": "fail",
+          "detail": "outputs differ: android: 44 lines vs 44 first difference at 15: expected http-start-accepted pass GET request started, got http-start-accepted fail GET request started",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "websocket-program",
+          "status": "fail",
+          "detail": "outputs differ: android: ziran: host service websocket has no android provider",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        }
+      ],
+      "measured": "2026-12-13T20:52:55.961Z",
+      "base": "6bd2835e5769bc7383dbd82ce111a347808440fd"
+    },
+    {
       "name": "properties",
       "title": "Computed CSS properties",
       "scope": "Positive declarations from the @supports-only property inventory. Native Ziran DOM and Chromium read getComputedStyle on the same 160 × 80 div, with a class applied, removed and restored. The all and timeline-trigger shorthands are read through display and timeline-trigger-name. Exact serialization and two distinct reference values are required. Rejected, empty or indistinguishable browser references are unresolved. This measures the CSSOM cascade and serialization. It does not establish layout, painting or behavior on specialized elements.",
@@ -45055,6 +45117,607 @@
       ],
       "measured": "2026-12-13T19:27:03+00:00",
       "base": "c556e490248a2635a3d2dfd38e9d27bc76f12ec4"
+    },
+    {
+      "name": "sdk",
+      "title": "SDK modules",
+      "scope": "SDK module checks with real public APIs on one shared probe image: SQLite round trips, read-only imports and error workflows; Files workspace writes, offsets, removal and invalid names; HTTP text, headers, POST echo, 404, If-None-Match 304 and binary chunk reads with validation errors; WebSocket echo and close handshakes; Audio WAV decode, duration, voice control and invalid input; plus JSON, CSV, bytes, crypto and text known-answer cases. Backends: the ZX interpreter and native executable on this host, the web build in headless Chromium, and Android through the probe APK when a device is passed with --android.",
+      "inputs": {
+        "tests/coverage/platform/config.ts": "6f15ef3e38925f4bfde2e005454b6a7c36b7907a6bb753d0401e7b5c31331bb5",
+        "tests/coverage/platform/run.ts": "f1f5a285fcf64954e663970f92a14508fc1d577210a279fde0c743f804201223",
+        "tests/coverage/platform/server.ts": "ae218a52d9f5517177d1435ead08fda0630a22b7b63b0f798f96ea565aee474a",
+        "tests/coverage/platform/browser.ts": "f9587b12c74e7e58eeee74fd7981005b580ce9c57b89ddaff7d870811162e812",
+        "tests/coverage/platform/android.ts": "34e58a8827500b87a459e926613278f853716ead6a268e527f13a859ffd4eae7",
+        "tests/coverage/platform/AndroidManifest.xml": "6759ab8da1b4be7f399c6458316b72daa63bba8c83c71f8f208fce604d1177ce",
+        "tests/coverage/platform/programs/harness.ts": "99fe1babbcccbba113056f85043826a16cc04ea4f9f663c57b34a4bfc08ac3b5",
+        "tests/coverage/platform/programs/sqlite.ts": "5fc29db4e908c117e65ef715ba0ad52d09120ba45f9a8f175d9ac7f4bd8e642f",
+        "tests/coverage/platform/programs/files.ts": "966dd7de752e78ba0ad0054a16ff1ee59eee72398d92907ee89842e3df2c11ee",
+        "tests/coverage/platform/programs/http.ts": "26f06af913b96597c777cf8b780338197d8ee7651842090b028bff8321a57992",
+        "tests/coverage/platform/programs/audio.ts": "6d1e2c0a904de0a70882905cab1597253bdb59b01efb2cd9de997a32304c2506",
+        "tests/coverage/platform/programs/modules.ts": "93a655245981456be5b7bf2ec1d147ba0c19fc56118eca2bbf1b15d87d7a7212",
+        "tests/coverage/platform/programs/websocket.ts": "70462a65fdb79ba047d61fa83a67d8e5e320123bfc8565e5a79c2a9cad9c82e1",
+        "tests/coverage/platform/programs/all.ts": "e3eb45d4fa68f1d8b81ce84d6de831dd36fa4736777a8c5532fd99540a719b6d",
+        "tests/coverage/platform/programs/socket.ts": "3e8760c5c26c5d258f8b2f94cc6c46217802e30d226b97822d04fba83b2202f7",
+        "modules/sqlite/sqlite.ts": "28cbb621f39b5ac59034899b376e32e8e6cabf6bf4c13ada0686a7ccebdcdc4d",
+        "modules/sqlite/database.c": "afa8c2ca2465026af052f0f8d7b22afc5f9fee706785d8ab0e81a284e1d0586e",
+        "modules/files/workspace.ts": "8bd3c6479d8e41e4a0b8f82d746a007aca0084d90c72a89bfcec93612d00101b",
+        "modules/files/workspace.c": "f78df354789426279013616d5f8f0e6ade974049d66542f21a347c45192c0914",
+        "modules/http/text.ts": "d873d6d638197609d3aa07113f83201bb6659baeb7ebab4393603a4e9ae6dfb5",
+        "modules/websocket/websocket.ts": "865e28fbd330624f8804fb6a25224308e4b008359544f27fa1478eacadc9d18b",
+        "modules/audio/audio.ts": "5708058f65946a4f9505e1964657cb6c1ce7658714ebaaa92ab0cccfc4862c25",
+        "modules/json/json.ts": "8b403a11c5f6f59235c7c72ffec1d94210f053e0a9c8c0244733cc02988bc567",
+        "modules/csv/csv.ts": "d732d18b37a2ba31128a4d3d4bdf2214b3b9c9fe1b95f4b1a67eb65583dc6064",
+        "modules/bytes/hex.ts": "dc152f4eff6e95af4b9b565cb45daac6459758bdd05923800708bb040bb1f10a",
+        "modules/bytes/base64url.ts": "d33a1fb0ec2df7c0a7ac89b8061a5e191726d6aff6147a43e1874932c4083ef5",
+        "modules/crypto/sha256.ts": "9935b290e91df1a472e08c3ae76a9d30d065f7b09e7500b5366f1d385983b3d0",
+        "modules/crypto/hmac.ts": "988652433709763d30bf6fb33f2dfa14807ab27fca3580eb3d4ab9b244ba18a5",
+        "modules/text/utf8.d.ts": "8c2fba815b5bb030adc7015715ea27fe841b10a01d2950a442f5e413207b14ec"
+      },
+      "results": [
+        {
+          "id": "sqlite-open-ready",
+          "status": "pass",
+          "detail": "opened database reports ready",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "sqlite-create-table",
+          "status": "pass",
+          "detail": "created table starts with zero rows",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "sqlite-run-changes",
+          "status": "pass",
+          "detail": "parameter inserts report one change each",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "sqlite-query-values",
+          "status": "pass",
+          "detail": "query returns stored text, integer, real and null values",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "sqlite-error-bad-sql",
+          "status": "pass",
+          "detail": "invalid SQL raises an sqlite.exec error",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "sqlite-closed-error",
+          "status": "pass",
+          "detail": "closed database rejects queries with a closed error",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "sqlite-readonly-empty",
+          "status": "pass",
+          "detail": "imported empty snapshot opens read-only with no schema rows",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "sqlite-readonly-invalid",
+          "status": "pass",
+          "detail": "non-SQLite snapshot reports an open error",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "files-root-available",
+          "status": "pass",
+          "detail": "workspace exposes a private root directory",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "files-size-and-read",
+          "status": "pass",
+          "detail": "created file reports its full size",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "files-offset-reads",
+          "status": "pass",
+          "detail": "reads honor offsets and return an empty tail past the end",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "files-closed-reader-error",
+          "status": "pass",
+          "detail": "closed readers reject further reads",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "files-missing-file-error",
+          "status": "pass",
+          "detail": "opening a missing file raises an error",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "files-invalid-name-error",
+          "status": "pass",
+          "detail": "path separators are rejected in workspace names",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "files-remove-works",
+          "status": "pass",
+          "detail": "removed files are no longer readable",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "http-start-accepted",
+          "status": "fail",
+          "detail": "GET request started",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-get-text",
+          "status": "fail",
+          "detail": "GET returns the body, 200 status and entity tag",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-post-echo",
+          "status": "fail",
+          "detail": "POST body reaches the server and comes back unchanged",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-custom-header",
+          "status": "fail",
+          "detail": "custom request header arrives at the server",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-status-404",
+          "status": "fail",
+          "detail": "404 status is an ordinary done result",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-conditional-304",
+          "status": "fail",
+          "detail": "If-None-Match revalidation answers 304 with an empty body",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-binary-not-ready",
+          "status": "fail",
+          "detail": "reading bytes before the transfer completes reports not_ready",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-binary-chunk",
+          "status": "fail",
+          "detail": "binary transfer returns one final chunk with the expected bytes",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "http-invalid-url-error",
+          "status": "pass",
+          "detail": "invalid URL is rejected before dispatch with the request error",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "audio-load-wav",
+          "status": "pass",
+          "detail": "generated WAV decodes to a ready sound",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "audio-duration-half-second",
+          "status": "pass",
+          "detail": "duration matches the half-second clip",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "audio-play-voice",
+          "status": "pass",
+          "detail": "play starts a voice after host activation",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "audio-playing-state",
+          "status": "pass",
+          "detail": "the voice reports itself as playing",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "audio-stop-stops",
+          "status": "pass",
+          "detail": "stop ends the voice",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "audio-invalid-bytes-fail",
+          "status": "pass",
+          "detail": "undecodable bytes report a failed load",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "json-is-object",
+          "status": "pass",
+          "detail": "objects are objects; arrays and strings are not",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "json-copy-object",
+          "status": "pass",
+          "detail": "copyObject copies top-level fields; nested values stay shared",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "json-merge-object",
+          "status": "pass",
+          "detail": "mergeObject applies patches and keeps unknown fields",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "csv-parse-quoted",
+          "status": "pass",
+          "detail": "parse honors quoted delimiters, line breaks and empty fields",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "csv-format-roundtrip",
+          "status": "pass",
+          "detail": "format quotes fields so parsing restores them",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "csv-custom-delimiter",
+          "status": "pass",
+          "detail": "parse accepts a custom delimiter",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "bytes-hex-roundtrip",
+          "status": "pass",
+          "detail": "hex encoding round trips exact bytes",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "bytes-hex-invalid",
+          "status": "pass",
+          "detail": "invalid hex decodes to undefined and isHex reports validity",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "bytes-base64url-roundtrip",
+          "status": "pass",
+          "detail": "base64url encoding avoids plus and slash and round trips",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "crypto-sha256-known",
+          "status": "pass",
+          "detail": "sha256 matches the published empty and abc vectors",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "crypto-hmac-sha256-known",
+          "status": "pass",
+          "detail": "hmacSha256 matches the published fox vector",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "text-utf8-roundtrip",
+          "status": "pass",
+          "detail": "UTF-8 encode, decode and byte length agree on multibyte text",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "text-utf8-invalid",
+          "status": "pass",
+          "detail": "invalid UTF-8 bytes decode to undefined",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "harness-report-roundtrip",
+          "status": "pass",
+          "detail": "workspace report file equals the printed lines",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "pass"
+          }
+        },
+        {
+          "id": "ws-provider-available",
+          "status": "fail",
+          "detail": "websocket provider accepts connections (android: ziran: host service websocket has no android provider)",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "ws-connect-open",
+          "status": "fail",
+          "detail": "handshake completes with an open state (android: ziran: host service websocket has no android provider)",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "ws-text-echo",
+          "status": "fail",
+          "detail": "text frame comes back as a text message with the connection id (android: ziran: host service websocket has no android provider)",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "ws-binary-echo",
+          "status": "fail",
+          "detail": "binary frame comes back as a byte message with the same bytes (android: ziran: host service websocket has no android provider)",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "ws-close-handshake",
+          "status": "fail",
+          "detail": "close performs the closing handshake (android: ziran: host service websocket has no android provider)",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "ws-closed-event",
+          "status": "fail",
+          "detail": "the closing handshake surfaces a nonzero close code (android: ziran: host service websocket has no android provider)",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        },
+        {
+          "id": "ws-refused-connection",
+          "status": "fail",
+          "detail": "a closed port surfaces as an error or closed connection (android: ziran: host service websocket has no android provider)",
+          "backends": {
+            "zx": "pass",
+            "native": "pass",
+            "browser": "pass",
+            "android": "fail"
+          }
+        }
+      ],
+      "measured": "2026-12-13T20:52:55.961Z",
+      "base": "6bd2835e5769bc7383dbd82ce111a347808440fd"
     },
     {
       "name": "throws",

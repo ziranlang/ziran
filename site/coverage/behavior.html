@@ -363,6 +363,30 @@
               </tr>
               <tr>
                 <th scope="row">
+                  <a href="/coverage/behavior?suite=platform&amp;state=all#observations"
+                    >Platform parity</a
+                  ><small
+                    >Cross-backend parity of the same probe images: the combined SDK
+                    program and the websocket program must print identical CASE reports
+                    on the ZX interpreter, the native executable, the browser web build
+                    and the Android APK, including the Files-workspace report round
+                    trip. Android reuses the report file because headless APK runs have
+                    no console. Unresolved Android entries carry the exact
+                    reason.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">0</td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=platform&amp;state=fail#observations"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   <a
                     href="/coverage/behavior?suite=properties&amp;state=all#observations"
                     >Computed CSS properties</a
@@ -445,6 +469,36 @@
                   <a
                     href="/coverage/behavior?suite=rendering&amp;state=fail#observations"
                     >10</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a href="/coverage/behavior?suite=sdk&amp;state=all#observations"
+                    >SDK modules</a
+                  ><small
+                    >SDK module checks with real public APIs on one shared probe image:
+                    SQLite round trips, read-only imports and error workflows; Files
+                    workspace writes, offsets, removal and invalid names; HTTP text,
+                    headers, POST echo, 404, If-None-Match 304 and binary chunk reads
+                    with validation errors; WebSocket echo and close handshakes; Audio
+                    WAV decode, duration, voice control and invalid input; plus JSON,
+                    CSV, bytes, crypto and text known-answer cases. Backends: the ZX
+                    interpreter and native executable on this host, the web build in
+                    headless Chromium, and Android through the probe APK when a device
+                    is passed with --android.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a href="/coverage/behavior?suite=sdk&amp;state=pass#observations"
+                    >36</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a href="/coverage/behavior?suite=sdk&amp;state=fail#observations"
+                    >15</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
@@ -582,9 +636,11 @@
               <option value="handlers">HTML event handlers</option>
               <option value="modules">JavaScript modules</option>
               <option value="parse">Test262 · syntax errors</option>
+              <option value="platform">Platform parity</option>
               <option value="properties">Computed CSS properties</option>
               <option value="reader">Screen reader</option>
               <option value="rendering">Visual rendering</option>
+              <option value="sdk">SDK modules</option>
               <option value="throws">Test262 · exceptions</option>
               <option value="ts-corpus">TypeScript upstream</option>
               <option value="web">DOM and Web APIs</option>
@@ -639,7 +695,7 @@
           </table>
         </div>
         <p>
-          <a id="behavior-download" href="/assets/behavior.json?v=b412f4dca312" download
+          <a id="behavior-download" href="/assets/behavior.json?v=6eb30069636c" download
             >Download results, source revisions and input hashes (JSON)</a
           >
         </p>

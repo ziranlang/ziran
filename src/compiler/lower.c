@@ -114,6 +114,7 @@ static uint32_t string(Function *f, const char *s) {
 static uint32_t expression(Function *, Node *);
 static void statement(Function *, Node *, int);
 static void block(Function *, Node *, int);
+static void statement_list(Function *, Node *, int);
 
 /* try/catch/finally protocol arrays: [tag, value, mark]. */
 #define ZX_TRY_MARK_NUMBER 2052674642.0 /* 0x7A595452 */
@@ -371,7 +372,12 @@ static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param
     uint32_t value = TEMP(&child, LOCAL_GET, 0);
     bind_pattern(&child, param, value, BIND_LOCAL);
   }
-  block(&child, body, 0);
+  if (body == f->module->tree) {
+    /* The module's declarations and disposal stack are already initialized. */
+    statement_list(&child, body->items->next, 1);
+  } else {
+    block(&child, body, 0);
+  }
   finish(&child);
   return close_child(f, &child, body);
 }
@@ -1824,12 +1830,25 @@ static void block_declarations(Function *f, Node *node, int global) {
   }
 }
 
-static void block_statements(Function *f, Node *node, int global) {
-  for (Node *n = node->items; n; n = n->next) {
+static void statement_list(Function *f, Node *first, int global) {
+  for (Node *n = first; n; n = n->next) {
     if (n->kind != N_FUNCTION) {
       statement(f, n, global);
     }
   }
+}
+
+static void block_statements(Function *f, Node *node, int global) {
+  if (global && node->d && frontend_javascript(f->module)) {
+    /* Run module-level using cleanup after all module statements, without
+     * introducing a local scope around exported bindings. */
+    statement(f, node->items, 1);
+    Node guard = *node->d;
+    guard.a = node;
+    statement(f, &guard, 1);
+    return;
+  }
+  statement_list(f, node->items, global);
 }
 
 static void block(Function *f, Node *node, int global) {

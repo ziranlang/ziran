@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Continue an awaited value into the binary operators that follow it, as in
+  `if (await hash(path) !== expected)`. Accept object types with several
+  members in an arrow function's return type, and resolve a class named in
+  `import type` from a module loaded only for its types.
+
 - Keep a variable's declared type after a guarded assignment from a function
   in another module. With `let book: Workbook | null`, assigning inside
   `if (!book)` and then calling a method reported TS2349, which stopped Kryon

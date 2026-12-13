@@ -1178,6 +1178,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       if (t) {
         return n->type = t;
       }
+      if (frontend_find(scope, name, SYMBOL_NAMESPACE)) {
+        source_error(n->source, n->start,
+                     "TS2709: Cannot use namespace '%s' as a type.", name);
+      }
       source_error(n->source, n->start, "TS2304: unknown type %s", name);
     }
     if (s->declaration && s->declaration->type_parameters) {
@@ -1621,16 +1625,16 @@ static Type *function_type(Frontend *f, Node *n) {
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   t->constructor = !!(n->flags & F_CLASS);
   n->type = t;
+  if (n->type_parameters) {
+    t->syntax = n;
+    declare_type_parameters(f, n->scope, n);
+  }
   if (t->constructor && n->b) {
     for (Node *field = n->b->items; field; field = field->next) {
       Type *value = field->annotation ? frontend_type(f, n->scope, field->annotation)
                                       : frontend_infer(f, n->scope, field->a);
       property(f, t, field->text, value, 0);
     }
-  }
-  if (n->type_parameters) {
-    t->syntax = n;
-    declare_type_parameters(f, n->scope, n);
   }
   Symbol *arguments = frontend_find(n->scope, "arguments", 0);
   t->takes_arguments =
@@ -2906,6 +2910,10 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       if (!strcmp(n->text, "this")) {
         source_error(n->source, n->start,
                      "TS2683: this implicitly has type any without an annotation");
+      }
+      if (frontend_find(scope, n->text, SYMBOL_NAMESPACE)) {
+        source_error(n->source, n->start,
+                     "TS2708: Cannot use namespace '%s' as a value.", n->text);
       }
       source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
     }

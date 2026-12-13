@@ -219,6 +219,13 @@ static void check_class_fields(Check *c, Node *n) {
     }
   }
   for (Node *field = shape->items; field; field = field->next) {
+    if (field->annotation && field->annotation->kind == N_TYPE_FUNCTION &&
+        field->annotation->a && (field->annotation->a->flags & F_OMITTED)) {
+      source_error(field->source, field->start,
+                   "TS7010: '%s' lacks a return-type annotation and implicitly has an "
+                   "'any' return type.",
+                   field->text);
+    }
     if (field->b || field->c || !field->annotation || !field->text ||
         !strcmp(field->text, "[]") ||
         (field->flags & (F_DEFINITE | F_OPTIONAL | F_AMBIENT | F_ABSTRACT))) {
@@ -1779,6 +1786,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_GET: {
+    if (n->flags & F_PRIVATE) {
+      source_error(n->source, n->start,
+                   "TS18016: private identifiers are not allowed outside class bodies");
+    }
     double constant;
     if (frontend_math_constant(n, &constant)) {
       t = primitive(c, ZX_NUMBER);
@@ -1808,7 +1819,10 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     }
     int kind = frontend_kind(object);
     if (kind == ZX_STRING || kind == ZX_ARRAY) {
-      require_type(n->b, widen(key), primitive(c, ZX_NUMBER));
+      if (!check_assignable(widen(key), primitive(c, ZX_NUMBER), 0)) {
+        source_error(n->source, n->b->start,
+                     "TS7015: index expression is not of type number");
+      }
       if (object->syntax && object->syntax->kind == N_TYPE_TUPLE && !object->rest &&
           n->b->kind == N_NUMBER && n->b->number >= 0 &&
           n->b->number == floor(n->b->number)) {

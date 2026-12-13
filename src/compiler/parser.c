@@ -782,6 +782,11 @@ static Node *primary(Parser *p) {
     n->kind = N_UNDEFINED;
     return n;
   }
+  if (token_take(l, "#")) {
+    const char *name = private_name(p);
+    token_expect(l, "in");
+    return private_use(p, name, parse_expression(p, 11), 1);
+  }
   if (token_is(l, "this") && p->computed_name) {
     source_error(l->source, n->start,
                  "TS2465: 'this' cannot be referenced in a computed property name.");
@@ -914,6 +919,9 @@ Node *parse_expression(Parser *p, int minimum) {
     if (!l->token.line_break_before && !token_is(l, ";") && !token_is(l, "}") &&
         !token_is(l, ")") && !token_is(l, ",") && !token_is(l, "]") &&
         !token_is(l, ":") && l->token.kind != TOK_END) {
+      if (token_take(l, "*")) {
+        left->text = "*";
+      }
       left->a = parse_expression(p, 2);
       check_yield_result(p, left->a);
     }
@@ -993,10 +1001,7 @@ Node *parse_expression(Parser *p, int minimum) {
     }
     if (token_take(l, ".")) {
       if (token_take(l, "#")) {
-        if (left->kind != N_NAME || strcmp(left->text, "this")) {
-          source_error(l->source, left->start, "private field access requires this");
-        }
-        left = class_node(left, N_NAME, private_name(p));
+        left = private_use(p, private_name(p), left, 0);
         continue;
       }
       Node *get = source_node(l->source, N_GET, left->start);

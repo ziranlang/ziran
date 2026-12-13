@@ -177,6 +177,9 @@ struct Scope {
   Node *owner;
 };
 
+/* Erased namespaces coexist with both type and value declarations. */
+enum { SYMBOL_NAMESPACE = 2 };
+
 struct Symbol {
   const char *name;
   Node *declaration;

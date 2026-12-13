@@ -177,16 +177,10 @@ static ZxValue atomic_park(ZxRuntime *r, ZxValue buffer, size_t offset,
 
 static uint64_t atomic_operand(ZxRuntime *r, ZxValue arg, int big, ZxValue *converted) {
   if (big) {
-    if (!big_data(arg)) {
-      property_error(r, "BigInt atomics require a BigInt operand");
-    }
-    *converted = arg;
-    return big_low64(big_data(arg));
+    *converted = property_bigint(r, arg);
+    return big_low64(big_data(*converted));
   }
-  if (big_data(arg)) {
-    property_error(r, "numeric atomics require a numeric operand");
-  }
-  double x = trunc(zx_builtin_number(r, &arg, 1).number);
+  double x = trunc(property_number(r, arg));
   if (isnan(x) || x == 0) {
     x = 0;
   }
@@ -212,7 +206,7 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
     return zx_void();
   }
   if (op == ZX_ATOM_LOCK_FREE) {
-    double size = n ? trunc(zx_builtin_number(r, args, 1).number) : 0;
+    double size = n ? trunc(property_number(r, args[0])) : 0;
     return zx_boolean((size == 1 && __atomic_always_lock_free(1, 0)) ||
                       (size == 2 && __atomic_always_lock_free(2, 0)) ||
                       (size == 4 && __atomic_always_lock_free(4, 0)) ||
@@ -231,26 +225,23 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   if (wait && !b->shareable && !b->shared) {
     property_error(r, "wait requires shared memory");
   }
-  double index = n >= 2 ? trunc(zx_builtin_number(r, args + 1, 1).number) : 0;
+  size_t length = view->length;
+  double index = n >= 2 ? trunc(property_number(r, args[1])) : 0;
   if (isnan(index)) {
     index = 0;
   }
-  if (index < 0 || index >= view->length) {
+  if (index < 0 || index >= length) {
     ZxValue msg = zx_utf8(r, "invalid atomic index");
     zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &msg, 1));
   }
   unsigned width = view->width;
   size_t delta = (size_t)index * width;
-  void *address = view_bytes(view) + delta;
   if (op == ZX_ATOM_NOTIFY) {
-    if (!b->shareable && !b->shared) {
-      return zx_number(0);
-    }
     double requested = n < 3 || args[2].type == ZX_VOID
                            ? INFINITY
-                           : trunc(zx_builtin_number(r, args + 2, 1).number);
+                           : trunc(property_number(r, args[2]));
     unsigned count = (unsigned)fmin(UINT_MAX, fmax(0, requested)), woken = 0;
-    if (!count) {
+    if (!count || (!b->shareable && !b->shared)) {
       return zx_number(0);
     }
 #ifndef ZX_NO_ASYNC
@@ -258,7 +249,7 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
 #endif
 #if defined(__linux__) && !defined(ZX_PORTABLE)
     if (woken < count) {
-      woken += atomic_signal(address, count - woken);
+      woken += atomic_signal(view_bytes(view) + delta, count - woken);
     }
 #endif
     return zx_number(woken);
@@ -271,8 +262,13 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   if (op == ZX_ATOM_COMPARE) {
     y = atomic_operand(r, n > 3 ? args[3] : zx_void(), width == 8, &replacement);
   }
+  double timeout = wait && n > 3 ? property_number(r, args[3]) : NAN;
+  /* Coercion may resize or detach the buffer. Never retain its old address. */
+  if (!refresh_view(view) || index >= view->length) {
+    property_error(r, "typed array changed during atomic access");
+  }
+  void *address = view_bytes(view) + delta;
   if (wait) {
-    double timeout = n > 3 ? zx_builtin_number(r, args + 3, 1).number : NAN;
     if (isnan(timeout)) {
       timeout = INFINITY;
     }

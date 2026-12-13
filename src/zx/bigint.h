@@ -7,7 +7,6 @@ typedef struct {
 } BigInt;
 
 static const ZxClass bigint_class = {"BigInt", free, NULL};
-static ZxValue big_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static int named(ZxValue, const char *);
 
 static const BigInt *big_data(ZxValue v) {
@@ -42,8 +41,7 @@ static BigInt *big_trim(BigInt *a) {
 
 static ZxValue big_value(ZxRuntime *r, BigInt *v) {
   r->allocation_bytes += sizeof *v + v->n * sizeof *v->words;
-  return zx_userdata(r, &bigint_class, big_trim(v),
-                     zx_native_closure(r, big_access, NULL, 0));
+  return zx_userdata(r, &bigint_class, big_trim(v), zx_void());
 }
 
 static BigInt *big_parts(uint64_t magnitude, int negative) {
@@ -479,8 +477,8 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
 
 static ZxValue big_locale(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
-static ZxValue big_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  ZxValue receiver = fn.heap->items[0], key = fn.heap->items[1];
+static ZxValue big_method(ZxRuntime *r, ZxValue receiver, ZxValue key,
+                          const ZxValue *args, size_t n) {
   if (named(key, "valueOf")) {
     return receiver;
   }
@@ -492,16 +490,4 @@ static ZxValue big_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     zx_error("invalid BigInt radix");
   }
   return big_text(r, big_data(receiver), (unsigned)base);
-}
-
-static ZxValue big_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  (void)fn;
-  if (n != 2) {
-    zx_error("cannot set a BigInt property");
-  }
-  if (named(args[1], "valueOf") || named(args[1], "toString") ||
-      named(args[1], "toLocaleString")) {
-    return zx_native_closure(r, big_method, args, 2);
-  }
-  return zx_void();
 }

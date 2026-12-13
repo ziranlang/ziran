@@ -53,6 +53,8 @@ static ZxValue error_stack(ZxRuntime *r, ZxValue error) {
   return text;
 }
 
+static void error_field(ZxRuntime *, ZxValue, const char *, ZxValue);
+
 static ZxValue error_new(ZxRuntime *r, int id, const ZxValue *args, size_t count) {
   size_t index = id == ZX_BUILTIN_AGGREGATE_ERROR    ? 1
                  : id == ZX_BUILTIN_SUPPRESSED_ERROR ? 2
@@ -64,23 +66,21 @@ static ZxValue error_new(ZxRuntime *r, int id, const ZxValue *args, size_t count
   }
   ZxValue result = zx_object(r, NULL, NULL, 0);
   result.heap->builtin = id;
-  zx_set(r, result, zx_utf8(r, "name"), zx_utf8(r, error_names[id - ZX_BUILTIN_ERROR]));
-  ZxValue message = count > index && args[index].type != ZX_VOID
-                        ? zx_text(r, args[index])
-                        : zx_utf8(r, "");
-  zx_set(r, result, zx_utf8(r, "message"), message);
+  if (count > index && args[index].type != ZX_VOID) {
+    error_field(r, result, "message", zx_text(r, args[index]));
+  }
   if (id == ZX_BUILTIN_SUPPRESSED_ERROR) {
-    zx_set(r, result, zx_utf8(r, "error"), count ? args[0] : zx_void());
-    zx_set(r, result, zx_utf8(r, "suppressed"), count > 1 ? args[1] : zx_void());
+    error_field(r, result, "error", count ? args[0] : zx_void());
+    error_field(r, result, "suppressed", count > 1 ? args[1] : zx_void());
   } else if (count > index + 1 && args[index + 1].type == ZX_OBJECT) {
     ZxValue key = zx_utf8(r, "cause");
     if (zx_has(r, args[index + 1], key)) {
-      zx_set(r, result, key, zx_get(r, args[index + 1], key));
+      error_field(r, result, "cause", zx_get(r, args[index + 1], key));
     }
   }
   if (id == ZX_BUILTIN_AGGREGATE_ERROR) {
-    zx_set(r, result, zx_utf8(r, "errors"), errors);
+    error_field(r, result, "errors", errors);
   }
-  zx_set(r, result, zx_utf8(r, "stack"), error_stack(r, result));
+  error_field(r, result, "stack", error_stack(r, result));
   return result;
 }

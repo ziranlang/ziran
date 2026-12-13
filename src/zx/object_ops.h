@@ -147,10 +147,7 @@ static ZxValue object_from_entries(ZxRuntime *r, ZxValue source) {
 }
 
 static ZxValue object_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
-  if (!n) {
-    zx_error("missing Object argument");
-  }
-  ZxValue source = args[0], second = n > 1 ? args[1] : zx_void();
+  ZxValue source = n ? args[0] : zx_void(), second = n > 1 ? args[1] : zx_void();
   switch (id) {
   case 21: /* Object.keys */
   case ZX_BUILTIN_OBJECT_VALUES:

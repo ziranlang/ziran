@@ -21,15 +21,33 @@ static ZxValue read_field(ZxRuntime *r, ZxValue obj, const char *name) {
   return zx_get(r, obj, zx_utf8(r, name));
 }
 
-static int extensible(ZxValue obj) {
-  if (template_array(obj)) {
+static int extensible(ZxRuntime *r, ZxValue obj) {
+  if (!proxy_object(obj) || template_array(obj)) {
     return 0;
   }
-  if (obj.type != ZX_OBJECT) {
-    return obj.type == ZX_ARRAY || obj.type == ZX_FUNCTION || obj.type == ZX_USERDATA;
+  if (is_proxy(obj)) {
+    return zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_EXTENSIBLE, &obj, 1));
   }
-  ObjectIndex *info = obj.heap->data;
+  ZxValue fields =
+      obj.type == ZX_ARRAY ? array_fields(r, obj, 0) : property_storage(r, obj, 0);
+  ObjectIndex *info = fields.type == ZX_OBJECT ? fields.heap->data : NULL;
   return !info || !info->fixed;
+}
+
+static int prevent_extensions(ZxRuntime *r, ZxValue target) {
+  if (!proxy_object(target) || template_array(target)) {
+    return 1;
+  }
+  if (is_proxy(target)) {
+    return zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_PREVENT, &target, 1));
+  }
+  ZxValue fields = target.type == ZX_ARRAY ? array_fields(r, target, 1)
+                                           : property_storage(r, target, 1);
+  if (fields.type != ZX_OBJECT) {
+    return 0;
+  }
+  object_info(r, fields)->fixed = 1;
+  return 1;
 }
 
 static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
@@ -39,11 +57,12 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
   if (equal(object_prototype(r, obj), parent)) {
     return 1;
   }
-  if (!proxy_object(obj) || !extensible(obj) ||
+  if (!proxy_object(obj) || !extensible(r, obj) ||
       equal(obj, known_prototype(r, "Object"))) {
     return 0;
   }
-  for (ZxValue v = parent; proxy_object(v); v = object_prototype(r, v)) {
+  for (ZxValue v = parent; proxy_object(v) && !is_proxy(v);
+       v = object_prototype(r, v)) {
     if (equal(obj, v)) {
       return 0;
     }
@@ -144,7 +163,9 @@ static int own_property(ZxRuntime *r, ZxValue target, ZxValue key, PropertyState
   if (target.type == ZX_FUNCTION &&
       (named(key, "name") || named(key, "length") || named(key, "prototype"))) {
     *value = function_member(r, target, key);
-    state->flags = named(key, "prototype") ? PROP_WRITE : PROP_CONFIG;
+    state->flags = named(key, "prototype")
+                       ? (target.heap->builtin >= 0 ? 0 : PROP_WRITE)
+                       : PROP_CONFIG;
     return value->type != ZX_VOID;
   }
   return 0;
@@ -230,7 +251,7 @@ static int apply_descriptor(ZxRuntime *r, ZxValue target, ZxValue key, ZxValue s
   PropertyState old = {0};
   ZxValue previous = zx_void();
   int exists = own_property(r, target, key, &old, &previous);
-  if (!exists && !extensible(target)) {
+  if (!exists && !extensible(r, target)) {
     return 0;
   }
   PropertyState state = old;
@@ -368,32 +389,44 @@ static ZxValue many_descriptors(ZxRuntime *r, ZxValue target, ZxValue source,
   return target;
 }
 
+/* SetIntegrityLevel and TestIntegrityLevel must observe the same internal
+ * methods as Reflect. In particular a proxy sees only the attributes being
+ * changed, and sealing does not request a descriptor before defining it. */
 static int integrity_level(ZxRuntime *r, ZxValue obj, int freeze, int change) {
-  if (obj.type != ZX_OBJECT) {
-    if (change && extensible(obj)) {
-      property_error(r, "unsupported integrity target");
-    }
-    return !extensible(obj);
+  if (!proxy_object(obj) || template_array(obj)) {
+    return 1;
   }
-  if (change) {
-    object_info(r, obj)->fixed = 1;
-  } else if (extensible(obj)) {
+  if (change ? !prevent_extensions(r, obj) : extensible(r, obj)) {
     return 0;
   }
-  for (size_t i = 0; i < obj.heap->length; i++) {
-    ZxValue key = obj.heap->keys[i];
-    PropertyState state = property_state(r, obj, key);
-    int mask = PROP_CONFIG | (freeze ? PROP_WRITE : 0);
-    if (!(state.flags & mask)) {
+  ZxValue live[] = {all_keys(r, obj), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  int ok = 1;
+  for (size_t i = 0; ok && i < live[0].heap->length; i++) {
+    ZxValue key = live[0].heap->items[i];
+    if (freeze || !change) {
+      live[1] = get_descriptor(r, obj, key);
+      if (live[1].type == ZX_VOID) {
+        continue;
+      }
+    }
+    int data = freeze && own_field(r, live[1], zx_utf8(r, "writable"));
+    if (!change) {
+      ok = !zx_truth(read_field(r, live[1], "configurable")) &&
+           !(data && zx_truth(read_field(r, live[1], "writable")));
       continue;
     }
-    if (!change) {
-      return 0;
+    live[2] = zx_object(r, NULL, NULL, 0);
+    live[2].heap->builtin = ZX_NULL_PROTOTYPE;
+    put_field(r, live[2], zx_utf8(r, "configurable"), zx_boolean(0));
+    if (data) {
+      put_field(r, live[2], zx_utf8(r, "writable"), zx_boolean(0));
     }
-    state.flags &= ~mask;
-    save_state(r, obj, key, state);
+    ok = apply_descriptor(r, obj, key, live[2]);
   }
-  return 1;
+  r->roots = roots.parent;
+  return ok;
 }
 
 static ZxValue object_tag(ZxRuntime *r, ZxValue target) {
@@ -405,7 +438,7 @@ static ZxValue object_tag(ZxRuntime *r, ZxValue target) {
     primitive = ((ObjectIndex *)target.heap->data)->boxed;
   }
   const char *tag = regexp_fields(target).type == ZX_OBJECT ? "RegExp"
-                    : target.type == ZX_ARRAY               ? "Array"
+                    : is_array_object(r, target)            ? "Array"
                     : target.type == ZX_FUNCTION            ? "Function"
                     : primitive.type == ZX_STRING           ? "String"
                     : primitive.type == ZX_BOOLEAN          ? "Boolean"
@@ -475,18 +508,11 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         desc.type != ZX_VOID &&
         (named(name, "hasOwnProperty") || zx_truth(read_field(r, desc, "enumerable"))));
   }
-  ObjectIndex *info = target.type == ZX_OBJECT ? target.heap->data : NULL;
-  ZxValue primitive = info ? info->boxed : zx_void();
-  /* Number.prototype supplies its own unboxing methods. Borrowed or
-   * inherited Object methods still operate on the wrapper itself. */
-  if (primitive.type == ZX_NUMBER) {
-    primitive = zx_void();
-  }
   if (named(name, "valueOf")) {
-    return !explicit_receiver && primitive.type != ZX_VOID ? primitive : target;
-  }
-  if (!explicit_receiver && primitive.type != ZX_VOID) {
-    return zx_is_symbol(primitive) ? symbol_text(r, primitive) : zx_text(r, primitive);
+    if (target.type == ZX_VOID || target.type == ZX_NULL) {
+      property_error(r, "invalid valueOf receiver");
+    }
+    return reflection_builtin(r, ZX_BUILTIN_OBJECT, &target, 1);
   }
   return object_tag(r, target);
 }
@@ -619,19 +645,22 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     return many_descriptors(r, target, arg, 1);
   case ZX_BUILTIN_OBJECT_FREEZE:
   case ZX_BUILTIN_OBJECT_SEAL:
-    integrity_level(r, target, id == ZX_BUILTIN_OBJECT_FREEZE, 1);
+    if (!integrity_level(r, target, id == ZX_BUILTIN_OBJECT_FREEZE, 1)) {
+      property_error(r, "cannot set object integrity level");
+    }
     return target;
   case ZX_BUILTIN_OBJECT_PREVENT:
   case ZX_BUILTIN_REFLECT_PREVENT:
-    if (target.type == ZX_OBJECT) {
-      object_info(r, target)->fixed = 1;
-    } else if (extensible(target)) {
-      property_error(r, "unsupported extensibility target");
+    if (!prevent_extensions(r, target)) {
+      if (reflect) {
+        return zx_boolean(0);
+      }
+      property_error(r, "cannot prevent extensions");
     }
     return reflect ? zx_boolean(1) : target;
   case ZX_BUILTIN_OBJECT_EXTENSIBLE:
   case ZX_BUILTIN_REFLECT_EXTENSIBLE:
-    return zx_boolean(extensible(target));
+    return zx_boolean(extensible(r, target));
   case ZX_BUILTIN_OBJECT_FROZEN:
   case ZX_BUILTIN_OBJECT_SEALED:
     return zx_boolean(integrity_level(r, target, id == ZX_BUILTIN_OBJECT_FROZEN, 0));
@@ -639,6 +668,13 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     return object_prototype(r, target);
   case ZX_BUILTIN_OBJECT_SET_PROTOTYPE:
   case ZX_BUILTIN_REFLECT_SET_PROTOTYPE: {
+    if (!reflect && !proxy_object(target)) {
+      if (target.type == ZX_NULL || target.type == ZX_VOID ||
+          (arg.type != ZX_NULL && !proxy_object(arg))) {
+        property_error(r, "invalid prototype or receiver");
+      }
+      return target;
+    }
     int ok = set_parent(r, target, arg);
     if (reflect) {
       return zx_boolean(ok);
@@ -652,6 +688,10 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     ZxValue key = property_key(r, arg), receiver = n > 2 ? third : target;
     if (target.type == ZX_FUNCTION) {
       return function_get_as(r, target, key, receiver);
+    }
+    ZxValue regexp = regexp_fields(target);
+    if (regexp.type == ZX_OBJECT) {
+      return read_record_as(r, regexp, key, receiver);
     }
     if (target.type == ZX_OBJECT) {
       /* A data property's identity is independent of the supplied receiver. */
@@ -962,6 +1002,51 @@ static ZxValue dynamic_function_constructor(ZxRuntime *r, ZxValue fn,
 #endif
 }
 
+static ZxValue prototype_accessor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  property_error(r, "missing prototype accessor receiver");
+  return zx_void();
+}
+
+static ZxValue access_prototype(ZxRuntime *r, ZxValue fn, ZxValue target,
+                                const ZxValue *args, size_t n) {
+  if (target.type == ZX_VOID || target.type == ZX_NULL) {
+    property_error(r, "invalid prototype accessor receiver");
+  }
+  if (!zx_truth(fn.heap->items[0])) {
+    return is_proxy(target) ? proxy_reflect(r, ZX_BUILTIN_REFLECT_PROTOTYPE, &target, 1)
+                            : object_prototype(r, target);
+  }
+  if (proxy_object(target) && n && (args[0].type == ZX_NULL || proxy_object(args[0]))) {
+    ZxValue pair[] = {target, args[0]};
+    reflection_builtin(r, ZX_BUILTIN_OBJECT_SET_PROTOTYPE, pair, 2);
+  }
+  return zx_void();
+}
+
+static ZxValue prototype_method(ZxRuntime *r, int setter) {
+  ZxValue mode = zx_boolean(setter);
+  ZxValue fn = zx_native_closure(r, prototype_accessor, &mode, 1);
+  ZxValue fields = function_fields(r, fn, 1);
+  builtin_field(r, fields, "name",
+                zx_utf8(r, setter ? "set __proto__" : "get __proto__"), PROP_CONFIG);
+  builtin_field(r, fields, "length", zx_number(setter), PROP_CONFIG);
+  return fn;
+}
+
+static ZxValue primitive_function(ZxRuntime *r, ZxValue kind, const char *name,
+                                  int arity) {
+  ZxValue pair[] = {kind, zx_utf8(r, name)};
+  ZxValue fn = zx_native_closure(r, primitive_method, pair, 2);
+  ZxValue fields = function_fields(r, fn, 1);
+  builtin_field(r, fields, "name", pair[1], PROP_CONFIG);
+  builtin_field(r, fields, "length", zx_number(arity), PROP_CONFIG);
+  return fn;
+}
+
 static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
   const int method = PROP_WRITE | PROP_CONFIG;
   if (proto.type == ZX_ARRAY) {
@@ -1112,8 +1197,22 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     return;
   }
 #endif
-  if (named(name, "Object")) {
+  if (named(name, "Error")) {
+    builtin_field(r, proto, "toString",
+                  zx_native_closure(r, error_string_method, &proto, 1), method);
+    ZxValue stack = zx_utf8(r, "stack");
+    put_field(r, proto, stack, zx_void());
+    save_state(
+        r, proto, stack,
+        (PropertyState){.flags = PROP_CONFIG | PROP_ACCESSOR,
+                        .get = zx_native_closure(r, error_stack_getter, NULL, 0)});
+  } else if (named(name, "Object")) {
     object_info(r, proto)->prototype = zx_null();
+    ZxValue key = zx_utf8(r, "__proto__");
+    put_field(r, proto, key, zx_void());
+    save_state(r, proto, key,
+               (PropertyState){PROP_CONFIG | PROP_ACCESSOR, prototype_method(r, 0),
+                               prototype_method(r, 1)});
     const char *const names[] = {
         "__lookupGetter__",     "__lookupSetter__", "hasOwnProperty", "isPrototypeOf",
         "propertyIsEnumerable", "toLocaleString",   "toString",       "valueOf"};
@@ -1138,12 +1237,33 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
                                     zx_utf8(r, key)),
                     method);
     }
-  } else if (named(name, "Boolean")) {
-    object_info(r, proto)->boxed = zx_boolean(0);
-  } else if (named(name, "BigInt") || named(name, "Symbol")) {
+  } else if (named(name, "Boolean") || named(name, "BigInt") || named(name, "Symbol")) {
+    int bigint = named(name, "BigInt");
+    builtin_field(r, proto, "valueOf", primitive_function(r, name, "valueOf", 0),
+                  method);
+    builtin_field(r, proto, "toString", primitive_function(r, name, "toString", bigint),
+                  method);
+    if (named(name, "Boolean")) {
+      object_info(r, proto)->boxed = zx_boolean(0);
+      return;
+    }
     ZxValue key = well_known_key(r, "toStringTag");
     put_field(r, proto, key, name);
     save_state(r, proto, key, (PropertyState){.flags = PROP_CONFIG});
+    if (bigint) {
+      builtin_field(r, proto, "toLocaleString",
+                    primitive_function(r, name, "toLocaleString", 0), method);
+    } else {
+      key = well_known_key(r, "toPrimitive");
+      put_field(r, proto, key, primitive_function(r, name, "[Symbol.toPrimitive]", 1));
+      save_state(r, proto, key, (PropertyState){.flags = PROP_CONFIG});
+      key = zx_utf8(r, "description");
+      put_field(r, proto, key, zx_void());
+      save_state(
+          r, proto, key,
+          (PropertyState){.flags = PROP_CONFIG | PROP_ACCESSOR,
+                          .get = primitive_function(r, name, "get description", 0)});
+    }
   } else if (named(name, "RegExp")) {
     initialize_regexp_prototype(r, proto);
   }

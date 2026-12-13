@@ -746,6 +746,12 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       /* GetPrototypeFromConstructor uses the constructor's realm. */
       object_info(r, receiver)->prototype = constructor.heap->items[0];
     }
+    /* A derived Object constructor allocates from newTarget.prototype and
+     * ignores its arguments. A direct Object(value) still performs boxing. */
+    if (target.heap->builtin == ZX_BUILTIN_OBJECT && !equal(target, constructor)) {
+      r->roots = roots.parent;
+      return receiver;
+    }
     ZxValue result = invoke_with_context(r, target, receiver, arg.heap->items,
                                          arg.heap->length, constructor);
     if (native_function_is(r, target, construct_numeric) && proxy_object(prototype)) {
@@ -758,6 +764,7 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
           target.heap->builtin <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
          target.heap->builtin == ZX_BUILTIN_REGEXP ||
          target.heap->builtin == ZX_BUILTIN_DATE ||
+         target.heap->builtin == ZX_BUILTIN_PROMISE ||
          ZX_ERROR_CONSTRUCTOR(target.heap->builtin) ||
          native_function_is(r, target, temporal_construct))) {
       if (!set_parent(r, result, prototype)) {

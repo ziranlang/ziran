@@ -7,9 +7,9 @@
 /* Promises, async tasks and awaited values.
 
  * Calling a function compiled with the ZX_RESULT_ASYNC result byte returns a
- * pending promise and schedules its body as a task. Tasks run on their own C
- * stacks exactly like Lua coroutines: AWAIT suspends the current task while
- * its promise is pending, and zx_async_pump runs runnable tasks on the
+ * promise and starts its body immediately. Tasks run on their own C stacks
+ * like Lua coroutines. AWAIT queues a continuation even for plain values
+ * and settled promises. zx_async_pump runs runnable tasks on the
  * host's stack until every task waits or finishes. The collector reaches
  * suspended frames through zx_async_mark.
 
@@ -19,7 +19,7 @@
 
 enum { PROMISE_PENDING, PROMISE_ADOPTING, PROMISE_FULFILLED, PROMISE_REJECTED };
 
-enum { TASK_RUNNABLE, TASK_SUSPENDED, TASK_DONE };
+enum { TASK_RUNNING, TASK_RUNNABLE, TASK_SUSPENDED, TASK_DONE };
 
 /* Reuse a parent/child pair only within one pump. */
 enum { IDLE_FIBERS = 2 };
@@ -48,10 +48,10 @@ struct Promise {
 };
 
 struct Task {
-  struct Task *next, *previous;
+  struct Task *next, *previous, *ready_next;
   ZxRuntime *runtime;
   ZxValue promise, function, awaiting;
-  int state;
+  int state, async_body;
   ZxFiber fiber;
   size_t count;
   ZxValue arguments[];
@@ -65,7 +65,7 @@ struct Hook {
 };
 
 struct Async {
-  Task *tasks, *cursor;
+  Task *tasks, *ready, *tail;
   ZxFiber idle[IDLE_FIBERS];
   unsigned idle_count;
   Hook *hooks;
@@ -84,6 +84,19 @@ static Async *state(ZxRuntime *r) {
     }
   }
   return r->async;
+}
+
+/* The task list owns suspended frames. The separate FIFO contains each
+ * runnable continuation once, in the order it became ready. */
+static void enqueue_task(Async *async, Task *task) {
+  task->state = TASK_RUNNABLE;
+  task->ready_next = NULL;
+  if (async->tail) {
+    async->tail->ready_next = task;
+  } else {
+    async->ready = task;
+  }
+  async->tail = task;
 }
 
 void zx_async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
@@ -211,19 +224,16 @@ static Waiter *publish(ZxRuntime *r, ZxValue promise, ZxValue value, int ok,
       async->retained_capacity = 0;
     }
   }
+  /* Waiters are pushed at the head. Publish them in registration order. */
   Waiter *head = record->waiters;
   record->waiters = NULL;
-  if (!head) {
-    return next;
+  while (head) {
+    Waiter *rest = head->next;
+    head->next = next;
+    next = head;
+    head = rest;
   }
-  if (next) {
-    Waiter *tail = head;
-    while (tail->next) {
-      tail = tail->next;
-    }
-    tail->next = next;
-  }
-  return head;
+  return next;
 }
 
 static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok);
@@ -349,9 +359,7 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
   while (waiters) {
     Waiter *next = waiters->next;
     if (waiters->task) {
-      waiters->task->state = TASK_RUNNABLE;
-      Async *async = r->async;
-      async->cursor = async->tasks;
+      enqueue_task(r->async, waiters->task);
     } else if (waiters->adopted.type == ZX_USERDATA) {
       next = publish(r, waiters->adopted, value, ok, next);
     } else if (waiters->group.type == ZX_ARRAY) {
@@ -497,7 +505,10 @@ ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t cou
   return promise;
 }
 
-ZxValue zx_async_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+static void resume_task(ZxRuntime *, Task *);
+
+static ZxValue create_task(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n,
+                           int async_body) {
   Async *async = state(r);
   if (n > (SIZE_MAX - sizeof(Task)) / sizeof(ZxValue)) {
     zx_error("out of memory");
@@ -512,14 +523,27 @@ ZxValue zx_async_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (n) {
     memcpy(task->arguments, args, n * sizeof *args);
   }
-  task->promise = zx_promise_new(r);
-  task->state = TASK_RUNNABLE;
+  ZxValue promise = task->promise = zx_promise_new(r);
+  task->async_body = async_body;
   task->next = async->tasks;
   if (task->next) {
     task->next->previous = task;
   }
-  async->cursor = async->tasks = task;
-  return task->promise;
+  async->tasks = task;
+  if (async_body) {
+    resume_task(r, task);
+  } else {
+    enqueue_task(async, task);
+  }
+  return promise;
+}
+
+ZxValue zx_async_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  return create_task(r, fn, args, n, 0);
+}
+
+ZxValue zx_async_start(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  return create_task(r, fn, args, n, 1);
 }
 
 static void task_entry(void) {
@@ -545,13 +569,11 @@ static void resume_task(ZxRuntime *r, Task *task) {
     task->fiber = async->idle[--async->idle_count];
   }
   Task *previous = task_current;
+  task->state = TASK_RUNNING;
   task_current = task;
   zx_fiber_resume(r, &task->fiber, task_entry);
   task_current = previous;
   if (task->state == TASK_DONE) {
-    if (async->cursor == task) {
-      async->cursor = task->next;
-    }
     if (task->previous) {
       task->previous->next = task->next;
     } else {
@@ -606,6 +628,18 @@ static ZxValue await_value(ZxRuntime *r, ZxValue value, int propagate) {
 }
 
 ZxValue zx_await(ZxRuntime *r, ZxValue value) {
+  Task *task = task_current;
+  Promise *record = promise_record(value);
+  if (task && task->runtime == r && task->async_body &&
+      (!record || record->state >= PROMISE_FULFILLED)) {
+    if (record) {
+      observe_promise(r, value, record);
+    }
+    task->awaiting = value;
+    enqueue_task(r->async, task);
+    zx_fiber_yield(&task->fiber);
+    task->awaiting = zx_void();
+  }
   return await_value(r, value, 1);
 }
 
@@ -683,7 +717,7 @@ void zx_async_advance(ZxRuntime *r, void (*advance)(void *), void *host,
 
 int zx_async_ready(ZxRuntime *r) {
   Async *async = r->async;
-  return async && (async->cursor || (async->tasks && async->hooks));
+  return async && (async->ready || (async->tasks && async->hooks));
 }
 
 int zx_async_pump(ZxRuntime *r) {
@@ -701,14 +735,13 @@ int zx_async_step(ZxRuntime *r, size_t limit) {
     for (Hook *hook = async->hooks; hook; hook = hook->next) {
       hook->advance(hook->host);
     }
-    /* New calls and wakeups reset the cursor to preserve newest-first order. */
-    Task *runnable = async->cursor;
-    while (runnable && runnable->state != TASK_RUNNABLE) {
-      runnable = runnable->next;
-    }
-    async->cursor = runnable ? runnable->next : NULL;
+    Task *runnable = async->ready;
     if (!runnable) {
       break;
+    }
+    async->ready = runnable->ready_next;
+    if (!async->ready) {
+      async->tail = NULL;
     }
     progress = 1;
     limit--;

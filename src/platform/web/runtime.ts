@@ -1587,8 +1587,26 @@ export class Runtime {
       promise: new ZxPromise(),
       resume: (input) => this.enqueue(task, input)
     };
-    this.enqueue(task);
+    this.runTask(task);
     return task.promise;
+  }
+
+  private runTask(task: Task) {
+    const previous = this.currentTask;
+    this.currentTask = task;
+    try {
+      const step = this.step(task.frame, task.input);
+      task.input = undefined;
+      if (step.done) {
+        task.promise.settle({ ok: true, value: step.value });
+      } else {
+        step.value.observe(task.resume);
+      }
+    } catch (error) {
+      task.promise.settle({ ok: false, value: error });
+    } finally {
+      this.currentTask = previous;
+    }
   }
 
   private enqueue(task: Task, input?: Settlement) {
@@ -1609,20 +1627,7 @@ export class Runtime {
     let steps = 0;
     while (this.first) {
       const task = this.first;
-      this.currentTask = task;
-      try {
-        const step = this.step(task.frame, task.input);
-        task.input = undefined;
-        if (step.done) {
-          task.promise.settle({ ok: true, value: step.value });
-        } else {
-          step.value.observe(task.resume);
-        }
-      } catch (error) {
-        task.promise.settle({ ok: false, value: error });
-      } finally {
-        this.currentTask = undefined;
-      }
+      this.runTask(task);
       this.first = task.next;
       task.next = undefined;
       if (++steps % 64 === 0 && this.first && performance.now() >= deadline) {
@@ -1913,14 +1918,21 @@ export class Runtime {
           throw read(a[1]);
         case OP.AWAIT: {
           const value = ZxPromise.fromHost(read(a[2]));
-          if (!(value instanceof ZxPromise)) {
-            write(a[1], value);
-            break;
+          let awaited: ZxPromise;
+          if (value instanceof ZxPromise) {
+            awaited = value;
+          } else {
+            if (!suspend) {
+              write(a[1], value);
+              break;
+            }
+            awaited = new ZxPromise();
+            awaited.settle({ ok: true, value });
           }
-          if (!suspend && !value.result) {
+          if (!suspend && !awaited.result) {
             throw Error("await requires a pending promise inside an async function");
           }
-          const result = value.result ?? (yield value);
+          const result = suspend ? yield awaited : awaited.result!;
           if (!result.ok) {
             throw result.value;
           }

@@ -685,8 +685,8 @@ int zx_protected_call_handler(ZxRuntime *, ZxValue fn, const ZxValue *args,
 int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
                       size_t message_size);
 /* Async functions, promises and awaited values. Calls to functions whose
-   result byte is ZX_RESULT_ASYNC return a promise; AWAIT suspends the
-   calling fiber until its promise settles or yields the plain value. */
+   result byte is ZX_RESULT_ASYNC run up to their first await immediately.
+   Runtime jobs use zx_async_call to queue work at a microtask checkpoint. */
 ZxValue zx_promise_builtin(ZxRuntime *, int id, const ZxValue *, size_t);
 ZxValue zx_promise_new(ZxRuntime *);
 ZxValue zx_promise_resolve(ZxRuntime *, ZxValue promise, ZxValue value);
@@ -695,6 +695,7 @@ int zx_promise_settled(ZxValue);
 ZxValue zx_promise_value(ZxValue);
 int zx_promise_rejected(ZxValue);
 int zx_promise_notify_unhandled(ZxValue);
+ZxValue zx_async_start(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count);
 ZxValue zx_async_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count);
 #ifdef ZX_NO_ASYNC
 ZxValue zx_await_unavailable(ZxRuntime *, ZxValue value);

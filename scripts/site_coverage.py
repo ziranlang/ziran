@@ -424,6 +424,38 @@ def failure_detail(result):
     return escape("\n".join(line.rstrip() for line in detail.splitlines()))
 
 
+def edit_benchmark(name):
+    if name not in {"xterm", "marked"}:
+        return ""
+    report = json.loads((SITE / "assets/module-edits.json").read_text())
+    modes = report[name]
+    workload = ("One character changes on row ten of an 80 × 24 terminal. The full run refreshes every row."
+                if name == "xterm" else
+                "One paragraph changes in a Markdown document. The full run reparses the entire source.")
+    unit = "rows" if name == "xterm" else "blocks"
+    rows = []
+    for key, label in (("full", "Full"), ("incremental", "Incremental")):
+        run = modes[key]
+        values = (("Median", f'{run["median_ms"]:g} ms'), ("p95", f'{run["p95_ms"]:g} ms'),
+                  ("Edits/s", f'{run["edits_per_second"]:,.1f}'),
+                  ("Peak RSS", f'{run["peak_rss_kib"] / 1024:.1f} MiB'),
+                  (f"Reused {unit} (min)", f'{run["min_reused"]} / {run["total"]}'))
+        cells = ''.join(f'<td data-label="{title}">{value}</td>' for title, value in values)
+        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    return f'''<details id="edit-performance"><summary>Editing performance</summary>
+      <p>{workload} Both modes produced identical output on all {modes["full"]["edits"]} measured edits.</p>
+      <div class="table-wrap"><table class="inventory" aria-label="Editing performance">
+      <thead><tr><th scope="col">Mode</th><th scope="col">Median</th><th scope="col">p95</th>
+      <th scope="col">Edits/s</th><th scope="col">Peak RSS</th><th scope="col">Reused {unit} (min)</th></tr></thead>
+      <tbody>{"".join(rows)}</tbody></table></div>
+      <p>Local ZX interpreter run on {escape(report["platform"])} · {escape(report["measured"][:10])}.
+      Timings exclude {report["warmup"]} warm-up edits. Memory includes the entire runner process.
+      These measurements are separate from API coverage.</p>
+      <p><a href="/assets/module-edits.json" download>Download timings</a> ·
+      <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/modules">Reproduce the benchmark</a></p>
+    </details>'''
+
+
 def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
@@ -527,6 +559,7 @@ def section(name, suite, measured):
       <h2>Inventory by category</h2>
       <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}
+      {edit_benchmark(name)}
       <details id="{name}-failures" class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
       {unresolved_details}{explorer(name, suite)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>

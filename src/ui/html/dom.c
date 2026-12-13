@@ -561,22 +561,28 @@ static ZxValue token_list(ZxRuntime *r, const char *text, const char *supported)
   return result;
 }
 
-static Node *create_element(ZxRuntime *r, ZxValue value) {
+static Node *element_named(ZxRuntime *r, ZxValue value, int html) {
   Node *node = allocate_node(r, HTML_ELEMENT);
   node->name = zx_to_utf8(r, value);
   if (!*node->name || strpbrk(node->name, " \t\n\r\f/>") != NULL) {
     zx_error("invalid element name");
   }
-  for (char *c = node->name; *c; c++) {
-    *c = (char)tolower((unsigned char)*c);
+  if (html) {
+    for (char *c = node->name; *c; c++) {
+      *c = (char)tolower((unsigned char)*c);
+    }
   }
   node->html.name = node->name;
-  if (!strcmp(node->name, "template")) {
+  if (html && !strcmp(node->name, "template")) {
     Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
     node->content = fragment->self;
     node->html.template_content = &fragment->html;
   }
   return node;
+}
+
+static Node *create_element(ZxRuntime *r, ZxValue value) {
+  return element_named(r, value, 1);
 }
 
 /* IDL members implemented here are ASCII. Keep the spelling on the stack,
@@ -675,6 +681,22 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     free(tag);
     return matches;
   }
+  if (!strcmp(method, "createElementNS")) {
+    if (count < 2) {
+      dom_exception(r, "TypeError", "createElementNS needs a namespace and name");
+    }
+    Node *child = element_named(r, args[1], 0);
+    child->uri = args[0].type == ZX_NULL ? NULL : zx_to_utf8(r, args[0]);
+    if (child->uri && !strcmp(child->uri, "http://www.w3.org/2000/svg")) {
+      child->html.ns = HTML_NS_SVG;
+    } else if (child->uri &&
+               !strcmp(child->uri, "http://www.w3.org/1998/Math/MathML")) {
+      child->html.ns = HTML_NS_MATH;
+    } else if (!child->uri || strcmp(child->uri, "http://www.w3.org/1999/xhtml")) {
+      child->xml = 1;
+    }
+    return child->self;
+  }
   if (token_in("attachInternals attachShadow moveBefore createElement", method)) {
     return custom_method(r, node, method, args, count);
   }
@@ -740,6 +762,41 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     detach(node);
     custom_tree(r, node, 0);
     frame_removed(r, node);
+  } else if (!strcmp(method, "insertBefore")) {
+    if (count != 2) {
+      dom_exception(r, "TypeError", "insertBefore needs a node and reference");
+    }
+    Node *child = unwrap(args[0]);
+    Node *before = args[1].type == ZX_NULL ? NULL : unwrap(args[1]);
+    if (before && parent(before) != node) {
+      dom_exception(r, "NotFoundError", "invalid insertion reference");
+    }
+    if (child->shadow_host.type == ZX_USERDATA) {
+      dom_exception(r, "HierarchyRequestError", "cannot insert a shadow root");
+    }
+    for (Node *p = node; p; p = parent_or_host(p)) {
+      if (p == child) {
+        dom_exception(r, "HierarchyRequestError", "cyclic node insertion");
+      }
+    }
+    if (child != before) {
+      int moving = parent(child) && custom_is_connected(child);
+      if (before) {
+        Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
+        append(fragment, child);
+        insert_fragment(node, before, fragment);
+      } else {
+        append(node, child);
+      }
+      custom_tree(r, child->html.type == HTML_DOCUMENT_FRAGMENT ? node : child,
+                  moving ? CE_MOVE_RECONNECT : 0);
+      update_images(r, element_in(node, "picture") ? node : child);
+      script_connected(r, child);
+      if (element_in(child, "iframe")) {
+        frame_load(r, child, 1);
+      }
+    }
+    return args[0];
   } else if (count != 1) {
     zx_error("DOM method requires one argument");
   } else if (!strcmp(method, "appendChild")) {
@@ -805,6 +862,16 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
   if (!strcmp(name, "customElementRegistry")) {
     return custom_registry(node);
   }
+  if (!strcmp(name, "ownerDocument")) {
+    if (node->html.type == HTML_DOCUMENT) {
+      return zx_null();
+    }
+    Node *root = node;
+    while (parent_or_host(root)) {
+      root = parent_or_host(root);
+    }
+    return root->html.type == HTML_DOCUMENT ? root->self : host_state(r).heap->items[0];
+  }
   if (!strcmp(name, "shadowRoot")) {
     return !node->shadow_closed && node->shadow.type == ZX_USERDATA ? node->shadow
                                                                     : zx_null();
@@ -826,9 +893,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return listener_method(r, node->self, node->listeners, name);
   }
   static const char *const methods[] = {
-      "append",           "appendChild",  "remove",      "removeChild",
-      "contains",         "matches",      "closest",     "querySelector",
-      "querySelectorAll", "getAttribute", "hasAttribute"};
+      "insertBefore",  "append",           "appendChild",  "remove",
+      "removeChild",   "contains",         "matches",      "closest",
+      "querySelector", "querySelectorAll", "getAttribute", "hasAttribute"};
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     if (!strcmp(name, methods[i])) {
       return method(r, node, key);
@@ -932,8 +999,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                         : node->plain_text ? "text/plain"
                                            : "text/html");
     }
-    if (!strcmp(name, "createElement") || !strcmp(name, "createTextNode") ||
-        !strcmp(name, "getElementById")) {
+    if (!strcmp(name, "createElementNS") || !strcmp(name, "createElement") ||
+        !strcmp(name, "createTextNode") || !strcmp(name, "getElementById")) {
       return method(r, node, key);
     }
     if (!strcmp(name, "body") || !strcmp(name, "head")) {

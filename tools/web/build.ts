@@ -130,9 +130,7 @@ export async function buildWeb(
     `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor ? "syncServiceResources?.();" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
     // Standalone ZX scripts can initialize against an existing page. A mounted
     // application installs its own scoped lookup in mount().
-    (program.view < 0
-      ? `runtime.documentLookup=(query,byId)=>byId?document.getElementById(query):document.querySelector(query);\n`
-      : "") +
+    (program.view < 0 ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
       ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
@@ -148,6 +146,7 @@ export async function buildWeb(
       : "") +
     `let disposed=false;\nreturn {runtime,dispose(){\n` +
     `if(disposed)return;disposed=true;\nfor(const s of services.values())s.dispose();\n` +
+    (program.view < 0 ? `detachDocument();\n` : "") +
     (hasNatives ? `natives.dispose();\n` : "") +
     `},async start(){\n` +
     (hosted.length

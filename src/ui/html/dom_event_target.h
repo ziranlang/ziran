@@ -1,10 +1,10 @@
 /* Event initializers use their interface's dictionary, ignoring extra keys. */
 static const char *const event_classes[] = {
-    "Event",           "MouseEvent",      "DragEvent",
-    "MessageEvent",    "HashChangeEvent", "PopStateEvent",
-    "PageRevealEvent", "PageSwapEvent",   "PageTransitionEvent",
-    "CommandEvent",    "ToggleEvent",     "StorageEvent",
-    "TrackEvent",      "CustomEvent",     "SubmitEvent"};
+    "Event",           "KeyboardEvent", "PointerEvent",        "MouseEvent",
+    "DragEvent",       "MessageEvent",  "HashChangeEvent",     "PopStateEvent",
+    "PageRevealEvent", "PageSwapEvent", "PageTransitionEvent", "CommandEvent",
+    "ToggleEvent",     "StorageEvent",  "TrackEvent",          "CustomEvent",
+    "SubmitEvent"};
 
 static ZxValue init_field(ZxRuntime *r, ZxValue init, const char *name,
                           ZxValue initial) {
@@ -21,6 +21,14 @@ static ZxValue init_field(ZxRuntime *r, ZxValue init, const char *name,
   return value;
 }
 
+static ZxValue stop_propagation(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)args;
+  (void)count;
+  put(r, fn.heap->items[0], "cancelBubble", zx_boolean(1));
+  return zx_void();
+}
+
 static ZxValue new_event(ZxRuntime *r, const char *interface, ZxValue name,
                          ZxValue init) {
   ZxValue event = zx_object(r, NULL, NULL, 0), empty = zx_utf8(r, "");
@@ -32,40 +40,50 @@ static ZxValue new_event(ZxRuntime *r, const char *interface, ZxValue name,
   put(r, event, "defaultPrevented", zx_boolean(0));
   put(r, event, "timeStamp",
       zx_number(monotonic_ms() - host_state(r).heap->items[3].number));
+  put(r, event, "cancelBubble", zx_boolean(0));
+  put(r, event, "stopPropagation", zx_native_closure(r, stop_propagation, &event, 1));
   put(r, event, "preventDefault", zx_native_closure(r, cancel_event, &event, 1));
 
   const struct {
     const char *classes, *name;
     ZxValue initial;
-  } attributes[] = {{NULL, "cancelable", zx_boolean(0)},
-                    {NULL, "bubbles", zx_boolean(0)},
-                    {NULL, "composed", zx_boolean(0)},
-                    {"HashChangeEvent", "oldURL", empty},
-                    {"HashChangeEvent", "newURL", empty},
-                    {"PopStateEvent", "state", zx_null()},
-                    {"PageTransitionEvent", "persisted", zx_boolean(0)},
-                    {"PageSwapEvent PageRevealEvent", "viewTransition", zx_null()},
-                    {"PageSwapEvent", "activation", zx_null()},
-                    {"ToggleEvent", "oldState", empty},
-                    {"ToggleEvent", "newState", empty},
-                    {"CommandEvent", "command", empty},
-                    {"MessageEvent ToggleEvent CommandEvent", "source", zx_null()},
-                    {"MessageEvent", "origin", empty},
-                    {"MessageEvent", "lastEventId", empty},
-                    {"MessageEvent", "data", zx_null()},
-                    {"StorageEvent", "key", zx_null()},
-                    {"StorageEvent", "storageArea", zx_null()},
-                    {"StorageEvent", "oldValue", zx_null()},
-                    {"StorageEvent", "newValue", zx_null()},
-                    {"StorageEvent", "url", empty},
-                    {"SubmitEvent", "submitter", zx_null()},
-                    {"TrackEvent", "track", zx_null()},
-                    {"DragEvent", "dataTransfer", zx_null()},
-                    {"CustomEvent", "detail", zx_null()},
-                    {"MouseEvent DragEvent", "button", zx_number(0)},
-                    {"MouseEvent DragEvent", "buttons", zx_number(0)},
-                    {"MouseEvent DragEvent", "clientX", zx_number(0)},
-                    {"MouseEvent DragEvent", "clientY", zx_number(0)}};
+  } attributes[] = {
+      {NULL, "cancelable", zx_boolean(0)},
+      {NULL, "bubbles", zx_boolean(0)},
+      {NULL, "composed", zx_boolean(0)},
+      {"HashChangeEvent", "oldURL", empty},
+      {"HashChangeEvent", "newURL", empty},
+      {"PopStateEvent", "state", zx_null()},
+      {"PageTransitionEvent", "persisted", zx_boolean(0)},
+      {"PageSwapEvent PageRevealEvent", "viewTransition", zx_null()},
+      {"PageSwapEvent", "activation", zx_null()},
+      {"ToggleEvent", "oldState", empty},
+      {"ToggleEvent", "newState", empty},
+      {"CommandEvent", "command", empty},
+      {"MessageEvent ToggleEvent CommandEvent", "source", zx_null()},
+      {"MessageEvent", "origin", empty},
+      {"MessageEvent", "lastEventId", empty},
+      {"MessageEvent", "data", zx_null()},
+      {"StorageEvent", "key", zx_null()},
+      {"StorageEvent", "storageArea", zx_null()},
+      {"StorageEvent", "oldValue", zx_null()},
+      {"StorageEvent", "newValue", zx_null()},
+      {"StorageEvent", "url", empty},
+      {"SubmitEvent", "submitter", zx_null()},
+      {"TrackEvent", "track", zx_null()},
+      {"DragEvent", "dataTransfer", zx_null()},
+      {"KeyboardEvent", "key", empty},
+      {"KeyboardEvent", "code", empty},
+      {"PointerEvent", "pointerType", empty},
+      {"KeyboardEvent MouseEvent DragEvent PointerEvent", "altKey", zx_boolean(0)},
+      {"KeyboardEvent MouseEvent DragEvent PointerEvent", "ctrlKey", zx_boolean(0)},
+      {"KeyboardEvent MouseEvent DragEvent PointerEvent", "metaKey", zx_boolean(0)},
+      {"KeyboardEvent MouseEvent DragEvent PointerEvent", "shiftKey", zx_boolean(0)},
+      {"CustomEvent", "detail", zx_null()},
+      {"MouseEvent DragEvent PointerEvent", "button", zx_number(0)},
+      {"MouseEvent DragEvent PointerEvent", "buttons", zx_number(0)},
+      {"MouseEvent DragEvent PointerEvent", "clientX", zx_number(0)},
+      {"MouseEvent DragEvent PointerEvent", "clientY", zx_number(0)}};
 
   for (size_t i = 0; i < sizeof attributes / sizeof *attributes; i++) {
     if (!attributes[i].classes || token_in(attributes[i].classes, interface)) {
@@ -204,9 +222,13 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
     ZxValue current = path.heap->items[i - 1];
     run_listeners(r, current, node ? unwrap(current)->listeners : listeners, event,
                   i == 1 ? 2 : 1, 1);
+    if (zx_truth(field(r, event, "cancelBubble"))) {
+      break;
+    }
   }
   for (size_t i = 0; i < path.heap->length; i++) {
-    if (i && !zx_truth(field(r, event, "bubbles"))) {
+    if (zx_truth(field(r, event, "cancelBubble")) ||
+        (i && !zx_truth(field(r, event, "bubbles")))) {
       break;
     }
     ZxValue current = path.heap->items[i];
@@ -234,6 +256,7 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue listeners,
   }
   put(r, event, "currentTarget", zx_null());
   put(r, event, "eventPhase", zx_number(0));
+  put(r, event, "cancelBubble", zx_boolean(0));
   r->roots = roots.parent;
   return !zx_truth(field(r, event, "defaultPrevented"));
 }

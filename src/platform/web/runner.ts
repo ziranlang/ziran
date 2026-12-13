@@ -65,6 +65,10 @@ export async function openImage(
       services.get(name)?.callValue?.(request, runtime),
     image: (id) => services.get("graphics")?.image?.(id)
   });
+  const detachDocument =
+    program.view < 0 && typeof document !== "undefined"
+      ? runtime.attachDocument()
+      : undefined;
   if (!lua) {
     await runtime.prepare();
   }
@@ -79,6 +83,7 @@ export async function openImage(
     if (!closed) {
       closed = true;
       view?.dispose();
+      detachDocument?.();
       for (const service of services.values()) {
         service.dispose();
       }

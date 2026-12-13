@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reduce the native code packaged in Android apps. Share common property and
+  variable access code, build record keys directly in their destination and
+  avoid copying contiguous values twice when creating records, arrays or closures.
 - Avoid restyling the whole screen on a press when sibling and `:has()`
   selectors only watch other states. On Android, drop page previews first
   under moderate memory pressure so the last visible page can reopen quickly.

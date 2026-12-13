@@ -320,20 +320,61 @@ static const char *arguments(Arguments *list, const char *text, unsigned count) 
   return spaces(text + 1);
 }
 
+/* The literal constructors only copy their inputs. A contiguous frame span
+   can be copied directly. Calls still need private argument snapshots since
+   they can re-enter the caller or expose its frame through debug hooks. */
+static int literal_span(const ZxFunction *f, const Registers *registers,
+                        const ZxInstruction *op, const Arguments *list) {
+  if (list->read != 'R' ||
+      (op->op != ZX_OP_CLOSURE && op->op != ZX_OP_ARRAY && op->op != ZX_OP_OBJECT)) {
+    return 0;
+  }
+  uint32_t first = 0;
+  for (unsigned i = 0; i < list->count; i++) {
+    uint32_t reg = op->args[list->first + i * list->step];
+    if (reg >= f->registers || !registers->slots ||
+        registers->slots[reg] == UINT32_MAX) {
+      return 0;
+    }
+    if (!i) {
+      first = registers->slots[reg];
+    } else if (registers->slots[reg] != first + i) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static void emit_arguments(FILE *out, const ZxProgram *p, const ZxFunction *f,
                            const Registers *registers, const ZxInstruction *op,
                            const Arguments *list) {
   if (!list->count) {
     return;
   }
+  if (literal_span(f, registers, op, list)) {
+    fprintf(out, "    const ZxValue *%s = &", list->name);
+    reference(out, p, f, registers, 'R', op->args[list->first]);
+    fputs(";\n", out);
+    return;
+  }
+  int keys = op->op == ZX_OP_OBJECT && list->read == 'S';
   /* TinyCC cannot infer an array bound from some aggregate expressions
    * with indexed struct operands. The instruction gives us the exact size. */
-  fprintf(out, "    ZxValue %s[%u] = {", list->name, list->count);
+  fprintf(out, "    %s %s[%u] = {", keys ? "static const uint32_t" : "ZxValue",
+          list->name, list->count);
   for (unsigned i = 0; i < list->count; i++) {
     if (i) {
       fputs(i % 4 ? ", " : ",\n        ", out);
     }
-    reference(out, p, f, registers, list->read, op->args[list->first + i * list->step]);
+    uint32_t value = op->args[list->first + i * list->step];
+    if (keys) {
+      if (value >= p->string_count) {
+        zx_error("bad native string reference");
+      }
+      fprintf(out, "%u", value);
+    } else {
+      reference(out, p, f, registers, list->read, value);
+    }
   }
   fputs("};\n", out);
 }
@@ -384,9 +425,33 @@ static const char *emit_quoted(FILE *out, const char *text) {
   return text;
 }
 
+/* Use the same operand parser and checked register mapping as instructions.def.
+   The generated helpers take pointers so that reads, writes and calls share
+   the target ABI's value copies. */
+static const char *native_body(unsigned opcode) {
+  switch (opcode) {
+  case ZX_OP_LOCAL_GET:
+    return "zx_load_local(&frame, &R(a[0]), a[1]);";
+  case ZX_OP_GLOBAL_GET:
+    return "zx_load_global(r, &R(a[0]), a[1], a[2]);";
+  case ZX_OP_GET:
+    return "zx_load_property(r, &R(a[0]), &R(a[1]), &R(a[2]));";
+  case ZX_OP_SET:
+    return "zx_store_property(r, &R(a[0]), &R(a[1]), &R(a[2]));";
+  case ZX_OP_CALL:
+    return "{ ZX_VALUES(values, R, 2, 1); "
+           "zx_invoke_into(r, &R(a[0]), &R(a[1]), values, ZX_COUNT(values)); }";
+  case ZX_OP_OBJECT:
+    return "{ ZX_VALUES(keys, S, 1, 2); ZX_VALUES(values, R, 2, 2); "
+           "R(a[0]) = zx_record_literal(r, keys, values, ZX_COUNT(values)); }";
+  default:
+    return bodies[opcode];
+  }
+}
+
 static void operation(FILE *out, const ZxProgram *p, const ZxFunction *f,
                       const Registers *registers, const ZxInstruction *op) {
-  const char *text = bodies[op->op];
+  const char *text = native_body(op->op);
   Arguments lists[2];
   size_t count = 0;
   int block = 0;
@@ -445,8 +510,8 @@ static void operation(FILE *out, const ZxProgram *p, const ZxFunction *f,
   fputs(block ? "\n  }\n" : "\n", out);
 }
 
-/* These instructions may allocate or execute callbacks. All other operations
-   can run between collection points without growing the managed heap. */
+/* Emit a check before instructions that can allocate or execute callbacks.
+   GET and SET check inside their shared helpers, before loading operands. */
 static int needs_safepoint(const ZxInstruction *op) {
   switch (op->op) {
   case ZX_OP_BINARY:
@@ -455,8 +520,6 @@ static int needs_safepoint(const ZxInstruction *op) {
   case ZX_OP_CLOSURE:
   case ZX_OP_ARRAY:
   case ZX_OP_OBJECT:
-  case ZX_OP_GET:
-  case ZX_OP_SET:
   case ZX_OP_BUILTIN:
   case ZX_OP_METHOD:
   case ZX_OP_CELL_LOCAL:
@@ -685,7 +748,7 @@ static int uses_scalar_data(const ZxProgram *p) {
 
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
                           const unsigned char *compiled) {
-  fputs("#include \"zx/heap.h\"\n#include <stdio.h>\n\n", out);
+  fputs("#include \"zx/native_ops.h\"\n#include <stdio.h>\n\n", out);
   if (compiled) {
     /* Counts from a partial build would report every bytecode function as
        unobserved, so a profile can only come from a fully compiled build. */

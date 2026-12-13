@@ -33,6 +33,52 @@ import { popoverHost, type PopoverSurface } from "./popover.ts";
 import { frameHost, invokeHandler, type FrameBinding } from "./frames.ts";
 import { threeHost } from "./three.ts";
 
+// These are the same function objects exposed by their property descriptors.
+// Wrapping them in a rest-argument dispatcher changes identity, name and arity.
+const intrinsicFunctions: Record<number, Function> = {
+  20: Array.isArray,
+  21: Object.keys,
+  22: String.fromCharCode,
+  30: Math.sin,
+  31: Math.cos,
+  65: String.fromCodePoint,
+  95: Date.parse,
+  96: Date.UTC,
+  132: Object.getOwnPropertySymbols,
+  136: Object.values,
+  137: Object.getOwnPropertyNames,
+  138: Object.entries,
+  139: Object.fromEntries,
+  140: Object.is,
+  141: Object.hasOwn,
+  142: Object.groupBy,
+  143: Object.assign,
+  145: Object.getOwnPropertyDescriptor,
+  146: Object.getOwnPropertyDescriptors,
+  147: Object.create,
+  148: Object.defineProperty,
+  149: Object.defineProperties,
+  150: Object.freeze,
+  151: Object.seal,
+  152: Object.preventExtensions,
+  153: Object.isExtensible,
+  154: Object.isFrozen,
+  155: Object.isSealed,
+  156: Object.setPrototypeOf,
+  157: Reflect.get,
+  158: Reflect.set,
+  159: Reflect.has,
+  160: Reflect.getOwnPropertyDescriptor,
+  161: Reflect.ownKeys,
+  162: Reflect.defineProperty,
+  163: Reflect.deleteProperty,
+  164: Reflect.getPrototypeOf,
+  165: Reflect.setPrototypeOf,
+  166: Reflect.isExtensible,
+  167: Reflect.preventExtensions,
+  168: Reflect.apply
+};
+
 // Indexed by the ZX builtin IDs. Share the table across calls and runtimes.
 const mathBuiltins: Record<number, (...args: number[]) => number> = {
   5: Math.floor,
@@ -483,8 +529,8 @@ export class Runtime {
   );
   // Array literals keep the host method set while inheriting the realm's own
   // Object.prototype so prototype poisoning stays observable.
-  private arrayPrototype = Object.create(
-    this.objectPrototype,
+  private arrayPrototype = Object.defineProperties(
+    Object.setPrototypeOf([], this.objectPrototype),
     Object.getOwnPropertyDescriptors(Array.prototype as object)
   );
   // The program-visible Array constructor keeps one identity across the
@@ -679,8 +725,8 @@ export class Runtime {
     ) {
       return mathBuiltins[id];
     }
-    if (id === 154) {
-      return Object.isFrozen;
+    if (intrinsicFunctions[id]) {
+      return intrinsicFunctions[id];
     }
     if (id >= 118 && id <= 126) {
       const constructor = errorConstructors[id - 118];
@@ -800,10 +846,6 @@ export class Runtime {
           return args.length
             ? Reflect.construct(Date, args)
             : new Date(Math.floor(this.now() * 1000));
-        case 95:
-          return Date.parse(args[0]);
-        case 96:
-          return Reflect.apply(Date.UTC, Date, args);
         case 97:
           return new Date(Math.floor(this.now() * 1000)).toString();
         case 128:
@@ -816,68 +858,6 @@ export class Runtime {
           return Symbol[args[0]];
         case 134:
           return (globalThis as any).Iterator.from(args[0]);
-        case 136:
-          return Object.values(args[0]);
-        case 137:
-          return Object.getOwnPropertyNames(args[0]);
-        case 138:
-          return Object.entries(args[0]);
-        case 139:
-          return Object.fromEntries(args[0]);
-        case 140:
-          return Object.is(args[0], args[1]);
-        case 141:
-          return Object.hasOwn(args[0], args[1]);
-        case 142:
-          return Object.groupBy(args[0], args[1]);
-        case 143:
-          return Object.assign(args[0], ...args.slice(1));
-        case 145:
-          return Reflect.apply(Object.getOwnPropertyDescriptor, Object, args);
-        case 146:
-          return Reflect.apply(Object.getOwnPropertyDescriptors, Object, args);
-        case 147:
-          return Reflect.apply(Object.create, Object, args);
-        case 148:
-          return Reflect.apply(Object.defineProperty, Object, args);
-        case 149:
-          return Reflect.apply(Object.defineProperties, Object, args);
-        case 150:
-          return Reflect.apply(Object.freeze, Object, args);
-        case 151:
-          return Reflect.apply(Object.seal, Object, args);
-        case 152:
-          return Reflect.apply(Object.preventExtensions, Object, args);
-        case 153:
-          return Reflect.apply(Object.isExtensible, Object, args);
-        case 155:
-          return Reflect.apply(Object.isSealed, Object, args);
-        case 156:
-          return Reflect.apply(Object.setPrototypeOf, Object, args);
-        case 157:
-          return Reflect.apply(Reflect.get, Reflect, args);
-        case 158:
-          return Reflect.apply(Reflect.set, Reflect, args);
-        case 159:
-          return Reflect.apply(Reflect.has, Reflect, args);
-        case 160:
-          return Reflect.apply(Reflect.getOwnPropertyDescriptor, Reflect, args);
-        case 161:
-          return Reflect.apply(Reflect.ownKeys, Reflect, args);
-        case 162:
-          return Reflect.apply(Reflect.defineProperty, Reflect, args);
-        case 163:
-          return Reflect.apply(Reflect.deleteProperty, Reflect, args);
-        case 164:
-          return Reflect.apply(Reflect.getPrototypeOf, Reflect, args);
-        case 165:
-          return Reflect.apply(Reflect.setPrototypeOf, Reflect, args);
-        case 166:
-          return Reflect.apply(Reflect.isExtensible, Reflect, args);
-        case 167:
-          return Reflect.apply(Reflect.preventExtensions, Reflect, args);
-        case 168:
-          return Reflect.apply(Reflect.apply, Reflect, args);
         case 178:
           return isNaN(args[0]);
         case 179:
@@ -988,8 +968,6 @@ export class Runtime {
             return generation === this.jsxGeneration ? value : read();
           };
         }
-        case 132:
-          return Object.getOwnPropertySymbols(args[0]);
         case 103: {
           const parent = Object.getPrototypeOf(args[0]);
           return parent === iteratorPrototype
@@ -1095,23 +1073,6 @@ export class Runtime {
             throw Error("typeof requires one value");
           }
           return typeof args[0];
-        case 20:
-          if (args.length !== 1) {
-            throw Error("Array.isArray requires one argument");
-          }
-          return Array.isArray(args[0]);
-        case 21:
-          if (args.length !== 1 || args[0] === null || typeof args[0] !== "object") {
-            throw Error("Object.keys requires a record object or array");
-          }
-          return Object.keys(args[0]);
-        case 65:
-          return String.fromCodePoint(...args);
-        case 22:
-          if (args.some((value) => typeof value !== "number")) {
-            throw Error("String.fromCharCode requires numbers");
-          }
-          return String.fromCharCode(...args);
         case 25: {
           if (
             args.length !== 1 ||
@@ -1392,12 +1353,6 @@ export class Runtime {
             throw Error("this host does not provide JavaScript realms");
           }
           return this.createRealm();
-        case 30:
-        case 31:
-          if (args.length !== 1 || typeof args[0] !== "number") {
-            throw Error("trigonometry requires one number");
-          }
-          return id === 30 ? Math.sin(args[0]) : Math.cos(args[0]);
         default: {
           const math = mathBuiltins[id];
           if (
@@ -1433,9 +1388,9 @@ export class Runtime {
               id === 116
             ? 2
             : 1;
-    if (id === 20) {
+    if (id === 103) {
       Object.defineProperties(fn, {
-        name: { value: "isArray", configurable: true },
+        name: { value: "getPrototypeOf", configurable: true },
         length: { value: 1, configurable: true }
       });
     }
@@ -2492,6 +2447,7 @@ function getProperty(obj, key) {
   // and .apply. Binding these to the prototype loses generic array semantics.
   if (
     obj === Array.prototype ||
+    (Array.isArray(obj) && Object.hasOwn(obj, realmPrototype)) ||
     obj === Object.prototype ||
     obj === Function.prototype
   ) {
@@ -2564,19 +2520,12 @@ function getProperty(obj, key) {
     if (key === "@@hasInstance" && !(key in obj)) {
       return (value) => value instanceof obj;
     }
-    const name = obj[wrappedMethod];
-    if (typeof name === "string") {
-      if (key === "call") {
-        return (thisArg, ...args) => method(thisArg, name, args);
-      }
-      if (key === "apply") {
-        return (thisArg, args) => method(thisArg, name, [...(args ?? [])]);
-      }
-      if (key === "bind") {
-        return (boundThis, ...prefix) =>
-          (...args) =>
-            method(boundThis, name, [...prefix, ...args]);
-      }
+    const original = obj[wrappedMethod];
+    if (
+      typeof original === "function" &&
+      (key === "call" || key === "apply" || key === "bind")
+    ) {
+      return original[key].bind(original);
     }
     if (key === "call" || key === "apply" || key === "bind") {
       return obj[key].bind(obj);
@@ -2611,8 +2560,8 @@ function getProperty(obj, key) {
         )))
   ) {
     const callable = (...args: unknown[]) => method(obj, key, args);
-    Object.defineProperty(callable, wrappedMethod, { value: key });
     const member = obj[key];
+    Object.defineProperty(callable, wrappedMethod, { value: member });
     if (typeof member === "function") {
       Object.defineProperties(callable, {
         length: { value: member.length, configurable: true },

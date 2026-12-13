@@ -6,7 +6,7 @@ import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { commands } from "./commands.ts";
 import { buildSync } from "esbuild";
-import { nativeCompiler } from "../native.ts";
+import { freezeNativeRuntime } from "../native.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
 
 type Inventory = {
@@ -120,7 +120,12 @@ export async function javascript(
     platform: "node",
     outfile: worker
   });
-  nativeCompiler(root, scratch, requireCommand, compiler, path.join(frozenRoot, "src"));
+  const buildRuntime = freezeNativeRuntime(
+    root,
+    scratch,
+    requireCommand,
+    path.join(frozenRoot, "src")
+  );
   const after = capture("javascript-inputs-after.json");
   const hashes = (value: typeof captured) =>
     value.inputs.map((item: { path: string; sha256: string }) => [
@@ -143,7 +148,7 @@ export async function javascript(
     worker,
     reference: builtins,
     engine262,
-    native_runtime: path.join(scratch, "runtime.o")
+    native_runtime: buildRuntime()
   };
   const fingerprint = () => ({
     ...Object.fromEntries(

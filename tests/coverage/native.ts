@@ -10,6 +10,13 @@ export function nativeCompiler(
   compiler = path.join(root, "build/ziran-compile"),
   includeDirectory = "src"
 ) {
+  const { cc, flags } = nativeFlags(includeDirectory);
+  const runtime = path.join(directory, "runtime.o");
+  run(cc, [...flags, "-r", "-nostdlib", ...nativeSources(root), "-o", runtime]);
+  return nativeLinker(directory, run, compiler, includeDirectory, runtime);
+}
+
+function nativeSources(root: string) {
   const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
   const core = [
     ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
@@ -17,10 +24,28 @@ export function nativeCompiler(
   if (!core.length || core.some((file) => !/^src\/[\w/]+\.c$/.test(file))) {
     throw Error("Cannot resolve native ZX runtime sources");
   }
+  return [...core, "src/zx/execute.c"];
+}
+
+// Preprocess with the production flags while the suite checks its source
+// hashes. Compiling the resulting .i files needs no further checkout reads.
+export function freezeNativeRuntime(
+  root: string,
+  directory: string,
+  run: (executable: string, args: string[]) => string,
+  includeDirectory: string
+) {
   const { cc, flags } = nativeFlags(includeDirectory);
-  const runtime = path.join(directory, "runtime.o");
-  run(cc, [...flags, "-r", "-nostdlib", ...core, "src/zx/execute.c", "-o", runtime]);
-  return nativeLinker(directory, run, compiler, includeDirectory, runtime);
+  const units = nativeSources(root).map((file, index) => {
+    const output = path.join(directory, `runtime-${index}.i`);
+    run(cc, [...flags, "-E", file, "-o", output]);
+    return output;
+  });
+  return () => {
+    const runtime = path.join(directory, "runtime.o");
+    run(cc, [...flags, "-r", "-nostdlib", ...units, "-o", runtime]);
+    return runtime;
+  };
 }
 
 function nativeFlags(includeDirectory: string) {

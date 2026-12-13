@@ -1,7 +1,8 @@
 // Emit copyable entry files from the small set of constructs in the galleries.
 // This is a documentation generator. Fail on new syntax so examples cannot drift
-// silently from the live TSX. All three entries call the same installed modules.
+// silently from the live TSX. All entries call the same installed modules.
 import ts from "typescript";
+import * as prettier from "prettier";
 import { readFileSync } from "node:fs";
 
 const q = JSON.stringify;
@@ -604,10 +605,30 @@ function example(source, library, lang, css) {
   return (/\b(floor|sin|fmod)\(/.test(code) ? "#include <math.h>\n" : "") + code + "\n";
 }
 
+// The JavaScript entry is the TSX entry without its types. The compiler drops
+// blank lines between statements, so mark them and restore them afterwards.
+const blank = "/*:blank:*/";
+const style = await prettier.resolveConfig(import.meta.filename);
+
+async function javascript(source) {
+  const output = ts.transpileModule(source.replace(/\n\n(?=\S)/g, `\n${blank}\n`), {
+    fileName: "example.tsx",
+    compilerOptions: {
+      target: ts.ScriptTarget.ESNext,
+      module: ts.ModuleKind.ESNext,
+      jsx: ts.JsxEmit.Preserve,
+      verbatimModuleSyntax: true
+    }
+  }).outputText;
+  const text = await prettier.format(output, { ...style, parser: "babel" });
+  return text.replaceAll(blank + "\n", "\n").replace(/\n{3,}/g, "\n\n");
+}
+
 const entries = {};
 for (const [name, source] of Object.entries(cli.sources)) {
   const css = name === "Showcase" ? "showcase.css" : "preview.css";
   entries[name] = {
+    js: await javascript(source),
     lua: example(source, cli.library, "lua", css),
     c: example(source, cli.library, "c", css)
   };

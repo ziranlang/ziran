@@ -1,3 +1,4 @@
+import { prepare } from "./freeze.ts";
 import { providers } from "./providers.ts";
 import { providerReference } from "./oracle.ts";
 import { audio } from "./audio.ts";
@@ -196,14 +197,19 @@ export async function three(
   const directory = path.join(scratch, "three");
   fs.mkdirSync(directory);
   const source = path.join(directory, "probe.ts");
-  const binary = path.join(directory, "build", "probe");
   fs.writeFileSync(
     path.join(directory, "ziran.toml"),
     '[entries]\nprobe = "probe.ts"\nc = "bridge.c"\nlua = "bridge.lua"\njs = "bridge.mjs"\n'
   );
   fs.writeFileSync(source, probe);
-  const run = (command: string, args: string[]) =>
-    execFileSync(command, args, { cwd: root, env, encoding: "utf8", timeout: 180000 });
+  const run = (command: string, args: string[], timeout = 180000) =>
+    execFileSync(command, args, {
+      cwd: root,
+      env: { ...env, ZIRAN_ROOT: root },
+      encoding: "utf8",
+      timeout
+    });
+  const execute = prepare(root, directory, run);
   // The clients all import the same compiled image and declarations. This
   // catches lost constructor signatures and language-specific ABI errors.
   run("./ziran", [
@@ -262,10 +268,10 @@ export async function three(
     }
     return values;
   }
-  results.zx = observe(run("./ziran", ["run", source]));
-  run("./ziran", ["build", source, "--target", "native", "-o", binary]);
-  results.native = observe(run(binary, []));
-  return Object.entries(expected).map(([feature, value]) => {
+  const { zx, native, measurement } = execute(source, expected);
+  results.zx = observe(zx);
+  results.native = observe(native);
+  const cases = Object.entries(expected).map(([feature, value]) => {
     const backends: Record<string, "pass" | "fail"> = {};
     const mismatches: string[] = [];
     for (const [key, actual] of Object.entries(results)) {
@@ -289,4 +295,5 @@ export async function three(
       ].join(", ")
     };
   });
+  return Object.assign(cases, { measurement });
 }

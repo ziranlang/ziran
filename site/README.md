@@ -52,8 +52,14 @@ first paint. The site theme and exported Material UI theme are independent.
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
       node_modules/.bin/prettier --write site/coverage.html site/coverage/css.html
 
-  Use `three` and `coverage:three` to compare the native and ZX constructor
-  behavior with all named exports of the pinned Three.js module in the inventory.
+  For Three.js, install Chromium or point `CHROMIUM` at its executable. The
+  browser runs the upstream graphics reference offline. Ziran runs one probe
+  image through the ZX interpreter and native compiler. The report includes
+  the validated source and artifact hashes used for that run.
+
+      npm run coverage:three -- --require-complete --output /tmp/ziran-three.json
+      python3 scripts/site_coverage.py update --report /tmp/ziran-three.json
+      node_modules/.bin/prettier --write site/coverage.html site/coverage/three.html
 
   Use `marked` and `coverage:marked` to compare Markdown parsing, tokens,
   renderers and extensions across C, TypeScript and Lua against pinned Marked.

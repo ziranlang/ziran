@@ -108,6 +108,10 @@ def render(report, suites, digest):
     js = suites['test262']
     engine = report['sources']['test262']
     core_cases = sum(r.get('reference') == 'core-js' for r in js['results'])
+    # Reports measured before the additional engines were pinned omit them.
+    other_engines = (f" Bun {engine['bun']} and engine262 {engine['engine262']} establish the count "
+                     f"of files V8 does not complete ({sum(r.get('reference') in ('jsc', 'engine262') for r in js['results']):,} selected)."
+                     if 'bun' in engine else '')
     rejected = sum('compiler' in r.get('backends', {}) for r in js['results'] if r['status'] == 'fail')
     if js['failed']:
         note += (f'<p><strong>Test262 failures</strong> · {rejected:,} during compilation, '
@@ -130,7 +134,7 @@ def render(report, suites, digest):
       <details class="conformance-method">
         <summary>Selection and scoring</summary>
         <ul>
-          <li>{link('test262', 'Test262')} · {profile('test262')} The reference uses Node.js {engine['node']} and isolated realms for cross-realm tests. Cases using the core-js {engine['coreJs']} reference for <code>Math.sumPrecise</code> or <code>Iterator.prototype.chunks</code> are labeled in the explorer ({core_cases:,} selected). Each Ziran target must pass the same positive number of SameValue assertions in a strict function wrapper. Failures include unsupported syntax and missing host features.</li>
+          <li>{link('test262', 'Test262')} · {profile('test262')} The reference uses Node.js {engine['node']} and isolated realms for cross-realm tests.{other_engines} Cases using the core-js {engine['coreJs']} reference for <code>Math.sumPrecise</code> or <code>Iterator.prototype.chunks</code> are labeled in the explorer ({core_cases:,} selected). Each Ziran target must complete the same number of SameValue assertions in a strict function wrapper. Failures include unsupported syntax and missing host features.</li>
           <li>{link('typescript', 'TypeScript')} · {profile('typescript')} Standalone files are rechecked in strict ESNext mode. Ziran must agree with TypeScript {report['sources']['typescript']['version']} on acceptance or the first error code. The invalid input cases use the same rule.</li>
           <li>{link('wpt', 'Web Platform Tests (WPT)')} · Native parsers check decoded text for every named reference and validity in seven CSS color files. {channels} color cases also check RGBA channels with a tolerance of one step on the 0–255 scale. Browser layout and CSS serialization are outside this run.</li>
           <li>Randomized programs and fixed interactions compare output with Node.js {escape(report['node'])}. Compiler rejections count as failures. Executable cases must match on ZX, native and portable runtimes.</li>

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Judge Test262 files that V8 cannot complete on the pinned JavaScriptCore and
+  then on engine262, so JavaScript coverage no longer leaves them unresolved.
+  Count a file that completes without reaching an assertion when the reference
+  and all three Ziran backends agree.
+
 - Use a class imported by name as a type as well as a value. A value import
   now also brings the type exported under the same name from that module.
 

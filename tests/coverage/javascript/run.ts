@@ -28,6 +28,7 @@ export async function javascript(
   const runner = path.join(scratch, "javascript-run");
   const worker = path.join(scratch, "javascript-execute.mjs");
   const builtins = path.join(scratch, "javascript-reference.js");
+  const engine262 = path.join(scratch, "javascript-engine262.mjs");
   const { requireCommand } = commands(root, env);
   const jobs = Number(process.env.ZIRAN_COVERAGE_JOBS ?? 1);
   if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
@@ -103,7 +104,7 @@ export async function javascript(
       "JavaScript inventory and adapter profile disagree; refresh the inventory"
     );
   }
-  const test262Node = prepareReference(root, builtins, requireCommand);
+  const references = prepareReference(root, { builtins, engine262 }, requireCommand);
   requireCommand(
     "make",
     ["-s", "-j1", "build/ziran-compile", "build/ziran-run"],
@@ -141,6 +142,7 @@ export async function javascript(
     runner,
     worker,
     reference: builtins,
+    engine262,
     native_runtime: path.join(scratch, "runtime.o")
   };
   const fingerprint = () => ({
@@ -181,8 +183,7 @@ export async function javascript(
             compiler,
             runner,
             worker,
-            test262Node,
-            builtins,
+            references,
             includeDirectory: path.join(frozenRoot, "src"),
             harness: corpus.harness,
             cases: corpus.cases.filter((_: unknown, i: number) => i % count === index)

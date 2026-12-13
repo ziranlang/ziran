@@ -6,7 +6,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { buildSync } from "esbuild";
 import { nativeCompiler } from "../native.ts";
-import { prepareReference, runtimeAdapter } from "./adapter.ts";
+import { prepareReference, runtimeAdapter, type References } from "./adapter.ts";
 import { generate, interactions, invalid } from "./programs.ts";
 
 const here = import.meta.dirname;
@@ -45,6 +45,7 @@ const runner = path.join(scratch, "ziran-run");
 const worker = path.join(scratch, "execute.mjs");
 const cc = process.env.CC ?? "cc";
 const builtins = path.join(scratch, "reference-builtins.js");
+const engine262 = path.join(scratch, "reference-engine262.mjs");
 
 type Fixture = { id: string; source: string };
 type Result = {
@@ -272,15 +273,14 @@ function typeTests(profile: Sample) {
 function runtimeTests(
   corpus: Corpus,
   build: ReturnType<typeof nativeCompiler>,
-  test262Node: string
+  references: References
 ) {
   const compare = runtimeAdapter({
     scratch,
     compiler,
     runner,
     worker,
-    test262Node,
-    builtins,
+    references,
     corpus,
     build,
     command,
@@ -351,7 +351,7 @@ function prepare() {
 }
 
 try {
-  const test262Node = prepareReference(root, builtins, requireCommand);
+  const references = prepareReference(root, { builtins, engine262 }, requireCommand);
   const data = path.join(scratch, "corpus.json");
   requireCommand(
     "python3",
@@ -391,6 +391,7 @@ try {
   const files = [
     ...adapters,
     builtins,
+    engine262,
     compiler,
     runner,
     worker,
@@ -401,7 +402,7 @@ try {
   const inputs = fingerprint(files);
   webTests(corpus, html, css);
   typeTests(corpus.typescript);
-  runtimeTests(corpus, build, test262Node);
+  runtimeTests(corpus, build, references);
   const stable = inputs === fingerprint(files);
   const report = {
     base,

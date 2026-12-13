@@ -2,6 +2,7 @@
 """Refresh a Coverage suite's chart, evidence and matrix from a local report."""
 
 import argparse
+from collections import Counter
 import hashlib
 from html import escape
 import json
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 SUITES = {
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
-    "javascript": ("JavaScript", "JavaScript · Test262 sample", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. A deterministic bounded sample runs against the pinned Node reference and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the completed reference assertion count. Compiler rejections are failures. Unusable reference results are unresolved and receive no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
+    "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
@@ -163,7 +164,8 @@ def javascript_inputs():
       const options = {bundle:true, write:false, metafile:true, logLevel:'silent'};
       const worker = buildSync({...options, entryPoints:['tests/coverage/conformance/execute.ts'], platform:'node', format:'esm'});
       const reference = buildSync({...options, entryPoints:['tests/coverage/conformance/reference.cjs'], format:'iife'});
-      console.log(JSON.stringify([...Object.keys(worker.metafile.inputs),...Object.keys(reference.metafile.inputs)].filter(path=>path!=='<stdin>')));
+      const engine262 = buildSync({...options, entryPoints:['tests/coverage/conformance/engine262.ts'], platform:'node', format:'esm'});
+      console.log(JSON.stringify([worker, reference, engine262].flatMap(build=>Object.keys(build.metafile.inputs)).filter(path=>path!=='<stdin>')));
     """
     paths.update(json.loads(subprocess.check_output(
         ["node", "--input-type=module", "-e", script], cwd=ROOT, text=True)))
@@ -301,15 +303,17 @@ def reference_link(name, suite):
 
 def javascript_assertions(suite, *, detail=False):
     # Keep self-checks separate from differential credit. A completed run has
-    # the same positive assertion count on each of the three execution paths.
+    # the same assertion count on each of the three execution paths. Only a
+    # reference engine can confirm that a file completes without assertions.
     if suite["name"] != "javascript" or not any("assertions" in row for row in suite["results"]):
         return ""
     passed = checks = 0
     for result in suite["results"]:
         counts = result.get("assertions", {})
         count = counts.get("zx")
-        if (isinstance(count, int) and count > 0 and count == counts.get("portable")
-                and count == counts.get("native") and result["status"] != "fail"):
+        if (isinstance(count, int) and count == counts.get("portable")
+                and count == counts.get("native")
+                and (result["status"] == "pass" or count > 0 and result["status"] != "fail")):
             passed += 1
             checks += count
     total = len(suite["results"])
@@ -318,8 +322,8 @@ def javascript_assertions(suite, *, detail=False):
         return f'<span>Test262 assertions · {text}</span>'
     return (f'<p><strong>Test262 assertions · {text}.</strong> '
             f'ZX, native and portable web each completed {checks:,} SameValue assertions across those files. '
-            'This count includes files whose Node reference failed. The reference comparison below '
-            'reports these files as unresolved and gives them no passing credit.</p>')
+            'This count includes files no reference engine completed. The reference comparison below '
+            'reports those files as unresolved and gives them no passing credit.</p>')
 
 
 def card(name, suite, measured, *, detail=False):
@@ -457,15 +461,20 @@ def section(name, suite, measured):
     sampling = ""
     if name == "javascript":
         sample = suite["sampling"]
+        engines = Counter(result.get("reference") for result in suite["results"]
+                          if result["status"] != "unresolved")
         sampling = (f'<p>Seed {sample["seed"]} · {sample["selected"]:,} selected / '
                     f'{sample["eligible"]:,} eligible files · {sample["eligible"] - sample["selected"]:,} unsampled · '
                     f'{sample["excluded_files"]:,} excluded / {sample["eligible"] + sample["excluded_files"]:,} total Test262 JavaScript files. '
                     f'{s.get("unresolved", 0)} selected cases have no usable reference and remain untested in the comparison inventory. '
-                    'The inventory percentage measures how many eligible test files ran against a usable reference.</p>')
+                    'The inventory percentage measures how many eligible test files ran against a usable reference. '
+                    f'V8 established the expected count of {engines[None] + engines["core-js"]:,} files, '
+                    f'{engines["core-js"]:,} of them with core-js polyfills for declared proposals. '
+                    f'JavaScriptCore established {engines["jsc"]:,} and engine262 {engines["engine262"]:,}.</p>')
     if measured.get("freeze"):
         freeze = measured["freeze"]
         sampling += ('<details><summary>Validated frozen execution artifacts</summary>'
-                     '<p>Source hashes matched before and after freezing the compiler, interpreters, reference bundle, native runtime and headers. '
+                     '<p>Source hashes matched before and after freezing the compiler, interpreters, reference bundles, native runtime and headers. '
                      'These artifacts remained unchanged through case execution.</p><ul>' +
                      ''.join(f'<li>{escape(key)}<code class="digest">SHA-256 {value}</code></li>' for key, value in freeze["artifacts"].items()) +
                      f'</ul><p class="digest">Capture SHA-256 {freeze["capture_sha256"]}</p></details>')
@@ -513,7 +522,7 @@ def validated_capture(suite):
     measurement = suite.get("measurement")
     if measurement is None:
         return None
-    expected_artifacts = {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"}
+    expected_artifacts = {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"}
     if (suite["name"] != "javascript"
             or measurement.get("validated_before_and_after_freeze") is not True
             or measurement.get("artifacts_stable") is not True

@@ -83,11 +83,15 @@ limit explicitly for a broader run. Set `ZIRAN_COVERAGE_JOBS` to run cases in
 parallel (default 1). Workers share frozen compiler and runtime artifacts and
 use separate directories for generated programs. Cases compile as JavaScript `.mjs`, without
 TypeScript checking. The shared [conformance adapter](conformance/README.md)
-runs the pinned Test262 Node reference, then compares its completed assertion
-count with the C ZX interpreter, generated native executable and portable ZX
-interpreter. A compiler rejection or any backend mismatch fails the case.
-A rejected reference, missing API or zero completed assertions is unresolved,
-never a Ziran failure or pass. Such files stay untested in the inventory.
+runs a pinned reference engine, then compares its completed assertion count
+with the C ZX interpreter, generated native executable and portable ZX
+interpreter. V8 in the pinned Node judges every file first. Where V8 lacks a
+proposal or fails the file's own assertions, JavaScriptCore in the pinned Bun
+and then the pinned engine262 establish the count. A compiler rejection or any
+backend mismatch fails the case. A file no reference engine completes is
+unresolved, never a Ziran failure or pass. Such files stay untested in the
+inventory. A file may complete without reaching an assertion. It passes when
+the reference and all three backends complete with that same zero count.
 
 The denominator is **6,633 eligible Test262 files**, not ECMAScript features.
 The pinned archive contains 54,293 JavaScript files: 47,660 are excluded by the
@@ -97,7 +101,8 @@ report. These are strict function-body tests; arbitrary scripts, full module
 semantics and excluded Test262 modes are outside this measurement. The profile
 does not establish ECMAScript conformance. Reference polyfills for declared
 `Math.sumPrecise` and iterator-chunking tests are labeled `reference: "core-js"`
-and never execute inside Ziran.
+and never execute inside Ziran. Results whose count came from another engine
+are labeled `reference: "jsc"` or `reference: "engine262"`.
 
 `python3 tests/coverage/javascript/refresh.py` rebuilds the entire eligible
 inventory using the existing SHA-256-verified archive and source pins in

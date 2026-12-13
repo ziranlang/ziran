@@ -1,10 +1,12 @@
 // Run in a disposable process. The parent enforces wall time and output limits.
 import fs from "node:fs";
 import vm from "node:vm";
+import { counted, counter } from "./assertions.ts";
 
 // Test262 exercises the realm's Function and GeneratorFunction constructors
-// in both the initial realm and realms created by $262.createRealm().
-function createRealm(builtins: vm.Script | undefined) {
+// in both the initial realm and realms created by $262.createRealm(). A
+// reference realm also receives the print function every Test262 host defines.
+function createRealm(builtins: vm.Script | undefined, reference = false) {
   const context = vm.createContext(vm.constants.DONT_CONTEXTIFY, {
     codeGeneration: { strings: true, wasm: false }
   });
@@ -20,14 +22,22 @@ function createRealm(builtins: vm.Script | undefined) {
         evalScript(source) {return evaluate(String(source));}
       }
     });
+    if (reference) {
+      Object.defineProperty(globalThis, "print", {
+        configurable: true,
+        writable: true,
+        value: function print() {}
+      });
+    }
     return globalThis.$262;
   `,
-    ["makeChild", "evaluate"],
+    ["makeChild", "evaluate", "reference"],
     { parsingContext: context }
   );
   const host = install(
-    () => createRealm(builtins).host,
-    (source: string) => vm.runInContext(source, context, { timeout: 1500 })
+    () => createRealm(builtins, reference).host,
+    (source: string) => vm.runInContext(source, context, { timeout: 1500 }),
+    reference
   );
   return { context, host };
 }
@@ -58,7 +68,7 @@ if (process.argv[2] === "portable") {
       ? new vm.Script(fs.readFileSync(process.argv[3], "utf8"))
       : undefined;
   const realm = harness
-    ? createRealm(builtins).context
+    ? createRealm(builtins, true).context
     : vm.createContext(
         {},
         {
@@ -75,15 +85,15 @@ if (process.argv[2] === "portable") {
     }
   }
   if (harness) {
+    // Test262 judges a synchronous file by its completion. A rejection that
+    // nothing handles afterwards is not a failure.
+    process.on("unhandledRejection", () => {});
     run(harness["harness/sta.js"]);
     run(harness["harness/assert.js"]);
-    run(`let __checks = 0; const __compare = assert.sameValue;
-      assert.sameValue = function(...args) { __compare(...args); __checks++; };`);
-    const count = run(`'use strict'; (function(){\n${source}\n})(); __checks;`);
-    if (!count) {
-      throw Error("No SameValue assertion completed");
-    }
-    console.log(count);
+    run(counter);
+    // A file may complete without reaching an assertion, for example when a
+    // loop over a non-enumerable property has no iterations. Report that zero.
+    console.log(run(counted(source)));
   } else {
     const result =
       run(`'use strict'; const __lines = []; function print(value){__lines.push(String(value));}

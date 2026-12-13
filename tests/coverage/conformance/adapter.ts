@@ -21,13 +21,20 @@ type RequireCommand = (
   input?: string,
   timeout?: number
 ) => string;
+// Pinned engines that establish the expected assertion count of a Test262
+// file, with the bundles two of them load.
+export type References = {
+  node: string;
+  jsc: string;
+  builtins: string;
+  engine262: string;
+};
 type Adapter = {
   scratch: string;
   compiler: string;
   runner: string;
   worker: string;
-  test262Node: string;
-  builtins: string;
+  references: References;
   corpus: { harness: Record<string, string> };
   build: (image: string) => string;
   command: (
@@ -40,49 +47,72 @@ type Adapter = {
   detail: (error: unknown) => string;
 };
 
-// Keep the Test262 engine independent of the Node installation used to run
-// the compiler tools, generated programs and portable Ziran interpreter.
+// Keep the Test262 engines independent of the Node installation used to run
+// the compiler tools, generated programs and portable Ziran interpreter. Node
+// supplies V8 and Bun supplies JavaScriptCore. The bundles are written to the
+// given paths so a measurement can freeze them.
 export function prepareReference(
   root: string,
-  builtins: string,
+  bundles: { builtins: string; engine262: string },
   requireCommand: RequireCommand
-) {
+): References {
   const sources = JSON.parse(
     fs.readFileSync(path.join(import.meta.dirname, "sources.json"), "utf8")
   );
   const pin = sources.test262;
-  const [executable, version] = JSON.parse(
-    requireCommand(
-      "npm",
-      [
-        "exec",
-        "--yes",
-        "--prefer-offline",
-        `--package=node@${pin.node}`,
-        "--",
-        "node",
-        "-p",
-        "JSON.stringify([process.execPath, process.versions.node])"
-      ],
-      undefined,
-      300000
-    )
-  );
-  const coreJs = JSON.parse(
-    fs.readFileSync("node_modules/core-js/package.json", "utf8")
-  );
-  if (version !== pin.node || coreJs.version !== pin.coreJs) {
-    throw Error(
-      `Unexpected Test262 dependencies: Node ${version}, core-js ${coreJs.version}`
+  function engine(name: string, version: string, reported: string) {
+    const [executable, actual] = JSON.parse(
+      requireCommand(
+        "npm",
+        [
+          "exec",
+          "--yes",
+          "--prefer-offline",
+          `--package=${name}@${version}`,
+          "--",
+          name,
+          "-p",
+          `JSON.stringify([process.execPath, ${reported}])`
+        ],
+        undefined,
+        300000
+      )
     );
+    if (actual !== version) {
+      throw Error(`Unexpected Test262 engine: ${name} ${actual}, pinned ${version}`);
+    }
+    return executable as string;
   }
+  function installed(name: string, version: string) {
+    const actual = JSON.parse(
+      fs.readFileSync(path.join(root, "node_modules", name, "package.json"), "utf8")
+    ).version;
+    if (actual !== version) {
+      throw Error(
+        `Unexpected Test262 dependency: ${name} ${actual}, pinned ${version}`
+      );
+    }
+  }
+  installed("core-js", pin.coreJs);
+  installed("@engine262/engine262", pin.engine262);
   buildSync({
     entryPoints: [path.join(root, "tests/coverage/conformance/reference.cjs")],
     bundle: true,
     format: "iife",
-    outfile: builtins
+    outfile: bundles.builtins
   });
-  return executable as string;
+  buildSync({
+    entryPoints: [path.join(root, "tests/coverage/conformance/engine262.ts")],
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    outfile: bundles.engine262
+  });
+  return {
+    node: engine("node", pin.node, "process.versions.node"),
+    jsc: engine("bun", pin.bun, "Bun.version"),
+    ...bundles
+  };
 }
 
 export function runtimeAdapter({
@@ -90,8 +120,7 @@ export function runtimeAdapter({
   compiler,
   runner,
   worker,
-  test262Node,
-  builtins,
+  references,
   corpus,
   build,
   command,
@@ -102,36 +131,60 @@ export function runtimeAdapter({
     image = path.join(scratch, "case.zx");
   function compare({ id, source }: Fixture, upstream = false): Result {
     let expected: string | undefined;
-    let referenceError: string | undefined;
-    // Choose the reference by the upstream feature declaration before execution.
+    let reference: string | undefined;
+    const referenceErrors: string[] = [];
+    // Choose the polyfill bundle by the upstream feature declaration before
+    // execution.
     const useCoreJs =
       upstream &&
       /^features:\s*\[[^\]]*\b(?:iterator-chunking|iterator-includes|Math\.sumPrecise)\b/m.test(
         source.split("---*/", 1)[0]
       );
-    const fixture = upstream
-      ? { id, ...(useCoreJs ? { reference: "core-js" } : {}) }
-      : { id, source };
-    try {
-      expected = requireCommand(
-        upstream ? test262Node : process.execPath,
-        [
-          "--max-old-space-size=192",
-          worker,
-          "reference",
-          ...(useCoreJs ? [builtins] : [])
-        ],
-        JSON.stringify({ source, harness: upstream ? corpus.harness : undefined }),
-        5000
-      ).replace(/\n$/, "");
-    } catch (error) {
-      if (!upstream) {
-        throw error;
+    const node = [
+      "--max-old-space-size=192",
+      worker,
+      "reference",
+      ...(useCoreJs ? [references.builtins] : [])
+    ];
+    // V8 judges every file first. Where it lacks a proposal or fails the
+    // file's own assertions, JavaScriptCore and then engine262 establish the
+    // expected count. Results carry the name of any engine other than plain V8.
+    const engines: [string | undefined, string, string[], number][] = upstream
+      ? [
+          [useCoreJs ? "core-js" : undefined, references.node, node, 5000],
+          ["jsc", references.jsc, [worker, "reference"], 5000],
+          [
+            "engine262",
+            references.node,
+            ["--max-old-space-size=512", references.engine262],
+            20000
+          ]
+        ]
+      : [[undefined, process.execPath, node, 5000]];
+    const input = JSON.stringify({
+      source,
+      harness: upstream ? corpus.harness : undefined
+    });
+    for (const [name, executable, args, timeout] of engines) {
+      try {
+        expected = requireCommand(executable, args, input, timeout).replace(/\n$/, "");
+        reference = name;
+        break;
+      } catch (error) {
+        if (!upstream) {
+          throw error;
+        }
+        referenceErrors.push(detail(error));
       }
-      // Still execute the unmodified test on every Ziran backend. A missing
-      // oracle never receives differential credit, even if all assertions run.
-      referenceError = detail(error);
     }
+    // Still execute the unmodified test on every Ziran backend. A file no
+    // engine completes never receives differential credit, even if all
+    // assertions run.
+    const referenceError =
+      expected === undefined ? referenceErrors.join("\n") : undefined;
+    const fixture = upstream
+      ? { id, ...(reference ? { reference } : {}) }
+      : { id, source };
     const body = upstream
       ? `const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};
       let __checks = 0;
@@ -168,7 +221,7 @@ export function runtimeAdapter({
       try {
         const observed = run().replace(/\n$/, "");
         if (upstream) {
-          if (!/^[1-9]\d*$/.test(observed) || !Number.isSafeInteger(+observed)) {
+          if (!/^(?:0|[1-9]\d*)$/.test(observed) || !Number.isSafeInteger(+observed)) {
             throw Error(`Invalid assertion count ${JSON.stringify(observed)}`);
           }
           assertions[name] = +observed;

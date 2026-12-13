@@ -184,6 +184,7 @@ function init() {
     }
     download.href = URL.createObjectURL(new Blob([fullCSS], { type: "text/css" }));
     if (!byId("css").hidden) {
+      Prism.highlightElement(byId("css").firstElementChild);
       byId("download").href = download.href;
     }
   }

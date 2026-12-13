@@ -676,18 +676,6 @@ pre:focus-visible {
 pre code {
   font: inherit;
 }
-.keyword {
-  color: #d7adff;
-}
-.tag {
-  color: #7ccbff;
-}
-.string {
-  color: #99e6c1;
-}
-.focus-tag {
-  color: #ffe090;
-}
 .files {
   margin-top: 12px;
   flex-wrap: wrap;

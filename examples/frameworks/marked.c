@@ -28,7 +28,7 @@ static zx_value button(const char *id, const char *name, zx_value click) {
                  zxv_string(name));
 }
 
-static zx_value editor(zx_value context, zx_value args) {
+static zx_value editor(void) {
   zx_value source = zxv_call1(REACT(useState), sample),
            mode = zxv_call1(REACT(useState), zxv_boolean(0)),
            gfm = zxv_call1(REACT(useState), zxv_boolean(1));
@@ -79,5 +79,5 @@ zx_value zx_view(void) {
   return element("window",
                  zxv_record("title", zxv_string("Marked"), "w", zxv_number(600), "h",
                             zxv_number(420)),
-                 zxv_call1(REACT(createRoot), zxv_bind(editor, zxv_undefined())));
+                 zxv_call1(REACT(createRoot), zxv_callback(editor)));
 }

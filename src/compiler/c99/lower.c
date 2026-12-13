@@ -2149,6 +2149,35 @@ static size_t argument_count(CExpr *args) {
  * The opcodes and builtins are shared by the native and browser runners. */
 static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   const char *op = name + 6;
+  if (!strcmp(op, "callback")) {
+    /* A C function already lowers to a ZX closure. Only expose signatures
+     * that take positional ZX arguments without a C conversion or varargs. */
+    CExpr *label = expr->args;
+    CExpr *fn = label ? label->next : NULL;
+    if (!fn || fn->next || label->kind != CX_STRING || fn->kind != CX_NAME ||
+        !function_pointer(fn->type) || ((CVar *)fn->cast)->type->kind != C_FUNCTION) {
+      c99_error(e->m->c, expr->line, expr->file,
+                "zxv_callback expects a function name");
+    }
+    CType *signature = fn->type->base;
+    if (signature->variadic ||
+        (signature->base->kind != C_VOID && signature->base->kind != C_VALUE &&
+         signature->base->kind != C_DOUBLE)) {
+      c99_error(
+          e->m->c, expr->line, expr->file,
+          "callback '%s' must be non-variadic and return void, double or zx_value",
+          fn->text);
+    }
+    for (size_t i = 0; i < signature->param_count; i++) {
+      CType *param = signature->params[i];
+      if (param->kind != C_VALUE && param->kind != C_DOUBLE) {
+        c99_error(e->m->c, expr->line, expr->file,
+                  "callback '%s' parameter %zu must be double or zx_value", fn->text,
+                  i + 1);
+      }
+    }
+    return expression(e, fn);
+  }
   if (expr->import) {
     if (!strcmp(op, "load")) {
       return undefined_value(e);

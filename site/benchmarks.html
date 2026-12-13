@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="assets/coverage.css?v=0eee5adb56ab" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=0bd349cf8698" />
     <script defer src="assets/benchmarks.js?v=ee48a6b058b9"></script>
+    <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="assets/syntax.js?v=525d84ca4211"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -395,7 +397,7 @@
           <dl id="machine"></dl>
           <h3>Run it locally</h3>
           <div data-suite="cui" hidden>
-            <pre><code>npm run bench:cui -- --json /tmp/cui-benchmarks.json</code></pre>
+            <pre><code class="language-sh">npm run bench:cui -- --json /tmp/cui-benchmarks.json</code></pre>
             <div class="links">
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/commit/52bf7ccf15e7085e878eee8e7662b23f269797c1/tests/benchmarks/cui"
@@ -413,7 +415,7 @@
             </div>
           </div>
           <div data-suite="mui" hidden>
-            <pre><code>npm run bench:mui -- --json /tmp/mui-benchmarks.json</code></pre>
+            <pre><code class="language-sh">npm run bench:mui -- --json /tmp/mui-benchmarks.json</code></pre>
             <div class="links">
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/commit/efe71262bedff686a34ddfbe7a59010063de5370/tests/benchmarks/mui"
@@ -440,7 +442,7 @@
             </p>
           </div>
           <div data-suite="love">
-            <pre><code>tests/benchmarks/love/run --output /tmp/love-benchmarks.json</code></pre>
+            <pre><code class="language-sh">tests/benchmarks/love/run --output /tmp/love-benchmarks.json</code></pre>
             <div class="links">
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/commit/a66713b138b009a0fe778b89cfbe8686d3fea153/tests/benchmarks/love"
@@ -452,7 +454,7 @@
             </div>
           </div>
           <div data-suite="react-native" hidden>
-            <pre><code>ANDROID_SERIAL=DEVICE_ID python3 tests/benchmarks/react-native/run.py --output /tmp/react-native-benchmarks.json</code></pre>
+            <pre><code class="language-sh">ANDROID_SERIAL=DEVICE_ID python3 tests/benchmarks/react-native/run.py --output /tmp/react-native-benchmarks.json</code></pre>
             <div class="links">
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/commit/acde5e13f18cbfcaf1ba19ab417b39a7611c1e6a/tests/benchmarks/react-native"
@@ -463,7 +465,7 @@
             </div>
           </div>
           <div data-suite="wasm4" hidden>
-            <pre><code>tests/benchmarks/wasm4/run --output /tmp/wasm4-benchmarks.json</code></pre>
+            <pre><code class="language-sh">tests/benchmarks/wasm4/run --output /tmp/wasm4-benchmarks.json</code></pre>
             <div class="links">
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/commit/76ab2f4b924bea091bac9ffa7d02b5b00e1d5318/tests/benchmarks/wasm4"

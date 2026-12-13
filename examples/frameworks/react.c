@@ -18,7 +18,7 @@ static zx_value vote(zx_value name, zx_value color, zx_value state) {
                  zxv_list(name, zxv_string(" · "), zxv_get(state, zxv_number(0))));
 }
 
-static zx_value poll(zx_value context, zx_value args) {
+static zx_value poll(void) {
   zx_value tea = zxv_call1(REACT(useState), zxv_number(0));
   zx_value coffee = zxv_call1(REACT(useState), zxv_number(0));
   double teas = zxv_as_number(zxv_get(tea, zxv_number(0)));
@@ -44,7 +44,7 @@ static zx_value poll(zx_value context, zx_value args) {
 }
 
 zx_value zx_view(void) {
-  zx_value root = zxv_call1(REACT(createRoot), zxv_bind(poll, zxv_undefined()));
+  zx_value root = zxv_call1(REACT(createRoot), zxv_callback(poll));
   return element("window",
                  zxv_record("title", zxv_string("Morning poll"), "w", zxv_number(520),
                             "h", zxv_number(260)),

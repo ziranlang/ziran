@@ -13,7 +13,7 @@
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="styles.css?v=53ea0d74d1e8" />
+    <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Ziran examples" />
     <meta
@@ -22,6 +22,8 @@
     />
     <meta name="twitter:card" content="summary" />
     <script defer src="site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="assets/syntax.js?v=525d84ca4211"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -132,7 +134,7 @@
                 ><code>examples/sum.ts</code></a
               >
             </p>
-            <pre><code>// headless script: bundled like any app; the runtime sees no &lt;window&gt;
+            <pre><code class="language-ts">// headless script: bundled like any app; the runtime sees no &lt;window&gt;
 // and runs main() once, printing to stdout.
 import { signal, print } from "ziran";
 
@@ -143,7 +145,7 @@ export function main() {
   print("a + b = ", a.value);
   print("done");
 }</code></pre>
-            <pre><code>./ziran run examples/sum.ts
+            <pre><code class="language-console">./ziran run examples/sum.ts
 a + b =  5
 done</code></pre>
             <p>
@@ -152,7 +154,7 @@ done</code></pre>
                 ><code>examples/greetings/main.ts</code></a
               >
             </p>
-            <pre><code>import { print } from "ziran";
+            <pre><code class="language-ts">import { print } from "ziran";
 import { twice, greet, describe } from "./functions";
 
 export function main() {
@@ -167,7 +169,7 @@ export function main() {
                 ><code>examples/greetings/functions.ts</code></a
               >
             </p>
-            <pre><code>export function twice(value: number): number {
+            <pre><code class="language-ts">export function twice(value: number): number {
   return value * 2;
 }
 
@@ -178,7 +180,7 @@ export function greet(name: string): string {
 export function describe(name: string, value: number): string {
   return `${greet(name)} ${twice(value)}`;
 }</code></pre>
-            <pre><code>./ziran run examples/greetings/main.ts
+            <pre><code class="language-console">./ziran run examples/greetings/main.ts
 5
 Hello, 世界!
 Hello, Ziran! 6
@@ -198,7 +200,7 @@ Hello, Ziran! 6
                 ><code>examples/lua-total/main.lua</code></a
               >
             </p>
-            <pre><code>local function total(t)
+            <pre><code class="language-lua">local function total(t)
     local s = 0
     for _, v in ipairs(t) do
         s = s + v
@@ -208,7 +210,7 @@ end
 
 print("sum: " .. total({2, 3, 5}))
 print("count: " .. #{"a", "b"})</code></pre>
-            <pre><code>./ziran run examples/lua-total/main.lua
+            <pre><code class="language-console">./ziran run examples/lua-total/main.lua
 sum: 10
 count: 2
 
@@ -224,7 +226,7 @@ count: 2</code></pre>
               <code>&lt;window&gt;</code> opens a native window with the scene inside;
               properties are typed and checked.
             </p>
-            <pre><code>// Counter component excerpt; see the complete source below.
+            <pre><code class="language-tsx">// Counter component excerpt; see the complete source below.
 import { signal } from "ziran";
 
 export function Counter(props: { start?: number }) {
@@ -242,7 +244,7 @@ export default (
         &lt;Counter start={0} /&gt;
     &lt;/window&gt;
 );</code></pre>
-            <pre><code>./ziran build examples/counter.tsx -o build/counter.zx
+            <pre><code class="language-sh">./ziran build examples/counter.tsx -o build/counter.zx
 ./ziran run build/counter.zx</code></pre>
             <p>
               <code>hello.tsx</code> is the smallest window;
@@ -264,14 +266,14 @@ export default (
               <code>examples/i18n</code> uses the shared <code>i18n</code> module: a
               catalog of three languages with a live language switch.
             </p>
-            <pre><code>import { createI18n } from "ziran/i18n/i18n";
+            <pre><code class="language-ts">import { createI18n } from "ziran/i18n/i18n";
 
 const t = createI18n([
     "greeting|Hello\nnext|Change language\n",
     "greeting|Hallo\nnext|Sprache wechseln\n",
     "greeting|Hola\nnext|Cambiar idioma\n"
 ]);</code></pre>
-            <pre><code>cd examples/i18n &amp;&amp; ../../ziran install
+            <pre><code class="language-sh">cd examples/i18n &amp;&amp; ../../ziran install
 ../../ziran build main.tsx --target native -o ../../build/i18n</code></pre>
             <p>
               <a
@@ -292,7 +294,7 @@ const t = createI18n([
               controls, progress, accordions, tabs, menus and surfaces, styled by
               ordinary CSS resources.
             </p>
-            <pre><code>import { createTheme } from "ziran/mui/theme";
+            <pre><code class="language-ts">import { createTheme } from "ziran/mui/theme";
 import { Switch } from "ziran/mui/switch";
 import { Tabs, TabPanel } from "ziran/mui/tabs";
 import "ziran/mui/foundation.css";</code></pre>
@@ -321,7 +323,7 @@ import "ziran/mui/foundation.css";</code></pre>
               <code>examples/three</code> draws a react-three-fiber style scene with
               meshes, lights and pointer events on the native OpenGL ES renderer.
             </p>
-            <pre><code>import { Canvas, DoubleSide } from "ziran/three/fiber";
+            <pre><code class="language-tsx">import { Canvas, DoubleSide } from "ziran/three/fiber";
 
 &lt;Canvas camera={{ position: [0, 1.5, 6], fov: 50 }} onFrame={advance}&gt;
     &lt;ambientLight intensity={0.4} /&gt;
@@ -342,7 +344,7 @@ import "ziran/mui/foundation.css";</code></pre>
               component. The manifest pins the dependency; the lock records the
               revision.
             </p>
-            <pre><code>cd examples/two-counters
+            <pre><code class="language-sh">cd examples/two-counters
 ../../ziran install
 ../../ziran build main.tsx --target web -o ../../build/counters-web</code></pre>
             <p>
@@ -354,7 +356,7 @@ import "ziran/mui/foundation.css";</code></pre>
           </section>
           <section id="verify">
             <h2>Verify everything yourself</h2>
-            <pre><code>npm run check:examples   # tsc for every example project
+            <pre><code class="language-sh">npm run check:examples   # tsc for every example project
 ./ziran check examples/counter.tsx
 ./ziran run examples/sum.ts</code></pre>
             <p>

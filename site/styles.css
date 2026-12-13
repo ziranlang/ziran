@@ -1332,22 +1332,6 @@ footer {
   scrollbar-color: #6b8b77 var(--editor);
   font-size: 0.85rem;
 }
-.home .c-decl {
-  color: var(--accent);
-}
-.home .c-keyword {
-  color: var(--rust);
-}
-.home .c-call,
-.home .c-string {
-  color: var(--accent);
-}
-.home .c-type {
-  color: #376c78;
-}
-.home .c-number {
-  color: var(--rust);
-}
 .home .code-output {
   flex-direction: column;
   align-items: start;
@@ -1986,9 +1970,6 @@ footer {
 }
 .playground-toolbar {
   border-color: var(--line);
-}
-:root[data-theme="dark"] .home .c-type {
-  color: #a7d4cc;
 }
 .home .feature-grid p {
   font-size: 0.92rem;

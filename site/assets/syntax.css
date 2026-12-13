@@ -1,0 +1,50 @@
+/* The gallery keeps its navy editor in both site themes. */
+pre > code {
+  --syntax-keyword: #82358c;
+  --syntax-call: #164fa1;
+  --syntax-string: #126545;
+  --syntax-literal: #9c421b;
+  --syntax-type: #006372;
+  --syntax-operator: #94335a;
+  --syntax-muted: #52675f;
+}
+:root[data-theme="dark"] pre > code,
+.source pre > code {
+  --syntax-keyword: #d6adff;
+  --syntax-call: #85ceff;
+  --syntax-string: #9be5b7;
+  --syntax-literal: #ffbc83;
+  --syntax-type: #69e0d9;
+  --syntax-operator: #ffa5bd;
+  --syntax-muted: #acc0c3;
+}
+pre .token:is(.keyword, .directive, .atrule, .important) {
+  color: var(--syntax-keyword);
+}
+pre .token:is(.function, .tag, .selector) {
+  color: var(--syntax-call);
+}
+pre .token:is(.string, .char, .attr-value, .url, .regex) {
+  color: var(--syntax-string);
+}
+pre .token:is(.number, .boolean, .constant, .variable, .symbol) {
+  color: var(--syntax-literal);
+}
+pre .token:is(.class-name, .builtin, .property, .attr-name, .literal-property) {
+  color: var(--syntax-type);
+}
+pre .token:is(.operator, .interpolation-punctuation) {
+  color: var(--syntax-operator);
+}
+pre .token:is(.punctuation, .comment, .prolog) {
+  color: var(--syntax-muted);
+}
+pre .token.comment {
+  font-style: italic;
+}
+pre .token.directive {
+  font-weight: 700;
+}
+.source pre .token.focus-tag {
+  color: #ffe090;
+}

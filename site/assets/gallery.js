@@ -195,6 +195,9 @@ function sourceTools(onSelect) {
     }
     fileURL = undefined;
     if (key === "css") {
+      if (!panel.querySelector(".token")) {
+        Prism.highlightElement(panel.firstElementChild);
+      }
       download.href = stylesheet.href;
     } else {
       const entry = byId(`${key}-entry`);

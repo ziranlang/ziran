@@ -102,21 +102,6 @@ class Gallery:
         sitemap.write_text(text)
 
 
-def highlight(source, name):
-    tokens = re.compile(r'("(?:\\.|[^"\\])*")|(<\/?(\w+))|\b(\w+)(?=\()|\b(?:import|from|export|default|const|let|if|for|function|return|true|false|null|local|then|do|end|and|or|not|nil|static|void|int|double|zx_value|include|define)\b')
-    parts = []
-    offset = 0
-    for match in tokens.finditer(source):
-        parts.append(escape(source[offset:match.start()]))
-        kind = 'string' if match[1] else 'tag' if match[2] or match[4] else 'keyword'
-        if name and name in (match[3], match[4]):
-            kind += ' focus-tag'
-        parts.append(f'<span class="{kind}">{escape(match[0])}</span>')
-        offset = match.end()
-    parts.append(escape(source[offset:]))
-    return ''.join(parts)
-
-
 def language_examples(library, sources):
     """Generate entry files together and format the displayed C with the SDK style."""
     result = subprocess.run(['node', ROOT / 'scripts/gallery-examples.js'], cwd=ROOT,
@@ -197,8 +182,11 @@ def source_panel(name, source, variants, *, react=None, css=None, runtimes=None,
         tabs.append(f'<button type="button" role="tab" id="tab-{key}" aria-selected="{selected}" '
                     f'aria-controls="{key}" tabindex="{0 if active else -1}" data-tab="{key}"{runtime}>{label}</button>')
         hidden = '' if active else ' hidden'
+        language = Path(filename).suffix[1:]
+        focus = f' data-focus="{escape(name)}"' if name else ''
         panels.append(f'<pre role="tabpanel" tabindex="0" id="{key}" aria-labelledby="tab-{key}" '
-                      f'data-file="{filename}"{hidden}><code>{highlight(text, name)}</code></pre>')
+                      f'data-file="{filename}"{hidden}><code class="language-{language}"{focus}>'
+                      f'{escape(text)}</code></pre>')
     return (f'<div class="source"><div class="source-bar">'
             f'<div role="tablist" aria-label="Example language">{"".join(tabs)}</div>'
             f'<button type="button" id="copy">Copy TSX</button></div>{"".join(panels)}</div>')

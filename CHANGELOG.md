@@ -6,6 +6,12 @@
   The terminal reuses the libvterm engine. Inspect individual case results for
   each frontend and run the selected language across both UI galleries.
 
+- Pass C99 functions such as `void reverse(void)` and `void update(double dt)`
+  directly to ZX modules with `zxv_callback`. Use `zxv_bind` for captured state.
+
+- Highlight code by language in the website guides and live examples, including
+  the C99, Lua and TypeScript tabs and the editable Material UI theme.
+
 - Leave the DOM renderer out of native React view bindings. Keep the React
   focus and imperative handle examples typed when refs start empty.
 

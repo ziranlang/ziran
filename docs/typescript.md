@@ -6,7 +6,7 @@ Optional browser packaging uses Node 22.18+ and `npm ci`; its generated JavaScri
 belongs under `build/`. The pinned TypeScript checker supplies editor/reference
 checks and is independent of the production source compiler.
 
-```
+```sh
 ./ziran check examples/greetings/main.ts
 ./ziran run examples/greetings/main.ts
 ./ziran build examples/greetings/functions.ts -o build/functions.zx

@@ -48,9 +48,8 @@ function example(source, library, lang, css) {
   const numeric = (s) => (c ? `zxv_as_number(${s})` : s);
   const text = (s) => (c ? `zxv_to_string(${s})` : `tostring(${s})`);
   const concat = (a, b) => (c ? `zxv_concat(${a}, ${b})` : `${a} .. ${b}`);
-  const access = (a, i) => `zxv_get(${a}, ${number(i)})`;
   const line = (s) => s + (c ? ";" : "");
-  const bind = (name) => (c ? `zxv_bind(${name}, zxv_undefined())` : name);
+  const bind = (name) => (c ? `zxv_callback(${name})` : name);
   const unsupported = (n) => {
     throw Error(
       `${view.name.text}: unsupported ${K[n.kind]} ${n.getText(file).slice(0, 120)}`
@@ -143,13 +142,6 @@ function example(source, library, lang, css) {
     }
     callbacks.add(name);
     const lines = [];
-    if (c) {
-      params.forEach((p, i) => {
-        if (p !== "_") {
-          lines.push(`zx_value ${p} = ${access("args", i)};`);
-        }
-      });
-    }
     if (ts.isBlock(n.body)) {
       lines.push(...n.body.statements.map(stmt));
     } else if (
@@ -160,17 +152,20 @@ function example(source, library, lang, css) {
     } else {
       lines.push(line("return " + expr(n.body)));
     }
-    if (c && !lines.at(-1)?.startsWith("return ")) {
-      lines.push("return zxv_undefined();");
-    }
     if (!c && ts.isArrowFunction(n)) {
       return `function(${join(params)})\n${indent(lines.join("\n"))}\nend`;
     }
-    functions.push(
-      c
-        ? `static zx_value ${name}(zx_value context, zx_value args) {\n${lines.join("\n")}\n}`
-        : `local function ${name}(${join(params)})\n${indent(lines.join("\n"))}\nend`
-    );
+    if (c) {
+      const result = lines.at(-1)?.startsWith("return ") ? "zx_value" : "void";
+      const parameters = join(params.map((p) => `zx_value ${p}`)) || "void";
+      functions.push(
+        `static ${result} ${name}(${parameters}) {\n${lines.join("\n")}\n}`
+      );
+    } else {
+      functions.push(
+        `local function ${name}(${join(params)})\n${indent(lines.join("\n"))}\nend`
+      );
+    }
     return bind(name);
   }
   function host(tag, props, children) {
@@ -519,13 +514,11 @@ function example(source, library, lang, css) {
       "#define html(tag, props, children) zxv_call3(react(createElement), zxv_string(tag), props, children)"
     );
     init.unshift(`zxv_load("./${css}");`);
-    functions.push(
-      `static zx_value render(zx_value context, zx_value args) {\n${body.join("\n")}\n}`
-    );
+    functions.push(`static zx_value render(void) {\n${body.join("\n")}\n}`);
     body.splice(
       0,
       body.length,
-      `zx_value root = zxv_call1(react(createRoot), zxv_bind(render, zxv_undefined()));`,
+      `zx_value root = zxv_call1(react(createRoot), zxv_callback(render));`,
       line(
         "return " +
           windowRoot(

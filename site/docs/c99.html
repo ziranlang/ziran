@@ -13,11 +13,13 @@
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=53ea0d74d1e8" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="C99 sources — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=525d84ca4211"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -304,6 +306,24 @@ double first_number(zx_value values) {
             ABI. A module's TS entry imports its C functions and provides the public
             types, using a type assertion for opaque results.
           </p>
+          <p>
+            Use <code>zxv_callback(name)</code> to pass a C function directly to a ZX
+            module. The function takes positional <code>double</code> or
+            <code>zx_value</code> parameters and returns <code>void</code>,
+            <code>double</code> or <code>zx_value</code>. A <code>void</code> function
+            returns <code>undefined</code> to ZX. Extra event arguments are ignored. Use
+            a fixed parameter list.
+          </p>
+          <pre><code class="language-c">static double speed = 1;
+
+static void reverse(void) {
+  speed = -speed;
+}
+
+static void register_controls(zx_value love) {
+  zxv_set(love, zxv_string(&quot;mousepressed&quot;), zxv_callback(reverse));
+}
+</code></pre>
           <p>
             <code>zxv_bind(function, context)</code> creates a portable callback that
             captures a ZX value. The C function takes two

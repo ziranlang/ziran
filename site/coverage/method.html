@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=0eee5adb56ab" />
     <script defer src="../assets/coverage.js?v=549ab6c928ab"></script>
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=525d84ca4211"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -180,7 +182,7 @@
           <code>EMCC</code> compiler path set. React, MUI, CUI, xterm.js and LÖVE
           require Chromium on PATH or the <code>CHROMIUM</code> executable path.
         </p>
-        <pre><code>npm run coverage:javascript -- --output /tmp/ziran-javascript.json
+        <pre><code class="language-sh">npm run coverage:javascript -- --output /tmp/ziran-javascript.json
 npm run coverage:three -- --output /tmp/ziran-three.json
 npm run coverage:xterm -- --require-complete --output /tmp/ziran-xterm.json
 npm run coverage:marked -- --require-complete --output /tmp/ziran-marked.json

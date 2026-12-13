@@ -14,6 +14,10 @@ first paint. The site theme and exported Material UI theme are independent.
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
+- Mark code blocks with a language, for example `<pre><code class="language-c">`
+  in HTML or `c` after the opening Markdown fence. Keep the source as plain text.
+  The asset build bundles the Prism grammars in `scripts/site-syntax.js` into
+  `assets/syntax.js` and loads them on pages with code samples.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
   `javascript`, `typescript`, `lua`, `love`, `three`, `html`, `css`, `react`, `mui`,

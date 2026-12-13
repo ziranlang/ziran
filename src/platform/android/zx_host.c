@@ -1503,7 +1503,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *
 
 // Register only mounted pages. Android may retain their decoded artwork in
 // its bounded cache. Dynamic frame providers stay on the UI thread.
-static void prepare_pages(JNIEnv *env) {
+static void prepare_pages(JNIEnv *env, int restore_only) {
   for (int i = 0; i < scene->nimage; i++) {
     const AppImage *image = &scene->image[i];
     int id = image->resource;
@@ -1513,9 +1513,16 @@ static void prepare_pages(JNIEnv *env) {
     }
     jboolean restored =
         (*env)->CallBooleanMethod(env, activity, restore_image, id, JNI_TRUE);
-    if ((*env)->ExceptionCheck(env) ||
-        (!restored && !queue_image(env, id, JNI_FALSE))) {
+    if ((*env)->ExceptionCheck(env)) {
       return;
+    }
+    if (!restored) {
+      if (restore_only) {
+        continue;
+      }
+      if (!queue_image(env, id, JNI_FALSE)) {
+        return;
+      }
     }
     loaded_images[id] = 1;
     page_images[page_image_count++] = id;
@@ -1525,6 +1532,7 @@ static void prepare_pages(JNIEnv *env) {
 static int prune_images(JNIEnv *env) {
   // Unmount off-strip pages on every move. Only packaged page images can
   // enter the Android cache, whether switching tabs or leaving the pager.
+  int departing[MAX_IMAGE], count = 0;
   for (int slot = 0; slot < page_image_count;) {
     int id = page_images[slot];
     int i = 0;
@@ -1536,12 +1544,24 @@ static int prune_images(JNIEnv *env) {
       slot++;
       continue;
     }
-    (*env)->CallVoidMethod(env, activity, drop_image, id, JNI_TRUE);
+    departing[count++] = id;
+    loaded_images[id] = 0;
+    page_images[slot] = page_images[--page_image_count];
+  }
+  if (count) {
+    // Claim the incoming strip before retiring the old one. Otherwise the
+    // outgoing layers can evict the very next page from a full cache.
+    // Leave actual decoding of unseen neighbours until after this draw.
+    prepare_pages(env, 1);
     if ((*env)->ExceptionCheck(env)) {
       return 0;
     }
-    loaded_images[id] = 0;
-    page_images[slot] = page_images[--page_image_count];
+    for (int i = 0; i < count; i++) {
+      (*env)->CallVoidMethod(env, activity, drop_image, departing[i], JNI_TRUE);
+      if ((*env)->ExceptionCheck(env)) {
+        return 0;
+      }
+    }
   }
   for (size_t slot = 0; slot < sizeof dynamic_images / sizeof *dynamic_images; slot++) {
     int id = dynamic_images[slot];
@@ -1881,7 +1901,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
     }
   }
   if (part == FullFrame) {
-    prepare_pages(env);
+    prepare_pages(env, 0);
     zx_safepoint(&machine);
   }
 }

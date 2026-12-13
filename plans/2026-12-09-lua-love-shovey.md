@@ -1,21 +1,21 @@
-# Lua frontend, love module and Shovey on Tao; Entity and Dew in C
+# Lua frontend, love module and Shovey on Ziran; Entity and Dew in C
 
 ## Context
 
-Tao (`/mnt/storage/Projects/tao`) is the new C implementation of Ziran/Kryon. Today it compiles only TypeScript/TSX into ZX images. C modules reach ZX only through `service("name")`, which passes strings through a 1 MiB buffer. That is fine for HTTP and much too slow for a graphics API that runs thousands of calls per frame.
+Ziran (`/mnt/storage/Projects/ziran`) is the C implementation that replaced the earlier Ziran/Kryon. Today it compiles only TypeScript/TSX into ZX images. C modules reach ZX only through `service("name")`, which passes strings through a 1 MiB buffer. That is fine for HTTP and much too slow for a graphics API that runs thousands of calls per frame.
 
 The owner wants:
 
-- a clean, modular Tao with familiar APIs;
+- a clean, modular Ziran with familiar APIs;
 - Lua as a first-class frontend next to `.ts`/`.tsx`, compiled to ZX;
-- a LÖVE-style `love` module written in C, for easy vibe coding (Tao's own module, not LÖVE itself);
+- a LÖVE-style `love` module written in C, for easy vibe coding (Ziran's own module, not LÖVE itself);
 - modules written in C so that every frontend can use them;
 - Shovey ported as a 1:1 remake of the legacy Ziran/Kryon game (`legacy/waozixyz/games/shovey`, about 33.6k lines), written in Lua against the love API, living at `tao/apps/waozi/shovey`;
 - Entity and Dew rewritten in C, including their screens, because many apps use them.
 
 ## Owner decisions (2026-12-09)
 
-- **Lua is compiled to ZX by Tao's C compiler.** It is not an embedded Lua VM.
+- **Lua is compiled to ZX by Ziran's C compiler.** It is not an embedded Lua VM.
 - **Dialect: Lua 5.1 with LuaJIT extensions** (`goto`, the `bit` library, `\x`/`\z` escapes), but without `ffi`. Optional Nelua/Luau-style type annotations come later. I looked at Nelua and decided against it:
   - it has no dynamic tables and no dynamic typing, so LÖVE-style code does not compile;
   - its compiler and its `##` preprocessor need Lua at build time;
@@ -38,9 +38,9 @@ The owner wants:
   - Lua uses `require("./x")` to load a `.ts`, `.lua` or `.zx` module;
   - TS uses `import x from "./x.lua"` and gets the module's returned value.
 - Each C module ships three things: its C sources, a descriptor that lists its natives, and a typed TS entry. Lua uses the same ZX entry, so there is one binding for all frontends.
-- Every capability is its own repository under `tao/modules/<name>`, following `tools/packages/workflow/package.yml`. Core `src/` gets only generic hooks.
+- Every capability is its own repository under `modules/<name>`, following `tools/packages/workflow/package.yml`. Core `src/` gets only generic hooks.
 
-## Open work in the core (landed: Tao 36cc28b, 438203a, f10bc9e, 10afce2, 5a41745, 989c5db, 89edf5a)
+## Open work in the core (landed: Ziran 36cc28b, 438203a, f10bc9e, 10afce2, 5a41745, 989c5db, 89edf5a)
 
 - Lua: `newproxy` and `__gc` finalizers, the `io` library
   and the rest of `debug`, fast paths for `pairs`/`ipairs`.
@@ -159,7 +159,7 @@ Lua's runtime and standard library already run on Android: the basics,
 coroutines and tables conformance programs, compiled with the NDK, pass on
 the armv7 Moto (coroutines use the assembly context switch). love's text
 uses stb_truetype, so it needs no FreeType there. Landed (love 0bd475e,
-audio 12023a2, tao b404be9): the GLES surface host with touch, APK asset
+audio 12023a2, Ziran b404be9): the GLES surface host with touch, APK asset
 reads, the AAudio sink and NativeActivity packaging. Open: installing the
 love test game on the Pixel, then Shovey's APK editions.
 
@@ -205,5 +205,5 @@ The package ID and signing key stay the same, so the update installs over existi
 
 ## Out of scope
 
-- A Windows host. The legacy game shipped Windows builds, but Tao has no Windows platform.
+- A Windows host. The legacy game shipped Windows builds, but Ziran has no Windows platform.
 - LuaJIT `ffi` and the `jit` library.

@@ -33,7 +33,7 @@ alarm experiences are beyond this proposal.
 
 ## Current app and account baseline
 
-The source review used Tao `7ff42ad`, Habits `e11d5d9` plus the current working tree, Practice
+The source review used Ziran `7ff42ad`, Habits `e11d5d9` plus the current working tree, Practice
 `9c41264`, and Breeze `22fe05b`. The separate Habits design lane owns
 `design/habit-page-proposal.tsx`, a fixture-driven prototype in the Habits checkout. The current
 product enters through `app.tsx` or `embedded.tsx` and renders `app-view.tsx` and

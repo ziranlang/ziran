@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end fixture for the Tao ZX package tooling.
+"""End-to-end fixture for the Ziran ZX package tooling.
 
 The fixture runs the real zxpm commands in-process against a mock Gitea
 registry that mirrors the two server behaviors zxpm depends on:
@@ -30,9 +30,9 @@ import urllib.request
 from email.message import Message
 
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TAO_ROOT = os.path.dirname(os.path.dirname(TOOLS))
-ZIRAN = os.path.join(TAO_ROOT, "ziran")
-REAL_MODULES = os.path.join(TAO_ROOT, "modules")
+SDK_ROOT = os.path.dirname(os.path.dirname(TOOLS))
+ZIRAN = os.path.join(SDK_ROOT, "ziran")
+REAL_MODULES = os.path.join(SDK_ROOT, "modules")
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, TOOLS)
@@ -44,14 +44,14 @@ import zxpm as zxpm_module  # noqa: E402
 BYTES_MANIFEST = {
     "format": 1,
     "name": "ziran/bytes",
-    "description": "Generic Tao bytes module for the package fixture.",
+    "description": "Generic bytes module for the package fixture.",
     "entries": {"array": {"source": "array.ts", "kind": "library"}},
 }
 
 TEXT_MANIFEST = {
     "format": 1,
     "name": "ziran/text",
-    "description": "Generic Tao text module for portable ZX applications.",
+    "description": "Generic text module for the package fixture.",
     "entries": {
         "utf8": {"source": "utf8.ts", "kind": "library"},
         "concat": {"source": "concat.ts", "kind": "library"},
@@ -297,12 +297,12 @@ def check_credentials(workspace):
 
 
 def run_fixture(workspace, registry):
-    modules_root = os.path.join(workspace, "tao", "modules")
+    modules_root = os.path.join(workspace, "sdk", "modules")
     os.makedirs(modules_root)
     bytes_root = os.path.join(modules_root, "bytes")
     text_root = os.path.join(modules_root, "text")
     meshy_root = os.path.join(modules_root, "meshy-module")
-    update_root = os.path.join(workspace, "tao")
+    update_root = os.path.join(workspace, "sdk")
     sdk = os.path.join(workspace, "sdk")
     lock_path = os.path.join(update_root, "ziran-packages.lock")
 

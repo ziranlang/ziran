@@ -30,7 +30,7 @@ and try/catch/finally. Kanban lane: `codex-ziran-autotrade-capabilities`.
 - [x] charts candlestick series committed and pushed to ziran/charts master as
       38c3e58b807acdfe9e53abb65fda7e1fc0917e2c plus the clang-format follow-up
       df8623bf229754041fb42a9d8ea3d16119c5358a on top of 20da942 (Habits theme
-      fix); hashes sent to the ziran and Tao coordinators for SDK4
+      fix); hashes sent to the Ziran coordinators for SDK4
 - [x] await and async functions on native (root 91a7c04 lineage carries
       the compiler/runtime; a820626 kept non-async web builds building while
       the web admission gate was in place)

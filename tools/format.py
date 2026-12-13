@@ -25,7 +25,7 @@ def collect(paths, excluded):
     for source in paths:
         path = (ROOT / source).resolve()
         if not path.is_relative_to(ROOT):
-            raise ValueError("Formatting paths must be inside the Tao checkout")
+            raise ValueError("Formatting paths must be inside the Ziran checkout")
         if path.is_file():
             files.add(path)
             continue

@@ -95,7 +95,7 @@ def cohort_modules():
 
     The directory is the checkout name under modules/ (mesh, crypto, oqs);
     it is also the MODULE_DIR value of the module workflow. The slug is the
-    repository path from .gitmodules (for example ziran/mesh-module).
+    repository path from .gitmodules (for example ziran/mesh).
     '''
     mapping = read_gitmodules()
     rows = []

@@ -64,7 +64,7 @@ commits: a sibling checkout that matches the pin wins, otherwise a
 The staging directory `build/packages/<commit>/` receives one
 `manifest.json`, one `<key>.zx` and `<key>.zx.d.ts` per entry, and a
 deterministic `bundle.tar` with the host and asset files. Every file is
-hashed with SHA-256. Builds record any uncommitted package or Tao toolchain
+hashed with SHA-256. Builds record any uncommitted package or Ziran toolchain
 sources in the manifest. Publishing requires a build from committed sources.
 
 ## Registry credentials
@@ -208,7 +208,7 @@ job summary records the core and every module commit
 
 A module version is keyed by its commit and records the toolchain and exact
 peer commits used to build it. An existing publication can be reused after a
-Tao update when the original toolchain is in Tao's history and the dependency
+Ziran update when the original toolchain is in Ziran's history and the dependency
 pins and artifact bytes still match. One index generation advances all
 changed `latest` entries for the same package owner. When a change spans
 owners, publish and verify the immutable versions for each owner before

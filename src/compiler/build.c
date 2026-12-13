@@ -73,8 +73,12 @@ static const char *preview_record(Driver *d, const char *output, const char *ser
     compiler = preview_executable(
         d, driver_path(d, getenv("HOME"), "emsdk/upstream/emscripten/emcc"));
   }
-  const char *inputs[] = {"preview-v3",
+  /* Separate SDK output directories so an explicit prepare always publishes
+     the optimized archive next to the selected compiler. */
+  const char *build = getenv("BUILD_DIR");
+  const char *inputs[] = {"preview-v4",
                           d->root,
+                          driver_path(d, d->root, build && *build ? build : "build"),
                           services,
                           natives,
                           p->view >= 0 ? "view" : "command",

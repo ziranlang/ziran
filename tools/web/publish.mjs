@@ -2,8 +2,14 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { deserialize, serialize } from "node:v8";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+const sdkHost = path.resolve(
+  root,
+  process.env.BUILD_DIR || "build",
+  "ziran-preview.pack"
+);
 
 // The editor always requests the index stem. Resolve its references once
 // while preparing the SDK, using the same rules as a regular web build.
@@ -79,8 +85,9 @@ function publishWeb(staging, output, host) {
 function stamps(files, started, generated) {
   const rows = [];
   for (const file of files) {
-    const stat = fs.statSync(file, { bigint: true });
+    const stat = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
     if (
+      !stat ||
       file.includes("\n") ||
       (started &&
         stat.ctimeMs >= BigInt(started) &&
@@ -102,8 +109,62 @@ function recordPreview(record, inputs, outputs) {
   }
 }
 
-// Cache the unrenamed host before publication. The app image always comes
-// from this invocation, even when two different games use the same host.
+// Keep the optimized host with the SDK, independent of XDG_CACHE_HOME. Its
+// key includes the provider graph, compiler and Node executable. The codec
+// archives are build intermediates. Their build scripts remain inputs.
+function packHost(host, staging, inputs, started) {
+  const sources = [...inputs].filter((file) => !inputs.generated.has(file));
+  const rows = stamps(sources, started, inputs.generated);
+  if (!rows) {
+    return false;
+  }
+  const files = [];
+  for (const name of fs.readdirSync(staging)) {
+    if (name !== "app.zx") {
+      const file = path.join(staging, name);
+      files.push([name, fs.statSync(file).mode & 0o777, fs.readFileSync(file)]);
+    }
+  }
+  const bytes = serialize({ sources, rows, files });
+  const key = Buffer.from(path.basename(host));
+  const digest = createHash("sha256").update(key).update(bytes).digest();
+  const temporary = `${sdkHost}.${process.pid}`;
+  try {
+    fs.writeFileSync(temporary, Buffer.concat([key, digest, bytes]));
+    fs.renameSync(temporary, sdkHost);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
+  return true;
+}
+
+function restoreHost(host, staging) {
+  if (!fs.existsSync(sdkHost)) {
+    return null;
+  }
+  const archive = fs.readFileSync(sdkHost);
+  const key = Buffer.from(path.basename(host));
+  if (!archive.subarray(0, key.length).equals(key)) {
+    return null;
+  }
+  const bytes = archive.subarray(key.length + 32);
+  const digest = createHash("sha256").update(key).update(bytes).digest();
+  if (!archive.subarray(key.length, key.length + 32).equals(digest)) {
+    throw Error(`Preview SDK checksum mismatch: ${sdkHost}`);
+  }
+  const { sources, rows, files } = deserialize(bytes);
+  if (stamps(sources) !== rows) {
+    return null;
+  }
+  for (const [name, mode, contents] of files) {
+    if (path.basename(name) !== name || name.startsWith(".") || name === "app.zx") {
+      throw Error("Invalid preview SDK artifact");
+    }
+    fs.writeFileSync(path.join(staging, name), contents, { mode, flag: "wx" });
+  }
+  return cacheHost(host, staging, rows, true);
+}
+
 function saveHost(host, staging, inputs, started) {
   for (const file of [
     "publish.mjs",
@@ -122,6 +183,16 @@ function saveHost(host, staging, inputs, started) {
   if (rows === null) {
     return null;
   }
+  const prepare = process.env.ZIRAN_WEB_PREVIEW === "prepare";
+  if (prepare && !packHost(host, staging, inputs, started)) {
+    return null;
+  }
+  return cacheHost(host, staging, rows, prepare);
+}
+
+// Cache the unrenamed host before publication. The app image always comes
+// from this invocation, even when two different games use the same host.
+function cacheHost(host, staging, rows, optimized) {
   fs.rmSync(host, { recursive: true, force: true });
   fs.mkdirSync(host);
   const editor = host + ".editor";
@@ -150,8 +221,9 @@ function saveHost(host, staging, inputs, started) {
   const manifest = JSON.stringify([...names.values()]);
   fs.writeFileSync(plan, JSON.stringify({ manifest, files }));
   outputs.push(plan);
-  if (process.env.ZIRAN_WEB_PREVIEW === "prepare") {
+  if (optimized) {
     fs.writeFileSync(path.join(editor, "optimized"), "");
+    outputs.push(sdkHost);
   }
   // Track directory changes as well as modifications to individual files.
   recordPreview(host + ".preview", rows, [host, ...outputs]);
@@ -171,7 +243,10 @@ async function publish() {
   if (current) {
     // The driver validated every dependency and holds the host lock.
     rows = fs.readFileSync(host + ".preview", "utf8").replace(/end\n$/, "");
-  } else {
+  } else if (host && !prepare) {
+    rows = restoreHost(host, staging);
+  }
+  if (rows === null) {
     const started = Date.now();
     const { compileWeb } = await import("./build.ts");
     const { site, inputs } = await compileWeb(

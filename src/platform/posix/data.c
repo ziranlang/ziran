@@ -161,6 +161,15 @@ DataStore *data_open(const char *root, const char *id) {
     goto invalid;
   }
   sqlite3_busy_timeout(d->db, 3000);
+#ifdef __ANDROID__
+  /* The app-private store stays open across gestures. Append and sync each
+   * commit in the WAL instead of creating and deleting a journal per setting.
+   * Keep full durability when Android stops the process between frames. */
+  if (sqlite3_exec(d->db, "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL", NULL,
+                   NULL, NULL) != SQLITE_OK) {
+    goto invalid;
+  }
+#endif
   if (!migrate(d)) {
     data_close(d);
     return NULL;
@@ -168,10 +177,14 @@ DataStore *data_open(const char *root, const char *id) {
   if (sqlite3_prepare_v2(
           d->db, "SELECT kind,value,text FROM app_state WHERE instance=? AND key=?", -1,
           &d->get, NULL) != SQLITE_OK ||
-      sqlite3_prepare_v2(d->db,
-                         "INSERT OR REPLACE INTO "
-                         "app_state(instance,key,kind,value,text) VALUES(?,?,?,?,?)",
-                         -1, &d->put, NULL) != SQLITE_OK) {
+      sqlite3_prepare_v2(
+          d->db,
+          "INSERT INTO app_state(instance,key,kind,value,text) VALUES(?,?,?,?,?) "
+          "ON CONFLICT(instance,key) DO UPDATE SET "
+          "kind=excluded.kind,value=excluded.value,text=excluded.text "
+          "WHERE kind IS NOT excluded.kind OR value IS NOT excluded.value "
+          "OR text IS NOT excluded.text",
+          -1, &d->put, NULL) != SQLITE_OK) {
     goto invalid;
   }
   return d;

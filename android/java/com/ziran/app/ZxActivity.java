@@ -43,6 +43,7 @@ import android.text.style.UnderlineSpan;
 import android.util.LruCache;
 import android.util.Rational;
 import android.util.SparseArray;
+import android.util.SparseBooleanArray;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -103,15 +104,20 @@ public class ZxActivity extends ResultActivity {
     private final Rect imageSource = new Rect();
     private final RectF imageTarget = new RectF();
     private final Path imageClip = new Path();
-    // Keep the last displayed page separate so its neighbours cannot evict it.
-    // A 1536 x 768 page with three full-size layers takes 13.5 MiB. The second
-    // cache holds completed previews only while their pager is unmounted.
-    private final LruCache<Integer, Bitmap> recentPages = pageCache(16, 16);
-    private final LruCache<Integer, Bitmap> previews = pageCache(28, 8);
+    // Mounted images already have an owner. Spend the cache on pages that
+    // actually left the strip, with priority over speculative neighbours.
+    private final SparseBooleanArray displayedPages = new SparseBooleanArray();
+    private final int lastPageBudget = pageBudget(16, 16);
+    private final LruCache<Integer, Bitmap> previews = pageCache(pageBudget(28, 8));
+    private final LruCache<Integer, Bitmap> recentPages =
+        pageCache(lastPageBudget + previews.maxSize());
 
-    private static LruCache<Integer, Bitmap> pageCache(int mib, int divisor) {
-        int budget = (int) Math.min(
+    private static int pageBudget(int mib, int divisor) {
+        return (int) Math.min(
             (long) mib << 20, Runtime.getRuntime().maxMemory() / divisor);
+    }
+
+    private static LruCache<Integer, Bitmap> pageCache(int budget) {
         return new LruCache<Integer, Bitmap>(budget) {
             @Override
             protected int sizeOf(Integer id, Bitmap image) {
@@ -463,6 +469,8 @@ public class ZxActivity extends ResultActivity {
         if (level >= TRIM_MEMORY_RUNNING_LOW) {
             discardUnusedIcons();
             recentPages.evictAll();
+        } else {
+            recentPages.trimToSize(lastPageBudget);
         }
     }
 
@@ -482,6 +490,7 @@ public class ZxActivity extends ResultActivity {
         for (int i = 0; i < images.size(); i++)
             images.valueAt(i).recycle();
         images.clear();
+        displayedPages.clear();
         recentPages.evictAll();
         previews.evictAll();
         if (imageWorker != null)
@@ -525,6 +534,7 @@ public class ZxActivity extends ResultActivity {
     public void onBackPressed() {
         if (started && nativeDismiss()) {
             requestFrame();
+            view.presentInput();
             return;
         }
         closeProgram();
@@ -799,8 +809,10 @@ public class ZxActivity extends ResultActivity {
         }
         if (!paged)
             return false;
-        Bitmap image = recentPages.get(id);
-        if (image == null)
+        Bitmap image = recentPages.remove(id);
+        if (image != null)
+            displayedPages.put(id, true);
+        else
             image = previews.remove(id);
         if (image == null)
             return false;
@@ -900,15 +912,17 @@ public class ZxActivity extends ResultActivity {
         }
         return image;
     }
-    public void dropImage(int id, boolean leavingPager) {
+    public void dropImage(int id, boolean paged) {
         Bitmap image = images.get(id);
         images.remove(id);
         roundedImages.remove(id);
+        boolean displayed = displayedPages.get(id);
+        displayedPages.delete(id);
         FutureTask<Bitmap> task = preparing.get(id);
         if (task != null) {
             preparing.remove(id);
             // Never wait for speculative work when leaving a screen.
-            if (!leavingPager || !task.isDone()) {
+            if (!paged || !task.isDone()) {
                 imageWorker.remove(task);
                 task.cancel(false);
                 return;
@@ -923,11 +937,22 @@ public class ZxActivity extends ResultActivity {
                 return;
             }
         }
-        if (leavingPager && image != null
-            && image.getAllocationByteCount() <= previews.maxSize()
-            && recentPages.get(id) != image)
-            previews.put(id, image);
+        if (!paged || image == null)
+            return;
+        int bytes = image.getAllocationByteCount();
+        if (displayed && bytes <= recentPages.maxSize()) {
+            recentPages.put(id, image);
+            previews.trimToSize(recentPages.maxSize() - recentPages.size());
+        } else if (!displayed) {
+            int remaining = Math.min(
+                previews.maxSize(), recentPages.maxSize() - recentPages.size());
+            if (bytes <= remaining) {
+                previews.trimToSize(remaining - bytes);
+                previews.put(id, image);
+            }
+        }
     }
+
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,
         int y, int w, int h, int tinted, int color, int radius, boolean paged) {
         Bitmap image = images.get(id);
@@ -955,9 +980,8 @@ public class ZxActivity extends ResultActivity {
                 return;
             throw new IllegalArgumentException("image resource is not registered");
         }
-        if (paged && id >= 0 && image.getAllocationByteCount() <= recentPages.maxSize()
-            && recentPages.get(id) != image)
-            recentPages.put(id, image);
+        if (paged && id >= 0 && !displayedPages.get(id))
+            displayedPages.put(id, true);
         if (sw == 0)
             sw = image.getWidth();
         if (sh == 0)
@@ -1281,7 +1305,7 @@ public class ZxActivity extends ResultActivity {
         private final SceneFrame frame = new SceneFrame();
         private final SceneFrame.Renderer renderer = ZxActivity.this::nativeDraw;
         private final Runnable frameCallback = this::dispatchFrame;
-        private boolean attached, callbackPending, delayed, presentTap;
+        private boolean attached, callbackPending, delayed, presentingInput;
         private int unchanged;
 
         SceneView() {
@@ -1325,16 +1349,24 @@ public class ZxActivity extends ResultActivity {
             callbackPending = delayed = false;
         }
 
+        // Back and touch handlers have already published their destination.
+        // Invalidate during input so root.post cannot miss this traversal.
+        void presentInput() {
+            presentingInput = framePending;
+            if (presentingInput)
+                invalidate();
+        }
+
         private void dispatchFrame() {
             callbackPending = delayed = false;
             long now = SystemClock.uptimeMillis();
             if (!canDispatchFrame()) {
                 return;
             }
-            // Let a completed tap reach the display before polling services. Defer
+            // Let completed input reach the display before polling services. Defer
             // once only, even when the platform skips this frame's draw.
-            if (presentTap) {
-                presentTap = false;
+            if (presentingInput) {
+                presentingInput = false;
                 scheduleFrameCallback();
                 return;
             }
@@ -1519,7 +1551,7 @@ public class ZxActivity extends ResultActivity {
         }
         @Override
         protected void onDraw(Canvas canvas) {
-            presentTap = false;
+            presentingInput = false;
             if (started) {
                 frame.draw(canvas, getWidth(), getHeight(), scale, renderer,
                     Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
@@ -1588,12 +1620,7 @@ public class ZxActivity extends ResultActivity {
                     nativeTap(x, y, modifiers);
                 else
                     nativePointer(2, x, y, modifiers, event.getToolType(0));
-                presentTap = framePending;
-                // A posted requestFrame can miss the current traversal when input
-                // arrives during vsync. The native scene is already up to date.
-                if (presentTap) {
-                    invalidate();
-                }
+                presentInput();
                 captured = false;
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 nativePointer(3, x, y, modifiers, event.getToolType(0));

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reuse decoded artwork when returning to Android carousel pages. Give
+  previously displayed images priority over neighbouring previews within
+  the existing cache limit. Draw the destination of Android Back during
+  input handling, just as for a tap.
 - Reduce the native code packaged in Android apps. Share common property and
   variable access code, build record keys directly in their destination and
   avoid copying contiguous values twice when creating records, arrays or closures.

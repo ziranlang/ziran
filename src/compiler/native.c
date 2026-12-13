@@ -188,13 +188,18 @@ static int local_result(const ZxInstruction *op) {
   case ZX_OP_BOOLEAN:
   case ZX_OP_STRING:
   case ZX_OP_NULL:
-  case ZX_OP_UNARY:
   case ZX_OP_LUA_COMPARE:
   case ZX_OP_LUA_TEST:
   case ZX_OP_LUA_FOR_NUMBER:
     return 1;
+  case ZX_OP_UNARY:
+    /* Negating or inverting a BigInt allocates the result. Logical not and
+       unary plus always produce a boolean or a number. */
+    return op->args[1] == 0 || op->args[1] == 2;
   case ZX_OP_BINARY:
-    return op->args[1] != 0;
+    /* Arithmetic on BigInt operands allocates, as concatenation does. Only
+       comparisons, `in` and the unsigned shift are certain to be scalar. */
+    return (op->args[1] >= 6 && op->args[1] <= 11) || op->args[1] >= 17;
   case ZX_OP_LOCAL_SET:
   case ZX_OP_GLOBAL_SET:
   case ZX_OP_CAPTURE_SET:

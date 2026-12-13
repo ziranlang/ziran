@@ -1531,6 +1531,24 @@ static uint32_t expression(Function *f, Node *n) {
                                             : NULL);
   case N_ARRAY:
   case N_OBJECT: {
+    if (n->kind == N_OBJECT && n->symbol && n->symbol->namespace_module) {
+      SourceModule *target = n->symbol->namespace_module;
+      uint32_t module = target->index, slot = target->namespace_slot;
+      if (target->deferred) {
+        uint32_t evaluate = TEMP(f, GLOBAL_GET, module, target->evaluator);
+        TEMP(f, CALL, evaluate);
+      }
+      uint32_t cached = TEMP(f, GLOBAL_GET, module, slot);
+      uint32_t missing = TEMP(f, BINARY, 6, cached, undefined(f));
+      uint32_t skip = EMIT(f, BRANCH, missing, 0);
+      Node object = *n;
+      object.symbol = NULL;
+      uint32_t value = expression(f, &object);
+      EMIT(f, GLOBAL_SET, module, slot, value);
+      EMIT(f, MOVE, cached, value);
+      output(f)->code[skip].args[1] = output(f)->length;
+      return cached;
+    }
     if (n->kind == N_OBJECT && n->b) {
       /* A literal __proto__: initializer only accepts objects and null.
        * Computed names and shorthand properties use ordinary definitions. */
@@ -2601,6 +2619,9 @@ static void lower_script(Function *init, SourceModule *module) {
   start(&body, frontend, module, NULL, "<script>", 0);
   for (ModuleImport *edge = module->imports; edge; edge = edge->next) {
     SourceModule *dep = edge->target;
+    if (!dep->script && !dep->deferred) {
+      continue;
+    }
     uint32_t evaluate = TEMP(&body, GLOBAL_GET, dep->index, dep->evaluator);
     TEMP(&body, CALL, evaluate);
   }
@@ -2638,7 +2659,7 @@ void frontend_lower(Frontend *frontend, SourceModule *module) {
       }
     }
   }
-  if (module->script) {
+  if (module->script || module->deferred) {
     lower_script(&f, module);
   } else if (module->cycle) {
     // Standalone ZX executes initializers in image order. Instantiate every

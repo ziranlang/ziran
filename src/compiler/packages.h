@@ -32,6 +32,9 @@ int package_guard(const char *root, int exclusive);
 ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path);
 ZxValue package_manifest_dependencies(ZxRuntime *runtime, ZxValue manifest,
                                       const char *name);
+ZxValue package_map(ZxRuntime *, Arena *, const char *root, const char *table);
+void package_validate_imports(ZxRuntime *, Arena *, ZxValue imports, ZxValue records,
+                              ZxValue links);
 ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root);
 ZxValue package_android_entries(ZxRuntime *, Arena *, const char *lock);
 /* The [entries] table of a project's ziran.toml: output name to source path. */

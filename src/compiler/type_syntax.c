@@ -413,8 +413,8 @@ static Node *type_atom(Parser *p) {
       char *alias = source_alloc(l->source->arena, 48);
       snprintf(alias, 48, "[[TypeImport%zu]]", n->start);
       binding->a->text = n->text = alias;
-      request->next = p->type_imports;
-      p->type_imports = request;
+      request->next = p->synthetic_imports;
+      p->synthetic_imports = request;
     }
   } else {
     if (p->class_depth &&

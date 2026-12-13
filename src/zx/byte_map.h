@@ -5,6 +5,7 @@
 #include "lua_ops.h"
 #include "opcodes.h"
 #include <math.h>
+#include <string.h>
 
 /* A numeric callback whose outputs each depend on just one normalized byte
  * can be evaluated as a set of independent byte maps. Reject control flow,

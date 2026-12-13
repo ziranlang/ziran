@@ -95,8 +95,7 @@
   `threeLine`, `lineSegments`, `lineLoop`, `points` and `instancedMesh`
   elements with `lineBasicMaterial` and `pointsMaterial`, or the Three
   constructors `Line`, `LineLoop`, `LineSegments`, `Points` and
-  `InstancedMesh`. The grid, axes, object box, camera and skeleton helpers are
-  drawn the same way.
+  `InstancedMesh`. All thirteen Three helpers are drawn the same way.
 
 - Pass C99 functions such as `void reverse(void)` and `void update(double dt)`
   directly to ZX modules with `zxv_callback`. Use `zxv_bind` for captured state.

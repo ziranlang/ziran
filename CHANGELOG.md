@@ -24,6 +24,8 @@
   or run `npm run bench:cui` on Linux.
 
 - Minify the web host and fetch the ZX image while the entry script loads.
+  Compile synchronous UI callbacks with shared local bindings and defer
+  calendar initialization until an application uses Temporal.
 
 - Cache packaged carousel artwork at the display size on X11 so revisiting
   a page can reuse its decoded image within the existing memory budget.

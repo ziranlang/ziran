@@ -5,7 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
-import { Temporal, toTemporalInstant } from "@js-temporal/polyfill";
+import loadTemporal from "./temporal.cjs";
 import {
   ZxPromise,
   promiseConstructor,
@@ -898,7 +898,7 @@ export class Runtime {
         case 188:
           return Reflect.apply(String.raw, String, args);
         case 190:
-          return temporalNamespace;
+          return temporal().namespace;
         case 189:
           return Object.freeze(
             Object.defineProperty(args[0], "raw", { value: Object.freeze(args[1]) })
@@ -1423,7 +1423,8 @@ export class Runtime {
   }
   private functionIds = new WeakMap<Function, number>();
   private numeric?: ReturnType<typeof linkNumeric>;
-  private compiled?: (() => Function)[];
+  private compiled?: Record<number, Function>;
+  private numericCandidates?: number[];
 
   async prepare() {
     const factory = await compile(this.program);
@@ -1433,15 +1434,20 @@ export class Runtime {
   }
 
   installCompiled(factory: Function) {
-    this.compiled = factory(
+    const { compiled, numeric } = factory(
       this,
       binary,
       getProperty,
       setProperty,
       valueType,
       (id: number, count: number) =>
-        this.missingArguments(this.program.functions[id], count)
+        this.missingArguments(this.program.functions[id], count),
+      method,
+      (pairs: unknown[]) => spreadArguments((value) => value, pairs, 0),
+      unary
     );
+    this.compiled = compiled;
+    this.numericCandidates = numeric;
   }
 
   private missingArguments(fn: ZxFunction, count: number): never {
@@ -1451,19 +1457,28 @@ export class Runtime {
   }
 
   private synchronousFunction(id, captures, constructible: boolean) {
-    const compiled = this.compiled?.[id]?.();
+    // Share capture-free code without parsing a second factory on every
+    // module load. Each closure still has its own identity and prototype.
+    const body = this.compiled?.[id];
+    const compiled = captures.length && body ? body(captures) : body;
     if (!constructible) {
       return compiled
         ? (...args) => compiled(...args)
         : (...args) => this.execute(id, captures, args);
     }
+    // Most module functions are instantiated exactly once. Expose the body
+    // directly on that first binding, and keep later closures distinct.
+    if (compiled && !this.thunks.has(compiled)) {
+      return compiled;
+    }
     const runtime = this;
-    return (
-      compiled ??
-      function (...args) {
-        return runtime.execute(id, captures, args);
-      }
-    );
+    return compiled
+      ? function (...args) {
+          return compiled(...args);
+        }
+      : function (...args) {
+          return runtime.execute(id, captures, args);
+        };
   }
 
   closure(id, captures = []) {
@@ -1765,24 +1780,9 @@ export class Runtime {
         case OP.BINARY:
           write(a[1], binary(a[2], read(a[3]), read(a[4])));
           break;
-        case OP.UNARY: {
-          const value = read(a[3]);
-          const kind = a[2];
-          if (kind === 0) {
-            write(a[1], !value);
-          } else if (typeof value === "bigint") {
-            if (kind === 2) {
-              throw new TypeError("Cannot convert a BigInt value to a number");
-            }
-            write(a[1], kind === 1 ? -value : ~value);
-          } else {
-            // Unary plus and minus perform the ordinary ToNumber conversion,
-            // which symbols reject with a TypeError.
-            const number = Number(value);
-            write(a[1], kind === 1 ? -number : kind === 2 ? number : ~number);
-          }
+        case OP.UNARY:
+          write(a[1], unary(a[2], read(a[3])));
           break;
-        }
         case OP.JUMP:
           pc = a[1] - 1;
           break;
@@ -1964,12 +1964,12 @@ export class Runtime {
     for (const m of this.program.modules) {
       this.closure(m.init)();
     }
-    if (this.compiled) {
+    if (this.numericCandidates?.length) {
       this.numeric = linkNumeric(
         this.program,
         this.globals,
         this.functionIds,
-        this.compiled
+        this.numericCandidates
       );
     }
   }
@@ -2099,6 +2099,20 @@ function toPrimitive(value, hint: "number" | "default") {
     }
   }
   throw new TypeError("Cannot convert object to primitive value");
+}
+
+function unary(kind, value) {
+  if (!kind) {
+    return !value;
+  }
+  if (typeof value === "bigint") {
+    if (kind === 2) {
+      throw new TypeError("Cannot convert a BigInt value to a number");
+    }
+    return kind === 1 ? -value : ~value;
+  }
+  const number = Number(value);
+  return kind === 1 ? -number : kind === 2 ? number : ~number;
 }
 
 function binary(op, a, b) {
@@ -2231,14 +2245,6 @@ atomicsNamespace.waitAsync = (...args: unknown[]) => {
 
 // The portable target uses the same implementation on every host. ZX calls
 // constructors as factories and retrieves methods separately from their receiver.
-const temporalNamespace = Object.create(Object.prototype, {
-  [Symbol.toStringTag]: {
-    value: "Temporal",
-    writable: false,
-    enumerable: false,
-    configurable: true
-  }
-});
 const temporalInstances = new WeakSet<object>();
 const temporalConstructors = new Map<object, Function>();
 
@@ -2257,74 +2263,94 @@ function temporalCall(receiver, method) {
   return (...args) => temporalResult(Reflect.apply(method, receiver, args));
 }
 
-for (const name of Object.getOwnPropertyNames(Temporal)) {
-  const ctor = Temporal[name];
-  if (typeof ctor !== "function") {
-    const namespace = Object.create(Object.prototype, {
-      [Symbol.toStringTag]: {
-        value: `Temporal.${name}`,
-        writable: false,
-        enumerable: false,
-        configurable: true
-      }
-    });
-    for (const key of Object.getOwnPropertyNames(ctor)) {
-      namespace[key] = temporalCall(ctor, ctor[key]);
-    }
-    temporalNamespace[name] = namespace;
-    continue;
-  }
-  // A derived class forwards its own new.target through super().
-  const create = function (...args) {
-    return temporalResult(Reflect.construct(ctor, args, new.target ?? ctor));
-  };
-  temporalConstructors.set(ctor.prototype, create);
-  Object.defineProperties(create, {
-    name: { value: name },
-    length: { value: ctor.length },
-    prototype: { value: ctor.prototype, writable: false },
-    "@@hasInstance": { value: (value) => value instanceof ctor }
-  });
-  for (const key of Object.getOwnPropertyNames(ctor)) {
-    if (typeof ctor[key] === "function") {
-      Object.defineProperty(create, key, { value: temporalCall(ctor, ctor[key]) });
-    }
-  }
-  temporalNamespace[name] = create;
+let temporalAPI: ReturnType<typeof createTemporal> | undefined;
+
+function temporal() {
+  return (temporalAPI ??= createTemporal());
 }
 
-// The polyfill applies overflow to the reference day, but ISO year-month
-// arithmetic never overflows. Keep the option's validation and force its
-// constrained behavior.
-for (const name of ["add", "subtract"] as const) {
-  const method = (Temporal.PlainYearMonth.prototype as any)[name];
-  if (typeof method === "function") {
-    Object.defineProperty(Temporal.PlainYearMonth.prototype, name, {
-      value: {
-        [name](duration: unknown, options: any = undefined) {
-          if (options === undefined) {
-            return Reflect.apply(method, this, [duration]);
-          }
-          if (
-            options === null ||
-            (typeof options !== "object" && typeof options !== "function")
-          ) {
-            throw new TypeError("options must be an object");
-          }
-          const overflow = options.overflow;
-          if (
-            overflow !== undefined &&
-            !["constrain", "reject"].includes(String(overflow))
-          ) {
-            throw new RangeError("invalid overflow");
-          }
-          return Reflect.apply(method, this, [duration, { overflow: "constrain" }]);
-        }
-      }[name],
-      writable: true,
+function createTemporal() {
+  const { Temporal, toTemporalInstant }: typeof import("@js-temporal/polyfill") =
+    loadTemporal();
+  const temporalNamespace = Object.create(Object.prototype, {
+    [Symbol.toStringTag]: {
+      value: "Temporal",
+      writable: false,
+      enumerable: false,
       configurable: true
+    }
+  });
+  for (const name of Object.getOwnPropertyNames(Temporal)) {
+    const ctor = Temporal[name];
+    if (typeof ctor !== "function") {
+      const namespace = Object.create(Object.prototype, {
+        [Symbol.toStringTag]: {
+          value: `Temporal.${name}`,
+          writable: false,
+          enumerable: false,
+          configurable: true
+        }
+      });
+      for (const key of Object.getOwnPropertyNames(ctor)) {
+        namespace[key] = temporalCall(ctor, ctor[key]);
+      }
+      temporalNamespace[name] = namespace;
+      continue;
+    }
+    // A derived class forwards its own new.target through super().
+    const create = function (...args) {
+      return temporalResult(Reflect.construct(ctor, args, new.target ?? ctor));
+    };
+    temporalConstructors.set(ctor.prototype, create);
+    Object.defineProperties(create, {
+      name: { value: name },
+      length: { value: ctor.length },
+      prototype: { value: ctor.prototype, writable: false },
+      "@@hasInstance": { value: (value) => value instanceof ctor }
     });
+    for (const key of Object.getOwnPropertyNames(ctor)) {
+      if (typeof ctor[key] === "function") {
+        Object.defineProperty(create, key, { value: temporalCall(ctor, ctor[key]) });
+      }
+    }
+    temporalNamespace[name] = create;
   }
+
+  // The polyfill applies overflow to the reference day, but ISO year-month
+  // arithmetic never overflows. Keep the option's validation and force its
+  // constrained behavior.
+  for (const name of ["add", "subtract"] as const) {
+    const method = (Temporal.PlainYearMonth.prototype as any)[name];
+    if (typeof method === "function") {
+      Object.defineProperty(Temporal.PlainYearMonth.prototype, name, {
+        value: {
+          [name](duration: unknown, options: any = undefined) {
+            if (options === undefined) {
+              return Reflect.apply(method, this, [duration]);
+            }
+            if (
+              options === null ||
+              (typeof options !== "object" && typeof options !== "function")
+            ) {
+              throw new TypeError("options must be an object");
+            }
+            const overflow = options.overflow;
+            if (
+              overflow !== undefined &&
+              !["constrain", "reject"].includes(String(overflow))
+            ) {
+              throw new RangeError("invalid overflow");
+            }
+            return Reflect.apply(method, this, [duration, { overflow: "constrain" }]);
+          }
+        }[name],
+        writable: true,
+        configurable: true
+      });
+    }
+  }
+
+  return { namespace: temporalNamespace, toTemporalInstant };
 }
 
 // ZX calls pass arguments only. Preserve the host constructor brand and bind
@@ -2441,6 +2467,9 @@ function constructCallable(constructor: Function): Function {
 }
 
 function getProperty(obj, key) {
+  if ((key === "length" || typeof key === "number") && Array.isArray(obj)) {
+    return obj[key];
+  }
   if (
     key === "chunks" &&
     obj != null &&
@@ -2512,7 +2541,7 @@ function getProperty(obj, key) {
     };
   }
   if (key === "toTemporalInstant" && obj instanceof Date) {
-    return temporalCall(obj, toTemporalInstant);
+    return temporalCall(obj, temporal().toTemporalInstant);
   }
   if (temporalInstances.has(obj)) {
     if (key === "constructor") {
@@ -2568,9 +2597,6 @@ function getProperty(obj, key) {
     ["valueOf", "toString", "toLocaleString"].includes(key)
   ) {
     return obj[key].bind(obj);
-  }
-  if (typeof key === "number" && Array.isArray(obj)) {
-    return obj[key];
   }
   if (
     (typeof obj === "number" && numberMethods.has(key)) ||

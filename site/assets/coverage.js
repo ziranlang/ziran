@@ -118,6 +118,30 @@ function appendCaseEvidence(evidence, caseIds, cases, query) {
           .join(" · ");
         item.append(outcomes);
       }
+      if (result.assertions) {
+        if (result.expected !== undefined) {
+          const engine =
+            {
+              "core-js": "V8 with core-js",
+              jsc: "JavaScriptCore",
+              engine262: "engine262"
+            }[result.reference] ??
+            result.reference ??
+            "V8";
+          const reference = document.createElement("small");
+          reference.textContent = `Reference · ${engine} · expected ${result.expected}`;
+          item.append(reference);
+        }
+        const labels = { zx: "ZX", native: "Native", portable: "Portable web" };
+        const counts = Object.entries(labels)
+          .filter(([key]) => Number.isSafeInteger(result.assertions[key]))
+          .map(([key, label]) => `${label} ${result.assertions[key]}`);
+        if (counts.length) {
+          const assertions = document.createElement("small");
+          assertions.textContent = `SameValue assertions · ${counts.join(" · ")}`;
+          item.append(assertions);
+        }
+      }
       if (result.detail) {
         const detail = document.createElement("small");
         detail.textContent = result.detail;
@@ -168,8 +192,29 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
     kindFilter.addEventListener("input", filter);
   }
   let initialized = false;
+  const pageSize = 100;
+  const total = byId(`${name}-count`);
+  let pager;
+  if (name === "javascript" && features.length > pageSize) {
+    const previous = document.createElement("button");
+    const next = document.createElement("button");
+    previous.type = next.type = "button";
+    previous.textContent = "Previous";
+    next.textContent = "Next";
+    for (const button of [previous, next]) {
+      button.setAttribute("aria-controls", `${name}-table`);
+    }
+    total.after(previous, next);
+    pager = { previous, next, start: 0 };
+    previous.addEventListener("click", () => render(pager.start - pageSize));
+    next.addEventListener("click", () => render(pager.start + pageSize));
+  }
 
   function filter() {
+    render(0);
+  }
+
+  function render(start) {
     const query = byId(`${name}-query`).value.trim().toLowerCase();
     const category = byId(`${name}-category`).value;
     const state = byId(`${name}-state`).value;
@@ -188,6 +233,11 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
         continue;
       }
 
+      // Keep filtering the full inventory, but only lay out the visible page.
+      count++;
+      if (pager && (count <= start || count > start + pageSize)) {
+        continue;
+      }
       const row = document.createElement("tr");
       row.dataset.feature = feature.id;
       const definition = row.insertCell();
@@ -211,7 +261,9 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       badge.textContent = {
         pass: "Passing cases",
         fail: "Failing cases",
-        untested: "Untested"
+        untested: feature.cases.some((id) => cases.get(id)?.status === "unresolved")
+          ? "Unresolved reference"
+          : "Untested"
       }[feature.status];
       evidence.append(badge);
       if (feature.kind) {
@@ -221,12 +273,21 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       }
       appendCaseEvidence(evidence, feature.cases, cases, query);
       fragment.append(row);
-      count++;
     }
 
-    byId(`${name}-table`).tBodies[0].replaceChildren(fragment);
-    byId(`${name}-count`).textContent =
-      `${count} / ${features.length} ${name === "javascript" ? "eligible Test262 files" : "features"}`;
+    const table = byId(`${name}-table`);
+    table.tBodies[0].replaceChildren(fragment);
+    total.textContent = `${count} / ${features.length} ${name === "javascript" ? "eligible Test262 files" : "features"}`;
+    if (pager) {
+      pager.start = start;
+      pager.previous.hidden = pager.next.hidden = count <= pageSize;
+      pager.previous.disabled = start === 0;
+      pager.next.disabled = start + pageSize >= count;
+      if (count > pageSize) {
+        total.textContent += ` · Showing ${start + 1}–${Math.min(start + pageSize, count)}`;
+      }
+      table.closest(".coverage-list").scrollTop = 0;
+    }
     byId(`${name}-empty`).hidden = count !== 0;
     initialized = true;
   }

@@ -13,8 +13,11 @@
     does not establish full conformance.
   </p>
   <p>
-    The <a href="/coverage/javascript">JavaScript sample</a> counts eligible Test262
-    files. Unsampled files and cases without a usable reference result remain untested.
+    The <a href="/coverage/javascript">JavaScript report</a> counts eligible Test262
+    files. Open a case to compare the SameValue assertion counts from ZX, native and
+    portable web. The inventory counts a file as passing only when all three agree
+    with the reference. Files without a usable reference remain unresolved even if
+    all three backends completed the assertions. Unsampled files remain untested.
     The <a href="/coverage/conformance">independent conformance tests</a> measure
     separate test profiles.
   </p>
@@ -63,7 +66,7 @@
     <code>EMCC</code> compiler path set. Three.js, React, MUI, CUI, xterm.js and LÖVE require Chromium on
     PATH or the <code>CHROMIUM</code> executable path.
   </p>
-  <pre><code class="language-sh">npm run coverage:javascript -- --output /tmp/ziran-javascript.json
+  <pre><code class="language-sh">npm run coverage:javascript -- --limit 6633 --seed 262 --output /tmp/ziran-javascript.json
 npm run coverage:three -- --output /tmp/ziran-three.json
 npm run coverage:xterm -- --require-complete --output /tmp/ziran-xterm.json
 npm run coverage:marked -- --require-complete --output /tmp/ziran-marked.json

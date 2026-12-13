@@ -62,7 +62,8 @@ first paint. The site theme and exported Material UI theme are independent.
   Use `xterm` and `coverage:xterm` for the terminal API and VT sequences. It
   compares all three frontends with xterm.js in Node and headless Chromium.
 
-  For JavaScript, use `javascript` and `coverage:javascript`. This runs the
+  For JavaScript, use `npm run coverage:javascript -- --limit 6633 --seed 262`
+  to measure the entire pinned inventory. This runs the
   selected Test262 files on the C ZX interpreter, native executable and portable
   interpreter. The denominator is eligible Test262 files, not ECMAScript
   features; excluded files, unsampled cases and unresolved references remain

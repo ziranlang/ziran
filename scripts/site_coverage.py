@@ -307,7 +307,7 @@ def javascript_assertions(suite, *, detail=False):
     # reference engine can confirm that a file completes without assertions.
     if suite["name"] != "javascript" or not any("assertions" in row for row in suite["results"]):
         return ""
-    passed = checks = 0
+    passed = checks = zero = unresolved = 0
     for result in suite["results"]:
         counts = result.get("assertions", {})
         count = counts.get("zx")
@@ -316,14 +316,18 @@ def javascript_assertions(suite, *, detail=False):
                 and (result["status"] == "pass" or count > 0 and result["status"] != "fail")):
             passed += 1
             checks += count
+            zero += count == 0
+            unresolved += result["status"] == "unresolved"
     total = len(suite["results"])
-    text = f'{passed:,} / {total:,} files passed on all three Ziran backends ({100 * passed / total:.2f}%)'
+    text = f'{passed:,} / {total:,} files completed on all three Ziran backends ({100 * passed / total:.2f}%)'
     if not detail:
-        return f'<span>Test262 assertions · {text}</span>'
-    return (f'<p><strong>Test262 assertions · {text}.</strong> '
-            f'ZX, native and portable web each completed {checks:,} SameValue assertions across those files. '
-            'This count includes files no reference engine completed. The reference comparison below '
-            'reports those files as unresolved and gives them no passing credit.</p>')
+        return f'<span>Test262 execution · {text}</span>'
+    notes = [f'ZX, native and portable web each completed {checks:,} SameValue assertions across {passed - zero:,} files.']
+    if zero:
+        notes.append(f'In {zero:,} additional {"file" if zero == 1 else "files"}, the reference and all three backends finished without reaching an assertion.')
+    if unresolved:
+        notes.append(f'The comparison below gives no passing credit for the {unresolved:,} {"file" if unresolved == 1 else "files"} without a usable reference.')
+    return f'<p><strong>Test262 execution · {text}.</strong> {" ".join(notes)}</p>'
 
 
 def card(name, suite, measured, *, detail=False):
@@ -400,6 +404,19 @@ def explorer(name, suite):
       <p id="{name}-empty" hidden>No features match these filters.</p>
       <noscript><p>Enable JavaScript to search the feature matrix. The complete report is embedded in this page as <code>#snapshot-data</code>.</p></noscript>
     </details>'''
+
+
+def reference_comparison(suite):
+    if suite["name"] != "javascript":
+        return ""
+    summary = suite["summary"]
+    passed = summary["passed"]
+    comparable = passed + summary["failed"]
+    if not comparable or not summary.get("unresolved"):
+        return ""
+    return (f'<p><strong>Reference agreement · {passed:,} / {comparable:,} '
+            f'({100 * passed / comparable:.2f}%).</strong> This compares files with a usable '
+            'reference result. The inventory and case pass rate include unresolved files in their totals.</p>')
 
 
 def failure_detail(result):
@@ -496,6 +513,7 @@ def section(name, suite, measured):
           <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
           <h1 id="{name}-title">{title}</h1>{javascript_assertions(suite, detail=True)}
           <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
+          {reference_comparison(suite)}
           <p>{description}</p>
           <nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>

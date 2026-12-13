@@ -280,13 +280,23 @@ void zx_ui_open(ZxRuntime *r) {
 
 enum { QUIET_FRAMES = 30, QUIET_INTERVAL = 250 };
 
+/* The WebAssembly C executor is built without the ZX async scheduler. */
+static int ui_work_pending(void) {
+#ifndef ZX_NO_ASYNC
+  if (zx_async_ready(zx_ui.runtime)) {
+    return 1;
+  }
+#endif
+  return zx_ui_motion_pending();
+}
+
 int zx_ui_frame_delay(int unchanged) {
   if (!zx_ui.bundle) {
     return -1;
   }
   // Animations and ready tasks run at display cadence even when their last
   // sample didn't change a pixel. Only idle application polling can wait.
-  if (zx_ui.page.snapping || zx_async_ready(zx_ui.runtime) || zx_ui_motion_pending()) {
+  if (zx_ui.page.snapping || ui_work_pending()) {
     return 0;
   }
   if (!zx_frames_pending(&zx_ui.frames, zx_ui.bundle)) {
@@ -307,8 +317,12 @@ int zx_ui_frame(double time) {
   }
   int changed =
       zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time);
-  if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT) ||
-      changed == ZX_FRAME_REBUILD) {
+#ifndef ZX_NO_ASYNC
+  if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT)) {
+    changed = ZX_FRAME_REBUILD;
+  }
+#endif
+  if (changed == ZX_FRAME_REBUILD) {
     zx_ui_update_frame(time, 1);
     return 1;
   }
@@ -325,8 +339,7 @@ int zx_ui_frame(double time) {
   ZxRuntime *r = zx_ui.runtime;
   size_t limit = r->next_collection_bytes;
   if (limit && r->allocation_bytes >= limit - limit / 5 && !zx_ui.pointer.down &&
-      !zx_ui.pointer.capture && !zx_ui.page.active && !zx_ui_motion_pending() &&
-      !zx_async_ready(r)) {
+      !zx_ui.pointer.capture && !zx_ui.page.active && !ui_work_pending()) {
     zx_collect(r);
   }
   return 0;

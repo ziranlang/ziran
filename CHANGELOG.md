@@ -6,6 +6,11 @@
   keyboard input when IBus is running.
 - Start Terminal in Home by default. Restore saved tabs only when requested
   and honor folders opened from Explorer.
+- Prepare shared PNG and WebP icon sheets off the Android UI thread within
+  a separate memory budget. After Android reclaims carousel previews, warm
+  them again when returning to the carousel.
+- Group the original Tai Chi recordings' Ogg headers and packet lengths for
+  better APK compression. Preserve all languages and both voices offline.
 - Let Android carousels prepare packaged artwork for direct tab jumps. Practice
   uses this for the first visit to each category. Cache large cropped layers
   as textures on accelerated Android 9 and newer displays.

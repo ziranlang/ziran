@@ -88,6 +88,7 @@ static unsigned char *loaded_images;
 static int dynamic_images[7];
 static int page_images[MAX_IMAGE], page_image_count;
 static ZxPagePreloads page_preloads;
+static int refresh_page_preloads;
 static unsigned input_modifiers;
 static int dispatching_frame;
 static int wake_queue = -1, wake_pending;
@@ -740,6 +741,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   free(loaded_images);
   loaded_images = NULL;
   page_image_count = 0;
+  refresh_page_preloads = 0;
   memset(dynamic_images, 0, sizeof dynamic_images);
   (*env)->DeleteGlobalRef(env, activity);
   (*env)->DeleteGlobalRef(env, activity_class);
@@ -1517,45 +1519,63 @@ static unsigned webp_canvas_pixels(const ZxResource *resource, unsigned limit) {
 
 static unsigned png_icon_pixels(const ZxResource *resource) {
   const unsigned char *data = resource->bytes;
-  if (resource->length < 24 || resource->length > 20 * 1024 ||
+  if (resource->length < 24 || resource->length > 96 * 1024 ||
       memcmp(data, "\211PNG\r\n\032\n\0\0\0\rIHDR", 16) || data[16] || data[17] ||
-      data[18] || data[20] || data[21] || data[22]) {
+      data[20] || data[21]) {
     return 0;
   }
-  unsigned width = data[19], height = data[23];
-  return width <= 128 && height <= 128 ? width * height : 0;
+  unsigned width = (data[18] << 8) | data[19];
+  unsigned height = (data[22] << 8) | data[23];
+  return width <= 768 && height <= 768 ? width * height : 0;
 }
 
-// Keep the PNG icon budget independent of sprite sheets. Bound both the
-// speculative worker queue and the total decoded memory after the first frame.
+// Reserve a separate allowance for shared icon sheets. Their decoded sizes
+// are larger than a single icon, but many controls use the same bitmap.
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *env,
                                                                         jobject self) {
   (void)self;
-  unsigned remaining = 16, png_pixels = 160 * 1024, webp_pixels = 144 * 1024;
-  for (uint32_t id = 0; id < machine.program.resource_count && id < 512 && remaining;
+
+  struct IconBudget {
+    unsigned count, pixels;
+  } small = {16, 192 * 1024}, sheets = {4, 768 * 1024};
+
+  for (uint32_t id = 0;
+       id < machine.program.resource_count && id < 512 && (small.count || sheets.count);
        id++) {
     if (loaded_images[id]) {
       continue;
     }
     const ZxResource *resource = &machine.program.resources[id];
-    unsigned pixels, *budget;
+    unsigned pixels;
     if (!strcmp(resource->mime, "image/png")) {
       pixels = png_icon_pixels(resource);
-      budget = &png_pixels;
-    } else if (!strcmp(resource->mime, "image/webp")) {
-      pixels = resource->length <= 32 * 1024 ? webp_canvas_pixels(resource, 512) : 0;
-      budget = &webp_pixels;
+    } else if (!strcmp(resource->mime, "image/webp") && resource->length <= 32 * 1024) {
+      pixels = webp_canvas_pixels(resource, 512);
     } else {
       continue;
     }
-    if (!pixels || pixels > *budget) {
+    struct IconBudget *budget = pixels <= 128 * 128 ? &small : &sheets;
+    if (!pixels || !budget->count || pixels > budget->pixels) {
       continue;
     }
     if (!queue_image(env, (int)id, ImageIcon)) {
       return;
     }
-    remaining--;
-    *budget -= pixels;
+    budget->count--;
+    budget->pixels -= pixels;
+  }
+}
+
+// Reclaim previews immediately under pressure. Request fresh hints only on
+// the next mount, never on an animation frame of the current carousel.
+JNIEXPORT void JNICALL
+Java_com_ziran_app_ZxActivity_nativeTrimPagePreloads(JNIEnv *env, jobject self) {
+  (void)env;
+  (void)self;
+  if (page_image_count) {
+    refresh_page_preloads = 1;
+  } else {
+    zx_ui_request_page_preloads(&page_preloads);
   }
 }
 
@@ -1641,6 +1661,16 @@ static int prune_images(JNIEnv *env) {
     prepare_pages(env, 1);
     if ((*env)->ExceptionCheck(env)) {
       return 0;
+    }
+    if (refresh_page_preloads && !page_image_count) {
+      int i = 0;
+      while (i < scene->nimage && !app_page_image(&scene->image[i])) {
+        i++;
+      }
+      if (i == scene->nimage) {
+        refresh_page_preloads = 0;
+        zx_ui_request_page_preloads(&page_preloads);
+      }
     }
     for (int i = 0; i < count; i++) {
       (*env)->CallVoidMethod(env, activity, drop_image, departing[i], JNI_TRUE);

@@ -53,6 +53,14 @@ export default {
 
     const response = await env.ASSETS.fetch(request);
     const headers = new Headers(response.headers);
+    // Each preview uses the same content-versioned interpreter and image.
+    if (
+      response.ok &&
+      url.pathname.startsWith("/assets/mui-runtime/mui-gallery") &&
+      url.searchParams.has("v")
+    ) {
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    }
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");

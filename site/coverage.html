@@ -12,6 +12,7 @@
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <title>Ziran · Standards coverage</title>
     <link rel="stylesheet" href="assets/coverage.css?v=c35390beb945" />
+    <link rel="stylesheet" href="assets/mui-gallery.css?v=ab16f23ddff9" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -12210,7 +12211,78 @@
           </ul>
         </details>
       </section>
-      <section id="mui" aria-labelledby="mui-title">
+      <section id="mui" aria-labelledby="gallery-title">
+        <div class="gallery-heading">
+          <div>
+            <h2 id="gallery-title">Material UI <span>components</span></h2>
+            <p id="gallery-intro">
+              Live examples built with Ziran’s Material UI module.
+            </p>
+          </div>
+          <a href="#mui-evidence">Test results <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="gallery-tools">
+          <div
+            class="gallery-filters"
+            role="group"
+            aria-label="Filter examples by category"
+          ></div>
+          <label class="gallery-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <input
+              id="gallery-query"
+              type="search"
+              aria-label="Search Material UI components"
+              placeholder="Search components…"
+            />
+          </label>
+        </div>
+        <p id="gallery-status" role="status">Loading live examples…</p>
+        <div class="gallery-grid"></div>
+        <template id="gallery-card">
+          <article class="gallery-card">
+            <div class="gallery-demo"></div>
+            <div class="gallery-caption">
+              <h3></h3>
+              <button type="button" class="gallery-reset" title="Reset example">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+                </svg>
+              </button>
+              <button type="button" class="gallery-source" title="View TSX source">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16" />
+                </svg>
+              </button>
+            </div>
+          </article>
+        </template>
+        <dialog id="gallery-code" aria-labelledby="gallery-code-title">
+          <div class="gallery-caption">
+            <h3 id="gallery-code-title"></h3>
+            <button type="button" id="gallery-copy">Copy TSX</button>
+            <form method="dialog">
+              <button aria-label="Close source">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6 6 12 12M6 18 18 6" />
+                </svg>
+              </button>
+            </form>
+          </div>
+          <pre tabindex="0"><code></code></pre>
+          <div class="gallery-files">
+            <span id="gallery-components"></span>
+            <a href="assets/mui-preview.css?v=cf64eefb552c" download="preview.css"
+              >Download preview.css</a
+            >
+          </div>
+        </dialog>
+        <noscript>Enable JavaScript to run these examples.</noscript>
+      </section>
+      <section id="mui-evidence" aria-labelledby="mui-title">
         <div class="section-head">
           <h2 id="mui-title">Material UI components · 100% of inventory exercised</h2>
           <p>
@@ -207569,6 +207641,7 @@ npm run coverage:cui -- --output /tmp/ziran-cui.json</code></pre>
         }
       }
     </script>
-    <script src="assets/coverage.js?v=984b6ecd0506"></script>
+    <script src="assets/coverage.js?v=6f1956d20599"></script>
+    <script type="module" src="assets/mui-gallery.js?v=6cdeffb6600e"></script>
   </body>
 </html>

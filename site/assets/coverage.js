@@ -92,6 +92,12 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       const id = document.createElement("small");
       id.textContent = feature.id;
       definition.append(id);
+      if (name === "mui") {
+        const preview = document.createElement("a");
+        preview.href = `#mui/${feature.id}`;
+        preview.textContent = "Try live example";
+        definition.append(preview);
+      }
       row.insertCell().textContent = feature.category;
       const evidence = row.insertCell();
       const badge = document.createElement("span");

@@ -188,6 +188,11 @@ def failure_detail(result):
     return escape("\n".join(line.rstrip() for line in detail.splitlines()))
 
 
+def section_id(name):
+    # The live Material gallery owns #mui, above its generated evidence.
+    return "mui-evidence" if name == "mui" else name
+
+
 def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
@@ -218,7 +223,7 @@ def section(name, suite, measured):
     exclusion_rows = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a>: {escape(x["reason"])}</li>' for x in excluded)
     exclusions = f'<details><summary>Reference exclusions · {len(excluded)}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
     inputs = f'<details><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
-    return f'''<section id="{name}" aria-labelledby="{name}-title">
+    return f'''<section id="{section_id(name)}" aria-labelledby="{name}-title">
       <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2><p>Local tests · {measured['generated_at']} · {reference_link(name, suite)}</p></div>
       <p><strong>{s['tested_features']:,} / {s['features']:,} inventory features exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed.</p>
       <p>{description}</p>
@@ -261,7 +266,7 @@ def update(report_path, inputs_path):
     else:
         anchor = '<article class="standard-card" aria-labelledby="css-card-title">'
         text = text.replace(anchor, card(name, suite, measured) + "\n" + anchor, 1)
-    pattern = rf'<section id="{name}" aria-labelledby="{name}-title">.*?</section>'
+    pattern = rf'<section id="{section_id(name)}" aria-labelledby="{name}-title">.*?</section>'
     if re.search(pattern, text, re.S):
         text = re.sub(pattern, lambda _: section(name, suite, measured), text, count=1, flags=re.S)
     else:

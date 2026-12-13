@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Try all 129 Material UI components in 52 live examples on the coverage page.
+  Search by component, reset a preview or copy its TSX and download the CSS.
 - Compile linked and inline JavaScript and HTML event handlers to ZX modules.
   Run them in the web runtime with browser script ordering, shared document
   globals and lazy imports. Rebuild existing website images from HTML.

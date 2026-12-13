@@ -13,6 +13,12 @@ Pages project `ziran` from this directory.
   its own measurement time. Each version links to the pinned source used for
   that inventory. The embedded reports are saved local results. A feature counts
   as exercised whether its cases pass or fail.
+  At `/coverage#mui`, a live gallery precedes the saved Material UI results
+  at `#mui-evidence`. Each component in the matrix links to its examples.
+  Edit `examples/material-gallery/*.tsx` to change both the live previews and
+  their copyable source. Each exported zero-argument function is one example.
+  The shared `assets/mui-preview.css` is downloadable as `preview.css`.
+
   Update a suite's chart, cases, source hashes and searchable matrix together:
 
       python3 scripts/site_coverage.py capture css --output /tmp/ziran-css-inputs.json
@@ -50,7 +56,10 @@ Pages project `ziran` from this directory.
 
 ## Checks
 
-- `python3 scripts/site_assets.py` versions CSS/JS URLs by content hash; run it after changes to assets or generated HTML.
+- Run `python3 scripts/site_assets.py` before previewing or deploying. It builds
+  the gallery with `./ziran`, checks the example tags against the pinned MUI
+  inventory and versions local CSS/JS URLs by content hash. Include the generated
+  `site/assets/mui-runtime/` directory in the upload. It is ignored by Git.
 - `python3 scripts/site_links.py` verifies that every local href/src names a
   file in `site/` and every fragment names an id on its target page.
 - `npm run format:check` covers changed JS/CSS.

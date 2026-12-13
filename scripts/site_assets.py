@@ -5,6 +5,8 @@ import hashlib
 from pathlib import Path
 import re
 
+import site_mui
+
 
 SITE = Path(__file__).resolve().parent.parent / "site"
 
@@ -32,4 +34,5 @@ def version_assets():
 
 
 if __name__ == "__main__":
+    site_mui.build()
     version_assets()

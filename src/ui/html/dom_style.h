@@ -38,11 +38,47 @@ typedef struct {
   int specificity;
 } Cascaded;
 
+/* Expand shorthands before comparing priority and specificity. The CSS-wide
+ * reset excludes custom properties and the two bidirectional controls. */
+static int declaration_for(CssDeclaration *entry, const char *key, int computed) {
+  if (!strcasecmp(entry->name, key)) {
+    return 1;
+  }
+  if (computed && !strcasecmp(entry->name, "all") && strncmp(key, "--", 2) &&
+      strcmp(key, "direction") && strcmp(key, "unicode-bidi")) {
+    return css_property_grammar("all", entry->value);
+  }
+  if (!strcasecmp(entry->name, "timeline-trigger") &&
+      !strcmp(key, "timeline-trigger-name")) {
+    char names[sizeof entry->value];
+    ComputedText out = {names, sizeof names, 0};
+    size_t at = 0, length;
+    int first = 1;
+    while ((length = computed_token(entry->value, &at))) {
+      if (entry->value[at] == ',') {
+        first = 1;
+      } else if (first) {
+        if (out.length) {
+          computed_put(&out, ", ");
+        }
+        computed_append(&out, entry->value + at, length);
+        first = 0;
+      }
+      at += length;
+    }
+    if (out.length) {
+      strcpy(entry->value, names);
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static void choose_declaration(Cascaded *winner, const char *key, const char *text,
-                               int specificity) {
+                               int specificity, int computed) {
   CssDeclaration entry;
   while (text && css_declaration(&text, &entry)) {
-    if (!strcasecmp(entry.name, key) &&
+    if (declaration_for(&entry, key, computed) &&
         (entry.important > winner->declaration.important ||
          (entry.important == winner->declaration.important &&
           specificity >= winner->specificity))) {
@@ -67,7 +103,7 @@ static void sheet_rules(Cascaded *winner, const CssNode *target, const char *key
       *(char *)token.start = 0;
       int score = 0;
       if (css_match(trim(selector), target, &score)) {
-        choose_declaration(winner, key, body, score);
+        choose_declaration(winner, key, body, score, 1);
       }
       selector = (char *)cursor;
     } else if (!depth && token.kind == ';') {
@@ -112,7 +148,7 @@ static void author_style(ZxRuntime *r, Node *node, const char *pseudo, const cha
     free(attrs);
   }
   if (!pseudo) {
-    choose_declaration(&winner, key, attribute(node, "style"), INT_MAX);
+    choose_declaration(&winner, key, attribute(node, "style"), INT_MAX, 1);
   }
   strcpy(out, winner.declaration.value);
 }
@@ -314,6 +350,40 @@ static double computed_font_size(ZxRuntime *r, Node *node, const char *pseudo) {
   return 16;
 }
 
+/* Initial CSS values differ from the user-agent rules for elements such as
+ * div, strong and pre. A reset must bypass those rules. */
+static const char *computed_initial(const char *key) {
+  static const struct {
+    const char *key, *value;
+  } initial[] = {{"display", "inline"},
+                 {"color", "black"},
+                 {"background-color", "transparent"},
+                 {"font-size", "16px"},
+                 {"font-weight", "400"},
+                 {"white-space", "normal"},
+                 {"writing-mode", "horizontal-tb"},
+                 {"direction", "ltr"},
+                 {"appearance", "none"},
+                 {"text-emphasis-style", "none"},
+                 {"text-size-adjust", "auto"},
+                 {"text-box", "normal"},
+                 {"timeline-trigger-name", "none"},
+                 {"visibility", "visible"},
+                 {"opacity", "1"},
+                 {"transform", "none"},
+                 {"position", "static"},
+                 {"overflow", "visible"},
+                 {"overflow-x", "visible"},
+                 {"overflow-y", "visible"}};
+
+  for (size_t i = 0; i < sizeof initial / sizeof *initial; i++) {
+    if (!strcmp(key, initial[i].key)) {
+      return initial[i].value;
+    }
+  }
+  return "";
+}
+
 static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
   Node *node = unwrap(fn.heap->items[0]);
@@ -361,16 +431,32 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       return zx_utf8(r, css ? css : "");
     }
     Cascaded selected = {0};
-    choose_declaration(&selected, key, css, 0);
+    choose_declaration(&selected, key, css, 0, 0);
     return zx_utf8(r, selected.declaration.value);
   }
   if (count != 2) {
     zx_error("computed style is read only");
   }
-  int inherited = token_in("color direction font-weight white-space writing-mode", key);
+  int inherited =
+      css_property_inherits(key) ||
+      token_in("direction writing-mode text-emphasis-style text-size-adjust", key);
   for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
-    author_style(r, p, pseudo, key, value);
+    author_style(r, p, p == node ? pseudo : NULL, key, value);
+    if (!strcasecmp(value, "inherit") || (inherited && !strcasecmp(value, "unset"))) {
+      strcpy(value, computed_initial(key));
+      continue;
+    }
+    if (!strcasecmp(value, "initial") || !strcasecmp(value, "unset")) {
+      strcpy(value, computed_initial(key));
+      break;
+    }
+    if (!strcasecmp(value, "revert") || !strcasecmp(value, "revert-layer")) {
+      value[0] = 0;
+    }
     if (*value || !inherited) {
+      if (!*value && p != node && !strcmp(key, "display")) {
+        strcpy(value, default_display(p));
+      }
       break;
     }
     if (!strcmp(key, "font-weight") && element_in(p, "b strong th h1 h2 h3 h4 h5 h6")) {
@@ -391,7 +477,13 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return style_access(r, fn, color, 2);
   }
   if (*value) {
-    ComputedBox box = {0, 0, computed_font_size(r, node, pseudo), NULL};
+    ComputedBox box = {.font_size = computed_font_size(r, node, pseudo)};
+    if (!strcmp(key, "text-emphasis-style") || !strcmp(key, "text-emphasis")) {
+      ZxValue mode_args[] = {args[0], zx_utf8(r, "writing-mode")};
+      char *mode = zx_to_utf8(r, style_access(r, fn, mode_args, 2));
+      box.vertical = !strncmp(mode, "vertical-", 9) || !strncmp(mode, "sideways-", 9);
+      free(mode);
+    }
     if (computed_needs_box(key)) {
       box.width = element_size(r, node, 1, 0);
       box.height = element_size(r, node, 0, 0);
@@ -464,6 +556,10 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (token_in("overflow overflow-x overflow-y", key)) {
     return zx_utf8(r, element_in(node, "marquee") ? "hidden" : "visible");
+  }
+  const char *initial = computed_initial(key);
+  if (*initial) {
+    return zx_utf8(r, initial);
   }
   zx_error("unsupported computed style property %s", name);
 }

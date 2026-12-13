@@ -36685,10 +36685,10 @@
       "scope": "Cross-backend parity of the same probe images: the combined SDK program and the websocket program must print identical CASE reports on the ZX interpreter, the native executable, the browser web build and the Android APK, including the Files-workspace report round trip. Android reuses the report file because headless APK runs have no console. Unresolved Android entries carry the exact reason.",
       "inputs": {
         "tests/coverage/platform/config.ts": "6f15ef3e38925f4bfde2e005454b6a7c36b7907a6bb753d0401e7b5c31331bb5",
-        "tests/coverage/platform/run.ts": "f1f5a285fcf64954e663970f92a14508fc1d577210a279fde0c743f804201223",
+        "tests/coverage/platform/run.ts": "462d6802cbcab033b126b2289ec5024b18a923b6a796ba7f4575e3daf36f24fd",
         "tests/coverage/platform/server.ts": "ae218a52d9f5517177d1435ead08fda0630a22b7b63b0f798f96ea565aee474a",
         "tests/coverage/platform/browser.ts": "f9587b12c74e7e58eeee74fd7981005b580ce9c57b89ddaff7d870811162e812",
-        "tests/coverage/platform/android.ts": "34e58a8827500b87a459e926613278f853716ead6a268e527f13a859ffd4eae7",
+        "tests/coverage/platform/android.ts": "520df57177ba7e06d00def41a9b0eebd212b1d1633726aab00a74a569fcb14ba",
         "tests/coverage/platform/AndroidManifest.xml": "6759ab8da1b4be7f399c6458316b72daa63bba8c83c71f8f208fce604d1177ce",
         "tests/coverage/platform/programs/harness.ts": "99fe1babbcccbba113056f85043826a16cc04ea4f9f663c57b34a4bfc08ac3b5",
         "tests/coverage/platform/programs/sqlite.ts": "5fc29db4e908c117e65ef715ba0ad52d09120ba45f9a8f175d9ac7f4bd8e642f",
@@ -36705,6 +36705,13 @@
         "modules/files/workspace.c": "f78df354789426279013616d5f8f0e6ade974049d66542f21a347c45192c0914",
         "modules/http/text.ts": "d873d6d638197609d3aa07113f83201bb6659baeb7ebab4393603a4e9ae6dfb5",
         "modules/websocket/websocket.ts": "865e28fbd330624f8804fb6a25224308e4b008359544f27fa1478eacadc9d18b",
+        "modules/websocket/websocket.c": "39af9508a2f4baadf7c4e4d47df733d72ecc9d7659ea08e5b7077cd772a1b9a7",
+        "modules/websocket/android.c": "9d8ceb8fe4d2cb29b6358969e433f269dbb0b9fd18639c86f68577f7e10ba2a7",
+        "modules/websocket/WebSocket.java": "6ddf13db42980637f2013a6c349051def257124160aae3382e7fa8babde9bc59",
+        "modules/http/android.c": "91e3a57c1cc39644f9db7c9fbafc2e238ad174c2317b9be28667dc2510d75291",
+        "modules/http/Http.java": "8ffd1be3396c82263579e181e11e4aa5842c7a06e2c96c267bfa8a8ce4e0a18d",
+        "modules/host/android.c": "241621055f152542109ec88931f84ddea212a1d25c6f3de8aa49b1b005af87b9",
+        "src/zx/fiber.c": "afb136a8bd88ff31e4cc3ea9fa61724e06814e757ecd04079794c4344cca984a",
         "modules/audio/audio.ts": "5708058f65946a4f9505e1964657cb6c1ce7658714ebaaa92ab0cccfc4862c25",
         "modules/json/json.ts": "8b403a11c5f6f59235c7c72ffec1d94210f053e0a9c8c0244733cc02988bc567",
         "modules/csv/csv.ts": "d732d18b37a2ba31128a4d3d4bdf2214b3b9c9fe1b95f4b1a67eb65583dc6064",
@@ -36717,29 +36724,40 @@
       "results": [
         {
           "id": "probe-programs",
-          "status": "fail",
-          "detail": "outputs differ: android: 44 lines vs 44 first difference at 15: expected http-start-accepted pass GET request started, got http-start-accepted fail GET request started",
+          "status": "pass",
+          "detail": "identical 44-line report on zx, native, browser, android",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "websocket-program",
-          "status": "fail",
-          "detail": "outputs differ: android: ziran: host service websocket has no android provider",
+          "status": "pass",
+          "detail": "identical 8-line report on zx, native, browser, android",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         }
       ],
-      "measured": "2026-12-13T20:52:55.961Z",
-      "base": "6bd2835e5769bc7383dbd82ce111a347808440fd"
+      "measured": "2026-12-13T21:36:14.138Z",
+      "base": "e020435b2e28af95cd58cfa0079ef911460a02f3",
+      "comparison": {
+        "previous": "2026-12-13T20:52:55.961Z",
+        "compared": 2,
+        "regressed": [],
+        "recovered": [
+          "probe-programs",
+          "websocket-program"
+        ],
+        "added": 0,
+        "removed": 0
+      }
     },
     {
       "name": "properties",
@@ -45124,10 +45142,10 @@
       "scope": "SDK module checks with real public APIs on one shared probe image: SQLite round trips, read-only imports and error workflows; Files workspace writes, offsets, removal and invalid names; HTTP text, headers, POST echo, 404, If-None-Match 304 and binary chunk reads with validation errors; WebSocket echo and close handshakes; Audio WAV decode, duration, voice control and invalid input; plus JSON, CSV, bytes, crypto and text known-answer cases. Backends: the ZX interpreter and native executable on this host, the web build in headless Chromium, and Android through the probe APK when a device is passed with --android.",
       "inputs": {
         "tests/coverage/platform/config.ts": "6f15ef3e38925f4bfde2e005454b6a7c36b7907a6bb753d0401e7b5c31331bb5",
-        "tests/coverage/platform/run.ts": "f1f5a285fcf64954e663970f92a14508fc1d577210a279fde0c743f804201223",
+        "tests/coverage/platform/run.ts": "462d6802cbcab033b126b2289ec5024b18a923b6a796ba7f4575e3daf36f24fd",
         "tests/coverage/platform/server.ts": "ae218a52d9f5517177d1435ead08fda0630a22b7b63b0f798f96ea565aee474a",
         "tests/coverage/platform/browser.ts": "f9587b12c74e7e58eeee74fd7981005b580ce9c57b89ddaff7d870811162e812",
-        "tests/coverage/platform/android.ts": "34e58a8827500b87a459e926613278f853716ead6a268e527f13a859ffd4eae7",
+        "tests/coverage/platform/android.ts": "520df57177ba7e06d00def41a9b0eebd212b1d1633726aab00a74a569fcb14ba",
         "tests/coverage/platform/AndroidManifest.xml": "6759ab8da1b4be7f399c6458316b72daa63bba8c83c71f8f208fce604d1177ce",
         "tests/coverage/platform/programs/harness.ts": "99fe1babbcccbba113056f85043826a16cc04ea4f9f663c57b34a4bfc08ac3b5",
         "tests/coverage/platform/programs/sqlite.ts": "5fc29db4e908c117e65ef715ba0ad52d09120ba45f9a8f175d9ac7f4bd8e642f",
@@ -45144,6 +45162,13 @@
         "modules/files/workspace.c": "f78df354789426279013616d5f8f0e6ade974049d66542f21a347c45192c0914",
         "modules/http/text.ts": "d873d6d638197609d3aa07113f83201bb6659baeb7ebab4393603a4e9ae6dfb5",
         "modules/websocket/websocket.ts": "865e28fbd330624f8804fb6a25224308e4b008359544f27fa1478eacadc9d18b",
+        "modules/websocket/websocket.c": "39af9508a2f4baadf7c4e4d47df733d72ecc9d7659ea08e5b7077cd772a1b9a7",
+        "modules/websocket/android.c": "9d8ceb8fe4d2cb29b6358969e433f269dbb0b9fd18639c86f68577f7e10ba2a7",
+        "modules/websocket/WebSocket.java": "6ddf13db42980637f2013a6c349051def257124160aae3382e7fa8babde9bc59",
+        "modules/http/android.c": "91e3a57c1cc39644f9db7c9fbafc2e238ad174c2317b9be28667dc2510d75291",
+        "modules/http/Http.java": "8ffd1be3396c82263579e181e11e4aa5842c7a06e2c96c267bfa8a8ce4e0a18d",
+        "modules/host/android.c": "241621055f152542109ec88931f84ddea212a1d25c6f3de8aa49b1b005af87b9",
+        "src/zx/fiber.c": "afb136a8bd88ff31e4cc3ea9fa61724e06814e757ecd04079794c4344cca984a",
         "modules/audio/audio.ts": "5708058f65946a4f9505e1964657cb6c1ce7658714ebaaa92ab0cccfc4862c25",
         "modules/json/json.ts": "8b403a11c5f6f59235c7c72ffec1d94210f053e0a9c8c0244733cc02988bc567",
         "modules/csv/csv.ts": "d732d18b37a2ba31128a4d3d4bdf2214b3b9c9fe1b95f4b1a67eb65583dc6064",
@@ -45321,90 +45346,90 @@
         },
         {
           "id": "http-start-accepted",
-          "status": "fail",
+          "status": "pass",
           "detail": "GET request started",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "http-get-text",
-          "status": "fail",
+          "status": "pass",
           "detail": "GET returns the body, 200 status and entity tag",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "http-post-echo",
-          "status": "fail",
+          "status": "pass",
           "detail": "POST body reaches the server and comes back unchanged",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "http-custom-header",
-          "status": "fail",
+          "status": "pass",
           "detail": "custom request header arrives at the server",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "http-status-404",
-          "status": "fail",
+          "status": "pass",
           "detail": "404 status is an ordinary done result",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "http-conditional-304",
-          "status": "fail",
+          "status": "pass",
           "detail": "If-None-Match revalidation answers 304 with an empty body",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "http-binary-not-ready",
-          "status": "fail",
+          "status": "pass",
           "detail": "reading bytes before the transfer completes reports not_ready",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "http-binary-chunk",
-          "status": "fail",
+          "status": "pass",
           "detail": "binary transfer returns one final chunk with the expected bytes",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
@@ -45640,84 +45665,108 @@
         },
         {
           "id": "ws-provider-available",
-          "status": "fail",
-          "detail": "websocket provider accepts connections (android: ziran: host service websocket has no android provider)",
+          "status": "pass",
+          "detail": "websocket provider accepts connections",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "ws-connect-open",
-          "status": "fail",
-          "detail": "handshake completes with an open state (android: ziran: host service websocket has no android provider)",
+          "status": "pass",
+          "detail": "handshake completes with an open state",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "ws-text-echo",
-          "status": "fail",
-          "detail": "text frame comes back as a text message with the connection id (android: ziran: host service websocket has no android provider)",
+          "status": "pass",
+          "detail": "text frame comes back as a text message with the connection id",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "ws-binary-echo",
-          "status": "fail",
-          "detail": "binary frame comes back as a byte message with the same bytes (android: ziran: host service websocket has no android provider)",
+          "status": "pass",
+          "detail": "binary frame comes back as a byte message with the same bytes",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "ws-close-handshake",
-          "status": "fail",
-          "detail": "close performs the closing handshake (android: ziran: host service websocket has no android provider)",
+          "status": "pass",
+          "detail": "close performs the closing handshake",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "ws-closed-event",
-          "status": "fail",
-          "detail": "the closing handshake surfaces a nonzero close code (android: ziran: host service websocket has no android provider)",
+          "status": "pass",
+          "detail": "the closing handshake surfaces a nonzero close code",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         },
         {
           "id": "ws-refused-connection",
-          "status": "fail",
-          "detail": "a closed port surfaces as an error or closed connection (android: ziran: host service websocket has no android provider)",
+          "status": "pass",
+          "detail": "a closed port surfaces as an error or closed connection",
           "backends": {
             "zx": "pass",
             "native": "pass",
             "browser": "pass",
-            "android": "fail"
+            "android": "pass"
           }
         }
       ],
-      "measured": "2026-12-13T20:52:55.961Z",
-      "base": "6bd2835e5769bc7383dbd82ce111a347808440fd"
+      "measured": "2026-12-13T21:36:14.138Z",
+      "base": "e020435b2e28af95cd58cfa0079ef911460a02f3",
+      "comparison": {
+        "previous": "2026-12-13T20:52:55.961Z",
+        "compared": 51,
+        "regressed": [],
+        "recovered": [
+          "http-binary-chunk",
+          "http-binary-not-ready",
+          "http-conditional-304",
+          "http-custom-header",
+          "http-get-text",
+          "http-post-echo",
+          "http-start-accepted",
+          "http-status-404",
+          "ws-binary-echo",
+          "ws-close-handshake",
+          "ws-closed-event",
+          "ws-connect-open",
+          "ws-provider-available",
+          "ws-refused-connection",
+          "ws-text-echo"
+        ],
+        "added": 0,
+        "removed": 0
+      }
     },
     {
       "name": "throws",

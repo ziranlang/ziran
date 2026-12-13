@@ -94,7 +94,7 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       definition.append(id);
       if (name === "mui") {
         const preview = document.createElement("a");
-        preview.href = `#mui/${feature.id}`;
+        preview.href = materialPage(feature.id);
         preview.textContent = "Try live example";
         definition.append(preview);
       }

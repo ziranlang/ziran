@@ -142,7 +142,7 @@ def card(name, suite, measured):
     fail_arc = circumference * failed / total
     timestamp = measured["generated_at"]
     return f'''<article class="standard-card" aria-labelledby="{name}-card-title">
-      <div class="card-heading"><h2 id="{name}-card-title"><a href="#{name}">{label}</a></h2>
+      <div class="card-heading"><h2 id="{name}-card-title"><a href="{'/mui' if name == 'mui' else '#' + name}">{label}</a></h2>
         {reference_link(name, suite)}</div>
       <svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
         <title id="{name}-diagram-title">{label} inventory: {passed} features with passing cases, {failed} with failures, {s['untested_features']} untested, out of {total}.</title>
@@ -160,7 +160,7 @@ def card(name, suite, measured):
       </ul>
       <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases · {s['case_pass_percent']:g}% case pass rate</span></div>
       <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
-      <a class="detail-link" href="#{name}">Inspect {label} evidence <span aria-hidden="true">→</span></a>
+      <a class="detail-link" href="#{section_id(name)}">Inspect {label} evidence <span aria-hidden="true">→</span></a>
     </article>'''
 
 
@@ -189,7 +189,7 @@ def failure_detail(result):
 
 
 def section_id(name):
-    # The live Material gallery owns #mui, above its generated evidence.
+    # Historic #mui links open the standalone component library.
     return "mui-evidence" if name == "mui" else name
 
 
@@ -223,8 +223,9 @@ def section(name, suite, measured):
     exclusion_rows = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a>: {escape(x["reason"])}</li>' for x in excluded)
     exclusions = f'<details><summary>Reference exclusions · {len(excluded)}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
     inputs = f'<details><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
+    gallery = '<a href="/mui">Browse live Material UI examples →</a>' if name == 'mui' else ''
     return f'''<section id="{section_id(name)}" aria-labelledby="{name}-title">
-      <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2><p>Local tests · {measured['generated_at']} · {reference_link(name, suite)}</p></div>
+      <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2>{gallery}<p>Local tests · {measured['generated_at']} · {reference_link(name, suite)}</p></div>
       <p><strong>{s['tested_features']:,} / {s['features']:,} inventory features exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed.</p>
       <p>{description}</p>
       <div class="table-wrap"><table aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{rows}</tbody></table></div>

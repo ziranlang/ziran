@@ -13,11 +13,8 @@ Pages project `ziran` from this directory.
   its own measurement time. Each version links to the pinned source used for
   that inventory. The embedded reports are saved local results. A feature counts
   as exercised whether its cases pass or fail.
-  At `/coverage#mui`, a live gallery precedes the saved Material UI results
-  at `#mui-evidence`. Each component in the matrix links to its examples.
-  Edit `examples/material-gallery/*.tsx` to change both the live previews and
-  their copyable source. Each exported zero-argument function is one example.
-  The shared `assets/mui-preview.css` is downloadable as `preview.css`.
+  Material UI test evidence lives at `/coverage#mui-evidence`. Older links to
+  `/coverage#mui` and `/coverage#mui/Button` open the standalone library.
 
   Update a suite's chart, cases, source hashes and searchable matrix together:
 
@@ -36,6 +33,13 @@ Pages project `ziran` from this directory.
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed page; pushing compiler changes alone
   does not update this saved snapshot.
+- `/mui` is the Material UI index. Each category and component has a separate
+  page under `/mui/`. Use `/mui/theme` to preview and export the shared theme.
+  `scripts/site_mui.py` generates these pages from the templates and component
+  notes under `scripts/mui/`. Each entry in `components.json` assigns a component
+  to a working example in `examples/material-gallery/`. The same TSX supplies the
+  preview and source panel. `site/assets/mui-preview.css` supplies the shared
+  preview styles. The downloadable stylesheet includes the selected theme.
 - `modules.html` serves the inventory at `/modules` with category and implementation
   filters. Each row's `module-category` cell supplies its category to the filter.
   `/modules#post-quantum` selects Cryptography. The inventory table switches to
@@ -59,7 +63,8 @@ Pages project `ziran` from this directory.
 - Run `python3 scripts/site_assets.py` before previewing or deploying. It builds
   the gallery with `./ziran`, checks the example tags against the pinned MUI
   inventory and versions local CSS/JS URLs by content hash. Include the generated
-  `site/assets/mui-runtime/` directory in the upload. It is ignored by Git.
+  `site/mui.html`, `site/mui/` and `site/assets/mui-runtime/` in the upload.
+  These outputs are ignored by Git.
 - `python3 scripts/site_links.py` verifies that every local href/src names a
   file in `site/` and every fragment names an id on its target page.
 - `npm run format:check` covers changed JS/CSS.

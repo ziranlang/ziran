@@ -1,0 +1,235 @@
+{
+  "ButtonVariants": {
+    "Button": "Choose a contained button for the main action, an outlined button for a secondary action, or a text button for a quieter option. Try each one below."
+  },
+  "RatingStars": {
+    "Rating": "Choose a star to set the rating. The selected stars and the score both read from the same value."
+  },
+  "Switches": {
+    "Switch": "Turn notifications off to disable the sound setting. A switch applies a change as soon as you flip it.",
+    "FormControlLabel": "Pair a control with a clickable label. Select the words “Notifications” to toggle the switch.",
+    "FormGroup": "Keep related settings together. The group below arranges a main switch and a dependent option in a column."
+  },
+  "SliderControl": {
+    "Slider": "Drag the thumb or use the arrow keys to adjust the volume. The percentage follows the slider as it moves."
+  },
+  "TextFieldInput": {
+    "TextField": "A text field combines a label, an input and helper text. Edit the name or clear it to see the helper text change."
+  },
+  "ToggleButtons": {
+    "ToggleButton": "Choose a time period. Each button has a value and shows whether it matches the current selection.",
+    "ToggleButtonGroup": "Use an exclusive group to keep one time period selected. The change handler ignores an empty selection."
+  },
+  "AutocompleteCities": {
+    "Autocomplete": "Type a few letters to narrow the list of cities, then choose a suggestion to complete the field."
+  },
+  "Checkboxes": {
+    "Checkbox": "Toggle Photos and Videos independently. Select all shows a dash when only one option is checked."
+  },
+  "RadioButtons": {
+    "Radio": "Choose one delivery method. Selecting a different radio button clears the previous choice.",
+    "RadioGroup": "Keep a set of mutually exclusive options in sync with a single value. Change the delivery method to update the estimate.",
+    "FormControl": "Group a label, a set of choices and their helper text into one field. Try changing the delivery option.",
+    "FormHelperText": "Give extra context just below a field. Here the selected delivery speed determines the arrival estimate.",
+    "FormLabel": "Give related inputs a shared label. Delivery describes the whole group while each option has its own name."
+  },
+  "SelectMenus": {
+    "Select": "Open the size menu and choose an option. Both selectors use the same value, so changing either one updates the other.",
+    "NativeSelect": "Use the browser’s built-in picker for a short list. Compare the single-letter sizes with the Material menu alongside it."
+  },
+  "ButtonGroups": {
+    "ButtonGroup": "Group related actions along a shared edge. Decrease the count to zero to see the first button become disabled."
+  },
+  "FloatingActionButton": {
+    "Fab": "A floating action button emphasizes a frequent action. Try the compact and extended versions to add items to the same count."
+  },
+  "IconButtons": {
+    "IconButton": "Use an icon for a familiar action and give the button an accessible name. Select the heart to save or remove a favorite.",
+    "ButtonBase": "Build a custom action from a minimal button. The text next to the heart changes with the favorite state."
+  },
+  "InputVariants": {
+    "Input": "Use a standard text input when a separate form layout supplies the label. Compare the four field styles below.",
+    "InputBase": "Start with a simple input for custom styling. The first field shows the base control alongside three styled variants.",
+    "FilledInput": "A filled background distinguishes the editable area. Focus the Filled field and compare it with the outlined version.",
+    "OutlinedInput": "An outline marks the boundary of the field. Try typing in the last input and compare its focus treatment."
+  },
+  "InputAdornments": {
+    "InputAdornment": "Place a unit next to a value without adding it to the input. Edit the distance and watch the km suffix stay in place.",
+    "InputLabel": "Connect the label to the field using matching htmlFor and id values. Select Distance to focus the numeric input."
+  },
+  "Avatars": {
+    "Avatar": "Represent a person with initials or an image. These initials sit on different background colors to make the group easier to scan.",
+    "AvatarGroup": "Limit the number of visible avatars to keep a group compact. Choose Show all to reveal the remaining members."
+  },
+  "NotificationBadge": {
+    "Badge": "Add messages to see the count rise past nine, or clear them to hide the badge.",
+    "SvgIcon": "Draw an icon with an SVG path that inherits its surrounding color. Here the envelope sits underneath the changing message count."
+  },
+  "Chips": {
+    "Chip": "Use short labels to describe items or states. These chips use different theme colors for design, review and approval."
+  },
+  "Lists": {
+    "List": "Arrange related items in a vertical list. The switch and the action row both update Alex’s availability.",
+    "ListItem": "A list item keeps the avatar, text and secondary action aligned in one row. Toggle the switch to update its contents.",
+    "ListItemAvatar": "Reserve space for an avatar at the start of a row so adjacent names and descriptions line up.",
+    "ListItemButton": "Make a whole row actionable. Choose Change status to update the team member’s availability.",
+    "ListItemIcon": "Give an action a leading icon. The circular arrow sits before the Change status label.",
+    "ListItemSecondaryAction": "Place an independent action at the end of a list item. Here the switch controls availability.",
+    "ListItemText": "Combine a primary label and a secondary line. Changing the status keeps the name in place and updates the line below it.",
+    "ListSubheader": "Introduce a group of related rows with a short heading. Team labels the section above the member details.",
+    "Divider": "Separate related groups with a thin line. Here the divider distinguishes the team member from the action below."
+  },
+  "Tooltips": {
+    "Tooltip": "Hover over the star to read its action. Select the star and hover again to see the updated hint."
+  },
+  "TypographyScale": {
+    "Typography": "Set the visual style independently from the HTML heading level. Compare the heading, body and caption in this type scale."
+  },
+  "DataTable": {
+    "Table": "Compare storage plans, sort by capacity and move between pages. The table keeps its headings and navigation in place.",
+    "TableBody": "Render the rows for the current page inside the table body. Sort by storage to change their order.",
+    "TableCell": "Each cell holds one value. Right-align the storage amounts to make the numbers easier to compare.",
+    "TableContainer": "Wrap the table in a surface that can contain wide rows. Try narrowing the window to check how it fits.",
+    "TableFooter": "Keep the page controls below the data. The footer spans both columns while the body changes pages.",
+    "TableHead": "Give each column a heading. The Storage header also contains a control for reversing the sort order.",
+    "TablePagination": "Split the four storage plans into two pages. Use the arrows in the footer to change the visible rows.",
+    "TableRow": "Group a plan and its storage amount into one row. Sorting moves both cells together.",
+    "TableSortLabel": "Make a column heading sortable. Select Storage to reverse the order and the arrow direction."
+  },
+  "TablePaginationControls": {
+    "TablePaginationActions": "Use the navigation controls independently of a full table. Move through the pages and check which arrows remain available."
+  },
+  "Alerts": {
+    "Alert": "Show a message that stays in context. Go offline to switch from a success message to a warning.",
+    "AlertTitle": "Give an alert a short heading. Switching connection state changes the title and the explanation underneath."
+  },
+  "ProgressIndicators": {
+    "CircularProgress": "Use a ring when space is limited. Move the slider to change how much of the circle is filled.",
+    "LinearProgress": "Show completion along a horizontal track. The line and the circular indicator share the same percentage."
+  },
+  "DialogWindow": {
+    "Dialog": "Ask for a decision before continuing. Open the dialog and compare what happens when you cancel or save.",
+    "DialogActions": "Group the choices at the bottom of a dialog. Open it to try the Cancel and Save actions.",
+    "DialogContent": "Place the details of a decision between its title and actions. Open the dialog to see the content area.",
+    "DialogContentText": "Use a short paragraph to explain what will happen. Open the dialog to read the note about editing a draft.",
+    "DialogTitle": "State the decision at the top of the dialog. The title also provides the dialog’s accessible name."
+  },
+  "SnackbarMessage": {
+    "Snackbar": "Give brief feedback without interrupting the task. Archive a message to reveal an Undo action.",
+    "SnackbarContent": "Pair a short message with an optional action. Archive the message and choose Undo to restore it."
+  },
+  "LoadingSkeleton": {
+    "Skeleton": "Reserve space for content while it loads. Choose Finish loading to replace the placeholder shapes with a result."
+  },
+  "BackdropOverlay": {
+    "Backdrop": "Dim the area behind an active task. Show the backdrop, then select it to dismiss the progress indicator."
+  },
+  "AccordionPanels": {
+    "Accordion": "Expand or collapse a panel to reveal settings. Change the schedule, close the panel and reopen it to check the selection.",
+    "AccordionActions": "Put actions underneath the expanded content. Switch between weekly and daily email summaries.",
+    "AccordionDetails": "Keep supporting information inside the expandable region. Change the delivery schedule to update the details.",
+    "AccordionSummary": "Use the heading as the control for expanding a section. Select Email updates to open or close the panel."
+  },
+  "MediaCard": {
+    "Card": "Group a title, illustration and actions around one subject. Select the kingfisher for a field note or save the card.",
+    "CardActionArea": "Make the image and its caption a single target. Select either to reveal the field note.",
+    "CardActions": "Keep secondary actions separate from the main card target. Saving the card leaves the field note unchanged.",
+    "CardContent": "Place the supporting text below the image. Select the illustration to change the caption.",
+    "CardHeader": "Identify the subject with a title and a short subtitle above the illustration.",
+    "CardMedia": "Place an image in a card and supply alternative text. The illustration keeps its proportions as the card changes size."
+  },
+  "AppBarMenu": {
+    "AppBar": "Keep a screen title and its main actions together. Use either end of the bar to switch mailboxes.",
+    "Toolbar": "Align the icon, title and action inside the app bar. The title fills the available space between the controls."
+  },
+  "PaperElevation": {
+    "Paper": "Compare surfaces at three elevations. The shadow changes with the elevation value."
+  },
+  "NavigationTabs": {
+    "Tabs": "Switch between three panels. The selected tab and the panel content share one index.",
+    "Tab": "Choose an individual tab to display its panel. The selected state follows the current index.",
+    "TabScrollButton": "Move through the tabs with the arrows. The control at each end becomes disabled when you reach its limit."
+  },
+  "BottomNavigationBar": {
+    "BottomNavigation": "Switch between three top-level destinations. The bar keeps the active destination highlighted.",
+    "BottomNavigationAction": "Pair a destination label with an icon. Select Recent, Favorites or Nearby to change the current action.",
+    "Icon": "Use a text glyph as an icon. Each destination pairs a symbol with its name."
+  },
+  "BreadcrumbLinks": {
+    "Breadcrumbs": "Show the path to the current location. Choose a parent level and return to the album list.",
+    "Link": "Use a link for a destination or render it as a button for a local action. These breadcrumbs update the path in place."
+  },
+  "PaginationPages": {
+    "Pagination": "Go straight to a page by number or move one page at a time with the arrows.",
+    "PaginationItem": "Render one page number with its own selected and disabled states. The standalone item reflects your choice above."
+  },
+  "TemporaryDrawers": {
+    "Drawer": "Open a temporary panel from the left edge to reveal folders, then close it to return to the current view.",
+    "SwipeableDrawer": "Choose Swipeable to open a panel on the right. Swipe toward the edge or use the Close button."
+  },
+  "DropdownMenu": {
+    "Menu": "Open the sorting menu and choose an order. The button label reflects your selection."
+  },
+  "MenuListActions": {
+    "MenuList": "Present a list of actions without a popup. Try Cut and Copy and compare them with the disabled Paste option.",
+    "MenuItem": "Each item represents one choice. Select Cut or Copy to see the action reflected beside the menu."
+  },
+  "SpeedDialActions": {
+    "SpeedDial": "Open a compact set of quick actions from one button. Select an action to see its result.",
+    "SpeedDialAction": "Give each shortcut a label and an icon. Expand the dial to try Favorite and Share.",
+    "SpeedDialIcon": "Use a recognizable symbol for the main trigger. Open and close the dial to compare its states."
+  },
+  "CheckoutStepper": {
+    "Stepper": "Show progress through a checkout. Choose any step to see its instructions and which steps are complete.",
+    "Step": "Represent a stage in the checkout. Moving to Review marks the previous two stages complete.",
+    "StepButton": "Make step labels interactive so people can revisit earlier choices. Select Payment, then Delivery.",
+    "StepConnector": "Connect the stages visually. The vertical lines follow the sequence from Delivery to Review.",
+    "StepContent": "Reveal instructions for the active stage. Switch steps to see which content is visible.",
+    "StepLabel": "Name a stage in the flow. The final step places a Review label inside its navigation button."
+  },
+  "MobileSteps": {
+    "MobileStepper": "Use dots and two actions to guide a short flow. Move forward to the final step and reset it.",
+    "StepIcon": "Show the current step number alongside the stage name. Choose Next to update the icon."
+  },
+  "ResponsiveGrid": {
+    "Grid": "Distribute twelve columns between two items. Change columns to compare an uneven split with equal halves.",
+    "Box": "Give each grid item its own styled container. The numbers inside the boxes show how many columns they occupy.",
+    "Container": "Constrain the width of a layout and center its content. Resize the window to see where the grid stops growing."
+  },
+  "StackSpacing": {
+    "Stack": "Arrange items along one axis. Cycle the spacing to see the gap increase in eight-pixel steps."
+  },
+  "ImageGallery": {
+    "ImageList": "Lay out a collection of images in a grid. This example uses three equal columns with a small gap.",
+    "ImageListItem": "Keep each illustration and its caption together in one grid cell.",
+    "ImageListItemBar": "Add a short caption to each image. Positioning the bar below the illustration keeps the artwork visible."
+  },
+  "TextareaAutosizing": {
+    "TextareaAutosize": "Enter several lines of text. The field grows from two rows up to a maximum of five."
+  },
+  "Transitions": {
+    "Fade": "Choose Hide and Show to change the opacity of the first label. Compare its transition with the others.",
+    "Collapse": "Toggle the content to see the space underneath the row open and close.",
+    "Grow": "Show and hide the labels to compare a change of scale with a change of opacity.",
+    "Slide": "Toggle the row to see the Slide label enter from below.",
+    "Zoom": "Toggle the labels and watch the Zoom item change size around its center."
+  },
+  "ModalPanel": {
+    "Modal": "Put custom content above a backdrop. Open the panel, then dismiss it using Escape or the Close button."
+  },
+  "PopoverAndPopper": {
+    "Popover": "Open the popover to show a short message above the page. Select the space outside it to dismiss it.",
+    "Popper": "Position content relative to a trigger. Choose Popper to place the message underneath its anchor.",
+    "ClickAwayListener": "Open either message and click elsewhere in the preview. The outside interaction clears the active overlay."
+  },
+  "PortalDestination": {
+    "Portal": "Render a message outside its parent element. Move it inside to compare the two positions."
+  },
+  "ClientRendering": {
+    "NoSsr": "Defer content until the client renders. The message inside this wrapper appears in the browser.",
+    "CssBaseline": "Apply a consistent starting point for element styles. The example combines the baseline with a local color rule.",
+    "ScopedCssBaseline": "Limit baseline styles to a section of the interface. The wrapper encloses both the message and its button.",
+    "GlobalStyles": "Apply a rule to a CSS selector. Change color to see the rule update the message.",
+    "InitColorSchemeScript": "Set an initial color scheme for the document. This setup component has no visible control of its own. The example uses the system preference."
+  }
+}

@@ -7,37 +7,13 @@ body {
   margin: 0;
 }
 .preview.mui {
-  --mui-radius-button: 5px;
-  --mui-control-height: 36px;
-  --mui-control-padding: 6px 13px;
   --mui-button-weight: 550;
-  --mui-primary-main: #1976d2;
-  --mui-background: #f7f9fc;
   display: grid;
   place-items: center;
   grid-template-columns: minmax(0, 1fr);
   padding: 16px;
-  min-height: 156px;
+  min-height: 248px;
   background: transparent;
-}
-@media (prefers-color-scheme: dark) {
-  .preview.mui,
-  .preview .mui {
-    --mui-background: #101c2b;
-    --mui-text: #f1f6ff;
-    --mui-text-secondary: #b5c5da;
-    --mui-surface: #1c2a3d;
-    --mui-surface-raised: #20314b;
-    --mui-surface-container: #243650;
-    --mui-divider: #40516b;
-    --mui-primary-main: #90caf9;
-    --mui-primary-contrast: #071a34;
-    --mui-primary-hover: #badcff;
-    --mui-primary-container: #183a61;
-    --mui-primary-on-container: #cbe6ff;
-    --mui-hover: #2b405a;
-    --mui-selected: #274972;
-  }
 }
 .preview > *,
 .mui-stack,
@@ -116,7 +92,7 @@ body {
 }
 .wide .mui-svg-icon,
 .mui-progress-line {
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink);
 }
 .wide strong {
   min-width: 42px;
@@ -162,7 +138,7 @@ body {
   cursor: pointer;
 }
 .preview .mui-field-control:focus-within {
-  border-color: var(--mui-primary-main);
+  border-color: var(--mui-primary-ink);
   box-shadow: 0 0 0 1px var(--mui-primary-main);
 }
 .preview .mui-field-control input {
@@ -199,10 +175,10 @@ body {
   margin-inline-start: -1px;
 }
 .preview .mui-button-group > button:first-child {
-  border-radius: 5px 0 0 5px;
+  border-radius: var(--mui-radius-button) 0 0 var(--mui-radius-button);
 }
 .preview .mui-button-group > button:last-child {
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 var(--mui-radius-button) var(--mui-radius-button) 0;
 }
 .preview button.mui-toggle-button {
   background: transparent;
@@ -210,7 +186,7 @@ body {
 }
 .preview button.mui-toggle-button[aria-pressed="true"] {
   background: var(--mui-primary-container);
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink);
 }
 .preview button.mui-fab:not(.mui-fab-extended),
 .mui-dial-trigger {
@@ -242,7 +218,7 @@ body {
 }
 .preview .mui-list {
   margin: 0;
-  border-radius: 8px;
+  border-radius: var(--mui-radius-card);
   list-style: none;
 }
 .preview .mui-list-item {
@@ -261,7 +237,7 @@ body {
 }
 .preview .mui-table-container {
   background: var(--mui-surface);
-  border-radius: 6px;
+  border-radius: var(--mui-radius);
   width: 100%;
 }
 .preview .mui-table-cell {
@@ -274,7 +250,7 @@ body {
 .preview .mui-dialog {
   max-width: calc(100% - 14px);
   max-height: calc(100% - 8px);
-  border-radius: 9px;
+  border-radius: var(--mui-radius-dialog);
 }
 .preview .mui-dialog-title,
 .preview .mui-dialog-body {
@@ -354,12 +330,12 @@ body {
     .mui-bottom-action[aria-current],
     .mui-step-button[aria-current]
   ) {
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink);
 }
 .preview .mui-link {
   min-width: 0;
   padding: 0;
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink);
 }
 .preview .mui-page-list {
   margin: 0;
@@ -380,7 +356,7 @@ body {
   padding: 8px;
 }
 .preview .mui-bottom-nav {
-  border-radius: 8px;
+  border-radius: var(--mui-radius-card);
 }
 .preview .mui-positioned-paper {
   top: 50%;
@@ -400,7 +376,7 @@ body {
   margin: 3px;
   padding: 10px;
   background: var(--mui-primary-container);
-  border-radius: 6px;
+  border-radius: var(--mui-radius);
   color: var(--mui-primary-on-container);
 }
 .preview .mui-image-grid {
@@ -420,7 +396,7 @@ body {
 }
 .panel,
 .note {
-  border-radius: 6px;
+  border-radius: var(--mui-radius);
   padding: 12px;
   color: var(--mui-text);
   background: var(--mui-surface);
@@ -468,4 +444,20 @@ body > div .destination {
     transition-duration: 0s !important;
     animation: none !important;
   }
+}
+.settings {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 340px);
+  border-radius: var(--mui-radius-card);
+  border: 1px solid var(--mui-divider);
+  background: var(--mui-surface);
+  padding: clamp(14px, 4vw, 26px);
+  box-shadow: 0 4px 16px #2039580d;
+}
+.settings .wide {
+  width: 100%;
+}
+.settings .cluster:last-child {
+  justify-content: flex-end;
 }

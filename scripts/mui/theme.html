@@ -1,0 +1,34 @@
+<form class="theme" aria-label="Customize theme">
+  <fieldset>
+    <legend>Color mode</legend>
+    <div class="segments">
+      <label><input type="radio" name="mode" value="system" />System</label>
+      <label><input type="radio" name="mode" value="light" />Light</label>
+      <label><input type="radio" name="mode" value="dark" />Dark</label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Primary color</legend>
+    <div class="colors">
+      <button type="button" data-color="#1976d2" aria-label="Blue"></button>
+      <button type="button" data-color="#7043c9" aria-label="Violet"></button>
+      <button type="button" data-color="#bc3267" aria-label="Berry"></button>
+      <button type="button" data-color="#bb4d12" aria-label="Orange"></button>
+      <button type="button" data-color="#00806c" aria-label="Teal"></button>
+      <input type="color" name="color" aria-label="Custom primary color" />
+    </div>
+    <label class="hex">Hex<input aria-label="Primary color hex" name="hex" maxlength="7" spellcheck="false" pattern="#[a-fA-F0-9]{6}" /></label>
+  </fieldset>
+  <label class="radius">Corner radius <output for="radius"></output>
+    <input id="radius" name="radius" type="range" min="0" max="24" />
+  </label>
+  <fieldset>
+    <legend>Density</legend>
+    <div class="segments">
+      <label><input type="radio" name="density" value="compact" />Compact</label>
+      <label><input type="radio" name="density" value="normal" />Default</label>
+      <label><input type="radio" name="density" value="roomy" />Roomy</label>
+    </div>
+  </fieldset>
+  <button type="button" class="plain" id="defaults">Reset theme</button>
+</form>

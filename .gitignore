@@ -63,3 +63,5 @@ __pycache__/
 
 # Compiled by scripts/site_assets.py for Cloudflare Pages
 /site/assets/mui-runtime/
+/site/mui.html
+/site/mui/

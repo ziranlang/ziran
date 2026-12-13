@@ -15,6 +15,7 @@ DEMOS = {
     'marked': ('Marked', 'Edit the Markdown to see its HTML. Switch between block and inline parsing, or toggle GitHub Flavored Markdown (GFM).'),
 }
 NOTICES = {
+    'three': (ROOT / 'modules/three/THREE-LICENSE',),
     'love': (ROOT / 'modules/love/LICENSE', ROOT / 'modules/love/assets/fonts/LICENSE-Vera.txt',
              ASSETS / 'framework-runtime/love-ts-gallery-native-theora-licenses.txt'),
     'marked': (ROOT / 'modules/text/MARKED-LICENSE.txt',),

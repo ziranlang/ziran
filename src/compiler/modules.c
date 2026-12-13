@@ -584,7 +584,8 @@ static void binary_types(Frontend *f, SourceModule *m) {
   while (*text) {
     const char *newline = strchr(text, '\n');
     const char *end = newline ? newline + 1 : text + strlen(text);
-    if (!strncmp(text, "export type ", sizeof("export type ") - 1)) {
+    if (!strncmp(text, "export type ", sizeof("export type ") - 1) ||
+        !strncmp(text, "type ", sizeof("type ") - 1)) {
       size_t length = (size_t)(end - text);
       memcpy(out, text, length);
       out += length;
@@ -596,7 +597,7 @@ static void binary_types(Frontend *f, SourceModule *m) {
   *declarations = (Source){path, types, (size_t)(out - types), &f->arena};
   Node *tree = source_parse(declarations);
   for (Node *n = tree->items; n; n = n->next) {
-    if (n->kind != N_TYPE || !(n->flags & F_EXPORT)) {
+    if (n->kind != N_TYPE) {
       source_error(declarations, n->start, "invalid published type declaration");
     }
     n->scope = m->scope;
@@ -613,7 +614,8 @@ static Symbol *module_export(SourceModule *m, const char *name, int is_type) {
     return s;
   }
   s = frontend_find(m->scope, name, is_type);
-  if (!s || s->scope != m->scope || (m->tree && !(s->declaration->flags & F_EXPORT))) {
+  if (!s || s->scope != m->scope ||
+      ((m->tree || is_type) && !(s->declaration->flags & F_EXPORT))) {
     return NULL;
   }
   return s;

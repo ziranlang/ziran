@@ -3,6 +3,9 @@
 #include <string.h>
 
 typedef struct {
+  Frontend *frontend;
+  SourceModule *module;
+  Scope *scope;
   char *data;
   size_t length, capacity;
 } Text;
@@ -42,6 +45,71 @@ static void quote(Text *out, const char *s) {
   append(out, "\"");
 }
 
+static void signature(Text *, Type *, Node *, Type **, size_t);
+
+/* Keep type parameters in the public signature so a consumer of a locked
+ * module gets the same contextual callback types as a source import. */
+static void parameters(Text *out, Node *decl, Type **seen, size_t depth) {
+  if (!decl || !decl->type_parameters) {
+    return;
+  }
+  Frontend *f = out->frontend;
+  out->scope = frontend_scope(f, decl->scope ? decl->scope : out->scope, decl);
+  frontend_declare_type_parameters(f, out->scope, decl);
+  append(out, "<");
+  for (Node *p = decl->type_parameters; p; p = p->next) {
+    if (p != decl->type_parameters) {
+      append(out, ", ");
+    }
+    append(out, p->text);
+    if (p->annotation) {
+      append(out, " extends ");
+      signature(out, frontend_type(f, out->scope, p->annotation), decl, seen, depth);
+    }
+    if (p->a) {
+      append(out, " = ");
+      signature(out, frontend_type(f, out->scope, p->a), decl, seen, depth);
+    }
+  }
+  append(out, ">");
+}
+
+/* Structural signatures can refer back to a named type from another module.
+ * Carry its definition privately in the entry's declaration file. */
+static const char *recursive_name(Text *out, Type *type) {
+  Node *decl = type->syntax;
+  SourceModule *module = out->module;
+  if (decl->source == &module->source || module != out->frontend->entry) {
+    return decl->text;
+  }
+  Scope *exports = module->type_exports;
+  for (Symbol *s = exports ? exports->symbols : NULL; s; s = s->next) {
+    if (frontend_resolve(s)->declaration == decl) {
+      return s->name;
+    }
+  }
+  Frontend *f = out->frontend;
+  if (!module->signature_types) {
+    module->signature_types = frontend_scope(f, NULL, NULL);
+  }
+  Scope *types = module->signature_types;
+  size_t index = 0;
+  for (Symbol *s = types->symbols; s; s = s->next) {
+    if (s->declaration == decl) {
+      return s->name;
+    }
+    index++;
+  }
+  char *name = source_alloc(&f->arena, 48);
+  do {
+    snprintf(name, 48, "__ZiranType%zu", index++);
+  } while (frontend_find(module->scope, name, 1) ||
+           (exports && frontend_find(exports, name, 1)) ||
+           frontend_find(types, name, 1));
+  frontend_declare(f, types, name, decl, 1)->type = type;
+  return name;
+}
+
 static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth) {
   if (!t) {
     append(out, "unknown");
@@ -52,13 +120,14 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
       /* A named recursive edge can refer to the declaration exported alongside
        * the value. Keep the outer definition structural for all consumers. */
       Node *decl = t->syntax;
-      if (decl && decl->kind == N_INTERFACE && (decl->flags & F_EXPORT) &&
-          !decl->type_parameters && decl->source == node->source) {
-        append(out, decl->text);
+      if (decl && (decl->kind == N_INTERFACE || decl->kind == N_TYPE) &&
+          !decl->type_parameters &&
+          ((decl->flags & F_EXPORT) || decl->source != &out->module->source)) {
+        append(out, recursive_name(out, t));
         return;
       }
       source_error(node->source, node->start,
-                   "recursive public type needs an exported interface");
+                   "recursive public type needs an exported interface or alias");
     }
   }
   if (depth == 128) {
@@ -67,6 +136,19 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
   seen[depth++] = t;
   if (t->library_name || t->kind == TYPE_BIGINT) {
     append(out, t->library_name ? t->library_name : "bigint");
+    return;
+  }
+  if (t->syntax && t->syntax->kind == N_TYPE_PARAMETER) {
+    Symbol *param = frontend_find(out->scope, t->syntax->text, 1);
+    if (param && param->declaration == t->syntax) {
+      append(out, param->name);
+      return;
+    }
+  }
+  if (t->kind == TYPE_PROMISE) {
+    append(out, "Promise<");
+    signature(out, t->element, node, seen, depth);
+    append(out, ">");
     return;
   }
   if (t->kind == TYPE_NEVER) {
@@ -144,6 +226,8 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     return;
   }
   if (t->kind == ZX_FUNCTION) {
+    Scope *scope = out->scope;
+    parameters(out, t->syntax, seen, depth);
     append(out, "(");
     for (size_t i = 0; i < t->arity; i++) {
       char name[32];
@@ -172,6 +256,7 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     } else {
       signature(out, t->result, node, seen, depth);
     }
+    out->scope = scope;
     return;
   }
   if (t->kind == ZX_VOID && t->name) {
@@ -191,12 +276,27 @@ void frontend_type_declarations(Frontend *f, SourceModule *m, FILE *out) {
         continue;
       }
       Node *declaration = frontend_resolve(s)->declaration;
-      Text text = {0};
+      Text text = {.frontend = f, .module = m, .scope = m->scope};
       Type *seen[128];
+      parameters(&text, declaration, seen, 0);
+      append(&text, " = ");
       signature(&text, frontend_symbol_type(f, s), declaration, seen, 0);
-      fprintf(out, "export type %s = %s;\n", s->name, text.data);
+      fprintf(out, "export type %s%s;\n", s->name, text.data);
       free(text.data);
     }
+  }
+  /* Serializing one imported alias can discover another recursive edge. */
+  Symbol *done = NULL;
+  while (m->signature_types && m->signature_types->symbols != done) {
+    Symbol *head = m->signature_types->symbols;
+    for (Symbol *s = head; s != done; s = s->next) {
+      Text text = {.frontend = f, .module = m, .scope = m->scope};
+      Type *seen[128];
+      signature(&text, s->type, s->declaration, seen, 0);
+      fprintf(out, "type %s = %s;\n", s->name, text.data);
+      free(text.data);
+    }
+    done = head;
   }
 }
 
@@ -229,7 +329,7 @@ void frontend_exports(Frontend *f, SourceModule *m) {
       source_error(n->source, n->start,
                    "exported values require a concrete supported type");
     }
-    Text text = {0};
+    Text text = {.frontend = f, .module = m, .scope = m->scope};
     Type *seen[128];
     signature(&text, type, n, seen, 0);
     module->exports =

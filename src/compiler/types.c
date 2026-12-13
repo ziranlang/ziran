@@ -1062,7 +1062,22 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       return n->type = t;
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
+    if (!s && strchr(name, '.')) {
+      s = frontend_jsx_alias(f, name);
+    }
     if (!s || s->scope == f->library) {
+      static const char *const nodes[] = {
+          "HTMLElement",       "HTMLDivElement",     "HTMLFormElement",
+          "HTMLButtonElement", "HTMLDetailsElement", "HTMLCanvasElement",
+          "HTMLInputElement",  "HTMLSelectElement",  "HTMLTextAreaElement",
+          "ShadowRoot",        "DocumentFragment"};
+      for (size_t i = 0; i < sizeof nodes / sizeof *nodes; i++) {
+        if (!strcmp(name, nodes[i])) {
+          t = frontend_primitive(f, TYPE_ANY);
+          t->name = "WebIDL";
+          return n->type = t;
+        }
+      }
       if (!strcmp(name, "Function") || !strcmp(name, "CallableFunction") ||
           !strcmp(name, "IArguments")) {
         if (n->items) {
@@ -1940,6 +1955,8 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
                                              "MessageChannel",
                                              "EventSource",
                                              "Event",
+                                             "KeyboardEvent",
+                                             "PointerEvent",
                                              "MouseEvent",
                                              "DragEvent",
                                              "MessageEvent",
@@ -2422,6 +2439,9 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     static const char *names[] = {"id", "tagName", "localName", "className", NULL};
     Type *element = object_fields(f, names, ZX_STRING);
     property(f, element, "isConnected", frontend_primitive(f, ZX_BOOLEAN), 0);
+    property(f, element, "focus",
+             library_function(f, frontend_primitive(f, ZX_VOID), 0, NULL, NULL, NULL),
+             0);
     return frontend_union(f, element, frontend_primitive(f, ZX_NULL));
   }
   case ZX_BUILTIN_DROPPED:

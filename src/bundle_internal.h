@@ -23,6 +23,7 @@ typedef struct {
   char *text;
   size_t text_length;
   size_t inline_offset;
+  size_t parent_text_offset;
   int event;
   int arg;
   int drag_event;

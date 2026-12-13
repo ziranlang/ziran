@@ -230,6 +230,22 @@ static void collapse_spaces(char *text, InlineRuns *runs) {
   }
 }
 
+int layout_text_width(const Node *node, const Style *style, TextFont font) {
+  const char *source = node->text ? node->text : "";
+  if (!style->html) {
+    return text_font_width(font, source);
+  }
+  char *text = style->text_transform ? transform_text(source, style->text_transform)
+                                     : layout_copy_text(node);
+  if (style->white_space == WHITE_SPACE_NORMAL ||
+      style->white_space == WHITE_SPACE_NOWRAP) {
+    collapse_spaces(text, &(InlineRuns){0});
+  }
+  int width = text_font_width(font, text);
+  free(text);
+  return width;
+}
+
 /* Pre-line keeps hard breaks while collapsing other whitespace runs. */
 static void collapse_spaces_keep_breaks(char *text, InlineRuns *runs) {
   size_t written = 0, run = 0;
@@ -317,10 +333,11 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
   TextFont font = {box->font, box->size, box->weight, box->italic,
                    style->letter_spacing};
   /* Ordinary paragraphs can borrow node text until paint_run copies the lines. */
+  int normal = style->html && style->white_space == WHITE_SPACE_NORMAL;
   char *text = node->text;
   if (style->text_transform != TEXT_TRANSFORM_NONE) {
     text = transform_text(text, style->text_transform);
-  } else if (style->white_space == WHITE_SPACE_PRE_LINE ||
+  } else if (normal || style->white_space == WHITE_SPACE_PRE_LINE ||
              style->white_space == WHITE_SPACE_NOWRAP) {
     text = layout_copy_text(node);
   }
@@ -336,8 +353,13 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
   if (style->white_space == WHITE_SPACE_PRE_LINE) {
     /* Pre-line collapses space runs but keeps hard line breaks. */
     collapse_spaces_keep_breaks(text, &runs);
-  } else if (!multiline) {
+  } else if (normal || !multiline) {
     collapse_spaces(text, &runs);
+    if (!*text) {
+      free(runs.items);
+      free(text);
+      return y;
+    }
   }
   TextLayout layout;
   text_layout_init_cached(&layout, text, width, multiline, font, runs.items,

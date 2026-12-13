@@ -16,6 +16,7 @@
 #include "syntax.h"
 #include <strings.h>
 #include <math.h>
+#include <limits.h>
 
 /* Length values resolve against the declaration list being applied. The list
  * pre-scan fixes the element font size first, so em lengths are order
@@ -41,8 +42,8 @@ static double em_reference(const Style *style, const Style *parent) {
 }
 
 /* A resolved length: absolute pixels, or a bare percentage kept symbolic so
- * layout can size it against the containing block. Mixed percentage
- * expressions stay unsupported and their declaration is dropped. */
+ * layout can size it against the containing block. Mixed widths are
+ * evaluated later, when the containing block is known. */
 typedef struct {
   int mode;
   double value;
@@ -529,7 +530,47 @@ typedef struct CustomDefinition {
 
 static CustomDefinition *definitions;
 
+/* Keep the computed font and viewport units with a mixed width, but defer
+ * percentages until layout. Styles share expressions through css_reset. */
+typedef struct CssWidth {
+  struct CssWidth *next;
+  CssNumericContext context;
+  char value[];
+} CssWidth;
+
+static CssWidth *widths;
+
+static const CssWidth *width_expression(const char *value,
+                                        const CssNumericContext *context) {
+  for (CssWidth *it = widths; it; it = it->next) {
+    if (!memcmp(&it->context, context, sizeof *context) && !strcmp(it->value, value)) {
+      return it;
+    }
+  }
+  CssWidth *width = malloc(sizeof *width + strlen(value) + 1);
+  if (!width) {
+    fputs("css: cannot allocate width\n", stderr);
+    exit(1);
+  }
+  width->next = widths;
+  width->context = *context;
+  strcpy(width->value, value);
+  widths = width;
+  return width;
+}
+
+int css_width_pixels(const struct CssWidth *width, int available) {
+  int pixels = 0;
+  css_numeric_length(width->value, &width->context, available, &pixels);
+  return pixels;
+}
+
 void css_definitions_reset(void) {
+  while (widths) {
+    CssWidth *next = widths->next;
+    free(widths);
+    widths = next;
+  }
   while (definitions) {
     CustomDefinition *next = definitions->next;
     free(definitions);
@@ -1036,7 +1077,7 @@ static int token_is(const CssToken *token, const char *text) {
          !strncasecmp(token->start, text, token->length);
 }
 
-static int split_box(const char *value, int out[4]) {
+static int split_box(const char *value, int out[4], int allow_auto) {
   char buf[512];
   CssToken tokens[5];
   int n;
@@ -1052,10 +1093,10 @@ static int split_box(const char *value, int out[4]) {
       char token[128];
       int mode, v;
       if (!token_text(&tokens[i], token, sizeof token) ||
-          !parse_length(token, &mode, &v, 0, 0) || mode != STYLE_PX) {
+          !parse_length(token, &mode, &v, allow_auto, 0)) {
         return 0;
       }
-      vals[i] = v;
+      vals[i] = mode == STYLE_AUTO ? INT_MAX : v;
     }
     if (n == 1) {
       out[0] = out[1] = out[2] = out[3] = vals[0];
@@ -1098,6 +1139,7 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     if (!strcasecmp(p, "width")) {
       style->width = from->width;
       style->width_mode = from->width_mode;
+      style->width_expression = from->width_expression;
       inherit_fields(style, from, STYLE_WIDTH);
     } else {
       style->height = from->height;
@@ -1121,6 +1163,7 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
   } else if (!strcasecmp(p, "margin") || !strcasecmp(p, "padding")) {
     if (!strcasecmp(p, "margin")) {
       memcpy(style->margin, from->margin, sizeof style->margin);
+      style->margin_auto = from->margin_auto;
       style->flags |= STYLE_MARGIN;
     } else {
       memcpy(style->padding, from->padding, sizeof style->padding);
@@ -1142,6 +1185,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
       style->flags |= STYLE_PADDING;
     } else {
       style->margin[index] = from->margin[index];
+      style->margin_auto =
+          (style->margin_auto & ~(1u << index)) | (from->margin_auto & (1u << index));
       style->flags |= STYLE_MARGIN;
     }
   } else if (!strcasecmp(p, "color")) {
@@ -1212,6 +1257,7 @@ static int reset_property(const char *p, const char *v, Style *style,
     if (p[0] == 'w') {
       style->width = 0;
       style->width_mode = STYLE_AUTO;
+      style->width_expression = NULL;
     } else {
       style->height = 0;
       style->height_mode = STYLE_AUTO;
@@ -1228,6 +1274,9 @@ static int reset_property(const char *p, const char *v, Style *style,
     return 1;
   }
   if (!strcasecmp(p, "margin") || !strcasecmp(p, "padding")) {
+    if (!strcasecmp(p, "margin")) {
+      style->margin_auto = 0;
+    }
     style->flags &=
         ~(unsigned)(!strcasecmp(p, "margin") ? STYLE_MARGIN : STYLE_PADDING);
     return 1;
@@ -1240,6 +1289,7 @@ static int reset_property(const char *p, const char *v, Style *style,
                                                 : 3;
     style->flags &= ~(unsigned)STYLE_MARGIN;
     style->margin[idx] = 0;
+    style->margin_auto &= ~(1u << idx);
     return 1;
   }
   if (!strcasecmp(p, "padding-top") || !strcasecmp(p, "padding-right") ||
@@ -3211,7 +3261,69 @@ static int apply_prop(const char *prop, const char *value, Style *style,
        reset_property(p, v, style, parent))) {
     return 1;
   }
-  if (strcasecmp(p, "opacity") == 0) {
+  if (!strcasecmp(p, "object-fit")) {
+    if (!strcasecmp(v, "contain")) {
+      style->object_fit = OBJECT_CONTAIN;
+    } else if (!strcasecmp(v, "cover")) {
+      style->object_fit = OBJECT_COVER;
+    } else if (!strcasecmp(v, "fill") || wide_keyword(v)) {
+      style->object_fit =
+          !strcasecmp(v, "inherit") && parent ? parent->object_fit : OBJECT_FILL;
+    } else {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "object-position")) {
+    if (wide_keyword(v)) {
+      int inherit = !strcasecmp(v, "inherit") && parent;
+      style->object_x = inherit ? parent->object_x : 0;
+      style->object_y = inherit ? parent->object_y : 0;
+      return 1;
+    }
+    char parts[3][512];
+    int count = css_value_parts(v, parts, 3, 0);
+    if (count < 1 || count > 2) {
+      goto bad;
+    }
+    int axes[2] = {0};
+    int reversed = !strcasecmp(parts[0], "top") || !strcasecmp(parts[0], "bottom") ||
+                   (count == 2 &&
+                    (!strcasecmp(parts[1], "left") || !strcasecmp(parts[1], "right")));
+    for (int i = 0; i < count; i++) {
+      int axis = reversed ? 1 - i : i;
+      const char *part = parts[i];
+      int n, mode;
+      if (!strcasecmp(part, "center")) {
+        n = 50;
+      } else if (!strcasecmp(part, axis ? "top" : "left")) {
+        n = 0;
+      } else if (!strcasecmp(part, axis ? "bottom" : "right")) {
+        n = 100;
+      } else if (!parse_length(part, &mode, &n, 0, 1) || mode != STYLE_PERCENT ||
+                 n < 0 || n > 100) {
+        goto bad;
+      }
+      axes[axis] = n - 50;
+    }
+    style->object_x = axes[0];
+    style->object_y = axes[1];
+  } else if (!strcasecmp(p, "aspect-ratio")) {
+    if (wide_keyword(v) || !strcasecmp(v, "auto")) {
+      style->aspect_ratio =
+          !strcasecmp(v, "inherit") && parent ? parent->aspect_ratio : 0;
+      return 1;
+    }
+    char parts[4][512];
+    int count = css_value_parts(v, parts, 4, 1);
+    CssNumeric a, b = {1, CSS_NUM_NUMBER};
+    if ((count != 1 && (count != 3 || strcmp(parts[1], "/"))) ||
+        !css_numeric_read(parts[0], &image_context, &a) || a.unit != CSS_NUM_NUMBER ||
+        (count == 3 && (!css_numeric_read(parts[2], &image_context, &b) ||
+                        b.unit != CSS_NUM_NUMBER)) ||
+        a.value < 0 || b.value < 0) {
+      goto bad;
+    }
+    style->aspect_ratio = b.value ? (float)(a.value / b.value) : 0;
+  } else if (strcasecmp(p, "opacity") == 0) {
     double opacity;
     if (!strcasecmp(v, "inherit")) {
       opacity = parent && parent->opacity_set ? parent->opacity : 1;
@@ -3235,16 +3347,18 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->opacity_set = 1;
   } else if (strcasecmp(p, "margin") == 0) {
     int vals[4];
-    if (!split_box(v, vals)) {
+    if (!split_box(v, vals, 1)) {
       goto bad;
     }
     for (int i = 0; i < 4; i++) {
-      style->margin[i] = (short)vals[i];
+      style->margin[i] = vals[i] == INT_MAX ? 0 : (short)vals[i];
+      style->margin_auto =
+          (style->margin_auto & ~(1u << i)) | ((vals[i] == INT_MAX) << i);
     }
     style->flags |= STYLE_MARGIN;
   } else if (strcasecmp(p, "padding") == 0) {
     int vals[4];
-    if (!split_box(v, vals)) {
+    if (!split_box(v, vals, 0)) {
       goto bad;
     }
     for (int i = 0; i < 4; i++) {
@@ -3258,9 +3372,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
              strcasecmp(p, "margin-bottom") == 0 || strcasecmp(p, "margin-left") == 0) {
     int mode, n;
     int idx = p[7] == 't' ? 0 : p[7] == 'r' ? 1 : p[7] == 'b' ? 2 : 3;
-    if (!parse_length(v, &mode, &n, 0, 0) || mode != STYLE_PX) {
+    if (!parse_length(v, &mode, &n, 1, 0)) {
       goto bad;
     }
+    style->margin_auto =
+        (style->margin_auto & ~(1u << idx)) | ((mode == STYLE_AUTO) << idx);
     style->margin[idx] = (short)n;
     style->flags |= STYLE_MARGIN;
   } else if (strcasecmp(p, "padding-top") == 0 || strcasecmp(p, "padding-right") == 0 ||
@@ -3275,10 +3391,22 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->flags |= STYLE_PADDING;
   } else if (strcasecmp(p, "width") == 0 || strcasecmp(p, "height") == 0) {
     int mode, n;
+    const CssWidth *expression = NULL;
     if (!parse_length(v, &mode, &n, 1, 1)) {
-      goto bad;
+      CssNumericContext context = {em_base, root_font, css_viewport_extent(0),
+                                   css_viewport_extent(1)};
+      if (p[0] != 'w' || !strchr(v, '%') || !strchr(v, '(') ||
+          !css_numeric_length(v, &context, 100, &n)) {
+        goto bad;
+      }
+      mode = STYLE_CALC;
+      n = 0;
+      if (!dry) {
+        expression = width_expression(v, &context);
+      }
     }
     if (p[0] == 'w') {
+      style->width_expression = expression;
       style->width_mode = (unsigned char)mode;
       style->width = (short)n;
       style->flags |= STYLE_WIDTH;
@@ -3367,17 +3495,18 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       goto bad;
     }
   } else if (strcasecmp(p, "display") == 0) {
-    if (strcasecmp(v, "block") == 0) {
+    if (!strcasecmp(v, "block") || !strcasecmp(v, "inline-block")) {
       style->display = STYLE_DISPLAY_BLOCK;
-    } else if (strcasecmp(v, "flex") == 0) {
+    } else if (!strcasecmp(v, "flex") || !strcasecmp(v, "inline-flex")) {
       style->display = STYLE_DISPLAY_FLEX;
     } else if (strcasecmp(v, "none") == 0) {
       style->display = STYLE_DISPLAY_NONE;
-    } else if (strcasecmp(v, "grid") == 0) {
+    } else if (!strcasecmp(v, "grid") || !strcasecmp(v, "inline-grid")) {
       style->display = STYLE_DISPLAY_GRID;
     } else {
       goto bad;
     }
+    style->inline_box = !strncasecmp(v, "inline-", 7);
     style->flags |= STYLE_DISPLAY;
   } else if (strcasecmp(p, "flex-direction") == 0) {
     if (strcasecmp(v, "row") == 0) {
@@ -3571,8 +3700,20 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->flags |= STYLE_GAP;
   } else if (strcasecmp(p, "min-width") == 0 || strcasecmp(p, "max-width") == 0) {
     int mode, n;
+    if (!strcasecmp(v, "none") && p[1] == 'a') {
+      style->flags &= ~(unsigned)STYLE_MAX_WIDTH;
+      return 1;
+    }
     if (!parse_length(v, &mode, &n, 0, 1) || n < 0) {
-      goto bad;
+      const char *cursor = v;
+      CssLexeme unit;
+      css_token_next(&cursor, &unit);
+      if (unit.kind != CSS_TOKEN_DIMENSION || *cursor || strcasecmp(unit.text, "ch") ||
+          !isfinite(unit.number) || unit.number < 0 || unit.number > 3276) {
+        goto bad;
+      }
+      mode = STYLE_CH;
+      n = (int)(unit.number * 10 + .5);
     }
     if (p[1] == 'i') {
       style->min_width = (short)n;

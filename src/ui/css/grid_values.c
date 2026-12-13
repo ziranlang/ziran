@@ -141,6 +141,7 @@ int css_grid_declaration(const char *property, const char *value, Style *style,
                          int dry_run) {
   if (!strcasecmp(property, "display") && !strcasecmp(value, "grid")) {
     style->display = STYLE_DISPLAY_GRID;
+    style->inline_box = 0;
     style->flags |= STYLE_DISPLAY;
     return 1;
   }

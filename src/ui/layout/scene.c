@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../scroll.h"
+#include "../css/border.h"
 #include "../labels.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -227,6 +228,11 @@ AppClip layout_content_clip(const Bundle *b, int index) {
   const Style *s = &b->style[n->style_id];
   int border = (s->flags & STYLE_BORDER) ? s->border : 0;
   AppClip clip = {n->x + border, n->y + border, n->w - 2 * border, n->h - 2 * border};
+  if (s->html) {
+    int left = css_border_width(s, 3), top = css_border_width(s, 0);
+    clip = (AppClip){n->x + left, n->y + top, n->w - left - css_border_width(s, 1),
+                     n->h - top - css_border_width(s, 2)};
+  }
   if (clip.w < 0) {
     clip.w = 0;
   }
@@ -247,6 +253,21 @@ AppClip layout_content_clip(const Bundle *b, int index) {
 void layout_clip_contents(Bundle *b, int index, int first_paint) {
   Node *n = &b->node[index];
   AppClip clip = layout_content_clip(b, index);
+  const Style *style = &b->style[n->style_id];
+  int radius = 0;
+  if (style->html && (style->border_css.radius_set || style->radius)) {
+    CssBorderPaint border;
+    css_border_prepare(style, n->w, n->h, style->color, &border);
+    /* A uniform inner curve can be carried by the image mask when the
+     * replaced content exactly fills the parent's overflow clip. */
+    radius = (int)(border.radius[0] - border.width[0]);
+    for (int i = 0; i < 8; i++) {
+      if (border.radius[i] != border.radius[0] ||
+          border.width[i / 2] != border.width[0]) {
+        radius = 0;
+      }
+    }
+  }
   ScrollBox *port = n->scroll;
   if (port && port->retained == SCROLL_PAN) {
     if (first_paint > port->content.from.paint ||
@@ -263,6 +284,13 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
     AppPaint *p = &b->scene.paint[i];
     if (port && i >= port->content.from.paint && p->clipped) {
       remember_clip(b, port, i, p->clip);
+    }
+    if (radius > 0 && p->kind == PaintImage) {
+      AppImage *image = &b->scene.image[p->index];
+      if (image->x == clip.x && image->y == clip.y && image->w == clip.w &&
+          image->h == clip.h && image->radius < radius) {
+        image->radius = radius;
+      }
     }
     p->clip = p->clipped ? app_clip_intersect(p->clip, clip) : clip;
     p->clipped = 1;

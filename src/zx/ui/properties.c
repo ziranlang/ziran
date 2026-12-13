@@ -446,7 +446,18 @@ int zx_ui_image_resource(ZxValue source, AppImage *image) {
 
 void zx_ui_image_properties(Node *node, ZxValue props) {
   ZxValue source = zx_ui_evaluate(zx_ui_get(props, "src"));
-  if (!zx_ui_image_resource(source, &node->image)) {
+  if (source.type == ZX_STRING) {
+    char *url = zx_ui_text_value(source);
+    CssResource file;
+    if (!zx_ui_site_resource(NULL, url, &file) || strncmp(file.mime, "image/", 6)) {
+      zx_error("cannot resolve image URL %s", url);
+    }
+    free(url);
+    node->image = (AppImage){.bytes = file.bytes,
+                             .length = file.length,
+                             .mime = file.mime,
+                             .resource = file.index};
+  } else if (!zx_ui_image_resource(source, &node->image)) {
     zx_error("img src must be an image resource or a live image handle");
   }
   ZxValue tint = zx_ui_evaluate(zx_ui_get(props, "imageColor"));

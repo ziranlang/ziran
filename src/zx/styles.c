@@ -158,6 +158,12 @@ static void declaration(char **text, const char *name, const char *value) {
 }
 
 char *zx_css_inline(ZxRuntime *r, ZxValue props) {
+  /* HTML attributes are presentational hints below the author cascade.
+   * Only JSX treats properties such as width as inline declarations. */
+  if (zx_ui_is_site()) {
+    ZxValue style = prop(r, props, "style");
+    return style.type == ZX_VOID ? NULL : zx_to_utf8(r, style);
+  }
   static const ZxUiField fields[] = {{"margin", 0},
                                      {"padding", 0},
                                      {"width", 0},

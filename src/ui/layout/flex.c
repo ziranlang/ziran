@@ -1,5 +1,7 @@
 #include "internal.h"
 #include <limits.h>
+#include <string.h>
+#include "../css/border.h"
 #include <math.h>
 #include <stdlib.h>
 
@@ -11,6 +13,9 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int margins = (st->flags & STYLE_MARGIN) ? st->margin[1] + st->margin[3] : dm * 2;
   int padding = (st->flags & STYLE_PADDING) ? st->padding[1] + st->padding[3] : dp * 2;
+  if (st->html) {
+    padding += css_border_width(st, 1) + css_border_width(st, 3);
+  }
   if (st->basis_mode == STYLE_PX || st->basis_mode == STYLE_PERCENT) {
     int basis =
         st->basis_mode == STYLE_PERCENT ? available * st->basis / 100 : st->basis;
@@ -35,11 +40,15 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
            margins;
   }
   const char *text = n->text ? n->text : "";
-  int width =
-      text_font_width((TextFont){font, size, weight, italic, st->letter_spacing}, text);
+  int width = layout_text_width(
+      n, st, (TextFont){font, size, weight, italic, st->letter_spacing});
   int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
             st->direction != FLEX_COLUMN && st->direction != FLEX_COLUMN_REVERSE;
   int children = 0, count = 0;
+  if (row && st->html && text[strspn(text, " \t\n\r\f")]) {
+    children = width;
+    count++;
+  }
   for (int i = 0; i < n->nkids; i++) {
     int child = n->kids[i];
     if (!layout_node_visible(b, child) ||

@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../tree.h"
+#include "../css/css.h"
 
 static const UiElement *element(int tag) {
   if (!bundle_tag_valid(tag)) {
@@ -42,17 +43,28 @@ int layout_limit_height(const Style *s, int height) {
   return height;
 }
 
+static int width_limit(const Style *st, int mode, int value, int available) {
+  if (mode == STYLE_PERCENT) {
+    return available * value / 100;
+  }
+  if (mode == STYLE_CH) {
+    /* Use a run to preserve fractional zero advances. The style stores tenths of ch. */
+    int zeros = platform_text_width(st->font, st->size ? st->size : 16, st->weight,
+                                    st->italic, 0, "0000000000");
+    return (zeros * value + 50) / 100;
+  }
+  return value;
+}
+
 int layout_limit_width(const Style *st, int width, int available) {
   if (st->flags & STYLE_MAX_WIDTH) {
-    int maximum = st->max_width_mode == STYLE_PERCENT ? available * st->max_width / 100
-                                                      : st->max_width;
+    int maximum = width_limit(st, st->max_width_mode, st->max_width, available);
     if (width > maximum) {
       width = maximum;
     }
   }
   if (st->flags & STYLE_MIN_WIDTH) {
-    int minimum = st->min_width_mode == STYLE_PERCENT ? available * st->min_width / 100
-                                                      : st->min_width;
+    int minimum = width_limit(st, st->min_width_mode, st->min_width, available);
     if (width < minimum) {
       width = minimum;
     }
@@ -66,6 +78,9 @@ int layout_resolve_width(const Style *st, int avail, int margins) {
     width = st->width;
   } else if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PERCENT) {
     width = avail * st->width / 100;
+  } else if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_CALC &&
+             st->width_expression) {
+    width = css_width_pixels(st->width_expression, avail);
   }
   return layout_limit_width(st, width, avail);
 }

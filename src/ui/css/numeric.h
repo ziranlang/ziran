@@ -30,4 +30,6 @@ int css_numeric_calculate(const char *, const CssNumericContext *, CssNumeric *)
 /* Rejects malformed syntax, incompatible dimensions and non-finite results. */
 int css_numeric_read(const char *, const CssNumericContext *, CssNumeric *);
 
+int css_numeric_length(const char *, const CssNumericContext *, int, int *);
+
 #endif

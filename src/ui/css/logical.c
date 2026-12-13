@@ -216,6 +216,8 @@ void css_logical_parent(const Style *parent, const Style *child, Style *out) {
     for (unsigned end = 0; end < 2; end++) {
       unsigned from = edge(parent, axis, end), to = edge(child, axis, end);
       out->margin[to] = parent->margin[from];
+      out->margin_auto = (out->margin_auto & ~(1u << to)) |
+                         (((parent->margin_auto >> from) & 1u) << to);
       out->padding[to] = parent->padding[from];
       out->edge_width[to] = parent->edge_width[from];
       out->edge_color[to] = parent->edge_color[from];

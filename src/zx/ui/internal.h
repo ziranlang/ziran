@@ -59,6 +59,9 @@ typedef struct {
 } ZxUiState;
 
 extern ZxUiState zx_ui;
+extern CssFontFace zx_ui_font_face;
+int zx_ui_is_site(void);
+int zx_ui_site_resource(const char *base, const char *url, CssResource *out);
 int zx_ui_page_frame(double time);
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_dispatch_context_menu(int index, int x, int y);

@@ -17,6 +17,7 @@ typedef struct Image {
   Picture picture;
   Pixmap pixmap;
   int w, h, resource, paged, displayed;
+  int original_w, original_h, reduction;
   struct Image *next;
 } Image;
 
@@ -168,7 +169,11 @@ static unsigned char *decode(const AppImage *source, int *w, int *h) {
       return rgba && dimensions((unsigned)*w, (unsigned)*h) ? rgba : (free(rgba), NULL);
     }
   }
-  return source->resource < 0 ? load_gdk(source, w, h) : NULL;
+  if (!strcmp(source->mime, "image/svg+xml") || !strcmp(source->mime, "image/jpeg") ||
+      !strcmp(source->mime, "image/gif") || source->resource < 0) {
+    return load_gdk(source, w, h);
+  }
+  return NULL;
 }
 
 unsigned char *x11_image_pixels(const AppImage *source, int *w, int *h) {
@@ -275,12 +280,28 @@ static unsigned char *thumbnail(unsigned char *rgba, int *w, int *h, int edge) {
   return pixels;
 }
 
+/* Bilinear sampling aliases a large source into sparse single pixels.
+ * Filter whole powers of two first, sharing a bounded set of resolutions
+ * across layout sizes. Keep sprite-sheet coordinates in source pixels. */
+static int reduction(const AppImage *source, int w, int h) {
+  int scale = 1;
+  if (source->html && !source->sw && !source->sh && source->w > 0 && source->h > 0) {
+    while (w / (scale * 2) >= source->w && h / (scale * 2) >= source->h) {
+      scale *= 2;
+    }
+  }
+  return scale;
+}
+
 static Image *load(Display *d, Window win, const AppImage *source) {
   int dynamic = source->resource < 0;
   Image **cache = dynamic ? &dynamic_images : &images;
   for (Image **slot = cache; *slot; slot = &(*slot)->next) {
     Image *image = *slot;
-    if (dynamic ? image->resource == source->resource : image->bytes == source->bytes) {
+    if (dynamic ? image->resource == source->resource
+                : image->bytes == source->bytes &&
+                      image->reduction ==
+                          reduction(source, image->original_w, image->original_h)) {
       if (image->paged && !dynamic && slot != cache) {
         *slot = image->next;
         image->next = *cache;
@@ -289,8 +310,12 @@ static Image *load(Display *d, Window win, const AppImage *source) {
       return image;
     }
   }
-  int w, h;
+  int w = 0, h = 0;
   unsigned char *rgba = decode(source, &w, &h);
+  int original_w = w, original_h = h, scale = rgba ? reduction(source, w, h) : 1;
+  if (rgba && scale > 1) {
+    rgba = thumbnail(rgba, &w, &h, ((w > h ? w : h) + scale / 2) / scale);
+  }
   if (rgba && source->decode_edge > 0) {
     rgba = thumbnail(rgba, &w, &h, source->decode_edge);
   }
@@ -308,6 +333,9 @@ static Image *load(Display *d, Window win, const AppImage *source) {
     }
     fail("out of memory");
   }
+  image->original_w = original_w;
+  image->original_h = original_h;
+  image->reduction = scale;
   image->bytes = source->bytes;
   image->resource = source->resource;
   image->paged = source->paged;
@@ -397,22 +425,34 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
   if (source->w <= 0 || source->h <= 0) {
     return;
   }
-  if (source->resource < 0) {
+  double sx = resolved.sx, sy = resolved.sy, width = sw, height = sh;
+  if (source->object_fit == OBJECT_COVER) {
+    /* The object may land between source pixels. Keep the crop fractional
+     * through XRender's transform to avoid a one-pixel jump on resize. */
+    if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
+      height = (double)resolved.h * sw / resolved.w;
+      sy += (sh - height) * resolved.object_y / 100;
+    } else {
+      width = (double)resolved.w * sh / resolved.h;
+      sx += (sw - width) * resolved.object_x / 100;
+    }
+  } else if (source->object_fit == OBJECT_CONTAIN || source->resource < 0) {
+    int x = source->object_fit == OBJECT_CONTAIN ? resolved.object_x : 50;
+    int y = source->object_fit == OBJECT_CONTAIN ? resolved.object_y : 50;
     if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
       int width = (int)((int64_t)resolved.h * sw / sh);
-      resolved.x += (resolved.w - width) / 2;
+      resolved.x += (int64_t)(resolved.w - width) * x / 100;
       resolved.w = width > 0 ? width : 1;
     } else {
       int height = (int)((int64_t)resolved.w * sh / sw);
-      resolved.y += (resolved.h - height) / 2;
+      resolved.y += (int64_t)(resolved.h - height) * y / 100;
       resolved.h = height > 0 ? height : 1;
     }
   }
   Picture rounded = x11_image_mask(d, win, source->w, source->h, source->radius);
-  XTransform transform = {
-      {{XDoubleToFixed((double)sw / source->w), 0, XDoubleToFixed(source->sx)},
-       {0, XDoubleToFixed((double)sh / source->h), XDoubleToFixed(source->sy)},
-       {0, 0, XDoubleToFixed(1)}}};
+  XTransform transform = {{{XDoubleToFixed(width / source->w), 0, XDoubleToFixed(sx)},
+                           {0, XDoubleToFixed(height / source->h), XDoubleToFixed(sy)},
+                           {0, 0, XDoubleToFixed(1)}}};
   XRenderSetPictureTransform(d, image->picture, &transform);
   XRenderSetPictureFilter(d, image->picture, FilterBilinear, NULL, 0);
   if (source->tinted) {

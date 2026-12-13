@@ -2115,6 +2115,15 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
                              : ZX_NUMBER);
       }
       require_type(n, t, a);
+      /* A successful write of a function to an optional callback establishes
+         its declared signature. Keep the same type as the already-defined
+         path so their join remains callable after lazy initialization. */
+      if (a && a->kind == TYPE_UNION && t->kind == ZX_FUNCTION) {
+        Type *present = strip_nullish(c->frontend, a);
+        if (present && present->kind == ZX_FUNCTION) {
+          a = present;
+        }
+      }
       check_remember(
           c, n->a,
           a && (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION)

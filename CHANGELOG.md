@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve optional callback signatures after lazy initialization across
+  conditional branches.
+
 - Open live framework examples from Coverage and inspect evidence separately.
   Run the Three.js, React, LÖVE, Material UI and CUI demos in C, TypeScript
   or Lua. LÖVE callbacks share the C executor in web builds for all three.

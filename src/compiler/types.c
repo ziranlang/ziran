@@ -35,6 +35,22 @@ int frontend_kind(Type *t) {
   return t->kind > ZX_NULL ? TYPE_UNKNOWN : t->kind;
 }
 
+/* The type of a string, number or boolean literal node. */
+Type *frontend_literal(Frontend *f, Node *n, int kind) {
+  Type *t = frontend_primitive(f, TYPE_LITERAL);
+  t->element = frontend_primitive(f, kind);
+  if (kind == ZX_STRING) {
+    t->name = n->text;
+  } else if (kind == ZX_BOOLEAN) {
+    t->name = n->number ? "true" : "false";
+  } else {
+    char name[64];
+    snprintf(name, sizeof name, "%.17g", n->number);
+    t->name = source_text(&f->arena, name, strlen(name));
+  }
+  return t;
+}
+
 static Symbol *property(Frontend *, Type *, const char *, Type *, int);
 
 Type *frontend_promise(Frontend *f, Type *element) {
@@ -123,6 +139,33 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   s->next = object->properties;
   object->properties = s;
   return s;
+}
+
+/* Method signatures repeated under one name in the same declaration are
+ * overloads. Calls try them in source order. */
+static int append_overload(Type *object, Node *members, Node *member, Type *signature) {
+  if (signature->kind != ZX_FUNCTION || !member->annotation ||
+      member->annotation->kind != N_TYPE_FUNCTION) {
+    return 0;
+  }
+  Symbol *first = object->properties;
+  while (first && strcmp(first->name, member->text)) {
+    first = first->next;
+  }
+  if (!first || !first->type || first->type->kind != ZX_FUNCTION) {
+    return 0;
+  }
+  for (Node *earlier = members; earlier && earlier != member; earlier = earlier->next) {
+    if (earlier == first->declaration) {
+      Type *tail = first->type;
+      while (tail->next) {
+        tail = tail->next;
+      }
+      tail->next = signature;
+      return 1;
+    }
+  }
+  return 0;
 }
 
 static Type *temporal_interface(Frontend *, const char *);
@@ -1498,7 +1541,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         } else {
           t->element = pt;
         }
-      } else {
+      } else if (!append_overload(t, n->items, prop, pt)) {
         Symbol *member = property(f, t, prop->text, pt, !!(prop->flags & F_OPTIONAL));
         member->declaration = prop;
       }

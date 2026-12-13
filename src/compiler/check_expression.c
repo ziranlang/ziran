@@ -25,18 +25,18 @@ static void require_array_item(Node *node, Type *value, Type *array) {
 }
 
 static Type *literal(Check *c, Node *n, int kind) {
-  Type *t = primitive(c, TYPE_LITERAL);
-  t->element = primitive(c, kind);
-  if (kind == ZX_STRING) {
-    t->name = n->text;
-  } else if (kind == ZX_BOOLEAN) {
-    t->name = n->number ? "true" : "false";
-  } else {
-    char name[64];
-    snprintf(name, sizeof name, "%.17g", n->number);
-    t->name = source_text(&c->frontend->arena, name, strlen(name));
+  return frontend_literal(c->frontend, n, kind);
+}
+
+/* After a write, a union target holds one of the alternatives that accept
+ * the written object or array, with that alternative's declared members. */
+static Type *assigned_alternatives(Frontend *f, Type *target, Type *value) {
+  if (target->kind != TYPE_UNION) {
+    return check_assignable(value, target, 0) ? target : NULL;
   }
-  return t;
+  Type *left = assigned_alternatives(f, target->element, value);
+  Type *right = assigned_alternatives(f, target->result, value);
+  return left && right ? frontend_union(f, left, right) : left ? left : right;
 }
 
 static Type *widen(Type *t) {
@@ -2296,11 +2296,16 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           a = present;
         }
       }
-      check_remember(
-          c, n->a,
-          a && (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION)
-              ? a
-              : t);
+      Type *known = t;
+      if (a &&
+          (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION)) {
+        known = a;
+      } else if (a && a->kind == TYPE_UNION &&
+                 (t->kind == ZX_OBJECT || t->kind == ZX_ARRAY)) {
+        Type *accepting = assigned_alternatives(c->frontend, a, t);
+        known = accepting ? accepting : t;
+      }
+      check_remember(c, n->a, known);
       break;
     }
     if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {

@@ -70,7 +70,8 @@ static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *valu
   return check_assignable(value, frontend_type(f, scope, pattern), 0);
 }
 
-static Type *infer_argument(Frontend *f, Node *pattern, const char *param,
+/* The scope resolves generic aliases named inside the pattern. */
+static Type *infer_argument(Frontend *f, Scope *scope, Node *pattern, const char *param,
                             Type *value) {
   if (!pattern || !value) {
     return NULL;
@@ -83,30 +84,59 @@ static Type *infer_argument(Frontend *f, Node *pattern, const char *param,
       first = pattern->b;
       second = pattern->a;
     }
-    Type *candidate = infer_argument(f, first, param, value);
-    return candidate ? candidate : infer_argument(f, second, param, value);
+    Type *candidate = infer_argument(f, scope, first, param, value);
+    return candidate ? candidate : infer_argument(f, scope, second, param, value);
   }
   if (pattern->kind == N_TYPE_FUNCTION && value->kind == ZX_FUNCTION) {
-    return infer_argument(f, pattern->a, param, value->result);
+    /* A callback argument supplies its result and each parameter it declares. */
+    Type *candidate = infer_argument(f, scope, pattern->a, param, value->result);
+    size_t index = 0;
+    for (Node *p = pattern->items; p && !candidate && index < value->arity;
+         p = p->next, index++) {
+      candidate =
+          infer_argument(f, scope, p->annotation, param, value->parameters[index]);
+    }
+    return candidate;
   }
   if (pattern->kind == N_TYPE_NAME && value->kind == TYPE_PROMISE &&
       !strcmp(pattern->text, "Promise")) {
-    return infer_argument(f, pattern->items, param, value->element);
+    return infer_argument(f, scope, pattern->items, param, value->element);
   }
   // An array union, including arrays from distinct JSON records, contributes
   // the element types of every alternative to the callback signature.
   if (pattern->kind == N_TYPE_ARRAY ||
       (pattern->kind == N_TYPE_NAME && pattern->items &&
        (!strcmp(pattern->text, "Array") || !strcmp(pattern->text, "ReadonlyArray")))) {
-    return infer_argument(f,
+    return infer_argument(f, scope,
                           pattern->kind == N_TYPE_ARRAY ? pattern->a : pattern->items,
                           param, frontend_element(f, value));
   }
-  if (pattern->kind == N_TYPE_OBJECT && value->kind == ZX_OBJECT) {
+  if (pattern->kind == N_TYPE_OBJECT &&
+      (value->kind == ZX_OBJECT || value->kind == ZX_FUNCTION)) {
     for (Node *field = pattern->items; field; field = field->next) {
       for (Symbol *actual = value->properties; actual; actual = actual->next) {
         if (field->text && !strcmp(field->text, actual->name)) {
-          Type *candidate = infer_argument(f, field->annotation, param, actual->type);
+          Type *candidate =
+              infer_argument(f, scope, field->annotation, param, actual->type);
+          if (candidate) {
+            return candidate;
+          }
+        }
+      }
+    }
+  }
+  if (pattern->kind == N_TYPE_NAME && pattern->items && scope) {
+    /* Callback<R> infers R wherever the alias body uses its own parameter. */
+    Symbol *alias = frontend_resolve(frontend_find(scope, pattern->text, 1));
+    Node *declaration = alias ? alias->declaration : NULL;
+    if (declaration && declaration->kind == N_TYPE && declaration->type_parameters) {
+      Node *formal = declaration->type_parameters;
+      for (Node *actual = pattern->items; actual && formal;
+           actual = actual->next, formal = formal->next) {
+        if (actual->kind == N_TYPE_NAME && !actual->items &&
+            !strcmp(actual->text, param)) {
+          Type *candidate = infer_argument(f, alias->scope, declaration->annotation,
+                                           formal->text, value);
           if (candidate) {
             return candidate;
           }
@@ -183,20 +213,119 @@ static Type *instantiate_inferred_result(Frontend *f, Scope *local, Type *result
   return result;
 }
 
+/* A generic signature is bound after selection. Before that only the kind of
+ * an argument and the parameter count of a function can rule it out. */
+static int overload_shape(Type *value, Type *parameter) {
+  if (parameter->syntax && parameter->syntax->kind == N_TYPE_PARAMETER) {
+    return 1;
+  }
+  int from = frontend_kind(value), to = frontend_kind(parameter);
+  if (from == TYPE_UNKNOWN || to == TYPE_UNKNOWN) {
+    return 1;
+  }
+  if (from != to) {
+    /* A function can carry the members an object parameter requires. */
+    if (value->kind != ZX_FUNCTION || parameter->kind != ZX_OBJECT) {
+      return 0;
+    }
+    for (Symbol *member = parameter->properties; member; member = member->next) {
+      Symbol *own = value->properties;
+      while (own && strcmp(own->name, member->name)) {
+        own = own->next;
+      }
+      if (!own && !member->optional) {
+        return 0;
+      }
+    }
+    return 1;
+  }
+  if (value->kind == ZX_FUNCTION && parameter->kind == ZX_FUNCTION) {
+    return parameter->rest || value->required <= parameter->arity;
+  }
+  return 1;
+}
+
+/* Literals and references have a type before a signature is chosen. Function,
+ * object and array arguments take theirs from the selected parameter, so only
+ * their kind can rule a signature out. */
+static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signature) {
+  int generic = signature->syntax && signature->syntax->type_parameters;
+  size_t index = 0;
+  for (Node *arg = call->items; arg; arg = arg->next, index++) {
+    Type *parameter = index < signature->arity ? signature->parameters[index]
+                      : signature->rest ? signature->parameters[signature->arity - 1]
+                                        : NULL;
+    if (!parameter) {
+      continue;
+    }
+    Type *value = NULL;
+    int kind = 0;
+    switch (arg->kind) {
+    case N_STRING:
+      value = frontend_literal(f, arg, ZX_STRING);
+      break;
+    case N_NUMBER:
+      value = frontend_literal(f, arg, ZX_NUMBER);
+      break;
+    case N_BOOL:
+      value = frontend_literal(f, arg, ZX_BOOLEAN);
+      break;
+    case N_NULL:
+    case N_UNDEFINED:
+    case N_NAME:
+    case N_GET:
+      value = frontend_infer(f, scope, arg);
+      break;
+    case N_OBJECT:
+      kind = ZX_OBJECT;
+      break;
+    case N_ARRAY:
+      kind = ZX_ARRAY;
+      break;
+    case N_FUNCTION:
+      kind = ZX_FUNCTION;
+      break;
+    default:
+      break;
+    }
+    if (value && !(generic ? overload_shape(value, parameter)
+                           : check_assignable(value, parameter, 0))) {
+      return 0;
+    }
+    if (kind && frontend_kind(parameter) != kind &&
+        frontend_kind(parameter) != TYPE_UNKNOWN) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn) {
-  /* Callable object types can declare separate signatures for absent and
-   * supplied arguments. Select the matching arity before binding generics. */
+  /* Overloaded signatures are tried in declaration order. The first one that
+   * accepts the argument count and the already typed arguments is selected
+   * before binding generics. Without such a match the arity alone decides. */
   if (fn && fn->kind == ZX_FUNCTION && fn->next) {
     size_t count = 0;
+    int spread = 0;
     for (Node *arg = call->items; arg; arg = arg->next) {
       count++;
+      spread |= !!(arg->flags & F_SPREAD);
     }
-    for (Type *signature = fn; signature; signature = signature->next) {
-      if (count >= signature->required &&
-          (signature->rest || count <= signature->arity)) {
-        fn = signature;
-        break;
+    Type *by_arity = NULL, *selected = NULL;
+    for (Type *signature = fn; signature && !selected; signature = signature->next) {
+      if (count < signature->required ||
+          (!signature->rest && count > signature->arity)) {
+        continue;
       }
+      if (!by_arity) {
+        by_arity = signature;
+      }
+      if (spread || overload_accepts(f, scope, call, signature)) {
+        selected = signature;
+      }
+    }
+    if (selected || by_arity) {
+      fn = selected ? selected : by_arity;
     }
   }
   if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax ||
@@ -226,7 +355,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
           }
           if (element || !param->a) {
             value = infer_argument(
-                f, p->annotation, param->text,
+                f, decl->scope, p->annotation, param->text,
                 array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN)));
           }
           break;
@@ -234,7 +363,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
         if (!actual) {
           break;
         }
-        value = infer_argument(f, p->annotation, param->text,
+        value = infer_argument(f, decl->scope, p->annotation, param->text,
                                frontend_infer(f, scope, actual));
         if (value) {
           break;

@@ -625,17 +625,40 @@ static Symbol *module_export(SourceModule *m, const char *name, int is_type) {
   return s;
 }
 
+static void import_type_alias(Frontend *f, SourceModule *m, Node *binding,
+                              const char *name, Symbol *original) {
+  Symbol *existing = frontend_find(m->scope, name, 1);
+  if (existing && existing->scope == m->scope && existing->declaration == binding) {
+    return;
+  }
+  frontend_declare(f, m->scope, name, binding, 1)->alias = original;
+}
+
 /* A value import also brings the type exported under the same name, such as
  * the instance type of a class. */
 static void import_instance_type(Frontend *f, SourceModule *m, SourceModule *dependency,
                                  Node *binding) {
   Symbol *instance = module_export(dependency, binding->text, 1);
-  Symbol *existing = frontend_find(m->scope, binding->a->text, 1);
-  if (!instance ||
-      (existing && existing->scope == m->scope && existing->declaration == binding)) {
-    return;
+  if (instance) {
+    import_type_alias(f, m, binding, binding->a->text, instance);
   }
-  frontend_declare(f, m->scope, binding->a->text, binding, 1)->alias = instance;
+}
+
+/* The types a namespace exports are declared beside it as Namespace.Member.
+ * Importing the namespace brings them under its local name. */
+static void import_namespace_types(Frontend *f, SourceModule *m,
+                                   SourceModule *dependency, Node *binding) {
+  size_t prefix = strlen(binding->text);
+  for (Symbol *s = dependency->scope->symbols; s; s = s->next) {
+    if (s->is_type != 1 || strncmp(s->name, binding->text, prefix) ||
+        s->name[prefix] != '.') {
+      continue;
+    }
+    size_t size = strlen(binding->a->text) + strlen(s->name + prefix) + 1;
+    char *name = source_alloc(&f->arena, size);
+    snprintf(name, size, "%s%s", binding->a->text, s->name + prefix);
+    import_type_alias(f, m, binding, name, s);
+  }
 }
 
 static void import_namespace(Frontend *f, SourceModule *m, Node *binding,
@@ -1021,6 +1044,7 @@ imports:
               } else {
                 import_instance_type(f, m, dependency, b);
               }
+              import_namespace_types(f, m, dependency, b);
               continue;
             }
           }
@@ -1037,6 +1061,7 @@ imports:
           b->a->symbol = s;
           if (!original->is_type) {
             import_instance_type(f, m, dependency, b);
+            import_namespace_types(f, m, dependency, b);
           }
         }
       }

@@ -402,17 +402,31 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
       cmp = big_compare(a, b);
     } else {
       ZxValue other = a ? right : left;
-      if (other.type != ZX_NUMBER || isnan(other.number)) {
-        return zx_boolean(0);
-      }
-      double x = other.number;
-      if (isinf(x)) {
-        cmp = x > 0 ? -1 : 1;
+      if (other.type == ZX_STRING) {
+        /* StringToBigInt is exact. Invalid syntax gives an unordered
+         * comparison, even for <= and >=, and never throws SyntaxError. */
+        BigInt *parsed = big_parse(other, 1);
+        if (!parsed) {
+          return zx_boolean(0);
+        }
+        cmp = big_compare(a ? a : b, parsed);
+        free(parsed);
       } else {
-        ZxValue integral = big_convert(r, zx_number(trunc(x)));
-        cmp = big_compare(a ? a : b, big_data(integral));
-        if (!cmp && trunc(x) != x) {
+        if (other.type == ZX_BOOLEAN || other.type == ZX_NULL) {
+          other = zx_number(zx_truth(other));
+        }
+        if (other.type != ZX_NUMBER || isnan(other.number)) {
+          return zx_boolean(0);
+        }
+        double x = other.number;
+        if (isinf(x)) {
           cmp = x > 0 ? -1 : 1;
+        } else {
+          ZxValue integral = big_convert(r, zx_number(trunc(x)));
+          cmp = big_compare(a ? a : b, big_data(integral));
+          if (!cmp && trunc(x) != x) {
+            cmp = x > 0 ? -1 : 1;
+          }
         }
       }
       if (!a) {

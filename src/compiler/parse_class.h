@@ -259,7 +259,7 @@ static Node *private_use(Parser *p, const char *name, Node *receiver, int presen
   Node *access = class_node(receiver, N_GET, name);
   access->a = receiver;
   if (!p->class_depth) {
-    if (javascript_source(receiver->source)) {
+    if (frontend_javascript_source(receiver->source)) {
       source_error(receiver->source, receiver->start,
                    "private field outside its declaring class");
     }
@@ -407,20 +407,38 @@ static void class_method_receiver(Node *method) {
   method->items = receiver;
 }
 
-/* Install JavaScript methods once, closing over the home object's parent.
+/* Static and instance methods share the same non-enumerable descriptor. */
+static Node *class_method_definition(Node *member, Node *method) {
+  class_method_receiver(method);
+  Node *call = class_call(member, "Object", "defineProperty",
+                          class_node(member, N_NAME, "this"));
+  Node *key = call->items->next =
+      member->d ? class_key(member) : class_node(member, N_STRING, member->text);
+  key->text_length = strlen(key->text);
+  Node *descriptor = key->next = class_node(member, N_OBJECT, NULL);
+  Node *value = descriptor->items = class_node(member, N_PROPERTY, "value");
+  value->a = method;
+  Node *write = value->next = class_node(member, N_PROPERTY, "writable");
+  write->a = class_node(member, N_BOOL, NULL);
+  write->a->number = 1;
+  Node *config = write->next = class_node(member, N_PROPERTY, "configurable");
+  config->a = class_node(member, N_BOOL, NULL);
+  config->a->number = 1;
+  return call;
+}
+
+/* Install JavaScript methods once on the class prototype.
  * Ordinary method calls and accessors receive their own dynamic this. */
 static Node *class_prototype_body(Node *name, Node *base, Node *shape, Node *methods) {
   Node *body = class_node(name, N_BLOCK, NULL), *tail = NULL;
   parse_append(&body->items, &tail,
                class_binding(class_node(name, N_NAME, "this"), class_prototype(name)));
   if (base) {
-    parse_append(
-        &body->items, &tail,
-        class_binding(class_node(base, N_NAME, "super"), class_prototype(base)));
     Node *link = class_node(name, N_EXPR, NULL);
     link->a =
         class_call(name, "Object", "setPrototypeOf", class_node(name, N_NAME, "this"));
-    link->a->items->next = class_node(base, N_NAME, "super");
+    link->a->items->next =
+        base->kind == N_NULL ? class_node(base, N_NULL, NULL) : class_prototype(base);
     parse_append(&body->items, &tail, link);
   }
   for (Node *member = shape->items; member; member = member->next) {
@@ -437,21 +455,7 @@ static Node *class_prototype_body(Node *name, Node *base, Node *shape, Node *met
         if (assignment->kind != N_BINARY || assignment->b != member->b) {
           continue;
         }
-        class_method_receiver(member->b);
-        Node *call = step->a = class_call(member, "Object", "defineProperty",
-                                          class_node(member, N_NAME, "this"));
-        Node *key = call->items->next =
-            member->d ? class_key(member) : class_node(member, N_STRING, member->text);
-        key->text_length = strlen(key->text);
-        Node *descriptor = key->next = class_node(member, N_OBJECT, NULL);
-        Node *value = descriptor->items = class_node(member, N_PROPERTY, "value");
-        value->a = member->b;
-        Node *write = value->next = class_node(member, N_PROPERTY, "writable");
-        write->a = class_node(member, N_BOOL, NULL);
-        write->a->number = 1;
-        Node *config = write->next = class_node(member, N_PROPERTY, "configurable");
-        config->a = class_node(member, N_BOOL, NULL);
-        config->a->number = 1;
+        step->a = class_method_definition(member, member->b);
         break;
       }
     }
@@ -471,6 +475,15 @@ static Node *class_guard(Node *at, Node *condition, const char *error) {
   return guard;
 }
 
+static Node *base_parameters(Node *factory) {
+  Node *param = class_node(factory, N_PARAM, NULL);
+  param->a = class_node(factory, N_NAME, "[[BaseArguments]]");
+  param->flags = F_REST;
+  param->annotation = class_node(factory, N_TYPE_ARRAY, NULL);
+  param->annotation->a = class_node(factory, N_TYPE_NAME, "any");
+  return param;
+}
+
 /* A derived constructor may initialize this inside an expression or finally
  * block. Run the base allocation and field initializers at that exact call.
  * The constructor's return completion is handled after its finally blocks. */
@@ -482,11 +495,8 @@ static void derived_constructor(Node *factory, Node *receiver, Node *constructor
   variable->items->annotation = class_node(factory, N_TYPE_NAME, "any");
   parse_append(items, tail, variable);
   Node *super = class_node(factory, N_FUNCTION, NULL);
-  Node *param = super->items = class_node(factory, N_PARAM, NULL);
-  param->a = class_node(factory, N_NAME, "[[BaseArguments]]");
-  param->flags = F_REST;
-  param->annotation = class_node(factory, N_TYPE_ARRAY, NULL);
-  param->annotation->a = class_node(factory, N_TYPE_NAME, "any");
+  super->flags = F_ARROW;
+  super->items = base_parameters(factory);
   super->a = class_node(factory, N_BLOCK, NULL);
   Node *end = NULL;
   Node **steps = &super->a->items;
@@ -549,10 +559,15 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   factory->type_parameters = parse_type_parameters(p);
   Node *base = NULL, *parent = NULL, *base_arguments = NULL;
   Node *inline_base = NULL;
+  int js_class = frontend_javascript_source(l->source) && !web_script(l->source);
   int deferred_super = 0;
   if (token_take(l, "extends")) {
-    if (token_is(l, "class") && javascript_source(l->source) &&
-        !web_script(l->source)) {
+    if (js_class && token_is(l, "null")) {
+      base = make(p, N_NULL);
+      lex_next(l);
+    } else if (js_class && token_is(l, "function")) {
+      base = function(p, 0, 0);
+    } else if (js_class && token_is(l, "class")) {
       inline_base = parse_class_impl(p, 0, 0, &parent);
       char *key = source_alloc(l->source->arena, 48);
       snprintf(key, 48, "[[Base%zu]]", factory->start);
@@ -588,8 +603,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
   }
   int promise_base = base && !parent && base->kind == N_NAME &&
-                     !strcmp(base->text, "Promise") && javascript_source(l->source) &&
-                     !web_script(l->source);
+                     !strcmp(base->text, "Promise") &&
+                     frontend_javascript_source(l->source) && !web_script(l->source);
   int element =
       base && base->text &&
       (!strcmp(base->text, "HTMLElement") || !strcmp(base->text, "HTMLButtonElement"));
@@ -607,11 +622,22 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     shape->c = class_node(base, N_TYPE_NAME, base->text);
     shape->c->items = base->annotation;
   }
+  int dynamic_base = js_class && base && !promise_base;
+  if (dynamic_base && !inline_base && base->kind != N_NULL) {
+    /* Evaluate heritage once, before any computed names or static fields. */
+    char *key = source_alloc(l->source->arena, 48);
+    snprintf(key, 48, "[[Base%zu]]", factory->start);
+    inline_base = base;
+    base = class_node(factory, N_NAME, key);
+  }
+  Node *outer_home = p->home, *instance_home = class_node(factory, N_NAME, NULL);
+  Node *static_home = class_node(shape, N_NAME, NULL);
   Node *static_body = make(p, N_BLOCK), *static_tail = NULL;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
   ClassInputs inputs = {0};
   ClassInputs *outer_keys =
-      !declaration && p->generator && javascript_source(l->source) ? &inputs : NULL;
+      !declaration && p->generator && frontend_javascript_source(l->source) ? &inputs
+                                                                            : NULL;
   Node *constructor = NULL, *keys = NULL, *last_key = NULL;
   Node *overloads = NULL, *last_overload = NULL;
   int outer_derived = p->derived, outer_namespace = p->namespace_body;
@@ -624,15 +650,19 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *statics = make(p, N_OBJECT), *last_static = NULL;
   token_expect(l, "{");
   while (!token_take(l, "}")) {
+    p->home = outer_home;
     if (token_take(l, ";")) {
       continue;
     }
     ClassModifiers modifiers = class_modifiers(p);
     int is_static = modifiers.is_static;
     if (is_static && token_is(l, "{")) {
-      if (!name || (base && !parent) || p->ambient) {
+      if ((!js_class && (!name || (base && !parent))) || p->ambient) {
         source_error(l->source, l->token.start,
                      "expected a named source class for a static block");
+      }
+      if (js_class) {
+        p->home = static_home;
       }
       parse_append(&static_body->items, &static_tail, parse_statement(p));
       continue;
@@ -694,7 +724,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           paired = 1;
           break;
         }
-        if (javascript_source(l->source) && !private_name_token) {
+        if (frontend_javascript_source(l->source) && !private_name_token) {
           /* Public fields and methods are defined in source order. */
           continue;
         }
@@ -705,6 +735,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         source_error(l->source, member->start, "TS2300: duplicate class member %s",
                      member->text);
       }
+    }
+    if (js_class) {
+      p->home = is_static ? static_home : instance_home;
     }
     int is_method = token_is(l, "(") || token_is(l, "<");
     if (is_method) {
@@ -766,7 +799,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                 ? "TS1245: An abstract method cannot have an implementation."
                 : "TS1183: An implementation cannot be declared in ambient contexts.");
       }
-      if (is_constructor && !javascript_source(l->source)) {
+      if (is_constructor && !frontend_javascript_source(l->source)) {
         for (Node *param = method->items; param; param = param->next) {
           if (!param->annotation && !param->b && param->a->kind == N_NAME &&
               !(param->flags & F_REST)) {
@@ -837,7 +870,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         if (constructor || method->annotation) {
           source_error(l->source, member->start, "invalid or unsupported constructor");
         }
-        if (base) {
+        if (dynamic_base) {
+          deferred_super = 1;
+        } else if (base) {
           /* A source base receives the super arguments. Host adapters own
            * construction and require a leading, argument-free super(). */
           Node *first = method->a->items;
@@ -845,13 +880,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           if (!call || call->kind != N_CALL ||
               (!parent && !promise_base && (method->items || call->items)) ||
               call->a->kind != N_NAME || strcmp(call->a->text, "super")) {
-            if (parent && javascript_source(l->source) && !web_script(l->source)) {
-              deferred_super = 1;
-            } else {
-              source_error(l->source, member->start,
-                           "expected a derived constructor beginning with a compatible "
-                           "super() call");
-            }
+            source_error(l->source, member->start,
+                         "expected a derived constructor beginning with a compatible "
+                         "super() call");
           } else {
             base_arguments = call->items;
             method->a->items = first->next;
@@ -893,7 +924,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                   : "TS1039: Initializers are not allowed in ambient contexts.");
         }
         member->b = parse_expression(p, 2);
-      } else if (!member->annotation && !javascript_source(l->source)) {
+      } else if (!member->annotation && !frontend_javascript_source(l->source)) {
         source_error(l->source, member->start,
                      "TS7008: Member '%s' implicitly has an 'any' type.", member->text);
       }
@@ -928,9 +959,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (is_static) {
       member->a = member->b;
       member->b = NULL;
-      if (member->a && (!base || parent)) {
-        parse_append(&static_body->items, &static_tail,
-                     class_initializer(member, member->a));
+      if (member->a && (js_class || !base || parent)) {
+        Node *init = class_initializer(member, member->a);
+        if (js_class && is_method) {
+          init->a = class_method_definition(member, member->a);
+        }
+        parse_append(&static_body->items, &static_tail, init);
       }
     } else if (member->b) {
       Node *init = class_initializer(member, member->b);
@@ -942,6 +976,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     parse_append(members, last, member);
   }
+  p->home = outer_home;
   if (overloads) {
     source_error(l->source, overloads->start,
                  "TS2391: Function implementation is missing or not immediately "
@@ -954,7 +989,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         continue;
       }
       if (!member->b) {
-        if (!javascript_source(l->source)) {
+        if (!frontend_javascript_source(l->source)) {
           member->flags |= F_OMITTED;
         }
         continue;
@@ -999,14 +1034,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *value = factory;
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
-  int adapter = base && !parent && !promise_base;
+  int adapter = base && !parent && !js_class;
   if (promise_base && !constructor) {
     Node *param = factory->items = class_node(base, N_PARAM, NULL);
     param->a = class_node(base, N_NAME, "[[Executor]]");
     param->annotation = class_node(base, N_TYPE_NAME, "any");
     base_arguments = class_node(base, N_NAME, param->a->text);
   }
-  int js_class = !adapter && javascript_source(l->source) && !web_script(l->source);
+  if (dynamic_base && !constructor) {
+    factory->items = base_parameters(factory);
+  }
   if (js_class && !name) {
     char *key = source_alloc(l->source->arena, 48);
     snprintf(key, 48, "[[Class%zu]]", factory->start);
@@ -1014,13 +1051,31 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   if (js_class) {
     factory->text = name->text;
-    if (!private_fields && (base || methods)) {
-      Node *prototype = class_prototype_body(name, base, shape, methods);
+    if (base && base->kind != N_NULL) {
+      Node *link = class_node(name, N_EXPR, NULL);
+      link->a = class_call(name, "Object", "setPrototypeOf",
+                           class_node(name, N_NAME, name->text));
+      link->a->items->next = class_node(base, N_NAME, base->text);
+      parse_append(&keys, &last_key, link);
+    }
+    if (instance_home->text) {
+      parse_append(&keys, &last_key,
+                   class_binding(instance_home, class_prototype(name)));
+    }
+    if (static_home->text) {
+      parse_append(&keys, &last_key,
+                   class_binding(static_home, class_node(name, N_NAME, name->text)));
+    }
+    if (base || (!private_fields && methods)) {
+      Node *prototype =
+          class_prototype_body(name, base, shape, private_fields ? NULL : methods);
       parse_append(&keys, &last_key, prototype);
-      methods = NULL;
+      if (!private_fields) {
+        methods = NULL;
+      }
     }
   }
-  if (parent && !constructor) {
+  if (!js_class && parent && !constructor) {
     Node *param_tail = NULL, *arg_tail = NULL;
     size_t index = 0;
     for (Node *param = parent->items; param; param = param->next, index++) {
@@ -1051,7 +1106,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_append(&base_arguments, &arg_tail, forward);
     }
   }
-  if (parent && (parent->flags & F_NEW_TARGET)) {
+  if (!js_class && parent && (parent->flags & F_NEW_TARGET)) {
     factory->flags |= F_NEW_TARGET;
     Node **end = &base_arguments;
     for (Node *param = parent->items; param && param->next; param = param->next) {
@@ -1065,7 +1120,17 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     *end = class_node(base, N_NAME, "[[NewTarget]]");
   }
-  if (factory->flags & F_NEW_TARGET) {
+  if (js_class) {
+    /* Reflect.construct passes the original new.target through every
+     * super() call. A direct factory invocation constructs its own class. */
+    factory->flags |= F_NEW_TARGET;
+    Node *target = class_node(factory, N_PARAM, NULL);
+    target->a = class_node(factory, N_NAME, "[[NewTarget]]");
+    target->annotation = class_node(factory, N_TYPE_NAME, "any");
+    target->b = class_node(name, N_NAME, name->text);
+    target->next = factory->items;
+    factory->items = target;
+  } else if (factory->flags & F_NEW_TARGET) {
     if (!name || adapter) {
       source_error(l->source, factory->start,
                    "new.target requires a named source class");
@@ -1104,18 +1169,17 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     factory->annotation = shape;
     Node *receiver = class_node(factory, N_CAST, "as");
     receiver->annotation = shape;
-    if (base) {
+    if (dynamic_base) {
+      Node *target = class_node(base, base->kind, base->text);
+      receiver->a = class_call(factory, "Reflect", "construct", target);
+      target->next = class_node(factory, N_NAME, "[[BaseArguments]]");
+      target->next->next = class_node(factory, N_NAME, "[[NewTarget]]");
+    } else if (base) {
       /* A base constructor can explicitly return another receiver. Initialize
        * private state against that result, including host-owned objects. */
       receiver->a = class_node(base, N_CALL, NULL);
       receiver->a->flags = F_CONSTRUCT;
       receiver->a->a = base;
-      if (deferred_super) {
-        Node *spread = class_node(factory, N_EMPTY, NULL);
-        spread->flags = F_SPREAD;
-        spread->a = class_node(factory, N_NAME, "[[BaseArguments]]");
-        base_arguments = spread;
-      }
       receiver->a->items = base_arguments;
       if (js_class) {
         Node *instantiate = receiver->a;
@@ -1123,7 +1187,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         instantiate->next = class_prototype(name);
       }
     } else if (js_class) {
-      receiver->a = class_call(factory, "Object", "create", class_prototype(name));
+      Node *target = class_node(factory, N_NAME, "[[NewTarget]]");
+      receiver->a = class_call(factory, "Object", "create", class_prototype(target));
     } else {
       receiver->a = class_node(factory, N_OBJECT, NULL);
     }
@@ -1139,7 +1204,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                    class_binding(class_node(factory, N_NAME, "this"), receiver));
     }
   }
-  if (parent && methods) {
+  if (!js_class && parent && methods) {
     /* Save the base methods before installing overrides on this instance. */
     Node *snapshot = class_node(base, N_OBJECT, NULL);
     Node *spread = snapshot->items = class_node(base, N_PROPERTY, NULL);
@@ -1180,7 +1245,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     return value;
   }
   Node *binding = class_binding(name, value);
-  if (declaration && javascript_source(l->source)) {
+  if (declaration && frontend_javascript_source(l->source)) {
     /* The outer name introduced by a JavaScript class declaration is mutable. */
     binding->flags &= ~F_CONST;
   }

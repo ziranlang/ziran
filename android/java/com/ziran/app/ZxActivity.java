@@ -72,7 +72,7 @@ public class ZxActivity extends ResultActivity {
     private native boolean nativePan(int[] metadata);
     private native void nativeDraw(Canvas canvas, int part, int padding);
     private native boolean nativeFrame(double time);
-    private native boolean nativeFramesPending();
+    private native int nativeFrameDelay(int unchanged);
     private native void nativeClick(int x, int y, int modifiers);
     private native void nativeContextMenu(int x, int y, int modifiers);
     private native boolean nativePointer(
@@ -493,19 +493,23 @@ public class ZxActivity extends ResultActivity {
         super.onBackPressed();
     }
 
-    // Page motion changes only a recorded layer's transform. Invalidate during
-    // input and leave editor and accessibility updates to the page change.
-    public void requestPageFrame() {
+    // A retained pan only translates recorded content. No editor or viewport
+    // changed. Keep accessibility bounds current during a regular scroll.
+    public void requestPanFrame(boolean page) {
         if (started && view != null) {
             view.invalidate();
-            view.scheduleFrameCallback();
+            if (page) {
+                view.wakeFrames();
+            } else {
+                notifySceneChanged();
+            }
         }
     }
 
     // A service wake asks for a poll, without invalidating an unchanged scene.
     public void scheduleServiceFrame() {
         if (view != null) {
-            view.scheduleFrameCallback();
+            view.wakeFrames();
         }
     }
 
@@ -523,7 +527,7 @@ public class ZxActivity extends ResultActivity {
             if (!frameDrawn)
                 view.invalidate();
             notifySceneChanged();
-            view.scheduleFrameCallback();
+            view.wakeFrames();
         });
     }
 
@@ -1185,7 +1189,8 @@ public class ZxActivity extends ResultActivity {
         private final SceneFrame frame = new SceneFrame();
         private final SceneFrame.Renderer renderer = ZxActivity.this::nativeDraw;
         private final Runnable frameCallback = this::dispatchFrame;
-        private boolean attached, callbackPending, presentTap;
+        private boolean attached, callbackPending, delayed, presentTap;
+        private int unchanged;
 
         SceneView() {
             super(ZxActivity.this);
@@ -1196,21 +1201,40 @@ public class ZxActivity extends ResultActivity {
             return started && attached && getWindowVisibility() == VISIBLE;
         }
 
+        // Bring a delayed poll forward on input, resume or a service wake.
+        // An existing callback due this vsync can handle the same work.
+        void wakeFrames() {
+            unchanged = 0;
+            if (delayed) {
+                cancelFrameCallback();
+            }
+            scheduleFrameCallback();
+        }
+
         void scheduleFrameCallback() {
-            if (callbackPending || !canDispatchFrame() || !nativeFramesPending()) {
+            if (callbackPending || !canDispatchFrame()) {
+                return;
+            }
+            int delay = nativeFrameDelay(unchanged);
+            if (delay < 0) {
                 return;
             }
             callbackPending = true;
-            postOnAnimation(frameCallback);
+            delayed = delay > 0 && !playbackEnabled && !pictureVisible;
+            if (delayed) {
+                postOnAnimationDelayed(frameCallback, delay);
+            } else {
+                postOnAnimation(frameCallback);
+            }
         }
 
         private void cancelFrameCallback() {
             removeCallbacks(frameCallback);
-            callbackPending = false;
+            callbackPending = delayed = false;
         }
 
         private void dispatchFrame() {
-            callbackPending = false;
+            callbackPending = delayed = false;
             long now = SystemClock.uptimeMillis();
             if (!canDispatchFrame()) {
                 return;
@@ -1224,9 +1248,12 @@ public class ZxActivity extends ResultActivity {
             }
             // Frame handlers can poll services without changing the scene.
             if (nativeFrame(now)) {
+                unchanged = 0;
                 syncEditor();
                 notifySceneChanged();
                 invalidate();
+            } else if (unchanged < Integer.MAX_VALUE) {
+                unchanged++;
             }
             scheduleFrameCallback();
         }
@@ -1236,7 +1263,7 @@ public class ZxActivity extends ResultActivity {
             super.onAttachedToWindow();
             attached = true;
             cancelFrameCallback();
-            scheduleFrameCallback();
+            wakeFrames();
         }
 
         @Override
@@ -1254,7 +1281,7 @@ public class ZxActivity extends ResultActivity {
             if (visibility == VISIBLE && started) {
                 requestFrame();
             }
-            scheduleFrameCallback();
+            wakeFrames();
         }
 
         private final AccessibilityNodeProvider provider =
@@ -1439,6 +1466,8 @@ public class ZxActivity extends ResultActivity {
                     && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN))
                     tool = MotionEvent.TOOL_TYPE_FINGER;
                 captured = nativePointer(0, x, y, modifiers, tool);
+                if (captured)
+                    wakeFrames();
             } else if (action == MotionEvent.ACTION_MOVE) {
                 if (captured)
                     nativePointer(1, x, y, modifiers, event.getToolType(0));

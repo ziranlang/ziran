@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Route taps through the target’s parents and reuse measured positions during
+  scrolling. On Android, poll idle screens less often and reuse the background
+  when scrolling a dialog. Share the heap check code in compact ARM64 builds.
 - Save Android settings with a fully synchronized write-ahead log. Avoid
   rewriting unchanged values when switching pages or practices.
 - Stop the Habits overview and Shop in Inner Breeze from redrawing continuously

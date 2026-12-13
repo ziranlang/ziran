@@ -178,10 +178,21 @@ void zx_ui_open(ZxRuntime *r) {
   zx_ui_update();
 }
 
-int zx_ui_frames_pending(void) {
-  return zx_ui.bundle &&
-         (zx_ui.page.snapping || zx_async_ready(zx_ui.runtime) ||
-          zx_ui_motion_pending() || zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
+enum { QUIET_FRAMES = 30, QUIET_INTERVAL = 250 };
+
+int zx_ui_frame_delay(int unchanged) {
+  if (!zx_ui.bundle) {
+    return -1;
+  }
+  // Animations and ready tasks run at display cadence even when their last
+  // sample didn't change a pixel. Only idle application polling can wait.
+  if (zx_ui.page.snapping || zx_async_ready(zx_ui.runtime) || zx_ui_motion_pending()) {
+    return 0;
+  }
+  if (!zx_frames_pending(&zx_ui.frames, zx_ui.bundle)) {
+    return -1;
+  }
+  return unchanged > QUIET_FRAMES ? QUIET_INTERVAL : 0;
 }
 
 int zx_ui_frame(double time) {
@@ -260,12 +271,6 @@ void zx_ui_close(void) {
 }
 
 #ifndef __ANDROID__
-/* Frames run at 60 Hz while they change something. After QUIET_FRAMES
-   frames in a row where no callback changed anything, they slow to every
-   QUIET_INTERVAL ms until input, a service change, a changed frame or a
-   wake descriptor brings them back. */
-enum { QUIET_FRAMES = 30, QUIET_INTERVAL = 250 };
-
 int zx_ui_run(ZxRuntime *r) {
   if (!zx_apps_listen(r)) {
     zx_error("could not activate the current installed application (already active or "
@@ -282,7 +287,7 @@ int zx_ui_run(ZxRuntime *r) {
     int x = 0, y = 0;
     unsigned long key = 0;
     int timeout = -1;
-    if (zx_ui_frames_pending()) {
+    if (zx_ui_frame_delay(quiet) >= 0) {
       timeout = (int)fmax(0, fmin(QUIET_INTERVAL, ceil(next_frame - zx_frame_clock())));
     }
     int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
@@ -350,9 +355,14 @@ int zx_ui_run(ZxRuntime *r) {
       zx_ui.paste_target = NULL;
     }
     double now = zx_frame_clock();
-    if (now >= next_frame && zx_ui_frames_pending()) {
-      quiet = zx_ui_frame(now) ? 0 : quiet + 1;
-      double interval = quiet > QUIET_FRAMES ? QUIET_INTERVAL : 1000.0 / 60;
+    if (now >= next_frame && zx_ui_frame_delay(quiet) >= 0) {
+      if (zx_ui_frame(now)) {
+        quiet = 0;
+      } else if (quiet <= QUIET_FRAMES) {
+        quiet++;
+      }
+      int delay = zx_ui_frame_delay(quiet);
+      double interval = delay > 0 ? delay : 1000.0 / 60;
       /* Keep cadence across timer rounding, skipping missed frames. */
       if (!next_frame || now - next_frame >= interval) {
         next_frame = now;

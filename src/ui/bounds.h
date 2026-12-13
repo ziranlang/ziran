@@ -11,7 +11,7 @@ typedef struct {
   char *id;
   UiBox box;
   uint32_t hash;
-  int found, read, seen, node_index;
+  int found, read, seen, duplicate, node_index;
 } UiMeasurement;
 
 typedef struct {

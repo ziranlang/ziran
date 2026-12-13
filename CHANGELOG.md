@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Center Practice Settings on wide screens and give each breathing preset
+  its own row on phones and desktops. Keep the category tabs visible when
+  returning from a scrolled Practice screen in Breeze.
 - Reduce work when switching screens in native ZX apps. Index UI fields,
   speed up common record and native function lookups, and collect temporary
   objects on quiet frames when the heap approaches its allocation limit.

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Call Android Java providers such as HTTP from async functions. Async code
+  runs on its own stack, and Android's runtime rejected Java calls made there
+  with a stack overflow, so every request failed before it was sent.
+
 - Add a JavaScript source to every live example. The framework pages and the
   Material UI and CUI galleries show and run a `.jsx` or `.js` entry next to
   TypeScript, Lua and C. A `.jsx` file compiles as JavaScript.

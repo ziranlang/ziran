@@ -28,13 +28,46 @@ static void swap_execution(ZxRuntime *r, ZxFiber *fiber) {
   fiber->protection = zx_protection_swap(fiber->protection);
 }
 
+struct ZxThreadCall {
+  void (*function)(void *);
+  void *argument;
+};
+
+static _Thread_local ZxFiber *running;
+
+void zx_call_on_thread_stack(void (*function)(void *), void *argument);
+
 void zx_fiber_resume(ZxRuntime *r, ZxFiber *fiber, void (*entry)(void)) {
   if (!fiber->context.saved) {
     zx_context_create(&fiber->context, ZX_FIBER_STACK_BYTES, 1u << 14, entry);
   }
+  ZxFiber *parent = running;
   swap_execution(r, fiber);
+  running = fiber;
   zx_context_switch(&fiber->caller, fiber->context.saved);
+  while (fiber->thread_call) {
+    ZxThreadCall *call = fiber->thread_call;
+    running = parent;
+    zx_call_on_thread_stack(call->function, call->argument);
+    running = fiber;
+    fiber->thread_call = NULL;
+    zx_context_switch(&fiber->caller, fiber->context.saved);
+  }
+  running = parent;
   swap_execution(r, fiber);
+}
+
+/* Hosts such as Android's Java runtime reject calls made on a fiber stack.
+   Run the function on the thread's own stack, then continue the fiber. */
+void zx_call_on_thread_stack(void (*function)(void *), void *argument) {
+  ZxFiber *fiber = running;
+  if (!fiber) {
+    function(argument);
+    return;
+  }
+  ZxThreadCall call = {function, argument};
+  fiber->thread_call = &call;
+  zx_context_switch(&fiber->context.saved, fiber->caller);
 }
 
 void zx_fiber_yield(ZxFiber *fiber) {

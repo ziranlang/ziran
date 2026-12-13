@@ -16,6 +16,8 @@ void zx_context_create(ZxContext *, size_t size, size_t guard, void (*entry)(voi
 void zx_context_dispose(ZxContext *, size_t size);
 void zx_context_dispose_caller(void *context);
 
+typedef struct ZxThreadCall ZxThreadCall;
+
 /* Holds the suspended execution, or its caller while the fiber runs. */
 typedef struct {
   ZxContext context;
@@ -24,6 +26,7 @@ typedef struct {
   ZxStackChunk *stack, *base;
   ZxRoots *roots;
   unsigned depth;
+  ZxThreadCall *thread_call;
 } ZxFiber;
 
 void zx_fiber_resume(ZxRuntime *, ZxFiber *, void (*entry)(void));

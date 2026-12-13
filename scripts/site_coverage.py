@@ -26,6 +26,7 @@ SUITES = {
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
+    "three": ("Three.js", "Three.js API", "Every named export of the pinned Three.js r180 module is in the inventory, including constants. Cases compare specific constructors, transforms, geometry and material settings with the upstream implementation. Ziran runs the C-backed API in the ZX interpreter and a compiled native executable. Passing a case describes just that operation. Pixel equivalence, add-ons and full class behavior are outside this measurement."),
     "html": ("HTML", "HTML engine", "Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance."),
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
     "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
@@ -167,6 +168,11 @@ def capture(name):
     if name == "css":
         directories += ["src/ui/css"]
         paths.update(["src/app.h", "src/bundle_format.h", "src/numeric_text.h"])
+    elif name == "three":
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        directories += ["src/compiler", "src/zx", "src/ui/html", "modules/three", "modules/host"]
+        paths.update(["modules/ui/components.h", "tools/compiler-cache.py",
+                      "node_modules/three/build/three.module.js", "node_modules/three/build/three.core.js"])
     elif name in {"react", "mui", "cui"}:
         paths.add("tools/compiler-cache.py")
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
@@ -286,6 +292,8 @@ def card(name, suite, measured, *, detail=False):
         <text class="ring-value" x="60" y="58" text-anchor="middle">{s['tested_feature_percent']:g}%</text>
         <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
       </svg>
+    if name == "three":
+        units = "named exports"
       <p class="feature-total"><strong>{s['tested_features']:,}</strong> / {total:,} {units} exercised</p>
       <ul class="chart-key" aria-label="{label} feature evidence">
         <li><i class="swatch pass" aria-hidden="true"></i>{passed:,} passing</li>
@@ -326,6 +334,8 @@ def failure_detail(result):
 
 
 def section(name, suite, measured):
+    if name == "three":
+        units = "named exports"
     label, title, description = SUITES[name]
     s = suite["summary"]
     rows = []
@@ -410,6 +420,8 @@ def section(name, suite, measured):
       <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}
       <details id="{name}-failures" class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
+    if name == "three":
+        units = "named exports"
       {unresolved_details}{explorer(name, suite)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
       {exclusions}

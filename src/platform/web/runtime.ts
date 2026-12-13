@@ -628,11 +628,16 @@ export class Runtime {
     const runtime = this;
     return {
       [Symbol.hasInstance](this: Function, value: unknown) {
-        if (this === runtime.functionConstructor) {
-          return (
-            Object(value) === value &&
-            runtime.hasPrototype(value, runtime.functionPrototype)
-          );
+        // Host intrinsics create functions and box string receivers on the
+        // host prototypes, which stand for the guest ones.
+        const prototype =
+          this === runtime.functionConstructor
+            ? runtime.functionPrototype
+            : this === runtime.stringConstructor
+              ? runtime.stringPrototype
+              : undefined;
+        if (prototype) {
+          return Object(value) === value && runtime.hasPrototype(value, prototype);
         }
         return Reflect.apply(Function.prototype[Symbol.hasInstance], this, [value]);
       }

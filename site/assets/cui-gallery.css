@@ -9,7 +9,7 @@
   --face: white;
   scroll-padding-top: calc(var(--top) + 22px);
 }
-:root[data-mode="dark"] {
+:root[data-theme="dark"] {
   --paper: #0c191d;
   --ink: #effcf8;
   --muted: #a7c2c5;
@@ -122,7 +122,7 @@ main {
 .controls {
   --tone: #cf7032;
 }
-[data-mode="dark"] .group {
+[data-theme="dark"] .group {
   --tone-light: color-mix(in srgb, var(--tone) 63%, white);
 }
 .group .layers {

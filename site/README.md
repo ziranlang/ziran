@@ -5,6 +5,12 @@ Pages project `ziran` from this directory.
 
 ## Pages
 
+The primary navigation lives in `scripts/header.html`. The docs, coverage and
+UI gallery generators use `scripts/site_header.py` to mark the active section.
+`python3 scripts/site_assets.py` also synchronizes hand-written pages. Load
+`assets/header.js` before the stylesheets so the saved theme is applied before
+first paint. The site theme and exported Material UI theme are independent.
+
 - `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.

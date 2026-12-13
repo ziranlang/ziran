@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use the same navigation across the Ziran website, including Coverage, Modules
+  and Benchmarks. Choose light, dark or system colors in the top right.
+
 - Try the interactive Material UI showcase at `/mui`. Compare the same TSX
   on production React DOM and Ziran in 30 browser workloads with raw samples,
   per-run medians, 95th percentiles and download sizes at `/benchmarks?compare=mui`.

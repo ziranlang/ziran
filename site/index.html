@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f3eb" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="Ziran is a portable application SDK with a C99 core: checked .ts/.tsx and .lua frontends compile to portable ZX images, and C module sources compile into every native, Android, browser and portable ZX build."
@@ -11,7 +11,9 @@
     <title>Ziran — Build useful software</title>
     <link rel="canonical" href="https://ziran-lang.org/" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
-    <link rel="stylesheet" href="styles.css?v=cfed09f64214" />
+    <script src="assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="styles.css?v=53ea0d74d1e8" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ziran-lang.org/" />
     <meta property="og:title" content="Ziran — Build useful software" />
@@ -20,41 +22,83 @@
       content="One C99 core. Checked .ts/.tsx and .lua frontends compile to portable ZX; C module sources compile into every build. Native, Android, browser and portable ZX output."
     />
     <meta name="twitter:card" content="summary" />
-    <script defer src="site.js?v=819096e25c33"></script>
+    <script defer src="site.js?v=7cdaed1913aa"></script>
   </head>
   <body class="home">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="brand" href="index.html" aria-label="Ziran home"
-          ><img
-            class="brand-icon"
-            src="assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
+        <a class="site-brand" href="index.html" aria-label="Ziran home">
+          <img src="assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
         <button
-          class="menu-button"
           type="button"
+          class="menu-button"
           aria-expanded="false"
           aria-controls="primary-nav"
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
           Menu
         </button>
         <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
-          ><a href="ui.html">UI</a><a href="docs.html">Docs</a
-          ><a href="coverage.html">Coverage</a
-          ><a href="https://kryonlabs.com">Kryon ↗</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
-          ><button
-            class="theme-toggle"
-            type="button"
-            aria-label="Switch color theme"
-          ></button>
+          <a href="index.html" aria-current="page">Home</a>
+          <a href="get-started.html">Get started</a>
+          <a href="examples.html">Examples</a>
+          <a href="ui.html">UI</a>
+          <a href="docs.html">Docs</a>
+          <a href="coverage.html">Coverage</a>
+          <a href="modules.html">Modules</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a class="external" href="https://kryonlabs.com"
+            >Kryon <span aria-hidden="true">↗</span></a
+          >
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
         </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
       </div>
     </header>
     <main id="main">
@@ -63,14 +107,13 @@
           <div class="hero-kicker">
             <p class="eyebrow">Open-source application SDK</p>
             <a class="release-badge" href="https://git.waozi.xyz/ziran/ziran"
-              ><span aria-hidden="true"></span>Work in the open</a
+              ><span aria-hidden="true"></span>Source code ↗</a
             >
           </div>
-          <h1>Build useful software with Ziran.</h1>
+          <h1>Build useful software with <em>Ziran.</em></h1>
           <p class="hero-lead">
-            A clean C99 core compiles checked .ts/.tsx and .lua frontends into portable
-            ZX images, native executables, browser apps and Android builds. C module
-            sources compile into every build, so every frontend uses the same logic.
+            Write TypeScript, TSX or Lua and share the same C99 modules. Compile to
+            portable ZX images, native executables, browser apps or Android builds.
           </p>
           <div class="actions">
             <a class="btn btn-primary" href="get-started.html"
@@ -91,17 +134,10 @@
           </p>
         </div>
         <div class="hero-visual">
-          <div class="visual-caption">
-            <span>Real sources, real results</span
-            ><span
-              >Every example below passes <code>ziran check</code> and runs with the
-              checkout's <code>./ziran</code>.</span
-            >
-          </div>
           <div class="hero-code" aria-label="Ziran examples and their results">
             <div class="code-title">
               <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span
-              ><span>Ziran / source</span><span class="code-tag">.ts</span>
+              ><span>Source examples</span><span class="code-tag">.ts</span>
             </div>
             <div class="example-tabs" role="tablist" aria-label="Source examples">
               <button
@@ -145,14 +181,14 @@
               <div class="example-file">
                 sum.ts <span>Reactive signals in a headless program.</span>
               </div>
-              <pre><code>import { signal, print } from "ziran";
+              <pre><code><span class="c-keyword">import</span> { signal, print } <span class="c-keyword">from</span> <span class="c-string">"ziran"</span>;
 
-export function main() {
-    const a = signal(2);
-    const b = 3;
+<span class="c-keyword">export</span> <span class="c-keyword">function</span> <span class="c-decl">main</span>() {
+    <span class="c-keyword">const</span> a = <span class="c-call">signal</span>(<span class="c-number">2</span>);
+    <span class="c-keyword">const</span> b = <span class="c-number">3</span>;
     a.value += b;
-    print("a + b = ", a.value);
-    print("done");
+    <span class="c-call">print</span>(<span class="c-string">"a + b = "</span>, a.value);
+    <span class="c-call">print</span>(<span class="c-string">"done"</span>);
 }</code></pre>
               <div class="code-output">
                 <span class="output-label">ziran run examples/sum.ts</span
@@ -176,14 +212,14 @@ export function main() {
               <div class="example-file">
                 counter.tsx <span>Native UI from typed TSX.</span>
               </div>
-              <pre><code>import { signal } from "ziran";
+              <pre><code><span class="c-keyword">import</span> { signal } <span class="c-keyword">from</span> <span class="c-string">"ziran"</span>;
 
-export function Counter(props: { start?: number }) {
-    const n = signal(props.start ?? 0);
-    return (
-        &lt;div padding={16}&gt;
-            &lt;p color="#fff" font-size={16}&gt;count: {n.value}&lt;/p&gt;
-            &lt;button onClick={() =&gt; { n.value += 1; }}&gt;+1&lt;/button&gt;
+<span class="c-keyword">export</span> <span class="c-keyword">function</span> <span class="c-decl">Counter</span>(props: { start?: <span class="c-type">number</span> }) {
+    <span class="c-keyword">const</span> n = <span class="c-call">signal</span>(props.start ?? <span class="c-number">0</span>);
+    <span class="c-keyword">return</span> (
+        &lt;div padding={<span class="c-number">16</span>}&gt;
+            &lt;p color=<span class="c-string">"#fff"</span> font-size={<span class="c-number">16</span>}&gt;count: {n.value}&lt;/p&gt;
+            &lt;button onClick={() =&gt; { n.value += <span class="c-number">1</span>; }}&gt;+<span class="c-number">1</span>&lt;/button&gt;
         &lt;/div&gt;
     );
 }</code></pre>
@@ -207,13 +243,13 @@ export function Counter(props: { start?: number }) {
                 greetings/main.ts + functions.ts
                 <span>Plain modules, UTF-8 text out.</span>
               </div>
-              <pre><code>import { twice, greet, describe } from "./functions";
+              <pre><code><span class="c-keyword">import</span> { twice, greet, describe } <span class="c-keyword">from</span> <span class="c-string">"./functions"</span>;
 
-export function main() {
-    print(twice(2.5));
-    print(greet("世界"));
-    print(describe("Ziran", 3));
-    print(5 / 2);
+<span class="c-keyword">export</span> <span class="c-keyword">function</span> <span class="c-decl">main</span>() {
+    <span class="c-call">print</span>(<span class="c-call">twice</span>(<span class="c-number">2.5</span>));
+    <span class="c-call">print</span>(<span class="c-call">greet</span>(<span class="c-string">"世界"</span>));
+    <span class="c-call">print</span>(<span class="c-call">describe</span>(<span class="c-string">"Ziran"</span>, <span class="c-number">3</span>));
+    <span class="c-call">print</span>(<span class="c-number">5</span> / <span class="c-number">2</span>);
 }</code></pre>
               <div class="code-output">
                 <span class="output-label">ziran run examples/greetings/main.ts</span
@@ -227,8 +263,8 @@ export function main() {
             </div>
             <div class="code-foot">
               <span
-                ><span class="checked-dot" aria-hidden="true"></span>Checked by the C
-                compiler before every build</span
+                ><span class="checked-dot" aria-hidden="true"></span>Verified with
+                <code>ziran check</code></span
               ><a href="examples.html" class="example-link"
                 >Source &amp; commands <span aria-hidden="true">↗</span></a
               >

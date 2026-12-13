@@ -3,7 +3,7 @@
 const byId = (id) => document.getElementById(id);
 
 function navigation() {
-  const nav = document.querySelector("nav");
+  const nav = document.querySelector(".library-nav");
   const drawer = byId("drawer");
   const finder = byId("finder");
   const input = finder.querySelector("input");
@@ -118,7 +118,7 @@ function mount(stage, configure) {
   status.textContent = "Loading preview…";
   status.hidden = false;
   frame.srcdoc = `<!doctype html><html lang="en" id="${stage.dataset.view}">
-  <meta charset="utf-8"><style>body{margin:0}</style><body id="${document.documentElement.dataset.mode}"><script type="module">
+  <meta charset="utf-8"><style>body{margin:0}</style><body id="${document.documentElement.dataset.theme}"><script type="module">
     try {
       await import(${JSON.stringify(stage.dataset.runtime)});
       window.frameElement?.dispatchEvent(new Event('preview-ready'));

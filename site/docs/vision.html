@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f3eb" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="The long-term vision: a portable operating system built on ZX images."
@@ -11,45 +11,89 @@
     <title>Ziran vision — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/vision" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <link rel="stylesheet" href="../styles.css?v=cfed09f64214" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=53ea0d74d1e8" />
     <meta property="og:type" content="article" />
     <meta property="og:title" content="Ziran vision — Ziran docs" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=819096e25c33"></script>
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        ><button
-          class="menu-button"
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
           type="button"
+          class="menu-button"
           aria-expanded="false"
           aria-controls="primary-nav"
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
           Menu
         </button>
         <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html" aria-current="page">Docs</a
-          ><a href="../coverage.html">Coverage</a
-          ><a href="https://kryonlabs.com">Kryon ↗</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a
-          ><button
-            class="theme-toggle"
-            type="button"
-            aria-label="Switch color theme"
-          ></button>
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../modules.html">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a class="external" href="https://kryonlabs.com"
+            >Kryon <span aria-hidden="true">↗</span></a
+          >
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
         </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
       </div>
     </header>
     <main id="main" class="article-layout">

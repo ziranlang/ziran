@@ -1,11 +1,4 @@
-@font-face {
-  font-family: Manrope;
-  src: url("manrope.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
-}
 :root {
-  color-scheme: light;
   --paper: #fff;
   --canvas: #f7faff;
   --ink: #0b1d35;
@@ -22,8 +15,7 @@
   background: var(--paper);
   color: var(--ink);
 }
-:root[data-mode="dark"] {
-  color-scheme: dark;
+:root[data-theme="dark"] {
   --paper: #0c1524;
   --canvas: #101e30;
   --ink: #f3f7ff;
@@ -39,9 +31,7 @@
   box-sizing: border-box;
 }
 [hidden],
-#menu,
-[data-mode="light"] .sun,
-[data-mode="dark"] .moon {
+#menu {
   display: none;
 }
 body,
@@ -83,7 +73,7 @@ button,
 a {
   touch-action: manipulation;
 }
-svg:not(.layers) {
+svg:not(.layers, .site-header svg) {
   width: 20px;
   height: 20px;
   fill: none;
@@ -107,7 +97,7 @@ svg:not(.layers) {
   background: var(--paper);
   z-index: 5;
 }
-header {
+.gallery-header {
   position: sticky;
   top: 0;
   z-index: 3;
@@ -120,7 +110,6 @@ header {
   margin: auto;
 }
 .topbar,
-.brand,
 .theme-link,
 #find,
 .icon,
@@ -145,19 +134,11 @@ dialog form,
   padding: 0 30px;
   gap: 16px;
 }
-.brand,
 .product {
   font-weight: 800;
   letter-spacing: -0.04em;
   font-size: 20px;
   white-space: nowrap;
-}
-.brand {
-  font-size: 22px;
-}
-.slash {
-  font-size: 23px;
-  color: var(--dot);
 }
 .product,
 .theme-link,
@@ -213,7 +194,7 @@ kbd {
 .plain:hover,
 .outline:hover,
 #find:hover,
-nav a:hover,
+.library-nav a:hover,
 summary:hover,
 .results a:focus,
 .results a:hover,
@@ -228,7 +209,7 @@ summary:hover,
 aside {
   border-right: 1px solid var(--edge);
 }
-nav {
+.library-nav {
   position: sticky;
   top: calc(var(--top) + 1px);
   height: calc(100dvh - var(--top) - 1px);
@@ -237,7 +218,7 @@ nav {
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
 }
-nav a,
+.library-nav a,
 summary {
   display: flex;
   align-items: center;
@@ -266,19 +247,19 @@ summary::after {
 details[open] summary::after {
   transform: rotate(45deg) translateY(-2px);
 }
-nav details a {
+.library-nav details a {
   min-height: 33px;
   color: var(--muted);
   margin-left: 9px;
   font-size: 13px;
   font-weight: 550;
 }
-nav a[aria-current] {
+.library-nav a[aria-current] {
   background: var(--wash);
   color: var(--accent);
   font-weight: 800;
 }
-nav details:has([aria-current]) summary {
+.library-nav details:has([aria-current]) summary {
   color: var(--accent);
 }
 .kicker {
@@ -287,11 +268,11 @@ nav details:has([aria-current]) summary {
   letter-spacing: 0.12em;
   font-weight: 800;
 }
-nav .kicker {
+.library-nav .kicker {
   color: var(--muted);
   margin: 26px 13px 8px;
 }
-nav .evidence {
+.library-nav .evidence {
   margin-top: 24px;
   color: var(--muted);
 }
@@ -828,8 +809,7 @@ dialog form button {
     border: 0;
     background: none;
   }
-  .product,
-  .brand {
+  .product {
     font-size: 18px;
   }
   main {
@@ -878,16 +858,6 @@ dialog form button {
   }
   .theme {
     gap: 16px;
-  }
-  .brand {
-    gap: 5px;
-  }
-  .brand img {
-    width: 27px;
-    height: 27px;
-  }
-  .slash {
-    margin: 0 3px;
   }
   .category > div span {
     font-size: 12px;
@@ -944,10 +914,6 @@ dialog form button {
   }
 }
 @media (max-width: 390px) {
-  .brand {
-    font-size: 0;
-    gap: 0;
-  }
   .product {
     font-size: 16px;
   }

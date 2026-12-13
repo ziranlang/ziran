@@ -18,6 +18,7 @@ from shutil import copyfile
 import markdown
 from markdown.extensions.toc import slugify
 from site_assets import version_assets
+from site_header import site_header
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
@@ -27,11 +28,11 @@ BLOB = 'https://git.waozi.xyz/ziran/ziran/src/branch/master'
 HEADER = '''<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
   <meta name="description" content="{description}">
-  <title>{title} — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/{name}"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><meta property="og:type" content="article"><meta property="og:title" content="{title} — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js"></script>
+  <title>{title} — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/{name}"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js"></script><link rel="stylesheet" href="../assets/header.css"><link rel="stylesheet" href="../styles.css"><meta property="og:type" content="article"><meta property="og:title" content="{title} — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js"></script>
 </head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html" aria-current="page">Docs</a><a href="../coverage.html">Coverage</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
+<body><a class="skip-link" href="#main">Skip to content</a>{header}
 <main id="main" class="article-layout">
   <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="{heading_id}">{heading}</h1><p>{description}</p></div>
   <div class="article-grid"><article class="article-body">
@@ -98,7 +99,7 @@ def render() -> list[tuple[str, str, str]]:
             copyfile(DOCS / image, OUT / image)
         body = rewrite_links(body, name)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
-        page = HEADER.format(title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),
+        page = HEADER.format(header=site_header(f"docs/{name}"), title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),
                              description=description) + body + FOOTER
         target = OUT / f'{name}.html'
         target.write_text(page, encoding='utf-8')

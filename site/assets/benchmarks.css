@@ -2,11 +2,9 @@
   --zx: #08715c;
   --other: #4558ae;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --zx: #76dcbd;
-    --other: #aab9ff;
-  }
+:root[data-theme="dark"] {
+  --zx: #76dcbd;
+  --other: #aab9ff;
 }
 .zx {
   color: var(--zx);
@@ -17,8 +15,7 @@
 .wasm4 {
   color: var(--other);
 }
-main,
-.topbar {
+main {
   max-width: 1220px;
 }
 .comparisons {

@@ -8,22 +8,14 @@
     <link rel="canonical" href="https://ziran-lang.org$path" />
     <link rel="icon" href="$assets/logo-capybara.png" type="image/png" />
     <title>$title · Ziran</title>
+    <script src="$assets/header.js"></script>
+    <link rel="stylesheet" href="$assets/header.css" />
     <link rel="stylesheet" href="$assets/coverage.css" />
     <script defer src="$assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header>
-      <div class="topbar">
-        <a class="brand" href="/">Ziran<span>/ Coverage</span></a>
-        <nav aria-label="Coverage pages">
-          <a href="/coverage" $current>Standards</a>
-          <a href="/modules">Modules</a>
-          <a href="/benchmarks">Benchmarks</a>
-          <a href="/docs">Docs</a>
-        </nav>
-      </div>
-    </header>
+    $header
     <main id="main">
       <nav class="section-nav" aria-label="Coverage reports">$navigation</nav>
       $content

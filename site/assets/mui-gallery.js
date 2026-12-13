@@ -3,7 +3,6 @@
 const storageKey = "ziran-mui-theme";
 const defaults = { mode: "system", color: "#1976d2", radius: 6, density: "normal" };
 const colors = /^#[0-9a-f]{6}$/i;
-const systemDark = matchMedia("(prefers-color-scheme: dark)");
 const densities = { compact: [32, 4, 10], normal: [36, 6, 13], roomy: [44, 10, 16] };
 
 function loadTheme() {
@@ -32,8 +31,7 @@ function loadTheme() {
 }
 
 let theme = loadTheme();
-const dark = () =>
-  theme.mode === "dark" || (theme.mode === "system" && systemDark.matches);
+const siteMode = () => document.documentElement.dataset.theme;
 
 function luminance(hex) {
   const channels = hex.match(/[a-f\d]{2}/gi).map((pair) => {
@@ -94,7 +92,7 @@ function palette(night) {
   };
 }
 
-function themeCSS() {
+function themeCSS(mode = theme.mode) {
   const [height, vertical, horizontal] = densities[theme.density];
   const radius = `${theme.radius}px`;
   const base = {
@@ -113,9 +111,9 @@ function themeCSS() {
     );
     return `:root .mui {\n  color-scheme: ${night ? "dark" : "light"};\n${lines.join("\n")}\n}\n`;
   }
-  const night = theme.mode === "dark";
+  const night = mode === "dark";
   let css = rules(night, { ...base, ...palette(night) });
-  if (theme.mode === "system") {
+  if (mode === "system") {
     css += `\n@media (prefers-color-scheme: dark) {\n${rules(true, palette(true)).trim().replace(/^/gm, "  ")}\n}\n`;
   }
   return (
@@ -129,8 +127,10 @@ function themeCSS() {
 }
 
 function paintPage() {
-  document.documentElement.dataset.mode = dark() ? "dark" : "light";
-  document.documentElement.style.setProperty("--accent", accentColor(dark()));
+  document.documentElement.style.setProperty(
+    "--accent",
+    accentColor(siteMode() === "dark")
+  );
 }
 // Set the saved palette before the first paint, including on direct links.
 paintPage();
@@ -139,13 +139,15 @@ function init() {
   navigation();
   const stage = document.querySelector(".preview");
   const form = document.querySelector(".theme");
-  const mode = byId("mode");
   const download = byId("stylesheet");
   const previewCSS = byId("base-css")?.content.textContent;
+  // The preview follows the site unless the editor specifies a palette.
+  // Downloaded stylesheets keep the editor's actual system media query.
+  function previewTheme() {
+    return themeCSS(theme.mode === "system" ? siteMode() : theme.mode);
+  }
   function update() {
     paintPage();
-    mode.title = dark() ? "Switch to light mode" : "Switch to dark mode";
-    mode.setAttribute("aria-label", mode.title);
     if (!form) {
       return;
     }
@@ -154,7 +156,7 @@ function init() {
       .querySelector("iframe")
       ?.contentDocument?.getElementById("theme");
     if (style) {
-      style.textContent = css;
+      style.textContent = previewTheme();
     }
     form.elements.mode.value = theme.mode;
     form.elements.density.value = theme.density;
@@ -193,11 +195,7 @@ function init() {
       byId("storage-warning").hidden = false;
     }
   }
-  mode.onclick = () => {
-    theme.mode = dark() ? "light" : "dark";
-    save();
-  };
-  systemDark.addEventListener("change", update);
+  document.addEventListener("site-theme-change", update);
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {
       theme = loadTheme();
@@ -217,7 +215,7 @@ function init() {
   function configure(doc) {
     const style = doc.createElement("style");
     style.id = "theme";
-    style.textContent = themeCSS();
+    style.textContent = previewTheme();
     doc.head.append(style);
   }
   mount(stage, configure);

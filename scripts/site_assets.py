@@ -7,6 +7,7 @@ import re
 
 import site_cui
 import site_mui
+from site_header import sync_header
 
 
 SITE = Path(__file__).resolve().parent.parent / "site"
@@ -27,7 +28,10 @@ def version_assets():
             return f'{match[1]}{path}?v={digest}{match[3] or ""}"'
 
         text = page.read_text()
-        updated = pattern.sub(replace, text)
+        # Keep the static header in sync on hand-written pages as well.
+        route = page.relative_to(SITE).with_suffix('').as_posix()
+        updated = sync_header(text, route)
+        updated = pattern.sub(replace, updated)
         if updated != text:
             page.write_text(updated)
             count += 1

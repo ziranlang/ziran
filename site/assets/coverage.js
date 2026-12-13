@@ -2,6 +2,16 @@
 
 const byId = (id) => document.getElementById(id);
 
+// Keep the selected suite visible in the horizontal phone navigation.
+const currentReport = document.querySelector(".section-nav [aria-current]");
+if (currentReport) {
+  const reports = currentReport.parentElement;
+  reports.scrollLeft =
+    currentReport.offsetLeft -
+    reports.offsetLeft -
+    (reports.clientWidth - currentReport.offsetWidth) / 2;
+}
+
 function galleryPage(library, component) {
   const slug = component.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
   return `/${library}/${slug}`;

@@ -1,54 +1,4 @@
 (function () {
-  var root = document.documentElement;
-  var saved;
-  var queryTheme = new URLSearchParams(location.search).get("theme");
-  var paperPreview = root.dataset.embedTheme === "waozi";
-  if (queryTheme === "dark" || queryTheme === "light") root.dataset.theme = queryTheme;
-  else if (paperPreview) root.dataset.theme = "light";
-  else {
-    try {
-      saved = localStorage.getItem("ziran-theme");
-    } catch (_) {}
-    if (saved === "dark" || saved === "light") root.dataset.theme = saved;
-  }
-  var toggle = document.querySelector(".theme-toggle");
-  function updateThemeLabel() {
-    if (toggle)
-      toggle.setAttribute(
-        "aria-label",
-        root.dataset.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
-      );
-  }
-  updateThemeLabel();
-  if (toggle)
-    toggle.addEventListener("click", function () {
-      var next = root.dataset.theme === "dark" ? "light" : "dark";
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem("ziran-theme", next);
-      } catch (_) {}
-      updateThemeLabel();
-    });
-  var menu = document.querySelector(".menu-button");
-  var nav = document.getElementById("primary-nav");
-  function closeMenu() {
-    if (!menu || !nav) return;
-    menu.setAttribute("aria-expanded", "false");
-    nav.classList.remove("is-open");
-  }
-  if (menu && nav)
-    menu.addEventListener("click", function () {
-      var open = menu.getAttribute("aria-expanded") !== "true";
-      menu.setAttribute("aria-expanded", String(open));
-      nav.classList.toggle("is-open", open);
-    });
-  if (nav)
-    nav.addEventListener("click", function (event) {
-      if (event.target.closest("a")) closeMenu();
-    });
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") closeMenu();
-  });
   var exampleTabs = document.querySelector(".example-tabs");
   if (exampleTabs) {
     var tabs = Array.from(exampleTabs.querySelectorAll('[role="tab"]'));
@@ -68,9 +18,12 @@
       });
       var id = tab.getAttribute("aria-controls");
       var panel = document.getElementById(id);
-      if (sourceTag)
+      if (sourceTag) {
         sourceTag.textContent = "." + (panel.dataset.sourceExtension || "ts");
-      if (exampleLink) exampleLink.href = exampleLinks[id];
+      }
+      if (exampleLink) {
+        exampleLink.href = exampleLinks[id];
+      }
       exampleTabs.dispatchEvent(new Event("examplechange"));
     }
     tabs.forEach(function (tab, index) {
@@ -79,12 +32,17 @@
       });
       tab.addEventListener("keydown", function (event) {
         var next;
-        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-        else if (event.key === "ArrowLeft")
+        if (event.key === "ArrowRight") {
+          next = (index + 1) % tabs.length;
+        } else if (event.key === "ArrowLeft") {
           next = (index + tabs.length - 1) % tabs.length;
-        else if (event.key === "Home") next = 0;
-        else if (event.key === "End") next = tabs.length - 1;
-        else return;
+        } else if (event.key === "Home") {
+          next = 0;
+        } else if (event.key === "End") {
+          next = tabs.length - 1;
+        } else {
+          return;
+        }
         event.preventDefault();
         selectExample(tabs[next]);
         tabs[next].focus();
@@ -134,7 +92,9 @@
       dialog.close();
     });
     dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) dialog.close();
+      if (event.target === dialog) {
+        dialog.close();
+      }
     });
   }
   document.querySelectorAll(".article-body pre").forEach(function (block) {
@@ -144,7 +104,9 @@
     button.textContent = "Copy";
     button.setAttribute("aria-label", "Copy code");
     button.addEventListener("click", function () {
-      if (!navigator.clipboard) return;
+      if (!navigator.clipboard) {
+        return;
+      }
       navigator.clipboard
         .writeText(block.querySelector("code").textContent)
         .then(function () {

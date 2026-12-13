@@ -12,6 +12,61 @@ static void declare_global(Frontend *f, SourceModule *m, Symbol *s) {
   }
 }
 
+/* A standalone JavaScript module can replace a writable global without
+ * changing the compiler's intrinsic table. Keep those cells outside module
+ * scope so imports and lexical declarations continue to shadow them. */
+static Scope *script_globals(Frontend *f, SourceModule *m) {
+  if (m->scope->parent == f->builtins) {
+    m->scope->parent = frontend_scope(f, f->builtins, m->tree);
+  }
+  return m->scope->parent;
+}
+
+static void writable_global(Frontend *f, SourceModule *m, Scope *scope, Node *target) {
+  if (target->kind != N_NAME || m->script || !frontend_javascript(m)) {
+    return;
+  }
+  Symbol *original = frontend_find(scope, target->text, 0);
+  if (!original || original->scope != f->builtins) {
+    return;
+  }
+  Node *value = source_node(target->source, N_NAME, target->start);
+  value->text = target->text;
+  value->symbol = original;
+  value->scope = f->builtins;
+  if (frontend_builtin(value) < 0) {
+    return;
+  }
+  Node *decl = source_node(target->source, N_BIND, target->start);
+  decl->b = value;
+  decl->scope = script_globals(f, m);
+  Symbol *cell = frontend_declare(f, decl->scope, target->text, decl, 0);
+  cell->type = frontend_primitive(f, TYPE_ANY);
+  declare_global(f, m, cell);
+}
+
+/* Functions bound before a write (or a script declaration) must read the
+ * same global cell as the code which runs after it. */
+static void resolve_globals(Node *n, Scope *globals) {
+  if (!n) {
+    return;
+  }
+  if (n->kind == N_NAME && (!n->symbol || n->symbol->scope == globals->parent)) {
+    Symbol *cell = frontend_find(globals, n->text, 0);
+    if (cell && cell->scope == globals) {
+      n->symbol = cell;
+    }
+    return;
+  }
+  resolve_globals(n->a, globals);
+  resolve_globals(n->b, globals);
+  resolve_globals(n->c, globals);
+  resolve_globals(n->d, globals);
+  for (Node *item = n->items; item; item = item->next) {
+    resolve_globals(item, globals);
+  }
+}
+
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
                     int global) {
   if (!p) {
@@ -373,6 +428,17 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       return;
     }
     break;
+  case N_BINARY:
+    if (parse_assignment_operator(n->text)) {
+      writable_global(f, m, scope, n->a);
+    }
+    break;
+  case N_POSTFIX:
+  case N_UNARY:
+    if (!strcmp(n->text, "++") || !strcmp(n->text, "--")) {
+      writable_global(f, m, scope, n->a);
+    }
+    break;
   case N_CALL:
     if (bind_literal_call(f, m, scope, n)) {
       return;
@@ -526,6 +592,9 @@ void frontend_bind(Frontend *f, SourceModule *m) {
       bind_node(f, m, m->scope, n);
     }
     bind_node(f, m, m->scope, m->tree->d);
+    if (m->scope->parent && m->scope->parent->owner == m->tree) {
+      resolve_globals(m->tree, m->scope->parent);
+    }
   } else {
     block(f, m, m->scope, m->tree, 1);
   }

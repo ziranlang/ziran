@@ -13,6 +13,7 @@ typedef struct {
   struct PrivateSlot *private_slots;
 } Parser;
 
+int parse_assignment_operator(const char *);
 Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);
 Node *parse_type(Parser *);

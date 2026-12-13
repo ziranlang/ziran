@@ -2,6 +2,7 @@
 #include "../zx/heap.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
+#include "parser.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -660,6 +661,13 @@ static void initialize_lexical(Function *f, Symbol *s, Node *node, uint32_t valu
   }
 }
 
+/* Iterator methods receive the iterator as this and no positional args. */
+static uint32_t iterator_call(Function *f, uint32_t iterator, uint32_t method) {
+  uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
+  uint32_t args = temporary(f, ZX_OP_ARRAY, NULL, 0);
+  return TEMP(f, CALL, apply, method, iterator, args);
+}
+
 static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   if (p->kind == N_NAME) {
     if (mode == BIND_LEXICAL) {
@@ -697,7 +705,7 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
         uint32_t remaining = TEMP(f, CALL, from, iterator);
         EMIT(f, MOVE, item, remaining);
       } else {
-        uint32_t record = TEMP(f, CALL, next, undefined(f));
+        uint32_t record = iterator_call(f, iterator, next);
         uint32_t done = TEMP(f, GET, record, string(f, "done"));
         uint32_t more = TEMP(f, UNARY, 0, done);
         EMIT(f, MOVE, active, more);
@@ -1662,10 +1670,7 @@ static uint32_t expression(Function *f, Node *n) {
       return TEMP(f, CALL, check, value);
     }
     size_t length = strlen(op);
-    int assignment =
-        !strcmp(op, "=") || (length > 1 && op[length - 1] == '=' && strcmp(op, "===") &&
-                             strcmp(op, "!==") && strcmp(op, "<=") &&
-                             strcmp(op, ">=") && strcmp(op, "==") && strcmp(op, "!="));
+    int assignment = parse_assignment_operator(op);
     if (assignment && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
       uint32_t value = expression(f, n->b);
       bind_pattern(f, n->a, value, BIND_EXISTING);
@@ -1953,6 +1958,86 @@ static void resource_import(Function *f, Node *n) {
   }
 }
 
+/* Keep IteratorStep outside the close region. Once value was retrieved,
+ * a failure in binding or in the loop body must also run IteratorClose.
+ * One protected loop, rather than a closure per iteration, keeps continue
+ * and normal exhaustion on the direct branch path. */
+static uint32_t iterator_loop(Function *f, Node *n, Symbol *iter, Symbol *active) {
+  Function child;
+  start(&child, f->frontend, f->module, f, "<for of>", n->start);
+  child.tries = f->tries + 1;
+  Loop loop = {.parent = f->loop, .label = n->text, .tries = child.tries};
+  child.loop = &loop;
+  uint32_t iterator = read_symbol(&child, iter, n);
+  uint32_t next = TEMP(&child, GET, iterator, string(&child, "next"));
+  uint32_t step = output(&child)->length;
+  write_symbol(&child, active, TEMP(&child, BOOLEAN, 0), n);
+  uint32_t record = iterator_call(&child, iterator, next);
+  uint32_t done = TEMP(&child, GET, record, string(&child, "done"));
+  uint32_t more = TEMP(&child, UNARY, 0, done);
+  uint32_t exhausted = EMIT(&child, BRANCH, more, 0);
+  uint32_t item = TEMP(&child, GET, record, string(&child, "value"));
+  write_symbol(&child, active, TEMP(&child, BOOLEAN, 1), n);
+  Node *pattern = n->a->items->a;
+  if (!(n->a->flags & F_VAR)) {
+    allocate_pattern(&child, pattern, 0);
+  }
+  bind_pattern(&child, pattern, item,
+               (n->a->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL);
+  statement(&child, n->d, 0);
+  EMIT(&child, JUMP, step);
+  output(&child)->code[exhausted].args[1] = output(&child)->length;
+  patch_loop(&child, &loop, step);
+  finish(&child);
+  return close_child(f, &child, n);
+}
+
+static uint32_t iterator_close(Function *f, Node *n, Symbol *iter) {
+  Function child;
+  start(&child, f->frontend, f->module, f, "<iterator close>", n->start);
+  uint32_t iterator = read_symbol(&child, iter, n);
+  uint32_t close = TEMP(&child, GET, iterator, string(&child, "return"));
+  uint32_t present = TEMP(&child, BINARY, binary_id("!="), close, TEMP(&child, NULL));
+  uint32_t skip = EMIT(&child, BRANCH, present, 0);
+  uint32_t record = iterator_call(&child, iterator, close);
+  uint32_t box = TEMP(&child, BUILTIN, ZX_BUILTIN_OBJECT);
+  uint32_t invalid =
+      TEMP(&child, BINARY, binary_id("!=="), record, TEMP(&child, CALL, box, record));
+  uint32_t valid = EMIT(&child, BRANCH, invalid, 0);
+  uint32_t error = TEMP(&child, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+  EMIT(&child, THROW,
+       TEMP(&child, CALL, error,
+            string(&child, "Iterator return must return an object")));
+  output(&child)->code[skip].args[1] = output(&child)->length;
+  output(&child)->code[valid].args[1] = output(&child)->length;
+  finish(&child);
+  return close_child(f, &child, n);
+}
+
+static void for_of_iterator(Function *f, Node *n, uint32_t iterator) {
+  Symbol *iter = source_alloc(&f->frontend->arena, sizeof *iter);
+  Symbol *active = source_alloc(&f->frontend->arena, sizeof *active);
+  EMIT(f, LOCAL_NEW, local(f, iter), iterator);
+  EMIT(f, LOCAL_NEW, local(f, active), TEMP(f, BOOLEAN, 0));
+  uint32_t body = iterator_loop(f, n, iter, active);
+  uint32_t catcher = pending_exception(f, n);
+  uint32_t result = TEMP(f, TRY, body, catcher, undefined(f));
+  uint32_t tag = TEMP(f, GET, result, number(f, 0));
+  uint32_t value = TEMP(f, GET, result, number(f, 1));
+  uint32_t skip = EMIT(f, BRANCH, read_symbol(f, active, n), 0);
+  uint32_t close = iterator_close(f, n, iter);
+  /* Preserve the original throw if return or its getter throws too. For
+   * other completions any close error supersedes the pending transfer. */
+  uint32_t throwing = TEMP(f, BINARY, binary_id("==="), tag, number(f, 1));
+  uint32_t normal = EMIT(f, BRANCH, throwing, 0);
+  TEMP(f, TRY, close, catcher, undefined(f));
+  EMIT(f, THROW, value);
+  output(f)->code[normal].args[1] = output(f)->length;
+  TEMP(f, CALL, close);
+  output(f)->code[skip].args[1] = output(f)->length;
+  try_dispatch(f, tag, value);
+}
+
 static void statement(Function *f, Node *n, int global) {
   if (!n) {
     return;
@@ -2118,26 +2203,8 @@ static void statement(Function *f, Node *n, int global) {
         uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
         iterator = TEMP(f, CALL, from, collection);
       }
-      uint32_t next = TEMP(f, GET, iterator, string(f, "next"));
-      uint32_t start = output(f)->length;
-      uint32_t record = TEMP(f, CALL, next, undefined(f));
-      uint32_t done = TEMP(f, GET, record, string(f, "done"));
-      uint32_t more = TEMP(f, UNARY, 0, done);
-      uint32_t exhausted = EMIT(f, BRANCH, more, 0);
-      uint32_t item = TEMP(f, GET, record, string(f, "value"));
-      if (!(n->a->flags & F_VAR)) {
-        allocate_pattern(f, pattern, 0);
-      }
-      bind_pattern(f, pattern, item,
-                   (n->a->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL);
-      statement(f, n->d, 0);
-      EMIT(f, JUMP, start);
-      patch_loop(f, &loop, start);
-      uint32_t close = TEMP(f, GET, iterator, string(f, "return"));
-      uint32_t absent = EMIT(f, BRANCH, close, 0);
-      TEMP(f, CALL, close, undefined(f));
-      output(f)->code[absent].args[1] = output(f)->length;
-      output(f)->code[exhausted].args[1] = output(f)->length;
+      f->loop = loop.parent;
+      for_of_iterator(f, n, iterator);
       return;
     }
     uint32_t index = number(f, 0), one = number(f, 1);
@@ -2355,6 +2422,15 @@ void frontend_lower(Frontend *frontend, SourceModule *module) {
   Function f;
   start(&f, frontend, module, NULL, "<init>", 0);
   frontend->runtime->program.modules[module->index].init = f.index;
+  Scope *globals = module->scope->parent;
+  if (globals && globals->owner == module->tree) {
+    for (Symbol *s = globals->symbols; s; s = s->next) {
+      Node *decl = s->declaration;
+      if (decl->kind == N_BIND && decl->b && decl->b->scope == frontend->builtins) {
+        write_symbol(&f, s, expression(&f, decl->b), decl);
+      }
+    }
+  }
   if (module->script) {
     lower_script(&f, module);
   } else if (module->cycle) {

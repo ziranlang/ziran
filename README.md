@@ -51,9 +51,11 @@ writes a `.zx.d.ts` interface.
 VS Code Play shares the browser host between previews with matching providers
 and tools. Run `make preview-host` with the web SDK installed to create
 `build/ziran-preview.pack`. The first preview can then use the optimized LÖVE
-WebAssembly host even with an empty user cache. Without a matching host, Play
-builds one with optimizations disabled to shorten compilation. Each preview
-build compiles the project's own ZX image.
+WebAssembly host even with an empty user cache. Browser-only changes rebuild
+JavaScript while reusing WebAssembly when the provider configuration, native
+sources, included headers and toolchain still match. Without a matching native
+host, Play builds one with optimizations disabled to shorten compilation.
+Each preview build compiles the project's own ZX image.
 
 ## Runners
 

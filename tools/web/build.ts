@@ -16,7 +16,8 @@ import {
   buildNatives,
   nativeArtifacts,
   PreviewInputs,
-  type NativeBuild
+  type NativeBuild,
+  type PreparedNative
 } from "./natives.ts";
 import { webServices } from "./services.ts";
 import { publishSite } from "./site.ts";
@@ -88,6 +89,12 @@ export async function buildWeb(
   }
   if (hasNatives) {
     buildNatives(root, output, natives, inputs);
+    if (inputs && mode === "prepare") {
+      inputs.native = {
+        identity: JSON.stringify(natives),
+        sources: [...inputs].filter((file) => !inputs.generated.has(file))
+      };
+    }
   }
   const appService = hosted.find((s) => s.name === "apps");
   // Only a standalone host knows its program at build time. The same ZX
@@ -280,9 +287,13 @@ export async function compileWeb(
   output: string,
   directories: string,
   natives: string,
-  preview: boolean
+  preview: boolean,
+  prepared?: PreparedNative
 ) {
   const inputs = preview ? new PreviewInputs() : undefined;
+  if (inputs) {
+    inputs.prepared = prepared;
+  }
   const services: Record<string, string | null> = JSON.parse(directories);
   const image = fs.readFileSync(path.join(staging, "app.zx"));
   const program = decode(image);

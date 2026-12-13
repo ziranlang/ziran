@@ -5,7 +5,15 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { hostCache } from "./host-cache.ts";
 
+export interface PreparedNative {
+  identity: string;
+  sources: string[];
+  files: [string, number, Uint8Array][];
+}
+
 export class PreviewInputs extends Set<string> {
+  prepared?: PreparedNative;
+  native?: Pick<PreparedNative, "identity" | "sources">;
   readonly generated = new Map<string, bigint>();
 }
 
@@ -56,6 +64,20 @@ export function buildNatives(
   natives: NativeBuild,
   inputs?: PreviewInputs
 ) {
+  // Re-resolve providers before reusing the native part of a preview. A
+  // service manifest can change the link even when the app is unchanged.
+  const prepared = inputs?.prepared;
+  if (prepared && prepared.identity === JSON.stringify(natives)) {
+    for (const [name, mode, contents] of prepared.files) {
+      if (nativeArtifacts.includes(name)) {
+        fs.writeFileSync(path.join(output, name), contents, { mode, flag: "wx" });
+      }
+    }
+    for (const source of prepared.sources) {
+      inputs.add(source);
+    }
+    return;
+  }
   const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
     const { command: compiler, version } = emscriptenCompiler();
@@ -193,6 +215,9 @@ export function buildNatives(
     const preview = mode === "1" || mode === "prepare";
     const arguments_ = [
       "-std=gnu11",
+      // Ask the actual SDK compile which headers it used. Keep depfiles out
+      // of the checkout and collect each translation unit on stdout.
+      ...(mode === "prepare" ? ["-MMD", "-MF", "-", "-MT", "zx"] : []),
       mode === "1" ? "-O0" : "-O2",
       ...(preview ? ["-sASSERTIONS=0", "-DZIRAN_WEB_PREVIEW"] : []),
       "-Wall",
@@ -329,7 +354,11 @@ export function buildNatives(
     if (cache.restore()) {
       return;
     }
-    execFileSync(compiler, arguments_, { stdio: "inherit" });
+    const dependencies = execFileSync(compiler, arguments_, {
+      stdio: ["ignore", mode === "prepare" ? "pipe" : "inherit", "inherit"],
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024
+    });
     for (const [name, library] of Object.entries({ cairo, avif, theora })) {
       const licenses = path.join(output, `native-${name}-licenses.txt`);
       if (library) {
@@ -347,7 +376,10 @@ export function buildNatives(
     } else {
       fs.rmSync(workerOutput, { force: true });
     }
-    cache.save(nativeArtifacts.filter((name) => name !== "native.js"));
+    cache.save(
+      nativeArtifacts.filter((name) => name !== "native.js"),
+      dependencies
+    );
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }

@@ -11,4 +11,10 @@ scene.add(three.Mesh(geometry, material))
 local shape = scene.children[1].geometry
 local x = shape.getAttribute("position").getX(1)
 local index = shape.getIndex().getX(2)
-print(string.format("[%g,%g]", x, index))
+local renderer = three.WebGLRenderer()
+local camera = three.PerspectiveCamera()
+camera.position.set(0, 0, 4)
+renderer.render(scene, camera)
+local stats = renderer.info.render
+print(string.format("[%g,%g,%g,%g]", x, index, stats.calls, stats.triangles))
+renderer.dispose()

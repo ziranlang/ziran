@@ -1,3 +1,5 @@
+import { providers } from "./providers.ts";
+import { providerReference } from "./oracle.ts";
 import { audio } from "./audio.ts";
 import { nodes } from "./nodes.ts";
 import { solids } from "./solids.ts";
@@ -36,7 +38,8 @@ const operations = [
   loaders,
   solids,
   nodes,
-  audio
+  audio,
+  providers
 ];
 
 function sharedSource(operation: () => Record<string, unknown>) {
@@ -182,7 +185,11 @@ export function main() {
  }));
 }`;
 
-export function three(reference: unknown, scratch: string, env: NodeJS.ProcessEnv) {
+export async function three(
+  reference: unknown,
+  scratch: string,
+  env: NodeJS.ProcessEnv
+) {
   if (!isDeepStrictEqual(reference, inventory())) {
     throw Error("Three.js inventory does not match the installed pinned reference");
   }
@@ -213,9 +220,13 @@ export function three(reference: unknown, scratch: string, env: NodeJS.ProcessEn
   geometry.setAttribute("position", vertices);
   geometry.setIndex([0, 1, 2]);
   geometry.scale(2, 2, 1);
+  const graphics = await providerReference();
+  const renderer = graphics.WebGLRenderer as unknown[];
   const bridgeExpected = [
     geometry.getAttribute("position").getX(1),
-    geometry.getIndex()!.getX(2)
+    geometry.getIndex()!.getX(2),
+    renderer[3],
+    renderer[4]
   ];
   for (const language of ["c", "lua", "mjs"]) {
     const client = path.join(directory, `bridge.${language}`);
@@ -229,7 +240,9 @@ export function three(reference: unknown, scratch: string, env: NodeJS.ProcessEn
   }
   const expected = expectedValues();
   for (const operation of operations) {
-    for (const [key, value] of Object.entries(operation())) {
+    for (const [key, value] of Object.entries(
+      operation === providers ? graphics : operation()
+    )) {
       if (Object.hasOwn(expected, key) || value === undefined) {
         throw Error(`Invalid Three.js reference: ${key}`);
       }

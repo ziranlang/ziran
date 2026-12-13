@@ -24,7 +24,14 @@ int main(void) {
   zx_value geometry = FIELD(zxv_get(FIELD(scene, children), NUM(0)), geometry);
   zx_value position = zxv_call1(FIELD(geometry, getAttribute), zxv_string("position"));
   zx_value ix = zxv_call0(FIELD(shape, getIndex));
+  zx_value renderer = zxv_call0(THREE(WebGLRenderer));
+  zx_value camera = zxv_call0(THREE(PerspectiveCamera));
+  zxv_call3(FIELD(FIELD(camera, position), set), NUM(0), NUM(0), NUM(4));
+  zxv_call2(FIELD(renderer, render), scene, camera);
+  zx_value stats = FIELD(FIELD(renderer, info), render);
   zxv_print(zxv_json_stringify(zxv_list(zxv_call1(FIELD(position, getX), NUM(1)),
-                                        zxv_call1(FIELD(ix, getX), NUM(2)))));
+                                        zxv_call1(FIELD(ix, getX), NUM(2)),
+                                        FIELD(stats, calls), FIELD(stats, triangles))));
+  zxv_call0(FIELD(renderer, dispose));
   return 0;
 }

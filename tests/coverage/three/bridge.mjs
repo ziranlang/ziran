@@ -15,7 +15,18 @@ export function main() {
   const scene = new THREE.Scene();
   scene.add(new THREE.Mesh(geometry, material));
   const shape = scene.children[0].geometry;
+  const renderer = new THREE.WebGLRenderer();
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 0, 4);
+  renderer.render(scene, camera);
+  const stats = renderer.info.render;
   print(
-    JSON.stringify([shape.getAttribute("position").getX(1), shape.getIndex().getX(2)])
+    JSON.stringify([
+      shape.getAttribute("position").getX(1),
+      shape.getIndex().getX(2),
+      stats.calls,
+      stats.triangles
+    ])
   );
+  renderer.dispose();
 }

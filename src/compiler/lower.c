@@ -675,11 +675,26 @@ static void initialize_lexical(Function *f, Symbol *s, Node *node, uint32_t valu
   }
 }
 
+/* Both GetIterator and IteratorNext require an object before any of its
+ * properties may be read. Object(x) preserves exactly the object values. */
+static void iterator_object(Function *f, uint32_t value) {
+  uint32_t box = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT);
+  uint32_t invalid =
+      TEMP(f, BINARY, binary_id("!=="), value, TEMP(f, CALL, box, value));
+  uint32_t valid = EMIT(f, BRANCH, invalid, 0);
+  uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+  EMIT(f, THROW,
+       TEMP(f, CALL, error, string(f, "Iterator method must return an object")));
+  output(f)->code[valid].args[1] = output(f)->length;
+}
+
 /* Iterator methods receive the iterator as this and no positional args. */
 static uint32_t iterator_call(Function *f, uint32_t iterator, uint32_t method) {
   uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
   uint32_t args = temporary(f, ZX_OP_ARRAY, NULL, 0);
-  return TEMP(f, CALL, apply, method, iterator, args);
+  uint32_t result = TEMP(f, CALL, apply, method, iterator, args);
+  iterator_object(f, result);
+  return result;
 }
 
 static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
@@ -889,6 +904,15 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
            arguments = number(f, type->takes_arguments || type->rest),
            size = number(f, length);
   uint32_t wrapped = TEMP(f, CALL, wrapper, raw, receiver, arguments, size);
+  if ((node->flags & F_CLASS) && frontend_javascript(f->module)) {
+    /* Class constructors retain their original, non-writable prototype. */
+    uint32_t key = string(f, "prototype");
+    uint32_t proto = TEMP(f, GET, wrapped, key);
+    uint32_t desc = TEMP(f, OBJECT, frontend_name(f->frontend, "value"), proto,
+                         frontend_name(f->frontend, "writable"), TEMP(f, BOOLEAN, 0));
+    uint32_t define = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE);
+    TEMP(f, CALL, define, wrapped, key, desc);
+  }
   return child.generator ? generator_function(f, child.generator, wrapped, node)
                          : wrapped;
 }
@@ -1410,7 +1434,10 @@ static uint32_t expression(Function *f, Node *n) {
     uint32_t pattern =
         TEMP(f, STRING, frontend_string(f->frontend, n->text, n->text_length));
     uint32_t flags = expression(f, n->a);
-    return TEMP(f, CALL, fn, pattern, flags);
+    /* Literals create a fresh RegExp through the intrinsic constructor. */
+    uint32_t values = TEMP(f, ARRAY, pattern, flags);
+    uint32_t construct = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_CONSTRUCT);
+    return TEMP(f, CALL, construct, fn, values);
   }
   case N_BIGINT: {
     uint32_t fn = TEMP(f, BUILTIN, ZX_BUILTIN_BIGINT);
@@ -1573,10 +1600,21 @@ static uint32_t expression(Function *f, Node *n) {
     }
     Words args = {0};
     for (Node *item = n->items; item; item = item->next) {
-      if (n->kind == N_OBJECT) {
-        push(&args, frontend_name(f->frontend, item->text));
-      }
       uint32_t value = expression(f, n->kind == N_OBJECT ? item->a : item);
+      if (n->kind == N_OBJECT) {
+        uint32_t key = frontend_name(f->frontend, item->text);
+        /* A later initializer replaces the value in the first key's slot.
+         * Keep every initializer's side effects and the original key order. */
+        size_t i = 0;
+        while (i < args.count && args.data[i] != key) {
+          i += 2;
+        }
+        if (i < args.count) {
+          args.data[i + 1] = value;
+          continue;
+        }
+        push(&args, key);
+      }
       push(&args, value);
     }
     uint32_t result = temporary(f, n->kind == N_ARRAY ? ZX_OP_ARRAY : ZX_OP_OBJECT,
@@ -2133,17 +2171,8 @@ static uint32_t iterator_close(Function *f, Node *n, Symbol *iter) {
   uint32_t close = TEMP(&child, GET, iterator, string(&child, "return"));
   uint32_t present = TEMP(&child, BINARY, binary_id("!="), close, TEMP(&child, NULL));
   uint32_t skip = EMIT(&child, BRANCH, present, 0);
-  uint32_t record = iterator_call(&child, iterator, close);
-  uint32_t box = TEMP(&child, BUILTIN, ZX_BUILTIN_OBJECT);
-  uint32_t invalid =
-      TEMP(&child, BINARY, binary_id("!=="), record, TEMP(&child, CALL, box, record));
-  uint32_t valid = EMIT(&child, BRANCH, invalid, 0);
-  uint32_t error = TEMP(&child, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
-  EMIT(&child, THROW,
-       TEMP(&child, CALL, error,
-            string(&child, "Iterator return must return an object")));
+  iterator_call(&child, iterator, close);
   output(&child)->code[skip].args[1] = output(&child)->length;
-  output(&child)->code[valid].args[1] = output(&child)->length;
   finish(&child);
   return close_child(f, &child, n);
 }
@@ -2213,6 +2242,9 @@ static void statement(Function *f, Node *n, int global) {
     return;
   case N_EXPR: {
     uint32_t value = expression(f, n->a);
+    if (n->flags & F_GENERATOR) {
+      iterator_object(f, value);
+    }
     if (n->flags & F_PRIVATE_RECEIVER) {
       uint32_t ensure = TEMP(f, BUILTIN, ZX_BUILTIN_PRIVATE_RECEIVER);
       TEMP(f, CALL, ensure, value);
@@ -2398,6 +2430,13 @@ static void statement(Function *f, Node *n, int global) {
           }
         }
         statement(f, n->a, 0);
+        /* The first iteration gets a copy too. Closures created by the
+         * initializer keep the original lexical bindings. */
+        if (!(n->a->flags & (F_VAR | F_CONST))) {
+          for (Node *b = n->a->items; b; b = b->next) {
+            allocate_pattern(f, b->a, 1);
+          }
+        }
       } else {
         expression(f, n->a);
       }

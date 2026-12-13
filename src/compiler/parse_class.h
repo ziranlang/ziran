@@ -635,9 +635,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *static_body = make(p, N_BLOCK), *static_tail = NULL;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
   ClassInputs inputs = {0};
-  ClassInputs *outer_keys =
-      !declaration && p->generator && frontend_javascript_source(l->source) ? &inputs
-                                                                            : NULL;
+  ClassInputs *outer_keys = (!declaration || js_class) && p->generator &&
+                                    frontend_javascript_source(l->source)
+                                ? &inputs
+                                : NULL;
   Node *constructor = NULL, *keys = NULL, *last_key = NULL;
   Node *overloads = NULL, *last_overload = NULL;
   int outer_derived = p->derived, outer_namespace = p->namespace_body;
@@ -664,7 +665,17 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (js_class) {
         p->home = static_home;
       }
-      parse_append(&static_body->items, &static_tail, parse_statement(p));
+      Node *block = parse_statement(p);
+      if (js_class) {
+        /* Each static block is a distinct var scope with lexical this. */
+        Node *run = class_node(block, N_EXPR, NULL);
+        run->a = class_node(block, N_CALL, NULL);
+        Node *scope = run->a->a = class_node(block, N_FUNCTION, NULL);
+        scope->flags = F_ARROW;
+        scope->a = block;
+        block = run;
+      }
+      parse_append(&static_body->items, &static_tail, block);
       continue;
     }
     Node *member = make(p, N_PROPERTY);
@@ -924,6 +935,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                   : "TS1039: Initializers are not allowed in ambient contexts.");
         }
         member->b = parse_expression(p, 2);
+      } else if (js_class) {
+        member->b = class_node(member, N_UNDEFINED, NULL);
       } else if (!member->annotation && !frontend_javascript_source(l->source)) {
         source_error(l->source, member->start,
                      "TS7008: Member '%s' implicitly has an 'any' type.", member->text);
@@ -1250,8 +1263,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     return value;
   }
   Node *binding = class_binding(name, value);
-  if (declaration && frontend_javascript_source(l->source)) {
-    /* The outer name introduced by a JavaScript class declaration is mutable. */
+  if (declaration && !js_class && frontend_javascript_source(l->source)) {
     binding->flags &= ~F_CONST;
   }
   binding->next = keys;
@@ -1279,12 +1291,23 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       member->d = NULL;
     }
   }
-  if (declaration) {
+  if (declaration && !js_class) {
     return binding;
   }
   Node *expression = scoped_expression(binding, name->text);
   expression->a->items = inputs.params;
   expression->items = inputs.args;
+  if (js_class) {
+    expression->a->flags |= F_ARROW;
+    expression->a->a->flags |= F_CLASS;
+    /* Class code closes over an immutable inner binding, while assignment
+     * to the name declared outside the class replaces only the outer one. */
+    if (declaration) {
+      Node *outer = class_binding(class_node(name, N_NAME, name->text), expression);
+      outer->flags &= ~F_CONST;
+      return outer;
+    }
+  }
   return expression;
 }
 

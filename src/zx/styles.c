@@ -81,7 +81,7 @@ void zx_css_storage_advance(void) {
   zx_css_storage_clear(0);
 }
 
-static const char *copy_text(const char *value) {
+const char *zx_css_copy_text(const char *value) {
   if (!value || !*value) {
     return value ? "" : NULL;
   }
@@ -91,13 +91,13 @@ static const char *copy_text(const char *value) {
 }
 
 void zx_css_copy_node(CssNode *node) {
-  node->classes = copy_text(node->classes);
-  node->id = copy_text(node->id);
+  node->classes = zx_css_copy_text(node->classes);
+  node->id = zx_css_copy_text(node->id);
   if (node->attribute_count) {
     CssAttribute *attrs = css_storage_allocate(node->attribute_count * sizeof *attrs);
     for (size_t i = 0; i < node->attribute_count; i++) {
-      attrs[i] = (CssAttribute){copy_text(node->attributes[i].name),
-                                copy_text(node->attributes[i].value)};
+      attrs[i] = (CssAttribute){zx_css_copy_text(node->attributes[i].name),
+                                zx_css_copy_text(node->attributes[i].value)};
     }
     node->attributes = attrs;
   }

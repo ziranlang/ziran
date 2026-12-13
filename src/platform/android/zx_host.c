@@ -1593,7 +1593,9 @@ static void prepare_page_preloads(JNIEnv *env) {
       continue;
     }
     const ZxResource *resource = &machine.program.resources[id];
-    if (resource->length > 256 * 1024 || resource->length > bytes ||
+    // A detailed landscape can be larger than the rest of the layers combined.
+    // Allow one image up to half the batch, still charging bytes and pixels.
+    if (resource->length > 1024 * 1024 || resource->length > bytes ||
         strcmp(resource->mime, "image/webp")) {
       continue;
     }

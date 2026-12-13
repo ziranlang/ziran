@@ -2,6 +2,7 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* One rasterizer for the UI core's rounded coverage masks and blurred box
    shadows: love paints them as textures, the X11 host uploads them as A8
@@ -10,6 +11,14 @@
 
 float ui_mask_coverage(float x, float y, float w, float h, float r,
                        UiMaskSamples samples) {
+  /* Only a fractional edge or a corner needs the sample grid. */
+  if (x <= -1 || y <= -1 || x >= w || y >= h) {
+    return 0;
+  }
+  if (x >= 0 && y >= 0 && x + 1 <= w && y + 1 <= h &&
+      ((x >= r && x + 1 <= w - r) || (y >= r && y + 1 <= h - r))) {
+    return 1;
+  }
   if (r > w / 2) {
     r = w / 2;
   }
@@ -32,9 +41,13 @@ float ui_mask_coverage(float x, float y, float w, float h, float r,
   return (float)inside / (float)(per_side * per_side);
 }
 
-void ui_mask_blur(const unsigned char *in, unsigned char *out, int w, int h, int radius,
-                  int vertical) {
-  int rows = vertical ? w : h, columns = vertical ? h : w;
+static void blur(const unsigned char *in, unsigned char *out, int w, int h, int radius,
+                 int vertical, int symmetric) {
+  int rows = vertical ? w : h, extent = vertical ? h : w;
+  int columns = symmetric ? (extent + 1) / 2 : extent;
+  if (symmetric) {
+    rows = (rows + 1) / 2;
+  }
   int step = vertical ? w : 1, row_step = vertical ? 1 : w, diameter = 2 * radius + 1;
   for (int row = 0; row < rows; row++) {
     int base = row * row_step, sum = 0;
@@ -46,11 +59,20 @@ void ui_mask_blur(const unsigned char *in, unsigned char *out, int w, int h, int
       if (x - radius >= 0) {
         sum -= in[base + (x - radius) * step];
       }
-      if (x + radius + 1 < columns) {
-        sum += in[base + (x + radius + 1) * step];
+      int next = x + radius + 1;
+      if (next < extent) {
+        if (next >= columns) {
+          next = extent - 1 - next;
+        }
+        sum += in[base + next * step];
       }
     }
   }
+}
+
+void ui_mask_blur(const unsigned char *in, unsigned char *out, int w, int h, int radius,
+                  int vertical) {
+  blur(in, out, w, h, radius, vertical, 0);
 }
 
 static unsigned char *shape(int w, int h, float radius, float line,
@@ -92,6 +114,60 @@ int ui_mask_shadow_pad(int blur, int spread) {
   return 3 * box_radius + abs(spread) + 2;
 }
 
+/* Outer box shadows never cover the inside of a transparent element. Only
+   the four corners need individual coverage values. */
+static void remove_interior(unsigned char *alpha, int width, int height, int w, int h,
+                            float radius, int left, int top, UiMaskSamples samples) {
+  int first = left < 0 ? -left : 0;
+  int last = w < width - left ? w : width - left;
+  if (first >= last) {
+    return;
+  }
+  int corner = (int)ceilf(fmaxf(0, fminf(radius, fminf(w, h) / 2)));
+  for (int y = 0; y < h; y++) {
+    int py = top + y;
+    if (py < 0 || py >= height) {
+      continue;
+    }
+    unsigned char *row = alpha + (size_t)py * width;
+    int inset = y < corner || y >= h - corner ? corner : 0;
+    int end = w - inset < last ? w - inset : last;
+    for (int x = first; x < last; x++) {
+      unsigned char *at = &row[left + x];
+      if (x >= inset && x < end) {
+        memset(at, 0, end - x);
+        x = end - 1;
+        continue;
+      }
+      float cover = ui_mask_coverage(x, y, w, h, radius, samples);
+      if (samples == UI_MASK_SAMPLES_4) {
+        /* The X11 host quantizes the removal with integer samples. */
+        *at = (unsigned char)(*at * (4 - (int)(cover * 4 + 0.5f)) / 4);
+      } else {
+        *at = (unsigned char)((float)*at * (1 - cover) + 0.5f);
+      }
+    }
+  }
+}
+
+static void expand_center(unsigned char *alpha, int width, int height, int full_width,
+                          int full_height) {
+  /* Expand in place from the end so the next source row stays intact. */
+  int left = width / 2, top = height / 2;
+  for (int y = full_height - 1; y >= 0; y--) {
+    int row = y < top ? y : y - (full_height - height);
+    if (y >= top && row < top) {
+      row = top;
+    }
+    unsigned char *src = alpha + (size_t)row * width;
+    unsigned char *dst = alpha + (size_t)y * full_width;
+    unsigned char center = src[left];
+    memmove(dst + left + (full_width - width), src + left, width - left);
+    memmove(dst, src, left);
+    memset(dst + left, center, full_width - width);
+  }
+}
+
 static unsigned char *shadow(int w, int h, float radius, float spread, int box_radius,
                              int dx, int dy, UiMaskSamples samples, int *mw, int *mh) {
   int pad = 3 * box_radius + (int)ceilf(fabsf(spread)) + 2;
@@ -106,16 +182,39 @@ static unsigned char *shadow(int w, int h, float radius, float spread, int box_r
       (size_t)width * (size_t)height > 8u * 1024u * 1024u) {
     return NULL;
   }
-  size_t size = (size_t)width * (size_t)height;
-  unsigned char *alpha = calloc(size, 1), *scratch = malloc(size);
+  /* Three box passes can see at most 3 * box_radius pixels in either
+     direction. Beyond the corners, spread and offset, the center rows and
+     columns are identical, even after removing the element. Rasterize one
+     such row and column. Keep fractional sampling in its original space. */
+  int full_width = width, full_height = height;
+  int symmetric = radius >= 0 && radius == floorf(radius) && spread == floorf(spread) &&
+                  w > 0 && h > 0 && width <= 65536 && height <= 65536;
+  if (symmetric && radius < w && radius < h && dx > -w && dx < w && dy > -h && dy < h) {
+    int edge = (int)radius + pad;
+    int core_w = 2 * (edge + abs(dx)) + 1, core_h = 2 * (edge + abs(dy)) + 1;
+    if (w > core_w) {
+      w = core_w;
+      width = w + 2 * pad;
+    }
+    if (h > core_h) {
+      h = core_h;
+      height = h + 2 * pad;
+    }
+  }
+  unsigned char *alpha = malloc((size_t)full_width * (size_t)full_height);
+  unsigned char *scratch = malloc((size_t)width * (size_t)height);
   if (!alpha || !scratch) {
     free(alpha);
     free(scratch);
     return NULL;
   }
   float outer = fmaxf(0, radius + spread);
-  for (int y = 0; y < height; y++) {
-    for (int x = 0; x < width; x++) {
+  /* On the integer grid, every blur pass preserves both mirror axes. The
+     padding exceeds the filter radius, even on a one-pixel element. */
+  int rows = symmetric ? (height + 1) / 2 : height;
+  int columns = symmetric ? (width + 1) / 2 : width;
+  for (int y = 0; y < rows; y++) {
+    for (int x = 0; x < columns; x++) {
       float cover = ui_mask_coverage((float)(x - pad) + spread,
                                      (float)(y - pad) + spread, (float)w + 2 * spread,
                                      (float)h + 2 * spread, outer, samples);
@@ -125,28 +224,26 @@ static unsigned char *shadow(int w, int h, float radius, float spread, int box_r
   }
   if (box_radius) {
     for (int i = 0; i < 3; i++) {
-      ui_mask_blur(alpha, scratch, width, height, box_radius, 0);
-      ui_mask_blur(scratch, alpha, width, height, box_radius, 1);
+      blur(alpha, scratch, width, height, box_radius, 0, symmetric);
+      blur(scratch, alpha, width, height, box_radius, 1, symmetric);
     }
   }
-  /* Outer box shadows never cover the inside of a transparent element. */
-  for (int y = 0; y < h; y++) {
-    for (int x = 0; x < w; x++) {
-      float cover = ui_mask_coverage((float)x, (float)y, (float)w, (float)h,
-                                     (float)radius, samples);
-      int px = x + pad - dx, py = y + pad - dy;
-      if (px >= 0 && py >= 0 && px < width && py < height) {
-        unsigned char *at = &alpha[(size_t)py * (size_t)width + (size_t)px];
-        if (samples == UI_MASK_SAMPLES_4) {
-          /* The X11 host quantizes the removal with integer samples. */
-          *at = (unsigned char)(*at * (4 - (int)(cover * 4 + 0.5f)) / 4);
-        } else {
-          *at = (unsigned char)((float)*at * (1 - cover) + 0.5f);
-        }
+  if (symmetric) {
+    for (int y = 0; y < rows; y++) {
+      unsigned char *row = alpha + (size_t)y * width;
+      for (int x = 0; x < width / 2; x++) {
+        row[width - 1 - x] = row[x];
+      }
+      if (y < height / 2) {
+        memcpy(alpha + (size_t)(height - 1 - y) * width, row, width);
       }
     }
   }
   free(scratch);
+  remove_interior(alpha, width, height, w, h, radius, pad - dx, pad - dy, samples);
+  if (width != full_width || height != full_height) {
+    expand_center(alpha, width, height, full_width, full_height);
+  }
   return alpha;
 }
 

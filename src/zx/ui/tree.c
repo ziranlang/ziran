@@ -15,6 +15,9 @@ typedef struct {
 } StyleInput;
 
 static StyleInput retained[BUNDLE_MAX_NODE];
+/* Only published nodes share this sentinel. During construction NULL still
+   means the next text child can transfer its allocation directly. */
+static char empty_text[] = "";
 
 typedef struct {
   ZxValue token;
@@ -313,7 +316,7 @@ static int restore_region(ZxValue token, Node *parent) {
     }
   }
   Node *old = &prior_nodes[old_id];
-  char *text = strdup(old->text);
+  char *text = old->text_length ? strdup(old->text) : empty_text;
   if (!text) {
     zx_error("cannot allocate retained element text");
   }
@@ -345,6 +348,15 @@ static int restore_region(ZxValue token, Node *parent) {
     retained[i] = prior_styles[previous];
 
     CssNode *css = &retained[i].css;
+    /* Move immutable strings with the retained node into this frame's arena.
+       The independently owned control value transfers with the node. */
+    node->key = zx_css_copy_text(node->key);
+    for (int j = 0; j < node->nsem; j++) {
+      SemAttr *attr = &node->sem[j];
+      if (attr->type == SEM_STRING && attr->key != SEM_VALUE) {
+        attr->str = zx_css_copy_text(attr->str);
+      }
+    }
     zx_css_copy_node(css);
     css->parent = &retained[node->parent].css;
     css->computed = &retained[i].base;
@@ -418,6 +430,9 @@ static void build_children(ZxValue element, Node *parent, int depth,
 }
 
 static void append_text(Node *node, const char *part, size_t length) {
+  if (!length) {
+    return;
+  }
   char *text = realloc(node->text, node->text_length + length + 1);
   if (!text) {
     zx_error("out of memory");
@@ -516,10 +531,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_ui.bundle->scene.title =
         title.type == ZX_VOID ? strdup("Ziran") : zx_ui_text_value(title);
     Node root = {.arg = -1};
-    root.text = strdup("");
     static const CssNode body = {.tag = "body", .id = "", .classes = ""};
     build(zx_ui_get(value, "children"), &root, depth + 1, &body);
-    if (*root.text) {
+    if (root.text && *root.text) {
       zx_error("window text must be inside an element");
     }
     free(root.text);
@@ -565,12 +579,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   ZxValue key = zx_ui_evaluate(zx_ui_get(props, "key"));
   if (key.type != ZX_VOID && key.type != ZX_NULL) {
-    node->key = zx_ui_text_value(key);
+    node->key = zx_css_text(zx_ui.runtime, zx_ui_evaluate(key));
   } else if (*css_id) {
-    node->key = strdup(css_id);
-    if (!node->key) {
-      zx_error("cannot allocate element key");
-    }
+    node->key = css_id;
   }
   ZxValue class_prop = zx_ui_evaluate(zx_ui_get(props, "className"));
   const char *classes = class_prop.type == ZX_VOID
@@ -709,10 +720,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   parent->kids[parent->nkids++] = id;
   build_children(value, node, depth, css_node);
   if (!node->text) {
-    node->text = strdup("");
-    if (!node->text) {
-      zx_error("cannot allocate element text");
-    }
+    node->text = empty_text;
   }
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
   int flex_item = css_parent && css_parent->computed &&
@@ -737,14 +745,15 @@ static void dispose_node(Node *node) {
   bundle_layout_cache_free(node->layout_cache);
   svg_dispose(node->svg);
   scene3d_dispose(node->scene3d);
-  free(node->text);
-  free(node->key);
+  if (node->text != empty_text) {
+    free(node->text);
+  }
   free(node->option_label);
   free(node->option_value);
   free(node->range);
   free(node->popover_anchor);
   for (int i = 0; i < node->nsem; i++) {
-    if (node->sem[i].type == SEM_STRING) {
+    if (node->sem[i].type == SEM_STRING && node->sem[i].key == SEM_VALUE) {
       free((void *)node->sem[i].str);
     }
   }

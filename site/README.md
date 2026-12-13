@@ -16,7 +16,7 @@ first paint. The site theme and exported Material UI theme are independent.
   with this checkout's `./ziran`.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
-  `javascript`, `typescript`, `lua`, `love`, `html`, `css`, `react`, `mui`
+  `javascript`, `typescript`, `lua`, `love`, `three`, `html`, `css`, `react`, `mui`
   and `cui`. Each page embeds only its own report and measurement metadata
   in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
@@ -39,6 +39,9 @@ first paint. The site theme and exported Material UI theme are independent.
       npm run coverage:css -- --output /tmp/ziran-css.json
       python3 scripts/site_coverage.py update --report /tmp/ziran-css.json --inputs /tmp/ziran-css-inputs.json
       node_modules/.bin/prettier --write site/coverage.html site/coverage/css.html
+
+  Use `three` and `coverage:three` to compare the native and ZX constructor
+  behavior with all named exports of the pinned Three.js module in the inventory.
 
   For JavaScript, use `javascript` and `coverage:javascript`. This uses a bounded
   Test262 sample on the C ZX interpreter, native executable and portable

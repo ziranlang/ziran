@@ -101,6 +101,7 @@
         <a href="/coverage/typescript">TypeScript</a>
         <a href="/coverage/lua">Lua</a>
         <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/three">Three.js</a>
         <a href="/coverage/html">HTML</a>
         <a href="/coverage/css">CSS</a>
         <a href="/coverage/react">React</a>
@@ -141,6 +142,13 @@
             >Read the keyed counter example</a
           >.
         </p>
+        <p>
+          The <a href="/coverage/three">Three.js suite</a> counts all named exports in
+          the pinned r180 module, including constants. Each case compares an operation
+          with upstream Three.js in Node. Both the ZX interpreter and the compiled
+          native program must match. The suite measures API behavior and excludes pixel
+          comparisons.
+        </p>
         <h2>Reproducing a measurement</h2>
         <p>
           Each suite page lists its measured inputs and source hashes. The complete
@@ -158,6 +166,7 @@
           on PATH or the <code>CHROMIUM</code> executable path.
         </p>
         <pre><code>npm run coverage:javascript -- --output /tmp/ziran-javascript.json
+npm run coverage:three -- --output /tmp/ziran-three.json
 NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tmp/ziran-css.json
 NODE_OPTIONS=--experimental-transform-types npm run coverage:typescript -- --output /tmp/ziran-typescript.json
 NODE_OPTIONS=--experimental-transform-types npm run coverage:love -- --output /tmp/ziran-love.json

@@ -142,6 +142,35 @@
             <tbody>
               <tr>
                 <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=accessibility&amp;state=all#observations"
+                    >Accessibility</a
+                  ><small
+                    >Chromium computed accessibility tree and keyboard focus at 390×844
+                    and 1280×900 in the poll, Material gallery, controlled form and
+                    profile editor. Compares selected names, roles, states, descriptions
+                    and live regions to React DOM and Material UI. Names are
+                    case-sensitive. No screen reader, speech, contrast or WCAG
+                    assessment.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=accessibility&amp;state=fail#observations"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   <a href="/coverage/behavior?suite=async&amp;state=all#observations"
                     >Test262 · async completion</a
                   ><small
@@ -500,6 +529,34 @@
                 <td data-label="Unresolved" class="unresolved-count">0</td>
                 <td data-label="Local run">2026-12-13</td>
               </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=workflows&amp;state=all#observations"
+                    >Application workflows</a
+                  ><small
+                    >Production React DOM and Material UI versus compiled ZX web views.
+                    The poll, Material gallery, benchmark forms and shell, and a local
+                    profile editor run at 390×844 and 1280×900 in Chromium. In-memory
+                    interactions only. No network, persistence, native renderer, touch
+                    or pixel comparison.</small
+                  ><small>No previous comparable run</small>
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=workflows&amp;state=fail#observations"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -516,6 +573,7 @@
           <label
             >Profile<select id="behavior-suite">
               <option value="all">All profiles</option>
+              <option value="accessibility">Accessibility</option>
               <option value="async">Test262 · async completion</option>
               <option value="checkout">Cross-platform checkout</option>
               <option value="declarations">Imports and declarations</option>
@@ -530,6 +588,7 @@
               <option value="throws">Test262 · exceptions</option>
               <option value="ts-corpus">TypeScript upstream</option>
               <option value="web">DOM and Web APIs</option>
+              <option value="workflows">Application workflows</option>
             </select></label
           >
           <label
@@ -580,7 +639,7 @@
           </table>
         </div>
         <p>
-          <a id="behavior-download" href="/assets/behavior.json?v=6bf74ff14e28" download
+          <a id="behavior-download" href="/assets/behavior.json?v=b412f4dca312" download
             >Download results, source revisions and input hashes (JSON)</a
           >
         </p>

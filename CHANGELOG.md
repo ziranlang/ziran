@@ -18,6 +18,8 @@
   diagnostic positions, compares computed CSS values, HTML event handlers and
   Web APIs with Chromium, and records screen reader output, rendered pixels,
   compiler profiles and one checkout workflow on Linux, Chromium and Android.
+  React and Material UI cases cover lifecycle, keyboard and overlay behavior,
+  and multi-component applications compare their accessibility trees.
   Coverage counts open their individual cases and show changes since the
   previous published run.
 

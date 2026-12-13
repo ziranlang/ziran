@@ -226,7 +226,7 @@
               aria-labelledby="react-diagram-title"
             >
               <title id="react-diagram-title">
-                React inventory: 40 features with passing cases, 0 with failures, 0
+                React inventory: 36 features with passing cases, 4 with failures, 0
                 untested, out of 40.
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
@@ -235,7 +235,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="248.81414 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -243,8 +243,8 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dasharray="27.64602 276.46015"
+                stroke-dashoffset="-248.81414"
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
@@ -256,25 +256,27 @@
             <ul class="chart-key" aria-label="React feature evidence">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/react?state=pass#react-features">40 passing</a>
+                ><a href="/coverage/react?state=pass#react-features">36 passing</a>
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i
+                ><a href="/coverage/react?state=fail#react-features">4 failing</a>
+              </li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
             <div class="case-total">
-              <strong>41 / 41</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
+              <strong>79 / 83</strong> registered cases pass<span
+                ><a href="/coverage/react?outcome=fail#react-features"
+                  >4 failing cases</a
+                >
+                · 95.18% case pass rate</span
               >
             </div>
-            <p class="depth-links">
-              <a href="/coverage/react?depth=single#react-features"
-                >39 with one registered case</a
-              >
-            </p>
+
             <p class="measurement">
               Measured
-              <time datetime="2026-12-12T06:49:38.526Z"
-                >2026-12-12 06:49:38.526 UTC</time
+              <time datetime="2026-12-13T20:04:40.011Z"
+                >2026-12-13 20:04:40.011 UTC</time
               >
             </p>
             <div class="card-actions">
@@ -560,7 +562,7 @@
               aria-labelledby="mui-diagram-title"
             >
               <title id="mui-diagram-title">
-                MUI inventory: 129 features with passing cases, 0 with failures, 0
+                MUI inventory: 79 features with passing cases, 50 with failures, 0
                 untested, out of 129.
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
@@ -569,7 +571,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="169.30506 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -577,8 +579,8 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dasharray="107.15510 276.46015"
+                stroke-dashoffset="-169.30506"
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
@@ -590,25 +592,25 @@
             <ul class="chart-key" aria-label="MUI feature evidence">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/mui?state=pass#mui-features">129 passing</a>
+                ><a href="/coverage/mui?state=pass#mui-features">79 passing</a>
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i
+                ><a href="/coverage/mui?state=fail#mui-features">50 failing</a>
+              </li>
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
             <div class="case-total">
-              <strong>131 / 131</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
+              <strong>210 / 260</strong> registered cases pass<span
+                ><a href="/coverage/mui?outcome=fail#mui-features">50 failing cases</a>
+                · 80.77% case pass rate</span
               >
             </div>
-            <p class="depth-links">
-              <a href="/coverage/mui?depth=single#mui-features"
-                >127 with one registered case</a
-              >
-            </p>
+
             <p class="measurement">
               Measured
-              <time datetime="2026-12-12T06:51:55.236Z"
-                >2026-12-12 06:51:55.236 UTC</time
+              <time datetime="2026-12-13T20:12:11.349Z"
+                >2026-12-13 20:12:11.349 UTC</time
               >
             </p>
             <div class="card-actions">
@@ -1240,6 +1242,28 @@
             <tbody>
               <tr>
                 <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=accessibility&amp;state=all#observations"
+                    >Accessibility</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=accessibility&amp;state=fail#observations"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   <a href="/coverage/behavior?suite=async&amp;state=all#observations"
                     >Test262 · async completion</a
                   >
@@ -1518,6 +1542,28 @@
                 <td data-label="Failed" class="fail-count">
                   <a href="/coverage/behavior?suite=web&amp;state=fail#observations"
                     >9</a
+                  >
+                </td>
+                <td data-label="Unresolved" class="unresolved-count">0</td>
+                <td data-label="Local run">2026-12-13</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <a
+                    href="/coverage/behavior?suite=workflows&amp;state=all#observations"
+                    >Application workflows</a
+                  >
+                </th>
+                <td data-label="Passed" class="pass-count">
+                  <a
+                    href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Failed" class="fail-count">
+                  <a
+                    href="/coverage/behavior?suite=workflows&amp;state=fail#observations"
+                    >4</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>

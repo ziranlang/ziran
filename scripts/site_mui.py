@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 
-from site_gallery import ASSETS, ROOT, Gallery, compile_preview, highlight, slug
+from site_gallery import ASSETS, ROOT, Gallery, compile_preview, language_examples, slug, source_panel
 
 EXAMPLES = ROOT / 'examples/material-gallery'
 TEMPLATES = ROOT / 'scripts/mui'
@@ -23,18 +23,26 @@ CATEGORIES = {
 }
 
 
+def app_entry(name):
+    return f'''const render = createRoot({name});
+export default (
+  <window title="Material UI" w={{800}} h={{600}} bg="#ffffff">
+    <main className="mui preview">{{render()}}</main>
+  </window>
+);
+'''
+
+
 def snippet(name, components, body):
-    """Make a standalone entry with the public imports used in Ziran projects."""
+    """Make a standalone entry for a directory in the current SDK examples folder."""
     hooks = 'createRoot, useState' if 'useState(' in body else 'createRoot'
-    return f'''import {{ {', '.join(components)} }} from "ziran/mui/material";
-import {{ {hooks} }} from "ziran/react";
+    return f'''import {{ {', '.join(components)} }} from "../../modules/mui/material";
+import {{ {hooks} }} from "../../modules/react";
 import "./preview.css";
 
 {body}
 
-const render = createRoot({name});
-export default <main className="mui preview">{{render()}}</main>;
-'''
+{app_entry(name)}'''
 
 
 def collect(staging):
@@ -148,20 +156,26 @@ def render_pages(demos, count, runtime):
         write(category, category, note, f'''{home} / Components</div><h1>{category}</h1>
               <p class="lead">{note}</p><div class="list">{rows}</div>''')
     overview = Template((TEMPLATES / 'overview.html').read_text())
-    # Display the component that was compiled, with the public package names.
-    source = (EXAMPLES / 'showcase.tsx').read_text().replace('../../modules/', 'ziran/')
-    react = source.replace('"ziran/react"', '"react"').replace('"ziran/mui/material"', '"@mui/material"')
+    showcase_source = (EXAMPLES / 'showcase.tsx').read_text()
+    public_source = showcase_source.replace('"../../modules/', '"ziran/')
+    react = showcase_source.replace('"../../modules/react"', '"react"').replace('"../../modules/mui/material"', '"@mui/material"')
+    source = (showcase_source.replace('import { useState }', 'import { createRoot, useState }')
+              .replace('export function Showcase()', 'import "./showcase.css";\n\nexport function Showcase()')
+              + '\n' + app_entry('Showcase'))
+    sources = {name: demo['source'] for name, demo in demos.items()}
+    sources['Showcase'] = source
+    variants = language_examples('mui', sources)
+    setup = ('<span id="entry-note">Save the entry and stylesheet together under <code>examples/my-demo/</code> '
+             'in the current Ziran SDK. Run <code>./ziran run examples/my-demo/<span id="entry-file">main.tsx</span></code>.</span>')
     showcase = example.substitute(
         layout='', view='Showcase', runtime=runtime,
         customize='<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
         settings=f'<div id="options" hidden>{theme}</div>',
         source_title='Showcase source',
-        tabs='<button aria-pressed="true" data-tab="tsx">Ziran</button>'
-             '<button aria-pressed="false" data-tab="react">React</button>'
-             '<button aria-pressed="false" data-tab="css">CSS</button>',
-        alternate=f'<pre tabindex="0" id="react" hidden><code>{highlight(react, "Showcase")}</code></pre>',
-        language='TSX', hidden='', css_hidden='hidden', source=highlight(source, 'Showcase'),
-        file_note='Import showcase.css in your app entry and render <code>&lt;Showcase /&gt;</code>.',
+        # Keep the two displayed TSX components identical apart from imports.
+        panel=source_panel('Showcase', public_source, variants['Showcase'], react=react, css='showcase.css')
+              + f'<template id="tsx-entry">{escape(source)}</template>',
+        file_note=setup.replace('Save the entry', 'Download the runnable entry'),
         base_css=escape(preview + '\n' + (EXAMPLES / 'showcase.css').read_text()),
         filename='showcase.css', related='')
     write('', 'Components', 'Browse Material UI components, live examples and themes in Ziran.',
@@ -184,16 +198,13 @@ def render_pages(demos, count, runtime):
             if more:
                 related += '<h2>More examples</h2><div class="related">' + ''.join(more) + '</div>'
         content = example.substitute(
-            layout=' editing' if editor else '', view=view, runtime=runtime, alternate='',
+            layout=' editing' if editor else '', view=view, runtime=runtime,
             customize='' if editor else '<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
             settings=f'<div id="options" {"" if editor else "hidden"}>{theme}</div>',
-            source_title='Theme CSS' if editor else 'Source code',
-            tabs='<span>theme.css</span>' if editor else '<button aria-pressed="true" data-tab="tsx">TSX</button><button aria-pressed="false" data-tab="css">CSS</button>',
-            language='CSS' if editor else 'TSX', hidden='hidden' if editor else '',
-            css_hidden='' if editor else 'hidden', source='' if editor else highlight(demo['source'], name),
-            file_note='Load this stylesheet after Material UI.' if editor else 'Save preview.css next to your TSX file.',
-            base_css='' if editor else escape(preview),
-            filename='theme.css' if editor else 'preview.css', related=related)
+            source_title='Source code',
+            panel=source_panel(name, demo['source'], variants[view], css='preview.css'),
+            file_note=setup + ('<a id="theme-download" download="theme.css">Download theme.css ↓</a>' if editor else ''),
+            base_css=escape(preview), filename='preview.css', related=related)
         write(name, heading, note, intro + content)
 
     gallery.finish()

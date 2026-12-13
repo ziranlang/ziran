@@ -1,6 +1,10 @@
 """Shared page layout and content-versioned web previews for the UI galleries."""
 
 import hashlib
+import json
+import os
+import shutil
+from tempfile import TemporaryDirectory
 from html import escape
 from pathlib import Path
 import re
@@ -92,7 +96,7 @@ class Gallery:
 
 
 def highlight(source, name):
-    tokens = re.compile(r'("(?:\\.|[^"\\])*")|(<\/?(\w+))|\b(\w+)(?=\()|\b(?:import|from|export|default|const|let|if|for|function|return|true|false|null)\b')
+    tokens = re.compile(r'("(?:\\.|[^"\\])*")|(<\/?(\w+))|\b(\w+)(?=\()|\b(?:import|from|export|default|const|let|if|for|function|return|true|false|null|local|then|do|end|and|or|not|nil|static|void|int|double|zx_value|include|define)\b')
     parts = []
     offset = 0
     for match in tokens.finditer(source):
@@ -104,3 +108,45 @@ def highlight(source, name):
         offset = match.end()
     parts.append(escape(source[offset:]))
     return ''.join(parts)
+
+
+def language_examples(library, sources):
+    """Generate entry files together and format the displayed C with the SDK style."""
+    result = subprocess.run(['node', ROOT / 'scripts/gallery-examples.js'], cwd=ROOT,
+                            input=json.dumps(dict(library=library, sources=sources)),
+                            text=True, stdout=subprocess.PIPE, check=True)
+    variants = json.loads(result.stdout)
+    formatter = os.environ.get('CLANG_FORMAT') or ROOT / 'build/format-tools/bin/clang-format'
+    if not Path(formatter).is_file():
+        formatter = shutil.which('clang-format-19')
+    if not formatter:
+        raise RuntimeError('Install clang-format 19 as described in tools/format.py')
+    with TemporaryDirectory(prefix='ziran-samples-') as scratch:
+        files = {name: Path(scratch) / f'{name}.c' for name in variants}
+        for name, path in files.items():
+            path.write_text(variants[name]['c'])
+        subprocess.run([formatter, '-style=file:' + str(ROOT / '.clang-format'), '-i', *files.values()], check=True)
+        for name, path in files.items():
+            variants[name]['c'] = path.read_text()
+    return variants
+
+
+def source_panel(name, source, variants, *, react=None, css=None):
+    examples = {'tsx': ('TSX', source), 'lua': ('Lua', variants['lua']), 'c': ('C', variants['c'])}
+    if react:
+        examples['react'] = ('React', react)
+    if css:
+        examples['css'] = ('CSS', '')
+    tabs, panels = [], []
+    for key, (label, text) in examples.items():
+        active = key == 'tsx'
+        selected = 'true' if active else 'false'
+        filename = {'react': 'Showcase.tsx', 'css': css}.get(key, f'main.{key}')
+        tabs.append(f'<button type="button" role="tab" id="tab-{key}" aria-selected="{selected}" '
+                    f'aria-controls="{key}" tabindex="{0 if active else -1}" data-tab="{key}">{label}</button>')
+        hidden = '' if active else ' hidden'
+        panels.append(f'<pre role="tabpanel" tabindex="0" id="{key}" aria-labelledby="tab-{key}" '
+                      f'data-file="{filename}"{hidden}><code>{highlight(text, name)}</code></pre>')
+    return (f'<div class="source"><div class="source-bar">'
+            f'<div role="tablist" aria-label="Example language">{"".join(tabs)}</div>'
+            f'<button type="button" id="copy">Copy TSX</button></div>{"".join(panels)}</div>')

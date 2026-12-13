@@ -1741,6 +1741,17 @@ static Type *function_type(Frontend *f, Node *n) {
     Type *pt = p->annotation ? frontend_type(f, n->scope, p->annotation)
                : p->b        ? frontend_infer(f, n->scope, p->b)
                              : frontend_primitive(f, TYPE_UNKNOWN);
+    // A parameter initialized from a plain const literal is mutable, just as
+    // if the literal appeared here. Preserve explicit types and const assertions.
+    if (!p->annotation && p->b && p->b->kind == N_NAME && pt->kind == TYPE_LITERAL) {
+      Symbol *source = frontend_resolve(p->b->symbol);
+      Node *binding = source ? source->declaration : NULL;
+      if (binding && binding->kind == N_BIND && !binding->annotation && binding->b &&
+          (binding->b->kind == N_NUMBER || binding->b->kind == N_STRING ||
+           binding->b->kind == N_BOOL)) {
+        pt = pt->element;
+      }
+    }
     if (p->flags & F_REST) {
       if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
         source_error(p->source, p->start,

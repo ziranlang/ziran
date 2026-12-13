@@ -1056,11 +1056,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   if (dynamic_base && !constructor) {
     factory->items = base_parameters(factory);
-    /* The default constructor forwards every argument to this captured
-     * base, including literal source for a generator constructor. */
-    if (base->kind == N_NAME) {
-      factory->d = class_node(base, N_NAME, base->text);
-    }
   }
   if (js_class && !name) {
     char *key = source_alloc(l->source->arena, 48);
@@ -1189,6 +1184,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     receiver->annotation = shape;
     if (dynamic_base) {
       Node *target = class_node(base, base->kind, base->text);
+      /* Keep the actual forwarded callee for literal Function sources.
+       * Heritage and the class's public prototype retain the original base. */
+      if (!constructor && target->kind == N_NAME) {
+        factory->d = target;
+      }
       receiver->a = class_call(factory, "Reflect", "construct", target);
       target->next = class_node(factory, N_NAME, "[[BaseArguments]]");
       target->next->next = class_node(factory, N_NAME, "[[NewTarget]]");

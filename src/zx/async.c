@@ -32,9 +32,7 @@ typedef struct Async Async;
 
 struct Waiter {
   Waiter *next;
-  Task *task; /* resumed when settled */
-  ZxValue group;
-  size_t index;
+  Task *task;                                /* resumed when settled */
   ZxValue adopted;                           /* promise settled by this one */
   void (*callback)(void *, ZxValue, int ok); /* C continuation */
   void *host;
@@ -136,25 +134,20 @@ static void promise_finalize(void *data) {
 static void promise_trace(void *data, void (*mark)(ZxValue)) {
   Promise *promise = data;
   mark(promise->value);
-  for (Waiter *w = promise->waiters; w; w = w->next) {
-    mark(w->group);
-  }
 }
 
-static ZxValue promise_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
-static const ZxClass promise_class = {"Promise", promise_finalize, promise_trace};
+const ZxClass zx_promise_class = {"Promise", promise_finalize, promise_trace};
 
 ZxValue zx_promise_new(ZxRuntime *r) {
   Promise *promise = calloc(1, sizeof *promise);
   if (!promise) {
     zx_error("out of memory");
   }
-  return zx_userdata(r, &promise_class, promise,
-                     zx_native_closure(r, promise_access, NULL, 0));
+  return zx_userdata(r, &zx_promise_class, promise, zx_void());
 }
 
 static Promise *promise_record(ZxValue value) {
-  return zx_userdata_data(value, &promise_class);
+  return zx_userdata_data(value, &zx_promise_class);
 }
 
 /* The host queues rejection reporting until its microtask checkpoint. An
@@ -238,81 +231,6 @@ static Waiter *publish(ZxRuntime *r, ZxValue promise, ZxValue value, int ok,
 
 static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok);
 
-/* Promise combinators attach one small listener per pending source. The
- * shared record keeps result slots in iteration order even if sources finish
- * out of order. Already settled inputs are processed in iteration order. */
-enum { GROUP_TARGET, GROUP_MODE, GROUP_REMAINING, GROUP_VALUES };
-
-static void group_complete(ZxRuntime *r, ZxValue group, size_t index, ZxValue value,
-                           int ok) {
-  ZxValue *slots = group.heap->items;
-  ZxValue target = slots[GROUP_TARGET], values = slots[GROUP_VALUES];
-  if (zx_promise_settled(target)) {
-    return;
-  }
-  int mode = (int)slots[GROUP_MODE].number;
-  if (mode == ZX_BUILTIN_PROMISE_RACE || (mode == ZX_BUILTIN_PROMISE_ALL && !ok) ||
-      (mode == ZX_BUILTIN_PROMISE_ANY && ok)) {
-    settle(r, target, value, ok);
-    return;
-  }
-  if (slots[GROUP_REMAINING].number > 0) {
-    if (mode == ZX_BUILTIN_PROMISE_ALL_SETTLED) {
-      ZxValue keys[] = {zx_utf8(r, "status"), zx_utf8(r, ok ? "value" : "reason")};
-      ZxValue result[] = {zx_utf8(r, ok ? "fulfilled" : "rejected"), value};
-      value = zx_object(r, keys, result, 2);
-    }
-    zx_set(r, values, zx_number(index), value);
-    if (--slots[GROUP_REMAINING].number) {
-      return;
-    }
-  }
-  if (mode == ZX_BUILTIN_PROMISE_ANY) {
-    ZxValue args[] = {values, zx_utf8(r, "All promises were rejected")};
-    settle(r, target, zx_call(r, zx_builtin(r, ZX_BUILTIN_AGGREGATE_ERROR), args, 2),
-           0);
-  } else {
-    settle(r, target, values, 1);
-  }
-}
-
-static ZxValue promise_group(ZxRuntime *r, int mode, ZxValue input) {
-  if (input.type != ZX_ARRAY) {
-    input = zx_call(r, zx_builtin(r, ZX_BUILTIN_ARRAY_FROM), &input, 1);
-  }
-  size_t length = input.heap->length;
-  ZxValue target = zx_promise_new(r);
-  ZxValue slots[] = {target, zx_number(mode), zx_number(length),
-                     zx_array(r, input.heap->items, length)};
-  ZxValue group = zx_array(r, slots, 4);
-  if (!length && mode != ZX_BUILTIN_PROMISE_RACE) {
-    group_complete(r, group, 0, zx_void(), mode == ZX_BUILTIN_PROMISE_ALL);
-  }
-  for (size_t i = 0; i < length; i++) {
-    ZxValue item = input.heap->items[i];
-    Promise *source = promise_record(item);
-    observe_promise(r, item, source);
-    if (zx_promise_settled(target)) {
-      continue;
-    }
-    if (!source || source->state >= PROMISE_FULFILLED) {
-      group_complete(r, group, i, source ? source->value : item,
-                     !source || source->state == PROMISE_FULFILLED);
-    } else {
-      Waiter *waiter = calloc(1, sizeof *waiter);
-      if (!waiter) {
-        zx_error("out of memory");
-      }
-      waiter->group = group;
-      waiter->index = i;
-      waiter->next = source->waiters;
-      source->waiters = waiter;
-      retain(r, item, source);
-    }
-  }
-  return target;
-}
-
 ZxValue zx_promise_resolve(ZxRuntime *r, ZxValue promise, ZxValue value) {
   settle(r, promise, value, 1);
   return promise;
@@ -362,8 +280,6 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
       enqueue_task(r->async, waiters->task);
     } else if (waiters->adopted.type == ZX_USERDATA) {
       next = publish(r, waiters->adopted, value, ok, next);
-    } else if (waiters->group.type == ZX_ARRAY) {
-      group_complete(r, waiters->group, waiters->index, value, ok);
     } else if (waiters->callback) {
       waiters->callback(waiters->host, value, ok);
     }
@@ -416,6 +332,12 @@ static ZxValue resolve_callback(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+int zx_promise_resolver(ZxRuntime *r, ZxValue fn) {
+  return fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_NATIVE &&
+         fn.heap->function < r->native_count &&
+         r->natives[fn.heap->function].function == resolve_callback;
+}
+
 static ZxValue array_from_async(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)fn;
@@ -446,15 +368,16 @@ ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t cou
   }
   ZxValue input = count ? args[0] : zx_void();
   if (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_RACE) {
-    return promise_group(r, id, input);
+    return zx_promise_combine(r, id, input);
   }
   if (id == ZX_BUILTIN_PROMISE_TRY) {
-    ZxValue result, promise = zx_promise_new(r);
-    ZxRoots roots = {r->roots, &promise, 1};
+    ZxValue result = zx_void();
+    ZxRoots roots = {r->roots, &result, 1};
     r->roots = &roots;
     int ok = zx_protected_call(r, input, count ? args + 1 : NULL, count ? count - 1 : 0,
                                &result);
-    settle(r, promise, result, ok);
+    ZxValue promise = zx_promise_builtin(
+        r, ok ? ZX_BUILTIN_PROMISE_RESOLVE : ZX_BUILTIN_PROMISE_REJECT, &result, 1);
     r->roots = roots.parent;
     return promise;
   }
@@ -472,7 +395,9 @@ ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t cou
     ZxValue result[] = {zx_utf8(r, status), promise_value(input)};
     return zx_array(r, result, 2);
   }
-  if (id == ZX_BUILTIN_PROMISE_RESOLVE && promise_record(input)) {
+  if (id == ZX_BUILTIN_PROMISE_RESOLVE && promise_record(input) &&
+      zx_get(r, input, zx_utf8(r, "constructor")).heap ==
+          zx_builtin(r, ZX_BUILTIN_PROMISE).heap) {
     return input;
   }
   ZxValue promise = zx_promise_new(r);
@@ -651,9 +576,6 @@ static ZxValue promise_reaction(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)count;
   ZxValue value = await_value(r, args[0], 0);
   int rejected = zx_promise_rejected(args[0]);
-  if (args[3].type == ZX_FUNCTION) {
-    await_value(r, zx_call(r, args[3], NULL, 0), 1);
-  }
   ZxValue callback = args[rejected ? 2 : 1];
   if (callback.type == ZX_FUNCTION) {
     return zx_call(r, callback, &value, 1);
@@ -664,37 +586,11 @@ static ZxValue promise_reaction(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return value;
 }
 
-static ZxValue promise_chain(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  ZxValue reaction[] = {fn.heap->items[0], zx_void(), zx_void(), zx_void()};
-  observe_promise(r, reaction[0], promise_record(reaction[0]));
-  int slot = (int)fn.heap->items[1].number;
-  if (count) {
-    reaction[slot] = args[0];
-  }
-  if (slot == 1 && count > 1) {
-    reaction[2] = args[1];
-  }
-  return zx_async_call(r, zx_native_closure(r, promise_reaction, NULL, 0), reaction, 4);
-}
-
-static ZxValue promise_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                              size_t count) {
-  (void)fn;
-  if (count != 2 || args[1].type != ZX_STRING) {
-    return zx_void();
-  }
-  char *key = zx_to_utf8(r, args[1]);
-  int slot = !strcmp(key, "then")      ? 1
-             : !strcmp(key, "catch")   ? 2
-             : !strcmp(key, "finally") ? 3
-                                       : 0;
-  free(key);
-  if (!slot) {
-    return zx_void();
-  }
-  ZxValue captures[] = {args[0], zx_number(slot)};
-  return zx_native_closure(r, promise_chain, captures, 2);
+ZxValue zx_promise_react(ZxRuntime *r, ZxValue source, ZxValue fulfilled,
+                         ZxValue rejected) {
+  ZxValue reaction[] = {source, fulfilled, rejected};
+  observe_promise(r, source, promise_record(source));
+  return zx_async_call(r, zx_native_closure(r, promise_reaction, NULL, 0), reaction, 3);
 }
 
 int zx_async_pending(ZxRuntime *r) {

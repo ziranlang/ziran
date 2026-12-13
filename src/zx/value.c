@@ -1052,9 +1052,19 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_BOOLEAN || v.type == ZX_STRING || v.type == ZX_NUMBER) {
     return read_record_as(r, object_prototype(r, v), property_key(r, key), v);
   }
+  if (zx_is_promise(v)) {
+    ZxValue fields = v.heap->items[0];
+    ZxValue proto = fields.type == ZX_OBJECT ? fields : object_prototype(r, v);
+    return proto.type == ZX_OBJECT ? read_record_as(r, proto, property_key(r, key), v)
+                                   : zx_void();
+  }
   if (v.type == ZX_USERDATA) {
     ZxValue proto = v.heap->items[1];
-    if (proto.type == ZX_OBJECT && zx_has(r, proto, key)) {
+    if (proto.type == ZX_VOID && zx_is_symbol(v)) {
+      proto = object_prototype(r, v);
+    }
+    if (proto.type == ZX_OBJECT &&
+        (zx_is_symbol(v) ? own_field(r, proto, key) : zx_has(r, proto, key))) {
       return read_record_as(r, proto, key, v);
     }
     return zx_userdata_get(r, v, key);
@@ -1069,9 +1079,9 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
-  if (v.type == ZX_FUNCTION && !is_proxy(v)) {
-    if (!record_write(r, function_fields(r, v, 1), property_key(r, key), value, v)) {
-      property_error(r, "cannot assign function property");
+  if ((v.type == ZX_FUNCTION && !is_proxy(v)) || zx_is_promise(v)) {
+    if (!record_write(r, property_storage(r, v, 1), property_key(r, key), value, v)) {
+      property_error(r, "cannot assign property");
     }
     return;
   }
@@ -2536,6 +2546,9 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
 #include "array_methods.h"
 #include "collections.h"
 #include "iterators.h"
+#ifndef ZX_NO_ASYNC
+#include "promise_methods.h"
+#endif
 #include "math_namespace.h"
 #include "object_ops.h"
 #include "json_methods.h"

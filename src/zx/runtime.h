@@ -689,6 +689,21 @@ int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
    Runtime jobs use zx_async_call to queue work at a microtask checkpoint. */
 ZxValue zx_promise_builtin(ZxRuntime *, int id, const ZxValue *, size_t);
 ZxValue zx_promise_new(ZxRuntime *);
+#ifndef ZX_NO_ASYNC
+extern const ZxClass zx_promise_class;
+ZxValue zx_promise_combine(ZxRuntime *, int, ZxValue);
+ZxValue zx_promise_react(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+int zx_promise_resolver(ZxRuntime *, ZxValue);
+#endif
+static inline int zx_is_promise(ZxValue value) {
+#ifdef ZX_NO_ASYNC
+  (void)value;
+  return 0;
+#else
+  return value.type == ZX_USERDATA && value.heap->userdata_class == &zx_promise_class;
+#endif
+}
+
 ZxValue zx_promise_resolve(ZxRuntime *, ZxValue promise, ZxValue value);
 ZxValue zx_promise_reject(ZxRuntime *, ZxValue promise, ZxValue error);
 int zx_promise_settled(ZxValue);

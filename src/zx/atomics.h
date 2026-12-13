@@ -240,7 +240,7 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
     zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &msg, 1));
   }
   unsigned width = view->width;
-  size_t delta = (size_t)index * width, offset = view->offset + delta;
+  size_t delta = (size_t)index * width;
   void *address = view_bytes(view) + delta;
   if (op == ZX_ATOM_NOTIFY) {
     if (!b->shareable && !b->shared) {
@@ -250,8 +250,11 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
                            ? INFINITY
                            : trunc(zx_builtin_number(r, args + 2, 1).number);
     unsigned count = (unsigned)fmin(UINT_MAX, fmax(0, requested)), woken = 0;
+    if (!count) {
+      return zx_number(0);
+    }
 #ifndef ZX_NO_ASYNC
-    woken = atomic_wake(r, b, offset, count);
+    woken = atomic_wake(r, b, view->offset + delta, count);
 #endif
 #if defined(__linux__) && !defined(ZX_PORTABLE)
     if (woken < count) {
@@ -294,7 +297,7 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
     }
 #ifndef ZX_NO_ASYNC
     else {
-      result = atomic_park(r, view->buffer, offset, timeout);
+      result = atomic_park(r, view->buffer, view->offset + delta, timeout);
     }
 #else
     else {

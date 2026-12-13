@@ -3,15 +3,16 @@
 | Application | Scope | Entry | Status |
 | --- | --- | --- | --- |
 | [Explorer](explorer/README.md) | File manager with places, views, selection, navigation history, prompts and file operations | `explorer/explorer.tsx` | Linux desktop and browser |
+| [Kanban](https://git.waozi.xyz/kryon/kanban) | File-backed project boards, filters and cards | `kanban/kanban.tsx` | Linux desktop |
 | [Modules](modules/README.md) | Catalog of Ziran modules with package versions, documentation and runnable examples | `modules/app.tsx` | Browser build verified against the live registry |
 | [Terminal](terminal/README.md) | Terminal emulator with tabs, panes, scrollback, selection and settings | `terminal/terminal.tsx` | Linux desktop with portable VT replay |
-| [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx` |
+| [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx` | Linux desktop |
 
 Kryon applications are complete applications built with Ziran that are not
 modules. Each application is its own repository in the
-[`kryon`](https://git.waozi.xyz/kryon) organization on Gitea, pinned
-in this directory as a Git submodule, the same way that Waozi products are
-pinned under [`../waozi/`](../waozi/README.md).
+[`kryon`](https://git.waozi.xyz/kryon) organization on Gitea. Explorer,
+Modules, Terminal and Workbook are pinned as Git submodules. Kanban has its
+own checkout at `apps/kryon/kanban`.
 
 Each application owns its behavior, screens, translations and assets. Shared
 UI, platform and system capabilities stay in [`../../modules/`](../../modules/README.md)
@@ -21,10 +22,14 @@ Run `ziran install` in the app directory before checking or building it.
 Declare its dependencies in `ziran.toml` and use `ziran update` to refresh
 its committed `ziran.lock`.
 
-Run checks from the Ziran root with `npm run check:explorer` and the
-application's own checks. Build output stays in ignored `build/` directories.
+Run `./ziran check apps/kryon/explorer/explorer.tsx` from the Ziran root
+for Explorer. Use the other entries above for their respective apps.
+Build output stays in ignored `build/` directories.
 See each application's README for its current behavior, public interfaces and
 supported hosts.
+
+Run the [Kryon benchmarks](../../tests/benchmarks/kryon/README.md) on a private
+display with `tests/benchmarks/kryon/run` from the Ziran root.
 
 ## Install Explorer and Terminal on Linux
 

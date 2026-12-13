@@ -41,13 +41,13 @@ const names = (prefix: string, count: number, start = 0) =>
 
 // Only numeric operands from decoded ZX records enter the generated source.
 // Program strings (including property keys and function names) stay in the VM.
-// Functions with suspension, captured cells, or unsupported control flow retain
+// Functions with suspension or unsupported control flow retain
 // their normal execution frames. There is no speculative execution or replay.
 function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   // Bound the number of JS locals, nested labels and expanded assignments.
   // A Runtime can also be constructed directly from an in-memory program.
   if (
-    fn.captures ||
+    !isWord(fn.captures) ||
     fn.result === ASYNC_RESULT ||
     !isWord(fn.arity) ||
     !isWord(fn.locals) ||
@@ -60,11 +60,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
     return;
   }
   const code = fn.code;
-  if (
-    code.length > 2048 ||
-    !code.some(([op]) => op === OP.BINARY) ||
-    code.some((op) => op.length > 256 || !op.every(isWord))
-  ) {
+  if (code.length > 2048 || code.some((op) => op.length > 256 || !op.every(isWord))) {
     return;
   }
   const flow = blocks(code);
@@ -72,6 +68,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
     return;
   }
   const out: string[] = [];
+  const calls = new Set<number>();
   const bits = new DataView(new ArrayBuffer(8));
   let valid = true;
   // A read of a known field on a fresh record needs only the captured
@@ -80,6 +77,11 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   const fresh = new Map<number, Map<string, string>>();
   const keys = new Map<number, string>();
   const constants = new Map<number, string>();
+  // Each captured local has one shared cell until LOCAL_NEW starts another
+  // binding. Ordinary locals can stay in JS variables even in the same frame.
+  const cells = new Set(
+    code.filter(([op]) => op === OP.CELL_LOCAL).map(([, , index]) => index)
+  );
   const mutable = new Set(
     code.filter(([op]) => op === OP.LOCAL_SET || op === OP.LOCAL_NEW).map(([, i]) => i)
   );
@@ -118,10 +120,12 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   const params = names("l", fn.arity);
   const variables = [...names("l", fn.locals, fn.arity), ...names("r", fn.registers)];
   out.push(
-    `compiled[${id}]=()=>function zx${id}(${params}){`,
-    `if(vm.depth===512)throw Error("function call depth exceeded");`,
-    `if(arguments.length<${fn.arity})missing(${id},arguments.length);`
+    `compiled[${id}]=${fn.captures ? "captures=>" : ""}function zx${id}(${params}){`,
+    `if(vm.depth===512)throw Error("function call depth exceeded");`
   );
+  if (fn.arity) {
+    out.push(`if(arguments.length<${fn.arity})missing(${id},arguments.length);`);
+  }
   fn.parameters.forEach((type, i) => {
     if (type === 255) {
       return;
@@ -130,12 +134,34 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       type === 1 ? `typeof l${i}!=="number"` : `valueType(l${i})!==${type}`;
     out.push(`if(${mismatch})throw Error("function argument type mismatch");`);
   });
-  out.push(
-    `const kernel=vm.numeric?.[${id}];`,
-    `if(kernel){const result=kernel(arguments,vm.depth);if(result!==false)return result;}`,
-    `vm.depth++;try{`,
-    `let callee,${variables};`
-  );
+  // Crossing into Wasm and synchronizing C storage costs more than a few
+  // scalar operations. Enter at loops and substantial arithmetic blocks.
+  // Small callees still compile as part of a larger numeric graph.
+  const numeric =
+    !fn.captures &&
+    fn.parameters.every((type) => type === 1) &&
+    code.some(([op]) => op === OP.BINARY) &&
+    !code.some(
+      ([op]) => op === OP.METHOD || op === OP.CLOSURE || op === OP.CELL_LOCAL
+    ) &&
+    (flow.before.some((labels) => labels.some(({ kind }) => kind === "loop")) ||
+      code.filter(([op]) => op === OP.BINARY).length >= 16);
+  if (numeric) {
+    out.push(
+      `const kernel=vm.numeric?.[${id}];`,
+      `if(kernel){const result=kernel(arguments,vm.depth);if(result!==false)return result;}`
+    );
+  }
+  out.push(`vm.depth++;try{`);
+  if (variables.length) {
+    out.push(`let ${variables};`);
+  }
+  for (const index of cells) {
+    if (index >= fn.locals) {
+      return;
+    }
+    out.push(`l${index}={value:l${index}};`);
+  }
   // Facts are local to a straight-line run of instructions. Rejoin with no
   // assumptions, including at the first instruction of every loop.
   const kinds = new Map<number, string>();
@@ -203,8 +229,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         if (b >= fn.locals) {
           return;
         }
-        expression = `l${b}`;
-        if (!mutable.has(b) && fn.parameters[b] === 1) {
+        expression = cells.has(b) ? `l${b}.value` : `l${b}`;
+        if (!cells.has(b) && !mutable.has(b) && fn.parameters[b] === 1) {
           kind = "number";
         }
         break;
@@ -213,8 +239,33 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         if (a >= fn.locals) {
           return;
         }
-        out.push(`l${a}=${reg(b)};`);
+        if (!cells.has(a)) {
+          out.push(`l${a}=${reg(b)};`);
+        } else if (op === OP.LOCAL_NEW) {
+          out.push(`l${a}={value:${reg(b)}};`);
+        } else {
+          out.push(`l${a}.value=${reg(b)};`);
+        }
         continue;
+      case OP.CELL_LOCAL:
+        expression = `l${b}`;
+        break;
+      case OP.CELL_CAPTURE:
+      case OP.CAPTURE_GET:
+      case OP.CAPTURE_SET: {
+        const index = op === OP.CAPTURE_SET ? a : b;
+        if (index >= fn.captures) {
+          return;
+        }
+        const cell = `captures[${index}]`;
+        out.push(`if(!${cell})throw Error("bad capture");`);
+        if (op === OP.CAPTURE_SET) {
+          out.push(`${cell}.value=${reg(b)};`);
+          continue;
+        }
+        expression = op === OP.CELL_CAPTURE ? cell : `${cell}.value`;
+        break;
+      }
       case OP.GLOBAL_GET:
         expression = globalSlot(b, c);
         break;
@@ -255,29 +306,38 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           }
           expression = `${checks.join(" && ")} ? ${expression} : binary(${b},${left},${right})`;
         }
-        if ((b === 0 && numeric) || (b >= 1 && b <= 5) || b >= 12) {
+        // Dynamic arithmetic can produce BigInt. Only propagate a Number
+        // when a numeric operand rules that out on a successful operation.
+        if (
+          (b === 0 && numeric) ||
+          (((b >= 1 && b <= 5) || b >= 12) &&
+            (kinds.get(c) === "number" || kinds.get(d) === "number"))
+        ) {
           kind = "number";
         }
         break;
       }
       case OP.UNARY:
-        if (b === 2) {
-          // Unary plus converts with the ordinary ToNumber steps.
-          expression = `Number(${reg(c)})`;
-          kind = "number";
-        } else if (b) {
-          // JavaScript's own operators perform the same coercion as the VM.
-          expression = (b === 1 ? "-" : "~") + reg(c);
+        if (!b) {
+          expression = "!" + reg(c);
+        } else if (kinds.get(c) === "number") {
+          expression = (b === 1 ? "-" : b === 2 ? "+" : "~") + reg(c);
           kind = "number";
         } else {
-          expression = "!" + reg(c);
+          expression = `unary(${b},${reg(c)})`;
+          if (b === 2) {
+            kind = "number";
+          }
         }
         break;
       case OP.CLOSURE:
-        if (instruction.length !== 3) {
+        expression = `vm.closure(${b},[${instruction.slice(3).map(reg)}])`;
+        break;
+      case OP.METHOD:
+        if (c >= program.strings.length) {
           return;
         }
-        expression = `vm.closure(${b})`;
+        expression = `vm.normalizeArray(method(${reg(b)},strings[${c}],[${instruction.slice(4).map(reg)}]))`;
         break;
       case OP.BUILTIN:
         expression = `vm.builtin(${b})`;
@@ -296,17 +356,26 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           expression = `Math.imul(${args})`;
           kind = "number";
         } else {
-          out.push(
-            `callee=${reg(b)};`,
-            `if(typeof callee!=="function")throw Error("value is not callable");`,
-            `${dest(a)}=vm.normalizeArray(callee(${args}));`,
-            `if(vm.onSignal && callee.builtin===1)vm.onSignal(vm.program.functions[${id}],r${a});`
-          );
-          kinds.delete(a);
-          continue;
+          calls.add(args.length);
+          expression = `invoke${args.length}(${[id, reg(b), ...args]})`;
         }
         break;
       }
+      case OP.ARGUMENT:
+        expression = `arguments[${b}]`;
+        break;
+      case OP.VARARGS:
+        if (b > fn.arity) {
+          return;
+        }
+        expression = `Object.setPrototypeOf(Array.prototype.slice.call(arguments,${b}),vm.arrayPrototype)`;
+        break;
+      case OP.SPREAD_ARRAY:
+        if (instruction.length % 2) {
+          return;
+        }
+        expression = `Object.setPrototypeOf(spread([${instruction.slice(2).map(reg)}]),vm.arrayPrototype)`;
+        break;
       case OP.ARRAY:
         // Realm arrays inherit the runtime's Object.prototype view.
         expression = `Object.setPrototypeOf([${instruction
@@ -315,7 +384,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         break;
       case OP.OBJECT: {
         const fields = new Map<string, string>();
-        const entries = ["__proto__:null"];
+        const entries = ["__proto__:vm.objectPrototype"];
         for (let i = 2; i < instruction.length; i += 2) {
           const name = `field${pc}_${i}`;
           const key = instruction[i];
@@ -357,10 +426,18 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       default:
         return;
     }
-    out.push(
-      `${dest(a, !!record || op === OP.STRING || op === OP.NUMBER || kind === "imul")}=${expression};`
-    );
-    if (op === OP.NUMBER) {
+    // Inline immutable operands within a basic block. Keep the write when
+    // another block reads that register, including on a loop back edge.
+    const constant =
+      op === OP.NUMBER ||
+      op === OP.STRING ||
+      op === OP.UNDEFINED ||
+      op === OP.NULL ||
+      op === OP.BOOLEAN ||
+      (op === OP.MOVE && constants.has(b)) ||
+      (op === OP.LOCAL_GET && !cells.has(b) && !mutable.has(b));
+    out.push(`${dest(a, !!record || constant || kind === "imul")}=${expression};`);
+    if (constant) {
       constants.set(a, expression);
     }
     if (record) {
@@ -380,7 +457,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
     `}finally{vm.depth--;}};`
   );
   dropUnused(code, reads, writes, removable, out);
-  return out.join("\n");
+  return { source: out.join("\n"), numeric, calls };
 }
 
 type Assignment = { pc: number; line: number; bit: bigint };
@@ -433,25 +510,44 @@ export function compileSource(program: ZxProgram) {
   // Keep preparation bounded for large linked images. Functions outside
   // this budget continue to use the VM's ordinary lazy execution frames.
   const sources: string[] = [];
+  const numeric: number[] = [];
+  const calls = new Set<number>();
   let remaining = 4 * 1024 * 1024;
   for (const [id, fn] of program.functions.entries()) {
-    const source = emit(program, fn, id);
-    if (source) {
-      remaining -= source.length;
+    const body = emit(program, fn, id);
+    if (body) {
+      remaining -= body.source.length;
       if (remaining < 0) {
         break;
       }
-      sources.push(source);
+      sources.push(body.source);
+      for (const count of body.calls) {
+        calls.add(count);
+      }
+      if (body.numeric) {
+        numeric.push(id);
+      }
     }
   }
   if (!sources.length) {
     return;
   }
   return [
-    `function(vm, binary, get, set, valueType, missing){`,
-    `const compiled=[],globals=vm.globals,strings=vm.program.strings;`,
+    `function(vm, binary, get, set, valueType, missing, method, spread, unary){`,
+    `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings;`,
+    // Share checks without allocating a rest array on each VM call.
+    ...Array.from(calls, (count) => {
+      const args = names("arg", count);
+      return [
+        `function invoke${count}(${["id", "callee", ...args]}){`,
+        `if(typeof callee!=="function")throw Error("value is not callable");`,
+        `const result=callee(${args});`,
+        `if(vm.onSignal && callee.builtin===1)vm.onSignal(vm.program.functions[id],result);`,
+        `return vm.normalizeArray(result);}`
+      ].join("\n");
+    }),
     ...sources,
-    `return compiled;}`
+    `return {compiled,numeric:[${numeric}]};}`
   ].join("\n");
 }
 

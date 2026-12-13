@@ -985,21 +985,17 @@ export function linkNumeric(
   program: ZxProgram,
   globals: any[][],
   ids: WeakMap<Function, number>,
-  prepared: (() => Function)[]
+  candidates: number[]
 ) {
   const linker = new Linker(program, globals, ids);
   const roots = new Map<number, Kernel>();
-  for (const [id, fn] of program.functions.entries()) {
+  // The compiler already examined the opcodes. Don't unpack cold functions
+  // merely to discover whether they have numeric instructions.
+  for (const id of candidates) {
     if (linker.budget < 0) {
       break;
     }
-    if (
-      !prepared[id] ||
-      !fn.parameters.every((type) => type === 1) ||
-      !fn.code.some(([op]) => op === OP.BINARY)
-    ) {
-      continue;
-    }
+    const fn = program.functions[id];
     try {
       const kernel = linker.compile(
         id,

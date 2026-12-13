@@ -298,31 +298,19 @@ function deferCode(fn: ZxFunction, body: DataView) {
   Object.defineProperty(fn, "code", {
     set,
     get() {
-      const code = new Array<number[]>(body.getUint32(0, true));
+      // Array.from creates own data properties even if a guest has installed
+      // indexed accessors on Array.prototype. Avoid per-word descriptors.
       let at = 4;
-      for (let k = 0; k < code.length; k++) {
+      const code = Array.from({ length: body.getUint32(0, true) }, () => {
+        const opcode = body.getUint32(at, true);
         const size = body.getUint32(at + 4, true);
-        const op = new Array<number>(size + 1);
-        const define = (index: number, value: number) =>
-          Object.defineProperty(op, index, {
-            value,
-            writable: true,
-            enumerable: true,
-            configurable: true
-          });
-        define(0, body.getUint32(at, true));
         at += 8;
-        for (let j = 1; j <= size; j++) {
-          define(j, body.getUint32(at, true));
-          at += 4;
-        }
-        Object.defineProperty(code, k, {
-          value: op,
-          writable: true,
-          enumerable: true,
-          configurable: true
-        });
-      }
+        const op = Array.from({ length: size + 1 }, (_, i) =>
+          i ? body.getUint32(at + (i - 1) * 4, true) : opcode
+        );
+        at += size * 4;
+        return op;
+      });
       set(code);
       return code;
     }

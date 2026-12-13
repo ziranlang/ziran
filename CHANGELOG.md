@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Save Android settings with a fully synchronized write-ahead log. Avoid
+  rewriting unchanged values when switching pages or practices.
 - Stop the Habits overview and Shop in Inner Breeze from redrawing continuously
   when the language stays the same.
 - Stop Android service notifications from spinning the UI thread while the

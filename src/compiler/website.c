@@ -325,7 +325,7 @@ static void document_attributes(Site *site, File *file, HtmlNode *node,
         !strncasecmp(space(a->value), "javascript:", 11)) {
       zx_error("%s: javascript: URLs cannot be compiled as page scripts", file->path);
     }
-    if (strncmp(a->name, "on", 2) || !a->name[2]) {
+    if (html_event_handler(node, a).target == HTML_NO_HANDLER) {
       continue;
     }
     char *body = source_alloc(arena, strlen(a->value) + 64);
@@ -708,14 +708,22 @@ void frontend_pack_website(Frontend *f) {
         } else {
           kind = "reference";
         }
-      } else if (m->classic) {
-        kind = n->kind == N_FUNCTION || (n->flags & F_VAR) ? "var" : "lexical";
+      } else if (s->script_initializer) {
+        int constant = n->flags & F_CONST;
+        if (m->classic) {
+          kind = constant ? "const" : "lexical";
+        } else {
+          kind = constant ? "moduleConst" : "moduleLet";
+        }
+      } else if (m->classic && (n->kind == N_FUNCTION || (n->flags & F_VAR))) {
+        kind = "var";
       } else {
         continue;
       }
       ZxValue record[] = {name, zx_number(s->slot), zx_utf8(r, kind),
-                          zx_utf8(r, s->name)};
-      zx_set(r, bindings, zx_number(bindings.heap->length), zx_array(r, record, 4));
+                          zx_utf8(r, s->name), zx_number(s->script_initializer)};
+      zx_set(r, bindings, zx_number(bindings.heap->length),
+             zx_array(r, record, s->script_initializer ? 5 : 4));
     }
   }
   ZxValue keys[] = {zx_utf8(r, "files"), zx_utf8(r, "scripts"), zx_utf8(r, "bindings")};
@@ -723,4 +731,40 @@ void frontend_pack_website(Frontend *f) {
   char *json = zx_to_utf8(r, zx_json_stringify(r, zx_object(r, keys, values, 3)));
   zx_resource_append(r, "application/vnd.ziran.site+json", (unsigned char *)json,
                      strlen(json));
+}
+
+/* Manifest ids belong to the document, while the linker can reorder or drop
+ * modules. Match by the published module name for both source and .zx builds. */
+ZxProgram frontend_website_scripts(Arena *arena, ZxRuntime *r) {
+  const ZxProgram *p = &r->program;
+  const ZxResource *index = &p->resources[p->resource_count - 1];
+  ZxValue manifest =
+      zx_json_parse(r, zx_utf8_bytes(r, (const char *)index->bytes, index->length), 0);
+  ZxValue scripts = zx_get(r, manifest, zx_utf8(r, "scripts"));
+  if (scripts.type != ZX_ARRAY) {
+    zx_error("rebuild this website from HTML to compile page scripts into ZX");
+  }
+  if (!scripts.heap->length) {
+    return (ZxProgram){0};
+  }
+  ZxValue names = zx_object(r, NULL, NULL, 0);
+  for (size_t i = 0; i < scripts.heap->length; i++) {
+    ZxValue entry = scripts.heap->items[i];
+    if (entry.type != ZX_ARRAY || entry.heap->length != 3 ||
+        entry.heap->items[1].type != ZX_STRING) {
+      zx_error("invalid website script record");
+    }
+    zx_set(r, names, entry.heap->items[1], zx_boolean(1));
+  }
+  unsigned char *selected = source_alloc(arena, p->module_count);
+  size_t count = 0;
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    ZxValue name = p->strings[p->modules[i].id];
+    selected[i] = zx_get(r, names, name).type == ZX_BOOLEAN;
+    count += selected[i];
+  }
+  if (count != scripts.heap->length) {
+    zx_error("invalid website script module list");
+  }
+  return frontend_script_image(arena, p, selected);
 }

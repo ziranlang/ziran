@@ -190,6 +190,7 @@ struct Symbol {
   Symbol *next, *alias;
   SourceModule *module;
   int slot, builtin, is_type, checking, optional;
+  uint32_t script_initializer; /* Separate from assignment for script let/const. */
 };
 
 enum {

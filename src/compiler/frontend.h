@@ -16,11 +16,15 @@ void frontend_web_globals(Frontend *, Scope *);
 Node *frontend_html(Source *);
 struct HtmlNode;
 int frontend_html_document(const char *path);
+int frontend_jsx_event(const Node *attribute);
 const char *frontend_html_head_url(const struct HtmlNode *, const char *tag,
                                    const char *rel);
 char *frontend_html_path(Arena *, const char *url, const char *base);
 void frontend_website(Frontend *);
 void frontend_pack_website(Frontend *);
+ZxProgram frontend_website_scripts(Arena *, ZxRuntime *);
+ZxProgram frontend_script_image(Arena *, const ZxProgram *,
+                                const unsigned char *selected);
 SourceModule *frontend_script(Frontend *, const char *path, const char *source,
                               int classic);
 const char *frontend_script_path(Frontend *, SourceModule *, Node *);

@@ -562,6 +562,16 @@ static const char *const reflect_names[] = {"get",
                                             "preventExtensions",
                                             "apply"};
 
+static void reflect_namespace(ZxRuntime *r, ZxValue object) {
+  const int attributes = PROP_WRITE | PROP_CONFIG;
+  for (int id = ZX_BUILTIN_REFLECT_GET; id <= ZX_BUILTIN_REFLECT_APPLY; id++) {
+    builtin_field(r, object, reflect_names[id - ZX_BUILTIN_REFLECT_GET],
+                  zx_builtin(r, id), attributes);
+  }
+  builtin_field(r, object, "construct", zx_builtin(r, ZX_BUILTIN_REFLECT_CONSTRUCT),
+                attributes);
+}
+
 #include "proxy.h"
 
 static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {

@@ -1491,9 +1491,10 @@ static uint32_t expression(Function *f, Node *n) {
     return expression(f, n->a);
   case N_NAME: {
     Symbol *s = frontend_resolve(n->symbol);
-    if (s && s->builtin == -2 &&
-        (!strcmp(s->name, "Math") || !strcmp(s->name, "JSON") ||
-         !strcmp(s->name, "Iterator") || !strcmp(s->name, "ShadowRealm"))) {
+    if (s && ((s->builtin == -2 &&
+               (!strcmp(s->name, "Math") || !strcmp(s->name, "JSON") ||
+                !strcmp(s->name, "Iterator") || !strcmp(s->name, "ShadowRealm"))) ||
+              (s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Reflect")))) {
       /* Shared named intrinsics also back constructor.prototype references. */
       uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
       return TEMP(f, CALL, get,
@@ -1745,6 +1746,8 @@ static uint32_t expression(Function *f, Node *n) {
         n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
     if ((n->flags & F_CONSTRUCT) &&
         (id == ZX_BUILTIN_REGEXP ||
+         (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
+         id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
          (id < 0 &&
           ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
            (frontend_javascript(f->module) &&

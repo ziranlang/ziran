@@ -181,7 +181,8 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_method3 __zxv_method3
 
 /* Decode a NUL-terminated UTF-8 C string, replacing malformed sequences with
- * U+FFFD. ZX strings store UTF-16 units on every runner. */
+ * U+FFFD. ZX strings store UTF-16 units on every runner. Units are joined in
+ * bounded chunks, which keeps decoding linear in the length of the text. */
 #define zxv_string __zxv_decode_utf8
 
 static zx_value __zxv_decode_utf8(const char *text) {
@@ -189,7 +190,11 @@ static zx_value __zxv_decode_utf8(const char *text) {
   if (zxv_is_string(literal)) {
     return literal;
   }
-  zx_value result = __zxv_empty_string();
+  zx_value empty = __zxv_empty_string();
+  zx_value chunks = zxv_array();
+  zx_value units = zxv_array();
+  unsigned int chunk_count = 0;
+  unsigned int unit_count = 0;
   const unsigned char *at = (const unsigned char *)text;
   while (*at) {
     unsigned int first = *at++;
@@ -221,12 +226,18 @@ static zx_value __zxv_decode_utf8(const char *text) {
     }
     if (code > 0xffff) {
       code -= 0x10000;
-      result = zxv_concat(result, zxv_char(0xd800 + code / 1024));
+      zxv_set(units, zxv_number(unit_count++), zxv_char(0xd800 + code / 1024));
       code = 0xdc00 + code % 1024;
     }
-    result = zxv_concat(result, zxv_char(code));
+    zxv_set(units, zxv_number(unit_count++), zxv_char(code));
+    if (unit_count >= 4096) {
+      zxv_set(chunks, zxv_number(chunk_count++), zxv_method1(units, "join", empty));
+      units = zxv_array();
+      unit_count = 0;
+    }
   }
-  return result;
+  zxv_set(chunks, zxv_number(chunk_count), zxv_method1(units, "join", empty));
+  return zxv_method1(chunks, "join", empty);
 }
 
 #endif

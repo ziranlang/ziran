@@ -6,6 +6,7 @@
 #include "../css/syntax.h"
 #include <limits.h>
 #include "dom_frameset.h"
+#include "dom_computed.h"
 
 static double viewport_size(ZxRuntime *r, Node *doc, int horizontal) {
   if (doc->frame.type == ZX_USERDATA) {
@@ -287,6 +288,32 @@ static double element_size(ZxRuntime *r, Node *node, int horizontal, int depth) 
   return 0;
 }
 
+static int computed_mentions(const char *text, const char *word) {
+  for (size_t length = strlen(word); *text; text++) {
+    if (!strncasecmp(text, word, length)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static double computed_font_size(ZxRuntime *r, Node *node, const char *pseudo) {
+  char size[512];
+  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    size[0] = 0;
+    author_style(r, p, p == node ? pseudo : NULL, "font-size", size);
+    char *unit;
+    double number = strtod(size, &unit);
+    if (*size && unit != size && !strcmp(unit, "px")) {
+      return number;
+    }
+    if (*size) {
+      break;
+    }
+  }
+  return 16;
+}
+
 static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
   Node *node = unwrap(fn.heap->items[0]);
@@ -358,6 +385,28 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (*value) {
       break;
     }
+  }
+  if (!strcmp(key, "caret-color") && (!*value || !strcmp(value, "auto"))) {
+    ZxValue color[] = {args[0], zx_utf8(r, "color")};
+    return style_access(r, fn, color, 2);
+  }
+  if (*value) {
+    ComputedBox box = {0, 0, computed_font_size(r, node, pseudo), NULL};
+    if (computed_needs_box(key)) {
+      box.width = element_size(r, node, 1, 0);
+      box.height = element_size(r, node, 0, 0);
+    }
+    char current[64] = "";
+    if (!strcmp(key, "text-emphasis") || !strcmp(key, "column-rule") ||
+        !strcmp(key, "row-rule") || !strcmp(key, "rule") ||
+        computed_mentions(value, "currentcolor")) {
+      ZxValue color_args[] = {args[0], zx_utf8(r, "color")};
+      char *color = zx_to_utf8(r, style_access(r, fn, color_args, 2));
+      snprintf(current, sizeof current, "%s", color);
+      free(color);
+      box.current_color = current;
+    }
+    computed_serialize(key, value, sizeof value, &box);
   }
   if (!strcmp(key, "color") || !strcmp(key, "background-color")) {
     unsigned rgb, alpha;

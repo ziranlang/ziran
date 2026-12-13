@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Report computed CSS values the way browsers do in the native HTML runtime:
+  quoted URLs, `rgb()` colors including `currentColor`, pixel lengths for
+  `em`, line widths and transform origins, completed positions and counters,
+  normalized path data, opacity numbers and 2D transforms as `matrix()`.
+
 - Keep the default value of a plain `<textarea>` in the browser host. Patching
   its absent children no longer clears the text. React views convert
   `style={{...}}` objects to CSS, and Material UI matches more components.

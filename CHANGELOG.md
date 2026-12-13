@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Stop the Habits overview and Shop in Inner Breeze from redrawing continuously
+  when the language stays the same.
 - Stop Android service notifications from spinning the UI thread while the
   screen is off. Poll pending work when the window becomes visible again.
 - Open large Diary journals faster and skip redundant account and Practice

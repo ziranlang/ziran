@@ -543,7 +543,7 @@ static ZxValue intl_string(ZxRuntime *r, ZxValue input, ZxValue name,
     intl_check(r, error);
     return result;
   }
-  ZxValue form = n ? args[0] : zx_void();
+  ZxValue form = n && args[0].type != ZX_VOID ? zx_text(r, args[0]) : zx_void();
   const UNormalizer2 *normalizer =
       form.type == ZX_VOID || named(form, "NFC") ? ICU(unorm2_getNFCInstance)(&error)
       : named(form, "NFD")                       ? ICU(unorm2_getNFDInstance)(&error)

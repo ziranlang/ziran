@@ -183,7 +183,10 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));
   put(r, fields, "Error", zx_native_closure(r, worker_error_object, NULL, 0));
   put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));
-  put(r, fields, "Function", zx_native_closure(r, function_constructor, &doc->self, 1));
+  put(r, fields, "Function",
+      doc->self.heap == host_state(r).heap->items[0].heap
+          ? zx_function_constructor(r)
+          : zx_native_closure(r, function_constructor, &doc->self, 1));
   init_reflection(r, fields, doc->window);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");

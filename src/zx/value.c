@@ -1036,8 +1036,14 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     }
     return zx_get(r, parent, key);
   }
-  if (v.type == ZX_ARRAY && named(key, "constructor")) {
-    return zx_builtin(r, ZX_BUILTIN_ARRAY);
+  if (v.type == ZX_ARRAY) {
+    ZxValue parent = array_parent(r, v);
+    if (parent.type == ZX_ARRAY && own_field(r, array_fields(r, parent, 0), key)) {
+      return read_record_as(r, array_fields(r, parent, 0), key, v);
+    }
+    if (named(key, "constructor")) {
+      return zx_builtin(r, ZX_BUILTIN_ARRAY);
+    }
   }
   if (v.type == ZX_STRING && named(key, "length")) {
     return zx_number((double)v.heap->length);
@@ -1430,6 +1436,10 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
     }
   }
   return prototype;
+}
+
+ZxValue zx_function_constructor(ZxRuntime *r) {
+  return intrinsic_prototype(r, zx_utf8(r, "Function")).heap->items[0];
 }
 
 #include "disposal.h"
@@ -2442,6 +2452,9 @@ typedef struct JoinPath {
   const struct JoinPath *parent;
 } JoinPath;
 
+static size_t array_like_length(ZxRuntime *, ZxValue);
+static ZxValue array_like_item(ZxRuntime *, ZxValue, size_t);
+
 static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
                           const JoinPath *parent) {
   unsigned depth = 0;
@@ -2454,14 +2467,14 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
     }
   }
   JoinPath path = {array.heap, parent};
-  size_t count = array.heap->length;
-  if (!count) {
-    return zx_utf8(r, "");
-  }
+  size_t count = array_like_length(r, array);
   if (separator.type == ZX_VOID) {
     separator = zx_utf8(r, ",");
   } else {
     separator = zx_text(r, separator);
+  }
+  if (!count) {
+    return zx_utf8(r, "");
   }
   size_t width = separator.heap->length;
   if (width && (count - 1) > SIZE_MAX / width) {
@@ -2469,14 +2482,16 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
   }
   size_t length = (count - 1) * width;
   ZxValue fields = heap(r, ZX_ARRAY, count);
+  ZxValue live[] = {array, separator, fields, zx_void()};
+  ZxRoots roots = {r->roots, live, 4};
+  r->roots = &roots;
   for (size_t i = 0; i < count; i++) {
-    ZxValue value = array.heap->items[i];
+    ZxValue value = live[3] = array_like_item(r, array, i);
     if (value.type == ZX_NULL || value.type == ZX_VOID) {
       continue;
     }
-    ZxValue text = value.type == ZX_ARRAY    ? array_join(r, value, zx_void(), &path)
-                   : value.type == ZX_OBJECT ? zx_utf8(r, "[object Object]")
-                                             : zx_text(r, value);
+    ZxValue text = value.type == ZX_ARRAY ? array_join(r, value, zx_void(), &path)
+                                          : zx_text(r, value);
     if (text.heap->length > SIZE_MAX - length) {
       zx_error("joined array is too long");
     }
@@ -2496,6 +2511,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
       cursor += field->length;
     }
   }
+  r->roots = roots.parent;
   return result;
 }
 
@@ -2593,6 +2609,14 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
   if (as_view(v)) {
     return typed_method(r, v, name, args, n);
   }
+  if (v.type == ZX_ARRAY && (v.heap->data || r->prototypes.type == ZX_OBJECT)) {
+    ZxValue method = zx_get(r, v, name);
+    if (!native_function_is(r, method, bound_sequence_call) ||
+        method.heap->items[2].number != ZX_ARRAY ||
+        !equal(method.heap->items[1], name)) {
+      return invoke_with_receiver(r, method, v, args, n);
+    }
+  }
   if (v.type == ZX_ARRAY &&
       ((named(name, "join") && n <= 1) || (named(name, "toString") && !n))) {
     return array_join(r, v, n ? args[0] : zx_void(), NULL);
@@ -2637,9 +2661,11 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       }
       return zx_string(r, v.heap->text + a, (size_t)(b - a));
     }
-    if ((named(name, "indexOf") || named(name, "includes")) && (n == 1 || n == 2) &&
-        args[0].type == ZX_STRING) {
-      long from = n == 2 && args[1].type != ZX_VOID ? integer(r, args[1]) : 0;
+    if (named(name, "indexOf") || named(name, "includes")) {
+      ZxValue search = zx_text(r, n ? args[0] : zx_void());
+      ZxRoots search_roots = {r->roots, &search, 1};
+      r->roots = &search_roots;
+      long from = n > 1 && args[1].type != ZX_VOID ? integer(r, args[1]) : 0;
       if (from < 0) {
         from = 0;
       }
@@ -2648,12 +2674,13 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       }
       long found = -1;
       for (size_t i = (size_t)from;
-           i <= v.heap->length && args[0].heap->length <= v.heap->length - i; i++) {
-        if (!memcmp(v.heap->text + i, args[0].heap->text, args[0].heap->length * 2)) {
+           i <= v.heap->length && search.heap->length <= v.heap->length - i; i++) {
+        if (!memcmp(v.heap->text + i, search.heap->text, search.heap->length * 2)) {
           found = (long)i;
           break;
         }
       }
+      r->roots = search_roots.parent;
       return named(name, "includes") ? zx_boolean(found >= 0)
                                      : zx_number((double)found);
     }
@@ -2665,7 +2692,8 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
   if (v.type == ZX_ARRAY) {
     return array_method(r, v, name, args, n);
   }
-  if (v.type == ZX_NUMBER || v.type == ZX_BOOLEAN || v.type == ZX_STRING) {
+  if (v.type == ZX_OBJECT || v.type == ZX_NUMBER || v.type == ZX_BOOLEAN ||
+      v.type == ZX_STRING) {
     ZxValue method = zx_get(r, v, name);
     if (method.type == ZX_FUNCTION && !sequence_method_name(v.type, name)) {
       return invoke_with_receiver(r, method, v, args, n);

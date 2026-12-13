@@ -1348,6 +1348,7 @@ static void queue_rejection(ZxRuntime *r, ZxValue promise, int handled) {
 }
 
 void html_dom_install(ZxRuntime *r) {
+  r->function_constructor = function_constructor;
   r->promise_rejection = queue_rejection;
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);
   r->builtins[ZX_BUILTIN_PARSE_HTML_UNSAFE] =

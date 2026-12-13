@@ -800,10 +800,12 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     ZxValue receiver = zx_object(r, NULL, NULL, 0);
     ZxRoots roots = {r->roots, &receiver, 1};
     r->roots = &roots;
-    /* Number converts its argument before consulting newTarget.prototype. */
-    if (target.heap->builtin == ZX_BUILTIN_NUMBER) {
-      ZxValue number = zx_call(r, target, arg.heap->items, arg.heap->length);
-      object_info(r, receiver)->boxed = number;
+    /* Primitive wrapper constructors convert before reading newTarget.prototype. */
+    int boxed = target.heap->builtin == ZX_BUILTIN_NUMBER ||
+                target.heap->builtin == 2 || target.heap->builtin == ZX_BUILTIN_BOOLEAN;
+    if (boxed) {
+      ZxValue primitive = zx_call(r, target, arg.heap->items, arg.heap->length);
+      receiver = reflection_builtin(r, ZX_BUILTIN_OBJECT, &primitive, 1);
     }
     /* A host-backed Function and a standalone one use the same creation
      * rules. The original constructor is independent of property writes. */
@@ -850,11 +852,7 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
       r->roots = roots.parent;
       return receiver;
     }
-    if (target.heap->builtin == ZX_BUILTIN_NUMBER) {
-      if (!proxy_object(prototype)) {
-        object_info(r, receiver)->prototype =
-            intrinsic_prototype(r, zx_utf8(r, "Number"));
-      }
+    if (boxed) {
       r->roots = roots.parent;
       return receiver;
     }
@@ -1071,9 +1069,11 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     builtin_field(r, members, "name", zx_utf8(r, ""), PROP_CONFIG);
     builtin_field(r, members, "length", zx_number(0), PROP_CONFIG);
     ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
-    if (document.type == ZX_FUNCTION && document.heap->builtin == ZX_HEAP_NATIVE) {
-      ZxValue view = read_field(r, zx_call(r, document, NULL, 0), "defaultView");
-      ZxValue ctor = read_field(r, view, "Function");
+    if (r->function_constructor && document.type == ZX_FUNCTION &&
+        document.heap->builtin == ZX_HEAP_NATIVE) {
+      /* Accessing a shared function method must not allocate a DOM or run
+       * user-defined accessors during window initialization. */
+      ZxValue ctor = zx_native_closure(r, r->function_constructor, &document, 1);
       ZxValue fields = function_fields(r, ctor, 1);
       builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
       builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);

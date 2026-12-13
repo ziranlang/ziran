@@ -684,7 +684,11 @@ static ZxValue window_eval(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue source = zx_binary(r, 0, zx_utf8(r, "return ("), args[0]);
   source = zx_binary(r, 0, source, zx_utf8(r, "\n);"));
   ZxValue result;
-  if (!run_window_script(r, unwrap(fn.heap->items[0])->window, source, 0, &result)) {
+  ZxValue doc = fn.heap->items[0];
+  if (doc.type == ZX_FUNCTION) {
+    doc = zx_call(r, doc, NULL, 0);
+  }
+  if (!run_window_script(r, unwrap(doc)->window, source, 0, &result)) {
     zx_throw(r, result);
   }
   return result;

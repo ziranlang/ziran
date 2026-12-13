@@ -89,6 +89,9 @@ static Node *gen_record(Generator *g, Node *value, int next) {
   }
   /* Evaluate first, so a throwing expression never leaves a resumable pc. */
   Node *save = gen_assign(g, "#result", value);
+  if (next) {
+    save->a->flags |= F_GENERATOR;
+  }
   Node *set = save->next = gen_assign(g, "#pc", gen_number(g, next));
   Node *ret = set->next = gen_node(g, N_RETURN, NULL);
   ret->a = gen_node(g, N_OBJECT, NULL);
@@ -208,6 +211,7 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
   /* The same slot holds the iterable and then its iterator. Keep flow
    * information about the operand out of the internal protocol operations. */
   Node *source = gen_node(g, N_CAST, "as");
+  source->flags |= F_GENERATOR;
   source->annotation = gen_node(g, N_TYPE_NAME, "any");
   source->a = value;
   Node *open = gen_assign(g, "#delegate", source);
@@ -532,6 +536,7 @@ static void generator_body(Node *fn) {
   next->next->next = gen_method(&g, "throw", 2);
   parse_append(&g.body->items, &g.locals, ret);
   fn->flags &= ~F_ASYNC;
+  fn->flags |= F_GENERATOR;
   fn->a = g.body;
   if (!fn->annotation) {
     fn->annotation =

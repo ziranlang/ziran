@@ -70,5 +70,9 @@ void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
   if (!before) {
     before = frontend_infer(c->frontend, c->scope, object);
   }
-  check_remember(c, object, select_tag(c->frontend, before, name, literal, equal));
+  Type *selected = select_tag(c->frontend, before, name, literal, equal);
+  if (!selected && !equal && name) {
+    selected = frontend_primitive(c->frontend, TYPE_NEVER);
+  }
+  check_remember(c, object, selected);
 }

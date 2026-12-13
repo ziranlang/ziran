@@ -768,9 +768,7 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
       }
       if (!member->b) {
         if (!javascript_source(l->source)) {
-          source_error(l->source, member->start,
-                       "TS7032: Setter '%s' implicitly has an 'any' type.",
-                       member->text);
+          member->flags |= F_OMITTED;
         }
         continue;
       }
@@ -958,6 +956,7 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
     factory->b = statics;
   }
   if (static_body->items) {
+    static_body->type_parameters = factory->type_parameters;
     Node *receiver = class_binding(class_node(name, N_NAME, "this"),
                                    class_node(name, N_NAME, name->text));
     receiver->next = static_body->items;

@@ -37,10 +37,15 @@ int check_statement(Check *c, Node *n) {
       check_binding(c, b);
     }
     break;
-  case N_EXPR:
-    check_expression(c, n->a, NULL);
+  case N_EXPR: {
+    Type *result = check_expression(c, n->a, NULL);
+    if (n->flags & F_NAMESPACE) {
+      Type *target = frontend_symbol_type(c->frontend, n->a->items->symbol);
+      target->properties = result->properties;
+    }
     check_assertion(c, n->a);
     break;
+  }
   case N_RETURN: {
     Type *expected = c->expected_result;
     if (c->in_async && expected && expected->kind == TYPE_PROMISE) {
@@ -92,7 +97,7 @@ int check_statement(Check *c, Node *n) {
     Check branch = *c;
     branch.scope = n->b->scope;
     branch.switch_break = &exits;
-    Check declarations = branch;
+    Check declarations = branch, remaining = branch;
     for (Node *item = n->b->items; item; item = item->next) {
       if (item->kind == N_CASE) {
         branch.flow = c->flow;
@@ -105,11 +110,15 @@ int check_statement(Check *c, Node *n) {
                          "TS2678: case expression is not comparable to switch value");
           }
           /* A fall-through path need not satisfy this label's condition. */
+          Node match = {.kind = N_BINARY, .text = "===", .a = n->a, .b = item->a};
           if (terminated) {
-            Node match = {.kind = N_BINARY, .text = "===", .a = n->a, .b = item->a};
             check_narrow(&branch, &match, 1);
           }
+          check_narrow(&remaining, &match, 0);
         } else {
+          if (terminated) {
+            branch.flow = remaining.flow;
+          }
           has_default = 1;
         }
         terminated = 0;
@@ -123,6 +132,9 @@ int check_statement(Check *c, Node *n) {
       }
     }
     c->result = check_union(c->frontend, c->result, branch.result);
+    if (!has_default && terminated && !exits) {
+      c->flow = remaining.flow;
+    }
     terminal = has_default && terminated && !exits;
     break;
   }
@@ -211,8 +223,15 @@ int check_statement(Check *c, Node *n) {
   case N_INTERFACE:
     frontend_symbol_type(c->frontend, n->symbol);
     break;
-  case N_IMPORT:
   case N_EMPTY:
+    if ((n->flags & F_OMITTED) && n->text) {
+      source_error(n->source, n->start,
+                   "TS7010: '%s' lacks a return-type annotation and implicitly has an "
+                   "'any' return type.",
+                   n->text);
+    }
+    break;
+  case N_IMPORT:
     break;
   default:
     source_error(n->source, n->start, "unsupported statement in type checking");

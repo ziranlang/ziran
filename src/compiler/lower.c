@@ -1377,6 +1377,11 @@ static uint32_t expression(Function *f, Node *n) {
         !strcmp(op, "=") || (length > 1 && op[length - 1] == '=' && strcmp(op, "===") &&
                              strcmp(op, "!==") && strcmp(op, "<=") &&
                              strcmp(op, ">=") && strcmp(op, "==") && strcmp(op, "!="));
+    if (assignment && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
+      uint32_t value = expression(f, n->b);
+      bind_pattern(f, n->a, value, 1);
+      return value;
+    }
     if (assignment) {
       Reference ref = reference(f, n->a);
       uint32_t left = strcmp(op, "=") ? read_reference(f, ref) : 0,

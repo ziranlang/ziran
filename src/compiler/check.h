@@ -13,7 +13,7 @@ typedef struct {
   Frontend *frontend;
   Scope *scope;
   Narrow *flow;
-  Type *result, *expected_result;
+  Type *result, *expected_result, *yield_context;
   int in_loop, in_async, const_context;
   int *switch_break;
 } Check;

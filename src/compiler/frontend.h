@@ -30,6 +30,7 @@ void frontend_bind(Frontend *, SourceModule *);
 int frontend_javascript(SourceModule *);
 void frontend_check(Frontend *, SourceModule *);
 void frontend_lower(Frontend *, SourceModule *);
+void frontend_declare_type_parameters(Frontend *, Scope *, Node *);
 Type *frontend_type(Frontend *, Scope *, Node *);
 Type *frontend_instantiate_call(Frontend *, Scope *, Node *, Type *);
 Type *frontend_library_type(Frontend *, Scope *, Node *);

@@ -1,5 +1,9 @@
-static void declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
+void frontend_declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
   for (Node *param = n->type_parameters; param; param = param->next) {
+    Symbol *previous = frontend_find(scope, param->text, 1);
+    if (previous && previous->scope == scope && previous->declaration == param) {
+      continue;
+    }
     Type *type = frontend_primitive(f, TYPE_UNKNOWN);
     type->syntax = param;
     type->element = frontend_type(f, scope, param->annotation);

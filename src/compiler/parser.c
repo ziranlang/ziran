@@ -90,11 +90,18 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (declaration && n->text && !token_is(l, "{") && !token_is(l, "=>")) {
     parse_semicolon(p);
     signature_parameters(n->items);
-    if (!n->annotation) {
+    if (p->ambient && !n->annotation) {
       source_error(l->source, n->start,
                    "TS7010: '%s' lacks a return-type annotation and implicitly has an "
                    "'any' return type.",
                    n->text);
+    }
+    if (!n->annotation) {
+      /* Missing return types are semantic diagnostics. Retain the source
+       * location until preceding declarations have been type checked. */
+      n->kind = N_EMPTY;
+      n->flags |= F_OMITTED;
+      return n;
     }
     if (!p->ambient) {
       Lexer look = *l;
@@ -643,7 +650,7 @@ static Node *primary(Parser *p) {
   if (token_take(l, "{")) {
     n->kind = N_OBJECT;
     Node *tail = NULL;
-    int accessors = 0;
+    int accessors = 0, shorthand_default = 0;
     while (!token_take(l, "}")) {
       if (token_is(l, "...")) {
         Node *prop = make(p, N_PROPERTY);
@@ -730,11 +737,23 @@ static Node *primary(Parser *p) {
         }
         prop->a = source_node(l->source, N_NAME, prop->start);
         prop->a->text = prop->text;
+        if (token_take(l, "=")) {
+          Node *assignment = class_node(prop, N_BINARY, "=");
+          assignment->a = prop->a;
+          assignment->b = parse_expression(p, 2);
+          prop->a = assignment;
+          shorthand_default = 1;
+        }
       }
       parse_append(&n->items, &tail, prop);
       if (!token_is(l, "}")) {
         token_expect(l, ",");
       }
+    }
+    if (shorthand_default && !token_is(l, "=") && !token_is(l, "of")) {
+      source_error(
+          l->source, n->start,
+          "TS1312: shorthand property initializers require an assignment pattern");
     }
     if (accessors && !javascript_source(l->source)) {
       for (Node *prop = n->items; prop; prop = prop->next) {
@@ -818,6 +837,48 @@ static Node *primary(Parser *p) {
     return n;
   }
   source_error(l->source, l->token.start, "TS1109: Expression expected.");
+}
+
+/* Reuse binding-pattern lowering for assignment to existing variables.
+ * An initialized shorthand and a renamed default have the same target. */
+static void assignment_pattern(Node *pattern) {
+  Node *items = pattern->items, *tail = NULL;
+  pattern->items = NULL;
+  while (items) {
+    Node *entry = items;
+    items = entry->next;
+    entry->next = NULL;
+    Node *part =
+        class_node(entry, N_BIND, pattern->kind == N_OBJECT ? entry->text : NULL);
+    if (entry->flags & F_OMITTED) {
+      part->kind = N_EMPTY;
+    } else {
+      if ((pattern->kind == N_OBJECT && entry->b) || entry->c) {
+        source_error(entry->source, entry->start, "invalid assignment pattern member");
+      }
+      Node *target = pattern->kind == N_OBJECT ? entry->a : entry;
+      if (entry->flags & F_SPREAD) {
+        if (items) {
+          source_error(entry->source, entry->start,
+                       "TS2462: rest element must be last");
+        }
+        part->flags |= F_REST;
+        target = entry->a;
+      }
+      if (target->kind == N_BINARY && !strcmp(target->text, "=")) {
+        part->b = target->b;
+        target = target->a;
+      }
+      if (target->kind == N_OBJECT || target->kind == N_ARRAY) {
+        assignment_pattern(target);
+      } else if (target->kind != N_NAME) {
+        source_error(target->source, target->start,
+                     "TS2364: expected a destructuring assignment target");
+      }
+      part->a = target;
+    }
+    parse_append(&pattern->items, &tail, part);
+  }
 }
 
 static int precedence(const char *op) {
@@ -1097,6 +1158,9 @@ Node *parse_expression(Parser *p, int minimum) {
                      "TS2364: The left-hand side of an assignment must be a variable "
                      "or a property access.");
       }
+    }
+    if (!strcmp(op, "=") && (left->kind == N_ARRAY || left->kind == N_OBJECT)) {
+      assignment_pattern(left);
     }
     Node *binary = source_node(l->source, N_BINARY, start);
     binary->text = op;
@@ -1592,7 +1656,11 @@ Node *parse_statement(Parser *p) {
       n->kind = token_is(l, "of") ? N_FOR_OF : N_FOR_IN;
       Node *assignment = NULL;
       if (n->a &&
-          (n->a->kind == N_NAME || n->a->kind == N_GET || n->a->kind == N_INDEX)) {
+          (n->a->kind == N_NAME || n->a->kind == N_GET || n->a->kind == N_INDEX ||
+           n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
+        if (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT) {
+          assignment_pattern(n->a);
+        }
         /* The reference (including a computed receiver) is evaluated anew on
          * each iteration, after obtaining the next value. */
         char *key = source_alloc(l->source->arena, 48);

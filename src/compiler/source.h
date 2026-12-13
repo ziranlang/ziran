@@ -141,6 +141,8 @@ enum {
   F_ABSTRACT = 1 << 26,
   F_PRIVATE = 1 << 27,
   F_PROTECTED = 1 << 28,
+  F_NAMESPACE = 1 << 29,
+  F_GENERATOR = 1 << 30,
   F_MAPPED = 1 << 23,
   F_PARAMETER_PROPERTY = 1 << 22,
   F_NEW_TARGET = 1 << 21,

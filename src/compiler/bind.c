@@ -108,10 +108,54 @@ static void bind_var_pattern(Scope *scope, Node *p) {
   }
 }
 
+/* A reopened namespace adds own properties to the existing value. Keep
+ * a separate function scope for private declarations in each body. */
+static void merge_namespace(Scope *scope, Node *n) {
+  Node *binding = n->items;
+  Symbol *previous = frontend_find(scope, binding->a->text, 0);
+  if (!previous || previous->scope != scope) {
+    return;
+  }
+  Node *decl = previous->declaration;
+  if (decl->kind != N_FUNCTION && !(decl->flags & F_NAMESPACE) &&
+      !(decl->kind == N_BIND && decl->b && (decl->b->flags & F_CLASS))) {
+    return;
+  }
+  if (decl->flags & F_NAMESPACE) {
+    for (Node *item = binding->b->a->a->items; item; item = item->next) {
+      if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) || !item->items->b ||
+          !(item->items->b->flags & F_CLASS)) {
+        continue;
+      }
+      for (Node *prior = decl->b->a->a->items; prior; prior = prior->next) {
+        if (prior->kind == N_VARIABLES && (prior->flags & F_EXPORT) &&
+            prior->items->b && (prior->items->b->flags & F_CLASS) &&
+            !strcmp(prior->items->a->text, item->items->a->text)) {
+          source_error(item->source, item->start, "TS2300: duplicate class %s",
+                       item->items->a->text);
+        }
+      }
+    }
+  }
+  decl->flags |= n->flags & F_EXPORT;
+  n->kind = N_EXPR;
+  n->items = NULL;
+  Node *call = n->a = source_node(n->source, N_CALL, n->start);
+  call->a = source_node(n->source, N_GET, n->start);
+  call->a->text = "assign";
+  call->a->a = source_node(n->source, N_NAME, n->start);
+  call->a->a->text = "Object";
+  call->items = binding->a;
+  call->items->next = binding->b;
+}
+
 static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
                        int global) {
   for (Node *n = list; n; n = n->next) {
     n->scope = scope;
+    if (n->kind == N_VARIABLES && (n->flags & F_NAMESPACE)) {
+      merge_namespace(scope, n);
+    }
     if (n->kind == N_VARIABLES && !(n->flags & F_VAR)) {
       for (Node *b = n->items; b; b = b->next) {
         b->scope = scope;
@@ -138,7 +182,7 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
         Symbol *alias = frontend_declare(f, scope, "default", n, 0);
         alias->alias = s;
       }
-    } else if (n->kind == N_EMPTY && n->text) {
+    } else if (n->kind == N_EMPTY && (n->flags & F_NAMESPACE)) {
       Symbol *previous = frontend_find(scope, n->text, SYMBOL_NAMESPACE);
       if (!previous || previous->scope != scope) {
         frontend_declare(f, scope, n->text, n, SYMBOL_NAMESPACE);

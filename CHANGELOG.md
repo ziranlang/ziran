@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Queue async generator requests: `next`, `return` and `throw` calls made
+  while an earlier request is still running wait for it to settle, so two
+  quick `next()` calls receive consecutive results instead of the same one.
+
 - Adopt thenables when resolving promises, as JavaScript requires: an object
   with a callable `then` settles the promise through a later job, a throwing
   `then` getter rejects it, and each resolve/reject pair ignores calls after

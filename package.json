@@ -21,6 +21,7 @@
     "coverage:cui": "node tests/coverage/run.ts cui",
     "coverage:mui": "node tests/coverage/run.ts mui",
     "bench:mui": "node tests/benchmarks/mui/run.ts",
+    "bench:cui": "tests/benchmarks/cui/run",
     "coverage:love": "node tests/coverage/love/run.ts",
     "coverage:lua": "node tests/coverage/run.ts lua",
     "coverage:c": "node tests/coverage/run.ts c",

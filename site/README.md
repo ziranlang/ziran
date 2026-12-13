@@ -58,6 +58,14 @@ Pages project `ziran` from this directory.
   to a working example in `examples/material-gallery/`. The same TSX supplies the
   preview and source panel. `site/assets/mui-preview.css` supplies the shared
   preview styles. The downloadable stylesheet includes the selected theme.
+- `/cui` covers the public CUI functions in `tests/coverage/cui/inventory.json`.
+  `scripts/site_cui.py` checks the inventory against `modules/cui/cui.ts` and
+  the example assignments in `scripts/cui/functions.json`. Each exported function
+  in `examples/cui-gallery/examples.tsx` supplies both a live view and the source
+  you can copy or download. `/cui/playground` combines them in a sampling console.
+  The browser runs the module's own C renderer, built with Emscripten.
+  Both libraries use `scripts/gallery.html`, `scripts/site_gallery.py` and
+  the shared `assets/gallery.js` and `assets/gallery.css`.
 - `modules.html` serves the inventory at `/modules` with category and implementation
   filters. Each row's `module-category` cell supplies its category to the filter.
   `/modules#post-quantum` selects Cryptography. The inventory table switches to
@@ -79,9 +87,10 @@ Pages project `ziran` from this directory.
 ## Checks
 
 - Run `python3 scripts/site_assets.py` before previewing or deploying. It builds
-  the gallery with `./ziran`, checks the example tags against the pinned MUI
-  inventory and versions local CSS/JS URLs by content hash. Include the generated
-  `site/mui.html`, `site/mui/` and `site/assets/mui-runtime/` in the upload.
+  both galleries with `./ziran`, checks the examples against their pinned
+  inventories and versions local CSS/JS URLs by content hash. Include the generated
+  `site/mui.html`, `site/mui/`, `site/assets/mui-runtime/`, `site/cui.html`,
+  `site/cui/` and `site/assets/cui-runtime/` in the upload.
   These outputs are ignored by Git.
 - `python3 scripts/site_links.py` verifies that every local href/src names a
   file in `site/` and every fragment names an id on its target page.

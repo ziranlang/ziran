@@ -69,7 +69,8 @@
         <nav class="page-toc" aria-label="On this page">
           <strong>On this page</strong><a href="#system">Component system</a
           ><a href="#components">Components</a><a href="#mui">Material theme</a
-          ><a href="#icons">Icons</a><a href="#source">Source and reuse</a>
+          ><a href="#cui">CUI</a><a href="#icons">Icons</a
+          ><a href="#source">Source and reuse</a>
         </nav>
         <article class="article-body">
           <section id="system">
@@ -135,6 +136,19 @@
               <code>.mui</code> with low specificity, so app classes keep control.
             </p>
           </section>
+          <section id="cui">
+            <h2>CUI</h2>
+            <p>
+              <a href="/cui">Browse CUI functions →</a> ·
+              <a href="/cui/playground">Open the playground</a>
+            </p>
+            <p>
+              CUI draws widgets on a surface using a software renderer written in C.
+              Create a surface once, then use the draw callback to lay out controls and
+              store their updated values. Ziran handles focus, text input and pointer
+              events. Each control has its own entry in the accessibility tree.
+            </p>
+          </section>
           <section id="icons">
             <h2>Icons</h2>
             <p>
@@ -150,7 +164,8 @@
               <code>ziran.toml</code>, restore with <code>ziran install</code>, and
               import the typed entry. Sources live at
               <a href="https://git.waozi.xyz/ziran/ui">git.waozi.xyz/ziran/ui</a>,
-              <a href="https://git.waozi.xyz/ziran/mui">ziran/mui</a> and
+              <a href="https://git.waozi.xyz/ziran/mui">ziran/mui</a>,
+              <a href="https://git.waozi.xyz/ziran/cui">ziran/cui</a> and
               <a href="https://git.waozi.xyz/ziran/icons">ziran/icons</a>, pinned into
               the SDK under <code>modules/</code>.
             </p>

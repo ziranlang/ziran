@@ -4,6 +4,24 @@
   <url><loc>https://ziran-lang.org/get-started</loc></url>
   <url><loc>https://ziran-lang.org/examples</loc></url>
   <url><loc>https://ziran-lang.org/ui</loc></url>
+  <url><loc>https://ziran-lang.org/cui</loc></url>
+  <url><loc>https://ziran-lang.org/cui/button</loc></url>
+  <url><loc>https://ziran-lang.org/cui/column</loc></url>
+  <url><loc>https://ziran-lang.org/cui/content</loc></url>
+  <url><loc>https://ziran-lang.org/cui/controls</loc></url>
+  <url><loc>https://ziran-lang.org/cui/create</loc></url>
+  <url><loc>https://ziran-lang.org/cui/dialog</loc></url>
+  <url><loc>https://ziran-lang.org/cui/heading</loc></url>
+  <url><loc>https://ziran-lang.org/cui/input</loc></url>
+  <url><loc>https://ziran-lang.org/cui/layout</loc></url>
+  <url><loc>https://ziran-lang.org/cui/line-chart</loc></url>
+  <url><loc>https://ziran-lang.org/cui/playground</loc></url>
+  <url><loc>https://ziran-lang.org/cui/row</loc></url>
+  <url><loc>https://ziran-lang.org/cui/slider</loc></url>
+  <url><loc>https://ziran-lang.org/cui/surface</loc></url>
+  <url><loc>https://ziran-lang.org/cui/text</loc></url>
+  <url><loc>https://ziran-lang.org/cui/textarea</loc></url>
+  <url><loc>https://ziran-lang.org/cui/view</loc></url>
   <url><loc>https://ziran-lang.org/mui</loc></url>
   <url><loc>https://ziran-lang.org/mui/accordion</loc></url>
   <url><loc>https://ziran-lang.org/mui/accordion-actions</loc></url>

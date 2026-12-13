@@ -16,7 +16,7 @@ from string import Template
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-GALLERIES = {"mui": "Material UI"}
+GALLERIES = {"mui": "Material UI", "cui": "CUI"}
 SUITES = {
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "javascript": ("JavaScript", "JavaScript · Test262 sample", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. A deterministic bounded sample runs against the pinned Node reference and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the completed reference assertion count. Compiler rejections are failures. Unusable reference results are unresolved and receive no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),

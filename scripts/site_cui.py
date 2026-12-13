@@ -1,0 +1,145 @@
+"""Build the CUI reference and live previews from the public binding inventory."""
+
+from html import escape
+import json
+import os
+from pathlib import Path
+import re
+from string import Template
+from tempfile import TemporaryDirectory
+
+from site_gallery import ASSETS, ROOT, Gallery, compile_preview, highlight, slug
+
+TEMPLATES = ROOT / 'scripts/cui'
+EXAMPLES = ROOT / 'examples/cui-gallery/examples.tsx'
+CATEGORIES = {
+    'Surface': 'Create a drawing surface and mount it in a Ziran view.',
+    'Layout': 'Arrange controls in a stack or a wrapping row.',
+    'Content': 'Display headings, live text and a series of values.',
+    'Controls': 'Handle actions, edit text and collect input.',
+}
+
+
+def link(name, current=None, title=None):
+    active = ' aria-current="page"' if name == current else ''
+    path = '/cui/' + slug(name) if name else '/cui'
+    return f'<a href="{path}"{active}>{title or name}</a>'
+
+
+def navigation(groups, current):
+    items = [link('', current, 'Overview'), link('Playground', current),
+             '<div class="kicker">API reference</div>']
+    for category, members in groups.items():
+        items.append(f'<details open><summary>{category}</summary>')
+        items.append(link(category, current, f'All {category.lower()}'))
+        items.extend(link(name, current) for name in members)
+        items.append('</details>')
+    items.append('<a class="evidence" href="/coverage/cui">Test results ↗</a>')
+    return '\n'.join(items)
+
+
+def examples(functions):
+    # Each named export owns its state and can also run as a standalone entry.
+    demos = {}
+    for match in re.finditer(r'^export function (\w+)\(.*?^\}', EXAMPLES.read_text(), re.M | re.S):
+        name, body = match[1], match[0]
+        used = sorted(functions.intersection(re.findall(r'\b(\w+)\(', body)))
+        imports = ', '.join(used)
+        if len(imports) > 50:
+            imports = '\n  ' + ',\n  '.join(used) + '\n'
+        else:
+            imports = ' ' + imports + ' '
+        source = f'''import {{{imports}}} from "ziran/cui/cui";
+
+{body}
+
+export default {name}(() => false);
+'''
+        demos[name] = (source, used)
+    return demos
+
+
+def build():
+    inventory = json.loads((ROOT / 'tests/coverage/cui/inventory.json').read_text())
+    functions = {item['id']: item for item in inventory['features']}
+    bindings = (ROOT / 'modules/cui/cui.ts').read_text()
+    signatures = dict(re.findall(r'^export const (\w+): (.*?) =\s*native\(', bindings, re.M | re.S))
+    notes = json.loads((TEMPLATES / 'functions.json').read_text())
+    if functions.keys() != notes.keys() or functions.keys() != signatures.keys():
+        raise ValueError('CUI pages, coverage inventory and public bindings must agree')
+    demos = examples(set(functions))
+    with TemporaryDirectory(prefix='ziran-cui-') as directory:
+        entry = Path(directory) / 'gallery.tsx'
+        path = json.dumps(os.path.relpath(EXAMPLES.with_suffix(''), directory))
+        names = ', '.join(demos)
+        entry.write_text(f'''import {{ {names} }} from {path};
+const views: Record<string, (dark: () => boolean) => JSX.Element> = {{ {names} }};
+let preview: JSX.Element | undefined;
+function render() {{
+  if (!preview) {{
+    const name = document.querySelector("html")!.id;
+    preview = views[name](() => document.querySelector("body")!.id === "dark");
+  }}
+  return preview;
+}}
+export default <div>{{render()}}</div>;
+''')
+        runtime = compile_preview('cui', entry, native=True)
+
+    module = ROOT / 'modules/cui'
+    assets = json.loads((module / 'zx-package.json').read_text())['assets']
+    notices = [path.read_text() for pattern in assets for path in sorted(module.glob(pattern))]
+    (ASSETS / 'cui-runtime/licenses.txt').write_text('\n\n'.join(notices))
+
+    groups = {category: [] for category in CATEGORIES}
+    for name, item in functions.items():
+        groups[item['category']].append(name)
+    gallery = Gallery('cui', 'CUI', 'function', lambda name: navigation(groups, name),
+                      stylesheet='cui-gallery.css')
+    stage = Template((TEMPLATES / 'stage.html').read_text())
+    example = Template((TEMPLATES / 'example.html').read_text())
+    cards = []
+    for category, members in groups.items():
+        note = CATEGORIES[category]
+        art = (TEMPLATES / f'{slug(category)}.svg').read_text()
+        links = ''.join(link(name) for name in members)
+        cards.append(f'''<section class="group {slug(category)}">
+          {art}<div><h3>{link(category, title=category + ' <span>→</span>')}</h3>
+          <div class="functions">{links}</div></div></section>''')
+        rows = ''.join(link(name, title=f'<strong>{name}</strong><span>{escape(notes[name][1])}</span>')
+                       for name in members)
+        gallery.write(category, category, note, f'''<div class="crumb">{link('', title='CUI')} / API reference</div>
+          <h1>{category}</h1><p class="lead">{note}</p><div class="list">{rows}</div>''')
+    overview = Template((TEMPLATES / 'overview.html').read_text())
+    gallery.write('', 'Widget library', 'Explore CUI in Ziran with live controls, charts and copyable TypeScript examples.',
+                  overview.substitute(cards='\n'.join(cards), count=len(functions),
+                                      wave=stage.substitute(view='Wave', runtime=runtime,
+                                                            label='Waveform', action=link('lineChart', title='View code'))))
+
+    notes['Playground'] = ['Sampler', 'Name your series, adjust the level and press Record to plot a point. The chart keeps the last 24 samples.']
+    for name, (demo, note) in notes.items():
+        source, used = demos[demo]
+        crumb = link('', title='CUI')
+        signature = ''
+        if name in functions:
+            if name not in used:
+                raise ValueError(f'{demo} does not use {name}')
+            crumb += ' / ' + link(functions[name]['category'])
+            params = ' '.join(signatures[name].split()).replace('( ', '(').replace(' )', ')')
+            args, result = params.rsplit(' => ', 1)
+            signature = f'<div class="signature"><code>{name}{escape(args)}: {escape(result)}</code></div>'
+            if name == 'textarea':
+                signature += '<p>This example requires the <a href="/cui#sdk">current SDK source</a>.</p>'
+        related = ''.join(link(other) for other in used if other != name)
+        content = example.substitute(crumb=crumb, name=name, note=escape(note),
+                                     signature=signature, source=highlight(source, name),
+                                     stage=stage.substitute(view=demo, runtime=runtime,
+                                                            label='Live preview', action=''),
+                                     related=related)
+        gallery.write(name, name, note, content)
+    gallery.finish()
+    print(f'Built {len(gallery.paths)} CUI pages from {len(demos)} examples for {len(functions)} functions')
+
+
+if __name__ == '__main__':
+    build()

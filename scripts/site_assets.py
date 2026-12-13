@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 import re
 
+import site_cui
 import site_mui
 
 
@@ -35,4 +36,5 @@ def version_assets():
 
 if __name__ == "__main__":
     site_mui.build()
+    site_cui.build()
     version_assets()

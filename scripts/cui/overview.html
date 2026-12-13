@@ -1,0 +1,26 @@
+<div class="hero">
+  <div>
+    <div class="kicker">Ziran widget library</div>
+    <h1>C<span>UI</span></h1>
+    <p>Build interactive views in TypeScript or Lua with widgets drawn in C. Try all $count functions and copy the TSX.</p>
+    <div class="actions">
+      <a class="primary" href="/cui/playground">Open playground <span>→</span></a>
+      <a class="outline" href="#setup">Get started</a>
+    </div>
+  </div>
+  <div class="instrument">$wave</div>
+</div>
+<h2>Explore the API</h2>
+<div class="groups">$cards</div>
+<section id="setup">
+  <h2>Get started</h2>
+  <p>Add CUI to the dependencies in <code>ziran.toml</code> and run <code>ziran update</code> in your project directory.</p>
+  <div class="source">
+    <div class="source-bar"><span>ziran.toml</span></div>
+    <pre tabindex="0"><code>[dependencies]
+<span class="string">"ziran/cui"</span> = <span class="string">"latest"</span></code></pre>
+  </div>
+  <p>Copy the <a href="/cui/button">button example</a> into <code>main.tsx</code> and run <code>ziran run main.tsx</code>. In Lua, load the same functions with <code>require("ziran.cui.cui")</code>.</p>
+  <p id="sdk">These previews use the current <a href="https://git.waozi.xyz/ziran/ziran">Ziran SDK source</a>. To get the same keyboard behavior and use <a href="/cui/textarea">textarea</a>, which the published package lacks, run <code>ziran link ziran/cui /path/to/ziran/modules/cui</code>.</p>
+  <div class="related"><a href="/get-started">Install Ziran</a><a href="https://git.waozi.xyz/ziran/cui">CUI source ↗</a><a href="assets/cui-runtime/licenses.txt">Licenses</a><a href="/coverage/cui">Test results ↗</a></div>
+</section>

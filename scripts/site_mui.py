@@ -1,20 +1,16 @@
 """Compile the live Material examples and render one document per component."""
 
-import hashlib
 from html import escape
 from string import Template
 import json
 import os
 from pathlib import Path
 import re
-import subprocess
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parent.parent
+from site_gallery import ASSETS, ROOT, Gallery, compile_preview, highlight, slug
+
 EXAMPLES = ROOT / 'examples/material-gallery'
-ASSETS = ROOT / 'site/assets'
-OUTPUT = ASSETS / 'mui-runtime'
-SITE = ASSETS.parent
 TEMPLATES = ROOT / 'scripts/mui'
 CATEGORIES = {
     'Inputs': ('Buttons, selection controls and text fields.', 'M5 4v7m0 4v5M12 4v3m0 4v9M19 4v9m0 4v3M2 11h6v4H2zM9 7h6v4H9zM16 13h6v4h-6z'),
@@ -87,25 +83,9 @@ function Gallery(): JSX.Element {{
 const render = createRoot(Gallery);
 export default <main className="mui preview">{{render()}}</main>;
 ''')
-        subprocess.run(
-            ['./ziran', 'build', entry, '--target', 'web', '-o', ROOT / 'build/mui-gallery'],
-            cwd=ROOT, check=True,
-        )
-
-    OUTPUT.mkdir(exist_ok=True)
-    image = (ROOT / 'build/mui-gallery-web.zx').read_bytes()
-    image_id = hashlib.sha256(image).hexdigest()[:12]
-    script = (ROOT / 'build/mui-gallery.js').read_text()
-    script = script.replace('./mui-gallery-web.zx', f'./mui-gallery-web.zx?v={image_id}')
-    script_id = hashlib.sha256(script.encode()).hexdigest()[:12]
-    (OUTPUT / 'mui-gallery-web.zx').write_bytes(image)
-    (OUTPUT / 'mui-gallery.js').write_text(script)
-    render_pages(demos, count, f'/assets/mui-runtime/mui-gallery.js?v={script_id}')
-    (OUTPUT / 'examples.json').unlink(missing_ok=True)
-
-
-def slug(name):
-    return re.sub(r'([a-z])([A-Z])', r'\1-\2', name).lower().replace(' ', '-')
+        runtime = compile_preview('mui', entry)
+    render_pages(demos, count, runtime)
+    (ASSETS / 'mui-runtime/examples.json').unlink(missing_ok=True)
 
 
 def label(name):
@@ -133,21 +113,6 @@ def navigation(groups, current):
     return '\n'.join(parts)
 
 
-def highlight(source, name):
-    tokens = re.compile(r'("(?:\\.|[^"\\])*")|(<\/?(\w+))|\b(?:import|from|export|default|const|function|return|true|false|null)\b')
-    parts = []
-    offset = 0
-    for match in tokens.finditer(source):
-        parts.append(escape(source[offset:match.start()]))
-        kind = 'string' if match[1] else 'tag' if match[2] else 'keyword'
-        if match[3] == name:
-            kind += ' focus-tag'
-        parts.append(f'<span class="{kind}">{escape(match[0])}</span>')
-        offset = match.end()
-    parts.append(escape(source[offset:]))
-    return ''.join(parts)
-
-
 def render_pages(demos, count, runtime):
     descriptions = json.loads((TEMPLATES / 'components.json').read_text())
     groups = {category: [] for category in CATEGORIES}
@@ -162,22 +127,11 @@ def render_pages(demos, count, runtime):
     if len(pages) != count or set(descriptions) != demos.keys() - {'ThemePreview'}:
         raise ValueError('Every Material component and example needs a page')
 
-    page = Template((TEMPLATES / 'page.html').read_text())
     example = Template((TEMPLATES / 'example.html').read_text())
     theme = (TEMPLATES / 'theme.html').read_text()
     preview = (ASSETS / 'mui-preview.css').read_text()
-    (SITE / 'mui').mkdir(exist_ok=True)
-    paths = set()
-
-    def write(name, title, note, content):
-        path = '/mui/' + slug(name) if name else '/mui'
-        if path in paths:
-            raise ValueError(f'Duplicate Material path {path}')
-        paths.add(path)
-        html = page.substitute(title=title, description=escape(note), path=path,
-                               assets='../assets' if name else 'assets',
-                               navigation=navigation(groups, name), content=content)
-        (SITE / (path[1:] + '.html')).write_text(html)
+    gallery = Gallery('mui', 'Material UI', 'component', lambda name: navigation(groups, name))
+    write = gallery.write
 
     cards = []
     home = '<div class="crumb"><a href="/mui">Material UI</a>'
@@ -223,15 +177,8 @@ def render_pages(demos, count, runtime):
             filename='theme.css' if editor else 'preview.css', related=related)
         write(name, heading, note, intro + content)
 
-    for old in (SITE / 'mui').glob('*.html'):
-        if '/mui/' + old.stem not in paths and '· Ziran Material UI</title>' in old.read_text():
-            old.unlink()
-    sitemap = SITE / 'sitemap.xml'
-    text = re.sub(r'  <url><loc>https://ziran-lang.org/mui(?:/[^<]*)?</loc></url>\n', '', sitemap.read_text())
-    entries = ''.join(f'  <url><loc>https://ziran-lang.org{path}</loc></url>\n' for path in sorted(paths))
-    marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>'
-    sitemap.write_text(text.replace(marker, entries + marker))
-    print(f'Built {len(paths)} Material pages from {len(descriptions)} examples for {count} components')
+    gallery.finish()
+    print(f'Built {len(gallery.paths)} Material pages from {len(descriptions)} examples for {count} components')
 
 
 if __name__ == '__main__':

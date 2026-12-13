@@ -1,0 +1,12 @@
+<svg class="layers" viewBox="0 0 130 112" aria-hidden="true">
+  <path d="M10 72 65 45 120 72 65 100Z" fill="currentColor" opacity=".12"/>
+  <path d="M10 67 65 40 120 67 65 95Z" stroke="currentColor" stroke-dasharray="3 3" fill="none"/>
+  <path d="M10 52 65 25 120 52 65 80Z" fill="currentColor" fill-opacity=".32" stroke="currentColor"/>
+  <path d="M10 39 65 12 120 39V44L65 72 10 44Z" fill="currentColor"/>
+  <path d="M10 39 65 12 120 39 65 67Z" fill="var(--face)" stroke="currentColor"/>
+  <path d="M25 39 65 19 105 39 65 59Z" fill="currentColor" opacity=".18"/>
+  <path d="M24 39 65 19 106 39 65 59Z" fill="none" stroke="currentColor" stroke-dasharray="2 3"/>
+  <g fill="white" stroke="currentColor" stroke-width="1.5">
+    <circle cx="25" cy="39" r="3"/><circle cx="65" cy="19" r="3"/><circle cx="105" cy="39" r="3"/><circle cx="65" cy="59" r="3"/>
+  </g>
+</svg>

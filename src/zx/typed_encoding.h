@@ -11,7 +11,7 @@ static ZxValue codec_option(ZxRuntime *r, ZxValue options, const char *name) {
     return options;
   }
   if (options.type != ZX_OBJECT) {
-    zx_error("expected a byte encoding options object");
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "expected a byte encoding options object");
   }
   return zx_get(r, options, zx_utf8(r, name));
 }
@@ -24,7 +24,7 @@ static const char *alphabet(ZxRuntime *r, ZxValue options) {
   if (named(value, "base64url")) {
     return url_digits;
   }
-  zx_error("invalid base64 alphabet");
+  zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "invalid base64 alphabet");
 }
 
 static ZxValue encode_bytes(ZxRuntime *r, NumericView *view, bool hex,
@@ -33,7 +33,7 @@ static ZxValue encode_bytes(ZxRuntime *r, NumericView *view, bool hex,
   int omit = !hex && zx_truth(codec_option(r, options, "omitPadding"));
   size_t count = view->length;
   if (count > (SIZE_MAX - 4) / 4) {
-    zx_error("encoded value too long");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "encoded value too long");
   }
   size_t length = hex ? 2 * count : 4 * ((count + 2) / 3);
   if (omit && count % 3) {
@@ -60,13 +60,13 @@ static ZxValue encode_bytes(ZxRuntime *r, NumericView *view, bool hex,
   return result;
 }
 
-static unsigned codec_digit(unsigned c, const char *digits) {
+static unsigned codec_digit(ZxRuntime *r, unsigned c, const char *digits) {
   if (digits == hex_digits && c >= 'A' && c <= 'F') {
     c += 'a' - 'A';
   }
   const char *p = c > 0 && c < 128 ? strchr(digits, (int)c) : NULL;
   if (!p) {
-    zx_error("invalid character in encoded bytes");
+    zx_throw_error(r, ZX_BUILTIN_SYNTAX_ERROR, "invalid character in encoded bytes");
   }
   return (unsigned)(p - digits);
 }
@@ -83,18 +83,19 @@ static size_t skip_space16(const uint16_t *p, size_t length, size_t i) {
   return i;
 }
 
-static ByteProgress decode_bytes(ZxValue input, unsigned char *out, size_t capacity,
-                                 const char *digits, bool strict, bool partial) {
+static ByteProgress decode_bytes(ZxRuntime *r, ZxValue input, unsigned char *out,
+                                 size_t capacity, const char *digits, bool strict,
+                                 bool partial) {
   const uint16_t *p = input.heap->text;
   size_t n = input.heap->length;
   ByteProgress done = {0};
   if (digits == hex_digits) {
     if (n % 2) {
-      zx_error("hex input must contain whole bytes");
+      zx_throw_error(r, ZX_BUILTIN_SYNTAX_ERROR, "hex input must contain whole bytes");
     }
     while (done.read < n && done.written < capacity) {
-      unsigned byte = codec_digit(p[done.read], digits) * 16 +
-                      codec_digit(p[done.read + 1], digits);
+      unsigned byte = codec_digit(r, p[done.read], digits) * 16 +
+                      codec_digit(r, p[done.read + 1], digits);
       if (out) {
         out[done.written] = (unsigned char)byte;
       }
@@ -114,7 +115,7 @@ static ByteProgress decode_bytes(ZxValue input, unsigned char *out, size_t capac
       if (used >= 2 && capacity - done.written < used) {
         return done;
       }
-      group = (group << 6) | codec_digit(p[i++], digits);
+      group = (group << 6) | codec_digit(r, p[i++], digits);
       used++;
     }
     if (used < 4) {
@@ -127,11 +128,11 @@ static ByteProgress decode_bytes(ZxValue input, unsigned char *out, size_t capac
           return done;
         }
         if (strict || used < 2) {
-          zx_error("incomplete base64 chunk");
+          zx_throw_error(r, ZX_BUILTIN_SYNTAX_ERROR, "incomplete base64 chunk");
         }
       } else {
         if (used < 2) {
-          zx_error("invalid base64 padding");
+          zx_throw_error(r, ZX_BUILTIN_SYNTAX_ERROR, "invalid base64 padding");
         }
         i = skip_space16(p, n, i + 1);
         if (used == 2) {
@@ -139,12 +140,12 @@ static ByteProgress decode_bytes(ZxValue input, unsigned char *out, size_t capac
             return done;
           }
           if (i == n || p[i] != '=') {
-            zx_error("missing base64 padding");
+            zx_throw_error(r, ZX_BUILTIN_SYNTAX_ERROR, "missing base64 padding");
           }
           i = skip_space16(p, n, i + 1);
         }
         if (i != n || (strict && (group & (used == 2 ? 15u : 3u)))) {
-          zx_error("invalid final base64 chunk");
+          zx_throw_error(r, ZX_BUILTIN_SYNTAX_ERROR, "invalid final base64 chunk");
         }
       }
     }
@@ -163,21 +164,21 @@ static ByteProgress decode_bytes(ZxValue input, unsigned char *out, size_t capac
 static ZxValue decode_view(ZxRuntime *r, NumericView *dest, bool hex,
                            const ZxValue *args, size_t count) {
   if (!count || count > (hex ? 1u : 2u) || args[0].type != ZX_STRING) {
-    zx_error("expected an encoded string");
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "expected an encoded string");
   }
   ZxValue options = count == 2 ? args[1] : zx_void();
   const char *digits = hex ? hex_digits : alphabet(r, options);
   ZxValue mode = codec_option(r, options, "lastChunkHandling");
   bool strict = named(mode, "strict"), partial = named(mode, "stop-before-partial");
   if (!partial && !strict && mode.type != ZX_VOID && !named(mode, "loose")) {
-    zx_error("invalid last chunk handling");
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "invalid last chunk handling");
   }
   ByteProgress done =
-      decode_bytes(args[0], dest ? view_bytes(dest) : NULL,
+      decode_bytes(r, args[0], dest ? view_bytes(dest) : NULL,
                    dest ? dest->length : SIZE_MAX, digits, strict, partial);
   if (!dest) {
     ZxValue result = allocate_view(r, ZX_TA_U8, done.written);
-    decode_bytes(args[0], view_bytes(as_view(result)), done.written, digits, strict,
+    decode_bytes(r, args[0], view_bytes(as_view(result)), done.written, digits, strict,
                  partial);
     return result;
   }

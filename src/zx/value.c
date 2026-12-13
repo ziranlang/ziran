@@ -2737,7 +2737,7 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       return invoke_with_receiver(r, method, v, args, n);
     }
   }
-  zx_error("unsupported method");
+  property_error(r, "unsupported method");
 }
 
 /* The trace callback ABI passes only a value. Each collection saves the

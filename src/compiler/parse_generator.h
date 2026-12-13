@@ -658,6 +658,47 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
   return gen_state(g, n, flow.handler);
 }
 
+static Node *gen_binding(Generator *g, const char *name, Node *value) {
+  Node *n = gen_node(g, N_VARIABLES, NULL);
+  n->items = gen_node(g, N_BIND, NULL);
+  n->items->a = gen_name(g, name);
+  n->items->b = value;
+  n->items->annotation = gen_node(g, N_TYPE_NAME, "any");
+  return n;
+}
+
+static Node *gen_arrow(Generator *g, Node *body) {
+  Node *fn = gen_node(g, N_FUNCTION, NULL);
+  fn->flags = F_ARROW;
+  fn->a = body;
+  return fn;
+}
+
+/* An async generator runs one request at a time. A request made while
+ * another is still in progress starts after it settles either way. */
+static Node *gen_queued(Generator *g, Node *call) {
+  Node *request = gen_binding(g, "#request", gen_arrow(g, call));
+  Node *wait = request->next = gen_node(g, N_IF, NULL);
+  wait->a = gen_name(g, "#busy");
+  wait->b = gen_block(g, gen_assign(g, "#queue",
+                                    gen_call(g, gen_get(g, "#queue", "then"),
+                                             gen_name(g, "#request"))));
+  wait->b->items->a->b->items->next = gen_name(g, "#request");
+  wait->c =
+      gen_block(g, gen_assign(g, "#queue", gen_call(g, gen_name(g, "#request"), NULL)));
+  Node *count = gen_node(g, N_BINARY, "+");
+  count->a = gen_name(g, "#busy");
+  count->b = gen_number(g, 1);
+  Node *busy = wait->next = gen_assign(g, "#busy", count);
+  Node *promise = busy->next = gen_binding(g, "#promise", gen_name(g, "#queue"));
+  Node *settle = gen_call(g, gen_get(g, "#promise", "then"), gen_name(g, "#settled"));
+  settle->items->next = gen_name(g, "#settled");
+  Node *observe = promise->next = gen_expr(g, settle);
+  Node *ret = observe->next = gen_node(g, N_RETURN, NULL);
+  ret->a = gen_name(g, "#promise");
+  return gen_block(g, request);
+}
+
 static Node *gen_method(Generator *g, const char *name, int operation) {
   Node *property = gen_node(g, N_PROPERTY, name);
   Node *fn = property->a = gen_node(g, N_FUNCTION, NULL);
@@ -668,6 +709,9 @@ static Node *gen_method(Generator *g, const char *name, int operation) {
   call->a = gen_name(g, "#resume");
   call->items = gen_number(g, operation);
   call->items->next = gen_name(g, "#input");
+  if (g->async) {
+    fn->a = gen_queued(g, call);
+  }
   return property;
 }
 
@@ -726,6 +770,15 @@ static void generator_body(Node *fn) {
   }
   parse_append(&frame.body->items, &frame.locals, loop);
   parse_append(&g.body->items, &g.locals, step);
+  if (g.async) {
+    gen_local(&g, "#queue", NULL, NULL);
+    gen_local(&g, "#busy", gen_number(&g, 0), gen_node(&g, N_TYPE_NAME, "number"));
+    Node *less = gen_node(&g, N_BINARY, "-");
+    less->a = gen_name(&g, "#busy");
+    less->b = gen_number(&g, 1);
+    gen_local(&g, "#settled",
+              gen_arrow(&g, gen_block(&g, gen_assign(&g, "#busy", less))), NULL);
+  }
   Node *ret = gen_node(&g, N_RETURN, NULL);
   ret->a = gen_node(&g, N_OBJECT, NULL);
   Node *next = ret->a->items = gen_method(&g, "next", 0);

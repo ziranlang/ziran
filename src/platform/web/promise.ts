@@ -1,3 +1,26 @@
+// Jobs inherit the bindings at registration. Never mutate a captured map.
+export let asyncContext: Map<object, unknown> | undefined;
+
+export function swapAsyncContext(next: typeof asyncContext) {
+  const previous = asyncContext;
+  asyncContext = next;
+  return previous;
+}
+
+export function inContext(
+  context: typeof asyncContext,
+  callback: Function,
+  args: unknown[],
+  receiver?: unknown
+) {
+  const previous = swapAsyncContext(context);
+  try {
+    return Reflect.apply(callback, receiver, args);
+  } finally {
+    asyncContext = previous;
+  }
+}
+
 export type Settlement = { ok: boolean; value: unknown };
 
 export type Listener = (result: Settlement) => void;
@@ -148,9 +171,10 @@ class PromiseState {
           return;
         }
         if (typeof then === "function") {
+          const context = asyncContext;
           queueMicrotask(() =>
             this.runExecutor((resolve, reject) =>
-              Reflect.apply(then, value, [resolve, reject])
+              inContext(context, then, [resolve, reject], value)
             )
           );
           return;
@@ -273,17 +297,23 @@ export class ZxPromise {
     const { promise, resolve, reject } = promiseCapability(
       ctor?.[Symbol.species] ?? promiseConstructor
     );
+    const context = asyncContext;
     state.observe((result) =>
       queueMicrotask(() => {
-        const callback = result.ok ? fulfilled : rejected;
-        if (typeof callback !== "function") {
-          (result.ok ? resolve : reject)(result.value);
-          return;
-        }
+        const previous = swapAsyncContext(context);
         try {
-          resolve(callback(result.value));
-        } catch (error) {
-          reject(error);
+          const callback = result.ok ? fulfilled : rejected;
+          if (typeof callback !== "function") {
+            (result.ok ? resolve : reject)(result.value);
+            return;
+          }
+          try {
+            resolve(callback(result.value));
+          } catch (error) {
+            reject(error);
+          }
+        } finally {
+          asyncContext = previous;
         }
       })
     );

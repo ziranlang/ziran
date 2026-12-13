@@ -74,6 +74,11 @@ double __zxv_char_code(zx_value string, double index);
 zx_value __zxv_protect(zx_value callback);
 zx_value __zxv_promise_info(zx_value promise);
 zx_value __zxv_task_promise(void);
+/* Use a fresh object as a private key. The binding lasts through the call and
+ * its async descendants. The caller's bindings are restored even on throw. */
+zx_value __zxv_async_get(zx_value key);
+zx_value __zxv_async_run(zx_value key, zx_value value, zx_value callback,
+                         zx_value arguments);
 /* A pending promise as {promise, resolve, reject}. Call either function later
  * to settle it. */
 zx_value __zxv_promise_with_resolvers(void);
@@ -144,6 +149,8 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_protect __zxv_protect
 #define zxv_promise_info __zxv_promise_info
 #define zxv_task_promise __zxv_task_promise
+#define zxv_async_get __zxv_async_get
+#define zxv_async_run __zxv_async_run
 #define zxv_promise_with_resolvers __zxv_promise_with_resolvers
 #define zxv_define_property __zxv_define_property
 #define zxv_new_bytes __zxv_new_bytes

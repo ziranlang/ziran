@@ -9,7 +9,9 @@ enum {
   TASK_ID,
   TASK_INTERVAL,
   TASK_FRAME,
-  TASK_DOCUMENT
+  TASK_DOCUMENT,
+  TASK_CONTEXT,
+  TASK_FIELDS
 };
 
 static double monotonic_ms(void) {
@@ -43,8 +45,8 @@ static ZxValue document_task(ZxRuntime *r, ZxValue document, ZxValue callback,
   double due = delay < 0 ? -1 : monotonic_ms() + delay;
   ZxValue record[] = {callback,   arguments,           zx_number(due),
                       identifier, zx_number(interval), zx_boolean(frame),
-                      document};
-  push(r, state[1], zx_array(r, record, 7));
+                      document,   zx_async_context(r)};
+  push(r, state[1], zx_array(r, record, TASK_FIELDS));
   return identifier;
 }
 
@@ -93,8 +95,8 @@ double html_dom_pump(ZxRuntime *r) {
   }
   state[0] = task[TASK_DOCUMENT];
   ZxValue error;
-  if (!zx_protected_call(r, task[TASK_CALLBACK], arguments.heap->items,
-                         arguments.heap->length, &error)) {
+  if (!zx_context_call(r, task[TASK_CONTEXT], task[TASK_CALLBACK],
+                       arguments.heap->items, arguments.heap->length, &error)) {
     Node *doc = zx_userdata_data(state[0], &node_class);
     ZxValue handler = doc && doc->window.type != ZX_VOID
                           ? field(r, doc->window, "onerror")

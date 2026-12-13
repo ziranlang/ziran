@@ -2328,6 +2328,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"new_set", 1},
                     {"error", 1},
                     {"task_promise", 0},
+                    {"async_get", 1},
+                    {"async_run", 4},
                     {"promise_with_resolvers", 0},
                     {"define_property", 3},
                     {"new_bytes", 1},
@@ -2460,6 +2462,10 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                   : !strcmp(op, "promise_info") ? ZX_BUILTIN_PROMISE_INFO
                   : !strcmp(op, "task_promise") ? ZX_BUILTIN_TASK_PROMISE
                                                 : ZX_BUILTIN_PROMISE_WITH_RESOLVERS;
+    result = call_closure(e, TEMP(e, BUILTIN, id), &args);
+  } else if (!strcmp(op, "async_get") || !strcmp(op, "async_run")) {
+    unsigned id =
+        !strcmp(op, "async_get") ? ZX_BUILTIN_ASYNC_GET : ZX_BUILTIN_ASYNC_RUN;
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "define_property")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_DEFINE), &args);

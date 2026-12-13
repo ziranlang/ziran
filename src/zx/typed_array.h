@@ -332,7 +332,9 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (supported) {
     return sequence_member(r, ZX_USERDATA, args[0], key);
   }
-  zx_error("unsupported typed array member");
+  /* Missing properties, including the then property read during promise
+     resolution, have the same value as on an ordinary object. */
+  return zx_void();
 }
 
 static ZxValue buffer_object(ZxRuntime *r, NumericBuffer *data) {

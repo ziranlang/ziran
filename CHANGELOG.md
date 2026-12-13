@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Carry request-local values through async functions, promise handlers and
+  timers on native and web runners. The process module now exposes
+  `AsyncLocalStorage.run` and `getStore`. Resolving a promise with a typed
+  array or Buffer no longer fails when it has no `then` property.
+
 - Fix web builds that compile the native module without async support by
   keeping references to Promise helpers out of those builds.
 

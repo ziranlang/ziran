@@ -184,6 +184,8 @@ enum {
   ZX_BUILTIN_CREATE_REALM,
   ZX_BUILTIN_DYNAMIC_IMPORT,
   ZX_BUILTIN_FOR_IN_KEYS,
+  ZX_BUILTIN_ASYNC_GET,
+  ZX_BUILTIN_ASYNC_RUN,
   ZX_BUILTIN_COUNT
 };
 
@@ -211,7 +213,7 @@ static inline unsigned zx_builtin_arity(unsigned id) {
       id == ZX_BUILTIN_TEMPORAL || id == ZX_BUILTIN_CREATE_REALM) {
     return 0;
   }
-  if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
+  if (id == ZX_BUILTIN_WINDOW_BOUNDS || id == ZX_BUILTIN_ASYNC_RUN) {
     return 4;
   }
   if (id == 4 || id == 12 || id == 13 || id == 24 || id == ZX_BUILTIN_DYNAMIC_IMPORT) {
@@ -706,6 +708,11 @@ int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
    Runtime jobs use zx_async_call to queue work at a microtask checkpoint. */
 ZxValue zx_promise_builtin(ZxRuntime *, int id, const ZxValue *, size_t);
 ZxValue zx_promise_new(ZxRuntime *);
+/* Hosts capture this opaque snapshot at registration, then invoke the callback
+   with the same bindings even if another task dispatches it. */
+ZxValue zx_async_context(ZxRuntime *);
+int zx_context_call(ZxRuntime *, ZxValue context, ZxValue callback, const ZxValue *args,
+                    size_t count, ZxValue *result);
 #ifndef ZX_NO_ASYNC
 extern const ZxClass zx_promise_class;
 ZxValue zx_promise_combine(ZxRuntime *, int, ZxValue);

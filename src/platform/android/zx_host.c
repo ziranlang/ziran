@@ -672,7 +672,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   clipped_label = (*env)->GetMethodID(
       env, activity_class, "drawClippedLabel",
       "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIFII)V");
-  register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BI)Z");
+  register_image =
+      (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BIZ)Z");
   create_rgba = (*env)->GetMethodID(env, activity_class, "createRgba",
                                     "(III)Landroid/graphics/Bitmap;");
   restore_image = (*env)->GetMethodID(env, activity_class, "restoreImage", "(IZ)Z");
@@ -1363,6 +1364,59 @@ static void premultiply_row(unsigned char *out, const unsigned char *src, unsign
   }
 }
 
+// Read the decoder's RGBA buffer directly. This runs on the image worker as
+// well as on first paint, so it must not touch the UI or the ZX machine.
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePageBounds(
+    JNIEnv *env, jclass cls, jobject bitmap, jintArray bounds) {
+  AndroidBitmapInfo info;
+  void *pixels;
+  if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
+      info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 ||
+      AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
+    return JNI_FALSE;
+  }
+  int w = info.width, h = info.height;
+  int left = w, right = 0, top = h, bottom = 0;
+  for (int y = 0; y < h; y++) {
+    const unsigned char *row = (const unsigned char *)pixels + (size_t)y * info.stride;
+    int x = 0;
+    while (x < w && !row[4 * x + 3]) {
+      x++;
+    }
+    if (x == w) {
+      continue;
+    }
+    if (top == h) {
+      top = y;
+    }
+    bottom = y + 1;
+    if (x < left) {
+      left = x;
+    }
+    x = w;
+    while (x > right && !row[4 * (x - 1) + 3]) {
+      x--;
+    }
+    right = x;
+  }
+  if (AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS ||
+      !bottom) {
+    return JNI_FALSE;
+  }
+  // Leave one transparent texel around the artwork for bilinear filtering.
+  left -= left > 0;
+  top -= top > 0;
+  right += right < w;
+  bottom += bottom < h;
+  // Avoid allocating a second bitmap for small savings.
+  if ((right - left) * (bottom - top) > w * h * 7 / 8) {
+    return JNI_FALSE;
+  }
+  jint rect[] = {left, top, right - left, bottom - top};
+  (*env)->SetIntArrayRegion(env, bounds, 0, 4, rect);
+  return JNI_TRUE;
+}
+
 // Providers own straight RGBA until the next render. Fill the Android bitmap
 // synchronously, avoiding a Java byte array and a second ARGB staging array.
 static int register_rgba(JNIEnv *env, const AppImage *image) {
@@ -1867,9 +1921,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
           }
           (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
                                      (const jbyte *)image->bytes);
-          decoded = (*env)->CallBooleanMethod(env, activity, register_image,
-                                              (jint)image->resource, bytes,
-                                              (jint)image->decode_edge);
+          decoded = (*env)->CallBooleanMethod(
+              env, activity, register_image, (jint)image->resource, bytes,
+              (jint)image->decode_edge, (jboolean)(!dynamic && image->paged));
           (*env)->DeleteLocalRef(env, bytes);
         }
         if ((*env)->ExceptionCheck(env)) {

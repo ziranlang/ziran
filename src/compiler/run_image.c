@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
+#include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/utsname.h>
@@ -194,14 +195,95 @@ static ZxValue arguments(Driver *command) {
   return args;
 }
 
+/* The SDK packs the provider key, little-endian length and ELF bytes for each
+   library. Check the whole archive once, and only on a user cache miss. */
+typedef struct {
+  const char *data;
+  size_t length;
+  int checked;
+} NativePack;
+
+static void open_pack(Driver *d, NativePack *pack) {
+  pack->checked = 1;
+  const char *build = getenv("BUILD_DIR");
+  const char *directory = driver_path(d, d->root, build && *build ? build : "build");
+  const char *file = driver_path(d, directory, "ziran-native.pack");
+  if (getenv("ZIRAN_PREPARE_NATIVE") || !package_exists(file)) {
+    return;
+  }
+  static const char magic[] = "ZIRAN-NATIVE-1\n";
+  size_t length;
+  const char *data = driver_read(d, file, &length);
+  if (length <= sizeof magic - 1 + 64 || memcmp(data, magic, sizeof magic - 1)) {
+    zx_error("invalid native SDK archive %s", file);
+  }
+  pack->data = data + sizeof magic - 1;
+  pack->length = length - (sizeof magic - 1) - 64;
+  char hash[65];
+  zx_sha256_hex(pack->data, pack->length, hash);
+  if (memcmp(hash, pack->data + pack->length, 64)) {
+    zx_error("native SDK checksum mismatch: %s", file);
+  }
+}
+
+static void install_provider(const char *path, const char *data, size_t length) {
+  /* Share the compiler cache's lock, and publish only a complete library. */
+  char *lock_name = NULL, *temporary = NULL;
+  if (asprintf(&lock_name, "%.*s.lock", (int)strlen(path) - 3, path) < 0 ||
+      asprintf(&temporary, "%s.XXXXXX", path) < 0) {
+    zx_error("out of memory");
+  }
+  int lock = open(lock_name, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0600);
+  if (lock < 0 || flock(lock, LOCK_EX)) {
+    zx_error("cannot lock native library %s", path);
+  }
+  if (!ready(path)) {
+    int fd = mkstemp(temporary);
+    if (fd < 0) {
+      zx_error("cannot stage native library %s", path);
+    }
+    FILE *output = fdopen(fd, "wb");
+    if (!output || fwrite(data, 1, length, output) != length || fclose(output) ||
+        rename(temporary, path)) {
+      unlink(temporary);
+      zx_error("cannot install native library %s", path);
+    }
+  }
+  close(lock);
+  free(temporary);
+  free(lock_name);
+}
+
+static int restore_provider(Driver *d, NativePack *pack, const char *digest,
+                            const char *path) {
+  if (!pack->checked) {
+    open_pack(d, pack);
+  }
+  const char *entry = pack->data;
+  for (size_t left = pack->length; left;) {
+    if (left < 68) {
+      zx_error("truncated native SDK entry");
+    }
+    const unsigned char *p = (const unsigned char *)entry + 64;
+    size_t size = p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24);
+    if (!size || size > left - 68) {
+      zx_error("invalid native SDK entry size");
+    }
+    if (!memcmp(entry, digest, 64)) {
+      install_provider(path, entry + 68, size);
+      return 1;
+    }
+    entry += 68 + size;
+    left -= 68 + size;
+  }
+  return 0;
+}
+
 /* Only cache misses enter the build plan. Compile independent C files together
    and link libraries in the dependency order established by the driver. */
 static void plan_library(Driver *d, const HostProviders *providers,
                          const CachedLibrary *libraries, size_t index, const char *path,
                          char *flags_from_packages, ZxValue plan) {
-  if (ready(path)) {
-    return;
-  }
   const HostProvider *provider = &providers->items[index];
   Driver compile = {.runtime = d->runtime, .root = d->root};
   const char *cc = getenv("CC");
@@ -285,7 +367,7 @@ static void build_libraries(Driver *d, ZxValue plan) {
 static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
                                     const CachedLibrary *libraries, size_t index,
                                     const char *directory, const char *abi,
-                                    ZxValue plan) {
+                                    NativePack *pack, ZxValue plan) {
   const HostProvider *provider = &providers->items[index];
   ZxValue key = zx_array(d->runtime, NULL, 0);
   key_text(d, key, abi);
@@ -341,7 +423,9 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
   char output[80];
   snprintf(output, sizeof output, "%s.so", digest);
   const char *path = driver_path(d, directory, output);
-  plan_library(d, providers, libraries, index, path, flags_from_packages, plan);
+  if (!ready(path) && !restore_provider(d, pack, digest, path)) {
+    plan_library(d, providers, libraries, index, path, flags_from_packages, plan);
+  }
   return (CachedLibrary){path, digest};
 }
 
@@ -353,15 +437,18 @@ static CachedLibrary *cache_providers(Driver *d, const HostProviders *providers,
   if (!libraries) {
     zx_error("cannot prepare native cache");
   }
+  NativePack pack = {0};
   ZxValue plan = zx_array(d->runtime, NULL, 0);
   for (size_t i = 0; i < providers->count; i++) {
     if (providers->items[i].native) {
-      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi, plan);
+      libraries[i] =
+          cache_provider(d, providers, libraries, i, directory, abi, &pack, plan);
     }
   }
   for (size_t i = 0; i < providers->count; i++) {
     if (!providers->items[i].native) {
-      libraries[i] = cache_provider(d, providers, libraries, i, directory, abi, plan);
+      libraries[i] =
+          cache_provider(d, providers, libraries, i, directory, abi, &pack, plan);
     }
   }
   build_libraries(d, plan);

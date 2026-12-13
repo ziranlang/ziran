@@ -1,3 +1,4 @@
+import { audio } from "./audio.ts";
 import { nodes } from "./nodes.ts";
 import { solids } from "./solids.ts";
 import { loaders } from "./loaders.ts";
@@ -34,7 +35,8 @@ const operations = [
   motion,
   loaders,
   solids,
-  nodes
+  nodes,
+  audio
 ];
 
 function sharedSource(operation: () => Record<string, unknown>) {

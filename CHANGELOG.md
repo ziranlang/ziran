@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Skip a second native style pass on unrelated branches when a structural
+  selector requires a direct parent with a specific class. Reuse the Breeze
+  navigation buttons when switching between screens.
+
 - Open the official CUI documentation from the reference links. Label coverage
   as Ziran binding functions and link each function to its live example.
 

@@ -132,7 +132,7 @@ typedef struct {
   char scope[64];
   CssFilter filter;
   CssSelector *compiled;
-  uint64_t relative_tags;
+  uint64_t relative_tags, parent_classes;
 } Rule;
 
 /* Only retain ordinary properties that an active sheet actually queries.
@@ -599,6 +599,7 @@ static int add_rule(CP *p, const char *selector) {
     }
   }
   if (structural) {
+    r->parent_classes = css_selector_parent_classes(r->compiled);
     r->next_structural = structural_head;
     structural_head = index + 1;
   }
@@ -1368,11 +1369,24 @@ int css_structural_target(const CssNode *node) {
   CssNodeFilter target;
   css_filter_node(node, &target);
   uint64_t path = relative_tags ? css_node_path_tags(node) : 0;
+  uint64_t parent_classes = 0;
+  const CssNode *parent = node->parent;
   for (int n = structural_head; n; n = rules[n - 1].next_structural) {
     const Rule *rule = &rules[n - 1];
     if (rule->relative_tags && rule->relative_tags != UINT64_MAX &&
         !(rule->relative_tags & path)) {
       continue;
+    }
+    if (rule->parent_classes) {
+      if (parent) {
+        CssNodeFilter filter;
+        css_filter_node(parent, &filter);
+        parent_classes = filter.classes;
+        parent = NULL;
+      }
+      if ((parent_classes & rule->parent_classes) != rule->parent_classes) {
+        continue;
+      }
     }
     const CssFilter *filter = &rule->filter;
     target.pseudo = 0;

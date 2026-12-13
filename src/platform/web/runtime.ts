@@ -523,6 +523,7 @@ export class Runtime {
     (args: any[], suspend: boolean) => Execution
   >();
   depth = 0;
+  jsxGeneration = 0;
   initialized = false;
   builtins: any[] = [];
   styles: string[] = [];
@@ -982,6 +983,7 @@ export class Runtime {
           if (typeof read !== "function" || args.length !== 2) {
             throw Error("invalid JSX binding");
           }
+          const generation = this.jsxGeneration;
           let pending = true;
           return () => {
             if (!pending) {
@@ -990,7 +992,7 @@ export class Runtime {
             pending = false;
             const value = initial;
             initial = undefined;
-            return value;
+            return generation === this.jsxGeneration ? value : read();
           };
         }
         case 132:
@@ -3109,6 +3111,7 @@ export function mount(runtime, container = document.body): MountedView {
         if (portals.size || portalChildren.length) {
           patchPortals();
         }
+        runtime.jsxGeneration++;
       } finally {
         rendering = false;
       }

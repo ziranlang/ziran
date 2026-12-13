@@ -867,6 +867,7 @@ void zx_ui_tree_refresh(void) {
   build(zx_ui.runtime->root, NULL, 0, NULL);
   css_cache_tree(0);
   zx_ui_evaluations_close();
+  zx_ui.runtime->jsx_generation++;
   if (css_tree_info_needed()) {
     /* Count-dependent selectors need the finished sibling counts, so styles
      * recompute once with the structural fields filled in. */

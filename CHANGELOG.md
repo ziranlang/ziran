@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Open the public ID QR code on the first username tap in Diary. Read current
+  values when a hidden view first appears on native and web screens.
 - Open signed-in Diary offline and save edits on the device before the first
   download. Keep both texts when that download finds an entry for the same day.
 - Recognize assignments on every continuing branch of `if` and `try` statements

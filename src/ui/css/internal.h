@@ -92,6 +92,7 @@ int css_tree_info_needed(void);
 int css_sibling_info_needed(void);
 unsigned css_relative_states(void);
 int css_structural_target(const CssNode *node);
+uint64_t css_selector_parent_classes(const CssSelector *selector);
 uint64_t css_selector_path_tags(const CssSelector *selector);
 uint64_t css_node_path_tags(const CssNode *node);
 int css_relative_info_needed(const CssNode *node);

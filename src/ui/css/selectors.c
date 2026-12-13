@@ -1214,6 +1214,22 @@ struct CssSelector {
   Compound compounds[];
 };
 
+/* A rule like .actions > :not(:first-child) has no useful target filter.
+ * Only reject parents missing class bits required by every alternative. */
+uint64_t css_selector_parent_classes(const CssSelector *selector) {
+  uint64_t required = selector ? UINT64_MAX : 0;
+  for (; selector && required; selector = selector->next) {
+    int last = selector->count - 1;
+    if (last < 1 || selector->compounds[last].child != 1) {
+      return 0;
+    }
+    CssFilterPart parent;
+    filter_compound(selector->compounds[last - 1].text, &parent);
+    required &= parent.classes;
+  }
+  return required;
+}
+
 /* For tag:has(...) and its descendants, a matching path must contain that
  * tag with a child or following sibling. Collisions only cost extra matches.
  * Keep unrestricted matching if any alternative lacks this anchor. */

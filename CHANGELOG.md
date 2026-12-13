@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Save the selected Practice card once per swipe within a category. Remember
+  each category’s last card when leaving it, including after an app restart.
 - Route taps through the target’s parents and reuse measured positions during
   scrolling. On Android, poll idle screens less often and reuse the background
   when scrolling a dialog. Share the heap check code in compact ARM64 builds.

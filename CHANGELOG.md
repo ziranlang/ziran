@@ -12,6 +12,8 @@
 - Link circular JavaScript imports and compile computed local `import()` URLs
   into website images. Share live module namespaces across importers. Decode
   the linked ZX instructions during web export to shorten browser startup.
+- Preserve `this` in JavaScript method calls, including computed and optional
+  calls. Media query listeners now receive changes on the correct object.
 - Measure JavaScript separately on the coverage page with a pinned Test262
   sample run through the ZX interpreter, native code and portable web runtime.
 - Run the hosted Taiji shell in ZX Terminal and open ZX Explorer in the same

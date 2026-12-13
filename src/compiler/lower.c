@@ -158,6 +158,32 @@ static void chain_guard(Function *f, uint32_t base, Chain *chain) {
   output(f)->code[second].args[1] = output(f)->length;
 }
 
+/* A dynamic JavaScript property can be a host method or a function using
+ * `this`, even when its inferred type has no receiver. Evaluate the object
+ * and key once, then the arguments, keeping `this` out of the argument list. */
+static int needs_receiver(Function *f, Node *call) {
+  return frontend_javascript(f->module) ||
+         frontend_infer(f->frontend, call->scope, call->a)->receiver;
+}
+
+static uint32_t call_member(Function *f, Node *call, uint32_t receiver, Chain *chain) {
+  Node *member = call->a;
+  uint32_t key =
+      member->kind == N_GET ? string(f, member->text) : expression(f, member->b);
+  uint32_t target = TEMP(f, GET, receiver, key);
+  if (chain && (call->flags & F_OPTIONAL)) {
+    chain_guard(f, target, chain);
+  }
+  Node list = {.kind = N_ARRAY,
+               .items = call->items,
+               .source = call->source,
+               .start = call->start,
+               .scope = call->scope};
+  uint32_t values = expression(f, &list);
+  uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
+  return TEMP(f, CALL, apply, target, receiver, values);
+}
+
 static uint32_t chain_call(Function *, Node *, Chain *);
 
 static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
@@ -199,6 +225,9 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
                                        : expression(f, base_node);
     if (n->a->flags & F_OPTIONAL) {
       chain_guard(f, receiver, chain);
+    }
+    if ((!method || (n->flags & F_OPTIONAL)) && needs_receiver(f, n)) {
+      return call_member(f, n, receiver, chain);
     }
   } else {
     receiver = chain_member(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
@@ -1285,21 +1314,8 @@ static uint32_t expression(Function *f, Node *n) {
       method = kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY;
     }
     if (id < 0 && !method && !(n->flags & F_CONSTRUCT) &&
-        (n->a->kind == N_GET || n->a->kind == N_INDEX) &&
-        frontend_infer(f->frontend, n->scope, n->a)->receiver) {
-      /* Preserve the receiver without shifting the actual argument list. */
-      uint32_t receiver = expression(f, n->a->a);
-      uint32_t key =
-          n->a->kind == N_GET ? string(f, n->a->text) : expression(f, n->a->b);
-      uint32_t target = TEMP(f, GET, receiver, key);
-      Node list = {.kind = N_ARRAY,
-                   .items = n->items,
-                   .source = n->source,
-                   .start = n->start,
-                   .scope = n->scope};
-      uint32_t values = expression(f, &list);
-      uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
-      return TEMP(f, CALL, apply, target, receiver, values);
+        (n->a->kind == N_GET || n->a->kind == N_INDEX) && needs_receiver(f, n)) {
+      return call_member(f, n, expression(f, n->a->a), NULL);
     }
     Symbol *target_symbol =
         n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;

@@ -4,30 +4,33 @@
   </defs>
   <rect width="1080" height="600" fill="#14161a"/>
   <text x="40" y="44" fill="#e8eaed" font-size="24" font-weight="700">Ziran — one compiler, one portable image</text>
-  <text x="40" y="68" fill="#9aa0a6" font-size="14">Everything below runs from the same .zx file on every runner.</text>
+  <text x="40" y="68" fill="#9aa0a6" font-size="14">Each runner supplies the host APIs that an application uses.</text>
 
   <g font-size="15">
     <rect x="40" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
     <text x="140" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">TypeScript / TSX</text>
     <text x="140" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">checked subset · UI · packages</text>
 
-    <rect x="270" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="370" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">C99</text>
-    <text x="370" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">libvterm · libraries · services</text>
+    <rect x="307" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="407" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">JavaScript</text>
+    <text x="407" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">modules · website scripts</text>
 
-    <rect x="500" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="600" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Lua 5.1</text>
-    <text x="600" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">LÖVE 11 games · scripts</text>
+    <rect x="573" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="673" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">C99</text>
+    <text x="673" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">libvterm · libraries · services</text>
+
+    <rect x="840" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="940" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Lua 5.1</text>
+    <text x="940" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">LÖVE 11 games · scripts</text>
   </g>
 
-  <path d="M140 164 L140 210 L520 210" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
-  <path d="M370 164 L370 210" fill="none" stroke="#3ecfb2"/>
-  <path d="M600 164 L600 210 L560 210" fill="none" stroke="#3ecfb2"/>
+  <path d="M140 164 V184 H940 V164 M407 164 V184 M673 164 V184" fill="none" stroke="#3ecfb2"/>
+  <path d="M540 184 V210" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
 
   <rect x="330" y="210" width="420" height="86" rx="10" fill="#172a26" stroke="#3ecfb2" stroke-width="1.5"/>
   <text x="540" y="240" fill="#3ecfb2" text-anchor="middle" font-size="17" font-weight="700">./ziran — compiler and linker</text>
   <text x="540" y="262" fill="#9aa0a6" text-anchor="middle" font-size="13">one C binary · parse · type check · link · encode ZX · emit native C</text>
-  <text x="540" y="281" fill="#9aa0a6" text-anchor="middle" font-size="13">no Node, no JS engine anywhere in a shipped target</text>
+  <text x="540" y="281" fill="#9aa0a6" text-anchor="middle" font-size="13">JavaScript compiles to ZX instructions</text>
 
   <path d="M540 296 L540 330" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
 

@@ -1,12 +1,11 @@
 # Ziran
 
-Ziran is a portable application platform written in C: a compiler that turns
-TypeScript/TSX and Lua into typed [ZX](docs/bundle.md) images, a runtime that
-executes them anywhere, and native UI hosts. The long-term goal is a portable
-operating system inspired by Inferno and Limbo — see the
-[vision](docs/vision.md).
+Ziran is a portable application platform written in C. Its compiler turns
+JavaScript, TypeScript/TSX, Lua and C into [ZX](docs/bundle.md) images that
+run in the browser and on native hosts. The long-term goal is a portable
+operating system inspired by Inferno and Limbo. See the [vision](docs/vision.md).
 
-<img src="docs/ziran-architecture.svg" width="720" alt="Ziran pipeline: TS/TSX, Lua and C99 sources compile through ./ziran into a ZX02 image that runs on five runners with on-demand host services">
+<img src="docs/ziran-architecture.svg" width="720" alt="Ziran compiles TypeScript/TSX, JavaScript, C99 and Lua into a ZX02 image for five runners with on-demand host services">
 
 The same image runs on the native runner and in the browser. Boundaries:
 [architecture](docs/architecture.md). Module packages:
@@ -112,6 +111,11 @@ Server routes, external services and assets addressed only by computed URLs
 remain the site's responsibility. Rebuild earlier website images from HTML
 to compile their scripts. A standalone `.js` entry can also be built to ZX
 and exported with `--target web` for use in an existing document.
+
+The [JavaScript coverage report](https://ziran-lang.org/coverage#javascript)
+shows a sample of Test262 cases across the ZX interpreter, native executables
+and the portable interpreter. See
+[how the sample is selected](tests/coverage/README.md#javascript--test262).
 
 ## Modules and apps
 

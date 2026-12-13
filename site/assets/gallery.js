@@ -149,7 +149,7 @@ function mount(stage, configure) {
 function sourceTools() {
   const copy = byId("copy");
   let timer;
-  const label = () => (byId("tsx").hidden ? "Copy CSS" : "Copy TSX");
+  const label = () => (byId("css")?.hidden === false ? "Copy CSS" : "Copy TSX");
   for (const button of document.querySelectorAll("[data-tab]")) {
     button.onclick = () => {
       for (const tab of document.querySelectorAll("[data-tab]")) {

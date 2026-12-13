@@ -1,0 +1,92 @@
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  width: min(100%, 750px);
+}
+.showcase .sampler,
+.showcase .album,
+.showcase .song-settings {
+  width: 100%;
+  min-width: 0;
+  padding: 18px;
+  overflow: hidden;
+}
+.showcase .sampler {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+.sampler [role="tablist"] {
+  overflow-x: auto;
+  border-bottom: 1px solid var(--mui-divider);
+}
+.sampler [role="tab"] {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+.sample-body {
+  display: grid;
+  place-items: center;
+  min-height: 148px;
+  padding: 20px;
+}
+.cart-actions,
+.showcase .album,
+.transport,
+.volume-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+.cart-actions output {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--mui-text-secondary);
+  font-size: 14px;
+}
+.showcase .album {
+  text-align: center;
+}
+.album > svg {
+  border-radius: var(--mui-radius);
+}
+.transport {
+  gap: 4px;
+}
+.album .transport button:enabled {
+  color: var(--mui-primary-contrast);
+  background: var(--mui-primary-main);
+}
+.showcase .song-settings {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+}
+.volume-label {
+  justify-content: space-between;
+}
+@media (max-width: 610px) {
+  .showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.showcase,
+.showcase * {
+  box-sizing: border-box;
+}
+@media (max-width: 460px) {
+  .showcase .sampler [role="tablist"] {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .showcase .sampler [role="tab"] {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+}

@@ -637,6 +637,7 @@ h3 {
   color: #d8e9ff;
 }
 .source-bar {
+  flex-wrap: wrap;
   border-bottom: 1px solid #2a3b52;
   gap: 5px;
   padding: 9px 14px;

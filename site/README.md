@@ -52,7 +52,9 @@ Pages project `ziran` from this directory.
   Commit, push and deploy the refreshed report and index. Pushing compiler
   changes alone does not update this saved snapshot.
 - `/mui` is the Material UI index. Each category and component has a separate
-  page under `/mui/`. Use `/mui/theme` to preview and export the shared theme.
+  page under `/mui/`. The overview runs `examples/material-gallery/showcase.tsx`.
+  Its React and Ziran source tabs differ only in the two import paths. Use
+  `/mui/theme` to preview and export the shared theme.
   `scripts/site_mui.py` generates these pages from the templates and component
   notes under `scripts/mui/`. Each entry in `components.json` assigns a component
   to a working example in `examples/material-gallery/`. The same TSX supplies the

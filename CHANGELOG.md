@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Trim transparent margins from large Android carousel layers before caching
+  and uploading them. Preserve source coordinates and filtered edges so more
+  pages can be reused without decoding the artwork again.
+- Let Android discard unused codec functions and data when linking audio apps.
+  Keep the fast and best-quality resamplers used for streams and decoded clips.
 - Paint the interiors of rounded boxes in spans and sample full-width vertical
   gradients once per scanline. Keep antialiasing at the edges.
 - Avoid building fixed-height list rows twice when their snapshots depend on

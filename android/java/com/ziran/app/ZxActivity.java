@@ -98,7 +98,34 @@ public class ZxActivity extends ResultActivity {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint imagePaint =
         new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final SparseArray<Bitmap> images = new SparseArray<>();
+    private static native boolean nativePageBounds(Bitmap image, int[] bounds);
+
+    // Paged artwork can have large transparent margins. Keep the logical
+    // coordinates with the pixels, including while a page is off screen.
+    private static final class Raster {
+        final Bitmap pixels;
+        final int width, height, left, top;
+
+        Raster(Bitmap image, boolean paged) {
+            width = image.getWidth();
+            height = image.getHeight();
+            if (paged && image.hasAlpha() && width * height >= 512 * 512) {
+                int[] bounds = new int[4];
+                if (nativePageBounds(image, bounds)) {
+                    left = bounds[0];
+                    top = bounds[1];
+                    pixels =
+                        Bitmap.createBitmap(image, left, top, bounds[2], bounds[3]);
+                    image.recycle();
+                    return;
+                }
+            }
+            left = top = 0;
+            pixels = image;
+        }
+    }
+
+    private final SparseArray<Raster> images = new SparseArray<>();
     private final SparseArray<BitmapShader> roundedImages = new SparseArray<>();
     private final Matrix imageMatrix = new Matrix();
     private final Rect imageSource = new Rect();
@@ -108,8 +135,8 @@ public class ZxActivity extends ResultActivity {
     // actually left the strip, with priority over speculative neighbours.
     private final SparseBooleanArray displayedPages = new SparseBooleanArray();
     private final int lastPageBudget = pageBudget(16, 16);
-    private final LruCache<Integer, Bitmap> previews = pageCache(pageBudget(28, 8));
-    private final LruCache<Integer, Bitmap> recentPages =
+    private final LruCache<Integer, Raster> previews = pageCache(pageBudget(28, 8));
+    private final LruCache<Integer, Raster> recentPages =
         pageCache(lastPageBudget + previews.maxSize());
 
     private static int pageBudget(int mib, int divisor) {
@@ -117,16 +144,16 @@ public class ZxActivity extends ResultActivity {
             (long) mib << 20, Runtime.getRuntime().maxMemory() / divisor);
     }
 
-    private static LruCache<Integer, Bitmap> pageCache(int budget) {
-        return new LruCache<Integer, Bitmap>(budget) {
+    private static LruCache<Integer, Raster> pageCache(int budget) {
+        return new LruCache<Integer, Raster>(budget) {
             @Override
-            protected int sizeOf(Integer id, Bitmap image) {
-                return image.getAllocationByteCount();
+            protected int sizeOf(Integer id, Raster image) {
+                return image.pixels.getAllocationByteCount();
             }
         };
     }
-    private final SparseArray<FutureTask<Bitmap>> preparing = new SparseArray<>();
-    private final SparseArray<FutureTask<Bitmap>> icons = new SparseArray<>();
+    private final SparseArray<FutureTask<Raster>> preparing = new SparseArray<>();
+    private final SparseArray<FutureTask<Raster>> icons = new SparseArray<>();
     private boolean iconsScheduled;
     private final Runnable prepareIcons = () -> {
         if (this.started && !this.stopped)
@@ -453,7 +480,7 @@ public class ZxActivity extends ResultActivity {
         if (view != null)
             view.removeCallbacks(prepareIcons);
         for (int i = 0; i < icons.size(); i++) {
-            FutureTask<Bitmap> task = icons.valueAt(i);
+            FutureTask<Raster> task = icons.valueAt(i);
             imageWorker.remove(task);
             task.cancel(false);
         }
@@ -488,7 +515,7 @@ public class ZxActivity extends ResultActivity {
         discardUnusedIcons();
         roundedImages.clear();
         for (int i = 0; i < images.size(); i++)
-            images.valueAt(i).recycle();
+            images.valueAt(i).pixels.recycle();
         images.clear();
         displayedPages.clear();
         recentPages.evictAll();
@@ -801,7 +828,7 @@ public class ZxActivity extends ResultActivity {
 
     // Query before JNI allocates or copies any compressed bytes.
     public boolean restoreImage(int id, boolean paged) {
-        FutureTask<Bitmap> task = icons.get(id);
+        FutureTask<Raster> task = icons.get(id);
         if (task != null) {
             icons.remove(id);
             preparing.put(id, task);
@@ -809,7 +836,7 @@ public class ZxActivity extends ResultActivity {
         }
         if (!paged)
             return false;
-        Bitmap image = recentPages.remove(id);
+        Raster image = recentPages.remove(id);
         if (image != null)
             displayedPages.put(id, true);
         else
@@ -820,13 +847,13 @@ public class ZxActivity extends ResultActivity {
         return true;
     }
 
-    public boolean registerImage(int id, byte[] bytes, int edge) {
+    public boolean registerImage(int id, byte[] bytes, int edge, boolean paged) {
         try {
             if (images.get(id) == null) {
                 Bitmap image = decodeImage(id, bytes, edge);
                 if (image == null)
                     return false;
-                images.put(id, image);
+                images.put(id, new Raster(image, paged));
             }
             return true;
         } catch (OutOfMemoryError error) {
@@ -844,7 +871,7 @@ public class ZxActivity extends ResultActivity {
     public Bitmap createRgba(int id, int width, int height) {
         try {
             Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            images.put(id, image);
+            images.put(id, new Raster(image, false));
             return image;
         } catch (OutOfMemoryError error) {
             if (id < 0)
@@ -861,9 +888,9 @@ public class ZxActivity extends ResultActivity {
                 1, 1, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
             imageWorker.allowCoreThreadTimeOut(true);
         }
-        FutureTask<Bitmap> task = new FutureTask<>(() -> {
-            Bitmap image = decodeImage(id, bytes, 0);
-            image.prepareToDraw();
+        FutureTask<Raster> task = new FutureTask<>(() -> {
+            Raster image = new Raster(decodeImage(id, bytes, 0), !icon);
+            image.pixels.prepareToDraw();
             return image;
         });
         (icon ? icons : preparing).put(id, task);
@@ -913,12 +940,12 @@ public class ZxActivity extends ResultActivity {
         return image;
     }
     public void dropImage(int id, boolean paged) {
-        Bitmap image = images.get(id);
+        Raster image = images.get(id);
         images.remove(id);
         roundedImages.remove(id);
         boolean displayed = displayedPages.get(id);
         displayedPages.delete(id);
-        FutureTask<Bitmap> task = preparing.get(id);
+        FutureTask<Raster> task = preparing.get(id);
         if (task != null) {
             preparing.remove(id);
             // Never wait for speculative work when leaving a screen.
@@ -939,7 +966,7 @@ public class ZxActivity extends ResultActivity {
         }
         if (!paged || image == null)
             return;
-        int bytes = image.getAllocationByteCount();
+        int bytes = image.pixels.getAllocationByteCount();
         if (displayed && bytes <= recentPages.maxSize()) {
             recentPages.put(id, image);
             previews.trimToSize(recentPages.maxSize() - recentPages.size());
@@ -955,16 +982,16 @@ public class ZxActivity extends ResultActivity {
 
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,
         int y, int w, int h, int tinted, int color, int radius, boolean paged) {
-        Bitmap image = images.get(id);
-        if (image == null && id >= 0) {
-            FutureTask<Bitmap> task = preparing.get(id);
+        Raster raster = images.get(id);
+        if (raster == null && id >= 0) {
+            FutureTask<Raster> task = preparing.get(id);
             if (task != null) {
                 // An immediate swipe can reach a page before its queued turn.
                 // Claim that task once instead of waiting behind other pages.
                 if (!task.isDone() && imageWorker.remove(task))
                     task.run();
                 try {
-                    image = task.get();
+                    raster = task.get();
                 } catch (InterruptedException error) {
                     Thread.currentThread().interrupt();
                     throw new IllegalStateException(error);
@@ -972,10 +999,10 @@ public class ZxActivity extends ResultActivity {
                     throw new IllegalStateException(error.getCause());
                 }
                 preparing.remove(id);
-                images.put(id, image);
+                images.put(id, raster);
             }
         }
-        if (image == null) {
+        if (raster == null) {
             if (id < 0)
                 return;
             throw new IllegalArgumentException("image resource is not registered");
@@ -983,11 +1010,11 @@ public class ZxActivity extends ResultActivity {
         if (paged && id >= 0 && !displayedPages.get(id))
             displayedPages.put(id, true);
         if (sw == 0)
-            sw = image.getWidth();
+            sw = raster.width;
         if (sh == 0)
-            sh = image.getHeight();
-        if (sx < 0 || sy < 0 || sw <= 0 || sh <= 0 || sx + sw > image.getWidth()
-            || sy + sh > image.getHeight())
+            sh = raster.height;
+        if (sx < 0 || sy < 0 || sw <= 0 || sh <= 0 || sx + sw > raster.width
+            || sy + sh > raster.height)
             throw new IllegalArgumentException("source rectangle exceeds image");
         if (w <= 0 || h <= 0)
             return;
@@ -1013,8 +1040,11 @@ public class ZxActivity extends ResultActivity {
         }
         imagePaint.setColorFilter(filter);
         imageTarget.set(x, y, x + w, y + h);
+        Bitmap image = raster.pixels;
+        boolean trimmed =
+            raster.width != image.getWidth() || raster.height != image.getHeight();
         float r = Math.min(radius, Math.min(w, h) * 0.5f);
-        if (r > 0 && id >= 0 && !paged && sw == image.getWidth()
+        if (r > 0 && id >= 0 && !paged && !trimmed && sw == image.getWidth()
             && sh == image.getHeight()) {
             // Draw a rounded bitmap in one operation. A path clip needs an
             // additional GPU mask for every icon on the screen.
@@ -1033,16 +1063,29 @@ public class ZxActivity extends ResultActivity {
             return;
         }
         imageSource.set(sx, sy, sx + sw, sy + sh);
-        if (r <= 0) {
-            canvas.drawBitmap(image, imageSource, imageTarget, imagePaint);
+        if (trimmed
+            && !imageSource.intersect(raster.left, raster.top,
+                raster.left + image.getWidth(), raster.top + image.getHeight()))
             return;
+        int saved = 0;
+        if (r > 0) {
+            saved = canvas.save();
+            imageClip.rewind();
+            imageClip.addRoundRect(imageTarget, r, r, Path.Direction.CW);
+            canvas.clipPath(imageClip);
         }
-        int saved = canvas.save();
-        imageClip.rewind();
-        imageClip.addRoundRect(imageTarget, r, r, Path.Direction.CW);
-        canvas.clipPath(imageClip);
+        if (trimmed) {
+            // Clip the original rounded destination first. A source rectangle
+            // may overlap only part of a cached layer, including atlas cells.
+            float dx = (float) w / sw, dy = (float) h / sh;
+            imageTarget.set(x + (imageSource.left - sx) * dx,
+                y + (imageSource.top - sy) * dy, x + (imageSource.right - sx) * dx,
+                y + (imageSource.bottom - sy) * dy);
+            imageSource.offset(-raster.left, -raster.top);
+        }
         canvas.drawBitmap(image, imageSource, imageTarget, imagePaint);
-        canvas.restoreToCount(saved);
+        if (r > 0)
+            canvas.restoreToCount(saved);
     }
 
     public void drawSvg(Canvas canvas, float[] geometry, int[] styles, int x, int y,

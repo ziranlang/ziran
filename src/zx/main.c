@@ -140,9 +140,10 @@ int main(int argc, char **argv) {
       }
     }
   }
+  int status = runtime.exit_status;
   zx_dispose(&runtime);
 #ifdef ZIRAN_POSIX_RUNNER
   zx_run_providers_dispose(providers);
 #endif
-  return 0;
+  return status;
 }

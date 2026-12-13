@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Return an exit status from the command-line runner after a program and its
+  pending work finish. C99 modules can define accessor properties with
+  `zxv_define_property`.
+
 - Keep BigInt results of arithmetic in collected frame slots in native
   executables. A collection between two operations could free an intermediate
   BigInt that the generated code still held in a C variable.

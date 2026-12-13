@@ -77,6 +77,9 @@ zx_value __zxv_task_promise(void);
 /* A pending promise as {promise, resolve, reject}. Call either function later
  * to settle it. */
 zx_value __zxv_promise_with_resolvers(void);
+/* Reflect.defineProperty: a descriptor with get and set functions makes an
+ * accessor. Returns whether the property was defined. */
+zx_value __zxv_define_property(zx_value object, zx_value key, zx_value descriptor);
 void __zxv_throw(zx_value value);
 void __zxv_print(zx_value value);
 zx_value __zxv_call0(zx_value function);
@@ -138,6 +141,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_promise_info __zxv_promise_info
 #define zxv_task_promise __zxv_task_promise
 #define zxv_promise_with_resolvers __zxv_promise_with_resolvers
+#define zxv_define_property __zxv_define_property
 #define zxv_throw __zxv_throw
 #define zxv_print __zxv_print
 #define zxv_call0 __zxv_call0

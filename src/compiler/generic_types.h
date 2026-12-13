@@ -74,6 +74,24 @@ static Type *infer_argument(Node *pattern, const char *param, Type *value) {
   if (!pattern || !value) {
     return NULL;
   }
+  if (pattern->kind == N_TYPE_UNION) {
+    // A structured alternative such as () => T provides more information
+    // than matching the entire initializer against a bare T.
+    Node *first = pattern->a, *second = pattern->b;
+    if (first->kind == N_TYPE_NAME && !strcmp(first->text, param)) {
+      first = pattern->b;
+      second = pattern->a;
+    }
+    Type *candidate = infer_argument(first, param, value);
+    return candidate ? candidate : infer_argument(second, param, value);
+  }
+  if (pattern->kind == N_TYPE_FUNCTION && value->kind == ZX_FUNCTION) {
+    return infer_argument(pattern->a, param, value->result);
+  }
+  if (pattern->kind == N_TYPE_NAME && value->kind == TYPE_PROMISE &&
+      !strcmp(pattern->text, "Promise")) {
+    return infer_argument(pattern->items, param, value->element);
+  }
   if (pattern->kind == N_TYPE_ARRAY && value->kind == ZX_ARRAY) {
     return infer_argument(pattern->a, param, value->element);
   }
@@ -97,8 +115,13 @@ static Type *infer_argument(Node *pattern, const char *param, Type *value) {
 
 /* An inferred result has no annotation to instantiate. Substitute inside
  * containers and unions, keeping the polymorphic declaration unchanged. */
+typedef struct ResultPath {
+  Type *type;
+  const struct ResultPath *parent;
+} ResultPath;
+
 static Type *instantiate_inferred_result(Frontend *f, Scope *local, Type *result,
-                                         unsigned depth) {
+                                         unsigned depth, const ResultPath *path) {
   if (!result || depth > 64) {
     return result;
   }
@@ -106,12 +129,40 @@ static Type *instantiate_inferred_result(Frontend *f, Scope *local, Type *result
     Symbol *param = frontend_find(local, result->syntax->text, 1);
     return param && param->declaration == result->syntax ? param->type : result;
   }
+  for (const ResultPath *p = path; p; p = p->parent) {
+    if (p->type == result) {
+      return result;
+    }
+  }
+  ResultPath current = {result, path};
+  if (result->kind == ZX_OBJECT && !result->name) {
+    Type *copy = frontend_primitive(f, ZX_OBJECT);
+    *copy = *result;
+    copy->element =
+        instantiate_inferred_result(f, local, result->element, depth + 1, &current);
+    copy->present_element = instantiate_inferred_result(
+        f, local, result->present_element, depth + 1, &current);
+    int changed = copy->element != result->element ||
+                  copy->present_element != result->present_element;
+    Symbol **tail = &copy->properties;
+    for (Symbol *field = result->properties; field; field = field->next) {
+      *tail = source_alloc(&f->arena, sizeof **tail);
+      **tail = *field;
+      (*tail)->type =
+          instantiate_inferred_result(f, local, field->type, depth + 1, &current);
+      changed |= (*tail)->type != field->type;
+      tail = &(*tail)->next;
+    }
+    return changed ? copy : result;
+  }
   if (result->kind == TYPE_UNION || result->kind == ZX_ARRAY ||
       result->kind == TYPE_PROMISE) {
-    Type *element = instantiate_inferred_result(f, local, result->element, depth + 1);
-    Type *other = result->kind == TYPE_UNION
-                      ? instantiate_inferred_result(f, local, result->result, depth + 1)
-                      : result->result;
+    Type *element =
+        instantiate_inferred_result(f, local, result->element, depth + 1, &current);
+    Type *other =
+        result->kind == TYPE_UNION
+            ? instantiate_inferred_result(f, local, result->result, depth + 1, &current)
+            : result->result;
     if (element != result->element || other != result->result) {
       if (result->kind == TYPE_UNION) {
         return frontend_union(f, element, other);
@@ -225,7 +276,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
   if (result) {
     t->result = frontend_type(f, local, copy_type_syntax(f, result));
   } else {
-    t->result = instantiate_inferred_result(f, local, fn->result, 0);
+    t->result = instantiate_inferred_result(f, local, fn->result, 0, NULL);
   }
   return t;
 }

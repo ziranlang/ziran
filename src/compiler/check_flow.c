@@ -14,6 +14,9 @@ static int same(Node *a, Node *b) {
   if (a->kind == N_GET) {
     return !strcmp(a->text, b->text) && same(a->a, b->a);
   }
+  if (a->kind == N_INDEX && a->b->kind == N_NAME && b->b->kind == N_NAME) {
+    return a->b->symbol && same(a->b, b->b) && same(a->a, b->a);
+  }
   if (a->kind == N_INDEX && a->b->kind == N_STRING && b->b->kind == N_STRING) {
     return a->b->text_length == b->b->text_length &&
            !memcmp(a->b->text, b->b->text, a->b->text_length) && same(a->a, b->a);
@@ -34,6 +37,17 @@ Type *check_known(Check *c, Node *n) {
   for (Narrow *v = c->flow; v; v = v->next) {
     if (same(v->expression, n)) {
       return v->type;
+    }
+    // A newer binding for the key or receiver invalidates a previous read.
+    if (n->kind == N_INDEX && n->b->kind == N_NAME) {
+      if (same(v->expression, n->b)) {
+        return NULL;
+      }
+      for (Node *base = n->a; base; base = base->kind == N_GET ? base->a : NULL) {
+        if (same(v->expression, base)) {
+          return NULL;
+        }
+      }
     }
   }
   return NULL;
@@ -200,6 +214,19 @@ void check_narrow(Check *c, Node *n, int truth) {
     int loose = !strcmp(op, "==") || !strcmp(op, "!=");
     if (loose || !strcmp(op, "===") || !strcmp(op, "!==")) {
       int equal = truth == (op[0] == '=');
+      // An optional access produces undefined for a nullish receiver. If
+      // strict equality rules that out, the receiver was present on this path.
+      if (equal && !loose) {
+        for (int side = 0; side < 2; side++) {
+          Node *member = side ? n->a : n->b;
+          Type *other = (side ? n->b : n->a)->type;
+          if (other && (member->kind == N_GET || member->kind == N_INDEX) &&
+              (member->flags & F_OPTIONAL) &&
+              !check_assignable(frontend_undefined(f), other, 0)) {
+            check_narrow(c, member->a, 1);
+          }
+        }
+      }
       Node *value = n->a, *literal = n->b;
       if (value->kind == N_NULL || value->kind == N_UNDEFINED ||
           value->kind == N_STRING || value->kind == N_NUMBER || value->kind == N_BOOL) {
@@ -231,6 +258,11 @@ void check_narrow(Check *c, Node *n, int truth) {
         return;
       }
       if (literal->kind == N_NULL || literal->kind == N_UNDEFINED) {
+        if (!equal && (loose || literal->kind == N_UNDEFINED) &&
+            (value->kind == N_GET || value->kind == N_INDEX) &&
+            (value->flags & F_OPTIONAL)) {
+          check_narrow(c, value->a, 1);
+        }
         if (loose) {
           Type *result =
               equal ? check_union(f, select_kind(f, type, ZX_NULL, 1),
@@ -277,6 +309,9 @@ void check_narrow(Check *c, Node *n, int truth) {
     return;
   }
   if (truth && (n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX)) {
+    if ((n->kind == N_GET || n->kind == N_INDEX) && (n->flags & F_OPTIONAL)) {
+      check_narrow(c, n->a, 1);
+    }
     Type *t = check_known(c, n);
     if (!t) {
       t = frontend_infer(f, c->scope, n);

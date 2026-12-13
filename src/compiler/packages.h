@@ -65,6 +65,7 @@ void package_check(ZxRuntime *runtime, Arena *arena, const char *root, int annou
 
 typedef enum { PACKAGE_RESOURCE, PACKAGE_SOURCE, PACKAGE_TYPES } PackageImport;
 
+int package_has_mapping(Frontend *frontend, const char *import);
 char *package_resolve(Frontend *frontend, const char *import, PackageImport kind);
 char *package_type_interface(Frontend *frontend, const char *image,
                              const char **image_origin);

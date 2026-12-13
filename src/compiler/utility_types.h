@@ -93,8 +93,13 @@ static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
   }
   if (!keys || !utility_key(keys, NULL, ZX_STRING)) {
     out->element = base->element;
-    if (partial && out->element) {
+    out->present_element = base->present_element;
+    if (partial && out->element && !out->present_element) {
+      out->present_element = out->element;
       out->element = frontend_union(f, out->element, frontend_undefined(f));
+    } else if (required && out->present_element) {
+      out->element = out->present_element;
+      out->present_element = NULL;
     }
   }
   if (!keys || !utility_key(keys, NULL, ZX_NUMBER)) {

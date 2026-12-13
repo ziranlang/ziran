@@ -530,7 +530,7 @@ static Type *string_call(Check *c, Node *node, const char *name, size_t count) {
 }
 
 static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *method,
-                        size_t count) {
+                        size_t count, Type *context) {
   Frontend *f = c->frontend;
   if (method->mutates && frontend_readonly_array(receiver)) {
     source_error(n->source, n->start, "TS2339: %s is unavailable on a readonly array",
@@ -567,6 +567,18 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
         callback->result =
             kind == ARRAY_REDUCER ? accumulator : primitive(c, TYPE_UNKNOWN);
       }
+      Type *declared = NULL;
+      if (method->result == ARRAY_MAPPED && !receiver->numeric_view) {
+        if (n->a->annotation) {
+          if (n->a->annotation->next) {
+            source_error(n->source, n->start, "TS2558: map takes one type argument");
+          }
+          declared = frontend_type(f, c->scope, n->a->annotation);
+          callback->result = declared;
+        } else if (context && context->kind == ZX_ARRAY && context->element) {
+          callback->result = context->element;
+        }
+      }
       Type *fn = check_expression(c, arg, callback);
       if (kind == ARRAY_COMPARATOR && fn->kind == ZX_VOID) {
         break;
@@ -575,7 +587,7 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
         source_error(arg->source, arg->start, "TS2345: incompatible callback for %s",
                      method->name);
       }
-      mapped = fn->result;
+      mapped = declared ? declared : fn->result;
       if (receiver->numeric_view && method->result == ARRAY_MAPPED) {
         require_type(arg, mapped, item);
       }
@@ -1242,7 +1254,21 @@ static Type *call(Check *c, Node *n, Type *context) {
       if (id == ZX_BUILTIN_FOCUS && index == 1) {
         expected = primitive(c, ZX_NUMBER);
       }
-      Type *value = check_expression(c, a, expected);
+      if ((a->flags & F_SPREAD) && (id == 10 || id == 11 || id == ZX_BUILTIN_HYPOT)) {
+        Type *sequence = check_expression(c, a->a, NULL);
+        Type *item = frontend_iteration_element(f, sequence);
+        if (!item) {
+          source_error(a->source, a->start, "TS2488: spread requires an iterable");
+        }
+        require_type(a, item, expected);
+        continue;
+      }
+      Type *hint = expected;
+      if (id == ZX_BUILTIN_OBJECT_FROM_ENTRIES) {
+        Type *item = context && context->kind == ZX_OBJECT ? context->element : NULL;
+        hint = entry_context(c, a, NULL, item);
+      }
+      Type *value = check_expression(c, a, hint);
       if (id == ZX_BUILTIN_STRING_RAW && !index && value->kind != TYPE_ANY) {
         Type *raw = check_property(f, value, "raw");
         if (!raw || !check_property(f, raw, "length")) {
@@ -1390,7 +1416,7 @@ static Type *call(Check *c, Node *n, Type *context) {
         }
         value = primitive(c, ZX_STRING);
       } else if (signature) {
-        value = array_call(c, n, receiver, signature, count);
+        value = array_call(c, n, receiver, signature, count, context);
       } else if (kind == ZX_ARRAY && !strcmp(method, "join")) {
         if (count > 1) {
           source_error(n->source, n->start, "join accepts one optional separator");
@@ -1726,6 +1752,52 @@ static void check_truthiness(Node *n) {
   }
 }
 
+static int const_assertion(Node *n) {
+  return n->kind == N_CAST && n->annotation && n->annotation->text &&
+         !strcmp(n->annotation->text, "const");
+}
+
+static Symbol *spread_member(Type *type, const char *name) {
+  for (Symbol *field = type->properties; field; field = field->next) {
+    if (!strcmp(field->name, name)) {
+      return field;
+    }
+  }
+  return NULL;
+}
+
+// Spreading a union copies the fields available on the selected branch. A
+// field absent on another branch becomes optional, not an index signature.
+static Type *spread_shape(Check *c, Type *type) {
+  if (type->kind == ZX_VOID || type->kind == ZX_NULL) {
+    return primitive(c, ZX_OBJECT);
+  }
+  if (type->kind != TYPE_UNION) {
+    return type;
+  }
+  Type *left = spread_shape(c, type->element), *right = spread_shape(c, type->result);
+  Type *out = primitive(c, ZX_OBJECT);
+  out->element = check_union(c->frontend, left->element, right->element);
+  out->symbol_index = check_union(c->frontend, left->symbol_index, right->symbol_index);
+  out->number_index = check_union(c->frontend, left->number_index, right->number_index);
+  for (int side = 0; side < 2; side++) {
+    Type *source = side ? right : left, *other = side ? left : right;
+    for (Symbol *p = source->properties; p; p = p->next) {
+      if (spread_member(out, p->name)) {
+        continue;
+      }
+      Symbol *q = spread_member(other, p->name);
+      Symbol *field = source_alloc(&c->frontend->arena, sizeof *field);
+      field->name = p->name;
+      field->type = q ? check_union(c->frontend, p->type, q->type) : p->type;
+      field->optional = !q || q->optional || p->optional;
+      field->next = out->properties;
+      out->properties = field;
+    }
+  }
+  return out;
+}
+
 /* A short circuit skips the rest of the chain. Add its undefined result
  * only at the boundary, leaving genuine nullable properties in intermediate
  * types so that a?.required.value and a?.optional.value stay distinct. */
@@ -1788,23 +1860,56 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       t = frontend_template_strings(c->frontend);
       break;
     }
+    expected = strip_nullish(c->frontend, expected);
     Type *element = expected && expected->kind == ZX_ARRAY ? expected->element : NULL,
          *inferred = NULL;
+    int contextual_tuple =
+        element && expected->syntax && expected->syntax->kind == N_TYPE_TUPLE;
+    Node *position = contextual_tuple ? expected->syntax->items : NULL;
+    Node *tuple = contextual_tuple || c->const_context
+                      ? source_node(n->source, N_TYPE_TUPLE, n->start)
+                      : NULL;
+    if (tuple && c->const_context) {
+      tuple->flags |= F_READONLY;
+    }
+    Node **tail = tuple ? &tuple->items : NULL;
     for (Node *item = n->items; item; item = item->next) {
       if (item->flags & F_SPREAD) {
-        Type *spread = check_expression(c, item->a, NULL);
+        Type *spread = check_expression(c, item->a, tuple ? NULL : expected);
         Type *item_element = frontend_iteration_element(c->frontend, spread);
         if (!item_element) {
           source_error(item->source, item->start,
                        "TS2488: spread requires an iterable");
         }
+        require_type(item, item_element, element);
         inferred = check_union(c->frontend, inferred, widen(item_element));
+        position = tuple = NULL;
         continue;
       }
-      Type *value = check_expression(c, item, element);
-      require_type(item, value, element);
+      if (tuple && contextual_tuple && !position && !expected->rest) {
+        source_error(item->source, item->start, "TS2322: too many tuple elements");
+      }
+      Type *target = position                                      ? position->type
+                     : tuple && contextual_tuple && expected->rest ? expected->result
+                                                                   : element;
+      Type *value = check_expression(c, item, target);
+      require_type(item, value, target);
+      if (tuple) {
+        *tail = source_node(n->source, N_TYPE_NAME, item->start);
+        (*tail)->type = target && target->kind == TYPE_UNKNOWN ? widen(value) : value;
+        tail = &(*tail)->next;
+        position = position ? position->next : NULL;
+      }
       inferred =
-          check_union(c->frontend, inferred, c->const_context ? value : widen(value));
+          check_union(c->frontend, inferred,
+                      c->const_context || const_assertion(item) ? value : widen(value));
+    }
+    if (tuple) {
+      if (position && !(position->flags & (F_REST | F_OPTIONAL))) {
+        source_error(n->source, n->start, "TS2322: missing tuple element");
+      }
+      t = frontend_type(c->frontend, c->scope, tuple);
+      break;
     }
     t = primitive(c, ZX_ARRAY);
     t->element = element ? element : inferred ? inferred : primitive(c, TYPE_ANY);
@@ -1818,18 +1923,36 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     for (Node *p = n->items; p; p = p->next) {
       if (p->flags & F_SPREAD) {
         Type *spread = check_expression(c, p->a, NULL);
-        if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_OBJECT) {
+        Type *present = strip_nullish(c->frontend, spread);
+        if (!present ||
+            (present->kind != TYPE_ANY && frontend_kind(present) != ZX_OBJECT)) {
           source_error(p->source, p->start,
                        "TS2698: object spread requires an object type");
         }
+        if (frontend_kind(spread) != ZX_OBJECT) {
+          p->flags |= F_OPTIONAL;
+        }
+        spread = spread_shape(c, spread);
+        t->number_index =
+            check_union(c->frontend, t->number_index, spread->number_index);
         t->symbol_index =
             check_union(c->frontend, t->symbol_index, spread->symbol_index);
         t->element = check_union(c->frontend, t->element, spread->element);
         for (Symbol *s = spread->properties; s; s = s->next) {
           Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
           prop->name = s->name;
-          prop->type = widen(s->type);
+          prop->type = s->type;
           prop->optional = s->optional;
+          // An optional override leaves an existing property in place when
+          // absent. Its result is required if the earlier field was required.
+          if (s->optional) {
+            Symbol *prior = spread_member(t, s->name);
+            if (prior) {
+              prop->optional = prior->optional;
+              prop->type = check_union(c->frontend, prior->type,
+                                       check_without(c->frontend, s->type, ZX_VOID));
+            }
+          }
           prop->next = t->properties;
           t->properties = prop;
         }
@@ -1907,7 +2030,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       require_type(p, value, target);
       Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
       prop->name = p->text;
-      prop->type = target || c->const_context ? value : widen(value);
+      prop->type =
+          target || c->const_context || const_assertion(p->a) ? value : widen(value);
       prop->next = t->properties;
       t->properties = prop;
     }
@@ -2009,8 +2133,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     break;
   case N_CAST: {
     Type *target = frontend_type(c->frontend, c->scope, n->annotation);
-    int assertion = target->kind == TYPE_UNKNOWN && n->annotation->text &&
-                    !strcmp(n->annotation->text, "const");
+    int assertion = target->kind == TYPE_UNKNOWN && const_assertion(n);
     int previous_const = c->const_context;
     c->const_context = assertion;
     Type *value = check_expression(c, n->a,
@@ -2411,5 +2534,7 @@ void check_binding(Check *c, Node *n) {
       return;
     }
   }
-  pattern(c, n->a, declared ? declared : widen(value));
+  // A const binding keeps its initializer's literal alternatives. Widen only
+  // mutable bindings, whose later writes need the primitive type.
+  pattern(c, n->a, declared ? declared : (n->flags & F_CONST) ? value : widen(value));
 }

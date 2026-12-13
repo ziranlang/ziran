@@ -394,6 +394,7 @@ struct ZxRuntime {
   ZxHeap *heap;
   ZxHeap *spare_string;
   ZxHeap *interned_bytes[64];
+  ZxHeap *short_ascii[128];
   ZxValue empty_pack;
   ZxFrame *frame;
   ZxStackChunk *stack, *stack_base;

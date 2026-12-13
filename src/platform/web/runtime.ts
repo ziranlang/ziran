@@ -15,6 +15,15 @@ import {
   type Settlement
 } from "./promise.ts";
 import { compile } from "./compile.ts";
+import {
+  DataView,
+  f16round,
+  numericViews,
+  numericViewConstructors,
+  setViewIndex,
+  typedStatics,
+  viewMember
+} from "./views.ts";
 import { linkNumeric } from "./numeric.ts";
 import { escapeRegExp, portableRegExp } from "./regexp.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
@@ -54,7 +63,7 @@ const mathBuiltins: Record<number, (...args: number[]) => number> = {
   70: Math.cosh,
   71: Math.expm1,
   72: Math.fround,
-  73: (x: number) => (Math as any).f16round(x),
+  73: f16round,
   74: Math.log1p,
   75: Math.sinh,
   76: Math.tanh,
@@ -978,7 +987,8 @@ export class Runtime {
             // lookups observe the program's own prototype extensions.
             this.mathNamespace ??= Object.create(this.objectPrototype, {
               ...Object.getOwnPropertyDescriptors(Math),
-              sumPrecise: { value: sumPrecise, writable: true, configurable: true }
+              sumPrecise: { value: sumPrecise, writable: true, configurable: true },
+              f16round: { value: f16round, writable: true, configurable: true }
             });
             return this.mathNamespace;
           }
@@ -1205,7 +1215,7 @@ export class Runtime {
             return Reflect.construct(constructor, values);
           }
           if (operation === 1) {
-            return Reflect.apply(constructor.of, constructor, values);
+            return Reflect.apply(typedStatics.of, constructor, values);
           }
           if (operation === 2) {
             const callback = values[1];
@@ -1213,7 +1223,7 @@ export class Runtime {
               values[1] = (...items: unknown[]) =>
                 callback(...items.slice(0, callback.arity));
             }
-            return Reflect.apply(constructor.from, constructor, values);
+            return Reflect.apply(typedStatics.from, constructor, values);
           }
           throw Error("invalid typed array operation");
         }
@@ -2196,27 +2206,6 @@ function binary(op, a, b) {
   }
 }
 
-// Indexed by the numeric kind minus two. DataView occupies kind 12.
-const numericViews = [
-  Int8Array,
-  Uint8Array,
-  Uint8ClampedArray,
-  Int16Array,
-  Uint16Array,
-  Int32Array,
-  Uint32Array,
-  Float32Array,
-  Float64Array,
-  (globalThis as any).Float16Array,
-  undefined,
-  BigInt64Array,
-  BigUint64Array
-];
-
-const numericViewConstructors = Object.fromEntries(
-  numericViews.filter((ctor) => ctor !== undefined).map((ctor) => [ctor.name, ctor])
-);
-
 // Convert a genuinely asynchronous host wait into a ZX promise so that
 // awaiting its value resumes the same task as other runtime promises.
 const atomicsNamespace = Object.create(Atomics);
@@ -2563,7 +2552,7 @@ function getProperty(obj, key) {
       return obj[key].bind(obj);
     }
     if (key === "toString") {
-      return () => `function ${obj.name}() { [native code] }`;
+      return obj[key].bind(obj);
     }
     if (["length", "name", "prototype", "arguments", "caller"].includes(key)) {
       return obj[key];
@@ -2580,7 +2569,6 @@ function getProperty(obj, key) {
     return obj[key].bind(obj);
   }
   if (typeof key === "number" && Array.isArray(obj)) {
-    checkProperty(obj, key);
     return obj[key];
   }
   if (
@@ -2603,8 +2591,7 @@ function getProperty(obj, key) {
     }
     return callable;
   }
-  checkProperty(obj, key);
-  const member = obj[key];
+  const member = viewMember(obj[key]);
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
     key !== "constructor" &&
@@ -2665,33 +2652,15 @@ function getProperty(obj, key) {
 }
 
 function setProperty(obj, key, value) {
-  checkProperty(obj, key);
-  if (typeof obj === "string") {
-    throw Error("property assignment requires an object");
+  if (
+    ArrayBuffer.isView(obj) &&
+    (typeof key === "number" || typeof key === "string") &&
+    setViewIndex(obj, key, value)
+  ) {
+    return;
   }
+  // Ordinary [[Set]] also visits the prototype of a primitive receiver.
   obj[key] = value;
-}
-
-function checkProperty(value, key) {
-  if (value != null && (typeof key === "boolean" || key == null)) {
-    return;
-  }
-  if (ArrayBuffer.isView(value) && typeof key === "number") {
-    return;
-  }
-  if (
-    (Array.isArray(value) || typeof value === "string") &&
-    ["string", "number", "symbol"].includes(typeof key)
-  ) {
-    return;
-  }
-  if (
-    value === null ||
-    (typeof value !== "object" && typeof value !== "function") ||
-    !["string", "number", "symbol"].includes(typeof key)
-  ) {
-    throw Error("property access requires an object");
-  }
 }
 
 function operands(read, instruction: number[], start: number) {
@@ -2867,7 +2836,7 @@ function method(value, name, args) {
     (Array.isArray(value) || ArrayBuffer.isView(value)) &&
     ["keys", "values", "entries"].includes(name)
   ) {
-    return (value as any)[name]();
+    return Reflect.apply(viewMember((value as any)[name]), value, []);
   }
   if (
     ArrayBuffer.isView(value) &&
@@ -2882,15 +2851,18 @@ function method(value, name, args) {
     ) {
       args[0] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
     }
-    return (value as any)[name](...args);
+    return Reflect.apply(viewMember((value as any)[name]), value, args);
   }
   if (
     Array.isArray(value) &&
     ((name === "join" && args.length <= 1) || (name === "toString" && !args.length))
   ) {
-    return value.join(args[0]);
+    return Reflect.apply(value[name], value, args);
   }
   if (name === "toString" && !args.length) {
+    if (value != null && typeof value.toString === "function") {
+      return Reflect.apply(value.toString, value, []);
+    }
     return primitiveText(value);
   }
   if (stringMethods.has(name)) {
@@ -2917,7 +2889,7 @@ function method(value, name, args) {
   ) {
     // Receiver objects outside the primitive fast paths, such as prototype
     // objects themselves, keep ordinary method-call semantics.
-    return (value as any)[name].apply(value, args);
+    return Reflect.apply(viewMember((value as any)[name]), value, args);
   }
   throw Error("unsupported method");
 }

@@ -93,7 +93,6 @@ int css_motion_transition(const CssMotionSpec *, unsigned, CssTransition *);
 size_t css_motion_animations(const CssMotionSpec *);
 CssAnimation css_motion_animation(const CssMotionSpec *, size_t);
 int css_motion_keyframe_easing(const CssMotionSpec *, CssEasing *);
-uint64_t css_keyframe_declarations(const char *, Style *, const Style *, const char *);
 
 typedef struct {
   double position;

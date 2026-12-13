@@ -1224,8 +1224,45 @@ void css_selector_free(CssSelector *selector) {
 
 static unsigned char selector_ids[512], selector_attributes[512];
 static int observe_all_ids, observe_all_attributes;
+static unsigned pointer_states, class_states[64];
+
+/* A focus change on the root should not invalidate every descendant's
+ * cached style if only specific controls use :focus-within. Index each
+ * compound by one required class bit. Collisions only retain extra state.
+ * Functional selectors can test another element, so keep their states on
+ * every node, as well as any state that has no required class. */
+static void observe_pointer_states(const Compound *compound) {
+  unsigned states = compound->states & (CSS_HOVER | CSS_ACTIVE | CSS_FOCUS |
+                                        CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN);
+  if (!states) {
+    return;
+  }
+  CssFilterPart part;
+  filter_compound(compound->text, &part);
+  if (!part.classes || strchr(compound->text, '(')) {
+    pointer_states |= states;
+  } else {
+    class_states[__builtin_ctzll(part.classes)] |= states;
+  }
+}
+
+unsigned css_cache_state(const CssNode *node) {
+  unsigned mask =
+      CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
+  unsigned observed = ~mask | pointer_states;
+  if (node->state & ~observed) {
+    CssNodeFilter filter;
+    css_filter_node(node, &filter);
+    for (uint64_t bits = filter.classes; bits; bits &= bits - 1) {
+      observed |= class_states[__builtin_ctzll(bits)];
+    }
+  }
+  return node->state & observed;
+}
 
 void css_selector_observations_clear(void) {
+  pointer_states = 0;
+  memset(class_states, 0, sizeof class_states);
   memset(selector_ids, 0, sizeof selector_ids);
   memset(selector_attributes, 0, sizeof selector_attributes);
   observe_all_ids = observe_all_attributes = 0;
@@ -1259,6 +1296,7 @@ static void observe_selector(const char *selector) {
     observe_all_attributes = 1;
   }
   if (strchr(selector, '\\')) {
+    pointer_states = ~0u;
     observe_all_ids = observe_all_attributes = 1;
     return;
   }
@@ -1319,6 +1357,7 @@ CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
       for (int i = 0; i < nc; i++) {
         c[i].states = compound_states(c[i].text);
         c[i].nested_states = c[i].states ? nested_states(c[i].text) : 0;
+        observe_pointer_states(&c[i]);
       }
       memcpy(part->compounds, c, bytes);
       compiled = part;

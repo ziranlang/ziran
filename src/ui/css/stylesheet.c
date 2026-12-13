@@ -113,11 +113,10 @@ typedef struct {
 
 typedef struct {
   char selector[CSS_MAX_SELECTOR];
-  char decls[CSS_MAX_DECLS];
-  int decl_len;
+  CssProperty *decls;
   int order, next_structural;
   Layer *layer;
-  int has_custom_properties, has_container;
+  int has_custom_properties, has_container, has_important;
   unsigned ancestor_states;
   const MediaCondition *media;
   char scope[64];
@@ -165,6 +164,7 @@ static int nrules, rule_capacity;
  * selectors without a positive class, ID or tag requirement. */
 typedef struct {
   uint64_t any, classes[64], tags[32], ids[32];
+  uint64_t stateful, variables;
 } RuleIndex;
 
 static RuleIndex *rule_index;
@@ -217,7 +217,7 @@ static size_t node_key_length, node_key_capacity;
 
 typedef struct {
   double position;
-  char *decls;
+  CssProperty *decls;
 } KeyframeSource;
 
 typedef struct Keyframes {
@@ -581,33 +581,27 @@ static int add_rule(CP *p, const char *selector) {
   return index;
 }
 
-static void append_decl(CP *p, Rule *r, const char *decl) {
-  char buf[CSS_MAX_DECLS];
-  char *s;
-
-  snprintf(buf, sizeof buf, "%s", decl);
-  s = trim(buf);
+static void append_decl(CP *p, char *decls, size_t *used, char *chunk) {
+  char *s = trim(chunk);
   if (!*s) {
     return;
   }
   if (*s == '@') {
     css_die(p, "unsupported at-rule");
   }
-  if (!strncasecmp(s, "container", 9)) {
-    r->has_container = 1;
-  }
   if (!strncasecmp(s, "transition", 10) &&
       (s[10] == '-' || s[10] == ':' || isspace((unsigned char)s[10]))) {
     has_transition_rules = 1;
   }
-  if (r->decl_len && r->decl_len < CSS_MAX_DECLS - 1) {
-    r->decls[r->decl_len++] = ';';
-  }
-  if (r->decl_len + (int)strlen(s) >= CSS_MAX_DECLS) {
+  size_t length = strlen(s);
+  if (*used + !!*used + length >= CSS_MAX_DECLS) {
     css_die(p, "rule too large");
   }
-  strcpy(r->decls + r->decl_len, s);
-  r->decl_len += (int)strlen(s);
+  if (*used) {
+    decls[(*used)++] = ';';
+  }
+  memcpy(decls + *used, s, length + 1);
+  *used += length;
 }
 
 static void combine_selector(CP *p, const char *parent, const char *child, char *out,
@@ -688,18 +682,57 @@ static void combine_selector(CP *p, const char *parent, const char *child, char 
 
 static void parse_block(CP *p, const char *selector);
 
-static int custom_property(const CssDeclaration *declaration) {
-  return declaration->name[0] == '-' && declaration->name[1] == '-';
+static int custom_property(const CssProperty *property) {
+  return property->name[0] == '-' && property->name[1] == '-';
 }
 
-static int has_custom_properties(const char *text) {
-  CssDeclaration declaration;
-  while (css_declaration(&text, &declaration)) {
-    if (custom_property(&declaration)) {
-      return 1;
+static CssProperty *parse_declarations(const char *text) {
+  CssProperty *first = NULL, **tail = &first;
+  CssDeclaration decl;
+  while (text && css_declaration(&text, &decl)) {
+    size_t name = strlen(decl.name) + 1, value = strlen(decl.value) + 1;
+    CssProperty *property = malloc(sizeof *property + name + value);
+    if (!property) {
+      css_die(NULL, "cannot allocate CSS declaration");
     }
+    property->next = NULL;
+    property->important = decl.important;
+    memcpy(property->name, decl.name, name);
+    memcpy(property->name + name, decl.value, value);
+    property->value = property->name + name;
+    *tail = property;
+    tail = &property->next;
   }
-  return 0;
+  return first;
+}
+
+static void free_declarations(CssProperty *property) {
+  while (property) {
+    CssProperty *next = property->next;
+    free(property);
+    property = next;
+  }
+}
+
+static void finish_rule(int index, const char *text) {
+  Rule *rule = &rules[index];
+  rule->decls = parse_declarations(text);
+  for (const CssProperty *decl = rule->decls; decl; decl = decl->next) {
+    rule->has_custom_properties |= custom_property(decl);
+    rule->has_container |= !strncasecmp(decl->name, "container", 9);
+    rule->has_important |= decl->important;
+  }
+  rule->ancestor_states =
+      css_observed_states(rule->selector, rule->has_custom_properties);
+  observed_states |= rule->ancestor_states;
+  RuleIndex *block = &rule_index[index / 64];
+  uint64_t bit = UINT64_C(1) << (index % 64);
+  if (rule->ancestor_states) {
+    block->stateful |= bit;
+  }
+  if (rule->has_custom_properties || rule->has_container) {
+    block->variables |= bit;
+  }
 }
 
 static double keyframe_position(CP *p, const char *selector) {
@@ -776,10 +809,7 @@ static void parse_keyframes(CP *p, char *name) {
       }
       group->frames = frames;
       double position = keyframe_position(p, trim(part));
-      char *source = strdup(decls);
-      if (!source) {
-        css_die(p, "cannot allocate keyframe declarations");
-      }
+      CssProperty *source = parse_declarations(decls);
       size_t at = group->count++;
       while (at && group->frames[at - 1].position > position) {
         group->frames[at] = group->frames[at - 1];
@@ -1152,6 +1182,8 @@ static void parse_sheet(CP *p, int nested) {
 static void parse_block(CP *p, const char *selector) {
   // A nested block can move the rule array while its parent is still open.
   int rule = add_rule(p, selector);
+  char decls[CSS_MAX_DECLS] = {0};
+  size_t used = 0;
 
   for (;;) {
     char chunk[CSS_MAX_DECLS];
@@ -1163,12 +1195,9 @@ static void parse_block(CP *p, const char *selector) {
       css_die(p, "unterminated rule");
     }
     if (kind == ';' || kind == '}') {
-      append_decl(p, &rules[rule], chunk);
+      append_decl(p, decls, &used, chunk);
       if (kind == '}') {
-        rules[rule].has_custom_properties = has_custom_properties(rules[rule].decls);
-        rules[rule].ancestor_states = css_observed_states(
-            rules[rule].selector, rules[rule].has_custom_properties);
-        observed_states |= rules[rule].ancestor_states;
+        finish_rule(rule, decls);
         return;
       }
       continue;
@@ -1240,6 +1269,7 @@ static void rules_changed(void) {
 void css_reset(void) {
   for (int i = 0; i < nrules; i++) {
     css_selector_free(rules[i].compiled);
+    free_declarations(rules[i].decls);
   }
   free(rules);
   free(rule_index);
@@ -1255,7 +1285,7 @@ void css_reset(void) {
   while (keyframes) {
     Keyframes *next = keyframes->next;
     for (size_t i = 0; i < keyframes->count; i++) {
-      free(keyframes->frames[i].decls);
+      free_declarations(keyframes->frames[i].decls);
     }
     free(keyframes->frames);
     free(keyframes);
@@ -1381,28 +1411,24 @@ int css_state_affects_descendants(const CssNode *node, unsigned changed) {
   if (!(changed & observed_states)) {
     return 0;
   }
-  for (int i = 0; i < nrules; i++) {
-    const Rule *rule = &rules[i];
-    if ((rule->ancestor_states & changed) && active_rule(rule) &&
-        css_selector_affects_descendants(rule->compiled, node, changed,
-                                         rule->has_custom_properties)) {
-      return 1;
+  for (int base = 0; base < nrules; base += 64) {
+    uint64_t remaining = rule_index[base / 64].stateful;
+    for (; remaining; remaining &= remaining - 1) {
+      const Rule *rule = &rules[base + first_bit(remaining)];
+      if ((rule->ancestor_states & changed) && active_rule(rule) &&
+          css_selector_affects_descendants(rule->compiled, node, changed,
+                                           rule->has_custom_properties)) {
+        return 1;
+      }
     }
   }
   return 0;
 }
 
-static void variables(const char *text, int important) {
-  if (!text) {
-    return;
-  }
-  if (important && !strchr(text, '!')) {
-    return;
-  }
-  CssDeclaration decl;
-  while (css_declaration(&text, &decl)) {
-    if (decl.important == important && custom_property(&decl)) {
-      css_cascade_variable(decl.name, decl.value);
+static void variables(const CssProperty *decl, int important) {
+  for (; decl; decl = decl->next) {
+    if (decl->important == important && custom_property(decl)) {
+      css_cascade_variable(decl->name, decl->value);
     }
   }
 }
@@ -1646,14 +1672,19 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
   css_filter_node(node, &filter);
 
   for (int base = 0; base < nrules; base += 64) {
-    uint64_t remaining = candidates(&rule_index[base / 64], &filter);
+    const RuleIndex *block = &rule_index[base / 64];
+    if (custom_properties_only && !block->variables) {
+      continue;
+    }
+    uint64_t remaining = candidates(block, &filter);
+    if (custom_properties_only) {
+      remaining &= block->variables;
+    }
     for (; remaining; remaining &= remaining - 1) {
       int i = base + (int)first_bit(remaining);
       int spec = 0;
       Rule *rule = &rules[i];
-      if ((custom_properties_only && !rule->has_custom_properties &&
-           !rule->has_container) ||
-          !css_filter_allows(&rule->filter, &filter) || !active_rule(rule)) {
+      if (!css_filter_allows(&rule->filter, &filter) || !active_rule(rule)) {
         continue;
       }
       const CssNode *scope = *rule->scope ? scope_root(node, rule->scope) : NULL;
@@ -1677,16 +1708,18 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
   return nm;
 }
 
-static void container_declarations(Scope *scope, const char *text, int important) {
-  CssDeclaration decl;
-  while (text && css_declaration(&text, &decl)) {
-    if (decl.important != important || strncasecmp(decl.name, "container", 9) ||
-        !css_property_grammar(decl.name, decl.value)) {
+static void container_declarations(Scope *scope, const CssProperty *decl,
+                                   int important) {
+  for (; decl; decl = decl->next) {
+    if (decl->important != important || strncasecmp(decl->name, "container", 9) ||
+        !css_property_grammar(decl->name, decl->value)) {
       continue;
     }
+    char value[sizeof((CssDeclaration *)0)->value];
+    strcpy(value, decl->value);
     char *names = NULL, *type = NULL;
-    if (!strcasecmp(decl.name, "container")) {
-      names = decl.value;
+    if (!strcasecmp(decl->name, "container")) {
+      names = value;
       char *slash = strchr(names, '/');
       if (slash) {
         *slash = 0;
@@ -1694,10 +1727,10 @@ static void container_declarations(Scope *scope, const char *text, int important
       } else {
         type = "normal";
       }
-    } else if (!strcasecmp(decl.name, "container-name")) {
-      names = decl.value;
-    } else if (!strcasecmp(decl.name, "container-type")) {
-      type = decl.value;
+    } else if (!strcasecmp(decl->name, "container-name")) {
+      names = value;
+    } else if (!strcasecmp(decl->name, "container-type")) {
+      type = value;
     }
     if (names) {
       strcpy(scope->names, !strcasecmp(trim(names), "none") ? "" : trim(names));
@@ -1712,7 +1745,7 @@ static void container_declarations(Scope *scope, const char *text, int important
 
 /* Cascade after collecting variables, so later custom property definitions
  * participate in substitution. Accumulate only queried declarations. */
-static void cascade_style_features(Scope *scope, const CssNode *node,
+static void cascade_style_features(Scope *scope, const CssProperty *inline_style,
                                    const Match *matches, int count) {
   if (scope->value_capacity < style_feature_count) {
     void *values = realloc(scope->values, style_feature_count * sizeof *scope->values);
@@ -1733,23 +1766,20 @@ static void cascade_style_features(Scope *scope, const CssNode *node,
       char before[512];
       for (int i = 0; i <= count; i++) {
         const Rule *rule = i < count ? matched_rule(matches, i, important) : NULL;
-        const char *text = rule                   ? rule->decls
-                           : node->pseudo_element ? NULL
-                                                  : node->inline_style;
+        const CssProperty *decl = rule ? rule->decls : inline_style;
         if (!i || !rule || layer != rule->layer) {
           strcpy(before, out);
           layer = rule ? rule->layer : NULL;
         }
-        CssDeclaration decl;
-        while (text && css_declaration(&text, &decl)) {
-          if (decl.important != important ||
-              (strcasecmp(decl.name, f->name) &&
-               (strcasecmp(decl.name, "all") || !strcasecmp(f->name, "direction") ||
+        for (; decl; decl = decl->next) {
+          if (decl->important != important ||
+              (strcasecmp(decl->name, f->name) &&
+               (strcasecmp(decl->name, "all") || !strcasecmp(f->name, "direction") ||
                 !strcasecmp(f->name, "unicode-bidi")))) {
             continue;
           }
           char value[512];
-          if (!css_specified_value(decl.name, decl.value, value)) {
+          if (!css_specified_value(decl->name, decl->value, value)) {
             continue;
           }
           if (!strcasecmp(value, "revert-layer")) {
@@ -1769,7 +1799,8 @@ static void cascade_style_features(Scope *scope, const CssNode *node,
   }
 }
 
-static void own_variables(const CssNode *node, const Match *matches, int count) {
+static void own_variables(const CssProperty *inline_style, const Match *matches,
+                          int count) {
   Scope *scope = &scopes[nscopes - 1];
   scope->names[0] = 0;
   scope->containment = 0;
@@ -1784,13 +1815,13 @@ static void own_variables(const CssNode *node, const Match *matches, int count) 
         container_declarations(scope, rule->decls, important);
       }
     }
-    if (!node->pseudo_element) {
-      variables(node->inline_style, important);
-      container_declarations(scope, node->inline_style, important);
+    if (inline_style) {
+      variables(inline_style, important);
+      container_declarations(scope, inline_style, important);
     }
   }
   if (style_features) {
-    cascade_style_features(scope, node, matches, count);
+    cascade_style_features(scope, inline_style, matches, count);
   }
   scope->end_mark = css_variables_mark();
 }
@@ -1798,7 +1829,9 @@ static void own_variables(const CssNode *node, const Match *matches, int count) 
 static void node_variables(const CssNode *node) {
   Match matches[CSS_MAX_MATCH];
   int count = matching(node, matches, !style_features);
-  own_variables(node, matches, count);
+  CssProperty *inline_style = parse_declarations(node->inline_style);
+  own_variables(inline_style, matches, count);
+  free_declarations(inline_style);
 }
 
 static void key_append(const void *data, size_t length) {
@@ -1889,7 +1922,8 @@ static void enter_scope(void) {
   scope->mark = css_variables_mark();
 }
 
-static int scoped_variables(const CssNode **path, int count, Match *own) {
+static int scoped_variables(const CssNode **path, int count, Match *own,
+                            const CssProperty *inline_style) {
   root_scope();
   int depth = 0;
   while (!needs_relatives && depth < nscopes && depth < count - 1) {
@@ -1907,7 +1941,7 @@ static int scoped_variables(const CssNode **path, int count, Match *own) {
     enter_scope();
     if (depth == count - 1) {
       int own_count = matching(node, own, 0);
-      own_variables(node, own, own_count);
+      own_variables(inline_style, own, own_count);
       return own_count;
     }
     node_variables(node);
@@ -2038,7 +2072,9 @@ void css_compute(const CssNode *node, Style *style) {
     path[depth++] = ancestor;
   }
   Match matches[CSS_MAX_MATCH];
-  int count = scoped_variables(path, depth, matches);
+  CssProperty *inline_style =
+      node->pseudo_element ? NULL : parse_declarations(node->inline_style);
+  int count = scoped_variables(path, depth, matches, inline_style);
   memset(style, 0, sizeof *style);
   style->pointer_events = 2;
   const Style *parent = node->pseudo_element ? node->computed
@@ -2066,27 +2102,30 @@ void css_compute(const CssNode *node, Style *style) {
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
-      css_writing_declarations(matched_rule(matches, i, important)->decls, style,
-                               parent, important);
-      css_color_declarations(matched_rule(matches, i, important)->decls, style, parent,
-                             important);
+      const Rule *rule = matched_rule(matches, i, important);
+      if (!important || rule->has_important) {
+        css_writing_declarations(rule->decls, style, parent, important);
+        css_color_declarations(rule->decls, style, parent, important);
+      }
     }
-    if (!node->pseudo_element && node->inline_style) {
-      css_writing_declarations(node->inline_style, style, parent, important);
-      css_color_declarations(node->inline_style, style, parent, important);
+    if (inline_style) {
+      css_writing_declarations(inline_style, style, parent, important);
+      css_color_declarations(inline_style, style, parent, important);
     }
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
       const Rule *rule = matched_rule(matches, i, important);
-      css_declarations(rule->decls, style, parent, rule->selector, important,
-                       rule->scope);
+      if (!important || rule->has_important) {
+        css_declarations(rule->decls, style, parent, rule->selector, important,
+                         rule->scope);
+      }
     }
-    if (!node->pseudo_element && node->inline_style) {
-      css_declarations(node->inline_style, style, parent, "inline style", important,
-                       NULL);
+    if (inline_style) {
+      css_declarations(inline_style, style, parent, "inline style", important, NULL);
     }
   }
+  free_declarations(inline_style);
   if (style->pointer_events == 2) {
     style->pointer_events = parent ? parent->pointer_events : 0;
   }
@@ -2104,20 +2143,22 @@ void css_compute(const CssNode *node, Style *style) {
 }
 
 void css_apply_inline(const char *text, Style *style) {
+  CssProperty *decls = parse_declarations(text);
   root_scope();
   leave_scopes(0);
   for (int important = 0; important <= 1; important++) {
-    variables(text, important);
+    variables(decls, important);
   }
   unsigned char inherited = style->pointer_events, x = style->overflow_x,
                 y = style->overflow_y;
   for (int important = 0; important <= 1; important++) {
-    css_writing_declarations(text, style, NULL, important);
-    css_color_declarations(text, style, NULL, important);
+    css_writing_declarations(decls, style, NULL, important);
+    css_color_declarations(decls, style, NULL, important);
   }
   for (int important = 0; important <= 1; important++) {
-    css_declarations(text, style, NULL, "inline style", important, NULL);
+    css_declarations(decls, style, NULL, "inline style", important, NULL);
   }
+  free_declarations(decls);
   if (style->pointer_events == 2) {
     style->pointer_events = inherited;
   }

@@ -112,7 +112,7 @@ static int text(const char *value) {
 }
 
 static int append_node(const CssNode *p, unsigned observed) {
-  unsigned state = p->state & observed;
+  unsigned state = css_cache_state(p) & observed;
   const char *id = css_selector_observes_id(p->id) ? p->id : NULL;
   if (!append(&state, sizeof state) || !text(p->tag) || !text(id) ||
       !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element) ||

@@ -19,6 +19,7 @@ typedef struct {
 } Check;
 
 Type *check_expression(Check *, Node *, Type *);
+int check_tracks_assignment(const Node *);
 int check_statement(Check *, Node *);
 Type *check_union(Frontend *, Type *, Type *);
 Type *check_property(Frontend *, Type *, const char *);

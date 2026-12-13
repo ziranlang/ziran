@@ -1682,10 +1682,7 @@ static void check_field_write(Node *access, Type *object) {
 static void check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
-  if (!decl ||
-      (!(decl->flags & F_VAR) &&
-       !(decl->kind == N_BIND && !decl->b && decl->annotation)) ||
-      (decl->flags & (F_AMBIENT | F_DEFINITE))) {
+  if (!check_tracks_assignment(decl)) {
     return;
   }
   for (Scope *scope = c->scope; scope != symbol->scope; scope = scope->parent) {

@@ -4,6 +4,32 @@
 void check_binding(Check *, Node *);
 void check_iteration(Check *, Node *);
 
+int check_tracks_assignment(const Node *decl) {
+  return decl && !(decl->flags & (F_AMBIENT | F_DEFINITE)) &&
+         ((decl->flags & F_VAR) ||
+          (decl->kind == N_BIND && !decl->b && decl->annotation));
+}
+
+// Keep new assignments only when they hold on every continuing path.
+// Walk newest first so each binding gets its final type at the join.
+static void join_assignments(Check *c, Narrow *base, Check *first, Check *other) {
+  for (Narrow *v = first->flow; v && v != base; v = v->next) {
+    Node *name = v->expression;
+    if (name->kind != N_NAME || !name->symbol ||
+        !check_tracks_assignment(name->symbol->declaration) || check_known(c, name)) {
+      continue;
+    }
+    if (!other) {
+      check_remember(c, name, v->type);
+    } else {
+      Type *alternate = check_known(other, name);
+      if (alternate) {
+        check_remember(c, name, check_union(c->frontend, v->type, alternate));
+      }
+    }
+  }
+}
+
 int check_statement(Check *c, Node *n) {
   if (!n) {
     return 0;
@@ -75,18 +101,7 @@ int check_statement(Check *c, Node *n) {
     } else if (b && !a) {
       c->flow = yes.flow;
     } else if (!a && !b && n->c) {
-      // A hoisted var assigned on both paths is initialized at the join.
-      Narrow *base = c->flow;
-      for (Narrow *v = yes.flow; v && v != base; v = v->next) {
-        Node *name = v->expression;
-        if (name->kind == N_NAME && name->symbol &&
-            (name->symbol->declaration->flags & F_VAR) && !check_known(c, name)) {
-          Type *other = check_known(&no, name);
-          if (other) {
-            check_remember(c, name, check_union(c->frontend, v->type, other));
-          }
-        }
-      }
+      join_assignments(c, c->flow, &yes, &no);
     }
     terminal = a && b;
     break;
@@ -192,11 +207,16 @@ int check_statement(Check *c, Node *n) {
     int finalized = n->d ? check_statement(&finish, n->d) : 0;
     c->result = check_union(c->frontend, body.result, catch_branch.result);
     c->result = check_union(c->frontend, c->result, finish.result);
-    if (n->c) {
-      terminal = (handled && finalized) || finalized;
-    } else {
-      terminal = caught || finalized;
+    // Finally also runs on exceptional exits, so check it from the entry
+    // flow. Its assignments take precedence on every normal exit.
+    Narrow *base = c->flow;
+    join_assignments(c, base, &finish, NULL);
+    if (!caught) {
+      join_assignments(c, base, &body, n->c && !handled ? &catch_branch : NULL);
+    } else if (n->c && !handled) {
+      join_assignments(c, base, &catch_branch, NULL);
     }
+    terminal = finalized || (caught && (!n->c || handled));
     break;
   }
   case N_BREAK:

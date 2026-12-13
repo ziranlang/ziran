@@ -1,0 +1,56 @@
+# CUI surface rendering on Linux
+
+Run from the SDK root with initialized submodules, the normal Ziran compiler
+prerequisites, GNU Make, a C compiler, Python 3.10+, npm, Xvfb and xauth.
+The launcher clears desktop variables and starts a private display.
+
+```sh
+npm run bench:cui -- --parity-only
+npm run bench:cui -- --json /tmp/cui-benchmarks.json
+```
+
+The first command checks one batch of every scene without saving timings. The
+second writes a complete report only after all comparisons succeed. On a shared
+benchmark host, prefix either command with `flock /tmp/ziran-ui-benchmark.lock`
+to serialize it with other UI measurements.
+
+## What runs
+
+`./ziran build --target zx` compiles [scenes.ts](scenes.ts). The [native
+driver](driver.c) loads this image into the SDK interpreter and registers the
+production [CUI module](../../../modules/cui). It supplies fixed bounds and
+invokes the actual `view` frame and pointer callbacks. The reference path calls
+[upstream CUI](../../../modules/cui/UPSTREAM.md) directly from C. The paths use
+the same compiled CUI sources, widget options, fonts, 640 × 480 surface, 16 ms
+simulation step and single-threaded incremental software renderer. They run in
+separate processes. No display refresh or real pointer input is involved.
+
+Each scene begins with one untimed layout frame to establish hit targets. The
+counter gets alternating synthetic presses and releases at (40, 28). Its value
+must increase exactly once per release. Other scenes generate new values in
+code each frame. Both implementations build the widget layout, process input
+and rasterize the surface. ZX also executes the app bytecode, converts values,
+synchronizes accessibility metadata and collects garbage at the VM threshold.
+The timer excludes launch, mounting, the surrounding window layout, presentation
+and verification. This measures surface updates on a shared CPU. It does not
+predict browser or end-to-end input latency.
+
+## Samples and validation
+
+Each of four pairs starts a fresh process per implementation and scene. Direct
+C runs first in pairs one and three. Each process runs two warmup batches and
+five measured batches. A sample sums eight frame durations from
+`CLOCK_MONOTONIC` in milliseconds. The page compares medians and shows the
+nearest-rank p95 of the 20 samples per implementation. Small differences can
+reflect scheduling and cache effects.
+
+After each frame the driver hashes all 1,228,800 RGBA bytes outside the timer.
+The runner compares the entire sequence across both implementations and all
+pairs, including layout and warmups. It rejects missing, unchanged or divergent
+frames, invalid timings and failed counter assertions. Each row saves the shared
+57-entry `rgbaSha256` sequence once alongside both sets of raw samples. The
+report includes source and binary hashes, host information and revisions.
+
+To update the site, review the report, replace `site/assets/cui-benchmarks.json`
+and pin its harness and module revisions in `site/benchmarks.html`. Follow the
+[site checks](../../../site/README.md#checks) and open `/benchmarks?compare=cui`.

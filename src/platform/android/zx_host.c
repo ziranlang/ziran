@@ -87,6 +87,7 @@ static int picture_enabled;
 static unsigned char *loaded_images;
 static int dynamic_images[7];
 static int page_images[MAX_IMAGE], page_image_count;
+static ZxPagePreloads page_preloads;
 static unsigned input_modifiers;
 static int dispatching_frame;
 static int wake_queue = -1, wake_pending;
@@ -677,7 +678,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   create_rgba = (*env)->GetMethodID(env, activity_class, "createRgba",
                                     "(III)Landroid/graphics/Bitmap;");
   restore_image = (*env)->GetMethodID(env, activity_class, "restoreImage", "(IZ)Z");
-  prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BZ)V");
+  prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIIIZ)V");
@@ -712,6 +713,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
 #endif
     started_view = 1;
   }
+  zx_ui_request_page_preloads(&page_preloads);
   zx_ui_open(&machine);
   if (picture_enabled) {
     (*env)->CallVoidMethod(env, activity, picture_configure, JNI_TRUE);
@@ -1470,9 +1472,12 @@ static int *image_slot(int resource) {
   return free_slot;
 }
 
+// Keep in sync with ZxActivity.prepareImage.
+enum { ImagePage, ImageIcon, ImagePreview };
+
 // The worker only sees a copy of immutable package data. Providers and the
 // lifetime of the ZX image stay on the UI thread.
-static int queue_image(JNIEnv *env, int id, jboolean icon) {
+static int queue_image(JNIEnv *env, int id, jint kind) {
   const ZxResource *resource = &machine.program.resources[id];
   jbyteArray bytes = (*env)->NewByteArray(env, (jsize)resource->length);
   if (!bytes) {
@@ -1480,18 +1485,17 @@ static int queue_image(JNIEnv *env, int id, jboolean icon) {
   }
   (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)resource->length,
                              (const jbyte *)resource->bytes);
-  (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes, icon);
+  (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes, kind);
   (*env)->DeleteLocalRef(env, bytes);
   return !(*env)->ExceptionCheck(env);
 }
 
-/* Small packaged WebP sheets can supply an avatar or several icons. Check
+/* Packaged WebP files can supply icons or full page artwork. Check
  * the canvas dimensions before copying bytes across JNI. The worker still
  * validates the image with BitmapFactory before decoding it. */
-static unsigned webp_icon_pixels(const ZxResource *resource) {
+static unsigned webp_canvas_pixels(const ZxResource *resource, unsigned limit) {
   const unsigned char *data = resource->bytes;
-  if (resource->length < 30 || resource->length > 32 * 1024 ||
-      memcmp(data, "RIFF", 4) || memcmp(data + 8, "WEBP", 4)) {
+  if (resource->length < 30 || memcmp(data, "RIFF", 4) || memcmp(data + 8, "WEBP", 4)) {
     return 0;
   }
   unsigned width, height;
@@ -1508,7 +1512,7 @@ static unsigned webp_icon_pixels(const ZxResource *resource) {
   } else {
     return 0;
   }
-  return width <= 512 && height <= 512 ? width * height : 0;
+  return width <= limit && height <= limit ? width * height : 0;
 }
 
 static unsigned png_icon_pixels(const ZxResource *resource) {
@@ -1539,7 +1543,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *
       pixels = png_icon_pixels(resource);
       budget = &png_pixels;
     } else if (!strcmp(resource->mime, "image/webp")) {
-      pixels = webp_icon_pixels(resource);
+      pixels = resource->length <= 32 * 1024 ? webp_canvas_pixels(resource, 512) : 0;
       budget = &webp_pixels;
     } else {
       continue;
@@ -1547,11 +1551,39 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *
     if (!pixels || pixels > *budget) {
       continue;
     }
-    if (!queue_image(env, (int)id, JNI_TRUE)) {
+    if (!queue_image(env, (int)id, ImageIcon)) {
       return;
     }
     remaining--;
     *budget -= pixels;
+  }
+}
+
+// Hints are consumed once, after mounted neighbours have first claim on
+// the worker. Do not register a page or keep its resources alive here.
+static void prepare_page_preloads(JNIEnv *env) {
+  unsigned remaining = 10 * 1024 * 1024, bytes = 2 * 1024 * 1024;
+  int count = page_preloads.count;
+  page_preloads.count = 0;
+  for (int i = 0; i < count; i++) {
+    int id = page_preloads.ids[i];
+    if ((uint32_t)id >= machine.program.resource_count || loaded_images[id]) {
+      continue;
+    }
+    const ZxResource *resource = &machine.program.resources[id];
+    if (resource->length > 256 * 1024 || resource->length > bytes ||
+        strcmp(resource->mime, "image/webp")) {
+      continue;
+    }
+    unsigned pixels = webp_canvas_pixels(resource, 2048);
+    if (pixels <= 512 * 512 || pixels > remaining) {
+      continue;
+    }
+    if (!queue_image(env, id, ImagePreview)) {
+      return;
+    }
+    remaining -= pixels;
+    bytes -= resource->length;
   }
 }
 
@@ -1574,7 +1606,7 @@ static void prepare_pages(JNIEnv *env, int restore_only) {
       if (restore_only) {
         continue;
       }
-      if (!queue_image(env, id, JNI_FALSE)) {
+      if (!queue_image(env, id, ImagePage)) {
         return;
       }
     }
@@ -1956,6 +1988,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   }
   if (part == FullFrame) {
     prepare_pages(env, 0);
+    if (page_preloads.count && !(*env)->ExceptionCheck(env)) {
+      prepare_page_preloads(env);
+    }
     zx_safepoint(&machine);
   }
 }

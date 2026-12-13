@@ -52,6 +52,7 @@ typedef struct {
   const char *pointer_type;
   int pointer_button;
   PageGesture page;
+  ZxPagePreloads *page_preloads;
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
   char *document_id;

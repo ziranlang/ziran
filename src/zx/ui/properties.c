@@ -493,8 +493,41 @@ static int bind_event(ZxValue props, const char *name) {
   return index;
 }
 
+void zx_ui_request_page_preloads(ZxPagePreloads *request) {
+  request->count = 0;
+  zx_ui.page_preloads = request;
+}
+
+// Resolve hints once, while JSX is being evaluated. The host only receives
+// package indices. Never retain JSX values or run providers on a worker.
+static void page_preloads(ZxValue props) {
+  ZxValue images = zx_ui_evaluate(zx_ui_get(props, "preloadImages"));
+  if (images.type != ZX_ARRAY) {
+    return;
+  }
+  ZxPagePreloads *request = zx_ui.page_preloads;
+  zx_ui.page_preloads = NULL;
+  size_t capacity = sizeof request->ids / sizeof *request->ids;
+  for (size_t i = 0; i < images.heap->length && i < capacity; i++) {
+    AppImage image;
+    if (!zx_ui_image_resource(images.heap->items[i], &image) || image.resource < 0) {
+      continue;
+    }
+    int j = 0;
+    while (j < request->count && request->ids[j] != image.resource) {
+      j++;
+    }
+    if (j == request->count) {
+      request->ids[request->count++] = image.resource;
+    }
+  }
+}
+
 void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   node->swipe_threshold = zx_ui_numeric(props, "swipeThreshold", 0);
+  if (node->swipe_threshold > 0 && zx_ui.page_preloads) {
+    page_preloads(props);
+  }
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
   node->dismiss_event = EVENT_ENTRY;
   size_t i = 0;

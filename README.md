@@ -24,6 +24,17 @@ Needs a C11 compiler, Make, Python 3 and `ar`.
     ./ziran build build/greetings.zx --target native -o build/greetings
     build/greetings
 
+Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`. Both
+commands use this checkout. `ziran run`, `zx run .` and `zx run path/to/app`
+select the project's `[package] entry`, `[app] source` or a named `[entries]`
+source (directory name, `main` or the only entry). Pass arguments with `zx run -- args`.
+
+Without a declared entry, `run` looks for `main`, `app`, then `index` in the
+project root and `src/` for each name. It recognizes Lua, C, TypeScript, TSX,
+JavaScript and HTML. If two extensions match, specify the source explicitly.
+When `ziran.toml` is missing, running a directory creates an `[entries]` table
+for the discovered file. Running a file directly leaves the project unchanged.
+
 A library build writes `name.zx` plus a `.zx.d.ts` interface:
 
     ./ziran build examples/greetings/functions.ts -o build/functions.zx

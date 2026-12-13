@@ -22,6 +22,9 @@ for dependency in openssl curl libidn2 libpsl libssh2 nghttp2 ngtcp2 nghttp3; do
     add_package_path "$directory"
   done
 done
+if [ -n "${HOME:-}" ]; then
+  add_package_path "$HOME/.local/lib/pkgconfig"
+fi
 export PKG_CONFIG_PATH
 
 exec "$@"

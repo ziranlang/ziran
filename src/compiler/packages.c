@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "packages.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
@@ -280,8 +281,8 @@ static ZxValue toml_key(ZxRuntime *runtime, const char **cursor, const char *pat
   return zx_utf8_bytes(runtime, start, (size_t)(tail - start));
 }
 
-static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
-                            const char *table, int required) {
+static ZxValue read_table(ZxRuntime *runtime, Arena *arena, const char *path,
+                          const char *table, int required, const char *field) {
   ZxValue values = zx_object(runtime, NULL, NULL, 0);
   size_t length;
   const char *text = package_read(arena, path, &length), *body, *end;
@@ -302,6 +303,10 @@ static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
     if (*line++ != '=') {
       zx_error("expected '=' after a package name in %s", path);
     }
+    // [app] and [package] also contain non-string metadata such as api and ui.
+    if (field && strcmp(package_string(runtime, arena, key, "key"), field)) {
+      continue;
+    }
     ZxValue value = toml_string(runtime, &line, path);
     if ((*line && *line != '\n' && *line != '#') ||
         zx_get(runtime, values, key).type != ZX_VOID) {
@@ -310,6 +315,11 @@ static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
     zx_set(runtime, values, key, value);
   }
   return values;
+}
+
+static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
+                            const char *table, int required) {
+  return read_table(runtime, arena, path, table, required, NULL);
 }
 
 static void validate_requests(ZxRuntime *runtime, Arena *arena, ZxValue requests) {
@@ -344,15 +354,8 @@ ZxValue package_android_entries(ZxRuntime *runtime, Arena *arena, const char *lo
                       "entries.android", 0);
 }
 
-ZxValue package_build_entries(ZxRuntime *runtime, Arena *arena, const char *root) {
-  const char *manifest = package_path(arena, root, PACKAGE_MANIFEST);
-  if (!package_exists(manifest)) {
-    zx_error("%s has no %s to list its build entries", root, PACKAGE_MANIFEST);
-  }
+static ZxValue project_entries(ZxRuntime *runtime, Arena *arena, const char *manifest) {
   ZxValue entries = package_toml(runtime, arena, manifest, "entries", 0);
-  if (!entries.heap->length) {
-    zx_error("%s lists no [entries] to build", manifest);
-  }
   for (size_t i = 0; i < entries.heap->length; i++) {
     const char *name =
         package_string(runtime, arena, entries.heap->keys[i], "entry name");
@@ -363,6 +366,115 @@ ZxValue package_build_entries(ZxRuntime *runtime, Arena *arena, const char *root
     }
   }
   return entries;
+}
+
+ZxValue package_build_entries(ZxRuntime *runtime, Arena *arena, const char *root) {
+  const char *manifest = package_path(arena, root, PACKAGE_MANIFEST);
+  if (!package_exists(manifest)) {
+    zx_error("%s has no %s to list its build entries", root, PACKAGE_MANIFEST);
+  }
+  ZxValue entries = project_entries(runtime, arena, manifest);
+  if (!entries.heap->length) {
+    zx_error("%s lists no [entries] to build", manifest);
+  }
+  return entries;
+}
+
+static const char *configured_entry(ZxRuntime *r, Arena *arena, const char *manifest,
+                                    const char *name) {
+  ZxValue package = read_table(r, arena, manifest, "package", 0, "entry");
+  ZxValue entry = package_field(r, package, "entry");
+  if (entry.type == ZX_VOID) {
+    ZxValue app = read_table(r, arena, manifest, "app", 0, "source");
+    entry = package_field(r, app, "source");
+  }
+  if (entry.type == ZX_VOID) {
+    ZxValue entries = project_entries(r, arena, manifest);
+    if (!entries.heap->length) {
+      return NULL;
+    }
+    entry = package_field(r, entries, name);
+    if (entry.type == ZX_VOID) {
+      entry = package_field(r, entries, "main");
+    }
+    if (entry.type == ZX_VOID && entries.heap->length == 1) {
+      entry = entries.heap->items[0];
+    }
+    if (entry.type == ZX_VOID) {
+      zx_error("multiple entries in %s; set [package] entry or run a source file",
+               manifest);
+    }
+  }
+  const char *source = package_string(r, arena, entry, "entry");
+  if (!package_subpath(source)) {
+    zx_error("invalid entry path %s in %s", source, manifest);
+  }
+  return source;
+}
+
+static const char *discover_entry(Arena *arena, const char *root) {
+  static const char *stems[] = {"main",    "src/main", "app",
+                                "src/app", "index",    "src/index"};
+  static const char *extensions[] = {"lua", "c",   "ts",   "tsx",
+                                     "js",  "mjs", "html", "htm"};
+  for (size_t i = 0; i < sizeof stems / sizeof *stems; i++) {
+    const char *match = NULL;
+    for (size_t j = 0; j < sizeof extensions / sizeof *extensions; j++) {
+      char candidate[32];
+      snprintf(candidate, sizeof candidate, "%s.%s", stems[i], extensions[j]);
+      struct stat status;
+      if (stat(package_path(arena, root, candidate), &status) ||
+          !S_ISREG(status.st_mode)) {
+        continue;
+      }
+      if (match) {
+        zx_error("both %s and %s found in %s; run a source file or set [package] entry "
+                 "in %s",
+                 match, candidate, root, PACKAGE_MANIFEST);
+      }
+      match = source_text(arena, candidate, strlen(candidate));
+    }
+    if (match) {
+      return match;
+    }
+  }
+  zx_error("no entry in %s; add main.lua, main.c, main.ts, main.tsx or set [package] "
+           "entry in %s",
+           root, PACKAGE_MANIFEST);
+}
+
+const char *package_run_entry(ZxRuntime *r, Arena *arena, const char *folder) {
+  char *root = realpath(folder, NULL);
+  if (!root) {
+    zx_error("cannot resolve project directory %s", folder);
+  }
+  const char *name = strrchr(root, '/') + 1;
+  const char *manifest = package_path(arena, root, PACKAGE_MANIFEST);
+  int exists = package_exists(manifest);
+  const char *entry = exists ? configured_entry(r, arena, manifest, name) : NULL;
+  if (!entry) {
+    entry = discover_entry(arena, root);
+  }
+  const char *source = package_path(arena, root, entry);
+  struct stat status;
+  if (stat(source, &status) || !S_ISREG(status.st_mode)) {
+    zx_error("cannot find entry %s declared in %s", entry, manifest);
+  }
+  if (!exists) {
+    FILE *file = fopen(manifest, "wx");
+    if (!file) {
+      zx_error("cannot create %s: %s", manifest, strerror(errno));
+    }
+    const char *key = package_component(name, strlen(name)) ? name : "main";
+    int written = fprintf(file, "[entries]\n%s = \"%s\"\n", key, entry);
+    if (fclose(file) || written < 0) {
+      unlink(manifest);
+      zx_error("cannot write %s", manifest);
+    }
+    fprintf(stderr, "Created %s for %s\n", manifest, entry);
+  }
+  free(root);
+  return source;
 }
 
 static ZxValue read_lock(ZxRuntime *runtime, Arena *arena, const char *path) {

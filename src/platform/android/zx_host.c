@@ -1523,14 +1523,8 @@ static void prepare_pages(JNIEnv *env) {
 }
 
 static int prune_images(JNIEnv *env) {
-  // Reuse only packaged images when leaving a pager. Moving within it must
-  // still retire slides outside the mounted strip, even on a long carousel.
-  jboolean leaving_pager = page_image_count != 0;
-  for (int i = 0; leaving_pager && i < scene->nimage; i++) {
-    if (scene->image[i].paged) {
-      leaving_pager = JNI_FALSE;
-    }
-  }
+  // Unmount off-strip pages on every move. Only packaged page images can
+  // enter the Android cache, whether switching tabs or leaving the pager.
   for (int slot = 0; slot < page_image_count;) {
     int id = page_images[slot];
     int i = 0;
@@ -1542,7 +1536,7 @@ static int prune_images(JNIEnv *env) {
       slot++;
       continue;
     }
-    (*env)->CallVoidMethod(env, activity, drop_image, id, leaving_pager);
+    (*env)->CallVoidMethod(env, activity, drop_image, id, JNI_TRUE);
     if ((*env)->ExceptionCheck(env)) {
       return 0;
     }

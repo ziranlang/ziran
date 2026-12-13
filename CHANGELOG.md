@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Install the ZX builds of Explorer and Terminal as Linux desktop commands.
+  Explorer opens your home folder and accepts a directory from the launcher.
+- Copy numeric arrays into 32-bit ZX views in one pass during scrollback.
+
 - Reuse short native property names between collections and resolve Material
   tab labels, selection and keyboard focus once per render.
 - Allocate small object literals, including JSX props, with their keys and

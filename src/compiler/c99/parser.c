@@ -464,11 +464,11 @@ static CType *enum_specifier(C99 *c) {
 static unsigned qualifier_token(int token) {
   switch (token) {
   case C_KW_CONST:
-    return 1;
+    return C_QUAL_CONST;
   case C_KW_VOLATILE:
-    return 2;
+    return C_QUAL_VOLATILE;
   case C_KW_RESTRICT:
-    return 4;
+    return C_QUAL_RESTRICT;
   default:
     return 0;
   }

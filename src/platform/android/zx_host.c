@@ -913,10 +913,6 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(
     if (!handled && key == 0xff0d) {
       handled = zx_ui_form_enter();
     }
-    if (!handled) {
-      zx_ui_update(); /* Publish handler changes before the system editor handles the
-                         key. */
-    }
   } else {
     zx_ui_key((unsigned long)key, typed);
   }
@@ -925,12 +921,18 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(
   return handled ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeText(JNIEnv *env,
-                                                                jobject self,
-                                                                jstring value) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeFinishKey(JNIEnv *env,
+                                                                     jobject self) {
   (void)self;
   jni = env;
-  zx_ui_text(from_java(value));
+  zx_ui_update();
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeText(
+    JNIEnv *env, jobject self, jstring value, jint anchor, jint caret) {
+  (void)self;
+  jni = env;
+  zx_ui_text_selection(from_java(value), (int)anchor, (int)caret);
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeSelection(JNIEnv *env,

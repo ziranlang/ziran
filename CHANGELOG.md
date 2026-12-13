@@ -22,6 +22,13 @@
   keyboard input when IBus is running.
 - Start Terminal in Home by default. Restore saved tabs only when requested
   and honor folders opened from Explorer.
+- Keep Practice swipes and counts inside the selected category, hide the
+  pager for single practices and remember each tab's last selection.
+- Publish Android text edits with their caret in one update, preserve keyboard
+  composition and avoid reconfiguring unchanged editor layouts. Reuse Markdown
+  lines and Diary photo lists, and keep the editor open on sync acknowledgements.
+- Compile immutable ASCII arrays passed to the portable UTF-8 decoder as ZX
+  strings, avoiding repeated decoding of static artwork during navigation.
 - Prepare shared PNG and WebP icon sheets off the Android UI thread within
   a separate memory budget. After Android reclaims carousel previews, warm
   them again when returning to the carousel.

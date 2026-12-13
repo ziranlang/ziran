@@ -132,11 +132,7 @@ void zx_ui_input_selection_request(int *token, int *anchor, int *caret) {
   }
 }
 
-void zx_ui_selection(int anchor, int caret) {
-  Node *node = zx_ui_input_node();
-  if (!node) {
-    return;
-  }
+static void place_selection(Node *node, int anchor, int caret) {
   if (anchor > caret) {
     int swap = anchor;
     anchor = caret;
@@ -147,6 +143,20 @@ void zx_ui_selection(int anchor, int caret) {
                      anchor < 0 ? 0 : (size_t)anchor);
   }
   input_selection_dispatch(node, anchor, caret);
+}
+
+void zx_ui_selection(int anchor, int caret) {
+  Node *node = zx_ui_input_node();
+  if (!node || anchor < 0 || caret < 0) {
+    return;
+  }
+  if (zx_ui.selection_valid && zx_ui.selection_anchor == anchor &&
+      zx_ui.selection_caret == caret && zx_ui.editor.value &&
+      text_input_utf16(zx_ui.editor.value, zx_ui.editor.anchor) == (size_t)anchor &&
+      text_input_utf16(zx_ui.editor.value, zx_ui.editor.cursor) == (size_t)caret) {
+    return;
+  }
+  place_selection(node, anchor, caret);
   zx_ui_update();
 }
 
@@ -507,25 +517,31 @@ void zx_ui_input_paint(void) {
 }
 
 void zx_ui_text(ZxValue value) {
-  if (!zx_ui.focused_input) {
+  zx_ui_text_selection(value, -1, -1);
+}
+
+void zx_ui_text_selection(ZxValue value, int anchor, int caret) {
+  Node *node = zx_ui_input_node();
+  if (!node || node->input_event == EVENT_ENTRY ||
+      zx_ui_node_flag(node, SEM_READONLY) || zx_ui_node_flag(node, SEM_DISABLED) ||
+      value.type != ZX_STRING || value.heap->length > input_maximum(node)) {
     return;
   }
-  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-    Node *node = &zx_ui.bundle->node[i];
-    if (!strcmp(zx_ui_node_string(node, SEM_ID), zx_ui.focused_input) &&
-        node->input_event != 0xffff) {
-      if (zx_ui_node_flag(node, SEM_READONLY) || zx_ui_node_flag(node, SEM_DISABLED)) {
-        return;
-      }
-      if (value.type != ZX_STRING || value.heap->length > input_maximum(node)) {
-        return;
-      }
-      zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
-      zx_ui.reveal_focus = 1;
-      zx_ui_update();
-      return;
-    }
+  /* Keep the edited text alive across the handler. A split, paste or formatting
+   * command may request a different field or remap the caret itself. */
+  ZxRuntime *runtime = zx_ui.runtime;
+  ZxRoots guard = {runtime->roots, &value, 1};
+  runtime->roots = &guard;
+  zx_call(runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
+  if (anchor >= 0 && caret >= 0 && !zx_ui.pending_focus && node == zx_ui_input_node()) {
+    char *text = zx_to_utf8(runtime, value);
+    text_input_sync(&zx_ui.editor, text);
+    free(text);
+    place_selection(node, anchor, caret);
   }
+  runtime->roots = guard.parent;
+  zx_ui.reveal_focus = 1;
+  zx_ui_update();
 }
 
 const char *zx_ui_focused_input(void) {

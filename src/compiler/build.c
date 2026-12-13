@@ -499,6 +499,7 @@ void driver_ui_core_sources(Driver *d, ZxValue sources) {
                                    "src/ui/layout/controls.c",
                                    "src/ui/layout/images.c",
                                    "src/ui/layout/node.c",
+                                   "src/ui/layout/transform.c",
                                    "src/accessibility.c",
                                    "src/ui/damage.c",
                                    "src/ui/css/stylesheet.c",

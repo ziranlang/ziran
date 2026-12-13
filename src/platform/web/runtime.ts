@@ -32,6 +32,11 @@ import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
 import { frameHost, invokeHandler, type FrameBinding } from "./frames.ts";
 import { threeHost } from "./three.ts";
+import {
+  iteratorConstructor,
+  iteratorPrototype,
+  iteratorExtension
+} from "./iterators.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 
 // These are the same function objects exposed by their property descriptors.
@@ -369,121 +374,7 @@ function sumPrecise(values: Iterable<number>) {
   return Number(sum < 0n ? -significand : significand) * 2 ** (Number(shift) - 1074);
 }
 
-function iteratorChunks(this: any, size: number) {
-  if (typeof size !== "number") {
-    throw new TypeError("Expected a number");
-  }
-  if (!Number.isInteger(size) || size < 1 || size > 0xffffffff) {
-    throw new RangeError("Invalid chunk size");
-  }
-  const source = this;
-  return (function* () {
-    let exhausted = false;
-    try {
-      while (!exhausted) {
-        const chunk = [];
-        while (chunk.length < size) {
-          const step = source.next(undefined);
-          if (step.done) {
-            exhausted = true;
-            break;
-          }
-          chunk.push(step.value);
-        }
-        if (chunk.length) {
-          yield chunk;
-        }
-      }
-    } finally {
-      if (!exhausted) {
-        source.return?.(undefined);
-      }
-    }
-  })();
-}
-
-function iteratorConcat(...sources: Iterable<unknown>[]) {
-  const open = sources.map((source) => {
-    if (
-      source == null ||
-      (typeof source !== "object" && typeof source !== "function") ||
-      typeof source[Symbol.iterator] !== "function"
-    ) {
-      throw new TypeError("Iterator.concat expects iterable objects");
-    }
-    return source[Symbol.iterator].bind(source);
-  });
-  return (function* () {
-    for (const method of open) {
-      yield* { [Symbol.iterator]: method };
-    }
-  })();
-}
-
-function iteratorDispose(this: any) {
-  this.return?.();
-}
-
 const asyncFunctionPrototype = Object.getPrototypeOf(async function () {});
-const iteratorPrototype = Object.getPrototypeOf(
-  Object.getPrototypeOf([][Symbol.iterator]())
-);
-// Iterator sequencing and explicit resource management postdate some hosts.
-if (typeof iteratorPrototype.includes !== "function") {
-  Object.defineProperty(iteratorPrototype, "includes", {
-    value: function includes(
-      this: any,
-      searchElement: unknown,
-      skippedElements?: unknown
-    ) {
-      // Iterator helpers are generic: the receiver's next method is read
-      // exactly once because a getter must not run again for every step,
-      // and a plain iterator outside the Iterator.prototype chain is still
-      // a valid receiver.
-      const iterator = this;
-      const next = iterator?.next;
-      if (typeof next !== "function") {
-        throw new TypeError("Iterator includes requires a callable next");
-      }
-      let skipped = skippedElements === undefined ? 0 : Math.trunc(+skippedElements);
-      if (Number.isNaN(skipped) || skipped < 0) {
-        skipped = 0;
-      }
-      type IteratorStep = { done?: boolean; value?: unknown } | undefined;
-      try {
-        for (; skipped > 0; skipped--) {
-          // Skipping counts steps only; a naturally exhausted iterator
-          // returns false without closing itself, even for +Infinity or
-          // Number.MAX_SAFE_INTEGER.
-          const step = Reflect.apply(next, iterator, []) as IteratorStep;
-          if (!step || step.done) {
-            return false;
-          }
-        }
-        for (;;) {
-          const step = Reflect.apply(next, iterator, []) as IteratorStep;
-          if (!step || step.done) {
-            return false;
-          }
-          const value = step.value;
-          const same =
-            value === searchElement ||
-            (value !== value && searchElement !== searchElement) ||
-            (value === 0 && searchElement === 0);
-          if (same) {
-            iterator.return?.();
-            return true;
-          }
-        }
-      } catch (error) {
-        iterator.return?.();
-        throw error;
-      }
-    },
-    writable: true,
-    configurable: true
-  });
-}
 const asyncIteratorPrototype = Object.getPrototypeOf(
   Object.getPrototypeOf(async function* () {}.prototype)
 );
@@ -512,19 +403,6 @@ if (
 // capture the constructors while the host is still untouched.
 const hostResponse = typeof Response !== "undefined" ? Response : (undefined as any);
 const hostHeaders = typeof Headers !== "undefined" ? Headers : (undefined as any);
-const runtimeIteratorPrototype = Object.create(iteratorPrototype, {
-  chunks: { value: iteratorChunks, writable: true, configurable: true },
-  [Symbol.dispose]: { value: iteratorDispose, writable: true, configurable: true }
-});
-const iteratorNamespace = Object.create(null, {
-  from: {
-    value: (source) => (globalThis as any).Iterator.from(source),
-    writable: true,
-    configurable: true
-  },
-  concat: { value: iteratorConcat, writable: true, configurable: true },
-  prototype: { value: runtimeIteratorPrototype }
-});
 export class Runtime {
   private readonly createRealm?: () => object;
   private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
@@ -1017,13 +895,11 @@ export class Runtime {
         }
         case 103: {
           const parent = Object.getPrototypeOf(args[0]);
-          return parent === iteratorPrototype
-            ? runtimeIteratorPrototype
-            : parent === Object.prototype
-              ? this.objectPrototype
-              : parent === Array.prototype
-                ? this.arrayPrototype
-                : parent;
+          return parent === Object.prototype
+            ? this.objectPrototype
+            : parent === Array.prototype
+              ? this.arrayPrototype
+              : parent;
         }
         case 104: {
           if (args[0] === "ShadowRealmConstructor") {
@@ -1070,7 +946,7 @@ export class Runtime {
             return this.jsonNamespace;
           }
           if (args[0] === "IteratorConstructor") {
-            return iteratorNamespace;
+            return iteratorConstructor;
           }
           if (args[0] === "GeneratorFunction" || args[0] === "Generator") {
             const proto = Object.getPrototypeOf(function* () {});
@@ -1088,7 +964,7 @@ export class Runtime {
             return args[0] === "AsyncGenerator" ? proto.prototype : proto;
           }
           if (args[0] === "Iterator") {
-            return iteratorNamespace.prototype;
+            return iteratorPrototype;
           }
           const constructors = {
             ...numericViewConstructors,
@@ -2511,21 +2387,9 @@ function getProperty(obj, key) {
   if ((key === "length" || typeof key === "number") && Array.isArray(obj)) {
     return obj[key];
   }
-  if (
-    key === "chunks" &&
-    obj != null &&
-    typeof obj.next === "function" &&
-    !(key in obj)
-  ) {
-    return iteratorChunks.bind(obj);
-  }
-  if (
-    key === Symbol.dispose &&
-    obj != null &&
-    typeof obj.next === "function" &&
-    !(key in obj)
-  ) {
-    return iteratorDispose.bind(obj);
+  const extension = iteratorExtension(obj, key);
+  if (extension) {
+    return extension;
   }
   if (
     obj &&
@@ -2674,23 +2538,8 @@ function getProperty(obj, key) {
           "valueOf"
         ].includes(key) &&
         member === Object.prototype[key]) ||
-      obj instanceof Number ||
-      obj instanceof String ||
-      obj instanceof Boolean ||
-      obj instanceof Map ||
-      obj instanceof Set ||
       obj instanceof Promise ||
-      obj instanceof WeakMap ||
-      obj instanceof WeakSet ||
-      obj instanceof WeakRef ||
-      obj instanceof FinalizationRegistry ||
       obj instanceof ZxResourceStack ||
-      // Iterator helpers read next exactly once, so qualifying iterator
-      // receivers must not probe the next getter here. The iterator
-      // prototypes themselves stay unbound so explicit .call receivers work.
-      (Symbol.iterator in obj &&
-        obj !== iteratorPrototype &&
-        obj !== runtimeIteratorPrototype) ||
       obj instanceof Error ||
       obj instanceof RegExp ||
       obj instanceof Date ||

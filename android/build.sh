@@ -322,6 +322,11 @@ for abi in $ABIS; do
     size_flags=
     if [ "$COMPRESSION" = maximum ] && [ "$OPTIMIZATION" != -O2 ]; then
         size_flags=-Wl,--icf=safe
+        # Outlining repeated ARM64 sequences replaces compressible instructions
+        # with calls at different offsets. Optimize the size inside the APK.
+        if [ "$abi" = arm64-v8a ] && [ "$OPTIMIZATION" = -Oz ]; then
+            size_flags="$size_flags -Wl,-mllvm,-enable-machine-outliner=never"
+        fi
         # Sharing heap checks shrinks ARM64 code but costs space with Thumb-2.
         if [ "$abi" = arm64-v8a ] && [ "$RUNNER" != 1 ]; then
             size_flags="$size_flags -DZIRAN_COMPACT_NATIVE"

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Reuse decoded Android carousel previews when returning to Practice. Release
+  the previews under memory pressure. Size SVG layout buffers to each icon and
+  reuse small paths when drawing the same icons across screens.
+- Route Android Back through the active Habits screen in Breeze, including
+  the Shop when no control has focus. Reduce direct ARM64 Breeze APK size
+  while retaining all offline recordings and artwork.
 - Avoid an extra layout on Android tab changes and redundant CSS work on
   light-themed screens. Reuse Breeze navigation icons and the Practice alert,
   create preference controls when Settings opens, and reduce temporary objects

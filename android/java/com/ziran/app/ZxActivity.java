@@ -89,21 +89,27 @@ public class ZxActivity extends ResultActivity {
     private native boolean nativeRange(int id, double value, int direction);
     private native boolean nativeAction(int id, int action);
 
+    private final SvgRenderer vectors = new SvgRenderer();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint imagePaint =
         new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final SparseArray<Bitmap> images = new SparseArray<>();
-    // Remember pages in paint order. Unmount order is unrelated to visibility,
-    // and a prefetched neighbour must never evict the page we just displayed.
-    // These are references to existing bitmaps, not copies. Three 1536x768
-    // layers need 13.5 MiB. Provider images never enter this cache.
-    private final LruCache<Integer, Bitmap> recentPages = new LruCache<Integer, Bitmap>(
-        (int) Math.min(16L << 20, Runtime.getRuntime().maxMemory() / 16)) {
-        @Override
-        protected int sizeOf(Integer id, Bitmap image) {
-            return image.getAllocationByteCount();
-        }
-    };
+    // Keep the last displayed page separate so its neighbours cannot evict it.
+    // A 1536 x 768 page with three full-size layers takes 13.5 MiB. The second
+    // cache holds completed previews only while their pager is unmounted.
+    private final LruCache<Integer, Bitmap> recentPages = pageCache(16, 16);
+    private final LruCache<Integer, Bitmap> previews = pageCache(28, 8);
+
+    private static LruCache<Integer, Bitmap> pageCache(int mib, int divisor) {
+        int budget = (int) Math.min(
+            (long) mib << 20, Runtime.getRuntime().maxMemory() / divisor);
+        return new LruCache<Integer, Bitmap>(budget) {
+            @Override
+            protected int sizeOf(Integer id, Bitmap image) {
+                return image.getAllocationByteCount();
+            }
+        };
+    }
     private final SparseArray<FutureTask<Bitmap>> preparing = new SparseArray<>();
     private ThreadPoolExecutor imageWorker;
     private final SparseArray<PorterDuffColorFilter> imageColors = new SparseArray<>();
@@ -426,6 +432,7 @@ public class ZxActivity extends ResultActivity {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         recentPages.evictAll();
+        previews.evictAll();
     }
 
     @Override
@@ -443,6 +450,7 @@ public class ZxActivity extends ResultActivity {
             images.valueAt(i).recycle();
         images.clear();
         recentPages.evictAll();
+        previews.evictAll();
         if (imageWorker != null)
             imageWorker.shutdownNow();
         preparing.clear();
@@ -752,6 +760,8 @@ public class ZxActivity extends ResultActivity {
     public boolean restorePage(int id) {
         Bitmap image = recentPages.get(id);
         if (image == null)
+            image = previews.remove(id);
+        if (image == null)
             return false;
         images.put(id, image);
         return true;
@@ -848,14 +858,32 @@ public class ZxActivity extends ResultActivity {
         }
         return image;
     }
-    public void dropImage(int id) {
+    public void dropImage(int id, boolean leavingPager) {
+        Bitmap image = images.get(id);
+        images.remove(id);
         FutureTask<Bitmap> task = preparing.get(id);
         if (task != null) {
             preparing.remove(id);
-            imageWorker.remove(task);
-            task.cancel(false);
+            // Never wait for speculative work when leaving a screen.
+            if (!leavingPager || !task.isDone()) {
+                imageWorker.remove(task);
+                task.cancel(false);
+                return;
+            }
+            try {
+                image = task.get();
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (ExecutionException error) {
+                // A failed speculative decode has no bitmap to retain.
+                return;
+            }
         }
-        images.remove(id);
+        if (leavingPager && image != null
+            && image.getAllocationByteCount() <= previews.maxSize()
+            && recentPages.get(id) != image)
+            previews.put(id, image);
     }
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,
         int y, int w, int h, int tinted, int color, int radius, boolean paged) {
@@ -931,7 +959,7 @@ public class ZxActivity extends ResultActivity {
 
     public void drawSvg(Canvas canvas, float[] geometry, int[] styles, int x, int y,
         int width, int height) {
-        SvgRenderer.draw(canvas, geometry, styles, x, y, width, height);
+        vectors.draw(canvas, geometry, styles, x, y, width, height);
     }
 
     private void updateTransform(int width, int height) {

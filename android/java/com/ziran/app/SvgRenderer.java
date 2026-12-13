@@ -4,39 +4,66 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import java.util.Arrays;
 
 /** The optional UI host's vector painter; no compiler or application state. */
 final class SvgRenderer {
-    static void draw(Canvas canvas, float[] geometry, int[] styles, int x, int y,
-        int width, int height) {
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF oval = new RectF();
+    private final Path scratch = new Path();
+    private final float[][] geometryKeys = new float[16][];
+    private final Path[] icons = new Path[geometryKeys.length];
+    private int next;
+
+    // The native painter supplies fresh, fully transformed coordinates.
+    // Keep small, single-path icons across frames. Tint and placement are
+    // still supplied independently for each draw.
+    private Path path(
+        float[] geometry, int offset, int count, boolean ellipse, boolean closed) {
+        Path path = scratch;
+        if (offset == 4 && count <= 96 && offset + count * 3 == geometry.length) {
+            for (int i = 0; i < geometryKeys.length; i++) {
+                if (Arrays.equals(geometryKeys[i], geometry))
+                    return icons[i];
+            }
+            if (icons[next] == null)
+                icons[next] = new Path();
+            geometryKeys[next] = geometry;
+            path = icons[next];
+            next = (next + 1) % icons.length;
+        }
+        path.rewind();
+        if (ellipse) {
+            float cx = geometry[offset], cy = geometry[offset + 1],
+                  rx = geometry[offset + 3], ry = geometry[offset + 4];
+            oval.set(cx - rx, cy - ry, cx + rx, cy + ry);
+            path.addOval(oval, Path.Direction.CW);
+        } else {
+            path.moveTo(geometry[offset], geometry[offset + 1]);
+            for (int p = 1; p < count; p++) {
+                int at = offset + p * 3;
+                if (geometry[at + 2] != 0)
+                    path.moveTo(geometry[at], geometry[at + 1]);
+                else
+                    path.lineTo(geometry[at], geometry[at + 1]);
+            }
+            if (closed)
+                path.close();
+        }
+        return path;
+    }
+
+    void draw(Canvas canvas, float[] geometry, int[] styles, int x, int y, int width,
+        int height) {
         int saved = canvas.save();
         canvas.translate(x, y);
         canvas.clipRect(0, 0, width, height);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Path path = new Path();
         int offset = 0;
         for (int i = 0; i < styles.length; i += 4) {
             int count = (int) geometry[offset++];
             boolean ellipse = geometry[offset++] != 0, closed = geometry[offset++] != 0;
             float stroke = geometry[offset++];
-            path.rewind();
-            if (ellipse) {
-                float cx = geometry[offset], cy = geometry[offset + 1],
-                      rx = geometry[offset + 3], ry = geometry[offset + 4];
-                path.addOval(
-                    new RectF(cx - rx, cy - ry, cx + rx, cy + ry), Path.Direction.CW);
-            } else {
-                path.moveTo(geometry[offset], geometry[offset + 1]);
-                for (int p = 1; p < count; p++) {
-                    int at = offset + p * 3;
-                    if (geometry[at + 2] != 0)
-                        path.moveTo(geometry[at], geometry[at + 1]);
-                    else
-                        path.lineTo(geometry[at], geometry[at + 1]);
-                }
-                if (closed)
-                    path.close();
-            }
+            Path path = path(geometry, offset, count, ellipse, closed);
             offset += count * 3;
             if ((styles[i] >>> 24) != 0) {
                 paint.setColor(styles[i]);

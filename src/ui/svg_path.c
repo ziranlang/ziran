@@ -140,7 +140,7 @@ static int known(int command) {
 
 /* Replaces the path's points with the SVG path data P (all SVG 1.1 commands),
  * flattening curves and arcs to the tolerance. */
-void svg_path_parse(SvgPath *path, const char *p, double tolerance) {
+static void parse(SvgPath *path, const char *p, double tolerance) {
   if (!isfinite(tolerance) || tolerance <= 0) {
     bundle_fatal("invalid SVG path tolerance");
   }
@@ -261,5 +261,49 @@ void svg_path_parse(SvgPath *path, const char *p, double tolerance) {
     }
     previous = upper;
     separator(&p);
+  }
+}
+
+// Rebuilding an icon tree need not flatten the same curves again. Keep only
+// small paths, keyed by the exact path data and the screen-space tolerance.
+// Each node still owns its points and resolves paint, transforms and hit
+// bounds independently. Large illustrations never enter the cache.
+void svg_path_parse(SvgPath *path, const char *data, double tolerance) {
+  enum { SLOTS = 32, BYTES = 192, POINTS = 96 };
+
+  typedef struct {
+    double tolerance;
+    size_t count;
+    char data[BYTES];
+    SvgPoint points[POINTS];
+  } Icon;
+
+  static Icon icons[SLOTS];
+  static unsigned next;
+  size_t length = strlen(data);
+  if (length >= BYTES) {
+    parse(path, data, tolerance);
+    return;
+  }
+  for (int i = 0; i < SLOTS; i++) {
+    const Icon *icon = &icons[i];
+    if (icon->count && icon->tolerance == tolerance && !strcmp(icon->data, data)) {
+      size_t bytes = icon->count * sizeof *icon->points;
+      SvgPoint *points = realloc(path->points, bytes);
+      if (!points) {
+        bundle_fatal("cannot allocate SVG path");
+      }
+      path->points = memcpy(points, icon->points, bytes);
+      path->count = icon->count;
+      return;
+    }
+  }
+  parse(path, data, tolerance);
+  if (path->count && path->count <= POINTS) {
+    Icon *icon = &icons[next++ % SLOTS];
+    icon->tolerance = tolerance;
+    icon->count = path->count;
+    memcpy(icon->data, data, length + 1);
+    memcpy(icon->points, path->points, path->count * sizeof *path->points);
   }
 }

@@ -656,7 +656,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
                                     "(III)Landroid/graphics/Bitmap;");
   restore_page = (*env)->GetMethodID(env, activity_class, "restorePage", "(I)Z");
   prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
-  drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
+  drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIIIZ)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
@@ -1377,7 +1377,7 @@ static int register_rgba(JNIEnv *env, const AppImage *image) {
   }
   (*env)->DeleteLocalRef(env, bmp);
   if (!ok && !(*env)->ExceptionCheck(env)) {
-    (*env)->CallVoidMethod(env, activity, drop_image, image->resource);
+    (*env)->CallVoidMethod(env, activity, drop_image, image->resource, JNI_FALSE);
   }
   return ok;
 }
@@ -1428,6 +1428,14 @@ static void prepare_pages(JNIEnv *env) {
 }
 
 static int prune_images(JNIEnv *env) {
+  // Reuse only packaged images when leaving a pager. Moving within it must
+  // still retire slides outside the mounted strip, even on a long carousel.
+  jboolean leaving_pager = page_image_count != 0;
+  for (int i = 0; leaving_pager && i < scene->nimage; i++) {
+    if (scene->image[i].paged) {
+      leaving_pager = JNI_FALSE;
+    }
+  }
   for (int slot = 0; slot < page_image_count;) {
     int id = page_images[slot];
     int i = 0;
@@ -1439,7 +1447,7 @@ static int prune_images(JNIEnv *env) {
       slot++;
       continue;
     }
-    (*env)->CallVoidMethod(env, activity, drop_image, id);
+    (*env)->CallVoidMethod(env, activity, drop_image, id, leaving_pager);
     if ((*env)->ExceptionCheck(env)) {
       return 0;
     }
@@ -1460,7 +1468,7 @@ static int prune_images(JNIEnv *env) {
       }
     }
     if (!keep) {
-      (*env)->CallVoidMethod(env, activity, drop_image, id);
+      (*env)->CallVoidMethod(env, activity, drop_image, id, JNI_FALSE);
       dynamic_images[slot] = 0;
       if ((*env)->ExceptionCheck(env)) {
         return 0;

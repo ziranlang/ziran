@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep a variable's declared type after a guarded assignment from a function
+  in another module. With `let book: Workbook | null`, assigning inside
+  `if (!book)` and then calling a method reported TS2349, which stopped Kryon
+  Workbook from compiling.
+
 - Throw `TypeError` and `RangeError` objects for built-in runtime failures such
   as reading a property of `null`, calling a value that is not a function or
   passing an invalid count, radix or length. JavaScript `catch` blocks and

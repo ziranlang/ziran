@@ -82,7 +82,8 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   if (n->swipe_threshold > 0 && content.from.paint < content.to.paint) {
     retained = SCROLL_PAN;
     scroll->x = 0;
-    // Only the mounted pages are candidates for background image decoding.
+  }
+  if (n->page_artwork) {
     for (int i = content.from.image; i < content.to.image; i++) {
       b->scene.image[i].paged = 1;
     }

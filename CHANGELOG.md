@@ -25,6 +25,8 @@
   keyboard input when IBus is running.
 - Start Terminal in Home by default. Restore saved tabs only when requested
   and honor folders opened from Explorer.
+- Reuse preloaded carousel artwork on single slides and with reduced motion
+  enabled, without enabling a horizontal drag or displaying extra controls.
 - Keep Practice swipes and counts inside the selected category, hide the
   pager for single practices and remember each tab's last selection.
 - Publish Android text edits with their caret in one update, preserve keyboard

@@ -537,6 +537,25 @@ ZxValue zx_buffer_copy(ZxRuntime *r, ZxValue value) {
   return copy;
 }
 
+ZxValue zx_numeric_array(ZxRuntime *r, int kind, const void *elements, size_t count) {
+  ZxValue value = allocate_view(r, kind, count);
+  NumericView *view = zx_userdata_data(value, &view_class);
+  if (count) {
+    memcpy(view_bytes(view), elements, count * view->width);
+  }
+  return value;
+}
+
+const void *zx_numeric_elements(ZxValue value, int *kind, size_t *count) {
+  NumericView *view = as_view(value);
+  if (!view) {
+    return NULL;
+  }
+  *kind = view->kind;
+  *count = view->length;
+  return view_bytes(view);
+}
+
 ZxValue zx_view_storage(ZxValue value) {
   NumericView *view = as_view(value);
   if (!view) {

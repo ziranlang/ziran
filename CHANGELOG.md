@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Accept `Float32Array`, `Uint32Array` and the other real-valued typed arrays
+  in Three element `args` and numeric properties, as react-three-fiber does
+  for `bufferAttribute`. C providers create and read typed arrays with
+  `zx_numeric_array` and `zx_numeric_elements`, so vertex buffers reach the
+  renderer without one boxed number per component.
+
 - Name anonymous JavaScript functions, arrows, methods and classes after the
   variable, parameter, property or destructuring default they initialize. An
   anonymous class now reports an empty name. An empty object pattern rejects

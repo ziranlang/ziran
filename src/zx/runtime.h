@@ -501,6 +501,12 @@ ZxValue zx_linear_buffer(ZxRuntime *, ZxValue previous, size_t bytes, int shared
 void zx_buffer_detach(ZxValue);
 ZxValue zx_buffer_copy(ZxRuntime *, ZxValue);
 ZxValue zx_view_storage(ZxValue);
+/* A new typed array of KIND (a ZX_TA_* format from numeric_views.h) holding
+   a copy of COUNT host-order elements. */
+ZxValue zx_numeric_array(ZxRuntime *, int kind, const void *elements, size_t count);
+/* The elements of a typed array with its format and length, or NULL for any
+   other value. The storage stays valid until the runtime runs again. */
+const void *zx_numeric_elements(ZxValue, int *kind, size_t *count);
 ZxValue zx_copy_view(ZxRuntime *, ZxValue, ZxValue);
 ZxValue zx_object(ZxRuntime *, const ZxValue *, const ZxValue *, size_t);
 ZxValue zx_cell(ZxRuntime *, ZxValue);

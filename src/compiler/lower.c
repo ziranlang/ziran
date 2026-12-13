@@ -180,6 +180,21 @@ static uint32_t super_base(Function *f, Node *member) {
   return TEMP(f, CALL, prototype, home);
 }
 
+static uint32_t constructor_value(Function *f, Symbol *ctor, uint32_t value) {
+  if (ctor && ctor->declaration && ctor->declaration->kind == N_GET &&
+      (ctor->declaration->flags & (F_GENERATOR | F_CONSTRUCT))) {
+    /* Keep overrides observable. Only the intrinsic constructor itself is
+     * provided by the module's compiled factory. */
+    uint32_t pair = TEMP(f, GLOBAL_GET, ctor->module->index, ctor->slot);
+    uint32_t original = TEMP(f, GET, pair, number(f, 0));
+    uint32_t intrinsic = TEMP(f, BINARY, 6, original, value);
+    uint32_t changed = EMIT(f, BRANCH, intrinsic, 0);
+    EMIT(f, MOVE, value, TEMP(f, GET, pair, number(f, 1)));
+    output(f)->code[changed].args[1] = output(f)->length;
+  }
+  return value;
+}
+
 static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
   uint32_t key =
       member->kind == N_GET ? string(f, member->text) : expression(f, member->b);
@@ -189,19 +204,7 @@ static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
     return TEMP(f, CALL, get, base, key, receiver);
   }
   uint32_t value = TEMP(f, GET, receiver, key);
-  Symbol *ctor = member->symbol;
-  if (ctor && ctor->declaration && ctor->declaration->kind == N_GET &&
-      (ctor->declaration->flags & F_GENERATOR)) {
-    /* Keep overrides observable. Only the intrinsic constructor itself is
-     * provided by the module's compiled generator factory. */
-    uint32_t pair = TEMP(f, GLOBAL_GET, ctor->module->index, ctor->slot);
-    uint32_t original = TEMP(f, GET, pair, number(f, 0));
-    uint32_t intrinsic = TEMP(f, BINARY, 6, original, value);
-    uint32_t changed = EMIT(f, BRANCH, intrinsic, 0);
-    EMIT(f, MOVE, value, TEMP(f, GET, pair, number(f, 1)));
-    output(f)->code[changed].args[1] = output(f)->length;
-  }
-  return value;
+  return constructor_value(f, member->symbol, value);
 }
 
 static uint32_t call_member(Function *f, Node *call, uint32_t receiver, Chain *chain) {
@@ -1274,10 +1277,9 @@ static void numeric_operand(Function *f, uint32_t value, uint32_t *unit) {
   output(f)->code[ready].args[0] = output(f)->length;
 }
 
-/* Generator constructors are ordinary first-class functions. Select a
- * precompiled parameter/body pair by argument count and string values,
- * then create a fresh generator closure and prototype on each call. */
-static uint32_t generator_constructor(Function *f, Node *ctor) {
+/* Select a precompiled parameter/body pair by argument count and string
+ * values, then create a fresh closure and prototype on each call. */
+static uint32_t compiled_constructor(Function *f, Node *ctor) {
   Function child;
   start(&child, f->frontend, f->module, f, ctor->text, ctor->start);
   child.locals = 2;
@@ -1322,7 +1324,7 @@ static uint32_t generator_constructor(Function *f, Node *ctor) {
   uint32_t error = TEMP(&child, BUILTIN, ZX_BUILTIN_EVAL_ERROR);
   EMIT(&child, THROW,
        TEMP(&child, CALL, error,
-            string(&child, "Generator source was not known at compile time")));
+            string(&child, "Function source was not known at compile time")));
   finish(&child);
   uint32_t raw = close_child(f, &child, ctor);
   uint32_t wrap = TEMP(f, BUILTIN, ZX_BUILTIN_FUNCTION_WRAP);
@@ -1479,7 +1481,8 @@ static uint32_t expression(Function *f, Node *n) {
           frontend_javascript(f->module) && !f->module->script))) {
       uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
       uint32_t proto = TEMP(f, CALL, get, string(f, s->name));
-      return TEMP(f, GET, proto, string(f, "constructor"));
+      uint32_t value = TEMP(f, GET, proto, string(f, "constructor"));
+      return n->d ? constructor_value(f, n->d->symbol, value) : value;
     }
     if (s && s->builtin == -2 && !strcmp(s->name, "Atomics")) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_ATOMICS);
@@ -1516,7 +1519,8 @@ static uint32_t expression(Function *f, Node *n) {
       EMIT(f, THROW, TEMP(f, CALL, error, string(f, n->text)));
       return undefined(f);
     }
-    return read_symbol(f, n->symbol, n);
+    uint32_t value = read_symbol(f, n->symbol, n);
+    return n->d ? constructor_value(f, n->d->symbol, value) : value;
   }
   case N_FUNCTION:
     /* Anonymous ordinary functions have an empty name and a prototype.
@@ -2628,8 +2632,8 @@ void frontend_lower(Frontend *frontend, SourceModule *module) {
       Node *decl = s->declaration;
       if (decl->kind == N_BIND && decl->b && decl->b->scope == frontend->builtins) {
         write_symbol(&f, s, expression(&f, decl->b), decl);
-      } else if (decl->kind == N_GET && (decl->flags & F_GENERATOR)) {
-        write_symbol(&f, s, generator_constructor(&f, decl), decl);
+      } else if (decl->kind == N_GET && (decl->flags & (F_GENERATOR | F_CONSTRUCT))) {
+        write_symbol(&f, s, compiled_constructor(&f, decl), decl);
       }
     }
   }

@@ -147,11 +147,12 @@
           >.
         </p>
         <p>
-          The <a href="/coverage/three">Three.js suite</a> counts all named exports in
-          the pinned r180 module, including constants. Each case compares an operation
-          with upstream Three.js in Node. Both the ZX interpreter and the compiled
-          native program must match. The suite measures API behavior and excludes pixel
-          comparisons.
+          The <a href="/coverage/three">Three.js suite</a> counts each named export in
+          r180 once, including constants. The reference runs in Node and, for graphics,
+          offline Chromium. The shared C module must match in the ZX interpreter and a
+          compiled native program. C, Lua and JavaScript also submit a scene through the
+          same compiled module. The cases cover selected operations, including
+          environment map samples. They do not measure full API or rendering parity.
         </p>
         <p>
           The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and
@@ -179,8 +180,8 @@
         <p>
           Run from the checkout. Lua, LÖVE and CUI coverage require Emscripten on PATH
           or the
-          <code>EMCC</code> compiler path set. React, MUI, CUI, xterm.js and LÖVE
-          require Chromium on PATH or the <code>CHROMIUM</code> executable path.
+          <code>EMCC</code> compiler path set. Three.js, React, MUI, CUI, xterm.js and
+          LÖVE require Chromium on PATH or the <code>CHROMIUM</code> executable path.
         </p>
         <pre><code class="language-sh">npm run coverage:javascript -- --output /tmp/ziran-javascript.json
 npm run coverage:three -- --output /tmp/ziran-three.json

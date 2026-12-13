@@ -70,6 +70,10 @@ behavior beyond those observations. Refresh with `node tests/coverage/xterm/inve
 `npm run coverage:three` compares operations on the C-backed constructors in
 `modules/three` against the pinned Three.js r180 reference. Both the ZX
 interpreter and compiled native executable must agree with the reference.
+For graphics, the upstream package runs offline in headless Chromium. Put
+`chromium` on `PATH` or set `CHROMIUM` to its executable. All Ziran observations
+come from the shared C module. C, Lua and JavaScript clients also import the
+compiled `three.zx` to submit the same indexed triangle as the typed client.
 The denominator includes every named export, including constants. Each pass
 covers the specific observations in that case. The suite does not measure
 pixel fidelity, full class behavior or add-ons. Refresh the inventory with

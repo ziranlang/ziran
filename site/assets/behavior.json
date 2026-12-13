@@ -3048,10 +3048,10 @@
         },
         {
           "id": "test/language/expressions/async-generator/expression-await-as-yield-operand.js",
-          "status": "fail",
-          "detail": "Node '4' · ZX no output",
+          "status": "pass",
+          "detail": "Node '4' · ZX '4'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "4"
         },
@@ -3454,10 +3454,10 @@
         },
         {
           "id": "test/built-ins/AsyncGeneratorPrototype/next/request-queue-order.js",
-          "status": "fail",
-          "detail": "Node '9' · ZX no output",
+          "status": "pass",
+          "detail": "Node '9' · ZX '9'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "9"
         },
@@ -3659,10 +3659,10 @@
         },
         {
           "id": "test/built-ins/AsyncGeneratorPrototype/next/request-queue-promise-resolve-order.js",
-          "status": "fail",
-          "detail": "Node '9' · ZX 'Time limit exceeded'",
+          "status": "pass",
+          "detail": "Node '9' · ZX '9'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "9"
         },
@@ -3758,19 +3758,19 @@
         },
         {
           "id": "test/language/expressions/async-generator/expression-await-promise-as-yield-operand.js",
-          "status": "fail",
-          "detail": "Node '4' · ZX no output",
+          "status": "pass",
+          "detail": "Node '4' · ZX '4'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "4"
         },
         {
           "id": "test/language/expressions/async-generator/expression-yield-as-statement.js",
-          "status": "fail",
-          "detail": "Node '8' · ZX no output",
+          "status": "pass",
+          "detail": "Node '8' · ZX '8'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "8"
         },
@@ -3911,7 +3911,7 @@
         {
           "id": "test/language/expressions/async-generator/expression-await-thenable-as-yield-operand.js",
           "status": "fail",
-          "detail": "Node '4' · ZX no output",
+          "detail": "Node '4' · ZX '2'",
           "backends": {
             "zx": "fail"
           },
@@ -3999,10 +3999,10 @@
         },
         {
           "id": "test/built-ins/AsyncGeneratorFunction/invoked-as-function-single-argument.js",
-          "status": "fail",
-          "detail": "Node '4' · ZX no output",
+          "status": "pass",
+          "detail": "Node '4' · ZX '4'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "4"
         },
@@ -4158,10 +4158,10 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T21:57:43.179245+00:00",
-      "base": "100d7c658461ee0a000203a755aae362605a8481",
+      "measured": "2026-12-13T22:10:14.702857+00:00",
+      "base": "0cfc63befc3086dfd907e89c7f10f5c76cbfc5f0",
       "inputs": {
-        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "compiler": "c2fc0eae7f03f493d5f58fcf471f967b2a854b773c101591ec8c01d6310dbf04",
         "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
@@ -4180,26 +4180,16 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "previous": "2026-12-13T21:57:43.179245+00:00",
         "compared": 114,
         "regressed": [],
         "recovered": [
-          "test/built-ins/Promise/all/resolve-ignores-late-rejection-deferred.js",
-          "test/built-ins/Promise/all/resolve-ignores-late-rejection.js",
-          "test/built-ins/Promise/allSettled/reject-deferred.js",
-          "test/built-ins/Promise/allSettled/reject-ignored-deferred.js",
-          "test/built-ins/Promise/allSettled/reject-ignored-immed.js",
-          "test/built-ins/Promise/allSettled/resolve-ignores-late-rejection.js",
-          "test/built-ins/Promise/allSettled/resolve-thenable.js",
-          "test/built-ins/Promise/any/reject-ignored-deferred.js",
-          "test/built-ins/Promise/prototype/finally/resolved-observable-then-calls-PromiseResolve.js",
-          "test/built-ins/Promise/race/resolve-ignores-late-rejection.js",
-          "test/built-ins/Promise/resolve-poisoned-then-deferred.js",
-          "test/built-ins/Promise/resolve-poisoned-then-immed.js",
-          "test/built-ins/Promise/resolve-prms-cstm-then-deferred.js",
-          "test/built-ins/Promise/resolve-prms-cstm-then-immed.js",
-          "test/built-ins/Promise/resolve-self.js",
-          "test/built-ins/Promise/resolve/S25.Promise_resolve_foreign_thenable_1.js"
+          "test/built-ins/AsyncGeneratorFunction/invoked-as-function-single-argument.js",
+          "test/built-ins/AsyncGeneratorPrototype/next/request-queue-order.js",
+          "test/built-ins/AsyncGeneratorPrototype/next/request-queue-promise-resolve-order.js",
+          "test/language/expressions/async-generator/expression-await-as-yield-operand.js",
+          "test/language/expressions/async-generator/expression-await-promise-as-yield-operand.js",
+          "test/language/expressions/async-generator/expression-yield-as-statement.js"
         ],
         "added": 0,
         "removed": 0
@@ -34821,10 +34811,10 @@
           "expected": "-27,-27,0,false,,31"
         }
       ],
-      "measured": "2026-12-13T21:57:43.179245+00:00",
-      "base": "100d7c658461ee0a000203a755aae362605a8481",
+      "measured": "2026-12-13T22:10:14.702857+00:00",
+      "base": "0cfc63befc3086dfd907e89c7f10f5c76cbfc5f0",
       "inputs": {
-        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "compiler": "c2fc0eae7f03f493d5f58fcf471f967b2a854b773c101591ec8c01d6310dbf04",
         "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
@@ -34843,7 +34833,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "previous": "2026-12-13T21:57:43.179245+00:00",
         "compared": 512,
         "regressed": [],
         "recovered": [],
@@ -35663,10 +35653,10 @@
         }
       ],
       "scope": "Two- and three-file ES module programs. Compare binding updates, aliases, re-exports and shared objects against Node.",
-      "measured": "2026-12-13T21:57:43.179245+00:00",
-      "base": "100d7c658461ee0a000203a755aae362605a8481",
+      "measured": "2026-12-13T22:10:14.702857+00:00",
+      "base": "0cfc63befc3086dfd907e89c7f10f5c76cbfc5f0",
       "inputs": {
-        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "compiler": "c2fc0eae7f03f493d5f58fcf471f967b2a854b773c101591ec8c01d6310dbf04",
         "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
@@ -35685,7 +35675,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "previous": "2026-12-13T21:57:43.179245+00:00",
         "compared": 6,
         "regressed": [],
         "recovered": [],
@@ -35964,10 +35954,10 @@
         },
         {
           "id": "test/language/statements/for-await-of/head-const-init.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran unclassified rejection",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1190",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36028,10 +36018,10 @@
         },
         {
           "id": "test/language/statements/for-await-of/async-gen-dstr-var-obj-ptrn-init-err.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran unclassified rejection",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1190",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36723,10 +36713,10 @@
           }
         }
       ],
-      "measured": "2026-12-13T21:57:43.179245+00:00",
-      "base": "100d7c658461ee0a000203a755aae362605a8481",
+      "measured": "2026-12-13T22:10:14.702857+00:00",
+      "base": "0cfc63befc3086dfd907e89c7f10f5c76cbfc5f0",
       "inputs": {
-        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "compiler": "c2fc0eae7f03f493d5f58fcf471f967b2a854b773c101591ec8c01d6310dbf04",
         "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
@@ -36745,10 +36735,13 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "previous": "2026-12-13T21:57:43.179245+00:00",
         "compared": 128,
         "regressed": [],
-        "recovered": [],
+        "recovered": [
+          "test/language/statements/for-await-of/async-gen-dstr-var-obj-ptrn-init-err.js",
+          "test/language/statements/for-await-of/head-const-init.js"
+        ],
         "added": 0,
         "removed": 0
       }
@@ -47076,10 +47069,10 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T21:57:43.179245+00:00",
-      "base": "100d7c658461ee0a000203a755aae362605a8481",
+      "measured": "2026-12-13T22:10:14.702857+00:00",
+      "base": "0cfc63befc3086dfd907e89c7f10f5c76cbfc5f0",
       "inputs": {
-        "compiler": "293d9d95bd791d0cc5b84c558ad7db88a1da0059ba76d117226787a816338c96",
+        "compiler": "c2fc0eae7f03f493d5f58fcf471f967b2a854b773c101591ec8c01d6310dbf04",
         "runtime": "7dcb29bcb45409a345e974a14d500ab35df56f443b48fbcb41d369273cce6468",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
@@ -47098,20 +47091,10 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T19:37:50.010058+00:00",
+        "previous": "2026-12-13T21:57:43.179245+00:00",
         "compared": 124,
         "regressed": [],
-        "recovered": [
-          "test/built-ins/Temporal/Duration/prototype/add/infinity-throws-rangeerror.js",
-          "test/built-ins/Temporal/Instant/compare/argument-wrong-type.js",
-          "test/built-ins/Temporal/Instant/prototype/toString/timezone-string-datetime.js",
-          "test/built-ins/Temporal/Now/plainDateTimeISO/timezone-string-datetime.js",
-          "test/built-ins/Temporal/PlainDate/prototype/equals/argument-string-calendar-annotation-invalid-key.js",
-          "test/built-ins/Temporal/PlainDate/prototype/since/argument-string-calendar-annotation-invalid-key.js",
-          "test/built-ins/Temporal/PlainTime/prototype/toString/options-invalid.js",
-          "test/built-ins/Temporal/ZonedDateTime/from/overflow-invalid-string.js",
-          "test/built-ins/Temporal/ZonedDateTime/prototype/subtract/options-wrong-type.js"
-        ],
+        "recovered": [],
         "added": 0,
         "removed": 0
       }

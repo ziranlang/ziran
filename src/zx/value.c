@@ -890,6 +890,15 @@ static ZxValue sequence_member(ZxRuntime *r, int kind, ZxValue receiver, ZxValue
   return zx_native_closure(r, bound_sequence_call, capture, 3);
 }
 
+static const char *const array_method_names[] = {
+    "keys",     "values",        "entries", "at",       "slice",      "includes",
+    "indexOf",  "lastIndexOf",   "find",    "findLast", "findIndex",  "findLastIndex",
+    "every",    "some",          "filter",  "forEach",  "map",        "flatMap",
+    "reduce",   "reduceRight",   "flat",    "concat",   "with",       "toReversed",
+    "toSorted", "toSpliced",     "pop",     "shift",    "push",       "unshift",
+    "splice",   "reverse",       "sort",    "fill",     "copyWithin", "join",
+    "toString", "toLocaleString"};
+
 static int sequence_method_name(int type, ZxValue key) {
   if (type == ZX_NUMBER) {
     return named(key, "toString") || named(key, "valueOf") ||
@@ -902,18 +911,10 @@ static int sequence_method_name(int type, ZxValue key) {
         return 1;
       }
     }
-  } else {
-    static const char *const methods[] = {
-        "keys",      "values",        "entries",       "at",         "slice",
-        "includes",  "indexOf",       "lastIndexOf",   "find",       "findLast",
-        "findIndex", "findLastIndex", "every",         "some",       "filter",
-        "forEach",   "map",           "flatMap",       "reduce",     "reduceRight",
-        "flat",      "concat",        "with",          "toReversed", "toSorted",
-        "toSpliced", "pop",           "shift",         "push",       "unshift",
-        "splice",    "reverse",       "sort",          "fill",       "copyWithin",
-        "join",      "toString",      "toLocaleString"};
-    for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
-      if (named(key, methods[i])) {
+  } else if (type == ZX_ARRAY) {
+    for (size_t i = 0; i < sizeof array_method_names / sizeof *array_method_names;
+         i++) {
+      if (named(key, array_method_names[i])) {
         return 1;
       }
     }
@@ -948,25 +949,35 @@ static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
 static ZxValue function_member(ZxRuntime *, ZxValue, ZxValue);
 
-ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
-  if (v.type == ZX_FUNCTION && v.heap->builtin == ZX_HEAP_NATIVE &&
-      v.heap->function_properties) {
-    return zx_get(r, *v.heap->function_properties, key);
-  }
-  if (v.type == ZX_FUNCTION) {
+/* Keep the receiver through the entire static inheritance chain. The holder
+ * supplies the descriptor, while a getter observes the original receiver. */
+static ZxValue function_get_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue receiver) {
+  while (v.type == ZX_FUNCTION) {
+    if (is_proxy(v)) {
+      ZxValue args[] = {v, key, receiver};
+      return proxy_reflect(r, ZX_BUILTIN_REFLECT_GET, args, 3);
+    }
     ZxValue fields = function_fields(r, v, 0);
     if (own_field(r, fields, key)) {
-      return read_record_as(r, fields, key, v);
+      return property_state(r, fields, key).flags & PROP_ACCESSOR
+                 ? read_record_as(r, fields, key, receiver)
+                 : raw_field(r, fields, key);
     }
     ZxValue own = function_member(r, v, key);
     if (own.type != ZX_VOID) {
       return own;
     }
-    ZxValue parent = object_prototype(r, v);
-    if (parent.type == ZX_OBJECT) {
-      return read_record_as(r, parent, key, v);
-    }
-    return proxy_object(parent) ? zx_get(r, parent, key) : zx_void();
+    v = object_prototype(r, v);
+  }
+  if (v.type == ZX_OBJECT) {
+    return read_record_as(r, v, key, receiver);
+  }
+  return proxy_object(v) ? zx_get(r, v, key) : zx_void();
+}
+
+ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
+  if (v.type == ZX_FUNCTION) {
+    return function_get_as(r, v, property_key(r, key), v);
   }
   if (v.type == ZX_ARRAY && key.type != ZX_STRING && !zx_is_symbol(key)) {
     size_t index;
@@ -1099,8 +1110,13 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
     return zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_HAS, args, 2));
   }
   if (v.type == ZX_FUNCTION) {
-    return own_field(r, function_fields(r, v, 0), key) ||
-           function_member(r, v, key).type != ZX_VOID;
+    key = property_key(r, key);
+    if (own_field(r, function_fields(r, v, 0), key) ||
+        function_member(r, v, key).type != ZX_VOID) {
+      return 1;
+    }
+    ZxValue parent = object_prototype(r, v);
+    return proxy_object(parent) && zx_has(r, parent, key);
   }
   if (v.type == ZX_OBJECT) {
     key = property_key(r, key);
@@ -1337,6 +1353,11 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
       }
     }
     put_field(r, r->prototypes, key, prototype);
+    if (named(key, "Math") || named(key, "JSON")) {
+      ZxValue tag = well_known_key(r, "toStringTag");
+      put_field(r, prototype, tag, key);
+      save_state(r, prototype, tag, (PropertyState){.flags = PROP_CONFIG});
+    }
     if (named(key, "Math")) {
       math_namespace(r, prototype);
     } else if (named(key, "JSON")) {
@@ -2629,6 +2650,12 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
   }
   if (v.type == ZX_ARRAY) {
     return array_method(r, v, name, args, n);
+  }
+  if (v.type == ZX_NUMBER || v.type == ZX_BOOLEAN || v.type == ZX_STRING) {
+    ZxValue method = zx_get(r, v, name);
+    if (method.type == ZX_FUNCTION && !sequence_method_name(v.type, name)) {
+      return invoke_with_receiver(r, method, v, args, n);
+    }
   }
   zx_error("unsupported method");
 }

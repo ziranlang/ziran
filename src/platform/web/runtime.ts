@@ -685,6 +685,9 @@ export class Runtime {
     if (id === 177) {
       return Boolean;
     }
+    if (id === 175) {
+      return RegExp;
+    }
     if (
       mathBuiltins[id] &&
       mathBuiltins[id].name &&
@@ -788,7 +791,7 @@ export class Runtime {
           return;
         case 15:
         case 17: {
-          if (args.length !== 1 || typeof args[0] !== "string") {
+          if (id === 17 && (args.length !== 1 || typeof args[0] !== "string")) {
             throw Error("JSON parsing requires a string");
           }
           try {
@@ -802,11 +805,8 @@ export class Runtime {
           }
         }
         case 16:
-          if (args.length !== 1) {
-            throw Error("JSON.stringify requires one argument");
-          }
-          jsonDepth(args[0]);
-          return JSON.stringify(args[0]);
+          // JSON.stringify must visit proxy traps, getters and toJSON only once.
+          return JSON.stringify(args[0], args[1], args[2]);
         case 94:
           return args.length
             ? Reflect.construct(Date, args)
@@ -955,8 +955,6 @@ export class Runtime {
             args[0] instanceof
             (args[1] === 2 ? String : args[1] === 32 ? Number : Boolean)
           );
-        case 175:
-          return portableRegExp(args[0], args[1]);
         case 176:
           return escapeRegExp(args[0]);
         case 174:
@@ -979,6 +977,13 @@ export class Runtime {
         }
         case 170: {
           const [target, items, newTarget = target] = args;
+          if (
+            target === RegExp &&
+            newTarget === target &&
+            typeof items[0] === "string"
+          ) {
+            return portableRegExp(items[0], items[1]);
+          }
           if (!this.thunks.has(target)) {
             return Reflect.construct(target, items, newTarget);
           }
@@ -1038,7 +1043,26 @@ export class Runtime {
           if (args[0] === "IteratorConstructor") {
             return iteratorNamespace;
           }
+          if (args[0] === "GeneratorFunction" || args[0] === "Generator") {
+            const proto = Object.getPrototypeOf(function* () {});
+            return args[0] === "Generator" ? proto.prototype : proto;
+          }
+          if (
+            args[0] === "AsyncGeneratorFunction" ||
+            args[0] === "AsyncGenerator" ||
+            args[0] === "AsyncIterator"
+          ) {
+            const proto = Object.getPrototypeOf(async function* () {});
+            if (args[0] === "AsyncIterator") {
+              return Object.getPrototypeOf(proto.prototype);
+            }
+            return args[0] === "AsyncGenerator" ? proto.prototype : proto;
+          }
+          if (args[0] === "Iterator") {
+            return iteratorNamespace.prototype;
+          }
           const constructors = {
+            ...numericViewConstructors,
             Error,
             EvalError,
             RangeError,
@@ -2032,23 +2056,6 @@ function jsonValue(value, depth = 0): any {
   return value;
 }
 
-function jsonDepth(value, ancestors = new Set<object>()) {
-  if (value === null || typeof value !== "object") {
-    return;
-  }
-  if (ancestors.size > 512) {
-    throw Error("JSON nesting exceeds 512");
-  }
-  if (ancestors.has(value)) {
-    throw Error("cyclic JSON value");
-  }
-  ancestors.add(value);
-  for (const key of Object.keys(value)) {
-    jsonDepth(value[key], ancestors);
-  }
-  ancestors.delete(value);
-}
-
 function valueType(value) {
   if (value === undefined) {
     return 0;
@@ -2251,6 +2258,10 @@ const numericViews = [
   BigInt64Array,
   BigUint64Array
 ];
+
+const numericViewConstructors = Object.fromEntries(
+  numericViews.filter((ctor) => ctor !== undefined).map((ctor) => [ctor.name, ctor])
+);
 
 // Convert a genuinely asynchronous host wait into a ZX promise so that
 // awaiting its value resumes the same task as other runtime promises.

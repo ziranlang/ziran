@@ -6,9 +6,8 @@
 static int spinning = 1;
 static double last, angle;
 
-static zx_value toggle(zx_value context, zx_value args) {
+static void toggle(void) {
   spinning = !spinning;
-  return zxv_undefined();
 }
 
 static zx_value frame(zx_value stack, zx_value args) {
@@ -50,7 +49,7 @@ zx_value zx_view(void) {
       zxv_call1(zxv_import("../../modules/three/fiber", "Canvas"),
                 zxv_record("style", zxv_string("height:320px;display:block"), "camera",
                            zxv_record("position", position, "fov", zxv_number(40)),
-                           "onClick", zxv_bind(toggle, zxv_undefined()), "onFrame",
+                           "onClick", zxv_callback(toggle), "onFrame",
                            zxv_bind(frame, stack), "children", zxv_list(scene)));
   return zxv_record("tag", zxv_string("window"), "props",
                     zxv_record("title", zxv_string("Twisted stack"), "w",

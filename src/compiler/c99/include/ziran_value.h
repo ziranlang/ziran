@@ -63,6 +63,8 @@ zx_value __zxv_call(zx_value function, zx_value arguments);
 zx_value __zxv_call1(zx_value function, zx_value a);
 zx_value __zxv_call2(zx_value function, zx_value a, zx_value b);
 zx_value __zxv_call3(zx_value function, zx_value a, zx_value b, zx_value c);
+/* Keep the original function signature for the compiler to check. */
+zx_value __zxv_callback(const char *name, ...);
 zx_value __zxv_bind(zx_value (*function)(zx_value context, zx_value arguments),
                     zx_value context);
 zx_value __zxv_method0(zx_value receiver, const char *method);
@@ -121,6 +123,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_call1 __zxv_call1
 #define zxv_call2 __zxv_call2
 #define zxv_call3 __zxv_call3
+#define zxv_callback(fn) __zxv_callback(#fn, (fn))
 #define zxv_bind __zxv_bind
 #define zxv_method0 __zxv_method0
 #define zxv_method1 __zxv_method1

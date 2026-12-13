@@ -4,6 +4,7 @@
 import hashlib
 from pathlib import Path
 import re
+import subprocess
 
 import site_cui
 import site_frameworks
@@ -15,6 +16,12 @@ SITE = Path(__file__).resolve().parent.parent / "site"
 
 
 def version_assets():
+    # Bundle only the site's grammars, served from the same origin as the examples.
+    root = SITE.parent
+    license_text = (root / 'node_modules/prismjs/LICENSE').read_text()
+    subprocess.run([root / 'node_modules/.bin/esbuild', 'scripts/site-syntax.js',
+                    '--bundle', '--minify', '--outfile=site/assets/syntax.js',
+                    f'--banner:js=/*! PrismJS\n{license_text}*/'], cwd=root, check=True)
     pattern = re.compile(r'((?:href|src)=")([^"?#]+\.(?:css|js))(?:\?[^"#]*)?(#[^"]*)?"')
     count = 0
     for page in sorted(SITE.rglob("*.html")):
@@ -32,6 +39,11 @@ def version_assets():
         # Keep the static header in sync on hand-written pages as well.
         route = page.relative_to(SITE).with_suffix('').as_posix()
         updated = sync_header(text, route)
+        if '<code class="language-' in updated and 'assets/syntax.js' not in updated:
+            assets = '../' * route.count('/') + 'assets'
+            imports = (f'<link rel="stylesheet" href="{assets}/syntax.css" />\n'
+                       f'    <script defer data-manual src="{assets}/syntax.js"></script>\n')
+            updated = updated.replace('</head>', imports + '  </head>', 1)
         updated = pattern.sub(replace, updated)
         if updated != text:
             page.write_text(updated)

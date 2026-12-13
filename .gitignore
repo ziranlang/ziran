@@ -62,6 +62,7 @@ __pycache__/
 /profiles/
 
 # Compiled by scripts/site_assets.py for Cloudflare Pages
+/site/assets/syntax.js
 /site/assets/mui-runtime/
 /site/mui.html
 /site/mui/

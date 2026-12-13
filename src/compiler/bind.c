@@ -178,6 +178,19 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
       }
     } else if (n->kind == N_FUNCTION) {
       const char *name = n->text ? n->text : "default";
+      /* FunctionDeclarationInstantiation selects the last declaration and
+       * shares its cell with var and parameter declarations of the same name.
+       * Module and block declarations remain lexical. */
+      Symbol *existing = frontend_find(scope, name, 0);
+      if (frontend_javascript(m) && scope->owner && scope->owner->kind == N_FUNCTION &&
+          existing && existing->scope == scope &&
+          (existing->declaration->kind == N_FUNCTION ||
+           existing->declaration->kind == N_PARAM ||
+           (existing->declaration->flags & F_VAR))) {
+        n->symbol = existing;
+        existing->declaration = n;
+        continue;
+      }
       Symbol *s = frontend_declare(f, scope, name, n, 0);
       n->symbol = s;
       if (global) {
@@ -422,6 +435,11 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
           break;
         }
       }
+    }
+    if (!n->symbol && frontend_javascript(m) && !m->script &&
+        strcmp(n->text, "super")) {
+      /* A missing name fails at GetValue, which may be skipped or caught. */
+      n->type = frontend_primitive(f, TYPE_ANY);
     }
     if (m->script && !n->symbol) {
       // A free name can be declared by another classic script in this

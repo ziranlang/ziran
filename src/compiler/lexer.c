@@ -29,6 +29,8 @@ static void utf8(char *out, size_t *n, uint32_t c) {
   }
 }
 
+static int line_terminator(const char *, size_t);
+
 /* Only tagged templates preserve malformed escape sequences, exposing
  * undefined for the cooked chunk and the exact spelling in its raw array. */
 char *source_template(Source *s, size_t from, size_t to, size_t *length, int tagged) {
@@ -58,8 +60,10 @@ char *source_template(Source *s, size_t from, size_t to, size_t *length, int tag
          (c == '0' && i + 1 < to && isdigit((unsigned char)s->text[i + 1])))) {
       return NULL;
     }
-    if (c == '\r' || c == '\n') {
-      if (c == '\r' && i + 1 < to && s->text[i + 1] == '\n') {
+    if (line_terminator(s->text + i, to - i)) {
+      if (c == 0xe2) {
+        i += 2;
+      } else if (c == '\r' && i + 1 < to && s->text[i + 1] == '\n') {
         i++;
       }
       continue;
@@ -226,14 +230,42 @@ void lex_next(Lexer *l) {
   if (!p[i] || (p[i] == '\\' && (i + 1 == n || isspace((unsigned char)p[i + 1])))) {
     source_error(s, i, "TS1127: Invalid character.");
   }
-  if (name_start(p[i])) {
+  if (name_start(p[i]) || (p[i] == '\\' && i + 1 < n && p[i + 1] == 'u')) {
     t.kind = TOK_NAME;
-    size_t start = i++;
-    while (i < n && (name_start(p[i]) || isdigit((unsigned char)p[i])) &&
-           !unicode_space((const unsigned char *)p + i, n - i)) {
-      i++;
+    size_t start = i;
+    int escaped = 0;
+    while (i < n) {
+      if (p[i] == '\\' && i + 1 < n && p[i + 1] == 'u') {
+        size_t at = i;
+        i += 2;
+        int braced = i < n && p[i] == '{';
+        i += braced;
+        size_t digits = i;
+        uint32_t value = 0;
+        while (i < n && (braced || i - digits < 4) && hex(p[i]) >= 0) {
+          value = value * 16 + hex(p[i++]);
+          if (value > 0x10ffff) {
+            source_error(s, at, "Unicode escape out of range");
+          }
+        }
+        if (braced ? (i == digits || i == n || p[i++] != '}') : i - digits != 4) {
+          source_error(s, at, "invalid identifier escape");
+        }
+        if ((value < 128 && !name_start(value) && (at == start || !isdigit(value))) ||
+            (value >= 0xd800 && value <= 0xdfff) ||
+            (at == start && (value == 0x200c || value == 0x200d))) {
+          source_error(s, at, "invalid identifier character");
+        }
+        escaped = 1;
+      } else if ((name_start(p[i]) || isdigit((unsigned char)p[i])) &&
+                 !unicode_space((const unsigned char *)p + i, n - i)) {
+        i++;
+      } else {
+        break;
+      }
     }
-    t.text = source_text(s->arena, p + start, i - start);
+    t.text = escaped ? source_unescape(s, start, i, NULL)
+                     : source_text(s->arena, p + start, i - start);
   } else if (isdigit((unsigned char)p[i]) ||
              (p[i] == '.' && i + 1 < n && isdigit((unsigned char)p[i + 1]))) {
     size_t start = i;
@@ -337,6 +369,9 @@ void lex_next(Lexer *l) {
       }
       if (p[i] == '\\' && i + 1 < n) {
         i++;
+        if (p[i] == '\r' && i + 1 < n && p[i + 1] == '\n') {
+          i++;
+        }
       }
       i++;
     }
@@ -346,14 +381,48 @@ void lex_next(Lexer *l) {
     t.text = source_unescape(s, start, i, &t.text_length);
     i++;
   } else {
-    static const char *const ops[] = {
-        ">>>=", "===", "!==", "**=", "<<=", ">>=", ">>>", "...", "=>", "==", "!=",
-        "<=",   ">=",  "++",  "--",  "+=",  "-=",  "*=",  "/=",  "%=", "&&", "||",
-        "??",   "?.",  "**",  "<<",  ">>",  "&=",  "|=",  "^=",  NULL};
+    static const char *const ops[] = {">>>=",
+                                      "&&=",
+                                      "||=",
+                                      "?"
+                                      "?=",
+                                      "===",
+                                      "!==",
+                                      "**=",
+                                      "<<=",
+                                      ">>=",
+                                      ">>>",
+                                      "...",
+                                      "=>",
+                                      "==",
+                                      "!=",
+                                      "<=",
+                                      ">=",
+                                      "++",
+                                      "--",
+                                      "+=",
+                                      "-=",
+                                      "*=",
+                                      "/=",
+                                      "%=",
+                                      "&&",
+                                      "||",
+                                      "??",
+                                      "?.",
+                                      "**",
+                                      "<<",
+                                      ">>",
+                                      "&=",
+                                      "|=",
+                                      "^=",
+                                      NULL};
     t.kind = TOK_OPERATOR;
     size_t length = 1;
     for (size_t j = 0; ops[j]; j++) {
       size_t k = strlen(ops[j]);
+      if (!strcmp(ops[j], "?.") && i + 2 < n && isdigit((unsigned char)p[i + 2])) {
+        continue;
+      }
       if (i + k <= n && !memcmp(p + i, ops[j], k)) {
         length = k;
         break;

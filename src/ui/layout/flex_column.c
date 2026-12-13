@@ -3,6 +3,16 @@
 #include <math.h>
 #include <stdlib.h>
 
+static int definite_basis(const Style *s, int available) {
+  return s->basis_mode == STYLE_PX ||
+         (s->basis_mode == STYLE_PERCENT && available >= 0);
+}
+
+static int natural_minimum(const Style *s) {
+  return !(s->flags & STYLE_MIN_HEIGHT) && s->overflow_x < OVERFLOW_HIDDEN &&
+         s->overflow_y < OVERFLOW_HIDDEN;
+}
+
 /* Freeze items at their min/max sizes, then redistribute the remaining space.
  * Scroll containers have a zero automatic minimum; ordinary content keeps its
  * natural minimum unless the stylesheet explicitly sets min-height. */
@@ -16,11 +26,9 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
     int dm, dp, ds;
     layout_elem_defaults(n->tag, &dm, &dp, &ds);
     int padding = (s->flags & STYLE_PADDING) ? s->padding[0] + s->padding[2] : dp * 2;
-    minimum[i] =
-        (s->flags & STYLE_MIN_HEIGHT) ? s->min_height
-        : (s->overflow_x >= OVERFLOW_HIDDEN || s->overflow_y >= OVERFLOW_HIDDEN)
-            ? 0
-            : heights[i];
+    minimum[i] = (s->flags & STYLE_MIN_HEIGHT) ? s->min_height
+                 : natural_minimum(s)          ? heights[i]
+                                               : 0;
     if (minimum[i] < padding) {
       minimum[i] = padding;
     }
@@ -28,8 +36,7 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
     if (maximum[i] < minimum[i]) {
       maximum[i] = minimum[i];
     }
-    if (s->basis_mode == STYLE_PX ||
-        (s->basis_mode == STYLE_PERCENT && basis_available >= 0)) {
+    if (definite_basis(s, basis_available)) {
       int basis =
           s->basis_mode == STYLE_PERCENT ? basis_available * s->basis / 100 : s->basis;
       heights[i] = basis < minimum[i]   ? minimum[i]
@@ -111,6 +118,10 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     }
   }
   flex_order_items(b, kids, count);
+  int padding = st->padding[0] + st->padding[2];
+  int height = fixed_h >= 0 ? layout_limit_height(st, fixed_h) : -1;
+  int basis_available = fixed_h >= 0 ? height - padding : -1;
+  int changed = 0;
   for (int i = 0; i < count; i++) {
     Node *child = &b->node[kids[i]];
     Style *cs = &b->style[child->style_id];
@@ -120,6 +131,14 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     margin_sum += margins[i];
     if (i) {
       ycur += gap;
+    }
+    /* When neither the basis nor the minimum uses intrinsic height, the
+       distribution pass overwrites the measurement. Lay out this subtree
+       just once, at its allocated height, even when that height is zero. */
+    if (fixed_h >= 0 && definite_basis(cs, basis_available) && !natural_minimum(cs)) {
+      heights[i] = 0;
+      changed = 1;
+      continue;
     }
     marks[i] = layout_scene_mark(b);
     Style saved = *cs;
@@ -134,16 +153,13 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     heights[i] = child->h;
     widths[i] = child->w;
   }
-  int padding = st->padding[0] + st->padding[2];
   if (fixed_h < 0) {
     for (int i = 0; i < count; i++) {
       Style *cs = &b->style[b->node[kids[i]].style_id];
       if (cs->basis_mode == STYLE_PX) {
-        int minimum =
-            (cs->flags & STYLE_MIN_HEIGHT) ? cs->min_height
-            : (cs->overflow_x >= OVERFLOW_HIDDEN || cs->overflow_y >= OVERFLOW_HIDDEN)
-                ? 0
-                : heights[i];
+        int minimum = (cs->flags & STYLE_MIN_HEIGHT) ? cs->min_height
+                      : natural_minimum(cs)          ? heights[i]
+                                                     : 0;
         int basis = layout_limit_height(cs, cs->basis);
         if (basis < minimum) {
           basis = minimum;
@@ -151,14 +167,14 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
         ycur += basis - heights[i];
       }
     }
+    height = layout_limit_height(st, ycur + padding);
   }
-  int height = layout_limit_height(st, fixed_h >= 0 ? fixed_h : ycur + padding);
   int available = height - padding - margin_sum - (count > 1 ? gap * (count - 1) : 0);
-  int sizes[BUNDLE_MAX_KIDS], changed = 0;
+  int sizes[BUNDLE_MAX_KIDS];
   for (int i = 0; i < count; i++) {
     sizes[i] = heights[i];
   }
-  distribute(b, kids, count, available, fixed_h >= 0 ? height - padding : -1, sizes);
+  distribute(b, kids, count, available, basis_available, sizes);
   for (int i = 0; i < count; i++) {
     changed |= sizes[i] != heights[i];
   }

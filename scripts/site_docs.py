@@ -13,6 +13,7 @@ The guide list on site/docs.html is regenerated between its
 import posixpath
 import re
 from pathlib import Path
+from shutil import copyfile
 
 import markdown
 from markdown.extensions.toc import slugify
@@ -92,6 +93,9 @@ def render() -> list[tuple[str, str, str]]:
             extensions=['fenced_code', 'tables', 'sane_lists', 'toc'],
             output_format='html5',
         )
+        # Embedded diagrams need their original relative URLs on the site.
+        for image in re.findall(r'<img\b[^>]*\bsrc="([\w.-]+\.svg)"', body):
+            copyfile(DOCS / image, OUT / image)
         body = rewrite_links(body, name)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
         page = HEADER.format(title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),

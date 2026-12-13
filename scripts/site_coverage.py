@@ -11,22 +11,92 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+from string import Template
 
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = ROOT / "site/coverage.html"
+SITE = ROOT / "site"
+GALLERIES = {"mui": "Material UI"}
 SUITES = {
-    "javascript": ("JavaScript", "JavaScript · Test262 sample", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. A deterministic bounded sample runs against the pinned Node reference and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the completed reference assertion count. Compiler rejections are failures. Unusable reference results are unresolved and receive no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
-    "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
-    "cui": ("CUI", "CUI widgets", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
-    "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
-    "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
-    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
-    "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
-    "html": ("HTML", "HTML engine", "Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance."),
+    "javascript": ("JavaScript", "JavaScript · Test262 sample", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. A deterministic bounded sample runs against the pinned Node reference and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the completed reference assertion count. Compiler rejections are failures. Unusable reference results are unresolved and receive no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
+    "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
+    "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
+    "html": ("HTML", "HTML engine", "Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance."),
+    "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
+    "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
+    "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
+    "cui": ("CUI", "CUI widgets", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
 }
+
+
+REPORTS = {name: suite[0] for name, suite in SUITES.items()}
+REPORTS.update(conformance='Conformance', method='Measurement details')
+
+
+def write_page(name, title, description, content, snapshot=None):
+    path = '/coverage' + (f'/{name}' if name else '')
+    navigation = []
+    for slug, label in REPORTS.items():
+        current = ' aria-current="page"' if slug == name else ''
+        navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
+    data = ''
+    if snapshot:
+        # Fixture strings must never close the JSON script tag.
+        serialized = json.dumps(snapshot, indent=2, ensure_ascii=False).replace('<', '\\u003c')
+        data = f'<script type="application/json" id="snapshot-data">\n{serialized}\n</script>'
+    template = Template(Path(__file__).with_name('coverage.html').read_text())
+    html = template.substitute(
+        path=path, title=escape(title), description=escape(description),
+        current='' if name else 'aria-current="page"', assets='../assets' if name else 'assets',
+        navigation='\n'.join(navigation), content=content, snapshot=data)
+    page = SITE / (path[1:] + '.html')
+    page.parent.mkdir(exist_ok=True)
+    page.write_text(html)
+
+
+def read_snapshot(name):
+    page = SITE / 'coverage' / f'{name}.html'
+    data = page.read_text().split('<script type="application/json" id="snapshot-data">', 1)[1]
+    return json.loads(data.split('</script>', 1)[0])
+
+
+def write_suite(name, suite, measured):
+    label = SUITES[name][0]
+    write_page(name, f'{label} coverage',
+               f'Ziran {label} test results, searchable inventory, case evidence and pinned sources.',
+               section(name, suite, measured), {name: suite, 'measurements': {name: measured}})
+
+
+def render(refresh_all=True):
+    cards = []
+    for name in SUITES:
+        data = read_snapshot(name)
+        suite, measured = data[name], data['measurements'][name]
+        cards.append(card(name, suite, measured))
+        if refresh_all:
+            write_suite(name, suite, measured)
+    intro = '''<div class="intro standards-intro">
+        <h1>Standards coverage</h1>
+        <p>Choose a suite to search its inventory, inspect failures and trace results to their sources.</p>
+        <p class="muted">A feature counts as exercised even if its case fails. Compare these inventories with the
+        <a href="/coverage/conformance">independent conformance tests</a> or read
+        <a href="/coverage/method">how coverage is measured</a>.</p>
+      </div>'''
+    grid = '<div class="standards-grid" aria-label="Standards statistics">' + '\n'.join(cards) + '</div>'
+    write_page('', 'Standards coverage',
+               'Compare Ziran language, web and UI coverage, independent conformance tests and measurement details.',
+               intro + grid)
+    if refresh_all:
+        write_page('method', 'Measurement details',
+                   'How to read and reproduce Ziran coverage measurements and verify source hashes.',
+                   Path(__file__).with_name('coverage_method.html').read_text())
+        sitemap = SITE / 'sitemap.xml'
+        text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
+        marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
+        entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n' for name in REPORTS)
+        sitemap.write_text(text.replace(marker, marker + entries))
 
 
 def git(*args):
@@ -173,12 +243,13 @@ def reference_link(name, suite):
         url += "/internal/bundled/libs"
     version = ("Webref " if name == "css" else "") + suite["inventory_version"]
     label = SUITES[name][0]
-    return (f'<a class="baseline" href="{escape(url)}" '
+    display = version[:12] if re.fullmatch(r"[a-f0-9]{40}", version) else version
+    return (f'<a class="baseline" title="{escape(version)}" href="{escape(url)}" '
             f'aria-label="{label} reference, {escape(version)}">'
-            f'Reference · {escape(version)}</a>')
+            f'Reference · {escape(display)}</a>')
 
 
-def card(name, suite, measured):
+def card(name, suite, measured, *, detail=False):
     label = SUITES[name][0]
     s = suite["summary"]
     passed = sum(f["status"] == "pass" for f in suite["features"])
@@ -190,9 +261,16 @@ def card(name, suite, measured):
     arc = circumference * passed / total
     fail_arc = circumference * failed / total
     timestamp = measured["generated_at"]
+    heading = f'''<div class="card-heading"><h2 id="{name}-card-title"><a href="/coverage/{name}">{label}</a></h2>
+        {reference_link(name, suite)}</div>'''
+    link = f'<a class="detail-link" href="/coverage/{name}">Inspect {label} evidence <span aria-hidden="true">→</span></a>'
+    if name in GALLERIES:
+        link += f' <a class="detail-link" href="/{name}">Live examples ↗</a>'
+    if detail:
+        heading = f'<h2 class="eyebrow" id="{name}-card-title">Inventory coverage</h2>'
+        link = reference_link(name, suite)
     return f'''<article class="standard-card" aria-labelledby="{name}-card-title">
-      <div class="card-heading"><h2 id="{name}-card-title"><a href="{'/mui' if name == 'mui' else '#' + name}">{label}</a></h2>
-        {reference_link(name, suite)}</div>
+      {heading}
       <svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
         <title id="{name}-diagram-title">{label} inventory: {passed} {units} with passing cases, {failed} with failures, {s['untested_features']} untested, out of {total}.</title>
         <circle class="ring-track" cx="60" cy="60" r="44" />
@@ -209,7 +287,7 @@ def card(name, suite, measured):
       </ul>
       <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{s['failed']} failing cases{unresolved} · {s['case_pass_percent']:g}% case pass rate</span></div>
       <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
-      <a class="detail-link" href="#{section_id(name)}">Inspect {label} evidence <span aria-hidden="true">→</span></a>
+      <div>{link}</div>
     </article>'''
 
 
@@ -217,7 +295,7 @@ def explorer(name, suite):
     label = SUITES[name][0]
     units = "eligible Test262 files" if name == "javascript" else "inventory features"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
-    return f'''<details class="feature-explorer" data-suite="{name}">
+    return f'''<details id="{name}-features" class="feature-explorer" data-suite="{name}">
       <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
       <div class="toolbar">
         <label>Find a feature<input id="{name}-query" type="search" placeholder="Feature, definition or case ID" /></label>
@@ -238,16 +316,14 @@ def failure_detail(result):
     return escape("\n".join(line.rstrip() for line in detail.splitlines()))
 
 
-def section_id(name):
-    # Historic #mui links open the standalone component library.
-    return "mui-evidence" if name == "mui" else name
-
-
 def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
-    coverage = "100% of inventory exercised" if s["features"] and not s["untested_features"] else "partial"
-    rows = "".join(f'<tr><th scope="row">{escape(c)}</th>' + "".join(f"<td>{v[k]:,}</td>" for k in ["total", "passing", "failing", "untested"]) + "</tr>" for c, v in suite["categories"].items())
+    rows = []
+    for category, counts in suite["categories"].items():
+        cells = "".join(f'<td data-label="{key.title()}">{counts[key]:,}</td>'
+                        for key in ("total", "passing", "failing", "untested"))
+        rows.append(f'<tr><th scope="row">{escape(category)}</th>{cells}</tr>')
     failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{failure_detail(r)}</pre></li>" for r in suite["results"] if r["status"] == "fail")
     unresolved_results = [r for r in suite["results"] if r["status"] == "unresolved"]
     unresolved_details = ('<details><summary>Unresolved reference results</summary><ul>' +
@@ -279,7 +355,7 @@ def section(name, suite, measured):
     exclusion_rows = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a>: {escape(x["reason"])}</li>' for x in excluded)
     excluded_count = sum(x.get("count", 1) for x in excluded)
     exclusions = f'<details><summary>Reference exclusions · {excluded_count:,}</summary><ul>{exclusion_rows}</ul></details>' if excluded else ""
-    inputs = f'<details><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
+    inputs = f'<details id="{name}-inputs"><summary>{label} inputs and source hashes</summary><ul class="evidence">{"".join(evidence)}</ul></details>' if evidence else ""
     sampling = ""
     if name == "javascript":
         sample = suite["sampling"]
@@ -297,14 +373,29 @@ def section(name, suite, measured):
                      f'</ul><p class="digest">Capture SHA-256 {freeze["capture_sha256"]}</p></details>')
     unresolved = f'; {s["unresolved"]} unresolved' if s.get("unresolved") else ""
     units = "eligible Test262 files" if name == "javascript" else "inventory features"
-    gallery = '<a href="/mui">Browse live Material UI examples →</a>' if name == 'mui' else ''
-    return f'''<section id="{section_id(name)}" aria-labelledby="{name}-title">
-      <div class="section-head"><h2 id="{name}-title">{title} · {coverage}</h2>{gallery}<p>Local tests · {measured['generated_at']} · {reference_link(name, suite)}</p></div>
-      <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']} / {s['cases']} cases passed; {s['failed']} failed{unresolved}.</p>
-      <p>{description}</p>{sampling}
-      <div class="table-wrap"><table aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{rows}</tbody></table></div>
+    gallery = (f'<a href="/{name}">Browse live {GALLERIES[name]} examples →</a>'
+               if name in GALLERIES else '')
+    source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''
+    return f'''<section id="{name}" aria-labelledby="{name}-title">
+      <div class="suite-overview">
+        <div>
+          <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
+          <h1 id="{name}-title">{title}</h1>
+          <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
+          <p>{description}</p>
+          <nav class="report-links" aria-label="{label} evidence">
+            <a href="#{name}-features">Search inventory</a>
+            <a href="#{name}-failures">Observed failures ({s['failed']:,})</a>
+            {source_link}{gallery}
+          </nav>
+          {sampling}
+        </div>
+        {card(name, suite, measured, detail=True)}
+      </div>
+      <h2>Inventory by category</h2>
+      <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}
-      <details class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
+      <details id="{name}-failures" class="case-failures"><summary>Observed failures · {s['failed']}</summary><ul>{failures or '<li>None observed.</li>'}</ul></details>
       {unresolved_details}{explorer(name, suite)}
       <details><summary>Pinned {label} reference sources</summary><ul class="evidence">{sources}</ul></details>
       {exclusions}
@@ -359,35 +450,18 @@ def update(report_path, inputs_path=None):
                          if current.get(path) != recorded.get(path))
         if changed:
             raise ValueError(f"Inputs changed during/after measurement; rerun: {changed}")
-    text = PAGE.read_text()
-    match = re.search(r'(<script type="application/json" id="snapshot-data">)(.*?)(</script>)', text, re.S)
-    snapshot = json.loads(match[2])
     measured = {**baseline, "generated_at": report["generated_at"]}
     if frozen is not None:
         measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}
-    snapshot[name] = suite
-    snapshot["measurements"][name] = measured
-    # Escaping '<' keeps future fixture strings from closing the JSON script tag.
-    serialized = json.dumps(snapshot, indent=2, ensure_ascii=False).replace("<", "\\u003c")
-    text = text[:match.start(2)] + "\n" + serialized + "\n" + text[match.end(2):]
-    pattern = rf'<article class="standard-card" aria-labelledby="{name}-card-title">.*?</article>'
-    if re.search(pattern, text, re.S):
-        text = re.sub(pattern, lambda _: card(name, suite, measured), text, count=1, flags=re.S)
-    else:
-        anchor = '<article class="standard-card" aria-labelledby="css-card-title">'
-        text = text.replace(anchor, card(name, suite, measured) + "\n" + anchor, 1)
-    pattern = rf'<section id="{section_id(name)}" aria-labelledby="{name}-title">.*?</section>'
-    if re.search(pattern, text, re.S):
-        text = re.sub(pattern, lambda _: section(name, suite, measured), text, count=1, flags=re.S)
-    else:
-        text = text.replace('<section id="css"', section(name, suite, measured) + '\n<section id="css"', 1)
-    PAGE.write_text(text)
+    write_suite(name, suite, measured)
+    render(refresh_all=False)
     print(f"Refreshed {name}: {suite['summary']['tested_feature_percent']}% inventory exercised")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("render", help="Rebuild the index, suite pages and method from saved measurements")
     before = commands.add_parser("capture", help="Capture inputs immediately before running a suite")
     before.add_argument("suite", choices=SUITES)
     before.add_argument("--output", type=Path, required=True)
@@ -400,6 +474,8 @@ def main():
             parser.error("Write measurement inputs outside the checkout")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
+    elif args.command == "render":
+        render()
     else:
         update(args.report, args.inputs)
 

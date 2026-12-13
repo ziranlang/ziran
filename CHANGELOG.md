@@ -6,6 +6,9 @@
   numeric views and cross-realm construction. Apply object conversions before
   validating resizable buffer accesses and honor custom slice constructors.
 
+- Open each standards suite, independent conformance results and measurement
+  details on separate pages under `/coverage/`. Old bookmarks still work.
+
 - Reuse measured sizes when returning to a native list and verify the new
   layout before painting. This avoids a second render on unchanged Habits visits.
 - Update Terminal selections by row, drag through scrollback and toggle the

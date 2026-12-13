@@ -115,6 +115,19 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     append(out, "unknown");
     return;
   }
+  /* An inherited fluent method can return its declaring interface. In that
+   * case the first repeated node would be the anonymous method signature,
+   * rather than the interface. Reference the named type at the return edge. */
+  if (depth && t->kind == ZX_OBJECT && seen[depth - 1]->kind == ZX_FUNCTION &&
+      t->syntax && t->syntax->kind == N_INTERFACE && !t->syntax->type_parameters &&
+      ((t->syntax->flags & F_EXPORT) || t->syntax->source != &out->module->source)) {
+    for (Symbol *property = t->properties; property; property = property->next) {
+      if (property->type == seen[depth - 1]) {
+        append(out, recursive_name(out, t));
+        return;
+      }
+    }
+  }
   for (size_t i = 0; i < depth; i++) {
     if (seen[i] == t) {
       /* A named recursive edge can refer to the declaration exported alongside
@@ -227,6 +240,9 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
   }
   if (t->kind == ZX_FUNCTION) {
     Scope *scope = out->scope;
+    if (t->constructor) {
+      append(out, "new ");
+    }
     parameters(out, t->syntax, seen, depth);
     append(out, "(");
     for (size_t i = 0; i < t->arity; i++) {

@@ -3,6 +3,9 @@
 #include <android/bitmap.h>
 #include <android/configuration.h>
 #include <android/looper.h>
+#ifdef __ARM_NEON
+#include <arm_neon.h>
+#endif
 #include <jni.h>
 #include "../../../modules/host/android.h"
 #include "ui/text_layout.h"
@@ -67,8 +70,8 @@ static unsigned pan_generation;
 static int pan_eligible;
 static jmethodID measure, height, invalidate, invalidate_page, box, label,
     clipped_label;
-static jmethodID register_image, create_rgba, prepare_image, draw_image, drop_image,
-    draw_svg;
+static jmethodID register_image, create_rgba, prepare_image, restore_page, draw_image,
+    drop_image, draw_svg;
 static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
@@ -620,10 +623,11 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BI)Z");
   create_rgba = (*env)->GetMethodID(env, activity_class, "createRgba",
                                     "(III)Landroid/graphics/Bitmap;");
+  restore_page = (*env)->GetMethodID(env, activity_class, "restorePage", "(I)Z");
   prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
-                                   "(Landroid/graphics/Canvas;IIIIIIIIIIII)V");
+                                   "(Landroid/graphics/Canvas;IIIIIIIIIIIIZ)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
                                  "(Landroid/graphics/Canvas;[F[IIIII)V");
   backdrop = (*env)->GetMethodID(env, activity_class, "drawBackdrop",
@@ -1280,6 +1284,32 @@ JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
   return pixels;
 }
 
+// Convert eight interleaved pixels at a time on ARM. The high byte of
+// (product + 128) plus its own high byte gives exact rounding by 255.
+static void premultiply_row(unsigned char *out, const unsigned char *src, unsigned w) {
+#ifdef __ARM_NEON
+  while (w >= 8) {
+    uint8x8x4_t pixel = vld4_u8(src);
+    for (int i = 0; i < 3; i++) {
+      uint16x8_t product = vmull_u8(pixel.val[i], pixel.val[3]);
+      uint16x8_t biased = vaddq_u16(product, vdupq_n_u16(128));
+      pixel.val[i] = vaddhn_u16(biased, vshrq_n_u16(biased, 8));
+    }
+    vst4_u8(out, pixel);
+    src += 32;
+    out += 32;
+    w -= 8;
+  }
+#endif
+  for (unsigned x = 0; x < w; x++, src += 4, out += 4) {
+    unsigned alpha = src[3];
+    out[0] = (src[0] * alpha + 127) / 255;
+    out[1] = (src[1] * alpha + 127) / 255;
+    out[2] = (src[2] * alpha + 127) / 255;
+    out[3] = alpha;
+  }
+}
+
 // Providers own straight RGBA until the next render. Fill the Android bitmap
 // synchronously, avoiding a Java byte array and a second ARGB staging array.
 static int register_rgba(JNIEnv *env, const AppImage *image) {
@@ -1308,13 +1338,8 @@ static int register_rgba(JNIEnv *env, const AppImage *image) {
     src += 8;
     for (unsigned y = 0; y < h; y++) {
       unsigned char *row = (unsigned char *)pixels + y * (size_t)info.stride;
-      for (unsigned x = 0; x < w; x++, src += 4, row += 4) {
-        unsigned alpha = src[3];
-        row[0] = (src[0] * alpha + 127) / 255;
-        row[1] = (src[1] * alpha + 127) / 255;
-        row[2] = (src[2] * alpha + 127) / 255;
-        row[3] = alpha;
-      }
+      premultiply_row(row, src, w);
+      src += w * 4;
     }
     ok = AndroidBitmap_unlockPixels(env, bmp) == ANDROID_BITMAP_RESULT_SUCCESS;
   }
@@ -1348,14 +1373,20 @@ static void prepare_pages(JNIEnv *env) {
         loaded_images[id]) {
       continue;
     }
-    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
-    if (!bytes) {
-      return;
+    if (!(*env)->CallBooleanMethod(env, activity, restore_page, id)) {
+      if ((*env)->ExceptionCheck(env)) {
+        return;
+      }
+      jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
+      if (!bytes) {
+        return;
+      }
+      (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
+                                 (const jbyte *)image->bytes);
+      (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes,
+                             image->decode_edge);
+      (*env)->DeleteLocalRef(env, bytes);
     }
-    (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
-                               (const jbyte *)image->bytes);
-    (*env)->CallVoidMethod(env, activity, prepare_image, id, bytes, image->decode_edge);
-    (*env)->DeleteLocalRef(env, bytes);
     if ((*env)->ExceptionCheck(env)) {
       return;
     }
@@ -1666,7 +1697,12 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       }
       if (dynamic ? *slot != image->resource : !loaded_images[image->resource]) {
         jboolean decoded;
-        if (!strcmp(image->mime, "image/x-ziran-rgba")) {
+        if (!dynamic && image->paged &&
+            (*env)->CallBooleanMethod(env, activity, restore_page, image->resource)) {
+          decoded = JNI_TRUE;
+        } else if ((*env)->ExceptionCheck(env)) {
+          return;
+        } else if (!strcmp(image->mime, "image/x-ziran-rgba")) {
           decoded = register_rgba(env, image);
         } else {
           jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
@@ -1704,7 +1740,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       (*env)->CallVoidMethod(env, activity, draw_image, canvas, (jint)image->resource,
                              image->sx, image->sy, image->sw, image->sh, image->x,
                              image->y, image->w, image->h, image->tinted,
-                             (jint)image->tint, image->radius);
+                             (jint)image->tint, image->radius, (jboolean)image->paged);
       if ((*env)->ExceptionCheck(env)) {
         return;
       }

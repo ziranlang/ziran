@@ -576,6 +576,29 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   }
 }
 
+/* Android delivers the click and release together. Build the destination
+ * with the finger already lifted, so the old pressed node's array position
+ * cannot style a different control and force another layout. Keep the usual
+ * event order when a pointer-leave handler needs the hovered path. */
+void zx_ui_pointer_tap(int x, int y) {
+  UiPointer *pointer = &zx_ui.pointer;
+  if (!pointer->capture && zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch")) {
+    int leave = 0;
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      if ((pointer->state[i] & CSS_HOVER) &&
+          zx_ui.bundle->node[i].pointer_event[5] != 0xffff) {
+        leave = 1;
+        break;
+      }
+    }
+    if (!leave) {
+      pointer->down = pointer->valid = 0;
+    }
+  }
+  zx_ui_click(x, y);
+  zx_ui_pointer_up(x, y, 0);
+}
+
 void zx_ui_pointer_leave(void) {
   if (!zx_ui.pointer.capture) {
     zx_ui.pointer.valid = 0;

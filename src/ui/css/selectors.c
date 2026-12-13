@@ -1156,8 +1156,11 @@ static uint32_t name_hash(const char *text, size_t length, int fold) {
   return hash;
 }
 
-static uint64_t class_bit(const char *name, size_t length) {
-  return UINT64_C(1) << (name_hash(name, length, 0) % 64);
+static uint64_t class_bits(const char *name, size_t length) {
+  /* A false positive on a structural selector can restyle an entire subtree.
+   * Check both ends of the hash before asking the selector matcher. */
+  uint32_t hash = name_hash(name, length, 0);
+  return (UINT64_C(1) << (hash % 64)) | (UINT64_C(1) << (hash >> 26));
 }
 
 static void filter_compound(const char *q, CssFilterPart *part) {
@@ -1196,7 +1199,7 @@ static void filter_compound(const char *q, CssFilterPart *part) {
       if (n >= 96) {
         return;
       }
-      part->classes |= class_bit(start, n);
+      part->classes |= class_bits(start, n);
     } else if (type == '#') {
       part->has_id = 1;
       part->id = name_hash(start, n, 0);
@@ -1391,7 +1394,7 @@ void css_filter_node(const CssNode *node, CssNodeFilter *out) {
       s++;
     }
     if (s > start) {
-      out->classes |= class_bit(start, (size_t)(s - start));
+      out->classes |= class_bits(start, (size_t)(s - start));
     }
   }
 }

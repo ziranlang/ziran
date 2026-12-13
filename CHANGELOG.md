@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep Windows runners linked against msvcrt.dll working when they format or
+  parse a fractional number. That runtime has no per-thread locale, and
+  `print(5 / 2)` exited with `cannot select thread numeric locale`; it now
+  switches the process numeric locale only when it is not already `C`.
+
 - Decode C strings with `zxv_string` in linear time. Text built at run time
   was appended one character at a time, so a module returning 200 kB took
   seconds and a 2 MB read took minutes; `tests/zxv/run.sh` checks a 1 MB

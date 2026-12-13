@@ -67,15 +67,15 @@ export function hasMountedService(program: ZxProgram): boolean {
 }
 
 export function serviceNames(program: ZxProgram): string[] {
-  return [
-    ...new Set(
-      program.functions.flatMap((f) =>
-        f.code
-          .filter((op) => op[0] === OP.SERVICE || op[0] === OP.VALUE_SERVICE)
-          .map((op) => program.strings[op[2]])
-      )
-    )
-  ].sort();
+  const names = new Set<string>();
+  for (const fn of program.functions) {
+    for (const op of fn.code) {
+      if (op[0] === OP.SERVICE || op[0] === OP.VALUE_SERVICE) {
+        names.add(program.strings[op[2]]);
+      }
+    }
+  }
+  return [...names].sort();
 }
 
 const operandCounts: number[] = [];
@@ -207,22 +207,41 @@ function checkProgram(
 
 export function encode(p: ZxProgram) {
   validate(p);
-  const chunks: Uint8Array[] = [imageMagic];
-  const word = (n) => {
-    const b = new Uint8Array(4);
-    new DataView(b.buffer).setUint32(0, n >>> 0, true);
-    chunks.push(b);
+  // Header, table counts, root and entry slots. Count complete records first
+  // so even a large linked app needs only one output buffer.
+  let size = imageMagic.length + 8 * 4;
+  for (const text of p.strings) {
+    size += 4 + text.length * 2;
+  }
+  for (const m of p.modules) {
+    size += 16 + m.exports.length * 16;
+  }
+  for (const f of p.functions) {
+    size += 32 + f.parameters.length * 4;
+    for (const op of f.code) {
+      size += (op.length + 1) * 4;
+    }
+  }
+  for (const resource of p.resources ?? []) {
+    // validate() restricts MIME names to ASCII.
+    size += 8 + resource.mime.length + resource.bytes.length;
+  }
+  const out = new Uint8Array(size);
+  const view = new DataView(out.buffer);
+  out.set(imageMagic);
+  let at = imageMagic.length;
+  const word = (n: number) => {
+    view.setUint32(at, n, true);
+    at += 4;
   };
   word(imageVersion);
   word(p.strings.length);
   for (const s of p.strings) {
-    const b = new Uint8Array(s.length * 2),
-      view = new DataView(b.buffer);
+    word(s.length);
     for (let i = 0; i < s.length; i++) {
-      view.setUint16(i * 2, s.charCodeAt(i), true);
+      view.setUint16(at, s.charCodeAt(i), true);
+      at += 2;
     }
-    word(b.length / 2);
-    chunks.push(b);
   }
   word(p.modules.length);
   for (const m of p.modules) {
@@ -249,8 +268,8 @@ export function encode(p: ZxProgram) {
     for (const op of f.code) {
       word(op[0]);
       word(op.length - 1);
-      for (const n of op.slice(1)) {
-        word(n);
+      for (let i = 1; i < op.length; i++) {
+        word(op[i]);
       }
     }
   }
@@ -259,17 +278,13 @@ export function encode(p: ZxProgram) {
   word(p.view);
   word(p.resources?.length ?? 0);
   for (const resource of p.resources ?? []) {
-    const mime = new TextEncoder().encode(resource.mime);
-    word(mime.length);
-    chunks.push(mime);
+    word(resource.mime.length);
+    for (let i = 0; i < resource.mime.length; i++) {
+      out[at++] = resource.mime.charCodeAt(i);
+    }
     word(resource.bytes.length);
-    chunks.push(resource.bytes);
-  }
-  const out = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.length, 0));
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
+    out.set(resource.bytes, at);
+    at += resource.bytes.length;
   }
   return out;
 }
@@ -288,13 +303,25 @@ function deferCode(fn: ZxFunction, body: DataView) {
       for (let k = 0; k < code.length; k++) {
         const size = body.getUint32(at + 4, true);
         const op = new Array<number>(size + 1);
-        op[0] = body.getUint32(at, true);
+        const define = (index: number, value: number) =>
+          Object.defineProperty(op, index, {
+            value,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+        define(0, body.getUint32(at, true));
         at += 8;
         for (let j = 1; j <= size; j++) {
-          op[j] = body.getUint32(at, true);
+          define(j, body.getUint32(at, true));
           at += 4;
         }
-        code[k] = op;
+        Object.defineProperty(code, k, {
+          value: op,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
       }
       set(code);
       return code;

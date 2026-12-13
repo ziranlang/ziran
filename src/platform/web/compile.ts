@@ -261,14 +261,16 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         break;
       }
       case OP.UNARY:
-        if (b && kinds.get(c) !== "number") {
-          out.push(
-            `if(typeof ${reg(c)}!=="number")throw Error("numeric unary operator requires a number");`
-          );
-        }
-        expression = (b === 0 ? "!" : b === 1 ? "-" : b === 3 ? "~" : "") + reg(c);
-        if (b) {
+        if (b === 2) {
+          // Unary plus converts with the ordinary ToNumber steps.
+          expression = `Number(${reg(c)})`;
           kind = "number";
+        } else if (b) {
+          // JavaScript's own operators perform the same coercion as the VM.
+          expression = (b === 1 ? "-" : "~") + reg(c);
+          kind = "number";
+        } else {
+          expression = "!" + reg(c);
         }
         break;
       case OP.CLOSURE:
@@ -297,7 +299,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           out.push(
             `callee=${reg(b)};`,
             `if(typeof callee!=="function")throw Error("value is not callable");`,
-            `${dest(a)}=callee(${args});`,
+            `${dest(a)}=vm.normalizeArray(callee(${args}));`,
             `if(vm.onSignal && callee.builtin===1)vm.onSignal(vm.program.functions[${id}],r${a});`
           );
           kinds.delete(a);
@@ -306,7 +308,10 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         break;
       }
       case OP.ARRAY:
-        expression = `[${instruction.slice(2).map(reg)}]`;
+        // Realm arrays inherit the runtime's Object.prototype view.
+        expression = `Object.setPrototypeOf([${instruction
+          .slice(2)
+          .map(reg)}],vm.arrayPrototype)`;
         break;
       case OP.OBJECT: {
         const fields = new Map<string, string>();

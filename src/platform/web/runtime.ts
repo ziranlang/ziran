@@ -369,6 +369,64 @@ const asyncFunctionPrototype = Object.getPrototypeOf(async function () {});
 const iteratorPrototype = Object.getPrototypeOf(
   Object.getPrototypeOf([][Symbol.iterator]())
 );
+// Iterator sequencing and explicit resource management postdate some hosts.
+if (typeof iteratorPrototype.includes !== "function") {
+  Object.defineProperty(iteratorPrototype, "includes", {
+    value: function includes(searchElement) {
+      const iterator = this[Symbol.iterator] ? this[Symbol.iterator]() : this;
+      try {
+        for (;;) {
+          const step = iterator.next();
+          if (step.done) {
+            return false;
+          }
+          const value = step.value;
+          const same =
+            value === searchElement ||
+            (value !== value && searchElement !== searchElement) ||
+            (value === 0 && searchElement === 0);
+          if (same) {
+            iterator.return?.();
+            return true;
+          }
+        }
+      } catch (error) {
+        iterator.return?.();
+        throw error;
+      }
+    },
+    writable: true,
+    configurable: true
+  });
+}
+const asyncIteratorPrototype = Object.getPrototypeOf(
+  Object.getPrototypeOf(async function* () {}.prototype)
+);
+if (
+  typeof Symbol.asyncDispose === "symbol" &&
+  typeof asyncIteratorPrototype[Symbol.asyncDispose] !== "function"
+) {
+  Object.defineProperty(asyncIteratorPrototype, Symbol.asyncDispose, {
+    value: function () {
+      try {
+        const returnFn = this?.return;
+        if (typeof returnFn !== "function") {
+          return Promise.resolve();
+        }
+        return Promise.resolve(returnFn.call(this)).then(() => undefined);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    },
+    writable: true,
+    configurable: true
+  });
+}
+// Node installs undici's fetch classes lazily. Evaluating them after program
+// code has poisoned the shared Array.prototype breaks the lazy loader, so
+// capture the constructors while the host is still untouched.
+const hostResponse = typeof Response !== "undefined" ? Response : (undefined as any);
+const hostHeaders = typeof Headers !== "undefined" ? Headers : (undefined as any);
 const runtimeIteratorPrototype = Object.create(iteratorPrototype, {
   chunks: { value: iteratorChunks, writable: true, configurable: true },
   [Symbol.dispose]: { value: iteratorDispose, writable: true, configurable: true }
@@ -382,17 +440,27 @@ const iteratorNamespace = Object.create(null, {
   concat: { value: iteratorConcat, writable: true, configurable: true },
   prototype: { value: runtimeIteratorPrototype }
 });
-const mathNamespace = Object.create(Object.prototype, {
-  ...Object.getOwnPropertyDescriptors(Math),
-  sumPrecise: { value: sumPrecise, writable: true, configurable: true }
-});
-
 export class Runtime {
   private readonly createRealm?: () => object;
   private objectPrototype = Object.create(
     null,
     Object.getOwnPropertyDescriptors(Object.prototype)
   );
+  // Array literals keep the host method set while inheriting the realm's own
+  // Object.prototype so prototype poisoning stays observable.
+  private arrayPrototype = Object.create(
+    this.objectPrototype,
+    Object.getOwnPropertyDescriptors(Array.prototype as object)
+  );
+  // The program-visible Array constructor keeps one identity across the
+  // runtime. Prototype reads go through the builtin 104 namespace instead;
+  // intercepting the non-configurable Array.prototype here would violate
+  // proxy invariants.
+  private arrayConstructor: object = new Proxy(Array, {
+    get: (target, key, receiver) => Reflect.get(target, key, receiver)
+  });
+  private mathNamespace?: object;
+  private jsonNamespace?: object;
   program: ZxProgram;
   globals: any[][];
   private numberBits = new DataView(new ArrayBuffer(8));
@@ -403,7 +471,7 @@ export class Runtime {
   depth = 0;
   jsxGeneration = 0;
   initialized = false;
-  builtins: any[] = [];
+  builtins: any[] = storage();
   styles: string[] = [];
   resources: any[] = [];
   root: any;
@@ -446,12 +514,20 @@ export class Runtime {
     } = {}
   ) {
     this.program = program;
+    Object.defineProperty(this.arrayPrototype, realmPrototype, {
+      value: true
+    });
+    Object.defineProperty(this.arrayPrototype, "constructor", {
+      value: this.arrayConstructor,
+      writable: true,
+      configurable: true
+    });
     this.createRealm = host.createRealm;
     this.callService = host.callService;
     this.callValueService = host.callValueService;
     this.native = host.native;
     this.image = host.image;
-    this.globals = program.modules.map((m) => Array(m.slots));
+    this.globals = program.modules.map((m) => storage(m.slots));
     this.depth = 0;
     this.write = host.write ?? ((text) => console.log(text));
     this.now = host.now ?? (() => Date.now() / 1000);
@@ -483,6 +559,16 @@ export class Runtime {
   createChild(bytes: Uint8Array, host: ConstructorParameters<typeof Runtime>[1]) {
     return new Runtime(decode(bytes), host);
   }
+
+  // Host code creates arrays on the shared host prototype. Move them onto the
+  // realm's own chain so Array.prototype identity stays consistent.
+  normalizeArray(value: unknown) {
+    if (Array.isArray(value) && Object.getPrototypeOf(value) === Array.prototype) {
+      Object.setPrototypeOf(value, this.arrayPrototype);
+    }
+    return value;
+  }
+
   private streamDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
   // Stream byte I/O is separate from print(), which formats a line of text.
@@ -532,7 +618,7 @@ export class Runtime {
       return Array.of;
     }
     if (id === 112) {
-      return Array;
+      return this.arrayConstructor;
     }
     if (id === 2) {
       return String;
@@ -542,6 +628,11 @@ export class Runtime {
     }
     if (id === 177) {
       return Boolean;
+    }
+    if (id >= 105 && id <= 108) {
+      return constructCallable(
+        id === 105 ? Map : id === 106 ? Set : id === 107 ? WeakMap : WeakSet
+      );
     }
     if (id === 175) {
       return RegExp;
@@ -557,7 +648,10 @@ export class Runtime {
       return Object.isFrozen;
     }
     if (id >= 118 && id <= 126) {
-      return errorConstructors[id - 118];
+      const constructor = errorConstructors[id - 118];
+      return constructor === ZxSuppressedError
+        ? constructCallable(constructor)
+        : constructor;
     }
     if (this.builtins[id]) {
       return this.builtins[id];
@@ -590,7 +684,11 @@ export class Runtime {
       }
       switch (id) {
         case 0:
-          this.write(args.map(primitiveText).join(" "), "line");
+          let line = "";
+          for (let i = 0; i < args.length; i++) {
+            line += (i ? " " : "") + primitiveText(args[i]);
+          }
+          this.write(line, "line");
           return;
         case 1:
           if (args.length !== 1) {
@@ -773,9 +871,11 @@ export class Runtime {
           const [body, receiver, captureArguments, length] = args;
           const publicArity = body.arity - Number(Boolean(receiver)) - captureArguments;
           const invoke = function (this: unknown, ...values: unknown[]) {
-            const params = values.slice(0, publicArity);
-            while (params.length < publicArity) {
-              params.push(undefined);
+            // Own element writes keep a poisoned Array.prototype index setter
+            // away from frame arguments.
+            const params = [];
+            for (let i = 0; i < publicArity; i++) {
+              defineElement(params, i, values[i]);
             }
             if (receiver) {
               params.unshift(receiver === 2 ? new.target : this);
@@ -861,17 +961,33 @@ export class Runtime {
             ? runtimeIteratorPrototype
             : parent === Object.prototype
               ? this.objectPrototype
-              : parent;
+              : parent === Array.prototype
+                ? this.arrayPrototype
+                : parent;
         }
         case 104: {
           if (args[0] === "Object") {
             return this.objectPrototype;
           }
+          if (args[0] === "Array") {
+            // Array.prototype writes must reach array literals.
+            return this.arrayPrototype;
+          }
           if (args[0] === "Math") {
-            return mathNamespace;
+            // Namespaces inherit the realm's Object.prototype so descriptor
+            // lookups observe the program's own prototype extensions.
+            this.mathNamespace ??= Object.create(this.objectPrototype, {
+              ...Object.getOwnPropertyDescriptors(Math),
+              sumPrecise: { value: sumPrecise, writable: true, configurable: true }
+            });
+            return this.mathNamespace;
           }
           if (args[0] === "JSON") {
-            return JSON;
+            this.jsonNamespace ??= Object.create(
+              this.objectPrototype,
+              Object.getOwnPropertyDescriptors(JSON)
+            );
+            return this.jsonNamespace;
           }
           if (args[0] === "IteratorConstructor") {
             return iteratorNamespace;
@@ -1188,14 +1304,6 @@ export class Runtime {
           return Number.parseFloat(args[0]);
         case 84:
           return Number.parseInt(args[0], args[1]);
-        case 105:
-          return new Map(args[0]);
-        case 106:
-          return new Set(args[0]);
-        case 107:
-          return new WeakMap(args[0]);
-        case 108:
-          return new WeakSet(args[0]);
         case 109:
           return new WeakRef(args[0]);
         case 110:
@@ -1289,6 +1397,12 @@ export class Runtime {
               id === 116
             ? 2
             : 1;
+    if (id === 20) {
+      Object.defineProperties(fn, {
+        name: { value: "isArray", configurable: true },
+        length: { value: 1, configurable: true }
+      });
+    }
     return (this.builtins[id] = fn);
   }
   private functionIds = new WeakMap<Function, number>();
@@ -1464,10 +1578,16 @@ export class Runtime {
         throw Error("function argument type mismatch");
       }
     }
-    const registers = Array(fn.registers);
+    const registers = storage(fn.registers);
     // Parameter writes must not change ARGUMENT or VARARGS. Grow the rest of
     // the frame on demand, including cells for locals captured by closures.
-    const locals = fn.locals ? args.slice(0, fn.arity) : undefined;
+    let locals: any[] | undefined;
+    if (fn.locals) {
+      locals = storage(fn.arity);
+      for (let i = 0; i < fn.arity; i++) {
+        locals[i] = args[i];
+      }
+    }
     let localCells: Array<{ value: any } | undefined> | undefined;
     const read = (i) => {
       if (i >= registers.length) {
@@ -1620,7 +1740,7 @@ export class Runtime {
           if (index >= fn.locals) {
             throw Error("bad local capture");
           }
-          localCells ??= [];
+          localCells ??= storage();
           write(a[1], (localCells[index] ??= { value: locals[index] }));
           locals[index] = undefined;
           break;
@@ -1630,16 +1750,19 @@ export class Runtime {
           break;
         case OP.UNARY: {
           const value = read(a[3]);
-          if (a[2] === 0) {
+          const kind = a[2];
+          if (kind === 0) {
             write(a[1], !value);
-          } else {
-            if (
-              typeof value !== "number" &&
-              !(typeof value === "bigint" && a[2] !== 2)
-            ) {
-              throw Error("numeric unary operator requires a number");
+          } else if (typeof value === "bigint") {
+            if (kind === 2) {
+              throw new TypeError("Cannot convert a BigInt value to a number");
             }
-            write(a[1], a[2] === 1 ? -value : a[2] === 3 ? ~value : value);
+            write(a[1], kind === 1 ? -value : ~value);
+          } else {
+            // Unary plus and minus perform the ordinary ToNumber conversion,
+            // which symbols reject with a TypeError.
+            const number = Number(value);
+            write(a[1], kind === 1 ? -number : kind === 2 ? number : ~number);
           }
           break;
         }
@@ -1673,7 +1796,7 @@ export class Runtime {
           if (this.onSignal && callee.builtin === 1) {
             this.onSignal(fn, result);
           }
-          write(a[1], result);
+          write(a[1], this.normalizeArray(result));
           break;
         }
         case OP.CLOSURE:
@@ -1682,9 +1805,16 @@ export class Runtime {
         case OP.BUILTIN:
           write(a[1], this.builtin(a[2]));
           break;
-        case OP.ARRAY:
-          write(a[1], operands(read, a, 2));
+        case OP.ARRAY: {
+          const values = operands(read, a, 2);
+          const array = new Array(values.length);
+          for (let i = 0; i < values.length; i++) {
+            defineElement(array, i, values[i]);
+          }
+          Object.setPrototypeOf(array, this.arrayPrototype);
+          write(a[1], array);
           break;
+        }
         case OP.OBJECT: {
           const obj = Object.create(this.objectPrototype);
           for (let i = 2; i < a.length; i += 2) {
@@ -1704,16 +1834,24 @@ export class Runtime {
           const values = op === OP.METHOD ? operands : spreadArguments;
           write(
             a[1],
-            method(read(a[2]), this.program.strings[a[3]], values(read, a, 4))
+            this.normalizeArray(
+              method(read(a[2]), this.program.strings[a[3]], values(read, a, 4))
+            )
           );
           break;
         }
         case OP.ARGUMENT:
           write(a[1], args[a[2]]);
           break;
-        case OP.VARARGS:
-          write(a[1], args.slice(a[2]));
+        case OP.VARARGS: {
+          const rest = new Array(args.length - a[2]);
+          for (let i = a[2]; i < args.length; i++) {
+            defineElement(rest, i - a[2], args[i]);
+          }
+          Object.setPrototypeOf(rest, this.arrayPrototype);
+          write(a[1], rest);
           break;
+        }
         case OP.THROW:
           throw read(a[1]);
         case OP.AWAIT: {
@@ -1739,9 +1877,12 @@ export class Runtime {
           write(a[1], result.value);
           break;
         }
-        case OP.SPREAD_ARRAY:
-          write(a[1], spreadArguments(read, a, 2));
+        case OP.SPREAD_ARRAY: {
+          const array = spreadArguments(read, a, 2);
+          Object.setPrototypeOf(array, this.arrayPrototype);
+          write(a[1], array);
           break;
+        }
         case OP.SPREAD_OBJECT: {
           const obj = {};
           for (let i = 2; i < a.length; i += 3) {
@@ -2094,7 +2235,14 @@ atomicsNamespace.waitAsync = (...args: unknown[]) => {
 
 // The portable target uses the same implementation on every host. ZX calls
 // constructors as factories and retrieves methods separately from their receiver.
-const temporalNamespace = Object.create(null);
+const temporalNamespace = Object.create(Object.prototype, {
+  [Symbol.toStringTag]: {
+    value: "Temporal",
+    writable: false,
+    enumerable: false,
+    configurable: true
+  }
+});
 const temporalInstances = new WeakSet<object>();
 const temporalConstructors = new Map<object, Function>();
 
@@ -2116,7 +2264,14 @@ function temporalCall(receiver, method) {
 for (const name of Object.getOwnPropertyNames(Temporal)) {
   const ctor = Temporal[name];
   if (typeof ctor !== "function") {
-    const namespace = Object.create(null);
+    const namespace = Object.create(Object.prototype, {
+      [Symbol.toStringTag]: {
+        value: `Temporal.${name}`,
+        writable: false,
+        enumerable: false,
+        configurable: true
+      }
+    });
     for (const key of Object.getOwnPropertyNames(ctor)) {
       namespace[key] = temporalCall(ctor, ctor[key]);
     }
@@ -2230,6 +2385,65 @@ function canBeHeldWeakly(value: unknown) {
   );
 }
 
+// Primitive-method wrappers remember their method name so Function.prototype
+// call/apply/bind can move the receiver into the real dispatch.
+const wrappedMethod = Symbol("zxWrappedMethod");
+// Realm prototype views return extracted methods unbound so Function
+// prototype call and apply keep their explicit receivers.
+const realmPrototype = Symbol("zxRealmPrototype");
+
+// Program code may poison the host Array.prototype's index properties. Keep
+// runtime bookkeeping out of that chain and force element writes on shared
+// arrays to become own properties.
+function storage(length = 0): any[] {
+  const cells: any[] = Object.create(null);
+  Object.defineProperty(cells, "length", {
+    value: length,
+    writable: true,
+    enumerable: false,
+    configurable: false
+  });
+  return cells;
+}
+
+function defineElement(array: any[], index: number, value: unknown) {
+  Object.defineProperty(array, index, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true
+  });
+}
+
+// ZX lowers intrinsic construction to ordinary calls. Keep one callable view
+// per constructor so identity stays stable, and let instances report the view
+// as their constructor like the reference runtime.
+const constructCallables = new WeakMap<Function, Function>();
+
+function constructCallable(constructor: Function): Function {
+  let view = constructCallables.get(constructor);
+  if (!view) {
+    view = new Proxy(constructor, {
+      apply: (target, _receiver, args) => Reflect.construct(target, args),
+      construct: (target, args, newTarget) => Reflect.construct(target, args, newTarget)
+    });
+    constructCallables.set(constructor, view);
+    const prototype = (constructor as any).prototype;
+    if (
+      prototype &&
+      (typeof prototype === "object" || typeof prototype === "function") &&
+      prototype.constructor === constructor
+    ) {
+      Object.defineProperty(prototype, "constructor", {
+        value: view,
+        writable: true,
+        configurable: true
+      });
+    }
+  }
+  return view;
+}
+
 function getProperty(obj, key) {
   if (
     key === "chunks" &&
@@ -2269,10 +2483,9 @@ function getProperty(obj, key) {
     obj === String.prototype ||
     obj === Boolean.prototype
   ) {
-    const member = obj[key];
-    return key !== "constructor" && typeof member === "function"
-      ? member.bind(obj)
-      : member;
+    // Generic methods must receive the receiver supplied through .call and
+    // .apply instead of the prototype object itself.
+    return obj[key];
   }
   if (typeof key === "symbol" && (Array.isArray(obj) || typeof obj === "string")) {
     const member = obj[key];
@@ -2332,6 +2545,20 @@ function getProperty(obj, key) {
     if (key === "@@hasInstance" && !(key in obj)) {
       return (value) => value instanceof obj;
     }
+    const name = obj[wrappedMethod];
+    if (typeof name === "string") {
+      if (key === "call") {
+        return (thisArg, ...args) => method(thisArg, name, args);
+      }
+      if (key === "apply") {
+        return (thisArg, args) => method(thisArg, name, [...(args ?? [])]);
+      }
+      if (key === "bind") {
+        return (boundThis, ...prefix) =>
+          (...args) =>
+            method(boundThis, name, [...prefix, ...args]);
+      }
+    }
     if (key === "call" || key === "apply" || key === "bind") {
       return obj[key].bind(obj);
     }
@@ -2366,6 +2593,7 @@ function getProperty(obj, key) {
         )))
   ) {
     const callable = (...args: unknown[]) => method(obj, key, args);
+    Object.defineProperty(callable, wrappedMethod, { value: key });
     const member = obj[key];
     if (typeof member === "function") {
       Object.defineProperties(callable, {
@@ -2380,6 +2608,7 @@ function getProperty(obj, key) {
   // DOM methods check their receiver, whereas ZX calls pass only arguments.
   return typeof member === "function" &&
     key !== "constructor" &&
+    !obj[realmPrototype] &&
     ((typeof key === "string" && Array.prototype[key] === member) ||
       (obj !== Object.prototype &&
         [
@@ -2429,8 +2658,8 @@ function getProperty(obj, key) {
       (typeof MutationObserver !== "undefined" && obj instanceof MutationObserver) ||
       (typeof AbortController !== "undefined" && obj instanceof AbortController) ||
       (typeof Event !== "undefined" && obj instanceof Event) ||
-      (typeof Response !== "undefined" && obj instanceof Response) ||
-      (typeof Headers !== "undefined" && obj instanceof Headers))
+      (hostResponse && obj instanceof hostResponse) ||
+      (hostHeaders && obj instanceof hostHeaders))
     ? member.bind(obj)
     : member;
 }
@@ -2468,26 +2697,41 @@ function checkProperty(value, key) {
 function operands(read, instruction: number[], start: number) {
   const values = new Array(instruction.length - start);
   for (let i = start; i < instruction.length; i++) {
-    values[i - start] = read(instruction[i]);
+    defineElement(values, i - start, read(instruction[i]));
   }
   return values;
 }
 
 function spreadArguments(read, a, first) {
-  const args = [];
+  let count = 0;
+  for (let i = first; i < a.length; i += 2) {
+    const kind = read(a[i + 1]);
+    if (kind === undefined) {
+      count++;
+    } else if (kind) {
+      for (const _ of read(a[i])) {
+        count++;
+      }
+    } else {
+      count++;
+    }
+  }
+  const args = new Array(count);
+  let at = 0;
   for (let i = first; i < a.length; i += 2) {
     const value = read(a[i]);
     const kind = read(a[i + 1]);
     if (kind === undefined) {
-      args.length++;
+      at++;
     } else if (kind) {
       for (const item of value) {
-        args.push(item);
+        defineElement(args, at++, item);
       }
     } else {
-      args.push(value);
+      defineElement(args, at++, value);
     }
   }
+  args.length = count;
   return args;
 }
 
@@ -2586,8 +2830,22 @@ function method(value, name, args) {
   if (Array.isArray(value) && Object.hasOwn(value, name)) {
     return Reflect.apply(value[name], value, args);
   }
+  // Array and string methods share names such as slice and indexOf. Keep
+  // the array receiver intact before any generic string coercion.
+  if (Array.isArray(value) && arrayMethods.has(name)) {
+    const callback = args[0];
+    if (
+      typeof callback === "function" &&
+      callback.builtin !== undefined &&
+      arrayCallbacks.has(name)
+    ) {
+      args[0] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
+    }
+    return Array.prototype[name].apply(value, args);
+  }
   if (typeof value === "number" && numberMethods.has(name)) {
-    return (value as any)[name](...args);
+    // Number receivers keep host dispatch; non-numbers reject per spec.
+    return Reflect.apply((Number.prototype as any)[name], value, args);
   }
   if (
     name === "toLocaleString" &&
@@ -2635,27 +2893,31 @@ function method(value, name, args) {
   if (name === "toString" && !args.length) {
     return primitiveText(value);
   }
-  if (typeof value === "string" && stringMethods.has(name)) {
-    if (
-      (name === "replace" || name === "replaceAll") &&
-      typeof args[1] === "function" &&
-      args[1].builtin !== undefined
-    ) {
-      const callback = args[1];
-      args[1] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
+  if (stringMethods.has(name)) {
+    const member = value != null ? (value as any)[name] : undefined;
+    if (typeof value === "string" || typeof member !== "function") {
+      // Generic string methods coerce their receiver with ToString; objects
+      // with their own member fall through to ordinary dispatch.
+      if (
+        (name === "replace" || name === "replaceAll") &&
+        typeof args[1] === "function" &&
+        args[1].builtin !== undefined
+      ) {
+        const callback = args[1];
+        args[1] = (...values: unknown[]) =>
+          callback(...values.slice(0, callback.arity));
+      }
+      return Reflect.apply((String.prototype as any)[name], value, args);
     }
-    return (value as any)[name](...args);
   }
-  if (Array.isArray(value) && arrayMethods.has(name)) {
-    const callback = args[0];
-    if (
-      typeof callback === "function" &&
-      callback.builtin !== undefined &&
-      arrayCallbacks.has(name)
-    ) {
-      args[0] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
-    }
-    return Array.prototype[name].apply(value, args);
+  if (
+    value != null &&
+    (typeof value === "object" || typeof value === "function") &&
+    typeof (value as any)[name] === "function"
+  ) {
+    // Receiver objects outside the primitive fast paths, such as prototype
+    // objects themselves, keep ordinary method-call semantics.
+    return (value as any)[name].apply(value, args);
   }
   throw Error("unsupported method");
 }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Prepare small packaged WebP icon sheets on Android's image worker after
+  the first frame. Keep a separate pixel budget for these sheets so opening
+  the app launcher can reuse decoded profile artwork.
 - Reuse computed styles across repeated rows in native ZX apps. Check earlier
   siblings only where a CSS selector can match them, and keep exact positions
   for rules that use `:nth-*`.

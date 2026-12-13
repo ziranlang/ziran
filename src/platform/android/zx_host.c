@@ -1431,31 +1431,73 @@ static int queue_image(JNIEnv *env, int id, jboolean icon) {
   return !(*env)->ExceptionCheck(env);
 }
 
-// After the first frame, queue a bounded set of small PNGs. Check the IHDR
-// before copying anything. A tiny compressed file can expand into a large bitmap.
+/* Small packaged WebP sheets can supply an avatar or several icons. Check
+ * the canvas dimensions before copying bytes across JNI. The worker still
+ * validates the image with BitmapFactory before decoding it. */
+static unsigned webp_icon_pixels(const ZxResource *resource) {
+  const unsigned char *data = resource->bytes;
+  if (resource->length < 30 || resource->length > 32 * 1024 ||
+      memcmp(data, "RIFF", 4) || memcmp(data + 8, "WEBP", 4)) {
+    return 0;
+  }
+  unsigned width, height;
+  if (!memcmp(data + 12, "VP8X", 4) && !(data[20] & 2)) {
+    /* Extended WebP stores canvas dimensions minus one in 24 bits. */
+    width = 1 + data[24] + (data[25] << 8) + (data[26] << 16);
+    height = 1 + data[27] + (data[28] << 8) + (data[29] << 16);
+  } else if (!memcmp(data + 12, "VP8L", 4) && data[20] == 0x2f) {
+    width = 1 + data[21] + ((data[22] & 63) << 8);
+    height = 1 + (data[22] >> 6) + (data[23] << 2) + ((data[24] & 15) << 10);
+  } else if (!memcmp(data + 12, "VP8 ", 4) && !memcmp(data + 23, "\x9d\x01\x2a", 3)) {
+    width = data[26] + ((data[27] & 63) << 8);
+    height = data[28] + ((data[29] & 63) << 8);
+  } else {
+    return 0;
+  }
+  return width <= 512 && height <= 512 ? width * height : 0;
+}
+
+static unsigned png_icon_pixels(const ZxResource *resource) {
+  const unsigned char *data = resource->bytes;
+  if (resource->length < 24 || resource->length > 20 * 1024 ||
+      memcmp(data, "\211PNG\r\n\032\n\0\0\0\rIHDR", 16) || data[16] || data[17] ||
+      data[18] || data[20] || data[21] || data[22]) {
+    return 0;
+  }
+  unsigned width = data[19], height = data[23];
+  return width <= 128 && height <= 128 ? width * height : 0;
+}
+
+// Keep the PNG icon budget independent of sprite sheets. Bound both the
+// speculative worker queue and the total decoded memory after the first frame.
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *env,
                                                                         jobject self) {
   (void)self;
-  unsigned remaining = 16, pixels = 160 * 1024;
+  unsigned remaining = 16, png_pixels = 160 * 1024, webp_pixels = 144 * 1024;
   for (uint32_t id = 0; id < machine.program.resource_count && id < 512 && remaining;
        id++) {
-    const ZxResource *resource = &machine.program.resources[id];
-    const unsigned char *data = resource->bytes;
-    if (loaded_images[id] || resource->length < 24 || resource->length > 20 * 1024 ||
-        strcmp(resource->mime, "image/png") ||
-        memcmp(data, "\211PNG\r\n\032\n\0\0\0\rIHDR", 16) || data[16] || data[17] ||
-        data[18] || data[20] || data[21] || data[22]) {
+    if (loaded_images[id]) {
       continue;
     }
-    unsigned width = data[19], height = data[23];
-    if (!width || !height || width > 128 || height > 128 || width * height > pixels) {
+    const ZxResource *resource = &machine.program.resources[id];
+    unsigned pixels, *budget;
+    if (!strcmp(resource->mime, "image/png")) {
+      pixels = png_icon_pixels(resource);
+      budget = &png_pixels;
+    } else if (!strcmp(resource->mime, "image/webp")) {
+      pixels = webp_icon_pixels(resource);
+      budget = &webp_pixels;
+    } else {
+      continue;
+    }
+    if (!pixels || pixels > *budget) {
       continue;
     }
     if (!queue_image(env, (int)id, JNI_TRUE)) {
       return;
     }
     remaining--;
-    pixels -= width * height;
+    *budget -= pixels;
   }
 }
 

@@ -391,6 +391,12 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     }
     return;
   case N_NAME:
+    if (!strcmp(n->text, "[[DisposableStack]]")) {
+      /* Explicit resource management uses the intrinsic even when the
+       * surrounding program defines a binding called DisposableStack. */
+      n->symbol = frontend_find(f->builtins, "DisposableStack", 0);
+      return;
+    }
     n->symbol = frontend_find(scope, n->text, 0);
     if (!strcmp(n->text, "this") && frontend_javascript(m)) {
       // Arrows retain the nearest ordinary function's hidden receiver.
@@ -519,6 +525,7 @@ void frontend_bind(Frontend *f, SourceModule *m) {
     for (Node *n = m->tree->items; n; n = n->next) {
       bind_node(f, m, m->scope, n);
     }
+    bind_node(f, m, m->scope, m->tree->d);
   } else {
     block(f, m, m->scope, m->tree, 1);
   }

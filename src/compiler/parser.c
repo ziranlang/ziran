@@ -1351,6 +1351,65 @@ void parse_semicolon(Parser *p) {
   source_error(l->source, l->token.start, "TS1005: ';' expected.");
 }
 
+/* `using` remains an ordinary identifier when followed by a line break,
+ * or when it is the assignment target in `for (using of iterable)`. */
+static int using_declaration(Lexer look, int loop) {
+  if (!token_is(&look, "using") || !frontend_javascript_source(look.source) ||
+      web_script(look.source)) {
+    return 0;
+  }
+  lex_next(&look);
+  if (look.token.line_break_before || look.token.kind != TOK_NAME) {
+    return 0;
+  }
+  int of = token_is(&look, "of");
+  lex_next(&look);
+  return token_is(&look, "=") || (loop && !of && token_is(&look, "of"));
+}
+
+/* Share one LIFO disposal stack for all registrations in a lexical block.
+ * On failure, drain the pending exception first so cleanup failures combine
+ * with it in the same SuppressedError chain as earlier disposers. */
+static Node *using_scope(Node *block) {
+  char *stack = NULL;
+  for (Node *step = block->items; step; step = step->next) {
+    if (step->kind != N_VARIABLES || !step->text || strcmp(step->text, "using")) {
+      continue;
+    }
+    if (!stack) {
+      stack = source_alloc(block->source->arena, 48);
+      snprintf(stack, 48, "[[Disposables%zu]]", step->start);
+    }
+    step->text = NULL;
+    for (Node *b = step->items; b; b = b->next) {
+      b->b = class_call(b, stack, "use", b->b);
+    }
+  }
+  if (!stack) {
+    return block;
+  }
+  Node *create = class_node(block, N_CALL, NULL);
+  create->flags = F_CONSTRUCT;
+  create->a = class_node(block, N_NAME, "[[DisposableStack]]");
+  Node *scope = class_node(block, N_BLOCK, NULL);
+  scope->items = class_binding(class_node(block, N_NAME, stack), create);
+  Node *guard = scope->items->next = class_node(block, N_TRY, NULL);
+  guard->a = block;
+  guard->b = class_node(block, N_NAME, "[[DisposalError]]");
+  guard->c = class_node(block, N_BLOCK, NULL);
+  Node *defer = guard->c->items = class_node(block, N_EXPR, NULL);
+  Node *rethrow = class_node(block, N_FUNCTION, NULL);
+  rethrow->flags = F_ARROW;
+  rethrow->a = class_node(block, N_BLOCK, NULL);
+  rethrow->a->items = class_node(block, N_THROW, NULL);
+  rethrow->a->items->a = class_node(block, N_NAME, guard->b->text);
+  defer->a = class_call(block, stack, "defer", rethrow);
+  guard->d = class_node(block, N_BLOCK, NULL);
+  guard->d->items = class_node(block, N_EXPR, NULL);
+  guard->d->items->a = class_call(block, stack, "dispose", NULL);
+  return scope;
+}
+
 static Node *variables(Parser *p, int terminator) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_VARIABLES);
@@ -1360,8 +1419,11 @@ static Node *variables(Parser *p, int terminator) {
   if (token_is(l, "var")) {
     n->flags |= F_VAR;
   }
-  if (token_is(l, "const")) {
+  if (token_is(l, "const") || token_is(l, "using")) {
     n->flags |= F_CONST;
+  }
+  if (token_is(l, "using")) {
+    n->text = "using";
   }
   lex_next(l);
   Node *tail = NULL;
@@ -1391,6 +1453,10 @@ static Node *variables(Parser *p, int terminator) {
         source_error(b->source, b->start,
                      "TS1039: Initializers are not allowed in ambient contexts.");
       }
+    }
+    if (n->text &&
+        (b->a->kind != N_NAME || (!b->b && (terminator || !token_is(l, "of"))))) {
+      source_error(b->source, b->start, "using requires an initialized identifier");
     }
     if ((n->flags & F_VAR) && !b->b && b->a->kind != N_NAME &&
         (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
@@ -1489,7 +1555,7 @@ Node *parse_statement(Parser *p) {
       parse_append(&n->items, &tail, parse_statement(p));
     }
     p->local_classes = outer_classes;
-    return n;
+    return using_scope(n);
   }
   if (token_is(l, "declare")) {
     Lexer look = *l;
@@ -1633,7 +1699,8 @@ Node *parse_statement(Parser *p) {
       return parse_enum(p, 0, 1);
     }
   }
-  if (token_is(l, "const") || token_is(l, "let") || token_is(l, "var")) {
+  if (token_is(l, "const") || token_is(l, "let") || token_is(l, "var") ||
+      using_declaration(*l, 0)) {
     return variables(p, 1);
   }
   Lexer type_look = *l;
@@ -1817,7 +1884,8 @@ Node *parse_statement(Parser *p) {
     n->kind = N_FOR;
     token_expect(l, "(");
     if (!token_is(l, ";")) {
-      if (token_is(l, "let") || token_is(l, "const") || token_is(l, "var")) {
+      if (token_is(l, "let") || token_is(l, "const") || token_is(l, "var") ||
+          using_declaration(*l, 1)) {
         n->a = variables(p, 0);
       } else {
         unsigned enclosing = p->for_head_depth;
@@ -1861,10 +1929,18 @@ Node *parse_statement(Parser *p) {
       n->b = parse_expression(p, 1);
       token_expect(l, ")");
       n->d = parse_statement(p);
+      if (n->a->text && !strcmp(n->a->text, "using")) {
+        /* Each iteration owns a fresh binding and ends its lifetime before
+         * advancing the iterator, including on break and continue. */
+        assignment = n->a;
+        assignment->items->b = class_node(n, N_NAME, "[[UsingValue]]");
+        n->a = class_binding(class_node(n, N_NAME, "[[UsingValue]]"), NULL);
+      }
       if (assignment) {
         assignment->next = n->d;
         n->d = class_node(assignment, N_BLOCK, NULL);
         n->d->items = assignment;
+        n->d = using_scope(n->d);
       }
       return n;
     }
@@ -1878,6 +1954,14 @@ Node *parse_statement(Parser *p) {
     }
     token_expect(l, ")");
     n->d = parse_statement(p);
+    if (n->a && n->a->kind == N_VARIABLES && n->a->text &&
+        !strcmp(n->a->text, "using")) {
+      Node *scope = class_node(n, N_BLOCK, NULL);
+      scope->items = n->a;
+      n->a = NULL;
+      scope->items->next = n;
+      return using_scope(scope);
+    }
     return n;
   }
   if (token_is(l, "break") || token_is(l, "continue")) {
@@ -1991,6 +2075,16 @@ Node *source_parse(Source *s) {
   // A browser cache key is not part of the name on disk. Document modules
   // have their own URL resolver and keep the complete specifier.
   if (frontend_javascript_source(s) && !web_script(s)) {
+    Node *scope = using_scope(root);
+    if (scope != root) {
+      /* Keep imports and exports visible for module linking. Only execution
+       * of the module statements belongs inside the disposal guard. */
+      Node *stack = scope->items;
+      root->d = stack->next;
+      root->d->a = NULL;
+      stack->next = root->items;
+      root->items = stack;
+    }
     for (Node *item = root->items; item; item = item->next) {
       if (item->kind == N_IMPORT && item->text && item->text[0] == '.') {
         const char *suffix = strpbrk(item->text, "?#");

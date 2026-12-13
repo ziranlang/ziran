@@ -1,0 +1,16 @@
+{
+  "title": "Animated scene",
+  "canvas": { "width": 640, "height": 360 },
+  "ready": "text('frame') === 'frame 1'",
+  "steps": [
+    {
+      "name": "Click the box",
+      "work": "Raycast the rotating box and switch its material color",
+      "at": [0.5, 0.5],
+      "until": "text('clicks') === 'clicks 1'"
+    }
+  ],
+  "freeze": "text('frame') === 'frame 90'",
+  "frames": { "id": "frame", "from": 16, "to": 90 },
+  "pixelTolerance": 8
+}

@@ -1,0 +1,29 @@
+{
+  "ready": "text('panel-view')==='Overview panel' && !!text('backlog-view')",
+  "steps": [
+    {
+      "name": "Change tabs",
+      "work": "Replace three overview cards with eight members",
+      "target": "#tab-members",
+      "until": "text('panel-view')==='Members panel' && !!text('member-7')"
+    },
+    {
+      "name": "Expand the guide",
+      "work": "Update the controlled accordion content",
+      "target": "#btn-toggle-guide",
+      "until": "text('guide-text')==='Guide expanded'"
+    },
+    {
+      "name": "Open a dialog",
+      "work": "Mount the invitation form and both inputs",
+      "target": "#btn-open-dialog",
+      "until": "!!id('dialog-name') && !!id('dialog-email') && !!id('btn-cancel')"
+    },
+    {
+      "name": "Dismiss a dialog",
+      "work": "Remove the invitation form including its exit transition",
+      "target": "#btn-cancel",
+      "until": "!id('dialog-name') && !id('dialog-email') && !id('btn-cancel')"
+    }
+  ]
+}

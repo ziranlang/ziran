@@ -1,0 +1,22 @@
+{
+  "title": "Lit scene",
+  "canvas": { "width": 640, "height": 360 },
+  "ready": "text('frame') === 'frame 1'",
+  "steps": [
+    {
+      "name": "Click the sphere",
+      "work": "Raycast the lit sphere and count the click",
+      "at": [0.27, 0.52],
+      "until": "text('clicks') === 'clicks 1'"
+    },
+    {
+      "name": "Click the cylinder",
+      "work": "Raycast the lit cylinder and count the click",
+      "at": [0.72, 0.5],
+      "until": "text('clicks') === 'clicks 2'"
+    }
+  ],
+  "freeze": "text('frame') === 'frame 90'",
+  "frames": { "id": "frame", "from": 16, "to": 90 },
+  "pixelTolerance": 8
+}

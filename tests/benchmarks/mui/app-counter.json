@@ -1,0 +1,17 @@
+{
+  "ready": "text('count-view')==='0' && text('tick-chip-39')==='Cell 39: Fresh'",
+  "steps": [
+    {
+      "name": "Increment a counter",
+      "work": "Update the count from zero to one",
+      "target": "#btn-count",
+      "until": "text('count-view') === '1'"
+    },
+    {
+      "name": "Update 40 chips",
+      "work": "Change every chip from Fresh to Aging",
+      "target": "#btn-tick",
+      "until": "text('tick-view') === 'Aging' && Array.from({length:40},(_,i)=>text('tick-chip-'+i)).every((v,i)=>v==='Cell '+i+': Aging')"
+    }
+  ]
+}

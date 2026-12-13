@@ -306,6 +306,12 @@ EMSCRIPTEN_KEEPALIVE void zx_web_write_array(int id, const int *entries, size_t 
   }
 }
 
+/* A typed array from the browser becomes a real numeric view so C code
+ * reads its bytes like any other ZX typed array. */
+EMSCRIPTEN_KEEPALIVE int zx_web_put_view(int kind, const void *bytes, size_t count) {
+  return put(zx_numeric_array(&runtime, kind, bytes, count));
+}
+
 EMSCRIPTEN_KEEPALIVE void zx_web_write_numbers(int id, const double *entries,
                                                size_t count) {
   ZxHeap *heap = get(id).heap;

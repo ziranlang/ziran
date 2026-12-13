@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "react": ["../../../modules/react"],
+      "@react-three/fiber": ["../../../modules/three/fiber"],
+      "three": ["../../../modules/three/three"],
+      "ziran/*": ["../../../modules/*"]
+    }
+  },
+  "include": ["app-*.tsx", "../../../types/ziran-core.d.ts"]
+}

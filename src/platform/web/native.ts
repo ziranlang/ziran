@@ -14,6 +14,30 @@ const enum Kind {
   Userdata = 9
 }
 
+// Typed arrays cross as real numeric views (numeric_views.h kinds).
+const VIEW_KINDS = new Map<object, number>([
+  [Int8Array, 2],
+  [Uint8Array, 3],
+  [Uint8ClampedArray, 4],
+  [Int16Array, 5],
+  [Uint16Array, 6],
+  [Int32Array, 7],
+  [Uint32Array, 8],
+  [Float32Array, 9],
+  [Float64Array, 10]
+]);
+const VIEW_WIDTHS = new Map<number, number>([
+  [2, 1],
+  [3, 1],
+  [4, 1],
+  [5, 2],
+  [6, 2],
+  [7, 4],
+  [8, 4],
+  [9, 4],
+  [10, 8]
+]);
+
 type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> & {
   HEAPU8: Uint8Array<ArrayBuffer>;
   HEAPU16: Uint16Array<ArrayBuffer>;
@@ -740,6 +764,22 @@ export async function prepareNatives(
         id = wasm._zx_web_callback(callback);
         (this.encoded ??= new Map()).set(value, id);
         return id;
+      }
+      if (ArrayBuffer.isView(value) && !(value instanceof DataView)) {
+        const typed = value as ArrayBufferView;
+        const kind = VIEW_KINDS.get(typed.constructor as Function);
+        const width = kind === undefined ? 0 : VIEW_WIDTHS.get(kind)!;
+        if (!width) {
+          throw Error("cannot pass this typed array to a native function");
+        }
+        const bytes = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
+        const buffer = wasm._zx_web_alloc(bytes.length);
+        try {
+          new Uint8Array(wasm.HEAPU8.buffer, buffer, bytes.length).set(bytes);
+          return wasm._zx_web_put_view(kind, buffer, bytes.length / width);
+        } finally {
+          wasm._zx_web_free(buffer);
+        }
       }
       const array = Array.isArray(value);
       if (!id) {

@@ -1,0 +1,11 @@
+{
+  "ready": "!!text('activity-99') && text('metrics-view')==='Weekly totals' && document.querySelectorAll('#metrics-table tr').length===6",
+  "steps": [
+    {
+      "name": "Change reporting period",
+      "work": "Re-render a dashboard with 100 activity entries",
+      "target": "#metrics-month",
+      "until": "text('metrics-view')==='Monthly totals' && !!text('activity-99')"
+    }
+  ]
+}

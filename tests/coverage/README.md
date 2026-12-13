@@ -47,9 +47,11 @@ examples separately to check layout, platform styling and input on a phone.
 
 ## Module performance
 
-Run `npm run bench:modules` for [xterm and Marked edit benchmarks](../benchmarks/modules/README.md).
-Each workload compares full and incremental output and reports latency, throughput,
-peak memory and reuse. Timing results are independent of the compatibility totals.
+Run `npm run bench:modules` for the [xterm and Marked benchmarks](../benchmarks/modules/README.md).
+They time edits and bulk input on the ZX interpreter, as native executables and in
+the pinned upstream libraries, check that every output matches, and report latency,
+throughput, peak memory and reuse. Timing results are independent of the
+compatibility totals.
 
 ## Marked
 

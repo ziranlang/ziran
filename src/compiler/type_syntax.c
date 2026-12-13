@@ -561,6 +561,7 @@ Node *parse_pattern(Parser *p) {
     }
     if (token_take(l, "=")) {
       b->b = parse_expression(p, 2);
+      parse_infer_class_name(b->a, b->b);
     }
     parse_append(&n->items, &tail, b);
     if (!token_is(l, end)) {

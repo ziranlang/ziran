@@ -15,6 +15,7 @@ typedef struct {
 } Parser;
 
 Node *parse_class_factory(Node *);
+void parse_infer_class_name(Node *left, Node *rhs);
 int parse_assignment_operator(const char *);
 Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);

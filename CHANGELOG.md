@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Name anonymous JavaScript functions, arrows, methods and classes after the
+  variable, parameter, property or destructuring default they initialize. An
+  anonymous class now reports an empty name. An empty object pattern rejects
+  `null` and `undefined`.
+
 - Score behavior separately from inventory coverage at `/coverage/behavior`.
   It runs every eligible Test262 and TypeScript conformance file with full
   diagnostic positions, compares computed CSS values, HTML event handlers and

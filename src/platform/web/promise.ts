@@ -87,7 +87,10 @@ export function promiseState(promise: ZxPromise) {
 class PromiseState {
   result?: Settlement;
   #observers?: Observer | Observer[];
-  constructor(private readonly owner: ZxPromise) {}
+  readonly #owner: ZxPromise;
+  constructor(owner: ZxPromise) {
+    this.#owner = owner;
+  }
 
   runExecutor(executor: Function) {
     // Spend both resolvers on the first call, even during adoption.
@@ -126,7 +129,7 @@ class PromiseState {
   }
 
   settle(result: Settlement) {
-    if (result.ok && result.value === this.owner) {
+    if (result.ok && result.value === this.#owner) {
       result = { ok: false, value: new TypeError("a promise cannot settle to itself") };
     }
     if (this.result) {

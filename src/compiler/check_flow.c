@@ -144,6 +144,24 @@ static void join(Check *c, Check *left, Check *right) {
   }
 }
 
+/* A declared optional member and an index signature can occur on either
+ * side of an `in` guard. A required member excludes the absent branch. */
+static Type *select_member(Frontend *f, Type *t, const char *key, int present) {
+  if (t->kind == TYPE_UNION) {
+    return check_union(f, select_member(f, t->element, key, present),
+                       select_member(f, t->result, key, present));
+  }
+  if (t->kind == TYPE_ANY || t->kind == TYPE_UNKNOWN) {
+    return t;
+  }
+  for (Symbol *p = t->properties; p; p = p->next) {
+    if (!strcmp(p->name, key)) {
+      return present || p->optional ? t : NULL;
+    }
+  }
+  return !present || check_property(f, t, key) ? t : NULL;
+}
+
 void check_narrow(Check *c, Node *n, int truth) {
   if (!n) {
     return;
@@ -167,6 +185,16 @@ void check_narrow(Check *c, Node *n, int truth) {
       check_narrow(&left, n->a, truth);
       check_narrow(&right, n->b, truth);
       join(c, &left, &right);
+      return;
+    }
+    if (!strcmp(op, "in") && n->a->kind == N_STRING) {
+      Type *before = check_known(c, n->b);
+      if (!before) {
+        before = n->b->type;
+      }
+      if (before && before->kind == TYPE_UNION) {
+        check_remember(c, n->b, select_member(f, before, n->a->text, truth));
+      }
       return;
     }
     int loose = !strcmp(op, "==") || !strcmp(op, "!=");
@@ -231,6 +259,18 @@ void check_narrow(Check *c, Node *n, int truth) {
     }
     check_remember(c, n->items, array);
     return;
+  }
+  /* Reaching a truthy continuation proves that an earlier optional
+   * receiver was present, even if the final dot or index is ordinary. */
+  if (truth && (n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL)) {
+    for (Node *link = n->a;
+         link && (link->kind == N_GET || link->kind == N_INDEX || link->kind == N_CALL);
+         link = link->a) {
+      if (link->flags & F_OPTIONAL) {
+        check_narrow(c, link->a, 1);
+        break;
+      }
+    }
   }
   if (n->kind == N_CALL && truth) {
     narrow_call(c, n, 0);

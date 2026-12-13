@@ -180,7 +180,7 @@ def capture(name):
     directories = [f"tests/coverage/{name}"]
     if name == "javascript":
         directories.append("tests/coverage/conformance")
-    if name in {"c", "typescript", "javascript"}:
+    if name in {"c", "typescript", "javascript", "three"}:
         paths.add("tests/coverage/native.ts")
     if name in {"c", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
@@ -210,6 +210,7 @@ def capture(name):
                 paths.update(f"{directory}/{file}" for file in
                              ("package.json", manifest["main"], manifest["types"]))
     elif name == "three":
+        directories.append("src/platform/posix")
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/ui/html", "modules/three", "modules/host"]
         paths.update(["modules/ui/components.h", "tools/compiler-cache.py",
@@ -522,8 +523,10 @@ def section(name, suite, measured):
                     f'JavaScriptCore established {engines["jsc"]:,} and engine262 {engines["engine262"]:,}.</p>')
     if measured.get("freeze"):
         freeze = measured["freeze"]
+        frozen_inputs = ("the compiler, interpreter, Three module, probe image, reference observations, native runtime and headers"
+                         if name == "three" else "the compiler, interpreters, reference bundles, native runtime and headers")
         sampling += ('<details><summary>Validated frozen execution artifacts</summary>'
-                     '<p>Source hashes matched before and after freezing the compiler, interpreters, reference bundles, native runtime and headers. '
+                     f'<p>Source hashes matched before and after freezing {frozen_inputs}. '
                      'These artifacts remained unchanged through case execution.</p><ul>' +
                      ''.join(f'<li>{escape(key)}<code class="digest">SHA-256 {value}</code></li>' for key, value in freeze["artifacts"].items()) +
                      f'</ul><p class="digest">Capture SHA-256 {freeze["capture_sha256"]}</p></details>')
@@ -573,18 +576,21 @@ def validated_capture(suite):
     measurement = suite.get("measurement")
     if measurement is None:
         return None
-    expected_artifacts = {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"}
-    if (suite["name"] != "javascript"
+    expected_artifacts = {
+        "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
+        "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
+    }.get(suite["name"])
+    if (expected_artifacts is None
             or measurement.get("validated_before_and_after_freeze") is not True
             or measurement.get("artifacts_stable") is not True
             or set(measurement.get("artifacts", {})) != expected_artifacts
             or not all(re.fullmatch("[a-f0-9]{64}", value) for value in measurement["artifacts"].values())):
-        raise ValueError("Invalid frozen JavaScript measurement")
+        raise ValueError("Invalid frozen coverage measurement")
     capture = measurement["capture"]
     canonical = json.dumps(capture, separators=(",", ":"), ensure_ascii=False).encode()
     if hashlib.sha256(canonical).hexdigest() != measurement.get("capture_sha256"):
         raise ValueError("Frozen capture digest mismatch")
-    if (capture.get("suite") != "javascript" or not capture.get("inputs")
+    if (capture.get("suite") != suite["name"] or not capture.get("inputs")
             or len({item["path"] for item in capture["inputs"]}) != len(capture["inputs"])
             or not all(re.fullmatch("[a-f0-9]{64}", item["sha256"]) for item in capture["inputs"])):
         raise ValueError("Invalid frozen source inputs")

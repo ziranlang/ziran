@@ -25,7 +25,8 @@ Needs a C11 compiler, Make, Python 3 and `ar`.
     build/greetings
 
 Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`. Both
-commands use this checkout. `ziran run`, `zx run .` and `zx run path/to/app`
+commands use this checkout. `ziran .` is shorthand for `ziran run .`.
+`ziran run`, `zx run .` and `zx run path/to/app`
 select the project's `[package] entry`, `[app] source` or a named `[entries]`
 source (directory name, `main` or the only entry). Pass arguments with `zx run -- args`.
 

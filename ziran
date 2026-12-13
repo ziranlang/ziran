@@ -3,6 +3,9 @@ set -eu
 case "$0" in */*) directory=${0%/*} ;; *) directory=. ;; esac
 ZIRAN_ROOT=$(CDPATH= cd -- "${directory:-/}" && pwd)
 export ZIRAN_ROOT
+if [ "${1:-}" = . ]; then
+    set -- run "$@"
+fi
 if [ "${1:-}" = "pkg" ]; then
     shift
     exec python3 "$ZIRAN_ROOT/tools/packages/zxpm.py" "$@"

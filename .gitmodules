@@ -354,3 +354,7 @@
 	path = modules/desktop
 	url = https://git.waozi.xyz/ziran/desktop.git
 	branch = master
+[submodule "modules/tray"]
+	path = modules/tray
+	url = https://git.waozi.xyz/ziran/tray.git
+	branch = master

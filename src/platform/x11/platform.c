@@ -1678,6 +1678,19 @@ void platform_raise_window(void) {
   XFlush(x11.d);
 }
 
+int platform_window_visible(int visible) {
+  if (!x11.d || embed_parent != None) {
+    return 0;
+  }
+  if (visible) {
+    XMapRaised(x11.d, x11.win);
+  } else if (!XWithdrawWindow(x11.d, x11.win, DefaultScreen(x11.d))) {
+    return 0;
+  }
+  XFlush(x11.d);
+  return 1;
+}
+
 int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *text,
                   int textcap) {
   int fd = ConnectionNumber(x11.d);

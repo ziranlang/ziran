@@ -61,6 +61,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/theme` | [ziran/theme](https://git.waozi.xyz/ziran/theme) |
 | `modules/three` | [ziran/three](https://git.waozi.xyz/ziran/three) |
 | `modules/time` | [ziran/time](https://git.waozi.xyz/ziran/time) |
+| `modules/tray` | [ziran/tray](https://git.waozi.xyz/ziran/tray) |
 | `modules/ui` | [ziran/ui](https://git.waozi.xyz/ziran/ui) |
 | `modules/wasm4` | [kryon/wasm4](https://git.waozi.xyz/kryon/wasm4) |
 | `modules/zip` | [ziran/zip](https://git.waozi.xyz/ziran/zip) |

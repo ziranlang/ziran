@@ -82,6 +82,11 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
     x = d->x;
     avail = cbw;
   }
+  /* Insets reduce the space for auto sizing. An explicit percentage still
+   * measures the whole containing block, just like percentage height. */
+  if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PERCENT) {
+    avail = cbw;
+  }
   if (top != INT_MIN) {
     y = cby + top;
   } else if (bottom != INT_MIN || !d->fixed) {

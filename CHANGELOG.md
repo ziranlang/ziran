@@ -31,7 +31,12 @@
   Web APIs with Chromium, and records screen reader output, rendered pixels,
   compiler profiles and one checkout workflow on Linux, Chromium and Android.
   React and Material UI cases cover lifecycle, keyboard and overlay behavior,
-  and multi-component applications compare their accessibility trees.
+  and multi-component applications compare their accessibility trees. SDK
+  checks run SQLite, files, HTTP, WebSocket, audio and data modules on the ZX
+  interpreter, native executables, Chromium and an Android device.
+
+- Build native WebSocket providers against a libcurl that supports the `ws`
+  scheme. A Nix curl without it made every native connection fail.
   Coverage counts open their individual cases and show changes since the
   previous published run.
 

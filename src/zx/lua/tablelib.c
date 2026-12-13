@@ -279,12 +279,27 @@ static ZxValue lua_setn(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   zx_error("'setn' is obsolete");
 }
 
+/* Keep nil slots in child lists. Converting via a Lua sequence loses the
+ * elements following a closed dialog or another absent child. */
+static ZxValue lua_array(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  ZxValue array = zx_heap_value(r, ZX_ARRAY, n);
+  for (size_t i = 0; i < n; i++) {
+    array.heap->items[i] = zx_lua_text(r, args[i]);
+  }
+  return array;
+}
+
+static ZxValue lua_torecord(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  return zx_lua_table_record(r, lua_check_table(args, n, 0, "torecord"));
+}
+
 static const LuaFunctionEntry table_functions[] = {
-    {"concat", lua_concat},     {"foreach", lua_foreach},
-    {"foreachi", lua_foreachi}, {"getn", lua_getn},
-    {"insert", lua_insert},     {"maxn", lua_maxn},
-    {"remove", lua_remove},     {"setn", lua_setn},
-    {"sort", lua_sort},         {NULL, NULL}};
+    {"array", lua_array},     {"torecord", lua_torecord}, {"concat", lua_concat},
+    {"foreach", lua_foreach}, {"foreachi", lua_foreachi}, {"getn", lua_getn},
+    {"insert", lua_insert},   {"maxn", lua_maxn},         {"remove", lua_remove},
+    {"setn", lua_setn},       {"sort", lua_sort},         {NULL, NULL}};
 
 void lua_open_table(ZxRuntime *r, ZxValue globals) {
   lua_library(r, globals, "table", table_functions);

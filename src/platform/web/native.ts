@@ -998,7 +998,7 @@ export async function prepareNatives(
       }
       return { FS: wasm.FS, IDBFS: wasm.IDBFS };
     },
-    start(): Promise<void> {
+    async start(): Promise<void> {
       if (closed) {
         throw Error("native module runtime is closed");
       }
@@ -1009,7 +1009,7 @@ export async function prepareNatives(
         throw Error("ZX image has already started");
       }
       started = true;
-      return new Promise<void>((resolve, reject) => {
+      await new Promise<void>((resolve, reject) => {
         entryCompletion = { resolve, reject };
         try {
           wasm._zx_web_start();
@@ -1018,6 +1018,18 @@ export async function prepareNatives(
           reject(error);
         }
       });
+      // The Lua executor initializes the complete module graph in Wasm.
+      // Both the standalone browser build and the preview use its live scene.
+      const runtime = host();
+      if (runtime.program.view >= 0) {
+        scope((current) => {
+          const sheets = current.read(wasm._zx_web_styles()) as string[] | undefined;
+          Object.assign(runtime, {
+            root: current.read(wasm._zx_web_view()),
+            styles: sheets ? Array.from(sheets) : []
+          });
+        }, host);
+      }
     },
     rgbaImage(id: number): HTMLCanvasElement | undefined {
       if (closed) {

@@ -5,6 +5,12 @@
 
 typedef __zx_value zx_value;
 
+/* Named and side-effect imports use literal paths resolved at build time. */
+zx_value __zxv_import(const char *path, const char *name);
+void __zxv_load(const char *path);
+zx_value __zxv_invoke(zx_value function, ...);
+zx_value __zxv_list(zx_value first, ...);
+zx_value __zxv_record(const char *key, ...);
 zx_value __zxv_number(double number);
 double __zxv_as_number(zx_value value);
 zx_value __zxv_boolean(int value);
@@ -65,6 +71,11 @@ zx_value __zxv_method2(zx_value receiver, const char *method, zx_value a, zx_val
 zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_value b,
                        zx_value c);
 
+#define zxv_import __zxv_import
+#define zxv_load __zxv_load
+#define zxv_invoke __zxv_invoke
+#define zxv_list __zxv_list
+#define zxv_record __zxv_record
 #define zxv_number __zxv_number
 #define zxv_as_number __zxv_as_number
 #define zxv_boolean __zxv_boolean

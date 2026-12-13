@@ -358,7 +358,7 @@ static ZxValue table_array(ZxRuntime *r, ZxValue table) {
   return array;
 }
 
-static ZxValue table_record(ZxRuntime *r, ZxValue table) {
+ZxValue zx_lua_table_record(ZxRuntime *r, ZxValue table) {
   ZxValue record = zx_object(r, NULL, NULL, 0);
   ZxValue key = zx_void(), value;
   while (zx_table_next(table, &key, &value)) {
@@ -394,7 +394,7 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count,
         if (f->parameters[i] == ZX_ARRAY) {
           args[i] = table_array(r, args[i]);
         } else if (f->parameters[i] == ZX_OBJECT) {
-          args[i] = table_record(r, args[i]);
+          args[i] = zx_lua_table_record(r, args[i]);
         }
       }
     }

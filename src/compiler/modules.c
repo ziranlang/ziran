@@ -677,6 +677,19 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     m->state = 2;
     return m;
   }
+  if (ends(path, ".css")) {
+    /* A stylesheet required directly by Lua or C is an initializer-only
+     * module. Use the normal resource import so each stylesheet runs once. */
+    m->source.text = "";
+    m->tree = source_node(&m->source, N_BLOCK, 0);
+    m->tree->scope = m->scope;
+    Node *style = m->tree->items = source_node(&m->source, N_IMPORT, 0);
+    const char *base = strrchr(path, '/');
+    char *relative = source_alloc(&f->arena, strlen(base) + 2);
+    sprintf(relative, ".%s", base);
+    style->text = relative;
+    goto imports;
+  }
   if (ends(path, ".lua")) {
     m->source.text = read_source(f, path, &m->source.length);
     m->lua = lua_parse(f, m);
@@ -977,6 +990,13 @@ static void link_javascript(Frontend *f) {
   }
 }
 
+/* C imports share package and resource resolution with static TS imports. */
+SourceModule *frontend_import(Frontend *f, SourceModule *from, const char *name) {
+  Node *node = source_node(&from->source, N_IMPORT, 0);
+  const char *path = resolve_path(f, from, node, name, !ends(name, ".css"));
+  return load_module(f, path, f->builtins, 1, NULL);
+}
+
 SourceModule *frontend_load_path(Frontend *f, const char *path, int runtime) {
   return load_module(f, path, f->builtins, runtime, NULL);
 }
@@ -1121,40 +1141,34 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       }
     }
   }
-  /* C modules lower first: TS and Lua importers read the published export
-   * slots through symbol aliases while their own modules lower. */
+  /* Reserve C function IDs before lowering any translation unit. Then publish
+   * each module's exports in dependency order, including C importing TS/Lua. */
   for (SourceModule *m = f.modules; m; m = m->next) {
     if (m->c99) {
       c99_prepare(m->c99);
     }
   }
-  for (SourceModule *m = f.modules; m; m = m->next) {
-    if (m->c99) {
-      c99_lower(m->c99);
-    }
-  }
-  /* C symbols carry placeholder slots until their module lowers; imported
-   * bindings read through the alias, so publish the real export slots. */
-  for (SourceModule *m = f.modules; m; m = m->next) {
-    if (!m->c99) {
-      continue;
-    }
-    ZxModule *zm = &runtime->program.modules[m->index];
-    for (uint32_t i = 0; i < zm->export_count; i++) {
-      char *name = zx_to_utf8(runtime, runtime->program.strings[zm->exports[i].name]);
-      Symbol *s = frontend_find(m->scope, name, 0);
-      if (s && s->module == m) {
-        s->slot = zm->exports[i].slot;
-      }
-      free(name);
-    }
-  }
   for (uint32_t i = 0; i < runtime->program.module_count; i++) {
     for (SourceModule *m = f.modules; m; m = m->next) {
-      if (m->tree && m->index == (int)i) {
+      if (m->index != (int)i) {
+        continue;
+      }
+      if (m->c99) {
+        c99_lower(m->c99);
+        ZxModule *zm = &runtime->program.modules[i];
+        for (uint32_t j = 0; j < zm->export_count; j++) {
+          char *name =
+              zx_to_utf8(runtime, runtime->program.strings[zm->exports[j].name]);
+          Symbol *s = frontend_find(m->scope, name, 0);
+          if (s && s->module == m) {
+            s->slot = zm->exports[j].slot;
+          }
+          free(name);
+        }
+      } else if (m->tree) {
         frontend_exports(&f, m);
         frontend_lower(&f, m);
-      } else if (m->lua && m->index == (int)i) {
+      } else if (m->lua) {
         lua_lower(&f, m, 0);
       }
     }
@@ -1173,6 +1187,18 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
                      "main must be a function taking no arguments");
       }
       p->entry = e->slot;
+    }
+    if (f.entry->c99 && !strcmp(name, "zx_view")) {
+      if (!t || t->kind != ZX_FUNCTION || t->arity || !t->result ||
+          t->result->kind != TYPE_UNKNOWN) {
+        source_error(&f.entry->source, 0, "UI entry must be zx_value zx_view(void)");
+      }
+      p->view = e->slot;
+    }
+    if (f.entry->lua && !strcmp(name, "default") &&
+        !strncmp(f.entry->source.text, "--!view", 7) &&
+        strchr("\r\n", f.entry->source.text[7])) {
+      p->view = e->slot;
     }
     if (!strcmp(name, "default") && t &&
         (t->kind == TYPE_ELEMENT ||

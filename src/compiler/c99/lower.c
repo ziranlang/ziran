@@ -2149,6 +2149,49 @@ static size_t argument_count(CExpr *args) {
  * The opcodes and builtins are shared by the native and browser runners. */
 static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   const char *op = name + 6;
+  if (expr->import) {
+    if (!strcmp(op, "load")) {
+      return undefined_value(e);
+    }
+    CExpr *key = expr->args->next;
+    uint32_t id = string_index(e, key->text, key->length);
+    ZxModule *module = &e->m->program->modules[expr->import->index];
+    for (uint32_t i = 0; i < module->export_count; i++) {
+      if (module->exports[i].name == id) {
+        return TEMP(e, GLOBAL_GET, (uint32_t)expr->import->index,
+                    module->exports[i].slot);
+      }
+    }
+    c99_error(e->m->c, expr->line, expr->file, "module does not export '%.*s'",
+              (int)key->length, key->text);
+  }
+  if (!strcmp(op, "invoke") || !strcmp(op, "list") || !strcmp(op, "record")) {
+    int record = !strcmp(op, "record"), invoke = !strcmp(op, "invoke");
+    CWords operands = {0};
+    uint32_t result = fresh(e);
+    words_push(&operands, result);
+    for (CExpr *item = expr->args; item; item = item->next) {
+      if (record) {
+        if (item->kind != CX_STRING || !item->next) {
+          c99_error(e->m->c, expr->line, expr->file,
+                    "expected literal key and ZX value");
+        }
+        words_push(&operands, string_index(e, item->text, item->length));
+        item = item->next;
+      }
+      if (item->type->kind != C_VALUE) {
+        c99_error(e->m->c, item->line, item->file, "zxv_%s requires ZX values", op);
+      }
+      words_push(&operands, expression(e, item));
+    }
+    emit_words(e,
+               invoke   ? ZX_OP_CALL
+               : record ? ZX_OP_OBJECT
+                        : ZX_OP_ARRAY,
+               operands.data, operands.count);
+    words_free(&operands);
+    return result;
+  }
 
   static const struct {
     const char *name;

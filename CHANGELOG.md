@@ -15,6 +15,10 @@
   selector requires a direct parent with a specific class. Reuse the Breeze
   navigation buttons when switching between screens.
 
+- Use the same SDK modules from TSX, Lua and C. C supports static imports,
+  direct ZX calls and object and array constructors. Lua and C can now start
+  UI applications and load stylesheets directly.
+
 - Open the official CUI documentation from the reference links. Label coverage
   as Ziran binding functions and link each function to its live example.
 

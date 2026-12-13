@@ -151,10 +151,13 @@ def render_pages(demos, count, runtime):
         cards.append(f'''<a class="category" href="/mui/{slug(category)}">
           <div><svg viewBox="0 0 24 24"><path d="{icon}"/></svg><span>{len(members)} components</span></div>
           <h3>{category} <span>→</span></h3><p>{note}</p></a>''')
-        rows = ''.join(link(name, text=f'<strong>{label(name)}</strong><code>{name}</code>')
-                       for name in sorted(members))
+        examples = ''.join(
+            f'''<article class="demo"><div class="preview" data-view="{view}" data-runtime="{runtime}"
+              data-title="{label(next(iter(notes)))}"><span role="status">Loading preview…</span></div>
+              <div class="demo-links">{''.join(link(name) for name in notes)}</div></article>'''
+            for view, notes in descriptions.items() if demos[view]['category'] == category)
         write(category, category, note, f'''{home} / Components</div><h1>{category}</h1>
-              <p class="lead">{note}</p><div class="list">{rows}</div>''')
+              <p class="lead">{note}</p><div class="demos">{examples}</div>''')
     overview = Template((TEMPLATES / 'overview.html').read_text())
     showcase_source = (EXAMPLES / 'showcase.tsx').read_text()
     public_source = showcase_source.replace('"../../modules/', '"ziran/')
@@ -165,19 +168,19 @@ def render_pages(demos, count, runtime):
     sources = {name: demo['source'] for name, demo in demos.items()}
     sources['Showcase'] = source
     variants = language_examples('mui', sources)
-    setup = ('<span id="entry-note">Save the entry and stylesheet together under <code>examples/my-demo/</code> '
-             'in the current Ziran SDK. Run <code>./ziran run examples/my-demo/<span id="entry-file">main.tsx</span></code>.</span>')
+    setup = ('<span id="entry-note">Save both files in <code>examples/my-demo/</code> of the Ziran SDK and run '
+             '<code>./ziran run examples/my-demo/<span id="entry-file">main.tsx</span></code>.</span>')
     stylesheet = preview + '\n' + (EXAMPLES / 'showcase.css').read_text()
     runtimes = gallery_runtimes('mui', runtime, variants, {'showcase.css': stylesheet, 'preview.css': preview})
     showcase = example.substitute(
         layout='', view='Showcase', runtime=runtime,
         customize='<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
         settings=f'<div id="options" hidden>{theme}</div>',
-        source_title='Showcase source',
+        source_title='Source',
         # Keep the two displayed TSX components identical apart from imports.
         panel=source_panel('Showcase', public_source, variants['Showcase'], react=react, css='showcase.css', runtimes=runtimes)
               + f'<template id="tsx-entry">{escape(source)}</template>',
-        file_note=setup.replace('Save the entry', 'Download the runnable entry'),
+        file_note=setup,
         base_css=escape(stylesheet),
         filename='showcase.css', related='')
     write('', 'Components', 'Browse Material UI components, live examples and themes in Ziran.',
@@ -189,21 +192,18 @@ def render_pages(demos, count, runtime):
         demo = demos[view]
         heading = 'Theme editor' if editor else label(name)
         crumb = home + (' / Customization' if editor else ' / ' + link(demo['category']))
-        intro = f'{crumb}</div><h1>{heading}</h1><p class="lead">{escape(note)}</p>'
+        lead = re.match(r'.*?[.!?](?=\s|$)', note)[0]
+        intro = f'{crumb}</div><h1>{heading}</h1><p class="lead">{escape(lead)}</p>'
         related = ''
         if not editor:
             siblings = [link(item, text=item) for item in demo['components'] if item != name]
             if siblings:
                 related = '<h2>In this example</h2><div class="related">' + ''.join(siblings) + '</div>'
-            more = [link(next(iter(notes))) for other, notes in descriptions.items()
-                    if other != view and name in demos[other]['components']]
-            if more:
-                related += '<h2>More examples</h2><div class="related">' + ''.join(more) + '</div>'
         content = example.substitute(
             layout=' editing' if editor else '', view=view, runtime=runtime,
             customize='' if editor else '<button class="plain" id="customize" aria-expanded="false" aria-controls="options">Customize</button>',
             settings=f'<div id="options" {"" if editor else "hidden"}>{theme}</div>',
-            source_title='Source code',
+            source_title='Source',
             panel=source_panel(name, demo['source'], variants[view], css='preview.css', runtimes=runtimes),
             file_note=setup + ('<a id="theme-download" download="theme.css">Download theme.css ↓</a>' if editor else ''),
             base_css=escape(preview), filename='preview.css', related=related)

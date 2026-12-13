@@ -100,7 +100,8 @@ first paint. The site theme and exported Material UI theme are independent.
   page under `/mui/`. The overview runs `examples/material-gallery/showcase.tsx`.
   Its TSX and React components differ only in their two import paths. The TSX
   download includes a runnable entry and imports the accompanying stylesheet. Use
-  `/mui/theme` to preview and export the shared theme.
+  `/mui/theme` to preview and export the shared theme. Each category page runs
+  all of its examples and links them to their components.
   `scripts/site_mui.py` generates these pages from the templates and component
   notes under `scripts/mui/`. Each entry in `components.json` assigns a component
   to a working example in `examples/material-gallery/`. The same TSX supplies the

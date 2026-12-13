@@ -125,7 +125,7 @@ def language_examples(library, sources):
 
 def javascript_view(source):
     """Turn a standalone JavaScript entry into a module that builds its view on demand."""
-    imports = re.match(r'(?:import\b[^;]*;\n)*', source)[0]
+    imports = re.match(r'(?:import\b[^;]*;\n+)*', source)[0]
     body = re.sub(r'^export function ', 'function ', source[len(imports):], flags=re.M)
     # The gallery frame is the window, so return the single child the entry gives it.
     window = re.search(r'^export default \(\n *<window\b[^>]*>\n *(.*)\n *</window>\n\);\n\Z', body, re.M | re.S)
@@ -215,4 +215,4 @@ def source_panel(name, source, variants, *, react=None, css=None, runtimes=None,
                       f'{escape(text)}</code></pre>')
     return (f'<div class="source"><div class="source-bar">'
             f'<div role="tablist" aria-label="Example language">{"".join(tabs)}</div>'
-            f'<button type="button" id="copy">Copy TSX</button></div>{"".join(panels)}</div>')
+            f'<button type="button" id="copy">Copy</button></div>{"".join(panels)}</div>')

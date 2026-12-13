@@ -76,7 +76,9 @@ export function AppBarMenu() {
         <Typography variant="h6" className="stretch">
           {inbox ? "Inbox" : "Drafts"}
         </Typography>
-        <Button onClick={() => setInbox(!inbox)}>{inbox ? "Drafts" : "Inbox"}</Button>
+        <Button color="inherit" onClick={() => setInbox(!inbox)}>
+          {inbox ? "Drafts" : "Inbox"}
+        </Button>
       </Toolbar>
     </AppBar>
   );

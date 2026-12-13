@@ -113,7 +113,8 @@ function navigation() {
 
 function mount(stage, configure) {
   const frame = document.createElement("iframe");
-  frame.title = document.querySelector("h1").textContent + " live preview";
+  const title = stage.dataset.title ?? document.querySelector("h1").textContent;
+  frame.title = title + " live preview";
   const status = stage.querySelector('[role="status"]');
   status.textContent = "Loading preview…";
   status.hidden = false;
@@ -189,7 +190,11 @@ function sourceTools(onSelect) {
     }
     const key = button.dataset.tab;
     const panel = byId(key);
-    copy.textContent = `Copy ${key === "react" ? "TSX" : button.textContent}`;
+    copy.textContent = "Copy";
+    copy.setAttribute(
+      "aria-label",
+      `Copy ${key === "react" ? "TSX" : button.textContent}`
+    );
     if (fileURL) {
       URL.revokeObjectURL(fileURL);
     }
@@ -252,7 +257,6 @@ function sourceTools(onSelect) {
   select(tabs.find((tab) => tab.dataset.tab === preferred) ?? tabs[0]);
   copy.onclick = async () => {
     const button = active;
-    const original = `Copy ${button.dataset.tab === "react" ? "TSX" : button.textContent}`;
     try {
       await navigator.clipboard.writeText(byId(button.dataset.tab).textContent);
       if (active !== button) {
@@ -267,7 +271,7 @@ function sourceTools(onSelect) {
     }
     clearTimeout(timer);
     timer = setTimeout(() => {
-      copy.textContent = original;
+      copy.textContent = "Copy";
     }, 1600);
   };
 }

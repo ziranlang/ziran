@@ -33,6 +33,26 @@ function loadTheme() {
 let theme = loadTheme();
 const siteMode = () => document.documentElement.dataset.theme;
 
+let darkTones = [];
+
+function readDarkTones(doc) {
+  if (darkTones.length) {
+    return false;
+  }
+  for (const sheet of doc.styleSheets) {
+    for (const rule of sheet.cssRules) {
+      if (rule.selectorText === ".mui-dark") {
+        darkTones = rule.style.cssText
+          .split(";")
+          .map((declaration) => declaration.trim())
+          .filter(Boolean);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function luminance(hex) {
   const channels = hex.match(/[a-f\d]{2}/gi).map((pair) => {
     const value = parseInt(pair, 16) / 255;
@@ -106,8 +126,9 @@ function themeCSS(mode = theme.mode) {
     "item-padding": `${vertical + 4}px ${horizontal}px`
   };
   function rules(night, tokens) {
-    const lines = Object.entries(tokens).map(
-      ([key, value]) => `  --mui-${key}: ${value};`
+    const tones = night ? darkTones.map((declaration) => `  ${declaration};`) : [];
+    const lines = tones.concat(
+      Object.entries(tokens).map(([key, value]) => `  --mui-${key}: ${value};`)
     );
     return `:root .mui {\n  color-scheme: ${night ? "dark" : "light"};\n${lines.join("\n")}\n}\n`;
   }
@@ -119,7 +140,7 @@ function themeCSS(mode = theme.mode) {
   return (
     css +
     `
-.mui button:is(.mui-text, .mui-outlined):enabled:not(.mui-error, .mui-secondary, .mui-success, .mui-warning, .mui-info) {
+.mui button:is(.mui-text, .mui-outlined):enabled:not(.mui-error, .mui-secondary, .mui-success, .mui-warning, .mui-info, .mui-inherit) {
   color: var(--mui-primary-ink);
 }
 `
@@ -137,7 +158,7 @@ paintPage();
 
 function init() {
   navigation();
-  const stage = document.querySelector(".preview");
+  const stage = document.querySelector(".example .preview");
   const form = document.querySelector(".theme");
   const download = byId("stylesheet");
   const previewCSS = byId("base-css")?.content.textContent;
@@ -148,16 +169,16 @@ function init() {
   }
   function update() {
     paintPage();
+    for (const frame of document.querySelectorAll(".preview iframe")) {
+      const style = frame.contentDocument?.getElementById("theme");
+      if (style) {
+        style.textContent = previewTheme();
+      }
+    }
     if (!form) {
       return;
     }
     const css = themeCSS();
-    const style = stage
-      .querySelector("iframe")
-      ?.contentDocument?.getElementById("theme");
-    if (style) {
-      style.textContent = previewTheme();
-    }
     form.elements.mode.value = theme.mode;
     form.elements.density.value = theme.density;
     form.elements.radius.value = theme.radius;
@@ -209,15 +230,36 @@ function init() {
       update();
     }
   });
-  update();
-  if (!stage) {
-    return;
-  }
   function configure(doc) {
     const style = doc.createElement("style");
     style.id = "theme";
-    style.textContent = previewTheme();
     doc.head.append(style);
+    if (readDarkTones(doc)) {
+      update();
+    } else {
+      style.textContent = previewTheme();
+    }
+  }
+  update();
+  const demos = document.querySelectorAll(".demo .preview");
+  if (demos.length) {
+    const visible = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visible.unobserve(entry.target);
+            mount(entry.target, configure);
+          }
+        }
+      },
+      { rootMargin: "800px 0px" }
+    );
+    for (const demo of demos) {
+      visible.observe(demo);
+    }
+  }
+  if (!stage) {
+    return;
   }
   previewTools(stage, configure);
   const customize = byId("customize");

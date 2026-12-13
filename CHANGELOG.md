@@ -126,8 +126,8 @@
   Use the `threeLine`, `lineSegments`, `lineLoop`, `points`, `sprite` and
   `instancedMesh` elements with `lineBasicMaterial`, `pointsMaterial` and
   `spriteMaterial`, or the Three constructors `Line`, `LineLoop`,
-  `LineSegments`, `Points`, `Sprite` and `InstancedMesh`. All thirteen Three
-  helpers are drawn the same way.
+  `LineSegments`, `Points`, `Sprite`, `InstancedMesh` and `BatchedMesh`. All
+  thirteen Three helpers are drawn the same way.
 
 - Pass C99 functions such as `void reverse(void)` and `void update(double dt)`
   directly to ZX modules with `zxv_callback`. Use `zxv_bind` for captured state.

@@ -60,7 +60,12 @@ function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-function compare(row, data, other) {
+function p95(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.ceil(0.95 * sorted.length) - 1];
+}
+
+function compare(row, data, other, statistic) {
   const times = {};
   const problems = [];
   for (const platform of ["zx", other]) {
@@ -82,7 +87,7 @@ function compare(row, data, other) {
       }
     }
     if (samples.length === data.pairs * data.samples) {
-      times[platform] = median(samples);
+      times[platform] = statistic(samples);
     }
   }
   if (problems.length) {
@@ -106,7 +111,7 @@ function displayTime(value) {
   return value === undefined ? "Failed" : `${value.toFixed(value < 1 ? 4 : 3)} ms`;
 }
 
-function workload(row, other) {
+function workload(row, other, tail) {
   const details = element("details");
   const summary = element("summary");
   const work = element("span", "", "work");
@@ -139,7 +144,7 @@ function workload(row, other) {
       element("small", "No comparison")
     );
   } else if (row.result === "tie") {
-    verdict.append(element("strong", "Equal medians"));
+    verdict.append(element("strong", tail ? "Equal p95 times" : "Equal medians"));
   } else {
     const factor = Math.max(row.ratio, 1 / row.ratio);
     const difference = factor < 1.005 ? "<0.5% faster" : `${factor.toFixed(2)}× faster`;
@@ -148,7 +153,7 @@ function workload(row, other) {
     );
   }
   if (row.mixed) {
-    verdict.append(element("small", "Lead changed across runs"));
+    verdict.append(element("small", "Median lead changed across runs"));
   }
   summary.append(work, times, verdict);
   const breakdown = element("div", "", "breakdown");
@@ -165,11 +170,11 @@ function workload(row, other) {
       ` · ${medians.join(" · ")}`
     );
     if ((other === "mui" || other === "cui") && !row.problems) {
-      const values = row[platform].flatMap((batch) => batch.ms).sort((a, b) => a - b);
+      const values = row[platform].flatMap((batch) => batch.ms);
       line.append(
         element(
           "strong",
-          ` · p95 ${displayTime(values[Math.ceil(0.95 * values.length) - 1])}`
+          ` · median ${displayTime(median(values))} · p95 ${displayTime(p95(values))}`
         )
       );
     }
@@ -197,15 +202,10 @@ function showBundles(bundles) {
   }
 }
 
-function show(data, other) {
-  const rows = data.workloads.map((row) => compare(row, data, other));
-  if (!rows.length || data.pairs !== 4 || data.samples !== 5 || data.warmups !== 2) {
-    throw new Error("Unexpected benchmark design");
-  }
-  if (other === "mui") {
-    showBundles(data.bundles);
-    rows.sort((a, b) => Number(b.group === "Startup") - Number(a.group === "Startup"));
-  }
+function showScore(rows, other, tail) {
+  byId("metric-title").textContent = tail ? "Lower p95 time" : "Lower median time";
+  byId("tie-label").textContent = tail ? "Equal p95 times" : "Equal medians";
+  byId("strip").replaceChildren();
   const count = (result) => rows.filter((row) => row.result === result).length;
   for (const platform of ["zx", other]) {
     byId(platform === "zx" ? "zx-total" : "other-total").textContent =
@@ -218,7 +218,7 @@ function show(data, other) {
   }
   const mixed = rows.filter((row) => row.mixed).length;
   byId("summary").textContent =
-    `${rows.length} workloads · ${count("error")} failed · ${count("tie")} tied · ${mixed} changed lead between runs`;
+    `${rows.length} workloads · ${count("error")} failed · ${count("tie")} tied · ${mixed} changed median lead between runs`;
   if (other === "mui") {
     const startup = rows.filter((row) => row.group === "Startup");
     const interactions = rows.filter((row) => row.group !== "Startup");
@@ -229,6 +229,24 @@ function show(data, other) {
         `.zx led on ${faster(startup)} of ${startup.length} cold starts and ${faster(interactions)} of ${interactions.length} interactions.`,
         "split"
       )
+    );
+  }
+}
+
+function show(data, other) {
+  if (
+    !data.workloads.length ||
+    data.pairs !== 4 ||
+    data.samples !== 5 ||
+    data.warmups !== 2
+  ) {
+    throw new Error("Unexpected benchmark design");
+  }
+  const workloads = [...data.workloads];
+  if (other === "mui") {
+    showBundles(data.bundles);
+    workloads.sort(
+      (a, b) => Number(b.group === "Startup") - Number(a.group === "Startup")
     );
   }
   byId("run-date").textContent = `Measured ${new Date(data.measured).toUTCString()}`;
@@ -302,9 +320,30 @@ function show(data, other) {
     byId("machine").append(element("dt", label), element("dd", value));
   }
 
-  for (const group of new Set(rows.map((row) => row.group))) {
+  for (const group of new Set(workloads.map((row) => row.group))) {
     byId("group").add(new Option(group, group));
   }
+  let rows;
+  const metric = byId("metric");
+  const url = new URL(location.href);
+  metric.value =
+    other === "mui" && url.searchParams.get("metric") === "p95" ? "p95" : "median";
+  function measure() {
+    const tail = metric.value === "p95";
+    rows = workloads.map((row) => compare(row, data, other, tail ? p95 : median));
+    showScore(rows, other, tail);
+    filter();
+  }
+  metric.onchange = () => {
+    const locationURL = new URL(location.href);
+    if (metric.value === "p95") {
+      locationURL.searchParams.set("metric", "p95");
+    } else {
+      locationURL.searchParams.delete("metric");
+    }
+    history.replaceState(null, "", locationURL);
+    measure();
+  };
   function filter() {
     const group = byId("group").value;
     const result = byId("result").value;
@@ -322,7 +361,9 @@ function show(data, other) {
         return order === "gap" ? b.ratio - a.ratio : a.ratio - b.ratio;
       });
     }
-    byId("rows").replaceChildren(...selected.map((row) => workload(row, other)));
+    byId("rows").replaceChildren(
+      ...selected.map((row) => workload(row, other, metric.value === "p95"))
+    );
     byId("count").textContent = selected.length
       ? `${selected.length} of ${rows.length} workloads`
       : "No matching workloads";
@@ -330,7 +371,7 @@ function show(data, other) {
   for (const id of ["group", "result", "order"]) {
     byId(id).onchange = filter;
   }
-  filter();
+  measure();
   byId("score").hidden = false;
   byId("results").hidden = false;
   byId("status").hidden = true;
@@ -402,6 +443,7 @@ for (const [index, tab] of tabs.entries()) {
     const url = new URL(location.href);
     url.hash = "";
     url.searchParams.set("compare", tab.id);
+    url.searchParams.delete("metric");
     history.pushState(null, "", url);
     select(tab);
   });

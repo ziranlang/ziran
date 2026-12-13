@@ -13,9 +13,9 @@
     <title>Ziran · Benchmarks</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=20c8bfd047c9" />
+    <link rel="stylesheet" href="assets/coverage.css?v=aab8f30160b7" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=0bd349cf8698" />
-    <script defer src="assets/benchmarks.js?v=f927716a1345"></script>
+    <script defer src="assets/benchmarks.js?v=ee48a6b058b9"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -167,7 +167,7 @@
             </p>
           </div>
           <div id="score" hidden>
-            <p class="eyebrow">Lower median time</p>
+            <p class="eyebrow" id="metric-title">Lower median time</p>
             <div class="totals">
               <strong class="zx" id="zx-total"></strong
               ><strong class="love" id="other-total"></strong>
@@ -190,6 +190,12 @@
             how the results varied.
           </p>
           <div class="toolbar">
+            <label data-suite="mui" hidden
+              >Metric<select id="metric">
+                <option value="median">Median</option>
+                <option value="p95">95th percentile</option>
+              </select></label
+            >
             <label
               >Workload group<select id="group">
                 <option value="all">All groups</option>
@@ -200,8 +206,8 @@
                 <option value="all">All results</option>
                 <option id="other-faster" value="love">.love faster</option>
                 <option value="zx">.zx faster</option>
-                <option value="mixed">Lead changed between runs</option>
-                <option value="tie">Equal medians</option>
+                <option value="mixed">Median lead changed</option>
+                <option value="tie" id="tie-label">Equal medians</option>
                 <option value="error">Failed checks</option>
               </select></label
             >
@@ -212,7 +218,7 @@
                 <option value="gain">Largest .zx speedup</option>
               </select></label
             >
-            <output id="count" for="group result order"></output>
+            <output id="count" for="metric group result order"></output>
           </div>
           <div id="rows"></div>
           <div id="sizes" data-suite="mui" hidden>
@@ -350,10 +356,10 @@
                 the experiment.
               </p>
               <p>
-                We compare medians. Open a row for the four run medians and the 95th
-                percentile, the second-slowest of 20 samples. Small differences can
-                reflect clock resolution or system load. Results apply to this browser
-                and machine.
+                Choose Median for the middle timing or 95th percentile for the
+                second-slowest of 20 samples. Open a row to see both values and the four
+                run medians. Small differences can reflect clock resolution or system
+                load. Results apply to this browser and machine.
               </p>
             </div>
           </div>

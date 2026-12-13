@@ -495,6 +495,17 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
   }
 }
 
+// One slot per leaf shape, including shapes in nested SVG groups. A small
+// icon should not reserve a path for every unrelated node on the screen.
+static size_t shape_count(const Bundle *b, const Node *parent) {
+  size_t count = 0;
+  for (int i = 0; i < parent->nkids; i++) {
+    const Node *child = &b->node[parent->kids[i]];
+    count += child->svg && child->svg->kind == SvgGroup ? shape_count(b, child) : 1;
+  }
+  return count;
+}
+
 void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
                 unsigned long inherited) {
   Node *root = &b->node[index];
@@ -514,7 +525,7 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
     ox = (width - s->box[2] * sx) / 2 - s->box[0] * sx;
     oy = (height - s->box[3] * sy) / 2 - s->box[1] * sy;
   }
-  s->image.paths = allocate((size_t)b->nnode, sizeof *s->image.paths);
+  s->image.paths = allocate(shape_count(b, root), sizeof *s->image.paths);
   SvgNode parent = *s;
   if (!(s->paint_flags & 1)) {
     parent.path.fill = 0xff000000u;

@@ -148,30 +148,97 @@ function mount(stage, configure) {
 
 function sourceTools() {
   const copy = byId("copy");
+  const download = byId("download");
+  const stylesheet = byId("stylesheet");
+  const tabs = [...document.querySelectorAll("[data-tab]")];
   let timer;
-  const label = () => (byId("css")?.hidden === false ? "Copy CSS" : "Copy TSX");
-  for (const button of document.querySelectorAll("[data-tab]")) {
-    button.onclick = () => {
-      for (const tab of document.querySelectorAll("[data-tab]")) {
-        const selected = tab === button;
-        tab.setAttribute("aria-pressed", String(selected));
-        byId(tab.dataset.tab).hidden = !selected;
+  let fileURL;
+  let active;
+  function select(button) {
+    clearTimeout(timer);
+    active = button;
+    for (const tab of tabs) {
+      const selected = tab === button;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      byId(tab.dataset.tab).hidden = !selected;
+    }
+    const key = button.dataset.tab;
+    const panel = byId(key);
+    copy.textContent = `Copy ${key === "react" ? "TSX" : button.textContent}`;
+    if (fileURL) {
+      URL.revokeObjectURL(fileURL);
+    }
+    fileURL = undefined;
+    if (key === "css") {
+      download.href = stylesheet.href;
+    } else {
+      const entry = byId(`${key}-entry`);
+      const source = entry ? entry.content.textContent : panel.textContent;
+      fileURL = URL.createObjectURL(
+        new Blob([source], { type: "text/plain;charset=utf-8" })
+      );
+      download.href = fileURL;
+    }
+    download.download = panel.dataset.file;
+    download.textContent = `Download ${panel.dataset.file} ↓`;
+    if (stylesheet) {
+      stylesheet.hidden = key === "css";
+      const entry = byId("entry-file");
+      byId("entry-note").hidden = key === "css" || key === "react";
+      entry.textContent = panel.dataset.file;
+    }
+    if (["tsx", "lua", "c"].includes(key)) {
+      try {
+        localStorage.setItem("ziran-example-language", key);
+      } catch {
+        /* Tabs also work without storage. */
       }
-      copy.textContent = label();
+    }
+  }
+  for (const [index, button] of tabs.entries()) {
+    button.onclick = () => select(button);
+    button.onkeydown = (event) => {
+      const next = {
+        ArrowRight: index + 1,
+        ArrowLeft: index - 1,
+        Home: 0,
+        End: tabs.length - 1
+      }[event.key];
+      if (next === undefined) {
+        return;
+      }
+      event.preventDefault();
+      const target = tabs[(next + tabs.length) % tabs.length];
+      target.focus();
+      select(target);
     };
   }
+  let preferred;
+  try {
+    preferred = localStorage.getItem("ziran-example-language");
+  } catch {
+    /* No saved preference. */
+  }
+  select(tabs.find((tab) => tab.dataset.tab === preferred) ?? tabs[0]);
   copy.onclick = async () => {
+    const button = active;
+    const original = `Copy ${button.dataset.tab === "react" ? "TSX" : button.textContent}`;
     try {
-      await navigator.clipboard.writeText(
-        document.querySelector("pre:not([hidden]) code").textContent
-      );
+      await navigator.clipboard.writeText(byId(button.dataset.tab).textContent);
+      if (active !== button) {
+        return;
+      }
       copy.textContent = "Copied";
     } catch {
+      if (active !== button) {
+        return;
+      }
       copy.textContent = "Copy failed";
     }
     clearTimeout(timer);
     timer = setTimeout(() => {
-      copy.textContent = label();
+      copy.textContent = original;
     }, 1600);
   };
 }

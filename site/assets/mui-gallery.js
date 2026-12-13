@@ -140,7 +140,7 @@ function init() {
   const stage = document.querySelector(".preview");
   const form = document.querySelector(".theme");
   const mode = byId("mode");
-  const download = byId("download");
+  const download = byId("stylesheet");
   const previewCSS = byId("base-css")?.content.textContent;
   function update() {
     paintPage();
@@ -168,12 +168,22 @@ function init() {
       button.style.backgroundColor = button.dataset.color;
       button.setAttribute("aria-pressed", String(button.dataset.color === theme.color));
     }
+    const themeFile = byId("theme-download");
+    if (themeFile) {
+      if (themeFile.href) {
+        URL.revokeObjectURL(themeFile.href);
+      }
+      themeFile.href = URL.createObjectURL(new Blob([css], { type: "text/css" }));
+    }
     const fullCSS = previewCSS ? previewCSS + "\n" + css : css;
     byId("css").firstElementChild.textContent = fullCSS;
     if (download.href) {
       URL.revokeObjectURL(download.href);
     }
     download.href = URL.createObjectURL(new Blob([fullCSS], { type: "text/css" }));
+    if (!byId("css").hidden) {
+      byId("download").href = download.href;
+    }
   }
   function save() {
     update();

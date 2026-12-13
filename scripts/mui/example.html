@@ -14,15 +14,7 @@
   $settings
 </div>
 <h2>$source_title</h2>
-<div class="source">
-  <div class="source-bar">
-    $tabs
-    <button type="button" id="copy">Copy $language</button>
-  </div>
-  <pre tabindex="0" id="tsx" $hidden><code>$source</code></pre>
-  $alternate
-  <pre tabindex="0" id="css" $css_hidden><code></code></pre>
-</div>
-<div class="files">$file_note<a id="download" download="$filename">Download $filename ↓</a></div>
+$panel
+<div class="files">$file_note<a id="download" download="main.tsx">Download main.tsx ↓</a><a id="stylesheet" download="$filename">Download $filename ↓</a></div>
 <template id="base-css">$base_css</template>
 $related

@@ -644,13 +644,31 @@ h3 {
   font-size: 13px;
   font-weight: 700;
 }
+.source-bar [role="tablist"] {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.source-bar [role="tab"][aria-selected="true"] {
+  box-shadow: inset 0 -2px #79c4ff;
+}
+@media (max-width: 500px) {
+  .source-bar {
+    padding: 8px;
+    gap: 4px;
+  }
+  .source-bar [role="tab"],
+  .source-bar #copy {
+    padding: 8px;
+  }
+}
 .source-bar button,
 .source-bar span {
   padding: 7px 12px;
   border-radius: 6px;
 }
 .source-bar button:hover,
-.source-bar [aria-pressed="true"] {
+.source-bar [aria-selected="true"] {
   background: #203955;
   color: #9cd2ff;
 }

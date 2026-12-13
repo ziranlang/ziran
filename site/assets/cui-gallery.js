@@ -63,11 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     byId("reset").onclick = reset;
     reset();
   }
-  const source = byId("tsx");
-  if (source) {
+  if (byId("tsx")) {
     sourceTools();
-    byId("download").href = URL.createObjectURL(
-      new Blob([source.textContent], { type: "text/plain" })
-    );
   }
 });

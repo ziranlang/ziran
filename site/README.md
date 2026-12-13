@@ -53,7 +53,8 @@ Pages project `ziran` from this directory.
   changes alone does not update this saved snapshot.
 - `/mui` is the Material UI index. Each category and component has a separate
   page under `/mui/`. The overview runs `examples/material-gallery/showcase.tsx`.
-  Its React and Ziran source tabs differ only in the two import paths. Use
+  Its TSX and React components differ only in their two import paths. The TSX
+  download includes a runnable entry and imports the accompanying stylesheet. Use
   `/mui/theme` to preview and export the shared theme.
   `scripts/site_mui.py` generates these pages from the templates and component
   notes under `scripts/mui/`. Each entry in `components.json` assigns a component
@@ -67,7 +68,11 @@ Pages project `ziran` from this directory.
   you can copy or download. `/cui/playground` combines them in a sampling console.
   The browser runs the module's own C renderer, built with Emscripten.
   Both libraries use `scripts/gallery.html`, `scripts/site_gallery.py` and
-  the shared `assets/gallery.js` and `assets/gallery.css`.
+  the shared `assets/gallery.js` and `assets/gallery.css`. The generator in
+  `scripts/gallery-examples.js` reads the example TSX syntax trees and emits
+  Lua and C entries for the same modules. It requires the SDK TypeScript package
+  and clang-format 19. Unsupported example syntax stops generation. Verify all
+  three entry files whenever an example changes.
 - `modules.html` serves the inventory at `/modules` with category and implementation
   filters. Each row's `module-category` cell supplies its category to the filter.
   `/modules#post-quantum` selects Cryptography. The inventory table switches to

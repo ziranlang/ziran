@@ -8,7 +8,7 @@ import re
 from string import Template
 from tempfile import TemporaryDirectory
 
-from site_gallery import ASSETS, CUI_REFERENCE, ROOT, Gallery, compile_preview, highlight, slug
+from site_gallery import ASSETS, CUI_REFERENCE, ROOT, Gallery, compile_preview, language_examples, slug, source_panel
 
 TEMPLATES = ROOT / 'scripts/cui'
 EXAMPLES = ROOT / 'examples/cui-gallery/examples.tsx'
@@ -50,11 +50,17 @@ def examples(functions):
             imports = '\n  ' + ',\n  '.join(used) + '\n'
         else:
             imports = ' ' + imports + ' '
+        height = int(re.search(r'height:(\d+)px', body)[1])
         source = f'''import {{{imports}}} from "ziran/cui/cui";
 
 {body}
 
-export default {name}(() => false);
+const content = {name}(() => false);
+export default (
+  <window title="CUI · {name}" w={{640}} h={{{height}}} bg="#ffffff">
+    {{content}}
+  </window>
+);
 '''
         demos[name] = (source, used)
     return demos
@@ -69,6 +75,7 @@ def build():
     if functions.keys() != notes.keys() or functions.keys() != signatures.keys():
         raise ValueError('CUI pages, coverage inventory and public bindings must agree')
     demos = examples(set(functions))
+    variants = language_examples('cui', {name: demo[0] for name, demo in demos.items()})
     with TemporaryDirectory(prefix='ziran-cui-') as directory:
         entry = Path(directory) / 'gallery.tsx'
         path = json.dumps(os.path.relpath(EXAMPLES.with_suffix(''), directory))
@@ -112,7 +119,7 @@ export default <div>{{render()}}</div>;
         gallery.write(category, category, note, f'''<div class="crumb">{link('', title='CUI')} / API reference</div>
           <h1>{category}</h1><p class="lead">{note}</p><div class="list">{rows}</div>''')
     overview = Template((TEMPLATES / 'overview.html').read_text())
-    gallery.write('', 'Widget library', 'Explore CUI in Ziran with live controls, charts and copyable TypeScript examples.',
+    gallery.write('', 'Widget library', 'Explore CUI in Ziran with live controls, charts and TSX, Lua and C examples.',
                   overview.substitute(reference=CUI_REFERENCE, cards='\n'.join(cards), count=len(functions),
                                       wave=stage.substitute(view='Wave', runtime=runtime,
                                                             label='Waveform', action=link('lineChart', title='View code'))))
@@ -133,7 +140,7 @@ export default <div>{{render()}}</div>;
                 signature += '<p>This example requires the <a href="/cui#sdk">current SDK source</a>.</p>'
         related = ''.join(link(other) for other in used if other != name)
         content = example.substitute(crumb=crumb, name=name, note=escape(note),
-                                     signature=signature, source=highlight(source, name),
+                                     signature=signature, panel=source_panel(name, source, variants[demo]),
                                      stage=stage.substitute(view=demo, runtime=runtime,
                                                             label='Live preview', action=''),
                                      related=related)

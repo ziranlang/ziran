@@ -15,6 +15,9 @@
   selector requires a direct parent with a specific class. Reuse the Breeze
   navigation buttons when switching between screens.
 
+- Switch between TSX, Lua and C on every CUI and Material UI example. Copy
+  or download the selected language and keep it selected across both galleries.
+
 - Use the same SDK modules from TSX, Lua and C. C supports static imports,
   direct ZX calls and object and array constructors. Lua and C can now start
   UI applications and load stylesheets directly.

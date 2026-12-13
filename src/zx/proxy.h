@@ -86,7 +86,7 @@ static void validate_keys(ZxRuntime *r, ZxValue target, ZxValue result) {
     }
   }
   ZxValue keys = all_keys(r, target);
-  if (!extensible(target) && count != keys.heap->length) {
+  if (!extensible(r, target) && count != keys.heap->length) {
     property_error(r, "inconsistent proxy key count");
   }
   for (size_t i = 0; i < keys.heap->length; i++) {
@@ -95,7 +95,7 @@ static void validate_keys(ZxRuntime *r, ZxValue target, ZxValue result) {
       continue;
     }
     ZxValue desc = get_descriptor(r, target, key);
-    if (!extensible(target) || !zx_truth(read_field(r, desc, "configurable"))) {
+    if (!extensible(r, target) || !zx_truth(read_field(r, desc, "configurable"))) {
       property_error(r, "proxy omitted a required key");
     }
   }
@@ -120,17 +120,20 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
   }
   if (id == ZX_BUILTIN_REFLECT_PROTOTYPE) {
     if ((result.type != ZX_NULL && !proxy_object(result)) ||
-        (!extensible(target) && !equal(result, object_prototype(r, target)))) {
+        (!extensible(r, target) &&
+         !equal(result,
+                reflection_builtin(r, ZX_BUILTIN_REFLECT_PROTOTYPE, &target, 1)))) {
       property_error(r, "invalid prototype trap result");
     }
     return result;
   }
   if (id == ZX_BUILTIN_REFLECT_SET_PROTOTYPE || id == ZX_BUILTIN_REFLECT_EXTENSIBLE ||
       id == ZX_BUILTIN_REFLECT_PREVENT) {
-    if ((id == ZX_BUILTIN_REFLECT_EXTENSIBLE && success != extensible(target)) ||
-        (id == ZX_BUILTIN_REFLECT_PREVENT && success && extensible(target)) ||
-        (id == ZX_BUILTIN_REFLECT_SET_PROTOTYPE && success && !extensible(target) &&
-         !equal(key, object_prototype(r, target)))) {
+    if ((id == ZX_BUILTIN_REFLECT_EXTENSIBLE && success != extensible(r, target)) ||
+        (id == ZX_BUILTIN_REFLECT_PREVENT && success && extensible(r, target)) ||
+        (id == ZX_BUILTIN_REFLECT_SET_PROTOTYPE && success && !extensible(r, target) &&
+         !equal(key,
+                reflection_builtin(r, ZX_BUILTIN_REFLECT_PROTOTYPE, &target, 1)))) {
       property_error(r, "proxy violates target extensibility");
     }
     return zx_boolean(success);
@@ -140,7 +143,7 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
   int fixed = exists && !zx_truth(read_field(r, desc, "configurable"));
   if (id == ZX_BUILTIN_REFLECT_DESCRIPTOR || id == ZX_BUILTIN_REFLECT_DEFINE) {
     if (id == ZX_BUILTIN_REFLECT_DESCRIPTOR && result.type == ZX_VOID) {
-      if (fixed || (exists && !extensible(target))) {
+      if (fixed || (exists && !extensible(r, target))) {
         property_error(r, "cannot hide a protected property");
       }
       return result;
@@ -163,7 +166,7 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
     if (exists) {
       apply_descriptor(r, live[2], key, live[0]);
     }
-    if ((!exists && !extensible(target)) ||
+    if ((!exists && !extensible(r, target)) ||
         !apply_descriptor(r, live[2], key, live[1])) {
       property_error(r, "incompatible proxy descriptor");
     }
@@ -176,7 +179,7 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
   }
   if ((id == ZX_BUILTIN_REFLECT_HAS && !success) ||
       (id == ZX_BUILTIN_REFLECT_DELETE && success)) {
-    if (fixed || (exists && !extensible(target))) {
+    if (fixed || (exists && !extensible(r, target))) {
       property_error(r, "cannot conceal a protected property");
     }
   }
@@ -216,7 +219,7 @@ static ZxValue proxy_reflect(ZxRuntime *r, int id, const ZxValue *args, size_t n
   if ((id == ZX_BUILTIN_REFLECT_GET && n == 2) ||
       (id == ZX_BUILTIN_REFLECT_SET && n == 3) ||
       (id == ZX_BUILTIN_REFLECT_CONSTRUCT && n == 2)) {
-    live[n] = args[0];
+    live[n++] = args[0];
   }
   const char *name = id == ZX_BUILTIN_REFLECT_CONSTRUCT
                          ? "construct"
@@ -247,6 +250,25 @@ static ZxValue proxy_reflect(ZxRuntime *r, int id, const ZxValue *args, size_t n
   }
   r->roots = roots.parent;
   return live[6];
+}
+
+/* OrdinarySetWithOwnDescriptor uses the receiver's internal methods, even
+ * when the proxy supplying the receiver has no set trap of its own. */
+static int write_proxy_receiver(ZxRuntime *r, ZxValue receiver, ZxValue key,
+                                ZxValue value) {
+  ZxValue current = get_descriptor(r, receiver, key);
+  if (current.type != ZX_VOID && !zx_truth(read_field(r, current, "writable"))) {
+    return 0;
+  }
+  ZxValue spec = zx_object(r, NULL, NULL, 0);
+  spec.heap->builtin = ZX_NULL_PROTOTYPE;
+  put_field(r, spec, zx_utf8(r, "value"), value);
+  if (current.type == ZX_VOID) {
+    put_field(r, spec, zx_utf8(r, "writable"), zx_boolean(1));
+    put_field(r, spec, zx_utf8(r, "enumerable"), zx_boolean(1));
+    put_field(r, spec, zx_utf8(r, "configurable"), zx_boolean(1));
+  }
+  return apply_descriptor(r, receiver, key, spec);
 }
 
 static int is_proxy(ZxValue value) {

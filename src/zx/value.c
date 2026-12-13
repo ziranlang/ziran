@@ -960,7 +960,6 @@ static ZxValue iterator_intrinsic(ZxRuntime *, ZxValue, ZxValue);
 static void math_namespace(ZxRuntime *, ZxValue);
 
 #include "properties.h"
-static int is_proxy(ZxValue);
 static int is_array_object(ZxRuntime *, ZxValue);
 static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue intl_namespace(ZxRuntime *);
@@ -969,7 +968,6 @@ static ZxValue regexp_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue regexp_fields(ZxValue);
 static ZxValue regexp_construct(ZxRuntime *, const ZxValue *, size_t);
 static ZxValue uri_builtin(ZxRuntime *, int, ZxValue);
-static ZxValue proxy_reflect(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
 static ZxValue function_member(ZxRuntime *, ZxValue, ZxValue);
@@ -1080,11 +1078,10 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   }
   if (v.type == ZX_USERDATA) {
     ZxValue proto = v.heap->items[1];
-    if (proto.type == ZX_VOID && zx_is_symbol(v)) {
-      proto = object_prototype(r, v);
+    if (zx_is_symbol(v) || big_data(v)) {
+      return read_record_as(r, object_prototype(r, v), property_key(r, key), v);
     }
-    if (proto.type == ZX_OBJECT &&
-        (zx_is_symbol(v) ? own_field(r, proto, key) : zx_has(r, proto, key))) {
+    if (proto.type == ZX_OBJECT && zx_has(r, proto, key)) {
       return read_record_as(r, proto, key, v);
     }
     return zx_userdata_get(r, v, key);
@@ -1100,8 +1097,19 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   if ((v.type == ZX_FUNCTION && !is_proxy(v)) || zx_is_promise(v)) {
-    if (!record_write(r, property_storage(r, v, 1), property_key(r, key), value, v)) {
+    if (!record_write(r, v, property_key(r, key), value, v)) {
       property_error(r, "cannot assign property");
+    }
+    return;
+  }
+  if (v.type == ZX_BOOLEAN || v.type == ZX_NUMBER || v.type == ZX_STRING ||
+      zx_is_symbol(v) || big_data(v)) {
+    key = property_key(r, key);
+    size_t index;
+    if ((v.type == ZX_STRING && (named(key, "length") ||
+                                 (array_key(key, &index) && index < v.heap->length))) ||
+        !record_write(r, object_prototype(r, v), key, value, v)) {
+      property_error(r, "cannot assign primitive property");
     }
     return;
   }
@@ -1133,7 +1141,7 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   if (v.type != ZX_OBJECT || (key.type != ZX_STRING && !zx_is_symbol(key))) {
     zx_error("property assignment requires an object");
   }
-  if (!v.heap->data && r->prototypes.type == ZX_VOID) {
+  if (!v.heap->data && r->prototypes.type == ZX_VOID && !named(key, "__proto__")) {
     put_field(r, v, key, value);
   } else if (!record_write(r, v, key, value, v)) {
     property_error(r, "cannot assign property");
@@ -1390,8 +1398,12 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
                                       : zx_object(r, NULL, NULL, 0);
     for (size_t i = 0; i < sizeof error_names / sizeof *error_names; i++) {
       if (named(key, error_names[i])) {
-        zx_set(r, prototype, zx_utf8(r, "name"), key);
-        zx_set(r, prototype, zx_utf8(r, "message"), zx_utf8(r, ""));
+        error_field(r, prototype, "name", key);
+        error_field(r, prototype, "message", zx_utf8(r, ""));
+        if (i) {
+          object_info(r, prototype)->prototype =
+              intrinsic_prototype(r, zx_utf8(r, "Error"));
+        }
       }
     }
     put_field(r, r->prototypes, key, prototype);

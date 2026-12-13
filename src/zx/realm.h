@@ -16,6 +16,10 @@ static ZxValue create_realm(ZxRuntime *r) {
   ZxValue object = intrinsic_prototype(r, zx_utf8(r, "Object"));
   object_info(r, global)->prototype = object;
   builtin_field(r, global, "globalThis", global, method);
+  ZxValue proxy = zx_builtin(r, ZX_BUILTIN_PROXY);
+  builtin_field(r, function_fields(r, proxy, 1), "revocable",
+                zx_builtin(r, ZX_BUILTIN_REVOCABLE), method);
+  builtin_field(r, global, "Proxy", proxy, method);
   for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
     const char *label = constructors[i].name;
     ZxValue name = zx_utf8(r, label);

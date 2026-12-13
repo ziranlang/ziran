@@ -38,6 +38,52 @@ static void builtin_field(ZxRuntime *r, ZxValue obj, const char *name, ZxValue v
   save_state(r, obj, key, (PropertyState){.flags = flags});
 }
 
+static void error_field(ZxRuntime *r, ZxValue obj, const char *key, ZxValue value) {
+  builtin_field(r, obj, key, value, PROP_CONFIG | PROP_WRITE);
+}
+
+/* These methods are shared by every instance. Check the receiver's
+ * primitive slot on each call so borrowed methods work across realms. */
+static ZxValue primitive_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  property_error(r, "missing primitive method receiver");
+  return zx_void();
+}
+
+static ZxValue primitive_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
+                                  const ZxValue *args, size_t n) {
+  ZxValue kind = fn.heap->items[0], key = fn.heap->items[1];
+  if (receiver.type == ZX_OBJECT && receiver.heap->data) {
+    receiver = ((ObjectIndex *)receiver.heap->data)->boxed;
+  }
+  if (named(kind, "Boolean") && receiver.type == ZX_BOOLEAN) {
+    return named(key, "valueOf") ? receiver : zx_text(r, receiver);
+  }
+  if (named(kind, "Symbol") && zx_is_symbol(receiver)) {
+    if (named(key, "get description")) {
+      return symbol_data(receiver)->description;
+    }
+    return named(key, "toString") ? symbol_text(r, receiver) : receiver;
+  }
+  if (named(kind, "BigInt") && big_data(receiver)) {
+    return big_method(r, receiver, key, args, n);
+  }
+  property_error(r, "incompatible primitive method receiver");
+  return zx_void();
+}
+
+static ZxValue error_stack_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t n) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)n;
+  return zx_void();
+}
+
 typedef struct {
   const char *name;
   int id;
@@ -68,6 +114,11 @@ static const StaticMethod promise_statics[] = {
     {"reject", ZX_BUILTIN_PROMISE_REJECT},
     {"try", ZX_BUILTIN_PROMISE_TRY},
     {"withResolvers", ZX_BUILTIN_PROMISE_WITH_RESOLVERS}};
+
+static const StaticMethod string_statics[] = {
+    {"fromCharCode", 22},
+    {"fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
+    {"raw", ZX_BUILTIN_STRING_RAW}};
 
 static const StaticMethod object_statics[] = {
     {"assign", ZX_BUILTIN_OBJECT_ASSIGN},
@@ -104,6 +155,9 @@ static ZxValue species_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args, siz
   return zx_void();
 }
 
+static ZxValue prototype_accessor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue access_prototype(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+
 static void define_species(ZxRuntime *r, ZxValue fields) {
   ZxValue key = well_known_key(r, "species");
   put_field(r, fields, key, zx_void());
@@ -125,8 +179,9 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
   int species = h->builtin == ZX_BUILTIN_ARRAY || h->builtin == ZX_BUILTIN_MAP ||
                 h->builtin == ZX_BUILTIN_SET || h->builtin == ZX_BUILTIN_REGEXP ||
                 h->builtin == ZX_BUILTIN_PROMISE;
-  if (!h->data && (create || species || h->builtin == ZX_BUILTIN_OBJECT ||
-                   h->builtin == ZX_BUILTIN_NUMBER || h->builtin == ZX_BUILTIN_DATE)) {
+  if (!h->data &&
+      (create || species || h->builtin == 2 || h->builtin == ZX_BUILTIN_OBJECT ||
+       h->builtin == ZX_BUILTIN_NUMBER || h->builtin == ZX_BUILTIN_DATE)) {
     ZxValue fields = zx_object(r, NULL, NULL, 0);
     h->data = fields.heap;
     if (species) {
@@ -134,7 +189,12 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
     }
     const StaticMethod *methods = NULL;
     size_t count = 0;
-    if (h->builtin == ZX_BUILTIN_OBJECT) {
+    if (h->builtin == 2) {
+      builtin_field(r, fields, "prototype",
+                    intrinsic_prototype(r, zx_utf8(r, "String")), 0);
+      methods = string_statics;
+      count = sizeof string_statics / sizeof *string_statics;
+    } else if (h->builtin == ZX_BUILTIN_OBJECT) {
       builtin_field(r, fields, "prototype",
                     intrinsic_prototype(r, zx_utf8(r, "Object")), 0);
       methods = object_statics;
@@ -390,6 +450,26 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return promise_static(r, fn.heap->builtin, receiver, args, n);
   }
 #endif
+  if (is_proxy(fn)) {
+    ZxValue params[] = {fn, receiver, zx_array(r, args, n)};
+    return proxy_reflect(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
+  }
+  if (native_function_is(r, fn, primitive_method)) {
+    return primitive_dispatch(r, fn, receiver, args, n);
+  }
+  if (native_function_is(r, fn, error_stack_getter)) {
+    return error_kind(receiver) ? raw_field(r, receiver, zx_utf8(r, "stack"))
+                                : zx_void();
+  }
+  if (native_function_is(r, fn, error_string_method)) {
+    if (!proxy_object(receiver)) {
+      property_error(r, "invalid Error.toString receiver");
+    }
+    return error_text(r, receiver);
+  }
+  if (native_function_is(r, fn, prototype_accessor)) {
+    return access_prototype(r, fn, receiver, args, n);
+  }
   if (native_function_is(r, fn, species_getter)) {
     return receiver;
   }
@@ -505,6 +585,27 @@ static ZxValue function_dispatch(ZxRuntime *r, ZxValue fn, ZxValue key,
   return result;
 }
 
+/* Public method lengths are independent of the runtime's callback ABI. */
+static unsigned static_method_length(int id) {
+  switch (id) {
+  case ZX_BUILTIN_OBJECT_DEFINE:
+    return 3;
+  case ZX_BUILTIN_OBJECT_ASSIGN:
+  case ZX_BUILTIN_OBJECT_CREATE:
+  case ZX_BUILTIN_OBJECT_DEFINE_MANY:
+  case ZX_BUILTIN_OBJECT_DESCRIPTOR:
+  case ZX_BUILTIN_OBJECT_GROUP_BY:
+  case ZX_BUILTIN_OBJECT_HAS_OWN:
+  case ZX_BUILTIN_OBJECT_IS:
+  case ZX_BUILTIN_OBJECT_SET_PROTOTYPE:
+    return 2;
+  case ZX_BUILTIN_DATE_UTC:
+    return 7;
+  default:
+    return zx_builtin_arity(id);
+  }
+}
+
 static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
   if (named(key, "arguments") || named(key, "caller")) {
     return restricted_function_property(r, fn, NULL, 0);
@@ -530,20 +631,22 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     if (native_function_is(r, fn, species_getter)) {
       return named(key, "name") ? zx_utf8(r, "get [Symbol.species]") : zx_number(0);
     }
-    const StaticMethod *tables[] = {array_statics, promise_statics, date_statics,
-                                    number_statics};
-    size_t counts[] = {sizeof array_statics / sizeof *array_statics,
+    if (fn.heap->builtin == ZX_BUILTIN_IS_ERROR) {
+      return named(key, "name") ? zx_utf8(r, "isError") : zx_number(1);
+    }
+    const StaticMethod *tables[] = {object_statics,  string_statics, array_statics,
+                                    promise_statics, date_statics,   number_statics};
+    size_t counts[] = {sizeof object_statics / sizeof *object_statics,
+                       sizeof string_statics / sizeof *string_statics,
+                       sizeof array_statics / sizeof *array_statics,
                        sizeof promise_statics / sizeof *promise_statics,
                        sizeof date_statics / sizeof *date_statics,
                        sizeof number_statics / sizeof *number_statics};
     for (size_t t = 0; t < sizeof tables / sizeof *tables; t++) {
       for (size_t i = 0; i < counts[t]; i++) {
         if (fn.heap->builtin == tables[t][i].id) {
-          return named(key, "name")
-                     ? zx_utf8(r, tables[t][i].name)
-                     : zx_number(fn.heap->builtin == ZX_BUILTIN_DATE_UTC
-                                     ? 7
-                                     : zx_builtin_arity(fn.heap->builtin));
+          return named(key, "name") ? zx_utf8(r, tables[t][i].name)
+                                    : zx_number(static_method_length(fn.heap->builtin));
         }
       }
     }

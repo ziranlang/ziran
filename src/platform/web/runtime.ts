@@ -42,12 +42,15 @@ import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 // These are the same function objects exposed by their property descriptors.
 // Wrapping them in a rest-argument dispatcher changes identity, name and arity.
 const intrinsicFunctions: Record<number, Function> = {
+  15: JSON.parse,
+  16: JSON.stringify,
   20: Array.isArray,
   21: Object.keys,
   22: String.fromCharCode,
   30: Math.sin,
   31: Math.cos,
   65: String.fromCodePoint,
+  85: Array.from,
   95: Date.parse,
   96: Date.UTC,
   128: Symbol,
@@ -752,27 +755,16 @@ export class Runtime {
           this.styles.push(args[0]);
           this.onStyle?.(args[0]);
           return;
-        case 15:
         case 17: {
-          if (id === 17 && (args.length !== 1 || typeof args[0] !== "string")) {
+          if (args.length !== 1 || typeof args[0] !== "string") {
             throw Error("JSON parsing requires a string");
           }
           try {
-            if (id === 15 && typeof args[1] === "function") {
-              return JSON.parse(args[0], args[1]);
-            }
-            const value = jsonValue(JSON.parse(args[0]));
-            return id === 17 ? { ok: true, value, error: "" } : value;
+            return { ok: true, value: jsonValue(JSON.parse(args[0])), error: "" };
           } catch (error) {
-            if (id !== 17) {
-              throw error;
-            }
             return { ok: false, value: undefined, error: String(error.message) };
           }
         }
-        case 16:
-          // JSON.stringify must visit proxy traps, getters and toJSON only once.
-          return JSON.stringify(args[0], args[1], args[2]);
         case 94:
           return args.length
             ? Reflect.construct(Date, args)
@@ -840,6 +832,7 @@ export class Runtime {
             length: { value: length, configurable: true },
             arity: { value: publicArity }
           });
+          functionNames.set(wrapped, wrapped.name);
           return wrapped;
         }
         case 184:
@@ -1283,13 +1276,6 @@ export class Runtime {
           );
           return target;
         }
-        case 85: {
-          const mapper = args[1];
-          if (typeof mapper === "function" && mapper.builtin !== undefined) {
-            args[1] = (...items: unknown[]) => mapper(...items.slice(0, mapper.arity));
-          }
-          return Reflect.apply(Array.from, Array, args);
-        }
         case 191:
           if (!this.createRealm) {
             throw Error("this host does not provide JavaScript realms");
@@ -1309,8 +1295,7 @@ export class Runtime {
         }
       }
     };
-    fn.builtin = id;
-    fn.arity = [
+    const arity = [
       3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
     ].includes(id)
       ? 0
@@ -1330,6 +1315,7 @@ export class Runtime {
               id === 116
             ? 2
             : 1;
+    Object.defineProperties(fn, { builtin: { value: id }, arity: { value: arity } });
     if (id === 103) {
       Object.defineProperties(fn, {
         name: { value: "getPrototypeOf", configurable: true },
@@ -1423,7 +1409,8 @@ export class Runtime {
       name: { value: name === "<lambda>" ? "" : name, configurable: true },
       length: { value: target.arity, configurable: true }
     });
-    fn.arity = target.arity;
+    Object.defineProperty(fn, "arity", { value: target.arity });
+    functionNames.set(fn, fn.name);
     return fn;
   }
 
@@ -1993,127 +1980,13 @@ function primitiveText(value) {
   return String(value);
 }
 
-function toPrimitive(value, hint: "number" | "default") {
-  if (Object(value) !== value) {
-    return value;
-  }
-  const convert = value[Symbol.toPrimitive];
-  if (convert != null) {
-    const result = Reflect.apply(convert, value, [hint]);
-    if (Object(result) !== result) {
-      return result;
-    }
-    throw new TypeError("Cannot convert object to primitive value");
-  }
-  for (const key of ["valueOf", "toString"]) {
-    const fn = value[key];
-    if (typeof fn !== "function") {
-      continue;
-    }
-    const result = Reflect.apply(fn, value, []);
-    if (Object(result) !== result) {
-      return result;
-    }
-  }
-  throw new TypeError("Cannot convert object to primitive value");
-}
-
+// The guest and host share ECMAScript's coercion rules. Keep operands intact
+// until the operator runs, including objects with observable conversion hooks.
 function unary(kind, value) {
-  if (!kind) {
-    return !value;
-  }
-  if (typeof value === "bigint") {
-    if (kind === 2) {
-      throw new TypeError("Cannot convert a BigInt value to a number");
-    }
-    return kind === 1 ? -value : ~value;
-  }
-  const number = Number(value);
-  return kind === 1 ? -number : kind === 2 ? number : ~number;
+  return !kind ? !value : kind === 1 ? -value : kind === 2 ? +value : ~value;
 }
 
 function binary(op, a, b) {
-  if (op === 19 || op === 20) {
-    return op === 19 ? a == b : a != b;
-  }
-  if (op === 18) {
-    return a in b;
-  }
-  if (op === 6) {
-    return a === b;
-  }
-  if (op === 7) {
-    return a !== b;
-  }
-  // Template substitutions use string conversion, including for Temporal
-  // objects whose default numeric conversion intentionally throws.
-  if (
-    op === 0 &&
-    (typeof a === "string" || typeof b === "string") &&
-    (temporalInstances.has(a) || temporalInstances.has(b))
-  ) {
-    return String(a) + String(b);
-  }
-  if (a !== null && (typeof a === "object" || typeof a === "function")) {
-    a = toPrimitive(a, op === 0 ? "default" : "number");
-  }
-  if (b !== null && (typeof b === "object" || typeof b === "function")) {
-    b = toPrimitive(b, op === 0 ? "default" : "number");
-  }
-  if (op === 0 && (typeof a === "string" || typeof b === "string")) {
-    return primitiveText(a) + primitiveText(b);
-  }
-  // Relational comparisons apply the language's mixed primitive rules,
-  // including exact StringToBigInt conversion and unordered invalid strings.
-  switch (op) {
-    case 8:
-      return a < b;
-    case 9:
-      return a <= b;
-    case 10:
-      return a > b;
-    case 11:
-      return a >= b;
-  }
-  if (
-    (typeof a !== "number" && typeof a !== "bigint") ||
-    (typeof b !== "number" && typeof b !== "bigint")
-  ) {
-    throw Error("numeric operator requires numbers");
-  }
-  if (typeof a === "bigint" && typeof b === "bigint") {
-    switch (op) {
-      case 0:
-        return a + b;
-      case 1:
-        return a - b;
-      case 2:
-        return a * b;
-      case 3:
-        return a / b;
-      case 4:
-        return a % b;
-      case 5:
-        return a ** b;
-      case 12:
-        return a & b;
-      case 13:
-        return a | b;
-      case 14:
-        return a ^ b;
-      case 15:
-        return a << b;
-      case 16:
-        return a >> b;
-      case 17:
-        throw new TypeError("BigInts have no unsigned right shift");
-      default:
-        throw Error("invalid binary operation");
-    }
-  }
-  if (typeof a !== "number" || typeof b !== "number") {
-    throw new TypeError("Cannot mix BigInt and other types, use explicit conversions");
-  }
   switch (op) {
     case 0:
       return a + b;
@@ -2127,6 +2000,18 @@ function binary(op, a, b) {
       return a % b;
     case 5:
       return a ** b;
+    case 6:
+      return a === b;
+    case 7:
+      return a !== b;
+    case 8:
+      return a < b;
+    case 9:
+      return a <= b;
+    case 10:
+      return a > b;
+    case 11:
+      return a >= b;
     case 12:
       return a & b;
     case 13:
@@ -2139,6 +2024,12 @@ function binary(op, a, b) {
       return a >> b;
     case 17:
       return a >>> b;
+    case 18:
+      return a in b;
+    case 19:
+      return a == b;
+    case 20:
+      return a != b;
     default:
       throw Error("invalid binary operation");
   }
@@ -2326,6 +2217,17 @@ function canBeHeldWeakly(value: unknown) {
 
 // Primitive-method wrappers remember their method name so Function.prototype
 // call/apply/bind can move the receiver into the real dispatch.
+// ZX images carry a function's declared name but no source text. Keep that
+// original name even if the program later changes the public name property.
+const functionNames = new WeakMap<Function, string>();
+const functionToString = {
+  toString(this: Function) {
+    const name = functionNames.get(this);
+    return name === undefined
+      ? Function.prototype.toString.call(this)
+      : `function ${name}() { [native code] }`;
+  }
+}.toString;
 const wrappedMethod = Symbol("zxWrappedMethod");
 // Realm prototype views return extracted methods unbound so Function
 // prototype call and apply keep their explicit receivers.
@@ -2487,7 +2389,8 @@ function getProperty(obj, key) {
       return obj[key].bind(obj);
     }
     if (key === "toString") {
-      return obj[key].bind(obj);
+      const member = obj[key];
+      return member === Function.prototype.toString ? functionToString : member;
     }
     if (["length", "name", "prototype", "arguments", "caller"].includes(key)) {
       return obj[key];
@@ -2528,20 +2431,9 @@ function getProperty(obj, key) {
     key !== "constructor" &&
     !obj[realmPrototype] &&
     ((typeof key === "string" && Array.prototype[key] === member) ||
-      (obj !== Object.prototype &&
-        [
-          "toString",
-          "toLocaleString",
-          "hasOwnProperty",
-          "isPrototypeOf",
-          "propertyIsEnumerable",
-          "valueOf"
-        ].includes(key) &&
-        member === Object.prototype[key]) ||
       obj instanceof Promise ||
       obj instanceof ZxResourceStack ||
       obj instanceof Error ||
-      obj instanceof RegExp ||
       obj instanceof Date ||
       obj instanceof ArrayBuffer ||
       (typeof SharedArrayBuffer !== "undefined" && obj instanceof SharedArrayBuffer) ||
@@ -2804,14 +2696,11 @@ function method(value, name, args) {
       return Reflect.apply((String.prototype as any)[name], value, args);
     }
   }
-  if (
-    value != null &&
-    (typeof value === "object" || typeof value === "function") &&
-    typeof (value as any)[name] === "function"
-  ) {
-    // Receiver objects outside the primitive fast paths, such as prototype
-    // objects themselves, keep ordinary method-call semantics.
-    return Reflect.apply(viewMember((value as any)[name]), value, args);
+  if (value != null) {
+    const member = viewMember(value[name]);
+    if (typeof member === "function") {
+      return Reflect.apply(member, value, args);
+    }
   }
   throw Error("unsupported method");
 }

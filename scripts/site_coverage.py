@@ -13,6 +13,8 @@ import shlex
 import subprocess
 from string import Template
 
+from site_gallery import CUI_REFERENCE
+
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -27,7 +29,7 @@ SUITES = {
     "css": ("CSS", "CSS engine", "Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support."),
     "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
     "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
-    "cui": ("CUI", "CUI widgets", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
+    "cui": ("CUI", "Ziran CUI binding", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
 }
 
 
@@ -234,6 +236,8 @@ def capture(name):
 
 
 def reference_link(name, suite):
+    if name == "cui":
+        return f'<a class="baseline" href="{CUI_REFERENCE}" aria-label="CUI reference">CUI reference ↗</a>'
     source = suite["sources"][0]
     url = source.get("definitions", source["url"])
     if name == "javascript":
@@ -255,6 +259,8 @@ def card(name, suite, measured, *, detail=False):
     failed = sum(f["status"] == "fail" for f in suite["features"])
     total = s["features"]
     units = "eligible Test262 files" if name == "javascript" else "features"
+    if name == "cui":
+        units = "Ziran binding functions"
     unresolved = f" · {s['unresolved']} unresolved" if s.get("unresolved") else ""
     circumference = 2 * math.pi * 44
     arc = circumference * passed / total
@@ -293,6 +299,8 @@ def card(name, suite, measured, *, detail=False):
 def explorer(name, suite):
     label = SUITES[name][0]
     units = "eligible Test262 files" if name == "javascript" else "inventory features"
+    if name == "cui":
+        units = "binding functions"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
     return f'''<details id="{name}-features" class="feature-explorer" data-suite="{name}">
       <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
@@ -340,10 +348,13 @@ def section(name, suite, measured):
         path = escape(item["path"])
         # Modified/untracked files have no immutable source link for these bytes.
         source_url = item.get("source_url") or f'https://git.waozi.xyz/ziran/ziran/src/commit/{measured["commit"]}/{item["path"]}'
-        link = f'<code>{path}</code>' if item["modified"] else f'<a href="{escape(source_url)}">{path}</a>'
+        link = f'<code>{path}</code>' if name == "cui" or item["modified"] else f'<a href="{escape(source_url)}">{path}</a>'
         note = " · local source changes" if item["modified"] else ""
         evidence.append(f'<li>{link}{note}<code class="digest">SHA-256 {item["sha256"]}</code></li>')
     sources = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a><code class="digest">SHA-256 {x["sha256"]}</code></li>' for x in suite["sources"])
+    if name == "cui":
+        sources = "".join(f'<li>{escape(x["name"])}<code class="digest">SHA-256 {x["sha256"]}</code></li>'
+                          for x in suite["sources"])
     if name == "typescript":
         repository = escape(suite["sources"][0]["definitions"])
         sources += (f'<li><a href="{repository}/internal/bundled/libs">ESNext library declarations</a></li>'
@@ -372,6 +383,8 @@ def section(name, suite, measured):
                      f'</ul><p class="digest">Capture SHA-256 {freeze["capture_sha256"]}</p></details>')
     unresolved = f'; {s["unresolved"]} unresolved' if s.get("unresolved") else ""
     units = "eligible Test262 files" if name == "javascript" else "inventory features"
+    if name == "cui":
+        units = "binding functions"
     gallery = (f'<a href="/{name}">Browse live {GALLERIES[name]} examples →</a>'
                if name in GALLERIES else '')
     source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''

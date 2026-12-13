@@ -8,7 +8,7 @@ import re
 from string import Template
 from tempfile import TemporaryDirectory
 
-from site_gallery import ASSETS, ROOT, Gallery, compile_preview, highlight, slug
+from site_gallery import ASSETS, CUI_REFERENCE, ROOT, Gallery, compile_preview, highlight, slug
 
 TEMPLATES = ROOT / 'scripts/cui'
 EXAMPLES = ROOT / 'examples/cui-gallery/examples.tsx'
@@ -34,6 +34,7 @@ def navigation(groups, current):
         items.append(link(category, current, f'All {category.lower()}'))
         items.extend(link(name, current) for name in members)
         items.append('</details>')
+    items.append(f'<a class="evidence" href="{CUI_REFERENCE}">CUI reference ↗</a>')
     items.append('<a class="evidence" href="/coverage/cui">Test results ↗</a>')
     return '\n'.join(items)
 
@@ -112,7 +113,7 @@ export default <div>{{render()}}</div>;
           <h1>{category}</h1><p class="lead">{note}</p><div class="list">{rows}</div>''')
     overview = Template((TEMPLATES / 'overview.html').read_text())
     gallery.write('', 'Widget library', 'Explore CUI in Ziran with live controls, charts and copyable TypeScript examples.',
-                  overview.substitute(cards='\n'.join(cards), count=len(functions),
+                  overview.substitute(reference=CUI_REFERENCE, cards='\n'.join(cards), count=len(functions),
                                       wave=stage.substitute(view='Wave', runtime=runtime,
                                                             label='Waveform', action=link('lineChart', title='View code'))))
 

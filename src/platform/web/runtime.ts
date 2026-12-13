@@ -8,7 +8,7 @@ import {
 import { Temporal, toTemporalInstant } from "@js-temporal/polyfill";
 import { compile } from "./compile.ts";
 import { linkNumeric } from "./numeric.ts";
-import { portableRegExp } from "./regexp.ts";
+import { escapeRegExp, portableRegExp } from "./regexp.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
@@ -510,6 +510,7 @@ const mathNamespace = Object.create(Object.prototype, {
 });
 
 export class Runtime {
+  private readonly createRealm?: () => object;
   private objectPrototype = Object.create(
     null,
     Object.getOwnPropertyDescriptors(Object.prototype)
@@ -554,6 +555,7 @@ export class Runtime {
   constructor(
     program: ZxProgram,
     host: {
+      createRealm?: () => object;
       write?: Runtime["write"];
       now?: () => number;
       readData?: Runtime["readData"];
@@ -565,6 +567,7 @@ export class Runtime {
     } = {}
   ) {
     this.program = program;
+    this.createRealm = host.createRealm;
     this.callService = host.callService;
     this.callValueService = host.callValueService;
     this.native = host.native;
@@ -638,13 +641,16 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 191 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 192 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     // Return the intrinsic itself where identity is observable through a
     // constructor, prototype or descriptor. Never attach ZX metadata to it.
     if (id === 144) {
       return Object;
+    }
+    if (id === 86) {
+      return Array.of;
     }
     if (id === 112) {
       return Array;
@@ -673,6 +679,30 @@ export class Runtime {
     }
     if (this.builtins[id]) {
       return this.builtins[id];
+    }
+    if (id === 61) {
+      const construct = this.builtin(170);
+      const allocate = this.builtin(58);
+      const capability = function withResolvers(this: any) {
+        let resolve, reject;
+        const executor = (ok, fail) => {
+          if (resolve !== undefined || reject !== undefined) {
+            throw new TypeError("promise executor called twice");
+          }
+          resolve = ok;
+          reject = fail;
+        };
+        const promise =
+          this === undefined || this === ZxPromise
+            ? allocate(executor)
+            : construct(this, [executor]);
+        if (typeof resolve !== "function" || typeof reject !== "function") {
+          throw new TypeError("promise constructor did not provide resolvers");
+        }
+        return { promise, resolve, reject };
+      };
+      this.builtins[id] = capability;
+      return capability;
     }
     const fn: any = (...args) => {
       if (id === 127) {
@@ -878,14 +908,14 @@ export class Runtime {
           return new ZxAsyncDisposableStack();
         case 185: {
           const [body, receiver, captureArguments, length] = args;
-          const publicArity = body.arity - receiver - captureArguments;
+          const publicArity = body.arity - Number(Boolean(receiver)) - captureArguments;
           const wrapped = function (this: unknown, ...values: unknown[]) {
             const params = values.slice(0, publicArity);
             while (params.length < publicArity) {
               params.push(undefined);
             }
             if (receiver) {
-              params.unshift(this);
+              params.unshift(receiver === 2 ? new.target : this);
             }
             if (captureArguments) {
               params.push(arguments);
@@ -907,7 +937,7 @@ export class Runtime {
         case 175:
           return portableRegExp(args[0], args[1]);
         case 176:
-          return RegExp.escape(args[0]);
+          return escapeRegExp(args[0]);
         case 174:
           return atomicsNamespace;
         case 173:
@@ -1137,8 +1167,7 @@ export class Runtime {
           return undefined;
         case 58:
         case 59:
-        case 60:
-        case 61: {
+        case 60: {
           if (id === 59 && args[0] instanceof ZxPromise) {
             return args[0];
           }
@@ -1153,9 +1182,6 @@ export class Runtime {
           };
           const resolve = (value?: unknown) => complete(true, value);
           const reject = (value?: unknown) => complete(false, value);
-          if (id === 61) {
-            return { promise, resolve, reject };
-          }
           if (id === 58) {
             if (typeof args[0] !== "function" || args.length !== 1) {
               throw Error("Promise needs an executor");
@@ -1369,8 +1395,11 @@ export class Runtime {
           }
           return Reflect.apply(Array.from, Array, args);
         }
-        case 86:
-          return Array.of(...args);
+        case 191:
+          if (!this.createRealm) {
+            throw Error("this host does not provide JavaScript realms");
+          }
+          return this.createRealm();
         case 30:
         case 31:
           if (args.length !== 1 || typeof args[0] !== "number") {
@@ -1393,7 +1422,7 @@ export class Runtime {
     };
     fn.builtin = id;
     fn.arity = [
-      3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90
+      3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
     ].includes(id)
       ? 0
       : id === 49
@@ -2446,7 +2475,17 @@ function getProperty(obj, key) {
     if (key === "finally") {
       return (cleanup) => obj.chain(undefined, undefined, cleanup);
     }
-    return undefined;
+    // Expose subclass members without exposing the runtime's settlement state.
+    for (
+      let proto = Object.getPrototypeOf(obj);
+      proto && proto !== ZxPromise.prototype;
+      proto = Object.getPrototypeOf(proto)
+    ) {
+      if (Object.hasOwn(proto, key)) {
+        return Reflect.get(proto, key, obj);
+      }
+    }
+    return key === "constructor" ? ZxPromise : undefined;
   }
   if (typeof key === "number" && Array.isArray(obj)) {
     checkProperty(obj, key);

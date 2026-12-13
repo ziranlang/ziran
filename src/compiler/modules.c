@@ -880,6 +880,7 @@ static Scope *core(Frontend *f) {
     const char *name;
     int id;
   } names[] = {{"print", 0},
+               {"createRealm", ZX_BUILTIN_CREATE_REALM},
                {"signal", 1},
                {"String", 2},
                {"today", 3},

@@ -90,7 +90,7 @@ static const struct {
                     {ZX_BUILTIN_NUMBER, "Number"}, {2, "String"},
                     {ZX_BUILTIN_ARRAY, "Array"},   {ZX_BUILTIN_DATE, "Date"},
                     {ZX_BUILTIN_REGEXP, "RegExp"}, {ZX_BUILTIN_BIGINT, "BigInt"},
-                    {ZX_BUILTIN_SYMBOL, "Symbol"},
+                    {ZX_BUILTIN_SYMBOL, "Symbol"}, {ZX_BUILTIN_PROMISE, "Promise"},
 
 #define ERROR_CTOR(id, name) {id, #name},
                     ZX_ERROR_CLASSES(ERROR_CTOR)
@@ -125,8 +125,62 @@ static ZxValue call_bound_function(ZxRuntime *r, ZxValue fn, const ZxValue *args
   return result;
 }
 
-static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
-                                    const ZxValue *args, size_t n) {
+/* NewPromiseCapability calls the supplied constructor with a fresh executor.
+ * Keep the callbacks in traced slots, including across user constructor code. */
+static ZxValue capture_resolvers(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t n) {
+  ZxValue *pair = fn.heap->items;
+  if (pair[0].type != ZX_VOID || pair[1].type != ZX_VOID) {
+    property_error(r, "promise executor called twice");
+  }
+  if (n) {
+    pair[0] = args[0];
+  }
+  if (n > 1) {
+    pair[1] = args[1];
+  }
+  return zx_void();
+}
+
+static ZxValue promise_capability(ZxRuntime *r, ZxValue ctor) {
+  ZxValue slots[] = {zx_void(), zx_void()};
+  ZxValue live[] = {zx_native_closure(r, capture_resolvers, slots, 2), zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  ZxValue args[] = {ctor, zx_array(r, live, 1)};
+  live[1] = zx_call(r, zx_builtin(r, ZX_BUILTIN_REFLECT_CONSTRUCT), args, 2);
+  ZxValue *pair = live[0].heap->items;
+  if (pair[0].type != ZX_FUNCTION || pair[1].type != ZX_FUNCTION) {
+    property_error(r, "promise constructor did not provide resolvers");
+  }
+  ZxValue keys[] = {zx_utf8(r, "promise"), zx_utf8(r, "resolve"), zx_utf8(r, "reject")};
+  ZxValue values[] = {live[1], pair[0], pair[1]};
+  ZxValue result = zx_object(r, keys, values, 3);
+  r->roots = roots.parent;
+  return result;
+}
+
+static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
+                                   const ZxValue *args, size_t n, ZxValue new_target) {
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_ARRAY_OF &&
+      receiver.type == ZX_FUNCTION && receiver.heap->builtin != ZX_BUILTIN_ARRAY) {
+    /* Array.of uses its constructor receiver and defines each element on the
+     * resulting object, which may be an ordinary object from another realm. */
+    ZxValue length = zx_number(n);
+    ZxValue params[] = {receiver, zx_array(r, &length, 1)};
+    ZxValue result = zx_call(r, zx_builtin(r, ZX_BUILTIN_REFLECT_CONSTRUCT), params, 2);
+    ZxRoots roots = {r->roots, &result, 1};
+    r->roots = &roots;
+    for (size_t i = 0; i < n; i++) {
+      zx_set(r, result, zx_number(i), args[i]);
+    }
+    zx_set(r, result, zx_utf8(r, "length"), length);
+    r->roots = roots.parent;
+    return result;
+  }
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
+    return promise_capability(r, receiver);
+  }
   if (native_function_is(r, fn, object_method_call) &&
       fn.heap->items[2].type != ZX_BOOLEAN) {
     ZxValue method = object_member(r, receiver, fn.heap->items[1]);
@@ -153,7 +207,7 @@ static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   ZxRoots roots = {r->roots, &frame, 1};
   r->roots = &roots;
   if (first) {
-    frame.heap->items[0] = receiver;
+    frame.heap->items[0] = saved[1].number == 2 ? new_target : receiver;
   }
   for (size_t i = first; i < last; i++) {
     frame.heap->items[i] = i - first < n ? args[i - first] : zx_void();
@@ -164,6 +218,11 @@ static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   ZxValue result = zx_call(r, saved[0], frame.heap->items, body->arity);
   r->roots = roots.parent;
   return result;
+}
+
+static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
+                                    const ZxValue *args, size_t n) {
+  return invoke_with_context(r, fn, receiver, args, n, zx_void());
 }
 
 static ZxValue function_method(ZxRuntime *r, ZxValue method, const ZxValue *args,

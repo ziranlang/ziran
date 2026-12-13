@@ -55,12 +55,13 @@ static ZxValue regexp_escape(ZxRuntime *r, ZxValue input, int literal) {
         i++;
         continue;
       }
-      int hex = !literal && c < 128 &&
-                ((i == 0 && ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-                             (c >= '0' && c <= '9'))) ||
-                 (c && strchr(",-=<>#&!%:;@~'`\" ", c)));
-      if (hex || c == 0x2028 || c == 0x2029 ||
+      int punctuator = !literal && c < 128 &&
+                       ((i == 0 && ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                                    (c >= '0' && c <= '9'))) ||
+                        (c && strchr(",-=<>#&!%:;@~'`\" ", c)));
+      if (punctuator || c == 0x2028 || c == 0x2029 ||
           (!literal && (string_space(c) || (c >= 0xd800 && c <= 0xdfff)))) {
+        int hex = c <= 0xff;
         uint16_t escape[6] = {'\\', hex ? 'x' : 'u'};
         int digits = hex ? 2 : 4;
         for (int j = 0; j < digits; j++) {

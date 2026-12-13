@@ -691,7 +691,9 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     length++;
   }
   uint32_t wrapper = TEMP(f, BUILTIN, ZX_BUILTIN_FUNCTION_WRAP),
-           receiver = number(f, !!type->receiver),
+           receiver = number(f, (node->flags & F_NEW_TARGET) && !(node->flags & F_CLASS)
+                                    ? 2
+                                    : !!type->receiver),
            arguments = number(f, type->takes_arguments || type->rest),
            size = number(f, length);
   return TEMP(f, CALL, wrapper, raw, receiver, arguments, size);
@@ -1062,6 +1064,13 @@ static uint32_t expression(Function *f, Node *n) {
           f, CALL, get,
           string(f, !strcmp(s->name, "Iterator") ? "IteratorConstructor" : s->name));
     }
+    if (s && s->builtin == -2 &&
+        (!strcmp(s->name, "ArrayBuffer") || !strcmp(s->name, "SharedArrayBuffer") ||
+         !strcmp(s->name, "Promise"))) {
+      uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+      uint32_t proto = TEMP(f, CALL, get, string(f, s->name));
+      return TEMP(f, GET, proto, string(f, "constructor"));
+    }
     if (s && s->builtin == -2 && !strcmp(s->name, "Atomics")) {
       uint32_t ns = TEMP(f, BUILTIN, ZX_BUILTIN_ATOMICS);
       return TEMP(f, CALL, ns);
@@ -1091,7 +1100,7 @@ static uint32_t expression(Function *f, Node *n) {
     return read_symbol(f, n->symbol, n);
   }
   case N_FUNCTION:
-    return closure(f, n, NULL);
+    return closure(f, n, n->flags & F_CLASS ? n->text : NULL);
   case N_ARRAY:
   case N_OBJECT: {
     if (n->kind == N_ARRAY && n->b) {
@@ -1369,6 +1378,16 @@ static uint32_t expression(Function *f, Node *n) {
         return TEMP(f, BINARY, 6, proto, target);
       }
       uint32_t constructor = expression(f, n->b);
+      if (frontend_javascript(f->module) &&
+          frontend_infer(f->frontend, n->scope, n->b)->constructor) {
+        uint32_t prototype = TEMP(f, GET, constructor, string(f, "prototype"));
+        uint32_t intrinsic = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+        uint32_t object = TEMP(f, CALL, intrinsic, string(f, "Object"));
+        uint32_t test = TEMP(f, GET, object, string(f, "isPrototypeOf"));
+        uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
+        uint32_t arguments = TEMP(f, ARRAY, value);
+        return TEMP(f, CALL, apply, test, prototype, arguments);
+      }
       uint32_t check = TEMP(f, GET, constructor, string(f, "@@hasInstance"));
       return TEMP(f, CALL, check, value);
     }

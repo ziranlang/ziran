@@ -1681,7 +1681,10 @@ static Type *function_type(Frontend *f, Node *n) {
   t->takes_arguments =
       arguments && arguments->declaration == n && arguments->scope == n->scope;
   Node *first = n->items;
-  if (first && first->a->kind == N_NAME && !strcmp(first->a->text, "this")) {
+  if (first && first->a->kind == N_NAME &&
+      (!strcmp(first->a->text, "this") ||
+       ((n->flags & F_NEW_TARGET) && !(n->flags & F_CLASS) &&
+        !strcmp(first->a->text, "[[NewTarget]]")))) {
     if (!first->annotation || (n->flags & F_ARROW)) {
       source_error(first->source, first->start, "TS2730: invalid this parameter");
     }

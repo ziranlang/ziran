@@ -181,6 +181,7 @@ enum {
   ZX_BUILTIN_STRING_RAW,
   ZX_BUILTIN_TEMPLATE_OBJECT,
   ZX_BUILTIN_TEMPORAL,
+  ZX_BUILTIN_CREATE_REALM,
   ZX_BUILTIN_COUNT
 };
 
@@ -205,7 +206,7 @@ static inline unsigned zx_builtin_arity(unsigned id) {
       id == ZX_BUILTIN_PROMISE_WITH_RESOLVERS || id == ZX_BUILTIN_TASK_PROMISE ||
       id == ZX_BUILTIN_RANDOM || id == ZX_BUILTIN_ARRAY_OF ||
       id == ZX_BUILTIN_DOM_PARSER || id == ZX_BUILTIN_C_CLOCK ||
-      id == ZX_BUILTIN_TEMPORAL) {
+      id == ZX_BUILTIN_TEMPORAL || id == ZX_BUILTIN_CREATE_REALM) {
     return 0;
   }
   if (id == ZX_BUILTIN_WINDOW_BOUNDS) {

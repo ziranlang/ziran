@@ -44,6 +44,27 @@ names to `latest` or an exact 40-character Git commit from the registry.
 "ziran/i18n" = "7d8816d636f35eaf903d95f0052de232c8756167"
 ```
 
+`[imports]` maps exact source specifiers to SDK packages or individual entries.
+Each target must exist in the locked graph. A bare name does not cover its
+subpaths. The compiler, linker and installed declaration checker use the same
+mapping for imports, re-exports, type references and literal `import()` calls.
+
+```toml
+[imports]
+react = "ziran/react"
+"react-dom" = "ziran/react/dom"
+"react-dom/client" = "ziran/react/client"
+```
+
+For an SDK under development, `[sources]` can name Git repositories relative to
+the project, for example `"ziran/react" = "../../../modules/react"`. Supply exact
+commits in `[dependencies]` for these packages and for any of their peers marked
+`latest`. Transitive exact pins come from `zx-package.json`. Both `update` and
+`install` read committed files at those revisions into the managed package cache.
+The lock records their SHA-256 hashes. A fully source-pinned graph installs
+offline when the specified Git objects are available. Use published dependencies
+for projects that will themselves be published to the registry.
+
 Run `ziran update` from the app directory. It takes one snapshot of the
 registry’s latest index per package owner. Each index entry names an
 exact commit and the SHA-256 of that commit’s manifest. Published packages

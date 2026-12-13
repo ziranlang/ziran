@@ -28,17 +28,32 @@ def main():
         f'{owner.name}/*': [str(owner / '*.zx.d.ts'), str(owner / '*')]
         for owner in snapshot.iterdir() if owner.is_dir()
     }
-    # Development builds resolve linked entries before consulting the snapshot.
-    # Use the package manifest, since public names can differ from source paths.
+    manifest = tomllib.loads((project / 'ziran.toml').read_text())
+    lock = json.loads((project / 'ziran.lock').read_text())
+    for table in ('imports', 'sources', 'dependencies'):
+        if lock.get(table, {}) != manifest.get(table, {}):
+            raise SystemExit(f'[{table}] changed. Run ziran update in the project.')
     local = project / 'ziran.local.toml'
-    if local.is_file():
-        for package, root in tomllib.loads(local.read_text()).get('links', {}).items():
-            directory = (project / root).resolve()
-            manifest = json.loads((directory / 'zx-package.json').read_text())
-            for entry, descriptor in manifest['entries'].items():
-                source = directory / descriptor['source']
-                if source.suffix in ('.ts', '.tsx'):
-                    paths[f'{package}/{entry}'] = [str(source)]
+    links = tomllib.loads(local.read_text()).get('links', {}) if local.is_file() else {}
+    for package, record in lock['packages'].items():
+        directory = snapshot / package
+        if package in links:
+            directory = (project / links[package]).resolve()
+            record = json.loads((directory / 'zx-package.json').read_text())
+        entries = record['entries']
+        for entry, descriptor in entries.items():
+            file = descriptor.get('source') or descriptor.get('interface')
+            if file and file.endswith(('.ts', '.tsx')):
+                paths[f'{package}/{entry}'] = [str(directory / file)]
+        slug = package.split('/')[1]
+        default = ('index' if 'index' in entries else slug if slug in entries else
+                   next(iter(entries)) if len(entries) == 1 else None)
+        if default and f'{package}/{default}' in paths:
+            paths[package] = paths[f'{package}/{default}']
+    for alias, target in lock.get('imports', {}).items():
+        if target not in paths:
+            raise SystemExit(f'No installed declaration for {alias} ({target}).')
+        paths[alias] = paths[target]
     tsc = Path(__file__).resolve().parents[1] / 'node_modules/.bin/tsc'
     with tempfile.TemporaryDirectory(prefix='ziran-types-') as temp:
         mapped = Path(temp) / 'tsconfig.json'

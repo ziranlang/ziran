@@ -309,6 +309,8 @@ def publication_dependencies(root, requested, registry):
         raise CommandError("cannot read project lock %s: %s" % (path, error)) from error
     if not isinstance(lock, dict) or lock.get("format") != 3:
         raise CommandError("project publication needs a format 3 ziran.lock")
+    if lock.get("sources"):
+        raise CommandError("project publication requires registry packages instead of [sources]")
     packages = lock.get("packages")
     if not isinstance(packages, dict):
         raise CommandError("project lock has no packages object")

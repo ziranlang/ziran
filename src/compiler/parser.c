@@ -574,6 +574,17 @@ static Node *literal_accessors(Node *object, Node *prototype) {
   return typed;
 }
 
+/* Leave computed specifiers and import options to JavaScript expression
+ * parsing, where evaluating either argument may have side effects. */
+static int literal_import(Lexer look) {
+  if (!token_take(&look, "import") || !token_take(&look, "(") ||
+      look.token.kind != TOK_STRING) {
+    return 0;
+  }
+  lex_next(&look);
+  return token_is(&look, ")");
+}
+
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
@@ -589,6 +600,25 @@ static Node *primary(Parser *p) {
     token_expect(l, ".");
     token_expect(l, "meta");
     n->text = "import.meta";
+    return n;
+  }
+  if (token_is(l, "import") && !web_script(l->source) && literal_import(*l)) {
+    lex_next(l);
+    token_expect(l, "(");
+    Node *request = class_node(n, N_IMPORT, parse_name(p));
+    token_expect(l, ")");
+    request->flags = F_ASYNC;
+    Node *binding = request->items = class_node(n, N_BIND, "*");
+    binding->a = class_node(n, N_NAME, NULL);
+    binding->b = class_node(n, N_OBJECT, NULL);
+    request->next = p->synthetic_imports;
+    p->synthetic_imports = request;
+    /* Resolve and type the namespace through the ordinary module graph. The
+       async closure evaluates the dependency when the expression executes. */
+    n->kind = N_CALL;
+    Node *fn = n->a = class_node(n, N_FUNCTION, NULL);
+    fn->flags = F_ARROW | F_ASYNC;
+    fn->a = binding->b;
     return n;
   }
   if (token_is(l, "class")) {
@@ -2129,7 +2159,7 @@ Node *source_parse(Source *s) {
   while (p.lex.token.kind != TOK_END) {
     parse_append(&root->items, &tail, parse_statement(&p));
   }
-  parse_append(&root->items, &tail, p.type_imports);
+  parse_append(&root->items, &tail, p.synthetic_imports);
   // A browser cache key is not part of the name on disk. Document modules
   // have their own URL resolver and keep the complete specifier.
   if (frontend_javascript_source(s) && !web_script(s)) {

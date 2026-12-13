@@ -264,6 +264,8 @@ struct SourceModule {
   // Browser scripts publish a callable body. Normal VM initialization only
   // installs that closure, so pages can share imports without starting each other.
   int script, classic, inline_script;
+  int dynamic_target, deferred, eager;
+  uint32_t namespace_slot;
   enum ScriptEntry script_entry;
   uint32_t evaluator;
   // Ordered static imports only. Dynamic imports start a separate evaluation.
@@ -296,6 +298,7 @@ struct SourceOverlay {
 
 struct Frontend {
   struct PackageBinding *bindings;
+  ZxValue package_snapshot;
   struct Website *website;
   SourceOverlay *overlays;
   Arena arena;

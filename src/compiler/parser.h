@@ -9,7 +9,7 @@ typedef struct {
   unsigned function_depth;
   Node *labels, *generator;
   Node *local_classes, *constructor, *home;
-  Node *type_imports;
+  Node *synthetic_imports;
   struct PrivateSlot *private_slots;
 } Parser;
 

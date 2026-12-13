@@ -21,7 +21,7 @@ typedef struct {
   const char *root, *registry, *stage, *transfer, *modules, *previous;
   const char *links, *previous_links;
   FILE *headers;
-  ZxValue records, local_links, latest_indexes;
+  ZxValue records, local_links, latest_indexes, sources, requests;
   int moved, saved, moved_links, saved_links;
 } Project;
 
@@ -500,8 +500,106 @@ static void set_provider(Project *p, ZxValue record, ZxValue hosts, ZxValue file
   set(p, record, key, info);
 }
 
+/* An explicit [sources] repository supplies committed SDK inputs without a
+   registry release. Read blobs at the locked revision, never the working tree.
+   The installed snapshot keeps sibling package paths for relative C headers. */
+static ZxValue install_source(Project *p, const char *name, const char *commit) {
+  const char *relative = member(p, p->sources, name);
+  if (!*relative || *relative == '/' || strpbrk(relative, "\r\n") ||
+      !package_hex(commit, 40)) {
+    zx_error("invalid [sources] repository or pin for %s", name);
+  }
+  char *repository = package_path(&p->arena, p->root, relative);
+  const char *directory = package_path(&p->arena, stage_path(p, "next"), name);
+  make_directories(&p->arena, directory);
+  const char *listing = stage_path(p, "tree");
+  char *tree[] = {"git", "-C", repository, "ls-tree", "-rz", (char *)commit, NULL};
+  run(tree, NULL, listing, name);
+  size_t length;
+  char *bytes = package_read(&p->arena, listing, &length);
+  ZxValue files = object(p), record = object(p);
+  for (char *item = bytes; item < bytes + length; item += strlen(item) + 1) {
+    char *tab = strchr(item, '\t');
+    if (!tab ||
+        (strncmp(item, "100644 blob ", 12) && strncmp(item, "100755 blob ", 12)) ||
+        !package_subpath(tab + 1)) {
+      zx_error("unsupported source package member in %s: %s", name, item);
+    }
+    const char *file = tab + 1;
+    char *path = package_path(&p->arena, directory, file);
+    make_directories(&p->arena,
+                     source_text(&p->arena, path, strrchr(path, '/') - path));
+    char *id = source_text(&p->arena, item + 12, tab - item - 12);
+    char *blob[] = {"git", "-C", repository, "cat-file", "blob", id, NULL};
+    run(blob, NULL, path, file);
+    size_t size;
+    Arena scratch = {0};
+    char *data = package_read(&scratch, path, &size);
+    char digest[65];
+    zx_sha256_hex(data, size, digest);
+    source_free(&scratch);
+    add_file(p, files, file, zx_utf8(&p->runtime, digest));
+  }
+  ZxValue manifest = package_link_manifest(&p->runtime, &p->arena, name, directory);
+  ZxValue entries = get(p, manifest, "entries"), sources = object(p);
+  if (entries.type != ZX_OBJECT) {
+    zx_error("missing package entries for %s", name);
+  }
+  for (size_t i = 0; i < entries.heap->length; i++) {
+    const char *key = text(p, entries.heap->keys[i], "entry name");
+    ZxValue descriptor = entries.heap->items[i];
+    if (!package_component(key, strlen(key)) ||
+        get(p, files, member(p, descriptor, "source")).type != ZX_STRING) {
+      zx_error("invalid source entry %s/%s", name, key);
+    }
+    ZxValue entry = object(p);
+    set(p, entry, "source", get(p, descriptor, "source"));
+    set(p, sources, key, entry);
+  }
+  ZxValue assets = get(p, manifest, "assets"), resources = object(p);
+  if (assets.type == ZX_ARRAY) {
+    for (size_t i = 0; i < assets.heap->length; i++) {
+      const char *file = text(p, assets.heap->items[i], "asset");
+      add_file(p, resources, file, get(p, files, file));
+    }
+    set(p, record, "assets_files", resources);
+  }
+  ZxValue hosts = get(p, manifest, "hosts");
+  set_provider(p, record, hosts, files, "native", name, directory);
+  set_provider(p, record, hosts, files, "service", name, directory);
+  set(p, record, "source", get(p, p->sources, name));
+  set(p, record, "commit", zx_utf8(&p->runtime, commit));
+  set(p, record, "manifest_sha256", get(p, files, "zx-package.json"));
+  set(p, record, "entries", sources);
+  set(p, record, "files", files);
+  ZxValue deps = package_manifest_dependencies(&p->runtime, manifest, name),
+          pinned = object(p);
+  for (size_t i = 0; i < deps.heap->length; i++) {
+    const char *key = text(p, deps.heap->keys[i], "source dependency");
+    const char *version = text(p, deps.heap->items[i], "source version");
+    if (!strcmp(version, "latest")) {
+      ZxValue pin = get(p, p->requests, key);
+      if (pin.type == ZX_STRING) {
+        version = text(p, pin, "source pin");
+      }
+    }
+    if (!package_hex(version, 40)) {
+      zx_error("pin %s required by %s in [dependencies]", key, name);
+    }
+    ZxValue dep = object(p);
+    set(p, dep, "commit", zx_utf8(&p->runtime, version));
+    set(p, pinned, key, dep);
+  }
+  set(p, record, "dependencies", pinned);
+  return record;
+}
+
 static ZxValue install_package(Project *p, const char *name, const char *commit,
                                const char *expected_digest) {
+  if (get(p, p->sources, name).type == ZX_STRING) {
+    package_slug(name);
+    return install_source(p, name, commit);
+  }
   /* Stage the complete publication before separating images and host inputs. */
   const char *slug = package_slug(name);
   const char *owner =
@@ -649,6 +747,9 @@ static void resolve(Project *p, const char *name, const char *selector,
     }
     return;
   }
+  if (track_latest && get(p, p->sources, name).type == ZX_STRING) {
+    zx_error("pin %s to an exact [dependencies] commit for [sources]", name);
+  }
   const char *commit = track_latest ? latest(p, name, digest) : selector;
   if (!package_hex(commit, 40)) {
     zx_error("invalid published version for %s: %s", name, commit);
@@ -725,8 +826,10 @@ static void cache_package_inputs(Project *p, const char *stamp) {
     const char *source = package_path(&p->arena, stage_path(p, "next"), name);
     const char *destination = package_path(&p->arena, cache, name);
     make_directories(&p->arena, destination);
-    replace(package_path(&p->arena, source, "manifest.json"),
-            package_path(&p->arena, destination, "manifest.json"));
+    if (get(p, record, "source").type != ZX_STRING) {
+      replace(package_path(&p->arena, source, "manifest.json"),
+              package_path(&p->arena, destination, "manifest.json"));
+    }
     ZxValue files = get(p, record, "files");
     for (size_t j = 0; j < files.heap->length; j++) {
       const char *file = text(p, files.heap->keys[j], "filename");
@@ -806,7 +909,9 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       }
     }
   }
-  ZxValue requests = package_requests(&p->runtime, &p->arena, p->root);
+  ZxValue requests = p->requests = package_requests(&p->runtime, &p->arena, p->root);
+  ZxValue imports = package_map(&p->runtime, &p->arena, p->root, "imports");
+  p->sources = package_map(&p->runtime, &p->arena, p->root, "sources");
   ZxValue locked =
       update ? zx_void() : package_locked(&p->runtime, &p->arena, lock, requests);
   size_t previous_length = 0;
@@ -845,6 +950,12 @@ static void sync_project(Project *p, int update, ZxValue new_links,
     ZxValue result = object(p);
     set(p, result, "format", zx_number(PACKAGE_FORMAT));
     set(p, result, "dependencies", requests);
+    if (imports.heap->length) {
+      set(p, result, "imports", imports);
+    }
+    if (p->sources.heap->length) {
+      set(p, result, "sources", p->sources);
+    }
     set(p, result, "packages", p->records);
     lock_bytes = write_json(p, stage_path(p, PACKAGE_LOCK), result);
     length = strlen(lock_bytes);
@@ -874,6 +985,13 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       }
     }
   }
+  package_validate_imports(&p->runtime, &p->arena, imports, p->records, links);
+  for (size_t i = 0; i < p->sources.heap->length; i++) {
+    const char *name = text(p, p->sources.heap->keys[i], "source package");
+    if (get(p, get(p, p->records, name), "source").type != ZX_STRING) {
+      zx_error("unused or conflicting [sources] package: %s", name);
+    }
+  }
   char stamp[65];
   package_install_stamp(&p->arena, lock_bytes, length, stamp);
   cache_package_inputs(p, stamp);
@@ -893,6 +1011,8 @@ static void sync_project(Project *p, int update, ZxValue new_links,
   const char *current_lock =
       package_exists(lock) ? package_read(&p->arena, lock, &current_length) : NULL;
   if (!equal(p, requests, package_requests(&p->runtime, &p->arena, p->root)) ||
+      !equal(p, imports, package_map(&p->runtime, &p->arena, p->root, "imports")) ||
+      !equal(p, p->sources, package_map(&p->runtime, &p->arena, p->root, "sources")) ||
       !!previous_lock != !!current_lock || previous_length != current_length ||
       (previous_lock && memcmp(previous_lock, current_lock, previous_length)) ||
       !equal(p, old_links, package_links(&p->runtime, &p->arena, p->root))) {

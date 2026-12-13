@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Map exact project imports to locked SDK entries, load literal dynamic imports
+  on demand and install pinned Git sources offline from the package checkout.
+
 - Use the same navigation across the Ziran website, including Coverage, Modules
   and Benchmarks. Choose light, dark or system colors in the top right.
 

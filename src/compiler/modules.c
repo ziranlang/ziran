@@ -263,7 +263,7 @@ static char *relative_path(Frontend *f, const char *path) {
 
 static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const char *name,
                           int source) {
-  if (name[0] != '.' && name[0] != '/' && strchr(name, '/')) {
+  if (name[0] != '.' && name[0] != '/') {
     PackageImport kind = PACKAGE_SOURCE;
     if (!source) {
       kind = PACKAGE_RESOURCE;
@@ -272,7 +272,7 @@ static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const cha
     }
     return package_resolve(f, name, kind);
   }
-  if (name[0] != '.' && (!source || name[0] != '/')) {
+  if (name[0] != '.' && !source) {
     source_error(node->source, node->start, "module imports must be relative: %s",
                  name);
   }
@@ -624,7 +624,7 @@ static void import_namespace(Frontend *f, SourceModule *m, Node *binding,
   size_t index = 0;
   Node **tail = &binding->b->items;
   for (Symbol *s = dependency->scope->symbols; s; s = s->next) {
-    if (s->is_type || !(s->declaration->flags & F_EXPORT)) {
+    if (s->is_type || (dependency->tree && !(s->declaration->flags & F_EXPORT))) {
       continue;
     }
     char *alias = source_alloc(&f->arena, 72);
@@ -637,6 +637,58 @@ static void import_namespace(Frontend *f, SourceModule *m, Node *binding,
     property->a->text = alias;
     tail = &property->next;
   }
+}
+
+static int type_mentions(Node *type, const char *name) {
+  for (Node *n = type; n; n = n->next) {
+    if ((n->kind == N_TYPE_NAME || n->kind == N_TYPE_QUERY) && n->text &&
+        !strcmp(n->text, name)) {
+      return 1;
+    }
+    if (type_mentions(n->annotation, name) || type_mentions(n->items, name) ||
+        type_mentions(n->a, name) || type_mentions(n->b, name) ||
+        type_mentions(n->c, name) || type_mentions(n->d, name) ||
+        type_mentions(n->type_parameters, name)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* A declaration-only visit follows references in signatures, not provider
+   imports used by executable bodies. Promotion to a value revisits all edges. */
+static int declaration_import(Node *tree, Node *request) {
+  for (Node *binding = request->items; binding; binding = binding->next) {
+    const char *name = binding->a->text;
+    if (!name) {
+      continue;
+    }
+    for (Node *n = tree->items; n; n = n->next) {
+      if (n->kind == N_TYPE || n->kind == N_INTERFACE) {
+        if (type_mentions(n->annotation, name) || type_mentions(n->a, name) ||
+            type_mentions(n->type_parameters, name)) {
+          return 1;
+        }
+      } else if (n->kind == N_EXPORT && !n->text && (n->flags & F_TYPE_ONLY)) {
+        for (Node *item = n->items; item; item = item->next) {
+          if (!strcmp(item->text, name)) {
+            return 1;
+          }
+        }
+      } else if ((n->flags & F_EXPORT) &&
+                 (n->kind == N_FUNCTION || n->kind == N_VARIABLES)) {
+        if (type_mentions(n->annotation, name)) {
+          return 1;
+        }
+        for (Node *item = n->items; item; item = item->next) {
+          if (type_mentions(item->annotation, name)) {
+            return 1;
+          }
+        }
+      }
+    }
+  }
+  return 0;
 }
 
 static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
@@ -770,6 +822,9 @@ imports:
   ModuleImport **tail = &m->imports;
   for (Node *n = m->tree->items; n; n = n->next) {
     if (n->kind == N_IMPORT && !n->b) {
+      if (!runtime && !declaration_import(m->tree, n)) {
+        continue;
+      }
       if (!strcmp(n->text, "ziran")) {
         for (Node *b = n->items; b; b = b->next) {
           if (b->a->symbol) {
@@ -831,8 +886,10 @@ imports:
         }
         SourceModule *dependency =
             load_module(f, target, builtins, runtime && values, NULL);
-        if (runtime && values && frontend_javascript(m) && dependency->tree &&
-            frontend_javascript(dependency)) {
+        if (runtime && (n->flags & F_ASYNC)) {
+          dependency->dynamic_target = 1;
+        } else if (runtime && values && dependency->tree &&
+                   (frontend_javascript(m) == frontend_javascript(dependency))) {
           *tail = source_alloc(&f->arena, sizeof **tail);
           (*tail)->target = dependency;
           tail = &(*tail)->next;
@@ -857,6 +914,10 @@ imports:
               }
             } else if (runtime) {
               import_namespace(f, m, b, dependency);
+              if (n->flags & F_ASYNC) {
+                b->b->symbol = source_alloc(&f->arena, sizeof(Symbol));
+                b->b->symbol->namespace_module = dependency;
+              }
             }
             continue;
           }
@@ -962,7 +1023,32 @@ static void javascript_cycles(SourceModule *m, SourceModule **stack, unsigned *v
   }
 }
 
+static void mark_evaluation(SourceModule *module, int eager) {
+  if (module->eager || (!eager && module->deferred)) {
+    return;
+  }
+  module->eager = eager;
+  module->deferred = !eager;
+  for (ModuleImport *edge = module->imports; edge; edge = edge->next) {
+    mark_evaluation(edge->target, eager);
+  }
+}
+
 static void link_javascript(Frontend *f) {
+  mark_evaluation(f->entry, 1);
+  for (SourceModule *m = f->modules; m; m = m->next) {
+    if (m->dynamic_target) {
+      m->namespace_slot = f->runtime->program.modules[m->index].slots++;
+      if (m->tree) {
+        mark_evaluation(m, 0);
+      }
+    }
+  }
+  for (SourceModule *m = f->modules; m; m = m->next) {
+    if (m->deferred) {
+      m->evaluator = f->runtime->program.modules[m->index].slots++;
+    }
+  }
   SourceModule *stack = NULL;
   unsigned visit = 0;
   for (SourceModule *m = f->modules; m; m = m->next) {

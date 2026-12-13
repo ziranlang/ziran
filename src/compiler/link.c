@@ -147,7 +147,12 @@ static void local_imports(Link *link, SourceModule *source) {
         local_imports(link, dep);
       } else {
         Module *m = &link->modules[dep->index];
-        m->package = n->text;
+        Frontend *f = link->frontend;
+        ZxValue imports = package_field(f->runtime, f->package_snapshot, "imports");
+        ZxValue target = package_field(f->runtime, imports, n->text);
+        m->package = target.type == ZX_STRING ? package_string(f->runtime, &f->arena,
+                                                               target, "import target")
+                                              : n->text;
         m->effect |= !n->items;
       }
       break;

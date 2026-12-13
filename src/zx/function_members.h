@@ -612,8 +612,8 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
   }
   if (named(key, "apply") || named(key, "call") || named(key, "bind") ||
       named(key, "toString")) {
-    ZxValue captures[] = {fn, key};
-    return zx_native_closure(r, function_method, captures, 2);
+    /* Resolve inherited methods through Function.prototype. */
+    return zx_void();
   }
   if (named(key, "constructor")) {
     return zx_get(r, object_prototype(r, fn), key);

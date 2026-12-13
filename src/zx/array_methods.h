@@ -98,10 +98,31 @@ static ZxValue buffer_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   return result;
 }
 
+static int apply_descriptor(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+static ZxValue object_tag(ZxRuntime *, ZxValue);
+
+/* Array result methods create own properties. They must not call inherited
+ * setters, even when a custom species constructor supplies the result. */
+static void create_array_element(ZxRuntime *r, ZxValue array, size_t index,
+                                 ZxValue value) {
+  if (array.type == ZX_ARRAY && !array.heap->data && index < UINT32_MAX) {
+    put_array_index(r, array, index, value);
+    return;
+  }
+  ZxValue keys[] = {zx_utf8(r, "value"), zx_utf8(r, "writable"),
+                    zx_utf8(r, "enumerable"), zx_utf8(r, "configurable")};
+  ZxValue values[] = {value, zx_boolean(1), zx_boolean(1), zx_boolean(1)};
+  ZxValue desc = zx_object(r, keys, values, 4);
+  desc.heap->builtin = ZX_NULL_PROTOTYPE;
+  if (!apply_descriptor(r, array, zx_text(r, zx_number(index)), desc)) {
+    property_error(r, "cannot create array result property");
+  }
+}
+
 static void append_flat(ZxRuntime *r, ZxValue out, ZxValue item, long depth,
                         unsigned nesting) {
   if (depth <= 0 || item.type != ZX_ARRAY) {
-    zx_set(r, out, zx_number((double)out.heap->length), item);
+    create_array_element(r, out, out.heap->length, item);
     return;
   }
   if (nesting >= 512) {
@@ -181,7 +202,7 @@ static ZxValue array_search(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
     if (equal(item, wanted) ||
         (includes && item.type == ZX_NUMBER && wanted.type == ZX_NUMBER &&
          isnan(item.number) && isnan(wanted.number))) {
-      return includes ? zx_boolean(1) : zx_number(i);
+      return includes ? zx_boolean(1) : zx_number(i == 0 ? 0 : i);
     }
   }
   return includes ? zx_boolean(0) : zx_number(-1);
@@ -249,11 +270,11 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
     if (reduce) {
       live[0] = result;
     } else if (map) {
-      zx_set(r, output, zx_number(i), result);
+      create_array_element(r, output, i, result);
     } else if (flat) {
       append_flat(r, output, result, 1, 0);
     } else if (filter && zx_truth(result)) {
-      zx_set(r, output, zx_number(written++), live[1]);
+      create_array_element(r, output, written++, live[1]);
     } else if ((find || index) && zx_truth(result)) {
       live[0] = index ? zx_number((double)i) : live[1];
       break;
@@ -299,19 +320,20 @@ static int array_after(ZxRuntime *r, ZxValue a, ZxValue b, ZxValue compare,
 
 /* A stable merge compares a snapshot. Writes by the comparator cannot move or
  * invalidate pending input. Only the original prefix is written back. */
+static void delete_array_like(ZxRuntime *, ZxValue, size_t);
+
 static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy,
                           bool numeric) {
   if (compare.type != ZX_VOID && compare.type != ZX_FUNCTION) {
     zx_error("sort comparator must be a function");
   }
-  size_t length = v.heap->length;
-  ZxValue live[] = {zx_array(r, v.heap->items, length), heap(r, ZX_ARRAY, length)};
+  size_t length = array_like_length(r, v);
+  ZxValue live[] = {heap(r, ZX_ARRAY, length), heap(r, ZX_ARRAY, length)};
   ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
   for (size_t i = 0; i < length; i++) {
-    if (is_hole(live[0].heap->items[i]) && (copy || array_like_has(r, v, i))) {
-      live[0].heap->items[i] = array_like_item(r, v, i);
-    }
+    live[0].heap->items[i] =
+        copy || array_like_has(r, v, i) ? array_like_item(r, v, i) : array_hole();
   }
   for (size_t width = 1; width < length; width *= 2) {
     ZxValue *src = live[0].heap->items, *dest = live[1].heap->items;
@@ -336,10 +358,14 @@ static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy,
     for (size_t i = 0; i < length; i++) {
       live[0].heap->items[i] = array_item(live[0].heap, i);
     }
-  } else if (length) {
-    memcpy(v.heap->items, live[0].heap->items, length * sizeof(ZxValue));
-    if (v.heap->length < length) {
-      v.heap->length = length;
+  } else {
+    for (size_t i = 0; i < length; i++) {
+      ZxValue item = live[0].heap->items[i];
+      if (is_hole(item)) {
+        delete_array_like(r, v, i);
+      } else {
+        zx_set(r, v, zx_number(i), item);
+      }
     }
   }
   r->roots = roots.parent;
@@ -390,7 +416,7 @@ static ZxValue splice_array_like(ZxRuntime *r, ZxValue obj, ZxValue name,
   if (splice) {
     for (size_t i = 0; i < remove; i++) {
       if (array_like_has(r, obj, first + i)) {
-        zx_set(r, result, zx_number(i), array_like_item(r, obj, first + i));
+        create_array_element(r, result, i, array_like_item(r, obj, first + i));
       }
     }
     zx_set(r, result, zx_utf8(r, "length"), zx_number(remove));
@@ -501,7 +527,6 @@ static ZxValue iterator_direct(ZxRuntime *, ZxValue);
 static ZxValue iterator_invoke(ZxRuntime *, ZxValue, ZxValue);
 static int iterator_read(ZxRuntime *, ZxValue, ZxValue *);
 static void close_records(ZxRuntime *, ZxValue, ZxValue, int, ZxValue);
-static int apply_descriptor(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 
 /* Read the iterator method before construction, and open it afterwards.
  * The result constructor receives a length only for array-like input. */
@@ -593,6 +618,82 @@ static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
   return array_from_constructor(r, zx_void(), args, n);
 }
 
+static ZxValue array_range_method(ZxRuntime *r, ZxValue obj, ZxValue name,
+                                  const ZxValue *args, size_t n) {
+  size_t length = array_like_length(r, obj);
+  int fill = named(name, "fill"), copy = named(name, "copyWithin");
+  size_t offset = fill || copy;
+  size_t to = copy ? array_bound(array_offset(r, args, n, 0, 0), length) : 0;
+  size_t start = array_bound(array_offset(r, args, n, offset, 0), length);
+  size_t end = n > offset + 1 && args[offset + 1].type != ZX_VOID
+                   ? array_bound(integer(r, args[offset + 1]), length)
+                   : length;
+  if (fill) {
+    for (size_t i = start; i < end; i++) {
+      zx_set(r, obj, zx_number(i), n ? args[0] : zx_void());
+    }
+    return obj;
+  }
+  size_t count = end > start ? end - start : 0;
+  if (count > length - to) {
+    count = length - to;
+  }
+  ZxValue result = copy ? obj : array_species_create(r, obj, count);
+  ZxRoots roots = {r->roots, &result, 1};
+  r->roots = &roots;
+  int backwards = copy && start < to && to < start + count;
+  for (size_t i = 0; i < count; i++) {
+    size_t j = backwards ? count - i - 1 : i;
+    if (array_like_has(r, obj, start + j)) {
+      ZxValue item = array_like_item(r, obj, start + j);
+      if (copy) {
+        zx_set(r, result, zx_number(to + j), item);
+      } else {
+        create_array_element(r, result, j, item);
+      }
+    } else if (copy) {
+      delete_array_like(r, result, to + j);
+    }
+  }
+  if (!copy) {
+    zx_set(r, result, zx_utf8(r, "length"), zx_number(count));
+  }
+  r->roots = roots.parent;
+  return result;
+}
+
+static ZxValue reverse_array_like(ZxRuntime *r, ZxValue obj, int copy) {
+  size_t length = array_like_length(r, obj);
+  ZxValue live[] = {copy ? heap(r, ZX_ARRAY, length) : obj, zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  for (size_t lower = 0; lower < (copy ? length : length / 2); lower++) {
+    size_t upper = length - lower - 1;
+    if (copy) {
+      live[0].heap->items[lower] = array_like_item(r, obj, upper);
+      continue;
+    }
+    int has_lower = array_like_has(r, obj, lower);
+    if (has_lower) {
+      live[1] = array_like_item(r, obj, lower);
+    }
+    int has_upper = array_like_has(r, obj, upper);
+    if (has_upper) {
+      live[2] = array_like_item(r, obj, upper);
+      zx_set(r, obj, zx_number(lower), live[2]);
+    } else if (has_lower) {
+      delete_array_like(r, obj, lower);
+    }
+    if (has_lower) {
+      zx_set(r, obj, zx_number(upper), live[1]);
+    } else if (has_upper) {
+      delete_array_like(r, obj, upper);
+    }
+  }
+  r->roots = roots.parent;
+  return live[0];
+}
+
 static ZxValue concat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *args,
                                  size_t count) {
   ZxValue result = array_species_create(r, source, 0);
@@ -612,8 +713,8 @@ static ZxValue concat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *ar
     }
     for (size_t j = 0; j < length; ++j) {
       if (!spread || array_like_has(r, item, j)) {
-        zx_set(r, result, zx_number(written + j),
-               spread ? array_like_item(r, item, j) : item);
+        create_array_element(r, result, written + j,
+                             spread ? array_like_item(r, item, j) : item);
       }
     }
     written += length;
@@ -625,14 +726,6 @@ static ZxValue concat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *ar
 
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                             size_t n) {
-  if (v.heap->data && own_field(r, array_fields(r, v, 0), name)) {
-    ZxValue method = zx_get(r, v, name);
-    if (!native_function_is(r, method, bound_sequence_call) ||
-        method.heap->items[2].number != ZX_ARRAY ||
-        !equal(method.heap->items[1], name)) {
-      return invoke_with_receiver(r, method, v, args, n);
-    }
-  }
   size_t length = v.heap->length;
   if (template_array(v) &&
       (named(name, "push") || named(name, "unshift") || named(name, "shift") ||
@@ -702,53 +795,11 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
   if (named(name, "includes") || named(name, "indexOf") || named(name, "lastIndexOf")) {
     return array_search(r, v, name, args, n);
   }
-  if (named(name, "slice") && n <= 2) {
-    size_t start = array_bound(array_offset(r, args, n, 0, 0), length);
-    size_t end = array_bound(array_offset(r, args, n, 1, (long)length), length);
-    return end > start ? zx_array(r, v.heap->items + start, end - start)
-                       : heap(r, ZX_ARRAY, 0);
+  if (named(name, "slice") || named(name, "copyWithin") || named(name, "fill")) {
+    return array_range_method(r, v, name, args, n);
   }
-  if (named(name, "fill") && n && n <= 3) {
-    length = array_length(r, v);
-    size_t start = array_bound(array_offset(r, args, n, 1, 0), length);
-    size_t end = array_bound(array_offset(r, args, n, 2, (long)length), length);
-    for (size_t i = start; i < end; i++) {
-      if (v.heap->data) {
-        zx_set(r, v, zx_number(i), args[0]);
-      } else {
-        v.heap->items[i] = args[0];
-      }
-    }
-    return v;
-  }
-  if (named(name, "copyWithin") && n >= 2 && n <= 3) {
-    size_t to = array_bound(integer(r, args[0]), length),
-           start = array_bound(integer(r, args[1]), length);
-    size_t end = array_bound(array_offset(r, args, n, 2, (long)length), length);
-    size_t count = end > start ? end - start : 0;
-    if (count > length - to) {
-      count = length - to;
-    }
-    if (count) {
-      memmove(v.heap->items + to, v.heap->items + start, count * sizeof(ZxValue));
-    }
-    return v;
-  }
-  if (!n && (named(name, "reverse") || named(name, "toReversed"))) {
-    if (named(name, "toReversed")) {
-      ZxValue copy = heap(r, ZX_ARRAY, length);
-      for (size_t i = 0; i < length; i++) {
-        copy.heap->items[i] = array_item(v.heap, length - 1 - i);
-      }
-      return copy;
-    }
-    ZxValue out = v;
-    for (size_t i = 0; i < length / 2; i++) {
-      ZxValue item = out.heap->items[i];
-      out.heap->items[i] = out.heap->items[length - 1 - i];
-      out.heap->items[length - 1 - i] = item;
-    }
-    return out;
+  if (named(name, "reverse") || named(name, "toReversed")) {
+    return reverse_array_like(r, v, named(name, "toReversed"));
   }
   if (n <= 1 && (named(name, "sort") || named(name, "toSorted"))) {
     return sort_array(r, v, n ? args[0] : zx_void(), named(name, "toSorted"), false);
@@ -901,6 +952,20 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
 
 static ZxValue generic_array_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
                                     const ZxValue *args, size_t n) {
+  if (named(name, "slice") || named(name, "copyWithin") || named(name, "fill")) {
+    return array_range_method(r, receiver, name, args, n);
+  }
+  if (named(name, "reverse") || named(name, "toReversed")) {
+    return reverse_array_like(r, receiver, named(name, "toReversed"));
+  }
+  if (named(name, "join")) {
+    return array_join(r, receiver, n ? args[0] : zx_void(), NULL);
+  }
+  if (named(name, "toString")) {
+    ZxValue join = zx_get(r, receiver, zx_utf8(r, "join"));
+    return join.type == ZX_FUNCTION ? invoke_with_receiver(r, join, receiver, NULL, 0)
+                                    : object_tag(r, receiver);
+  }
   if (named(name, "concat")) {
     return concat_array_like(r, receiver, args, n);
   }

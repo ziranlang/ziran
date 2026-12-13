@@ -28,6 +28,8 @@ static int write_proxy_receiver(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static ZxValue object_member(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue object_method_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static int array_write(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+static int array_own_index(ZxRuntime *, ZxValue, size_t);
+static int store_array_index(ZxRuntime *, ZxValue, size_t, ZxValue);
 static int object_method_name(ZxValue);
 static int same_value(ZxValue, ZxValue);
 static ZxValue property_key(ZxRuntime *, ZxValue);
@@ -168,13 +170,16 @@ static int record_write(ZxRuntime *r, ZxValue target, ZxValue key, ZxValue value
     }
     ZxValue fields =
         v.type == ZX_ARRAY ? array_fields(r, v, 0) : property_storage(r, v, 0);
-    if (!own_field(r, fields, key)) {
+    size_t index;
+    int indexed =
+        v.type == ZX_ARRAY && array_key(key, &index) && array_own_index(r, v, index);
+    if (!indexed && !own_field(r, fields, key)) {
       v = v.type == ZX_OBJECT  ? record_parent(r, v)
           : v.type == ZX_ARRAY ? array_parent(r, v)
                                : object_prototype(r, v);
       continue;
     }
-    PropertyState state = property_state(r, fields, key);
+    PropertyState state = property_state(r, indexed ? v : fields, key);
     if (state.flags & PROP_ACCESSOR) {
       if (state.set.type == ZX_VOID) {
         return 0;
@@ -195,7 +200,10 @@ static int record_write(ZxRuntime *r, ZxValue target, ZxValue key, ZxValue value
   }
   if (receiver.type == ZX_ARRAY) {
     size_t index;
-    if (array_key(key, &index) || named(key, "length")) {
+    if (array_key(key, &index)) {
+      return store_array_index(r, receiver, index, value);
+    }
+    if (named(key, "length")) {
       return array_write(r, receiver, key, value);
     }
     receiver = array_fields(r, receiver, 1);
@@ -581,8 +589,21 @@ static int array_write(ZxRuntime *r, ZxValue array, ZxValue key, ZxValue value) 
     }
     return record_write(r, array, key, value, array);
   }
+  if (!array_own_index(r, array, index)) {
+    ZxValue parent = array_parent(r, array);
+    if (proxy_object(parent)) {
+      return record_write(r, parent, zx_text(r, zx_number(index)), value, array);
+    }
+  }
+  return store_array_index(r, array, index, value);
+}
+
+static int store_array_index(ZxRuntime *r, ZxValue array, size_t index, ZxValue value) {
+  if (template_array(array)) {
+    return 0;
+  }
   if (array.heap->data) {
-    key = zx_text(r, zx_number(index));
+    ZxValue key = zx_text(r, zx_number(index));
     ZxValue fields = array_fields(r, array, 0);
     ObjectIndex *info = fields.heap->data;
     if (info && info->fixed && !array_own_index(r, array, index)) {

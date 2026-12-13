@@ -403,6 +403,7 @@ struct ZxRuntime {
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
   ZxValue prototypes, symbol_registry, well_known_symbols, intl;
   ZxValue atomics, atomic_waiters, temporal;
+  ZxNative function_constructor;
   void (*promise_rejection)(ZxRuntime *, ZxValue, int handled);
   unsigned depth;
   int initialized;
@@ -569,6 +570,7 @@ void zx_object_delete(ZxRuntime *, ZxValue, ZxValue);
 ZxValue zx_binary(ZxRuntime *, unsigned, ZxValue, ZxValue);
 ZxValue zx_unary(ZxRuntime *, unsigned, ZxValue);
 int zx_truth(ZxValue);
+ZxValue zx_function_constructor(ZxRuntime *);
 ZxValue zx_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_call_values(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);

@@ -21,7 +21,8 @@ export function javascript(
   seed = 262
 ) {
   const root = path.resolve(import.meta.dirname, "../../..");
-  const compiler = path.join(scratch, "javascript-compile");
+  // The WebHost resolves the compiler beside the executable for dynamic scripts.
+  const compiler = path.join(scratch, "ziran-compile");
   const runner = path.join(scratch, "javascript-run");
   const worker = path.join(scratch, "javascript-execute.mjs");
   const builtins = path.join(scratch, "javascript-reference.js");
@@ -161,8 +162,13 @@ export function javascript(
       item.sha256
     ]);
   if (!isDeepStrictEqual(hashes(captured), hashes(after))) {
+    const beforeHashes = Object.fromEntries(hashes(captured));
+    const afterHashes = Object.fromEntries(hashes(after));
+    const changed = [
+      ...new Set([...Object.keys(beforeHashes), ...Object.keys(afterHashes)])
+    ].filter((file) => beforeHashes[file] !== afterHashes[file]);
     throw Error(
-      "JavaScript inputs changed while freezing compiler/runtime artifacts; rerun measurement"
+      `JavaScript inputs changed while freezing compiler/runtime artifacts (${changed.join(", ")}). Rerun measurement.`
     );
   }
   const artifacts = {

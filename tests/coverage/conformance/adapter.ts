@@ -13,6 +13,7 @@ export type Result = {
   reference?: string;
   backends?: Record<string, string>;
   expected?: string;
+  assertions?: Record<string, number>;
 };
 type RequireCommand = (
   executable: string,
@@ -100,7 +101,8 @@ export function runtimeAdapter({
   const file = path.join(scratch, "case.mjs"),
     image = path.join(scratch, "case.zx");
   function compare({ id, source }: Fixture, upstream = false): Result {
-    let expected: string;
+    let expected: string | undefined;
+    let referenceError: string | undefined;
     // Choose the reference by the upstream feature declaration before execution.
     const useCoreJs =
       upstream &&
@@ -126,7 +128,9 @@ export function runtimeAdapter({
       if (!upstream) {
         throw error;
       }
-      return { ...fixture, status: "unresolved", detail: detail(error) };
+      // Still execute the unmodified test on every Ziran backend. A missing
+      // oracle never receives differential credit, even if all assertions run.
+      referenceError = detail(error);
     }
     const body = upstream
       ? `const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};
@@ -151,17 +155,25 @@ export function runtimeAdapter({
       return {
         ...fixture,
         expected,
-        status: "fail",
-        backends: { compiler: "fail" },
-        detail: detail(error)
+        ...(referenceError === undefined
+          ? { status: "fail" as const, backends: { compiler: "fail" } }
+          : { status: "unresolved" as const, assertions: {} }),
+        detail: [referenceError, detail(error)].filter(Boolean).join("\n")
       };
     }
     const backends: Record<string, string> = {};
+    const assertions: Record<string, number> = {};
     const errors: string[] = [];
     function check(name: string, run: () => string) {
       try {
         const observed = run().replace(/\n$/, "");
-        if (observed !== expected) {
+        if (upstream) {
+          if (!/^[1-9]\d*$/.test(observed) || !Number.isSafeInteger(+observed)) {
+            throw Error(`Invalid assertion count ${JSON.stringify(observed)}`);
+          }
+          assertions[name] = +observed;
+        }
+        if (expected !== undefined && observed !== expected) {
           throw Error(`Observed ${JSON.stringify(observed)}`);
         }
         backends[name] = "pass";
@@ -180,9 +192,18 @@ export function runtimeAdapter({
       )
     );
     check("native", () => requireCommand(build(image), [], undefined, 4000));
+    if (referenceError !== undefined) {
+      return {
+        ...fixture,
+        status: "unresolved",
+        assertions,
+        detail: [referenceError, ...errors].join("\n")
+      };
+    }
     return {
       ...fixture,
       expected,
+      ...(upstream ? { assertions } : {}),
       backends,
       status: errors.length ? "fail" : "pass",
       ...(errors.length ? { detail: errors.join("\n") } : {})

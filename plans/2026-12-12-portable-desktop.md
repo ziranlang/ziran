@@ -1,19 +1,13 @@
 # Portable ZX desktop applications
 
-## Terminal throughput before retiring legacy code
+## Terminal throughput
 
-Keep the legacy implementation available. It takes about one second for the
-workload below. The native ZX app took 7.55 seconds elapsed and 6.55 seconds
-of CPU with 165 MiB peak memory on a private display. A key reached the PTY
-in 26 ms during a burst. The display-free ZX runner averaged 5.70 CPU seconds
-for input and the first frame. Profile the remaining work in the portable VT
-engine, especially copying rows into history, before changing PTY scheduling.
-
-For the comparison use 100 columns, 30 rows and 5,000 history rows. Feed
+Profile the VT engine with 100 columns, 30 rows and 5,000 history rows. Feed
 `row 0123456789 abcdefghijklmnopqrstuvwxyz` followed by CRLF 10,000 times.
-Measure elapsed time, CPU and peak memory. Also time delivery of a key to
-the PTY during a 100-line burst. Preserve bounded input latency, final output
-on exit, split UTF-8, selection and identical replay results on both hosts.
+Measure elapsed time, CPU and peak memory. Check key delivery during a
+100-line burst, final output after exit, split UTF-8, selection and matching
+native and browser replay results. The desktop and Harmony both run the ZX
+application. Large output bursts still take several seconds to process.
 
 ## Terminal package delivery
 

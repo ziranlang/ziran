@@ -38,6 +38,7 @@ __pycache__/
 !/apps/kryon/
 /apps/kryon/*
 !/apps/kryon/README.md
+!/apps/kryon/install-desktop
 
 !/apps/kryon/explorer/
 

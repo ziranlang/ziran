@@ -185,122 +185,146 @@ void zx_ui_sem(Node *node, int key, ZxValue value) {
   }
 }
 
-/* A missing bit rules out a name. Collisions still use exact UTF-16 comparison. */
-static uint64_t property_bit(unsigned first, unsigned last, size_t length) {
-  return UINT64_C(1) << ((first + 3 * last + 7 * length) & 63);
+/* Index the fixed names once. Each bit represents a field in declaration order.
+ * Hash collisions only cost an extra exact lookup in zx_ui_get. */
+static unsigned field_bucket(unsigned first, unsigned last, size_t length) {
+  return (first + 3 * last + 7 * length) & 127;
 }
 
-static uint64_t property_mask(ZxValue props) {
-  uint64_t mask = 0;
+static uint32_t field_candidates(ZxValue props, ZxUiFieldIndex *index,
+                                 const ZxUiField *fields, size_t count) {
+  if (!index->ready) {
+    for (size_t i = 0; i < count; i++) {
+      const char *name = fields[i].name;
+      size_t length = strlen(name);
+      unsigned slot = field_bucket(name[0], name[length - 1], length);
+      index->buckets[slot] |= UINT32_C(1) << i;
+    }
+    index->ready = 1;
+  }
+  uint32_t mask = 0;
   for (size_t i = 0; i < props.heap->length; i++) {
     ZxValue key = props.heap->keys[i];
     if (key.type == ZX_STRING && key.heap->length) {
       size_t length = key.heap->length;
-      mask |= property_bit(key.heap->text[0], key.heap->text[length - 1], length);
+      mask |= index->buckets[field_bucket(key.heap->text[0], key.heap->text[length - 1],
+                                          length)];
     }
   }
   return mask;
 }
 
+const ZxUiField *zx_ui_next_field(ZxUiFields *cursor, ZxValue props,
+                                  ZxUiFieldIndex *index, const ZxUiField *fields,
+                                  size_t count) {
+  while (cursor->next < count) {
+    size_t base = cursor->next & ~(size_t)31;
+    /* A reactive field may append properties. Resume after the last field, so
+     * even aliases are evaluated in their original order and only once. */
+    if (cursor->next == base || cursor->length != props.heap->length) {
+      cursor->length = props.heap->length;
+      size_t n = count - base < 32 ? count - base : 32;
+      cursor->mask = field_candidates(props, &index[base / 32], fields + base, n);
+      cursor->mask &= UINT32_MAX << (cursor->next - base);
+    }
+    if (cursor->mask) {
+      size_t i = base + __builtin_ctz(cursor->mask);
+      cursor->mask &= cursor->mask - 1;
+      cursor->next = i + 1;
+      return &fields[i];
+    }
+    cursor->next = base + 32;
+  }
+  return NULL;
+}
+
 void zx_ui_semantics(Node *node, ZxValue props) {
   /* Preserve evaluation order, including aliases that share a semantic key. */
-  static const struct {
-    const char *name;
-    unsigned char length, key;
-  } fields[] = {
-
-#define FIELD(name, key) {name, sizeof(name) - 1, key}
-      FIELD("id", SEM_ID),
-      FIELD("role", SEM_ROLE),
-      FIELD("href", SEM_HREF),
-      FIELD("for", SEM_FOR),
-      FIELD("alt", SEM_ALT),
-      FIELD("title", SEM_TITLE),
-      FIELD("aria-label", SEM_ARIA_LABEL),
-      FIELD("aria-labelledby", SEM_ARIA_LABELLEDBY),
-      FIELD("aria-describedby", SEM_ARIA_DESCRIBEDBY),
-      FIELD("aria-details", SEM_ARIA_DETAILS),
-      FIELD("aria-disabled", SEM_ARIA_DISABLED),
-      FIELD("aria-checked", SEM_ARIA_CHECKED),
-      FIELD("aria-expanded", SEM_ARIA_EXPANDED),
-      FIELD("aria-selected", SEM_ARIA_SELECTED),
-      FIELD("aria-required", SEM_ARIA_REQUIRED),
-      FIELD("aria-hidden", SEM_ARIA_HIDDEN),
-      FIELD("aria-controls", SEM_ARIA_CONTROLS),
-      FIELD("aria-owns", SEM_ARIA_OWNS),
-      FIELD("aria-activedescendant", SEM_ARIA_ACTIVEDESCENDANT),
-      FIELD("value", SEM_VALUE),
-      FIELD("placeholder", SEM_PLACEHOLDER),
-      FIELD("name", SEM_NAME),
-      FIELD("type", SEM_TYPE),
-      FIELD("target", SEM_TARGET),
-      FIELD("rel", SEM_REL),
-      FIELD("lang", SEM_LANG),
-      FIELD("level", SEM_LEVEL),
-      FIELD("aria-valuenow", SEM_VALUENOW),
-      FIELD("aria-valuemin", SEM_VALUEMIN),
-      FIELD("aria-valuemax", SEM_VALUEMAX),
-      FIELD("aria-valuetext", SEM_VALUETEXT),
-      FIELD("aria-live", SEM_LIVE),
-      FIELD("aria-current", SEM_CURRENT),
-      FIELD("aria-pressed", SEM_PRESSED),
-      FIELD("aria-orientation", SEM_ORIENTATION),
-      FIELD("readonly", SEM_READONLY),
-      FIELD("disabled", SEM_DISABLED),
-      FIELD("checked", SEM_CHECKED),
-      FIELD("required", SEM_REQUIRED),
-      FIELD("htmlFor", SEM_FOR),
-      FIELD("maxLength", SEM_MAXLENGTH),
-      FIELD("minLength", SEM_MINLENGTH),
-      FIELD("min", SEM_MIN),
-      FIELD("max", SEM_MAX),
-      FIELD("step", SEM_STEP),
-      FIELD("pattern", SEM_PATTERN),
-      FIELD("autoComplete", SEM_AUTOCOMPLETE),
-      FIELD("inputMode", SEM_INPUTMODE),
-      FIELD("multiple", SEM_MULTIPLE),
-      FIELD("accept", SEM_ACCEPT),
-      FIELD("autoFocus", SEM_AUTOFOCUS),
-      FIELD("readOnly", SEM_READONLY),
-      FIELD("selected", SEM_SELECTED),
-      FIELD("label", SEM_LABEL),
-      FIELD("maxlength", SEM_MAXLENGTH),
-      FIELD("minlength", SEM_MINLENGTH),
-      FIELD("autocomplete", SEM_AUTOCOMPLETE),
-      FIELD("inputmode", SEM_INPUTMODE),
-      FIELD("autofocus", SEM_AUTOFOCUS),
-      FIELD("tabIndex", SEM_TABINDEX),
-      FIELD("tabindex", SEM_TABINDEX),
-      FIELD("aria-haspopup", SEM_HASPOPUP),
-      FIELD("form", SEM_FORM),
-      FIELD("command", SEM_COMMAND),
-      FIELD("commandfor", SEM_COMMANDFOR),
-      FIELD("commandFor", SEM_COMMANDFOR),
-      FIELD("low", SEM_LOW),
-      FIELD("high", SEM_HIGH),
-      FIELD("optimum", SEM_OPTIMUM),
-#undef FIELD
+  static const ZxUiField fields[] = {
+      {"id", SEM_ID},
+      {"role", SEM_ROLE},
+      {"href", SEM_HREF},
+      {"for", SEM_FOR},
+      {"alt", SEM_ALT},
+      {"title", SEM_TITLE},
+      {"aria-label", SEM_ARIA_LABEL},
+      {"aria-labelledby", SEM_ARIA_LABELLEDBY},
+      {"aria-describedby", SEM_ARIA_DESCRIBEDBY},
+      {"aria-details", SEM_ARIA_DETAILS},
+      {"aria-disabled", SEM_ARIA_DISABLED},
+      {"aria-checked", SEM_ARIA_CHECKED},
+      {"aria-expanded", SEM_ARIA_EXPANDED},
+      {"aria-selected", SEM_ARIA_SELECTED},
+      {"aria-required", SEM_ARIA_REQUIRED},
+      {"aria-hidden", SEM_ARIA_HIDDEN},
+      {"aria-controls", SEM_ARIA_CONTROLS},
+      {"aria-owns", SEM_ARIA_OWNS},
+      {"aria-activedescendant", SEM_ARIA_ACTIVEDESCENDANT},
+      {"value", SEM_VALUE},
+      {"placeholder", SEM_PLACEHOLDER},
+      {"name", SEM_NAME},
+      {"type", SEM_TYPE},
+      {"target", SEM_TARGET},
+      {"rel", SEM_REL},
+      {"lang", SEM_LANG},
+      {"level", SEM_LEVEL},
+      {"aria-valuenow", SEM_VALUENOW},
+      {"aria-valuemin", SEM_VALUEMIN},
+      {"aria-valuemax", SEM_VALUEMAX},
+      {"aria-valuetext", SEM_VALUETEXT},
+      {"aria-live", SEM_LIVE},
+      {"aria-current", SEM_CURRENT},
+      {"aria-pressed", SEM_PRESSED},
+      {"aria-orientation", SEM_ORIENTATION},
+      {"readonly", SEM_READONLY},
+      {"disabled", SEM_DISABLED},
+      {"checked", SEM_CHECKED},
+      {"required", SEM_REQUIRED},
+      {"htmlFor", SEM_FOR},
+      {"maxLength", SEM_MAXLENGTH},
+      {"minLength", SEM_MINLENGTH},
+      {"min", SEM_MIN},
+      {"max", SEM_MAX},
+      {"step", SEM_STEP},
+      {"pattern", SEM_PATTERN},
+      {"autoComplete", SEM_AUTOCOMPLETE},
+      {"inputMode", SEM_INPUTMODE},
+      {"multiple", SEM_MULTIPLE},
+      {"accept", SEM_ACCEPT},
+      {"autoFocus", SEM_AUTOFOCUS},
+      {"readOnly", SEM_READONLY},
+      {"selected", SEM_SELECTED},
+      {"label", SEM_LABEL},
+      {"maxlength", SEM_MAXLENGTH},
+      {"minlength", SEM_MINLENGTH},
+      {"autocomplete", SEM_AUTOCOMPLETE},
+      {"inputmode", SEM_INPUTMODE},
+      {"autofocus", SEM_AUTOFOCUS},
+      {"tabIndex", SEM_TABINDEX},
+      {"tabindex", SEM_TABINDEX},
+      {"aria-haspopup", SEM_HASPOPUP},
+      {"form", SEM_FORM},
+      {"command", SEM_COMMAND},
+      {"commandfor", SEM_COMMANDFOR},
+      {"commandFor", SEM_COMMANDFOR},
+      {"low", SEM_LOW},
+      {"high", SEM_HIGH},
+      {"optimum", SEM_OPTIMUM},
   };
-  size_t count = props.heap->length;
-  uint64_t mask = property_mask(props);
-  for (size_t i = 0; mask && i < sizeof fields / sizeof *fields; i++) {
-    const char *name = fields[i].name;
-    size_t length = fields[i].length;
-    if (!(mask & property_bit(name[0], name[length - 1], length))) {
-      continue;
-    }
-    int key = fields[i].key;
-    ZxValue value = zx_ui_evaluate(zx_ui_get(props, name));
+
+  enum { count = sizeof fields / sizeof *fields };
+
+  static ZxUiFieldIndex index[(count + 31) / 32];
+  ZxUiFields cursor = {0};
+  const ZxUiField *field;
+  while ((field = zx_ui_next_field(&cursor, props, index, fields, count))) {
+    int key = field->key;
+    ZxValue value = zx_ui_evaluate(zx_ui_get(props, field->name));
     if ((value.type == ZX_NULL || value.type == ZX_BOOLEAN) &&
         (key == SEM_FORM || (key == SEM_VALUE && ui_gauge_kind(node)))) {
       value = zx_truth(value) ? zx_utf8(zx_ui.runtime, "") : zx_void();
     }
     zx_ui_sem(node, key, value);
-    /* A reactive property can append new fields while it is evaluated. */
-    if (props.heap->length != count) {
-      count = props.heap->length;
-      mask = property_mask(props);
-    }
   }
 
   if (ui_form_control(node) && !ui_node_flag(node, SEM_DISABLED) &&
@@ -329,9 +353,21 @@ int zx_ui_node_flag(const Node *node, int key) {
 }
 
 int zx_ui_tag(ZxValue name) {
+  static unsigned short tags[128];
+  unsigned slot = 0;
+  if (name.type == ZX_STRING && name.heap->length) {
+    size_t length = name.heap->length;
+    slot = field_bucket(name.heap->text[0], name.heap->text[length - 1], length);
+    int cached = tags[slot];
+    if (cached &&
+        key_matches(name, ui_elements[cached].name, ui_elements[cached].length)) {
+      return cached;
+    }
+  }
   for (int tag = 1; tag < UI_TAG_LIMIT; tag++) {
     const UiElement *element = &ui_elements[tag];
     if (key_matches(name, element->name, element->length)) {
+      tags[slot] = tag;
       return tag;
     }
   }
@@ -462,7 +498,12 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
   node->dismiss_event = EVENT_ENTRY;
   size_t i = 0;
-  while (i < props.heap->length && props.heap->items[i].type != ZX_FUNCTION) {
+  while (i < props.heap->length) {
+    ZxValue key = props.heap->keys[i];
+    if (props.heap->items[i].type == ZX_FUNCTION && key.type == ZX_STRING &&
+        key.heap->length > 2 && key.heap->text[0] == 'o' && key.heap->text[1] == 'n') {
+      break;
+    }
     i++;
   }
   if (i == props.heap->length) {

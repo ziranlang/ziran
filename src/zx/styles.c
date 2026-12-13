@@ -158,26 +158,51 @@ static void declaration(char **text, const char *name, const char *value) {
 }
 
 char *zx_css_inline(ZxRuntime *r, ZxValue props) {
-  static const char *names[] = {
-      "margin",      "padding",    "width",          "height",          "color",
-      "font-size",   "display",    "flex-direction", "justify-content", "align-items",
-      "gap",         "flex-grow",  "border-radius",  "border",          "border-color",
-      "font-weight", "font-style", "font-family",    "min-width",       "max-width",
-      "flex-shrink", "cursor",     "outline",        "outline-offset"};
+  static const ZxUiField fields[] = {{"margin", 0},
+                                     {"padding", 0},
+                                     {"width", 0},
+                                     {"height", 0},
+                                     {"color", 0},
+                                     {"font-size", 0},
+                                     {"display", 0},
+                                     {"flex-direction", 0},
+                                     {"justify-content", 0},
+                                     {"align-items", 0},
+                                     {"gap", 0},
+                                     {"flex-grow", 0},
+                                     {"border-radius", 0},
+                                     {"border", 0},
+                                     {"border-color", 0},
+                                     {"font-weight", 0},
+                                     {"font-style", 0},
+                                     {"font-family", 0},
+                                     {"min-width", 0},
+                                     {"max-width", 0},
+                                     {"flex-shrink", 0},
+                                     {"cursor", 0},
+                                     {"outline", 0},
+                                     {"outline-offset", 0}};
+
+  enum { count = sizeof fields / sizeof *fields };
+
+  static ZxUiFieldIndex index[(count + 31) / 32];
+  ZxUiFields cursor = {0};
+  const ZxUiField *field;
   char *out = NULL;
-  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-    ZxValue value = prop(r, props, names[i]);
+  while ((field = zx_ui_next_field(&cursor, props, index, fields, count))) {
+    const char *name = field->name;
+    ZxValue value = prop(r, props, name);
     if (value.type == ZX_VOID) {
       continue;
     }
-    if (!strcmp(names[i], "color") && value.type == ZX_NUMBER) {
+    if (!strcmp(name, "color") && value.type == ZX_NUMBER) {
       char color[16];
       snprintf(color, sizeof color, "#%06x", (uint32_t)value.number & 0xffffff);
-      declaration(&out, names[i], color);
+      declaration(&out, name, color);
       continue;
     }
     char *text = zx_to_utf8(r, value);
-    declaration(&out, names[i], text);
+    declaration(&out, name, text);
     free(text);
   }
   ZxValue bg = prop(r, props, "bg");

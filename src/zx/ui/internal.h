@@ -64,6 +64,24 @@ int zx_ui_dispatch_context_menu(int index, int x, int y);
 int zx_ui_pointer_hover(int target, int moving, int *invoked);
 
 /* Property conversion and node metadata. */
+typedef struct {
+  const char *name;
+  unsigned char key;
+} ZxUiField;
+
+typedef struct {
+  uint32_t buckets[128];
+  int ready;
+} ZxUiFieldIndex;
+
+typedef struct {
+  size_t next, length;
+  uint32_t mask;
+} ZxUiFields;
+
+const ZxUiField *zx_ui_next_field(ZxUiFields *cursor, ZxValue props,
+                                  ZxUiFieldIndex *index, const ZxUiField *fields,
+                                  size_t count);
 ZxValue zx_ui_get(ZxValue value, const char *key);
 ZxValue zx_ui_evaluate(ZxValue value);
 void zx_ui_evaluations_open(void);

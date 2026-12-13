@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reduce work when switching screens in native ZX apps. Index UI fields,
+  speed up common record and native function lookups, and collect temporary
+  objects on quiet frames when the heap approaches its allocation limit.
 - Reuse decoded Android carousel previews when returning to Practice. Release
   the previews under memory pressure. Size SVG layout buffers to each icon and
   reuse small paths when drawing the same icons across screens.

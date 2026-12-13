@@ -220,6 +220,15 @@ int zx_ui_frame(double time) {
     platform_redraw(&zx_ui.bundle->scene);
     return 1;
   }
+  /* Keep room for the next UI rebuild. Only collect early on a quiet frame,
+   * after handling input and animations. Allocation limits remain unchanged. */
+  ZxRuntime *r = zx_ui.runtime;
+  size_t limit = r->next_collection_bytes;
+  if (limit && r->allocation_bytes >= limit - limit / 5 && !zx_ui.pointer.down &&
+      !zx_ui.pointer.capture && !zx_ui.page.active && !zx_ui_motion_pending() &&
+      !zx_async_ready(r)) {
+    zx_collect(r);
+  }
   return 0;
 }
 

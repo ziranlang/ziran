@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Leave the DOM renderer out of native React view bindings. Keep the React
+  focus and imperative handle examples typed when refs start empty.
+
 - Reuse the frame’s text storage for SVG attributes and inline styles,
   including numeric dimensions, when native views refresh.
 

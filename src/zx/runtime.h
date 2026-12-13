@@ -408,6 +408,9 @@ struct ZxRuntime {
   ZxValue atomics, atomic_waiters, temporal;
   ZxNative function_constructor;
   void (*promise_rejection)(ZxRuntime *, ZxValue, int handled);
+  /* A command-line runner exits with this status after the program and its
+     pending work have finished. A host service sets it for the program. */
+  int exit_status;
   unsigned depth;
   int initialized;
   void (*write)(void *, const char *, size_t);

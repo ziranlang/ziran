@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Accept computed keys in destructuring patterns, such as
+  `const { [name]: value, ...rest } = record`, in declarations, parameters and
+  assignments. The key is converted once and left out of a rest element.
+- Construct classes and factories that JavaScript imports from TypeScript or
+  C modules, by name or through `import * as`, the way typed code does.
+
 - Declare further methods on `Uint8Array` or another array type with an
   interface that extends it. C99 modules create byte arrays with
   `zxv_new_bytes` and attach such methods with `zxv_set_prototype`.

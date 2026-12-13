@@ -1058,8 +1058,12 @@ static void assignment_pattern(Node *pattern) {
     if (entry->flags & F_OMITTED) {
       part->kind = N_EMPTY;
     } else {
-      if ((pattern->kind == N_OBJECT && entry->b) || entry->c) {
+      if (entry->c) {
         source_error(entry->source, entry->start, "invalid assignment pattern member");
+      }
+      if (pattern->kind == N_OBJECT) {
+        /* A computed key is evaluated when the pattern is assigned. */
+        part->c = entry->b;
       }
       Node *target = pattern->kind == N_OBJECT ? entry->a : entry;
       if (entry->flags & F_SPREAD) {

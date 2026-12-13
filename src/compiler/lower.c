@@ -381,6 +381,7 @@ typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL } BindMode;
 
 static void bind_pattern(Function *, Node *, uint32_t, BindMode);
 static uint32_t named_value(Function *, Node *, const char *);
+static uint32_t property_key(Function *, uint32_t);
 static uint32_t closure(Function *, Node *, const char *);
 static void start(Function *, Frontend *, SourceModule *, Function *, const char *,
                   size_t);
@@ -639,7 +640,8 @@ static void require_object_coercible(Function *f, uint32_t value) {
 
 /* Copy only enumerable own properties, including symbols. Check exclusions
  * before reading the value so a destructured getter is not invoked twice. */
-static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
+static uint32_t object_rest(Function *f, Node *pattern, uint32_t value,
+                            const uint32_t *computed) {
   uint32_t result = temporary(f, ZX_OP_OBJECT, NULL, 0);
   /* Object(null) and Object(undefined) would silently produce empty objects. */
   require_object_coercible(f, value);
@@ -656,8 +658,10 @@ static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
   uint32_t done = EMIT(f, BRANCH, more, 0);
   uint32_t key = TEMP(f, GET, keys, index);
   Words skip = {0};
-  for (Node *b = pattern->items; b && !(b->flags & F_REST); b = b->next) {
-    uint32_t different = TEMP(f, BINARY, binary_id("!=="), key, string(f, b->text));
+  size_t entry = 0;
+  for (Node *b = pattern->items; b && !(b->flags & F_REST); b = b->next, entry++) {
+    uint32_t name = b->c ? computed[entry] : string(f, b->text);
+    uint32_t different = TEMP(f, BINARY, binary_id("!=="), key, name);
     push(&skip, EMIT(f, BRANCH, different, 0));
   }
   uint32_t descriptor = TEMP(f, CALL, describe, source, key);
@@ -775,8 +779,18 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
     next = TEMP(f, GET, iterator, string(f, "next"));
     active = TEMP(f, BOOLEAN, 1);
   }
+  /* A rest element leaves out the converted computed keys before it. */
+  size_t entries = 0;
+  for (Node *b = p->items; b; b = b->next) {
+    entries++;
+  }
+  uint32_t *computed = resize(NULL, entries ? entries : 1, sizeof *computed);
   size_t i = 0;
   for (Node *b = p->items; b; b = b->next, i++) {
+    // A computed key is converted once, before its target is resolved.
+    if (b->c) {
+      computed[i] = property_key(f, expression(f, b->c));
+    }
     // Resolve a property target once, before reading its source or default.
     int member = b->a && (b->a->kind == N_GET || b->a->kind == N_INDEX);
     Reference destination = {0};
@@ -814,9 +828,11 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
     } else if (b->kind == N_EMPTY) {
       continue;
     } else if (b->flags & F_REST) {
-      item = object_rest(f, p, value);
+      item = object_rest(f, p, value, computed);
     } else {
-      uint32_t key = p->kind == N_ARRAY ? number(f, i) : string(f, b->text);
+      uint32_t key = p->kind == N_ARRAY ? number(f, i)
+                     : b->c             ? computed[i]
+                                        : string(f, b->text);
       item = TEMP(f, GET, value, key);
     }
     if (b->kind == N_EMPTY) {
@@ -845,6 +861,7 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
     output(f)->code[skip].args[1] = output(f)->length;
     output(f)->code[open].args[1] = output(f)->length;
   }
+  free(computed);
 }
 
 /* An anonymous JavaScript function takes the name of the binding or property
@@ -1026,6 +1043,35 @@ static int binary_id(const char *op) {
     }
   }
   return -1;
+}
+
+/* Typed source constructs with a plain call, and its factories need not be
+ * constructors. JavaScript calls a constructor it imports from typed source,
+ * by name or through the module namespace, the same way. */
+static int typed_import(Node *callee) {
+  Node *owner = callee->kind == N_GET ? callee->a : callee;
+  if (owner->kind != N_NAME || !owner->symbol) {
+    return 0;
+  }
+  Symbol *symbol = frontend_resolve(owner->symbol);
+  if (callee->kind == N_GET) {
+    /* A namespace import is an object of aliases for the module's exports. */
+    Node *exports = symbol->declaration ? symbol->declaration->b : NULL;
+    symbol = NULL;
+    if (exports && exports->kind == N_OBJECT) {
+      for (Node *member = exports->items; member && !symbol; member = member->next) {
+        if (member->kind == N_PROPERTY && member->a && member->a->kind == N_NAME &&
+            member->a->symbol && !strncmp(member->a->text, "[[Namespace", 11) &&
+            !strcmp(member->text, callee->text)) {
+          symbol = frontend_resolve(member->a->symbol);
+        }
+      }
+    }
+    if (!symbol) {
+      return 0;
+    }
+  }
+  return symbol->module && !frontend_javascript_source(&symbol->module->source);
 }
 
 static Reference reference(Function *f, Node *n) {
@@ -1850,7 +1896,7 @@ static uint32_t expression(Function *f, Node *n) {
          id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
          (id < 0 &&
           ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
-           (frontend_javascript(f->module) &&
+           (frontend_javascript(f->module) && !typed_import(n->a) &&
             (!f->module->script ||
              !frontend_infer(f->frontend, n->scope, n->a)->constructor)))))) {
       /* A class value may pass through a Proxy or a bound constructor.

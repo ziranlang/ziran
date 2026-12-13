@@ -550,6 +550,12 @@ Node *parse_pattern(Parser *p) {
       }
     } else if (array) {
       b->a = parse_pattern(p);
+    } else if (token_take(l, "[")) {
+      /* A computed key is evaluated when the pattern is bound. */
+      b->c = parse_expression(p, 2);
+      token_expect(l, "]");
+      token_expect(l, ":");
+      b->a = parse_pattern(p);
     } else {
       b->text = parse_property_name(p);
       if (token_take(l, ":")) {

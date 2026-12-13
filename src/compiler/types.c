@@ -1733,7 +1733,7 @@ Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) 
   rest->symbol_index = value->symbol_index;
   for (Symbol *field = value->properties; field; field = field->next) {
     Node *b = pattern->items;
-    while (b && !(b->flags & F_REST) && strcmp(b->text, field->name)) {
+    while (b && !(b->flags & F_REST) && (!b->text || strcmp(b->text, field->name))) {
       b = b->next;
     }
     if (b && (b->flags & F_REST)) {
@@ -1752,7 +1752,8 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
     if (b->kind != N_EMPTY) {
       Type *part = b->flags & F_REST          ? frontend_rest_type(f, value, pattern, i)
                    : pattern->kind == N_ARRAY ? frontend_index_type(f, value, i)
-                                              : get_property(f, value, b->text);
+                   : b->text                  ? get_property(f, value, b->text)
+                                              : NULL;
       if (!part) {
         part = frontend_primitive(f, TYPE_UNKNOWN);
       }

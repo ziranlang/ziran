@@ -4158,11 +4158,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T22:45:45.041426+00:00",
-      "base": "a3f80af12b54db2c20afba4efc145dd380aee4e4",
+      "measured": "2026-12-13T22:57:37.280794+00:00",
+      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
       "inputs": {
-        "compiler": "12fb17b21e2d1a3c01ebd97bc9e58a99d5fad7a1b6becfc1ac0d714f15982d10",
-        "runtime": "a3b73f5de78367dde0a6f596e87b3ef6b6031e7fd6d5ffd2c36bf5f41cc780d4",
+        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
+        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -4180,7 +4180,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:10:14.702857+00:00",
+        "previous": "2026-12-13T22:45:45.041426+00:00",
         "compared": 114,
         "regressed": [],
         "recovered": [],
@@ -34804,11 +34804,11 @@
           "expected": "-27,-27,0,false,,31"
         }
       ],
-      "measured": "2026-12-13T22:45:45.041426+00:00",
-      "base": "a3f80af12b54db2c20afba4efc145dd380aee4e4",
+      "measured": "2026-12-13T22:57:37.280794+00:00",
+      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
       "inputs": {
-        "compiler": "12fb17b21e2d1a3c01ebd97bc9e58a99d5fad7a1b6becfc1ac0d714f15982d10",
-        "runtime": "a3b73f5de78367dde0a6f596e87b3ef6b6031e7fd6d5ffd2c36bf5f41cc780d4",
+        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
+        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -34826,7 +34826,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:10:14.702857+00:00",
+        "previous": "2026-12-13T22:45:45.041426+00:00",
         "compared": 512,
         "regressed": [],
         "recovered": [],
@@ -35646,11 +35646,11 @@
         }
       ],
       "scope": "Two- and three-file ES module programs. Compare binding updates, aliases, re-exports and shared objects against Node.",
-      "measured": "2026-12-13T22:45:45.041426+00:00",
-      "base": "a3f80af12b54db2c20afba4efc145dd380aee4e4",
+      "measured": "2026-12-13T22:57:37.280794+00:00",
+      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
       "inputs": {
-        "compiler": "12fb17b21e2d1a3c01ebd97bc9e58a99d5fad7a1b6becfc1ac0d714f15982d10",
-        "runtime": "a3b73f5de78367dde0a6f596e87b3ef6b6031e7fd6d5ffd2c36bf5f41cc780d4",
+        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
+        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -35668,7 +35668,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:10:14.702857+00:00",
+        "previous": "2026-12-13T22:45:45.041426+00:00",
         "compared": 6,
         "regressed": [],
         "recovered": [],
@@ -36706,11 +36706,11 @@
           }
         }
       ],
-      "measured": "2026-12-13T22:45:45.041426+00:00",
-      "base": "a3f80af12b54db2c20afba4efc145dd380aee4e4",
+      "measured": "2026-12-13T22:57:37.280794+00:00",
+      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
       "inputs": {
-        "compiler": "12fb17b21e2d1a3c01ebd97bc9e58a99d5fad7a1b6becfc1ac0d714f15982d10",
-        "runtime": "a3b73f5de78367dde0a6f596e87b3ef6b6031e7fd6d5ffd2c36bf5f41cc780d4",
+        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
+        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -36728,7 +36728,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:10:14.702857+00:00",
+        "previous": "2026-12-13T22:45:45.041426+00:00",
         "compared": 128,
         "regressed": [],
         "recovered": [],
@@ -46073,10 +46073,10 @@
         },
         {
           "id": "test/built-ins/Set/prototype/isSubsetOf/size-is-a-number.js",
-          "status": "fail",
-          "detail": "Node '6' · ZX 'ziran: Error: SameValue mismatch'",
+          "status": "pass",
+          "detail": "Node '6' · ZX '6'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "6"
         },
@@ -46127,10 +46127,10 @@
         },
         {
           "id": "test/built-ins/RegExp/syntax-err-arithmetic-modifiers-add-remove-s.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -47005,10 +47005,10 @@
         },
         {
           "id": "test/built-ins/RegExp/unicode_restricted_incomplete_quantifier.js",
-          "status": "fail",
-          "detail": "Node '8' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '8' · ZX '8'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "8"
         },
@@ -47094,11 +47094,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T22:45:45.041426+00:00",
-      "base": "a3f80af12b54db2c20afba4efc145dd380aee4e4",
+      "measured": "2026-12-13T22:57:37.280794+00:00",
+      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
       "inputs": {
-        "compiler": "12fb17b21e2d1a3c01ebd97bc9e58a99d5fad7a1b6becfc1ac0d714f15982d10",
-        "runtime": "a3b73f5de78367dde0a6f596e87b3ef6b6031e7fd6d5ffd2c36bf5f41cc780d4",
+        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
+        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -47116,16 +47116,13 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:10:14.702857+00:00",
+        "previous": "2026-12-13T22:45:45.041426+00:00",
         "compared": 124,
         "regressed": [],
         "recovered": [
-          "test/built-ins/Iterator/prototype/chunks/non-constructible.js",
-          "test/built-ins/Promise/all/resolve-element-function-nonconstructor.js",
-          "test/built-ins/Promise/allSettled/resolve-element-function-nonconstructor.js",
-          "test/built-ins/Promise/resolve-function-nonconstructor.js",
-          "test/built-ins/Reflect/has/target-is-symbol-throws.js",
-          "test/built-ins/Reflect/preventExtensions/target-is-symbol-throws.js"
+          "test/built-ins/RegExp/syntax-err-arithmetic-modifiers-add-remove-s.js",
+          "test/built-ins/RegExp/unicode_restricted_incomplete_quantifier.js",
+          "test/built-ins/Set/prototype/isSubsetOf/size-is-a-number.js"
         ],
         "added": 0,
         "removed": 0

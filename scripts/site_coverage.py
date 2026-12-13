@@ -14,6 +14,7 @@ import subprocess
 from string import Template
 
 from site_gallery import CUI_REFERENCE
+from site_header import site_header
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,7 +40,8 @@ REPORTS.update(conformance='Conformance', method='Measurement details')
 
 def write_page(name, title, description, content, snapshot=None):
     path = '/coverage' + (f'/{name}' if name else '')
-    navigation = []
+    current = '' if name else ' aria-current="page"'
+    navigation = [f'<a href="/coverage"{current}>Overview</a>']
     for slug, label in REPORTS.items():
         current = ' aria-current="page"' if slug == name else ''
         navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
@@ -51,7 +53,7 @@ def write_page(name, title, description, content, snapshot=None):
     template = Template(Path(__file__).with_name('coverage.html').read_text())
     html = template.substitute(
         path=path, title=escape(title), description=escape(description),
-        current='' if name else 'aria-current="page"', assets='../assets' if name else 'assets',
+        header=site_header(path), assets='../assets' if name else 'assets',
         navigation='\n'.join(navigation), content=content, snapshot=data)
     page = SITE / (path[1:] + '.html')
     page.parent.mkdir(exist_ok=True)

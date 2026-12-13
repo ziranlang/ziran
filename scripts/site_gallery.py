@@ -11,6 +11,8 @@ import re
 from string import Template
 import subprocess
 
+from site_header import site_header
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / 'site'
 ASSETS = SITE / 'assets'
@@ -71,6 +73,7 @@ class Gallery:
             styles = f'<link rel="stylesheet" href="{assets}/{self.stylesheet}" />'
         html = self.page.substitute(
             title=escape(title), description=escape(note), path=path, assets=assets,
+            header=site_header(path),
             product=self.product, library=self.library, item=self.item.capitalize(),
             items=self.item + 's', tool=self.tool, styles=styles,
             navigation=self.navigation(name), content=content)

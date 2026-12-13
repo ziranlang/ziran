@@ -13,6 +13,7 @@
 }
 .love,
 .react,
+.mui,
 .wasm4 {
   color: var(--other);
 }
@@ -22,6 +23,7 @@ main,
 }
 .comparisons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   width: fit-content;
   max-width: 100%;
@@ -47,6 +49,7 @@ main,
   color: var(--panel);
   background: var(--accent);
 }
+#comparison[aria-labelledby="mui"],
 #comparison[aria-labelledby="react-native"] {
   --bar-label: 5.8rem;
 }
@@ -59,6 +62,26 @@ main,
 }
 #opponent {
   white-space: nowrap;
+}
+#sizes table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+#sizes th,
+#sizes td {
+  padding: 0.9rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+#sizes th:first-child {
+  text-align: left;
+  text-transform: capitalize;
+}
+#sizes small {
+  display: block;
+  color: var(--muted);
 }
 #method pre {
   overflow: auto;
@@ -117,6 +140,10 @@ h1 {
   height: 100%;
   border-radius: 3px;
   background: currentColor;
+}
+#summary .split {
+  display: block;
+  margin-top: 0.4rem;
 }
 #summary,
 .muted,
@@ -264,7 +291,7 @@ dd {
     width: 100%;
   }
   .comparisons button {
-    flex: 1 1 auto;
+    flex: 1 1 45%;
     padding: 0.5rem 0.3rem;
     font-size: 0.8rem;
     text-wrap: balance;

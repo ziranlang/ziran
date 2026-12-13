@@ -1,8 +1,20 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
-const labels = { zx: ".zx", love: ".love", react: "React Native", wasm4: "WASM-4" };
+const labels = {
+  zx: ".zx",
+  love: ".love",
+  react: "React Native",
+  wasm4: "WASM-4",
+  mui: "React MUI"
+};
 const suites = {
+  mui: {
+    key: "mui",
+    title: "Browser · Material UI",
+    intro:
+      "How quickly does the same TSX respond in React and Ziran? Compare the live Material UI showcase and five apps, from a single keystroke to a list with 480 rows."
+  },
   love: {
     key: "love",
     title: byId("suite").textContent,
@@ -145,16 +157,47 @@ function workload(row, other) {
       element("strong", `${labels[platform]} run medians`, platform),
       ` · ${medians.join(" · ")}`
     );
+    if (other === "mui" && !row.problems) {
+      const values = row[platform].flatMap((batch) => batch.ms).sort((a, b) => a - b);
+      line.append(
+        element(
+          "strong",
+          ` · p95 ${displayTime(values[Math.ceil(0.95 * values.length) - 1])}`
+        )
+      );
+    }
     breakdown.append(line);
   }
   details.append(summary, breakdown);
   return details;
 }
 
+function showBundles(bundles) {
+  const size = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
+  for (const bundle of bundles) {
+    const row = element("tr");
+    const app = element("th", bundle.app);
+    app.scope = "row";
+    row.append(app);
+    for (const platform of ["zx", "mui"]) {
+      const sum = (field) =>
+        bundle[platform].reduce((total, file) => total + file[field], 0);
+      const cell = element("td", size(sum("bytes")));
+      cell.append(element("small", `${size(sum("gzip"))} gzip`));
+      row.append(cell);
+    }
+    byId("bundles").append(row);
+  }
+}
+
 function show(data, other) {
   const rows = data.workloads.map((row) => compare(row, data, other));
   if (!rows.length || data.pairs !== 4 || data.samples !== 5 || data.warmups !== 2) {
     throw new Error("Unexpected benchmark design");
+  }
+  if (other === "mui") {
+    showBundles(data.bundles);
+    rows.sort((a, b) => Number(b.group === "Startup") - Number(a.group === "Startup"));
   }
   const count = (result) => rows.filter((row) => row.result === result).length;
   for (const platform of ["zx", other]) {
@@ -169,45 +212,71 @@ function show(data, other) {
   const mixed = rows.filter((row) => row.mixed).length;
   byId("summary").textContent =
     `${rows.length} workloads · ${count("error")} failed · ${count("tie")} tied · ${mixed} changed lead between runs`;
+  if (other === "mui") {
+    const startup = rows.filter((row) => row.group === "Startup");
+    const interactions = rows.filter((row) => row.group !== "Startup");
+    const faster = (group) => group.filter((row) => row.result === "zx").length;
+    byId("summary").append(
+      element(
+        "span",
+        `.zx led on ${faster(startup)} of ${startup.length} cold starts and ${faster(interactions)} of ${interactions.length} interactions.`,
+        "split"
+      )
+    );
+  }
   byId("run-date").textContent = `Measured ${new Date(data.measured).toUTCString()}`;
   const revision = (repo) =>
     `${repo.base.slice(0, 12)}${repo.modified ? " + local changes" : ""}`;
   const machine =
-    other === "react"
+    other === "mui"
       ? [
-          ["Phone", `${data.device} · ${data.system} · ${data.abi}`],
+          ["Host", `${data.cpu} · ${data.system}`],
           [
-            "React Native",
-            `${data.runtimes["react-native"]} · React ${data.runtimes.react} · Hermes ${data.runtimes["hermes-compiler"]}`
+            "Browser",
+            `Chromium ${data.chromium} · ${data.viewport.width} × ${data.viewport.height}`
           ],
-          ["Ziran", revision(data.ziran)],
-          ["Grid SHA-256", data.sha256["grid.ts"]]
+          [
+            "React MUI",
+            `React ${data.runtimes.react} · React DOM ${data.runtimes.reactDOM} · Material UI ${data.runtimes.material} · Emotion ${data.runtimes.emotion}`
+          ],
+          ["Build", `esbuild ${data.runtimes.esbuild} · Node ${data.runtimes.node}`],
+          ["Ziran", `${revision(data.ziran)} · Material UI ${revision(data.module)}`]
         ]
-      : other === "wasm4"
+      : other === "react"
         ? [
-            ["Host", `${data.cpu} · ${data.system}`],
-            ["Browser", `Chromium ${data.chromium}`],
-            ["WASM-4", `${data.wasm4} · WebAssembly`],
+            ["Phone", `${data.device} · ${data.system} · ${data.abi}`],
             [
-              "Ziran",
-              `${revision(data.ziran)} · WASM-4 module ${revision(data.module)}`
+              "React Native",
+              `${data.runtimes["react-native"]} · React ${data.runtimes.react} · Hermes ${data.runtimes["hermes-compiler"]}`
             ],
-            ["C SHA-256", data.sha256["cart.c"]]
+            ["Ziran", revision(data.ziran)],
+            ["Grid SHA-256", data.sha256["grid.ts"]]
           ]
-        : [
-            ["Host", `${data.cpu} · ${data.system}`],
-            [
-              "Stock LÖVE",
-              `${data.runtimes[other].version.slice(0, 3).join(".")} · ${data.runtimes[other].engine[0]} · ${data.runtimes[other].renderer.slice(0, 2).join(" ")}`
-            ],
-            [
-              "Ziran",
-              `${revision(data.ziran)} · LÖVE module ${revision(data.module)} · ${data.runtimes.zx.renderer[1]}`
-            ],
-            ["Renderer", data.runtimes.zx.renderer[3]],
-            ["Save volume", `${data.filesystem} · no explicit disk sync`],
-            ["Lua SHA-256", data.sha256["main.lua"]]
-          ];
+        : other === "wasm4"
+          ? [
+              ["Host", `${data.cpu} · ${data.system}`],
+              ["Browser", `Chromium ${data.chromium}`],
+              ["WASM-4", `${data.wasm4} · WebAssembly`],
+              [
+                "Ziran",
+                `${revision(data.ziran)} · WASM-4 module ${revision(data.module)}`
+              ],
+              ["C SHA-256", data.sha256["cart.c"]]
+            ]
+          : [
+              ["Host", `${data.cpu} · ${data.system}`],
+              [
+                "Stock LÖVE",
+                `${data.runtimes[other].version.slice(0, 3).join(".")} · ${data.runtimes[other].engine[0]} · ${data.runtimes[other].renderer.slice(0, 2).join(" ")}`
+              ],
+              [
+                "Ziran",
+                `${revision(data.ziran)} · LÖVE module ${revision(data.module)} · ${data.runtimes.zx.renderer[1]}`
+              ],
+              ["Renderer", data.runtimes.zx.renderer[3]],
+              ["Save volume", `${data.filesystem} · no explicit disk sync`],
+              ["Lua SHA-256", data.sha256["main.lua"]]
+            ];
   for (const [label, value] of machine) {
     byId("machine").append(element("dt", label), element("dd", value));
   }
@@ -272,7 +341,7 @@ async function select(tab) {
   byId("results").hidden = true;
   byId("status").textContent = "Loading measurements…";
   byId("status").hidden = false;
-  for (const id of ["machine", "rows", "strip"]) {
+  for (const id of ["machine", "rows", "strip", "bundles"]) {
     byId(id).replaceChildren();
   }
   byId("group").length = 1;

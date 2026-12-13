@@ -6,14 +6,14 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare Ziran .zx with LÖVE, React Native and WASM-4. Explore verified workloads, median timings and raw samples."
+      content="Compare Ziran .zx with LÖVE, React Native, WASM-4 and React Material UI. Explore verified workloads, median timings and raw samples."
     />
     <link rel="canonical" href="https://ziran-lang.org/benchmarks" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <title>Ziran · Benchmarks</title>
     <link rel="stylesheet" href="assets/coverage.css?v=b9e11d54d5be" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=61356dfca8e8" />
-    <script defer src="assets/benchmarks.js?v=9d4119790e81"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=6d73545e0a59" />
+    <script defer src="assets/benchmarks.js?v=b93cd881e273"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -58,6 +58,16 @@
         >
           .zx vs WASM-4
         </button>
+        <button
+          type="button"
+          role="tab"
+          id="mui"
+          aria-controls="comparison"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          .zx vs React MUI
+        </button>
       </div>
       <div id="comparison" role="tabpanel" aria-labelledby="love" tabindex="0">
         <div class="hero">
@@ -73,6 +83,7 @@
             </p>
             <p class="links">
               <a href="#method">How we measure</a>
+              <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
               <a href="assets/love-benchmarks.json" id="raw" download
                 >Download samples ↓</a
               >
@@ -127,6 +138,24 @@
             <output id="count" for="group result order"></output>
           </div>
           <div id="rows"></div>
+          <div id="sizes" data-suite="mui" hidden>
+            <h2>Bundle sizes</h2>
+            <p class="muted">
+              Each app includes its HTML, code and runtime. Gzip estimates a first
+              download with each file compressed separately. The timing run used
+              uncompressed files on localhost.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">App</th>
+                  <th scope="col" class="zx">.zx</th>
+                  <th scope="col" class="mui">React MUI</th>
+                </tr>
+              </thead>
+              <tbody id="bundles"></tbody>
+            </table>
+          </div>
         </section>
         <section id="method" aria-labelledby="method-title">
           <h2 id="method-title">How we measure</h2>
@@ -218,8 +247,61 @@
               </p>
             </div>
           </div>
+          <div class="notes" data-suite="mui" hidden>
+            <div>
+              <h3>One component, two builds</h3>
+              <p>
+                Each app uses the same TSX with two import paths changed. Both builds
+                must type-check. The entry points mount the component using React DOM or
+                Ziran. Both web hosts are minified. Ziran preloads the ZX image while
+                the host script downloads.
+              </p>
+              <p>
+                Startup runs from navigation to the initial DOM. Interactions run from a
+                scripted click or key press to the first DOM update that satisfies the
+                expected result. Closing the dialog includes any exit delay. These times
+                exclude the wait for pixels to appear on screen.
+              </p>
+            </div>
+            <div>
+              <h3>20 samples per runtime</h3>
+              <p>
+                Each of four pairs includes two warmups and five timed visits per app.
+                We alternate which runtime goes first. Every visit starts in a fresh
+                Chromium context and repeats the same sequence. Any failed outcome stops
+                the experiment.
+              </p>
+              <p>
+                We compare medians. Open a row for the four run medians and the 95th
+                percentile, the second-slowest of 20 samples. Small differences can
+                reflect clock resolution or system load. Results apply to this browser
+                and machine.
+              </p>
+            </div>
+          </div>
           <dl id="machine"></dl>
           <h3>Run it locally</h3>
+          <div data-suite="mui" hidden>
+            <pre><code>npm run bench:mui -- --json /tmp/mui-benchmarks.json</code></pre>
+            <div class="links">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/e87e56ef6938edd31f516b32d36adce6e8055f01/tests/benchmarks/mui"
+                >Source and prerequisites ↗</a
+              >
+              <a
+                href="https://git.waozi.xyz/ziran/mui/src/commit/8da797457d27cc1b15425aa5a1a07fae325763b6"
+                >Ziran Material UI ↗</a
+              >
+              <a href="/mui#showcase">Try the showcase</a>
+            </div>
+            <p>
+              Download the
+              <a href="assets/mui-baseline.json" download>earlier run</a> from before
+              host minification and preloading. The SDK was under active development
+              during both runs. System load and other runtime changes also affect the
+              timings.
+            </p>
+          </div>
           <div data-suite="love">
             <pre><code>tests/benchmarks/love/run --output /tmp/love-benchmarks.json</code></pre>
             <div class="links">

@@ -75,6 +75,7 @@ public class ZxActivity extends ResultActivity {
     private native void nativePlaybackVisibility(boolean visible, double time);
     private native boolean nativePan(int[] metadata);
     private native void nativePrepareIcons();
+    private native void nativeTrimPagePreloads();
     private native void nativeDraw(Canvas canvas, int part, int padding);
     private native boolean nativeFrame(double time);
     private native int nativeFrameDelay(int unchanged);
@@ -170,6 +171,7 @@ public class ZxActivity extends ResultActivity {
     }
     private final SparseArray<FutureTask<Raster>> preparing = new SparseArray<>();
     private final SparseArray<FutureTask<Raster>> preloads = new SparseArray<>();
+    private final SparseArray<FutureTask<Raster>> icons = new SparseArray<>();
     private boolean iconsScheduled;
     private final Runnable prepareIcons = () -> {
         if (this.started && !this.stopped)
@@ -492,15 +494,20 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    private void discardPreloads() {
-        if (view != null)
-            view.removeCallbacks(prepareIcons);
-        for (int i = 0; i < preloads.size(); i++) {
-            FutureTask<Raster> task = preloads.valueAt(i);
+    private void discardTasks(SparseArray<FutureTask<Raster>> tasks) {
+        for (int i = 0; i < tasks.size(); i++) {
+            FutureTask<Raster> task = tasks.valueAt(i);
             imageWorker.remove(task);
             task.cancel(false);
         }
-        preloads.clear();
+        tasks.clear();
+    }
+
+    private void discardIcons() {
+        if (view != null)
+            view.removeCallbacks(prepareIcons);
+        discardTasks(icons);
+        iconsScheduled = false;
     }
 
     @Override
@@ -508,7 +515,15 @@ public class ZxActivity extends ResultActivity {
         super.onTrimMemory(level);
         // Neighbours can be decoded off-thread. Evicting the last visible
         // page also forces a synchronous decode on the next tab switch.
-        discardPreloads();
+        if (started
+            && (preloads.size() != 0 || previews.size() != 0
+                || recentPages.size() != 0))
+            nativeTrimPagePreloads();
+        discardTasks(preloads);
+        // Keep the visible UI's bounded icon set (at most 3.75 MiB) separate
+        // from large speculative pages. Release unused icons when hidden.
+        if (stopped || level >= TRIM_MEMORY_UI_HIDDEN)
+            discardIcons();
         previews.evictAll();
         if (level >= TRIM_MEMORY_RUNNING_LOW) {
             recentPages.evictAll();
@@ -528,7 +543,8 @@ public class ZxActivity extends ResultActivity {
         if (view != null)
             view.frame.close();
         shadows.close();
-        discardPreloads();
+        discardTasks(preloads);
+        discardIcons();
         roundedImages.clear();
         for (int i = 0; i < images.size(); i++)
             images.valueAt(i).pixels.recycle();
@@ -844,9 +860,11 @@ public class ZxActivity extends ResultActivity {
 
     // Query before JNI allocates or copies any compressed bytes.
     public boolean restoreImage(int id, boolean paged) {
-        FutureTask<Raster> task = preloads.get(id);
+        SparseArray<FutureTask<Raster>> pending =
+            icons.get(id) != null ? icons : preloads;
+        FutureTask<Raster> task = pending.get(id);
         if (task != null) {
-            preloads.remove(id);
+            pending.remove(id);
             preparing.put(id, task);
             return true;
         }
@@ -925,7 +943,7 @@ public class ZxActivity extends ResultActivity {
                     view.post(() -> finishPreview(id, this));
             }
         };
-        (icon || preview ? preloads : preparing).put(id, task);
+        (icon ? icons : preview ? preloads : preparing).put(id, task);
         imageWorker.execute(task);
     }
 

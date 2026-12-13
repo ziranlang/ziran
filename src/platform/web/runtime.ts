@@ -320,6 +320,8 @@ export class Runtime {
   );
   private functionConstructor: Function;
   private objectConstructor: Function;
+  private stringConstructor: Function;
+  private promiseCatch: Function;
   private arrayConstructor: Function;
   private regexpPrototype = Object.create(this.objectPrototype);
   private regexpConstructor: Function;
@@ -521,9 +523,34 @@ export class Runtime {
         );
       }
     );
+    this.stringConstructor = this.realmConstructor(
+      String,
+      this.stringPrototype,
+      function (value?: unknown) {
+        return new.target
+          ? Reflect.construct(String, arguments, new.target)
+          : Reflect.apply(String, undefined, arguments);
+      }
+    );
     Object.defineProperty(this.stringPrototype, "matchAll", {
       value: stringMatchAll(this.regexpConstructor)
     });
+    // Generic intrinsic methods must use the same ToObject / GetV as guest code.
+    Object.defineProperty(this.objectPrototype, "toString", {
+      value: {
+        toString(this: unknown) {
+          return Object.prototype.toString.call(runtime.boxString(this));
+        }
+      }.toString
+    });
+    this.promiseCatch = {
+      catch(this: unknown, rejected: unknown) {
+        return Reflect.apply(runtime.readProperty(this, "then"), this, [
+          undefined,
+          rejected
+        ]);
+      }
+    }.catch;
     this.objectConstructor = this.realmConstructor(
       Object,
       this.objectPrototype,
@@ -531,7 +558,9 @@ export class Runtime {
         if (new.target && new.target !== runtime.objectConstructor) {
           return Reflect.construct(Object, arguments, new.target);
         }
-        return value == null ? Object.create(runtime.objectPrototype) : Object(value);
+        return value == null
+          ? Object.create(runtime.objectPrototype)
+          : Object(runtime.boxString(value));
       }
     );
     Object.defineProperty(this.objectConstructor, "getPrototypeOf", {
@@ -696,7 +725,7 @@ export class Runtime {
       return this.arrayConstructor;
     }
     if (id === 2) {
-      return String;
+      return this.stringConstructor;
     }
     if (id === 32) {
       return Number;
@@ -920,7 +949,7 @@ export class Runtime {
         case 184:
           return (
             args[0] instanceof
-            (args[1] === 2 ? String : args[1] === 32 ? Number : Boolean)
+            (args[1] === 2 ? this.stringConstructor : args[1] === 32 ? Number : Boolean)
           );
         case 176:
           return escapeRegExp(args[0]);
@@ -1454,15 +1483,45 @@ export class Runtime {
     }
   }
 
+  // String exotic objects supply their own length and indexed properties. Other
+  // reads and writes visit the guest prototype with the original receiver.
+  private boxString(value: unknown) {
+    return typeof value === "string"
+      ? Object.setPrototypeOf(Object(value), this.stringPrototype)
+      : value;
+  }
   private readProperty = (obj, key) => {
-    if (typeof obj === "string" && key === "matchAll") {
-      return this.stringPrototype.matchAll;
+    if (typeof obj === "string") {
+      if (
+        key === "length" ||
+        (typeof key === "number" &&
+          Number.isInteger(key) &&
+          key >= 0 &&
+          key < obj.length)
+      ) {
+        return obj[key];
+      }
+      const target =
+        typeof key === "symbol" || (typeof key === "string" && !/^\d/.test(key))
+          ? this.stringPrototype
+          : this.boxString(obj);
+      return Reflect.get(target, key, obj);
     }
-    return getProperty(obj, key);
+    const member = getProperty(obj, key);
+    return member === promiseCatchIntrinsic ? this.promiseCatch : member;
+  };
+  private writeProperty = (obj, key, value) => {
+    if (typeof obj === "string") {
+      if (!Reflect.set(this.boxString(obj), key, value, obj)) {
+        throw new TypeError("Cannot assign a property on a string");
+      }
+      return;
+    }
+    setProperty(obj, key, value);
   };
   private invokeMethod = (obj, name, args) => {
-    if (typeof obj === "string" && name === "matchAll") {
-      return Reflect.apply(this.stringPrototype.matchAll, obj, args);
+    if (typeof obj === "string") {
+      return Reflect.apply(this.readProperty(obj, name), obj, args);
     }
     return method(obj, name, args);
   };
@@ -1472,7 +1531,7 @@ export class Runtime {
       this,
       binary,
       this.readProperty,
-      setProperty,
+      this.writeProperty,
       valueType,
       (id: number, count: number) =>
         this.missingArguments(this.program.functions[id], count),
@@ -1924,7 +1983,7 @@ export class Runtime {
           write(a[1], this.readProperty(read(a[2]), read(a[3])));
           break;
         case OP.SET:
-          setProperty(read(a[1]), read(a[2]), read(a[3]));
+          this.writeProperty(read(a[1]), read(a[2]), read(a[3]));
           break;
         case OP.METHOD:
         case OP.METHOD_SPREAD: {
@@ -2492,6 +2551,7 @@ function canBeHeldWeakly(value: unknown) {
 // ZX images carry a function's declared name but no source text. Keep that
 // original name even if the program later changes the public name property.
 const guestProxies = new WeakSet<object>();
+const promiseCatchIntrinsic = ZxPromise.prototype.catch;
 const realmFunctions = new WeakSet<Function>();
 const functionNames = new WeakMap<Function, string>();
 const functionToString = {

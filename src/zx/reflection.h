@@ -49,6 +49,9 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
   }
   if (obj.type == ZX_USERDATA) {
     obj.heap->items[1] = parent;
+    if (zx_is_promise(obj) && obj.heap->items[0].type == ZX_OBJECT) {
+      object_info(r, obj.heap->items[0])->prototype = parent;
+    }
   } else if (obj.type == ZX_FUNCTION) {
     object_info(r, function_fields(r, obj, 1))->prototype = parent;
   } else if (obj.type == ZX_ARRAY) {
@@ -62,6 +65,14 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
 static ZxValue property_storage(ZxRuntime *r, ZxValue target, int create) {
   if (target.type == ZX_FUNCTION) {
     return function_fields(r, target, create);
+  }
+  if (zx_is_promise(target)) {
+    ZxValue *fields = target.heap->items;
+    if (fields->type == ZX_VOID && create) {
+      *fields = zx_object(r, NULL, NULL, 0);
+      object_info(r, *fields)->prototype = object_prototype(r, target);
+    }
+    return *fields;
   }
   ZxValue regexp = regexp_fields(target);
   if (regexp.type == ZX_OBJECT) {
@@ -940,6 +951,23 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
       return;
     }
   }
+#ifndef ZX_NO_ASYNC
+  if (named(name, "Promise")) {
+    const char *names[] = {"then", "catch", "finally"};
+    for (size_t i = 0; i < 3; i++) {
+      ZxValue key = zx_utf8(r, names[i]);
+      ZxValue fn = zx_native_closure(r, promise_method, &key, 1);
+      ZxValue fields = function_fields(r, fn, 1);
+      builtin_field(r, fields, "length", zx_number(i ? 1 : 2), PROP_CONFIG);
+      builtin_field(r, fields, "name", key, PROP_CONFIG);
+      builtin_field(r, proto, names[i], fn, method);
+    }
+    ZxValue tag = well_known_key(r, "toStringTag");
+    put_field(r, proto, tag, name);
+    save_state(r, proto, tag, (PropertyState){.flags = PROP_CONFIG});
+    return;
+  }
+#endif
   if (named(name, "Object")) {
     object_info(r, proto)->prototype = zx_null();
     const char *const names[] = {

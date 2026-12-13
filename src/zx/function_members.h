@@ -36,32 +36,50 @@ static void builtin_field(ZxRuntime *r, ZxValue obj, const char *name, ZxValue v
   save_state(r, obj, key, (PropertyState){.flags = flags});
 }
 
-static const struct {
+typedef struct {
   const char *name;
   int id;
-} object_statics[] = {{"assign", ZX_BUILTIN_OBJECT_ASSIGN},
-                      {"create", ZX_BUILTIN_OBJECT_CREATE},
-                      {"defineProperties", ZX_BUILTIN_OBJECT_DEFINE_MANY},
-                      {"defineProperty", ZX_BUILTIN_OBJECT_DEFINE},
-                      {"entries", ZX_BUILTIN_OBJECT_ENTRIES},
-                      {"freeze", ZX_BUILTIN_OBJECT_FREEZE},
-                      {"fromEntries", ZX_BUILTIN_OBJECT_FROM_ENTRIES},
-                      {"getOwnPropertyDescriptor", ZX_BUILTIN_OBJECT_DESCRIPTOR},
-                      {"getOwnPropertyDescriptors", ZX_BUILTIN_OBJECT_DESCRIPTORS},
-                      {"getOwnPropertyNames", ZX_BUILTIN_OBJECT_NAMES},
-                      {"getOwnPropertySymbols", ZX_BUILTIN_OBJECT_SYMBOLS},
-                      {"getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
-                      {"groupBy", ZX_BUILTIN_OBJECT_GROUP_BY},
-                      {"hasOwn", ZX_BUILTIN_OBJECT_HAS_OWN},
-                      {"is", ZX_BUILTIN_OBJECT_IS},
-                      {"isExtensible", ZX_BUILTIN_OBJECT_EXTENSIBLE},
-                      {"isFrozen", ZX_BUILTIN_OBJECT_FROZEN},
-                      {"isSealed", ZX_BUILTIN_OBJECT_SEALED},
-                      {"keys", 21},
-                      {"preventExtensions", ZX_BUILTIN_OBJECT_PREVENT},
-                      {"seal", ZX_BUILTIN_OBJECT_SEAL},
-                      {"setPrototypeOf", ZX_BUILTIN_OBJECT_SET_PROTOTYPE},
-                      {"values", ZX_BUILTIN_OBJECT_VALUES}};
+} StaticMethod;
+
+static const StaticMethod array_statics[] = {{"from", ZX_BUILTIN_ARRAY_FROM},
+                                             {"fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
+                                             {"isArray", 20},
+                                             {"of", ZX_BUILTIN_ARRAY_OF}};
+
+static const StaticMethod promise_statics[] = {
+    {"all", ZX_BUILTIN_PROMISE_ALL},
+    {"allSettled", ZX_BUILTIN_PROMISE_ALL_SETTLED},
+    {"any", ZX_BUILTIN_PROMISE_ANY},
+    {"race", ZX_BUILTIN_PROMISE_RACE},
+    {"resolve", ZX_BUILTIN_PROMISE_RESOLVE},
+    {"reject", ZX_BUILTIN_PROMISE_REJECT},
+    {"try", ZX_BUILTIN_PROMISE_TRY},
+    {"withResolvers", ZX_BUILTIN_PROMISE_WITH_RESOLVERS}};
+
+static const StaticMethod object_statics[] = {
+    {"assign", ZX_BUILTIN_OBJECT_ASSIGN},
+    {"create", ZX_BUILTIN_OBJECT_CREATE},
+    {"defineProperties", ZX_BUILTIN_OBJECT_DEFINE_MANY},
+    {"defineProperty", ZX_BUILTIN_OBJECT_DEFINE},
+    {"entries", ZX_BUILTIN_OBJECT_ENTRIES},
+    {"freeze", ZX_BUILTIN_OBJECT_FREEZE},
+    {"fromEntries", ZX_BUILTIN_OBJECT_FROM_ENTRIES},
+    {"getOwnPropertyDescriptor", ZX_BUILTIN_OBJECT_DESCRIPTOR},
+    {"getOwnPropertyDescriptors", ZX_BUILTIN_OBJECT_DESCRIPTORS},
+    {"getOwnPropertyNames", ZX_BUILTIN_OBJECT_NAMES},
+    {"getOwnPropertySymbols", ZX_BUILTIN_OBJECT_SYMBOLS},
+    {"getPrototypeOf", ZX_BUILTIN_GET_PROTOTYPE_OF},
+    {"groupBy", ZX_BUILTIN_OBJECT_GROUP_BY},
+    {"hasOwn", ZX_BUILTIN_OBJECT_HAS_OWN},
+    {"is", ZX_BUILTIN_OBJECT_IS},
+    {"isExtensible", ZX_BUILTIN_OBJECT_EXTENSIBLE},
+    {"isFrozen", ZX_BUILTIN_OBJECT_FROZEN},
+    {"isSealed", ZX_BUILTIN_OBJECT_SEALED},
+    {"keys", 21},
+    {"preventExtensions", ZX_BUILTIN_OBJECT_PREVENT},
+    {"seal", ZX_BUILTIN_OBJECT_SEAL},
+    {"setPrototypeOf", ZX_BUILTIN_OBJECT_SET_PROTOTYPE},
+    {"values", ZX_BUILTIN_OBJECT_VALUES}};
 
 /* The species accessor is inherited by derived constructors. Its value is
  * the receiver, including when the getter is invoked explicitly. */
@@ -81,6 +99,11 @@ static void define_species(ZxRuntime *r, ZxValue fields) {
                              .get = zx_native_closure(r, species_getter, NULL, 0)});
 }
 
+#ifndef ZX_NO_ASYNC
+static ZxValue promise_keyed(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue promise_combine(ZxRuntime *, int, ZxValue, ZxValue, int);
+#endif
+
 static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
   ZxHeap *h = fn.heap;
   if (h->builtin == ZX_HEAP_NATIVE && h->function_properties) {
@@ -95,13 +118,35 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
     if (species) {
       define_species(r, fields);
     }
+    const StaticMethod *methods = NULL;
+    size_t count = 0;
     if (h->builtin == ZX_BUILTIN_OBJECT) {
       builtin_field(r, fields, "prototype",
                     intrinsic_prototype(r, zx_utf8(r, "Object")), 0);
-      for (size_t i = 0; i < sizeof object_statics / sizeof *object_statics; i++) {
-        builtin_field(r, fields, object_statics[i].name,
-                      zx_builtin(r, object_statics[i].id), PROP_CONFIG | PROP_WRITE);
+      methods = object_statics;
+      count = sizeof object_statics / sizeof *object_statics;
+    } else if (h->builtin == ZX_BUILTIN_ARRAY) {
+      methods = array_statics;
+      count = sizeof array_statics / sizeof *array_statics;
+    } else if (h->builtin == ZX_BUILTIN_PROMISE) {
+#ifndef ZX_NO_ASYNC
+      const char *names[] = {"allKeyed", "allSettledKeyed"};
+      for (size_t i = 0; i < 2; i++) {
+        ZxValue mode =
+            zx_number(i ? ZX_BUILTIN_PROMISE_ALL_SETTLED : ZX_BUILTIN_PROMISE_ALL);
+        ZxValue fn = zx_native_closure(r, promise_keyed, &mode, 1);
+        ZxValue props = function_fields(r, fn, 1);
+        builtin_field(r, props, "name", zx_utf8(r, names[i]), PROP_CONFIG);
+        builtin_field(r, props, "length", zx_number(1), PROP_CONFIG);
+        builtin_field(r, fields, names[i], fn, PROP_CONFIG | PROP_WRITE);
       }
+#endif
+      methods = promise_statics;
+      count = sizeof promise_statics / sizeof *promise_statics;
+    }
+    for (size_t i = 0; i < count; i++) {
+      builtin_field(r, fields, methods[i].name, zx_builtin(r, methods[i].id),
+                    PROP_CONFIG | PROP_WRITE);
     }
   }
   return h->data ? (ZxValue){ZX_OBJECT, 0, h->data} : zx_void();
@@ -196,6 +241,12 @@ static ZxValue promise_capability(ZxRuntime *r, ZxValue ctor) {
   return result;
 }
 
+#ifndef ZX_NO_ASYNC
+static ZxValue promise_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue promise_invoke(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+static ZxValue promise_static(ZxRuntime *, int, ZxValue, const ZxValue *, size_t);
+#endif
+
 static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t n, ZxValue new_target) {
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_REGEXP &&
@@ -224,6 +275,23 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_capability(r, receiver);
   }
+#ifndef ZX_NO_ASYNC
+  if (native_function_is(r, fn, promise_keyed)) {
+    return promise_combine(r, (int)fn.heap->items[0].number, receiver,
+                           n ? args[0] : zx_void(), 1);
+  }
+  if (native_function_is(r, fn, promise_method)) {
+    return promise_invoke(r, fn.heap->items[0], receiver, args, n);
+  }
+  if (fn.type == ZX_FUNCTION &&
+      (fn.heap->builtin == ZX_BUILTIN_PROMISE_RESOLVE ||
+       fn.heap->builtin == ZX_BUILTIN_PROMISE_REJECT ||
+       (fn.heap->builtin >= ZX_BUILTIN_PROMISE_ALL &&
+        fn.heap->builtin <= ZX_BUILTIN_PROMISE_TRY)) &&
+      !equal(receiver, zx_builtin(r, ZX_BUILTIN_PROMISE))) {
+    return promise_static(r, fn.heap->builtin, receiver, args, n);
+  }
+#endif
   if (native_function_is(r, fn, species_getter)) {
     return receiver;
   }
@@ -356,8 +424,27 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
   if (object_method_name(key)) {
     return object_member(r, fn, key);
   }
-  if (fn.heap->builtin == 20 && (named(key, "name") || named(key, "length"))) {
-    return named(key, "name") ? zx_utf8(r, "isArray") : zx_number(1);
+  if (named(key, "name") || named(key, "length")) {
+#ifndef ZX_NO_ASYNC
+    if (zx_promise_resolver(r, fn) || native_function_is(r, fn, capture_resolvers)) {
+      return named(key, "name") ? zx_utf8(r, "")
+                                : zx_number(zx_promise_resolver(r, fn) ? 1 : 2);
+    }
+#endif
+    if (native_function_is(r, fn, species_getter)) {
+      return named(key, "name") ? zx_utf8(r, "get [Symbol.species]") : zx_number(0);
+    }
+    const StaticMethod *tables[] = {array_statics, promise_statics};
+    size_t counts[] = {sizeof array_statics / sizeof *array_statics,
+                       sizeof promise_statics / sizeof *promise_statics};
+    for (size_t t = 0; t < sizeof tables / sizeof *tables; t++) {
+      for (size_t i = 0; i < counts[t]; i++) {
+        if (fn.heap->builtin == tables[t][i].id) {
+          return named(key, "name") ? zx_utf8(r, tables[t][i].name)
+                                    : zx_number(zx_builtin_arity(fn.heap->builtin));
+        }
+      }
+    }
   }
   if (named(key, "prototype") || named(key, "name") || named(key, "length")) {
     for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {

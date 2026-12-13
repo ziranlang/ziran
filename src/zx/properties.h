@@ -23,7 +23,6 @@ static ZxValue intrinsic_prototype(ZxRuntime *, ZxValue);
 static ZxValue object_prototype(ZxRuntime *, ZxValue);
 static ZxValue object_member(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue object_method_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
-static ZxValue date_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static int array_write(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static int object_method_name(ZxValue);
 static int same_value(ZxValue, ZxValue);
@@ -215,7 +214,8 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
       ZxValue value = v.heap->items[index];
       if (value.type == ZX_FUNCTION && !equal(v, receiver)) {
         if (native_function_is(r, value, bound_sequence_call)) {
-          if (equal(value.heap->items[0], receiver)) {
+          if (value.heap->items[2].number == ZX_NUMBER ||
+              equal(value.heap->items[0], receiver)) {
             return value;
           }
           return sequence_member(r, (int)value.heap->items[2].number, receiver,
@@ -225,10 +225,6 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
             temporal_kind(receiver) == (int)value.heap->items[0].number) {
           ZxValue capture[] = {receiver, value.heap->items[1]};
           return zx_native_closure(r, temporal_method, capture, 2);
-        }
-        if (native_function_is(r, value, date_method)) {
-          ZxValue capture[] = {receiver, value.heap->items[1]};
-          return zx_native_closure(r, date_method, capture, 2);
         }
         if (native_function_is(r, value, object_method_call)) {
           return object_member(r, receiver, value.heap->items[1]);
@@ -266,6 +262,26 @@ static ZxValue well_known_key(ZxRuntime *r, const char *name) {
   return symbol_builtin(r, ZX_BUILTIN_WELL_KNOWN_SYMBOL, &key, 1);
 }
 
+/* OrdinaryToPrimitive only calls the two ordinary methods. Date's own
+ * Symbol.toPrimitive must not re-enter the exotic conversion hook. */
+static ZxValue primitive_from_methods(ZxRuntime *r, ZxValue value, int prefer_string) {
+  ZxValue live[] = {value, zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  for (int i = 0; i < 2; i++) {
+    live[1] = zx_get(r, value, zx_utf8(r, i == prefer_string ? "valueOf" : "toString"));
+    if (live[1].type == ZX_FUNCTION) {
+      ZxValue result = invoke_with_receiver(r, live[1], value, NULL, 0);
+      if (!proxy_object(result)) {
+        r->roots = roots.parent;
+        return result;
+      }
+    }
+  }
+  property_error(r, "cannot convert object to primitive");
+  return zx_void();
+}
+
 /* Coercion for property names, lengths and array offsets must call guest
  * methods with the original receiver. */
 static ZxValue ordinary_primitive(ZxRuntime *r, ZxValue value, int prefer_string) {
@@ -290,21 +306,8 @@ static ZxValue ordinary_primitive(ZxRuntime *r, ZxValue value, int prefer_string
     r->roots = roots.parent;
     return result;
   }
-  if (prefer_string < 0) {
-    prefer_string = 0;
-  }
-  for (int i = 0; i < 2; i++) {
-    live[1] = zx_get(r, value, zx_utf8(r, i == prefer_string ? "valueOf" : "toString"));
-    if (live[1].type == ZX_FUNCTION) {
-      ZxValue result = invoke_with_receiver(r, live[1], value, NULL, 0);
-      if (!proxy_object(result)) {
-        r->roots = roots.parent;
-        return result;
-      }
-    }
-  }
-  property_error(r, "cannot convert object to primitive");
-  return zx_void();
+  r->roots = roots.parent;
+  return primitive_from_methods(r, value, prefer_string > 0);
 }
 
 ZxValue zx_builtin_number(ZxRuntime *, const ZxValue *, size_t);

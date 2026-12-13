@@ -476,6 +476,11 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   ObjectIndex *info = target.type == ZX_OBJECT ? target.heap->data : NULL;
   ZxValue primitive = info ? info->boxed : zx_void();
+  /* Number.prototype supplies its own unboxing methods. Borrowed or
+   * inherited Object methods still operate on the wrapper itself. */
+  if (primitive.type == ZX_NUMBER) {
+    primitive = zx_void();
+  }
   if (named(name, "valueOf")) {
     return !explicit_receiver && primitive.type != ZX_VOID ? primitive : target;
   }
@@ -728,6 +733,11 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     ZxValue receiver = zx_object(r, NULL, NULL, 0);
     ZxRoots roots = {r->roots, &receiver, 1};
     r->roots = &roots;
+    /* Number converts its argument before consulting newTarget.prototype. */
+    if (target.heap->builtin == ZX_BUILTIN_NUMBER) {
+      ZxValue number = zx_call(r, target, arg.heap->items, arg.heap->length);
+      object_info(r, receiver)->boxed = number;
+    }
     ZxValue prototype = read_field(r, constructor, "prototype");
     if (prototype.type == ZX_VOID && constructor.heap->builtin == ZX_HEAP_CLOSURE &&
         !own_field(r, function_fields(r, constructor, 0), zx_utf8(r, "prototype"))) {
@@ -762,6 +772,14 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     /* A derived Object constructor allocates from newTarget.prototype and
      * ignores its arguments. A direct Object(value) still performs boxing. */
     if (target.heap->builtin == ZX_BUILTIN_OBJECT && !equal(target, constructor)) {
+      r->roots = roots.parent;
+      return receiver;
+    }
+    if (target.heap->builtin == ZX_BUILTIN_NUMBER) {
+      if (!proxy_object(prototype)) {
+        object_info(r, receiver)->prototype =
+            intrinsic_prototype(r, zx_utf8(r, "Number"));
+      }
       r->roots = roots.parent;
       return receiver;
     }
@@ -1005,11 +1023,7 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
                     zx_native_closure(r, function_method, capture, 2), method);
     }
   } else if (named(name, "Date")) {
-    for (size_t i = 0; i < sizeof date_methods / sizeof *date_methods; i++) {
-      ZxValue capture[] = {proto, zx_number(i)};
-      builtin_field(r, proto, date_methods[i].name,
-                    zx_native_closure(r, date_method, capture, 2), method);
-    }
+    initialize_date_prototype(r, proto);
   } else if (named(name, "Number") || named(name, "String")) {
     const char *const numbers[] = {"toString",    "toLocaleString", "toFixed",
                                    "toPrecision", "toExponential",  "valueOf"};
@@ -1021,7 +1035,8 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     for (size_t i = 0; i < count; i++) {
       const char *key = number ? numbers[i] : zx_string_api[i].name;
       builtin_field(r, proto, key,
-                    sequence_member(r, primitive.type, primitive, zx_utf8(r, key)),
+                    sequence_member(r, primitive.type, number ? zx_void() : primitive,
+                                    zx_utf8(r, key)),
                     method);
     }
   } else if (named(name, "Boolean")) {

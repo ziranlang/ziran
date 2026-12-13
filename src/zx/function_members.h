@@ -1,3 +1,5 @@
+#include <float.h>
+
 /* A compiled body with an explicit receiver or an arguments binding has
  * private parameters. Keep those out of the callable's public signature. */
 static ZxValue restricted_function_property(ZxRuntime *r, ZxValue fn,
@@ -45,6 +47,17 @@ static const StaticMethod array_statics[] = {{"from", ZX_BUILTIN_ARRAY_FROM},
                                              {"fromAsync", ZX_BUILTIN_ARRAY_FROM_ASYNC},
                                              {"isArray", 20},
                                              {"of", ZX_BUILTIN_ARRAY_OF}};
+
+static const StaticMethod date_statics[] = {
+    {"now", 18}, {"parse", ZX_BUILTIN_DATE_PARSE}, {"UTC", ZX_BUILTIN_DATE_UTC}};
+
+static const StaticMethod number_statics[] = {
+    {"isFinite", ZX_BUILTIN_IS_FINITE},
+    {"isInteger", ZX_BUILTIN_IS_INTEGER},
+    {"isNaN", ZX_BUILTIN_IS_NAN},
+    {"isSafeInteger", ZX_BUILTIN_IS_SAFE_INTEGER},
+    {"parseFloat", ZX_BUILTIN_PARSE_FLOAT},
+    {"parseInt", ZX_BUILTIN_PARSE_INT}};
 
 static const StaticMethod promise_statics[] = {
     {"all", ZX_BUILTIN_PROMISE_ALL},
@@ -112,7 +125,8 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
   int species = h->builtin == ZX_BUILTIN_ARRAY || h->builtin == ZX_BUILTIN_MAP ||
                 h->builtin == ZX_BUILTIN_SET || h->builtin == ZX_BUILTIN_REGEXP ||
                 h->builtin == ZX_BUILTIN_PROMISE;
-  if (!h->data && (create || species || h->builtin == ZX_BUILTIN_OBJECT)) {
+  if (!h->data && (create || species || h->builtin == ZX_BUILTIN_OBJECT ||
+                   h->builtin == ZX_BUILTIN_NUMBER || h->builtin == ZX_BUILTIN_DATE)) {
     ZxValue fields = zx_object(r, NULL, NULL, 0);
     h->data = fields.heap;
     if (species) {
@@ -125,6 +139,24 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
                     intrinsic_prototype(r, zx_utf8(r, "Object")), 0);
       methods = object_statics;
       count = sizeof object_statics / sizeof *object_statics;
+    } else if (h->builtin == ZX_BUILTIN_DATE) {
+      builtin_field(r, fields, "prototype", intrinsic_prototype(r, zx_utf8(r, "Date")),
+                    0);
+      methods = date_statics;
+      count = sizeof date_statics / sizeof *date_statics;
+    } else if (h->builtin == ZX_BUILTIN_NUMBER) {
+      builtin_field(r, fields, "prototype",
+                    intrinsic_prototype(r, zx_utf8(r, "Number")), 0);
+      builtin_field(r, fields, "EPSILON", zx_number(DBL_EPSILON), 0);
+      builtin_field(r, fields, "MAX_SAFE_INTEGER", zx_number(9007199254740991.), 0);
+      builtin_field(r, fields, "MAX_VALUE", zx_number(DBL_MAX), 0);
+      builtin_field(r, fields, "MIN_SAFE_INTEGER", zx_number(-9007199254740991.), 0);
+      builtin_field(r, fields, "MIN_VALUE", zx_number(0x1p-1074), 0);
+      builtin_field(r, fields, "NaN", zx_number(NAN), 0);
+      builtin_field(r, fields, "NEGATIVE_INFINITY", zx_number(-INFINITY), 0);
+      builtin_field(r, fields, "POSITIVE_INFINITY", zx_number(INFINITY), 0);
+      methods = number_statics;
+      count = sizeof number_statics / sizeof *number_statics;
     } else if (h->builtin == ZX_BUILTIN_ARRAY) {
       methods = array_statics;
       count = sizeof array_statics / sizeof *array_statics;
@@ -247,6 +279,9 @@ static ZxValue promise_invoke(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, si
 static ZxValue promise_static(ZxRuntime *, int, ZxValue, const ZxValue *, size_t);
 #endif
 
+static ZxValue date_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue date_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+
 static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t n, ZxValue new_target) {
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_REGEXP &&
@@ -325,8 +360,7 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return zx_call(r, zx_native_closure(r, regexp_call, captured, 2), args, n);
   }
   if (native_function_is(r, fn, date_method)) {
-    ZxValue captured[] = {receiver, fn.heap->items[1]};
-    return zx_call(r, zx_native_closure(r, date_method, captured, 2), args, n);
+    return date_dispatch(r, receiver, fn.heap->items[0], args, n);
   }
   if (!native_function_is(r, fn, call_wrapped_function)) {
     return zx_call(r, fn, args, n);
@@ -434,14 +468,20 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     if (native_function_is(r, fn, species_getter)) {
       return named(key, "name") ? zx_utf8(r, "get [Symbol.species]") : zx_number(0);
     }
-    const StaticMethod *tables[] = {array_statics, promise_statics};
+    const StaticMethod *tables[] = {array_statics, promise_statics, date_statics,
+                                    number_statics};
     size_t counts[] = {sizeof array_statics / sizeof *array_statics,
-                       sizeof promise_statics / sizeof *promise_statics};
+                       sizeof promise_statics / sizeof *promise_statics,
+                       sizeof date_statics / sizeof *date_statics,
+                       sizeof number_statics / sizeof *number_statics};
     for (size_t t = 0; t < sizeof tables / sizeof *tables; t++) {
       for (size_t i = 0; i < counts[t]; i++) {
         if (fn.heap->builtin == tables[t][i].id) {
-          return named(key, "name") ? zx_utf8(r, tables[t][i].name)
-                                    : zx_number(zx_builtin_arity(fn.heap->builtin));
+          return named(key, "name")
+                     ? zx_utf8(r, tables[t][i].name)
+                     : zx_number(fn.heap->builtin == ZX_BUILTIN_DATE_UTC
+                                     ? 7
+                                     : zx_builtin_arity(fn.heap->builtin));
         }
       }
     }
@@ -469,6 +509,9 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     ZxValue method = fn.heap->items[1];
     if (named(key, "name")) {
       return method;
+    }
+    if (named(key, "length") && fn.heap->items[2].number == ZX_NUMBER) {
+      return zx_number(!named(method, "valueOf") && !named(method, "toLocaleString"));
     }
     if (named(key, "length") && fn.heap->items[2].number == ZX_STRING) {
       for (size_t i = 0; i < sizeof zx_string_api / sizeof *zx_string_api; i++) {

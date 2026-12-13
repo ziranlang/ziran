@@ -1214,6 +1214,40 @@ struct CssSelector {
   Compound compounds[];
 };
 
+/* For tag:has(...) and its descendants, a matching path must contain that
+ * tag with a child or following sibling. Collisions only cost extra matches.
+ * Keep unrestricted matching if any alternative lacks this anchor. */
+uint64_t css_selector_path_tags(const CssSelector *selector) {
+  uint64_t tags = 0;
+  for (; selector; selector = selector->next) {
+    const Compound *parts = selector->compounds;
+    if (selector->count > 1 && parts[1].child >= 2) {
+      return UINT64_MAX;
+    }
+    CssFilterPart first;
+    filter_compound(parts[0].text, &first);
+    const char *q = parts[0].text;
+    while (!delimiter(*q)) {
+      q++;
+    }
+    if (!first.has_tag || strncasecmp(q, ":has(", 5)) {
+      return UINT64_MAX;
+    }
+    tags |= UINT64_C(1) << (first.tag % 64);
+  }
+  return tags ? tags : UINT64_MAX;
+}
+
+uint64_t css_node_path_tags(const CssNode *node) {
+  uint64_t tags = 0;
+  for (; node; node = node->parent) {
+    if (node->tag && (node->first_child || node->next_sibling)) {
+      tags |= UINT64_C(1) << (name_hash(node->tag, strlen(node->tag), 1) % 64);
+    }
+  }
+  return tags;
+}
+
 void css_selector_free(CssSelector *selector) {
   while (selector) {
     CssSelector *next = selector->next;

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reuse native styles and inherited variables outside the reach of `:has()`
+  selectors. Skip inactive transitions and look up only the event handlers
+  a control can use when rebuilding a screen.
+
 - Preserve JavaScript receiver and constructor identity for borrowed methods,
   numeric views and cross-realm construction. Apply object conversions before
   validating resizable buffer accesses and honor custom slice constructors.

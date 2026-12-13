@@ -83,10 +83,16 @@ static void update_transition(MotionNode *node, const Style *base, unsigned prop
   }
   Transition *previous = *entry;
   CssTransition timing;
-  int enabled = css_motion_transition(base->motion, property, &timing);
+  if (!css_motion_transition(base->motion, property, &timing)) {
+    if (previous) {
+      *entry = previous->next;
+      free(previous);
+    }
+    return;
+  }
   CssMotionValue old = css_motion_get(&node->base, property),
                  to = css_motion_get(base, property);
-  if (enabled && css_motion_equal(old, to)) {
+  if (css_motion_equal(old, to)) {
     return;
   }
   CssMotionValue from = old, reverse_to = old;
@@ -94,7 +100,7 @@ static void update_transition(MotionNode *node, const Style *base, unsigned prop
   if (previous) {
     double progress = transition_progress(previous, now);
     from = css_motion_interpolate(property, previous->from, previous->to, progress);
-    if (enabled && css_motion_equal(previous->reverse_to, to)) {
+    if (css_motion_equal(previous->reverse_to, to)) {
       factor = fmin(1, fabs(progress * previous->factor + 1 - previous->factor));
       reverse_to = previous->to;
       timing.duration *= factor;
@@ -105,7 +111,7 @@ static void update_transition(MotionNode *node, const Style *base, unsigned prop
     *entry = previous->next;
     free(previous);
   }
-  if (!enabled || timing.duration + timing.delay <= 0 || css_motion_equal(from, to) ||
+  if (timing.duration + timing.delay <= 0 || css_motion_equal(from, to) ||
       !css_motion_interpolable(property, from, to)) {
     return;
   }
@@ -297,7 +303,9 @@ void zx_ui_motion_refresh(double now) {
     node->base = *style;
     node->generation = generation;
     node->style_id = item->style_id;
-    if (sample_node(node, now, style)) {
+    // Static nodes retain their base for future transitions. Their style is
+    // already that exact base, so there is nothing to sample or copy back.
+    if ((node->animations || node->transitions) && sample_node(node, now, style)) {
       pending[pending_count++] = node;
     }
   }

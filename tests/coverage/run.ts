@@ -25,6 +25,7 @@ import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
 import { javascript } from "./javascript/run.ts";
 import { c } from "./c/run.ts";
 import { love } from "./love/run.ts";
+import { three } from "./three/run.ts";
 import { cui } from "./cui/run.ts";
 import { components } from "./components/run.ts";
 import {
@@ -93,6 +94,7 @@ const suiteNames = [
   "lua",
   "c",
   "love",
+  "three",
   "react",
   "mui",
   "cui"
@@ -1070,6 +1072,7 @@ try {
     lua,
     c,
     love,
+    three: (reference) => three(reference, scratch, env),
     cui: (reference) => cui(reference, scratch, env),
     react: (reference) => components(reference, scratch, env),
     mui: (reference) => components(reference, scratch, env)

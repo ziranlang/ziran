@@ -15,6 +15,7 @@ npm run coverage:javascript
 npm run coverage:lua
 npm run coverage:c
 npm run coverage:react
+npm run coverage:three
 npm run coverage:mui
 npm run coverage:cui
 npm run coverage:ui
@@ -37,6 +38,16 @@ requires every inventory feature to have passing cases. Use `-- --output
 /absolute/path/ui.json` for one report outside the checkout. React and MUI cases
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.
+
+## Three.js
+
+`npm run coverage:three` compares operations on the C-backed constructors in
+`modules/three` against the pinned Three.js r180 reference. Both the ZX
+interpreter and compiled native executable must agree with the reference.
+The denominator includes every named export, including constants. Each pass
+covers the specific observations in that case. The suite does not measure
+pixel fidelity, full class behavior or add-ons. Refresh the inventory with
+`node --experimental-transform-types tests/coverage/three/inventory.ts`.
 
 ## JavaScript / Test262
 

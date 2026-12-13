@@ -1,0 +1,2555 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "three",
+  "sources": [
+    {
+      "name": "three three.module.js",
+      "version": "0.180.0",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "sha256": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a",
+      "license": "MIT"
+    },
+    {
+      "name": "three three.core.js",
+      "version": "0.180.0",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js",
+      "sha256": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20",
+      "license": "MIT"
+    }
+  ],
+  "features": [
+    {
+      "id": "ACESFilmicToneMapping",
+      "name": "ACESFilmicToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AddEquation",
+      "name": "AddEquation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AddOperation",
+      "name": "AddOperation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AdditiveAnimationBlendMode",
+      "name": "AdditiveAnimationBlendMode",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AdditiveBlending",
+      "name": "AdditiveBlending",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AgXToneMapping",
+      "name": "AgXToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AlphaFormat",
+      "name": "AlphaFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AlwaysCompare",
+      "name": "AlwaysCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AlwaysDepth",
+      "name": "AlwaysDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AlwaysStencilFunc",
+      "name": "AlwaysStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AmbientLight",
+      "name": "AmbientLight",
+      "category": "Lights and shadows",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AnimationAction",
+      "name": "AnimationAction",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AnimationClip",
+      "name": "AnimationClip",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AnimationLoader",
+      "name": "AnimationLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AnimationMixer",
+      "name": "AnimationMixer",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AnimationObjectGroup",
+      "name": "AnimationObjectGroup",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AnimationUtils",
+      "name": "AnimationUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ArcCurve",
+      "name": "ArcCurve",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ArrayCamera",
+      "name": "ArrayCamera",
+      "category": "Cameras",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ArrowHelper",
+      "name": "ArrowHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AttachedBindMode",
+      "name": "AttachedBindMode",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Audio",
+      "name": "Audio",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AudioAnalyser",
+      "name": "AudioAnalyser",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AudioContext",
+      "name": "AudioContext",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AudioListener",
+      "name": "AudioListener",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AudioLoader",
+      "name": "AudioLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "AxesHelper",
+      "name": "AxesHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BackSide",
+      "name": "BackSide",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BasicDepthPacking",
+      "name": "BasicDepthPacking",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BasicShadowMap",
+      "name": "BasicShadowMap",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BatchedMesh",
+      "name": "BatchedMesh",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Bone",
+      "name": "Bone",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BooleanKeyframeTrack",
+      "name": "BooleanKeyframeTrack",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Box2",
+      "name": "Box2",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Box3",
+      "name": "Box3",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Box3Helper",
+      "name": "Box3Helper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BoxGeometry",
+      "name": "BoxGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BoxHelper",
+      "name": "BoxHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BufferAttribute",
+      "name": "BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BufferGeometry",
+      "name": "BufferGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "BufferGeometryLoader",
+      "name": "BufferGeometryLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ByteType",
+      "name": "ByteType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Cache",
+      "name": "Cache",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Camera",
+      "name": "Camera",
+      "category": "Cameras",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CameraHelper",
+      "name": "CameraHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CanvasTexture",
+      "name": "CanvasTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CapsuleGeometry",
+      "name": "CapsuleGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CatmullRomCurve3",
+      "name": "CatmullRomCurve3",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CineonToneMapping",
+      "name": "CineonToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CircleGeometry",
+      "name": "CircleGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ClampToEdgeWrapping",
+      "name": "ClampToEdgeWrapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Clock",
+      "name": "Clock",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Color",
+      "name": "Color",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ColorKeyframeTrack",
+      "name": "ColorKeyframeTrack",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ColorManagement",
+      "name": "ColorManagement",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CompressedArrayTexture",
+      "name": "CompressedArrayTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CompressedCubeTexture",
+      "name": "CompressedCubeTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CompressedTexture",
+      "name": "CompressedTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CompressedTextureLoader",
+      "name": "CompressedTextureLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ConeGeometry",
+      "name": "ConeGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ConstantAlphaFactor",
+      "name": "ConstantAlphaFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ConstantColorFactor",
+      "name": "ConstantColorFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Controls",
+      "name": "Controls",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubeCamera",
+      "name": "CubeCamera",
+      "category": "Cameras",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubeReflectionMapping",
+      "name": "CubeReflectionMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubeRefractionMapping",
+      "name": "CubeRefractionMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubeTexture",
+      "name": "CubeTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubeTextureLoader",
+      "name": "CubeTextureLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubeUVReflectionMapping",
+      "name": "CubeUVReflectionMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubicBezierCurve",
+      "name": "CubicBezierCurve",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubicBezierCurve3",
+      "name": "CubicBezierCurve3",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CubicInterpolant",
+      "name": "CubicInterpolant",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CullFaceBack",
+      "name": "CullFaceBack",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CullFaceFront",
+      "name": "CullFaceFront",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CullFaceFrontBack",
+      "name": "CullFaceFrontBack",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CullFaceNone",
+      "name": "CullFaceNone",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Curve",
+      "name": "Curve",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CurvePath",
+      "name": "CurvePath",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CustomBlending",
+      "name": "CustomBlending",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CustomToneMapping",
+      "name": "CustomToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "CylinderGeometry",
+      "name": "CylinderGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Cylindrical",
+      "name": "Cylindrical",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Data3DTexture",
+      "name": "Data3DTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DataArrayTexture",
+      "name": "DataArrayTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DataTexture",
+      "name": "DataTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DataTextureLoader",
+      "name": "DataTextureLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DataUtils",
+      "name": "DataUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DecrementStencilOp",
+      "name": "DecrementStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DecrementWrapStencilOp",
+      "name": "DecrementWrapStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DefaultLoadingManager",
+      "name": "DefaultLoadingManager",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DepthFormat",
+      "name": "DepthFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DepthStencilFormat",
+      "name": "DepthStencilFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DepthTexture",
+      "name": "DepthTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DetachedBindMode",
+      "name": "DetachedBindMode",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DirectionalLight",
+      "name": "DirectionalLight",
+      "category": "Lights and shadows",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DirectionalLightHelper",
+      "name": "DirectionalLightHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DiscreteInterpolant",
+      "name": "DiscreteInterpolant",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DodecahedronGeometry",
+      "name": "DodecahedronGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DoubleSide",
+      "name": "DoubleSide",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DstAlphaFactor",
+      "name": "DstAlphaFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DstColorFactor",
+      "name": "DstColorFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DynamicCopyUsage",
+      "name": "DynamicCopyUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DynamicDrawUsage",
+      "name": "DynamicDrawUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "DynamicReadUsage",
+      "name": "DynamicReadUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EdgesGeometry",
+      "name": "EdgesGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EllipseCurve",
+      "name": "EllipseCurve",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EqualCompare",
+      "name": "EqualCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EqualDepth",
+      "name": "EqualDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EqualStencilFunc",
+      "name": "EqualStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EquirectangularReflectionMapping",
+      "name": "EquirectangularReflectionMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EquirectangularRefractionMapping",
+      "name": "EquirectangularRefractionMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Euler",
+      "name": "Euler",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "EventDispatcher",
+      "name": "EventDispatcher",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ExternalTexture",
+      "name": "ExternalTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ExtrudeGeometry",
+      "name": "ExtrudeGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "FileLoader",
+      "name": "FileLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Float16BufferAttribute",
+      "name": "Float16BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Float32BufferAttribute",
+      "name": "Float32BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "FloatType",
+      "name": "FloatType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Fog",
+      "name": "Fog",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "FogExp2",
+      "name": "FogExp2",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "FramebufferTexture",
+      "name": "FramebufferTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "FrontSide",
+      "name": "FrontSide",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Frustum",
+      "name": "Frustum",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "FrustumArray",
+      "name": "FrustumArray",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GLBufferAttribute",
+      "name": "GLBufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GLSL1",
+      "name": "GLSL1",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GLSL3",
+      "name": "GLSL3",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GreaterCompare",
+      "name": "GreaterCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GreaterDepth",
+      "name": "GreaterDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GreaterEqualCompare",
+      "name": "GreaterEqualCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GreaterEqualDepth",
+      "name": "GreaterEqualDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GreaterEqualStencilFunc",
+      "name": "GreaterEqualStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GreaterStencilFunc",
+      "name": "GreaterStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "GridHelper",
+      "name": "GridHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Group",
+      "name": "Group",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "HalfFloatType",
+      "name": "HalfFloatType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "HemisphereLight",
+      "name": "HemisphereLight",
+      "category": "Lights and shadows",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "HemisphereLightHelper",
+      "name": "HemisphereLightHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "IcosahedronGeometry",
+      "name": "IcosahedronGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ImageBitmapLoader",
+      "name": "ImageBitmapLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ImageLoader",
+      "name": "ImageLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ImageUtils",
+      "name": "ImageUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "IncrementStencilOp",
+      "name": "IncrementStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "IncrementWrapStencilOp",
+      "name": "IncrementWrapStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InstancedBufferAttribute",
+      "name": "InstancedBufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InstancedBufferGeometry",
+      "name": "InstancedBufferGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InstancedInterleavedBuffer",
+      "name": "InstancedInterleavedBuffer",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InstancedMesh",
+      "name": "InstancedMesh",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Int16BufferAttribute",
+      "name": "Int16BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Int32BufferAttribute",
+      "name": "Int32BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Int8BufferAttribute",
+      "name": "Int8BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "IntType",
+      "name": "IntType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InterleavedBuffer",
+      "name": "InterleavedBuffer",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InterleavedBufferAttribute",
+      "name": "InterleavedBufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Interpolant",
+      "name": "Interpolant",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InterpolateDiscrete",
+      "name": "InterpolateDiscrete",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InterpolateLinear",
+      "name": "InterpolateLinear",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InterpolateSmooth",
+      "name": "InterpolateSmooth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InterpolationSamplingMode",
+      "name": "InterpolationSamplingMode",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InterpolationSamplingType",
+      "name": "InterpolationSamplingType",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "InvertStencilOp",
+      "name": "InvertStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "KeepStencilOp",
+      "name": "KeepStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "KeyframeTrack",
+      "name": "KeyframeTrack",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LOD",
+      "name": "LOD",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LatheGeometry",
+      "name": "LatheGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Layers",
+      "name": "Layers",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LessCompare",
+      "name": "LessCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LessDepth",
+      "name": "LessDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LessEqualCompare",
+      "name": "LessEqualCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LessEqualDepth",
+      "name": "LessEqualDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LessEqualStencilFunc",
+      "name": "LessEqualStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LessStencilFunc",
+      "name": "LessStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Light",
+      "name": "Light",
+      "category": "Lights and shadows",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LightProbe",
+      "name": "LightProbe",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Line",
+      "name": "Line",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Line3",
+      "name": "Line3",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LineBasicMaterial",
+      "name": "LineBasicMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LineCurve",
+      "name": "LineCurve",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LineCurve3",
+      "name": "LineCurve3",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LineDashedMaterial",
+      "name": "LineDashedMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LineLoop",
+      "name": "LineLoop",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LineSegments",
+      "name": "LineSegments",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearFilter",
+      "name": "LinearFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearInterpolant",
+      "name": "LinearInterpolant",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearMipMapLinearFilter",
+      "name": "LinearMipMapLinearFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearMipMapNearestFilter",
+      "name": "LinearMipMapNearestFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearMipmapLinearFilter",
+      "name": "LinearMipmapLinearFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearMipmapNearestFilter",
+      "name": "LinearMipmapNearestFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearSRGBColorSpace",
+      "name": "LinearSRGBColorSpace",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearToneMapping",
+      "name": "LinearToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LinearTransfer",
+      "name": "LinearTransfer",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Loader",
+      "name": "Loader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LoaderUtils",
+      "name": "LoaderUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LoadingManager",
+      "name": "LoadingManager",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LoopOnce",
+      "name": "LoopOnce",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LoopPingPong",
+      "name": "LoopPingPong",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "LoopRepeat",
+      "name": "LoopRepeat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MOUSE",
+      "name": "MOUSE",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Material",
+      "name": "Material",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MaterialLoader",
+      "name": "MaterialLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MathUtils",
+      "name": "MathUtils",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Matrix2",
+      "name": "Matrix2",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Matrix3",
+      "name": "Matrix3",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Matrix4",
+      "name": "Matrix4",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MaxEquation",
+      "name": "MaxEquation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Mesh",
+      "name": "Mesh",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshBasicMaterial",
+      "name": "MeshBasicMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshDepthMaterial",
+      "name": "MeshDepthMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshDistanceMaterial",
+      "name": "MeshDistanceMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshLambertMaterial",
+      "name": "MeshLambertMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshMatcapMaterial",
+      "name": "MeshMatcapMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshNormalMaterial",
+      "name": "MeshNormalMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshPhongMaterial",
+      "name": "MeshPhongMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshPhysicalMaterial",
+      "name": "MeshPhysicalMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshStandardMaterial",
+      "name": "MeshStandardMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MeshToonMaterial",
+      "name": "MeshToonMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MinEquation",
+      "name": "MinEquation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MirroredRepeatWrapping",
+      "name": "MirroredRepeatWrapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MixOperation",
+      "name": "MixOperation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MultiplyBlending",
+      "name": "MultiplyBlending",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "MultiplyOperation",
+      "name": "MultiplyOperation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NearestFilter",
+      "name": "NearestFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NearestMipMapLinearFilter",
+      "name": "NearestMipMapLinearFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NearestMipMapNearestFilter",
+      "name": "NearestMipMapNearestFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NearestMipmapLinearFilter",
+      "name": "NearestMipmapLinearFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NearestMipmapNearestFilter",
+      "name": "NearestMipmapNearestFilter",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NeutralToneMapping",
+      "name": "NeutralToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NeverCompare",
+      "name": "NeverCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NeverDepth",
+      "name": "NeverDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NeverStencilFunc",
+      "name": "NeverStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NoBlending",
+      "name": "NoBlending",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NoColorSpace",
+      "name": "NoColorSpace",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NoToneMapping",
+      "name": "NoToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NormalAnimationBlendMode",
+      "name": "NormalAnimationBlendMode",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NormalBlending",
+      "name": "NormalBlending",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NotEqualCompare",
+      "name": "NotEqualCompare",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NotEqualDepth",
+      "name": "NotEqualDepth",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NotEqualStencilFunc",
+      "name": "NotEqualStencilFunc",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "NumberKeyframeTrack",
+      "name": "NumberKeyframeTrack",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Object3D",
+      "name": "Object3D",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ObjectLoader",
+      "name": "ObjectLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ObjectSpaceNormalMap",
+      "name": "ObjectSpaceNormalMap",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OctahedronGeometry",
+      "name": "OctahedronGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OneFactor",
+      "name": "OneFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OneMinusConstantAlphaFactor",
+      "name": "OneMinusConstantAlphaFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OneMinusConstantColorFactor",
+      "name": "OneMinusConstantColorFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OneMinusDstAlphaFactor",
+      "name": "OneMinusDstAlphaFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OneMinusDstColorFactor",
+      "name": "OneMinusDstColorFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OneMinusSrcAlphaFactor",
+      "name": "OneMinusSrcAlphaFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OneMinusSrcColorFactor",
+      "name": "OneMinusSrcColorFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "OrthographicCamera",
+      "name": "OrthographicCamera",
+      "category": "Cameras",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PCFShadowMap",
+      "name": "PCFShadowMap",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PCFSoftShadowMap",
+      "name": "PCFSoftShadowMap",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PMREMGenerator",
+      "name": "PMREMGenerator",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Path",
+      "name": "Path",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PerspectiveCamera",
+      "name": "PerspectiveCamera",
+      "category": "Cameras",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Plane",
+      "name": "Plane",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PlaneGeometry",
+      "name": "PlaneGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PlaneHelper",
+      "name": "PlaneHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PointLight",
+      "name": "PointLight",
+      "category": "Lights and shadows",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PointLightHelper",
+      "name": "PointLightHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Points",
+      "name": "Points",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PointsMaterial",
+      "name": "PointsMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PolarGridHelper",
+      "name": "PolarGridHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PolyhedronGeometry",
+      "name": "PolyhedronGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PositionalAudio",
+      "name": "PositionalAudio",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PropertyBinding",
+      "name": "PropertyBinding",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "PropertyMixer",
+      "name": "PropertyMixer",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "QuadraticBezierCurve",
+      "name": "QuadraticBezierCurve",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "QuadraticBezierCurve3",
+      "name": "QuadraticBezierCurve3",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Quaternion",
+      "name": "Quaternion",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "QuaternionKeyframeTrack",
+      "name": "QuaternionKeyframeTrack",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "QuaternionLinearInterpolant",
+      "name": "QuaternionLinearInterpolant",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RED_GREEN_RGTC2_Format",
+      "name": "RED_GREEN_RGTC2_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RED_RGTC1_Format",
+      "name": "RED_RGTC1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "REVISION",
+      "name": "REVISION",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBADepthPacking",
+      "name": "RGBADepthPacking",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBAFormat",
+      "name": "RGBAFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBAIntegerFormat",
+      "name": "RGBAIntegerFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_10x10_Format",
+      "name": "RGBA_ASTC_10x10_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_10x5_Format",
+      "name": "RGBA_ASTC_10x5_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_10x6_Format",
+      "name": "RGBA_ASTC_10x6_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_10x8_Format",
+      "name": "RGBA_ASTC_10x8_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_12x10_Format",
+      "name": "RGBA_ASTC_12x10_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_12x12_Format",
+      "name": "RGBA_ASTC_12x12_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_4x4_Format",
+      "name": "RGBA_ASTC_4x4_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_5x4_Format",
+      "name": "RGBA_ASTC_5x4_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_5x5_Format",
+      "name": "RGBA_ASTC_5x5_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_6x5_Format",
+      "name": "RGBA_ASTC_6x5_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_6x6_Format",
+      "name": "RGBA_ASTC_6x6_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_8x5_Format",
+      "name": "RGBA_ASTC_8x5_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_8x6_Format",
+      "name": "RGBA_ASTC_8x6_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ASTC_8x8_Format",
+      "name": "RGBA_ASTC_8x8_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_BPTC_Format",
+      "name": "RGBA_BPTC_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_ETC2_EAC_Format",
+      "name": "RGBA_ETC2_EAC_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_PVRTC_2BPPV1_Format",
+      "name": "RGBA_PVRTC_2BPPV1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_PVRTC_4BPPV1_Format",
+      "name": "RGBA_PVRTC_4BPPV1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_S3TC_DXT1_Format",
+      "name": "RGBA_S3TC_DXT1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_S3TC_DXT3_Format",
+      "name": "RGBA_S3TC_DXT3_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBA_S3TC_DXT5_Format",
+      "name": "RGBA_S3TC_DXT5_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBDepthPacking",
+      "name": "RGBDepthPacking",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBFormat",
+      "name": "RGBFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGBIntegerFormat",
+      "name": "RGBIntegerFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGB_BPTC_SIGNED_Format",
+      "name": "RGB_BPTC_SIGNED_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGB_BPTC_UNSIGNED_Format",
+      "name": "RGB_BPTC_UNSIGNED_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGB_ETC1_Format",
+      "name": "RGB_ETC1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGB_ETC2_Format",
+      "name": "RGB_ETC2_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGB_PVRTC_2BPPV1_Format",
+      "name": "RGB_PVRTC_2BPPV1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGB_PVRTC_4BPPV1_Format",
+      "name": "RGB_PVRTC_4BPPV1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGB_S3TC_DXT1_Format",
+      "name": "RGB_S3TC_DXT1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGDepthPacking",
+      "name": "RGDepthPacking",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGFormat",
+      "name": "RGFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RGIntegerFormat",
+      "name": "RGIntegerFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RawShaderMaterial",
+      "name": "RawShaderMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Ray",
+      "name": "Ray",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Raycaster",
+      "name": "Raycaster",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RectAreaLight",
+      "name": "RectAreaLight",
+      "category": "Lights and shadows",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RedFormat",
+      "name": "RedFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RedIntegerFormat",
+      "name": "RedIntegerFormat",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ReinhardToneMapping",
+      "name": "ReinhardToneMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RenderTarget",
+      "name": "RenderTarget",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RenderTarget3D",
+      "name": "RenderTarget3D",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RepeatWrapping",
+      "name": "RepeatWrapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ReplaceStencilOp",
+      "name": "ReplaceStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ReverseSubtractEquation",
+      "name": "ReverseSubtractEquation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "RingGeometry",
+      "name": "RingGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SIGNED_RED_GREEN_RGTC2_Format",
+      "name": "SIGNED_RED_GREEN_RGTC2_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SIGNED_RED_RGTC1_Format",
+      "name": "SIGNED_RED_RGTC1_Format",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SRGBColorSpace",
+      "name": "SRGBColorSpace",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SRGBTransfer",
+      "name": "SRGBTransfer",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Scene",
+      "name": "Scene",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShaderChunk",
+      "name": "ShaderChunk",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShaderLib",
+      "name": "ShaderLib",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShaderMaterial",
+      "name": "ShaderMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShadowMaterial",
+      "name": "ShadowMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Shape",
+      "name": "Shape",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShapeGeometry",
+      "name": "ShapeGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShapePath",
+      "name": "ShapePath",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShapeUtils",
+      "name": "ShapeUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ShortType",
+      "name": "ShortType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Skeleton",
+      "name": "Skeleton",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SkeletonHelper",
+      "name": "SkeletonHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SkinnedMesh",
+      "name": "SkinnedMesh",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Source",
+      "name": "Source",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Sphere",
+      "name": "Sphere",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SphereGeometry",
+      "name": "SphereGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Spherical",
+      "name": "Spherical",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SphericalHarmonics3",
+      "name": "SphericalHarmonics3",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SplineCurve",
+      "name": "SplineCurve",
+      "category": "Curves and paths",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SpotLight",
+      "name": "SpotLight",
+      "category": "Lights and shadows",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SpotLightHelper",
+      "name": "SpotLightHelper",
+      "category": "Helpers",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Sprite",
+      "name": "Sprite",
+      "category": "Scene objects",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SpriteMaterial",
+      "name": "SpriteMaterial",
+      "category": "Materials",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SrcAlphaFactor",
+      "name": "SrcAlphaFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SrcAlphaSaturateFactor",
+      "name": "SrcAlphaSaturateFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SrcColorFactor",
+      "name": "SrcColorFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StaticCopyUsage",
+      "name": "StaticCopyUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StaticDrawUsage",
+      "name": "StaticDrawUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StaticReadUsage",
+      "name": "StaticReadUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StereoCamera",
+      "name": "StereoCamera",
+      "category": "Cameras",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StreamCopyUsage",
+      "name": "StreamCopyUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StreamDrawUsage",
+      "name": "StreamDrawUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StreamReadUsage",
+      "name": "StreamReadUsage",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "StringKeyframeTrack",
+      "name": "StringKeyframeTrack",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SubtractEquation",
+      "name": "SubtractEquation",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "SubtractiveBlending",
+      "name": "SubtractiveBlending",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TOUCH",
+      "name": "TOUCH",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TangentSpaceNormalMap",
+      "name": "TangentSpaceNormalMap",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TetrahedronGeometry",
+      "name": "TetrahedronGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Texture",
+      "name": "Texture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TextureLoader",
+      "name": "TextureLoader",
+      "category": "Loaders",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TextureUtils",
+      "name": "TextureUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Timer",
+      "name": "Timer",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TimestampQuery",
+      "name": "TimestampQuery",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TorusGeometry",
+      "name": "TorusGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TorusKnotGeometry",
+      "name": "TorusKnotGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Triangle",
+      "name": "Triangle",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TriangleFanDrawMode",
+      "name": "TriangleFanDrawMode",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TriangleStripDrawMode",
+      "name": "TriangleStripDrawMode",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TrianglesDrawMode",
+      "name": "TrianglesDrawMode",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "TubeGeometry",
+      "name": "TubeGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UVMapping",
+      "name": "UVMapping",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Uint16BufferAttribute",
+      "name": "Uint16BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Uint32BufferAttribute",
+      "name": "Uint32BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Uint8BufferAttribute",
+      "name": "Uint8BufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Uint8ClampedBufferAttribute",
+      "name": "Uint8ClampedBufferAttribute",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Uniform",
+      "name": "Uniform",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UniformsGroup",
+      "name": "UniformsGroup",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UniformsLib",
+      "name": "UniformsLib",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UniformsUtils",
+      "name": "UniformsUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedByteType",
+      "name": "UnsignedByteType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedInt101111Type",
+      "name": "UnsignedInt101111Type",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedInt248Type",
+      "name": "UnsignedInt248Type",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedInt5999Type",
+      "name": "UnsignedInt5999Type",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedIntType",
+      "name": "UnsignedIntType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedShort4444Type",
+      "name": "UnsignedShort4444Type",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedShort5551Type",
+      "name": "UnsignedShort5551Type",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "UnsignedShortType",
+      "name": "UnsignedShortType",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "VSMShadowMap",
+      "name": "VSMShadowMap",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Vector2",
+      "name": "Vector2",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Vector3",
+      "name": "Vector3",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "Vector4",
+      "name": "Vector4",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "VectorKeyframeTrack",
+      "name": "VectorKeyframeTrack",
+      "category": "Math",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "VideoFrameTexture",
+      "name": "VideoFrameTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "VideoTexture",
+      "name": "VideoTexture",
+      "category": "Textures",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGL3DRenderTarget",
+      "name": "WebGL3DRenderTarget",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGLArrayRenderTarget",
+      "name": "WebGLArrayRenderTarget",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGLCoordinateSystem",
+      "name": "WebGLCoordinateSystem",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGLCubeRenderTarget",
+      "name": "WebGLCubeRenderTarget",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGLRenderTarget",
+      "name": "WebGLRenderTarget",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGLRenderer",
+      "name": "WebGLRenderer",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGLUtils",
+      "name": "WebGLUtils",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebGPUCoordinateSystem",
+      "name": "WebGPUCoordinateSystem",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WebXRController",
+      "name": "WebXRController",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WireframeGeometry",
+      "name": "WireframeGeometry",
+      "category": "Geometries",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "WrapAroundEnding",
+      "name": "WrapAroundEnding",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ZeroCurvatureEnding",
+      "name": "ZeroCurvatureEnding",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ZeroFactor",
+      "name": "ZeroFactor",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ZeroSlopeEnding",
+      "name": "ZeroSlopeEnding",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "ZeroStencilOp",
+      "name": "ZeroStencilOp",
+      "category": "Constants",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    },
+    {
+      "id": "createCanvasElement",
+      "name": "createCanvasElement",
+      "category": "Other exports",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    }
+  ],
+  "excluded": []
+}

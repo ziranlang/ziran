@@ -25,7 +25,8 @@
         "love",
         "react",
         "mui",
-        "cui"
+        "cui",
+        "three"
       ]
     },
     "sources": {

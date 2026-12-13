@@ -59,6 +59,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -85,7 +86,8 @@ public class ZxActivity extends ResultActivity {
         int kind, int x, int y, int modifiers, int tool);
     private native boolean nativeKey(
         int key, String text, int modifiers, boolean editing);
-    private native void nativeText(String value);
+    private native void nativeFinishKey();
+    private native void nativeText(String value, int anchor, int caret);
     private native void nativeSelection(int anchor, int caret);
     private native boolean nativeDismiss();
     private native void nativeScroll(int x, int y);
@@ -182,6 +184,10 @@ public class ZxActivity extends ResultActivity {
     private FrameLayout root;
     private SceneView view;
     private EditText editor;
+    private String[] editorLayout;
+    private float editorScale, editorOffsetX, editorOffsetY;
+    private int textChangeDepth, editorRevision;
+    private final ArrayList<CharacterStyle> editorStyles = new ArrayList<>();
     private boolean pictureEnabled, pictureEntering, pictureVisible;
     private boolean stopped, resumed, openingOwnScreen, watchingRecents;
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
@@ -578,10 +584,20 @@ public class ZxActivity extends ResultActivity {
             int code = KeyInput.code(event);
             boolean editing = editor != null && editor.hasFocus();
             if (code != 0) {
-                if (event.getAction() == KeyEvent.ACTION_DOWN
-                    && nativeKey(code, KeyInput.text(event),
-                        KeyInput.modifiers(event.getMetaState()), editing))
-                    return true;
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    if (nativeKey(code, KeyInput.text(event),
+                            KeyInput.modifiers(event.getMetaState()), editing))
+                        return true;
+                    if (editing) {
+                        // Let Android publish text and selection together. Only a key
+                        // that changed neither needs a separate handler refresh.
+                        int revision = editorRevision;
+                        boolean consumed = super.dispatchKeyEvent(event);
+                        if (started && editorRevision == revision)
+                            nativeFinishKey();
+                        return consumed;
+                    }
+                }
                 if (!editing)
                     return true;
             }
@@ -1196,6 +1212,23 @@ public class ZxActivity extends ResultActivity {
                 return InputType.TYPE_CLASS_TEXT;
         }
     }
+    private boolean sameEditorLayout(String[] input) {
+        if (editorLayout == null || editorScale != scale || editorOffsetX != offsetX
+            || editorOffsetY != offsetY)
+            return false;
+        // Value, caret requests and rich runs are applied independently.
+        for (int i = 0; i < input.length; i++) {
+            if (i != 1 && (i < 33 || i == 38) && !input[i].equals(editorLayout[i]))
+                return false;
+        }
+        return true;
+    }
+
+    private void editorStyle(Editable text, CharacterStyle style, int start, int end) {
+        editorStyles.add(style);
+        text.setSpan(style, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
     private void syncEditor() {
         String[] input = nativeInput();
         if (input == null) {
@@ -1204,6 +1237,9 @@ public class ZxActivity extends ResultActivity {
                     .hideSoftInputFromWindow(editor.getWindowToken(), 0);
                 root.removeView(editor);
                 editor = null;
+                editorLayout = null;
+                editorStyles.clear();
+                editorSelectionSpan = null;
                 configuredType = -1;
                 maximumLength = -2;
             }
@@ -1211,6 +1247,7 @@ public class ZxActivity extends ResultActivity {
             return;
         }
         boolean changed = !focused.equals(input[0]);
+        boolean layoutChanged = changed || !sameEditorLayout(input);
         // Creating the field can report selection (0, 0) before its text is
         // bound. Guard setup too so Enter uses the caret shown on screen.
         updating = true;
@@ -1221,7 +1258,8 @@ public class ZxActivity extends ResultActivity {
                     super.onSelectionChanged(start, end);
                     if (editor == this) {
                         updateSelectionColor();
-                        if (!updating && started)
+                        if (!updating && started && textChangeDepth == 0 && start >= 0
+                            && end >= 0)
                             nativeSelection(start, end);
                     }
                 }
@@ -1231,25 +1269,99 @@ public class ZxActivity extends ResultActivity {
             editor.setBackground(null);
             editor.setHintTextColor(Color.TRANSPARENT);
             // The keyboard's Done action can arrive without a hardware Enter event.
-            editor.setOnEditorActionListener((field, action, event)
-                                                 -> event == null
-                    && action == EditorInfo.IME_ACTION_DONE && field == editor
-                    && started && !updating && nativeKey(KeyInput.ENTER, "", 0, true));
+            editor.setOnEditorActionListener((field, action, event) -> {
+                if (event != null || action != EditorInfo.IME_ACTION_DONE
+                    || field != editor || !started || updating)
+                    return false;
+                boolean consumed = nativeKey(KeyInput.ENTER, "", 0, true);
+                if (!consumed)
+                    nativeFinishKey();
+                return consumed;
+            });
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(
                     CharSequence s, int start, int count, int after) {
+                    textChangeDepth++;
                 }
                 public void onTextChanged(
                     CharSequence s, int start, int before, int count) {
-                    if (!updating && started)
-                        nativeText(s.toString());
                 }
                 public void afterTextChanged(Editable e) {
+                    if (--textChangeDepth > 0 || editor == null
+                        || e != editor.getText())
+                        return;
+                    if (!updating && started) {
+                        editorRevision++;
+                        nativeText(e.toString(), editor.getSelectionStart(),
+                            editor.getSelectionEnd());
+                    }
                     updateSelectionColor();
                 }
             });
             root.addView(editor);
         }
+        if (layoutChanged)
+            configureEditor(input);
+        int caretToken = Integer.parseInt(input[33]);
+        int caretValue = Integer.parseInt(input[34]);
+        // The native layout can consume focus before this view synchronizes.
+        // In that case -1 means the mapped position is already in the selection,
+        // including any newly exposed Markdown delimiters.
+        boolean newCaret = caretToken != appliedCaretToken;
+        boolean placeCaret = newCaret && caretValue >= 0;
+        appliedCaretToken = caretToken;
+        int selectionToken = Integer.parseInt(input[35]);
+        boolean placeSelection =
+            selectionToken != appliedSelectionToken || (newCaret && !placeCaret);
+        boolean replaceText =
+            !android.text.TextUtils.equals(editor.getText(), input[1]);
+        if (replaceText) {
+            int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
+            editor.setText(input[1]);
+            if (!placeCaret) {
+                anchor = changed ? input[1].length()
+                                 : Math.max(0, Math.min(anchor, input[1].length()));
+                end = changed ? input[1].length()
+                              : Math.max(0, Math.min(end, input[1].length()));
+                editor.setSelection(Math.min(anchor, end), Math.max(anchor, end));
+            }
+        }
+        if (placeSelection) {
+            appliedSelectionToken = selectionToken;
+            int length = editor.getText().length();
+            int anchor = Math.max(0, Math.min(Integer.parseInt(input[36]), length));
+            int caret = Math.max(0, Math.min(Integer.parseInt(input[37]), length));
+            editor.setSelection(Math.min(anchor, caret), Math.max(anchor, caret));
+        }
+        int caretAt = -1;
+        if (placeCaret) {
+            caretAt = Math.max(0, Math.min(caretValue, editor.getText().length()));
+            editor.setSelection(caretAt, caretAt);
+        }
+        if (replaceText || editorLayout == null || editorScale != scale
+            || !input[39].equals(editorLayout[39])
+            || !input[1].equals(editorLayout[1])) {
+            styleEditor(input[39]);
+        }
+        if (layoutChanged) {
+            positionEditor(input);
+            editorScale = scale;
+            editorOffsetX = offsetX;
+            editorOffsetY = offsetY;
+        }
+        editorLayout = input;
+        focused = input[0];
+        updating = false;
+        if (changed) {
+            editor.requestFocus();
+            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                .showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
+        }
+        if (caretAt >= 0)
+            nativeSelection(caretAt, caretAt);
+    }
+
+    private void configureEditor(String[] input) {
         editor.setTextColor(0xff000000 | Integer.parseInt(input[15]));
         int selectionStyle = Integer.parseInt(input[32]);
         int selectionBackground = Integer.parseInt(input[30]);
@@ -1292,54 +1404,19 @@ public class ZxActivity extends ResultActivity {
         }
         if (android.os.Build.VERSION.SDK_INT >= 26 && !input[13].isEmpty())
             editor.setAutofillHints(input[13].split(" "));
-        int caretToken = Integer.parseInt(input[33]);
-        int caretValue = Integer.parseInt(input[34]);
-        // The native layout can consume focus before this view synchronizes.
-        // In that case -1 means the mapped position is already in the selection,
-        // including any newly exposed Markdown delimiters.
-        boolean newCaret = caretToken != appliedCaretToken;
-        boolean placeCaret = newCaret && caretValue >= 0;
-        appliedCaretToken = caretToken;
-        int selectionToken = Integer.parseInt(input[35]);
-        boolean placeSelection =
-            selectionToken != appliedSelectionToken || (newCaret && !placeCaret);
-        if (!editor.getText().toString().equals(input[1])) {
-            int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
-            editor.setText(input[1]);
-            if (!placeCaret) {
-                anchor = changed ? input[1].length()
-                                 : Math.max(0, Math.min(anchor, input[1].length()));
-                end = changed ? input[1].length()
-                              : Math.max(0, Math.min(end, input[1].length()));
-                editor.setSelection(Math.min(anchor, end), Math.max(anchor, end));
-            }
-        }
-        if (placeSelection) {
-            appliedSelectionToken = selectionToken;
-            int length = editor.getText().length();
-            int anchor = Math.max(0, Math.min(Integer.parseInt(input[36]), length));
-            int caret = Math.max(0, Math.min(Integer.parseInt(input[37]), length));
-            editor.setSelection(Math.min(anchor, caret), Math.max(anchor, caret));
-        }
-        int caretAt = -1;
-        if (placeCaret) {
-            caretAt = Math.max(0, Math.min(caretValue, editor.getText().length()));
-            editor.setSelection(caretAt, caretAt);
-        }
-        // Apply the same plain-text run ranges used by the native layout.
-        // Updating spans must not replace text or reset IME composition/selection.
+    }
+
+    private void styleEditor(String runs) {
+        // Remove only our own spans. The keyboard owns composing underlines,
+        // suggestions and other transient styles on this same Editable.
         Editable styled = editor.getText();
-        for (CharacterStyle span :
-            styled.getSpans(0, styled.length(), CharacterStyle.class)) {
-            if (span != editorSelectionSpan
-                && (span instanceof StyleSpan || span instanceof AbsoluteSizeSpan
-                    || span instanceof ForegroundColorSpan
-                    || span instanceof UnderlineSpan
-                    || span instanceof StrikethroughSpan))
-                styled.removeSpan(span);
-        }
+        for (CharacterStyle span : editorStyles)
+            styled.removeSpan(span);
+        editorStyles.clear();
+        if (runs.isEmpty())
+            return;
         int runStart = 0;
-        for (String encoded : input[39].split(";")) {
+        for (String encoded : runs.split(";")) {
             if (encoded.isEmpty())
                 continue;
             String[] run = encoded.split(",");
@@ -1349,25 +1426,25 @@ public class ZxActivity extends ResultActivity {
                 int weight = Integer.parseInt(run[2]);
                 int style = (weight == 1 || weight >= 60 ? Typeface.BOLD : 0)
                     | (Integer.parseInt(run[3]) != 0 ? Typeface.ITALIC : 0);
-                styled.setSpan(new StyleSpan(style), runStart, runEnd,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                styled.setSpan(
+                editorStyle(styled, new StyleSpan(style), runStart, runEnd);
+                editorStyle(styled,
                     new AbsoluteSizeSpan(Math.round(Integer.parseInt(run[1]) * scale)),
-                    runStart, runEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                styled.setSpan(
+                    runStart, runEnd);
+                editorStyle(styled,
                     new ForegroundColorSpan(0xff000000 | Integer.parseInt(run[4])),
-                    runStart, runEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    runStart, runEnd);
                 int decoration = Integer.parseInt(run[5]);
                 if ((decoration & 1) != 0)
-                    styled.setSpan(new UnderlineSpan(), runStart, runEnd,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    editorStyle(styled, new UnderlineSpan(), runStart, runEnd);
                 if ((decoration & 2) != 0)
-                    styled.setSpan(new StrikethroughSpan(), runStart, runEnd,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    editorStyle(styled, new StrikethroughSpan(), runStart, runEnd);
             }
             runStart = runEnd;
         }
         updateSelectionColor();
+    }
+
+    private void positionEditor(String[] input) {
         editor.setHint(input[3]);
         int size = Integer.parseInt(input[17]);
         font(size, Integer.parseInt(input[22]), Integer.parseInt(input[23]));
@@ -1402,15 +1479,6 @@ public class ZxActivity extends ResultActivity {
         editor.setClipBounds(new Rect(clipX, clipY,
             clipX + Math.round(Integer.parseInt(input[28]) * scale),
             clipY + Math.round(Integer.parseInt(input[29]) * scale)));
-        focused = input[0];
-        updating = false;
-        if (changed) {
-            editor.requestFocus();
-            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
-                .showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
-        }
-        if (caretAt >= 0)
-            nativeSelection(caretAt, caretAt);
     }
 
     private final class SceneView extends View {

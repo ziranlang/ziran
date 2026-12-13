@@ -276,6 +276,29 @@ static int ascii_literal(const char *text, size_t size, size_t *length) {
   return 1;
 }
 
+/* Named static artwork and keys can use the same ZX string as a literal.
+ * A const pointer can still point into mutable storage. Only fold the array
+ * itself, with nonvolatile elements and a terminator inside its extent. */
+static const char *constant_ascii(CExpr *arg, size_t *length) {
+  CExpr *literal = arg;
+  size_t capacity = SIZE_MAX;
+  if (arg->kind == CX_NAME) {
+    CVar *var = (CVar *)arg->cast;
+    CType *type = var->type;
+    if (var->storage != 1 || !var->init || type->kind != C_ARRAY ||
+        type->base->qualifiers != C_QUAL_CONST) {
+      return NULL;
+    }
+    literal = c99_string_initializer(type, var->init);
+    capacity = type->count;
+  }
+  if (!literal || literal->kind != CX_STRING || c99_width(literal->type->base) != 1 ||
+      !ascii_literal(literal->text, literal->length, length) || *length >= capacity) {
+    return NULL;
+  }
+  return literal->text;
+}
+
 static uint32_t name_index(Emit *e, const char *text) {
   return string_index(e, text, strlen(text));
 }
@@ -2604,13 +2627,13 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     if (callee->kind == CX_NAME) {
       CVar *var = (CVar *)callee->cast;
       const char *name = var->name;
-      /* Calls to the portable header's UTF-8 decoder with an ASCII literal
-       * need neither C address materialization nor a runtime decoder. */
       CExpr *arg = expr->args;
-      size_t length;
-      if (var->function && !strcmp(name, "__zxv_decode_utf8") && arg && !arg->next &&
-          arg->kind == CX_STRING && ascii_literal(arg->text, arg->length, &length)) {
-        return TEMP(e, STRING, frontend_string(e->frontend, arg->text, length));
+      if (var->function && !strcmp(name, "__zxv_decode_utf8") && arg && !arg->next) {
+        size_t length;
+        const char *text = constant_ascii(arg, &length);
+        if (text) {
+          return TEMP(e, STRING, frontend_string(e->frontend, text, length));
+        }
       }
       if (!var->function && var->type->kind == C_FUNCTION &&
           (var->storage == 1 ||

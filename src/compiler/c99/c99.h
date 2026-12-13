@@ -79,6 +79,8 @@ enum {
   C_VALUE
 };
 
+enum { C_QUAL_CONST = 1, C_QUAL_VOLATILE = 2, C_QUAL_RESTRICT = 4 };
+
 struct CType {
   int kind;
   int is_unsigned;

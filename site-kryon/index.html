@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#00864b">
-  <meta name="description" content="Kryon builds focused desktop applications with the Ziran SDK: Terminal, Explorer and Workbook. One C99 core, shared C modules, native Linux apps.">
-  <title>Kryon — Applications made with Ziran</title>
+  <meta name="description" content="Kryon: desktop apps built with Ziran. Try Explorer and the terminal live in your browser.">
+  <title>Kryon — Desktop apps built with Ziran</title>
   <link rel="canonical" href="https://kryonlabs.com/">
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon-32.png" type="image/png">
@@ -13,109 +13,119 @@
   <link rel="stylesheet" href="assets/site.css">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kryonlabs.com/">
-  <meta property="og:title" content="Kryon — Applications made with Ziran">
-  <meta property="og:description" content="Terminal, Explorer and Workbook: checked TS/TSX desktop apps compiled by the Ziran SDK.">
+  <meta property="og:title" content="Kryon — Desktop apps built with Ziran">
+  <meta property="og:description" content="Try Explorer and the terminal live in your browser.">
   <meta property="og:image" content="https://kryonlabs.com/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <script defer src="theme.js"></script>
+  <script defer src="live.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header"><div class="site-header-inner">
-    <a class="brand" href="index.html" aria-label="Kryon home"><img src="assets/brand/mark.svg" alt="" width="30" height="30"><span>Kryon</span></a>
+    <a class="brand" href="./" aria-label="Kryon home"><img src="assets/brand/mark.png" alt="" width="30" height="30"><span>Kryon</span></a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
     <nav class="header-nav" id="primary-nav" aria-label="Primary">
-      <a href="apps/terminal.html">Terminal</a>
-      <a href="apps/explorer.html">Explorer</a>
-      <a href="apps/workbook.html">Workbook</a>
-      <a href="getting-started.html">Get started</a>
+      <a href="#try">Try it</a>
+      <a href="#apps">Apps</a>
+      <a href="#build">Build</a>
       <a href="https://ziran-lang.org">Ziran ↗</a>
-      <a href="https://git.waozi.xyz/kryon">Gitea ↗</a>
-      <button class="theme-toggle" type="button" aria-label="Switch color theme"></button>
+      <button class="theme-toggle" type="button" aria-label="Switch color theme">◐</button>
     </nav>
   </div></header>
   <main id="main">
-    <section class="hero"><div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">Applications made with Ziran</p>
-        <h1>Focused desktop apps, built on the Ziran SDK.</h1>
-        <p class="hero-lead">Kryon Terminal, Explorer and Workbook are checked TypeScript/TSX applications compiled by Ziran — one C99 core, shared C modules, native Linux executables. Ziran owns the language, UI components and modules; Kryon ships the apps.</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="getting-started.html">Build the apps <span aria-hidden="true">→</span></a>
-          <a class="btn" href="https://ziran-lang.org">Ziran SDK <span aria-hidden="true">↗</span></a>
+    <section class="hero hero-live"><div class="wrap">
+      <div class="hero-row">
+        <img class="hero-dragon" src="assets/brand/dragon.webp" alt="The Kryon dragon" width="256" height="256">
+        <div>
+          <h1>Desktop apps built with Ziran.</h1>
+          <p class="hero-lead">Try them right here. The same code runs on your desktop.</p>
         </div>
       </div>
-      <div class="hero-mascot">
-        <img src="assets/brand/mascot-dragon.png" alt="The Kryon dragon mascot" width="512" height="512">
-        <p class="mascot-caption">The Kryon dragon.</p>
+
+      <div class="stage" id="try">
+        <div class="stage-bar">
+          <div class="stage-tabs" role="tablist" aria-label="Live apps">
+            <button role="tab" id="tab-explorer" aria-controls="live-explorer" aria-selected="true" type="button">Explorer</button>
+            <button role="tab" id="tab-kanban" aria-controls="live-kanban" aria-selected="false" tabindex="-1" type="button">Kanban</button>
+            <button role="tab" id="tab-terminal" aria-controls="live-terminal" aria-selected="false" tabindex="-1" type="button">Terminal</button>
+          </div>
+          <span class="stage-live">Live</span>
+          <a class="stage-open" id="stage-open" href="live/explorer/" target="_blank" rel="noopener" aria-label="Open full screen"><span>Full screen</span> ↗</a>
+        </div>
+        <div class="stage-panel" id="live-explorer" role="tabpanel" aria-labelledby="tab-explorer">
+          <iframe title="Explorer, running live" src="live/explorer/" loading="eager"></iframe>
+          <p class="stage-hint">Open folders, switch views, rename with F2. The files stay in this page.</p>
+        </div>
+        <div class="stage-panel" id="live-kanban" role="tabpanel" aria-labelledby="tab-kanban" hidden>
+          <iframe title="Kanban, running live" data-src="live/kanban/"></iframe>
+          <p class="stage-hint">Add a card with +, then drag it to another column.</p>
+        </div>
+        <div class="stage-panel stage-panel-terminal" id="live-terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
+          <iframe title="Terminal view, running live" data-src="live/terminal/"></iframe>
+          <p class="stage-hint">Click and type. Shell sessions run in the desktop app.</p>
+        </div>
       </div>
     </div></section>
 
     <section class="section" id="apps"><div class="wrap">
-      <h2 class="section-title">Three apps, one system</h2>
-      <p class="section-lead">Each app is pinned in the <a href="https://git.waozi.xyz/ziran/ziran">Ziran checkout</a> under <code class="inline">apps/kryon/</code> and built from source with the current compiler and modules.</p>
-      <div class="app-grid">
+      <h2 class="section-title">The apps</h2>
+      <div class="app-grid app-grid-5">
         <article class="app-card">
-          <span class="app-tag">Terminal</span>
-          <h3>Kryon Terminal</h3>
-          <p>A tabbed terminal where every tab runs its own pseudoterminal, with scrollback, profiles and a drop-down mode.</p>
-          <ul>
-            <li>VT emulation and rendering from the C <code class="inline">terminal</code> module</li>
-            <li>Saved profiles and session restore</li>
-            <li>Full keyboard shortcut table</li>
-          </ul>
-          <a class="card-link" href="apps/terminal.html">About Terminal <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="app-card">
-          <span class="app-tag">File manager</span>
+          <span class="app-tag">Live above</span>
           <h3>Explorer</h3>
-          <p>A GTK and Thunar-style file manager: tabs, places sidebar, three view modes, and keyboard handling from the reference.</p>
-          <ul>
-            <li>Filesystem access through the namespace service</li>
-            <li>Icons, detailed and compact list views</li>
-            <li>Disabled entries show what is still pending</li>
-          </ul>
-          <a class="card-link" href="apps/explorer.html">About Explorer <span aria-hidden="true">→</span></a>
+          <p>File manager with tabs, places and three views.</p>
+          <a class="card-link" href="https://git.waozi.xyz/kryon/explorer">Source ↗</a>
         </article>
         <article class="app-card">
-          <span class="app-tag">Spreadsheets</span>
-          <h3>Workbook</h3>
-          <p>A spreadsheet for <code class="inline">.ods</code>, <code class="inline">.gnumeric</code> and <code class="inline">.csv</code> documents with formulas, charts and a command-line companion.</p>
-          <ul>
-            <li>In-place editing and a truthful formula bar</li>
-            <li>Embedded and formula charts</li>
-            <li><code class="inline">cell</code> CLI and the <code class="inline">geld</code> profile</li>
-          </ul>
-          <a class="card-link" href="apps/workbook.html">About Workbook <span aria-hidden="true">→</span></a>
+          <span class="app-tag">Live above</span>
+          <h3>Kanban</h3>
+          <p>Project boards kept as plain text files.</p>
+          <a class="card-link" href="https://git.waozi.xyz/kryon/kanban">Source ↗</a>
+        </article>
+        <article class="app-card">
+          <span class="app-tag">Linux desktop</span>
+          <h3>Terminal</h3>
+          <p>Tabs, panes, scrollback and profiles.</p>
+          <a class="card-link" href="https://git.waozi.xyz/kryon/terminal">Source ↗</a>
+        </article>
+        <article class="app-card">
+          <span class="app-tag">Browser</span>
+          <h3>Modules</h3>
+          <p>The catalog of Ziran modules.</p>
+          <a class="card-link" href="https://git.waozi.xyz/kryon/module-catalog">Source ↗</a>
+        </article>
+        <article class="app-card app-card-wide">
+          <div>
+            <span class="app-tag">Linux desktop</span>
+            <h3>Workbook</h3>
+            <p>Spreadsheets with formulas, styles and charts.</p>
+            <a class="card-link" href="https://git.waozi.xyz/kryon/workbook">Source ↗</a>
+          </div>
+          <img src="assets/showcase/workbook.webp" alt="Workbook with a small budget sheet and a computed total" width="820" height="300" loading="lazy">
         </article>
       </div>
     </div></section>
 
-    <section class="section"><div class="wrap ziran-band">
-      <div>
-        <h2 class="section-title">Ziran owns the platform</h2>
-        <p>The reusable parts live with Ziran: the language and compiler, the UI components, and the catalog of shared C modules every frontend uses. That documentation is maintained at <a href="https://ziran-lang.org">ziran-lang.org</a> — this site only presents the applications.</p>
-        <p>Build every app from source with the current tree; there are no vendored runtimes or legacy snapshots behind these pages.</p>
+    <section class="section" id="build"><div class="wrap">
+      <h2 class="section-title">Build one</h2>
+      <pre class="codeblock"><code>git clone https://git.waozi.xyz/ziran/ziran.git &amp;&amp; cd ziran &amp;&amp; make
+git submodule update --init apps/kryon/explorer
+(cd apps/kryon/explorer &amp;&amp; ../../../ziran install)
+./ziran build apps/kryon/explorer/explorer.tsx --target native -o explorer
+./explorer</code></pre>
+      <div class="actions">
+        <a class="btn btn-primary" href="getting-started.html">All apps <span aria-hidden="true">→</span></a>
+        <a class="btn" href="https://ziran-lang.org/get-started">Ziran SDK <span aria-hidden="true">↗</span></a>
       </div>
-      <ul class="ziran-points">
-        <li><a href="https://ziran-lang.org/get-started.html">Get started with Ziran</a></li>
-        <li><a href="https://ziran-lang.org/ui.html">Ziran UI components</a></li>
-        <li><a href="https://ziran-lang.org/modules/">Module catalog</a></li>
-        <li><a href="https://ziran-lang.org/examples.html">Verified examples</a></li>
-      </ul>
     </div></section>
   </main>
   <footer class="site-footer"><div class="wrap">
-    <p class="footer-brand"><img src="assets/brand/mark.svg" alt="" width="30" height="30">Kryon</p>
+    <p class="footer-brand"><img src="assets/brand/mark.png" alt="" width="30" height="30">Kryon</p>
     <nav class="footer-links" aria-label="Footer">
-      <a href="apps/terminal.html">Terminal</a>
-      <a href="apps/explorer.html">Explorer</a>
-      <a href="apps/workbook.html">Workbook</a>
-      <a href="getting-started.html">Get started</a>
       <a href="https://ziran-lang.org">ziran-lang.org</a>
-      <a href="https://git.waozi.xyz/kryon">git.waozi.xyz/kryon</a>
+      <a href="https://git.waozi.xyz/kryon">Source</a>
     </nav>
-    <p class="footer-note">Kryon applications are open source and build from source with the Ziran SDK.</p>
   </div></footer>
 </body>
 </html>

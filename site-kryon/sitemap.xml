@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://kryonlabs.com/</loc></url>
-  <url><loc>https://kryonlabs.com/apps/terminal.html</loc></url>
-  <url><loc>https://kryonlabs.com/apps/explorer.html</loc></url>
-  <url><loc>https://kryonlabs.com/apps/workbook.html</loc></url>
-  <url><loc>https://kryonlabs.com/getting-started.html</loc></url>
+  <url><loc>https://kryonlabs.com/getting-started</loc></url>
 </urlset>

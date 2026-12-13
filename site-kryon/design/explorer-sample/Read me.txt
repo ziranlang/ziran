@@ -1,0 +1,4 @@
+Welcome to Explorer.
+
+This folder lives in your browser. Create, rename, move and delete
+files here. Nothing leaves this page, and a reload starts fresh.

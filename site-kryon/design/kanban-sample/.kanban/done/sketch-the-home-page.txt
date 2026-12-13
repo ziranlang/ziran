@@ -1,0 +1,5 @@
+Sketch the home page
+
+## Log
+2026-12-13 16:55 owner: moved from todo to done
+2026-12-13 16:55 owner: done

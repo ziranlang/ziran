@@ -381,12 +381,38 @@ const iteratorPrototype = Object.getPrototypeOf(
 // Iterator sequencing and explicit resource management postdate some hosts.
 if (typeof iteratorPrototype.includes !== "function") {
   Object.defineProperty(iteratorPrototype, "includes", {
-    value: function includes(searchElement) {
-      const iterator = this[Symbol.iterator] ? this[Symbol.iterator]() : this;
+    value: function includes(
+      this: any,
+      searchElement: unknown,
+      skippedElements?: unknown
+    ) {
+      // Iterator helpers are generic: the receiver's next method is read
+      // exactly once because a getter must not run again for every step,
+      // and a plain iterator outside the Iterator.prototype chain is still
+      // a valid receiver.
+      const iterator = this;
+      const next = iterator?.next;
+      if (typeof next !== "function") {
+        throw new TypeError("Iterator includes requires a callable next");
+      }
+      let skipped = skippedElements === undefined ? 0 : Math.trunc(+skippedElements);
+      if (Number.isNaN(skipped) || skipped < 0) {
+        skipped = 0;
+      }
+      type IteratorStep = { done?: boolean; value?: unknown } | undefined;
       try {
+        for (; skipped > 0; skipped--) {
+          // Skipping counts steps only; a naturally exhausted iterator
+          // returns false without closing itself, even for +Infinity or
+          // Number.MAX_SAFE_INTEGER.
+          const step = Reflect.apply(next, iterator, []) as IteratorStep;
+          if (!step || step.done) {
+            return false;
+          }
+        }
         for (;;) {
-          const step = iterator.next();
-          if (step.done) {
+          const step = Reflect.apply(next, iterator, []) as IteratorStep;
+          if (!step || step.done) {
             return false;
           }
           const value = step.value;
@@ -2622,7 +2648,12 @@ function getProperty(obj, key) {
       obj instanceof WeakRef ||
       obj instanceof FinalizationRegistry ||
       obj instanceof ZxResourceStack ||
-      (typeof obj.next === "function" && typeof obj[Symbol.iterator] === "function") ||
+      // Iterator helpers read next exactly once, so qualifying iterator
+      // receivers must not probe the next getter here. The iterator
+      // prototypes themselves stay unbound so explicit .call receivers work.
+      (Symbol.iterator in obj &&
+        obj !== iteratorPrototype &&
+        obj !== runtimeIteratorPrototype) ||
       obj instanceof Error ||
       obj instanceof RegExp ||
       obj instanceof Date ||

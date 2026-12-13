@@ -12,14 +12,124 @@ export type Binding = [
   kind:
     | "var"
     | "lexical"
+    | "const"
+    | "moduleConst"
+    | "moduleLet"
     | "reference"
     | "import"
     | "moduleMeta"
     | "documentMeta"
     | "window"
     | "undefined",
-  name: string
+  name: string,
+  initializer?: number
 ];
+
+const uninitialized = Symbol();
+
+type Cell = { constant: boolean; value: unknown };
+type Declaration = { name: string; cell?: Cell };
+
+// Script tags share document bindings. A module's own let/const slots stay
+// private, even when another script declares the same name on the page.
+class ScriptBindings {
+  private lexical = new Map<string, Cell>();
+  private variables = new Set<string>();
+  private declarations = new Map<string, Declaration[]>();
+
+  bind(slots: unknown[], binding: Binding) {
+    const [module, slot, kind, name, initializer] = binding;
+    const scoped = kind === "moduleLet" || kind === "moduleConst";
+    const local: Cell | undefined =
+      scoped || kind === "lexical" || kind === "const"
+        ? {
+            constant: kind === "const" || kind === "moduleConst",
+            value: initializer === undefined ? undefined : uninitialized
+          }
+        : undefined;
+    if (!scoped && kind !== "reference") {
+      const list = this.declarations.get(module) ?? [];
+      list.push({ name, cell: local });
+      this.declarations.set(module, list);
+    }
+    if (initializer !== undefined) {
+      if (
+        !local ||
+        !Number.isInteger(initializer) ||
+        initializer < 0 ||
+        initializer >= slots.length ||
+        initializer === slot
+      ) {
+        throw Error(`Invalid initializer ${module}:${name}`);
+      }
+      Object.defineProperty(slots, initializer, {
+        set(value) {
+          if (local.value !== uninitialized) {
+            throw Error(`Invalid initialization of '${name}'`);
+          }
+          local.value = value;
+        }
+      });
+    }
+    const lookup = () => {
+      const cell = local ?? this.lexical.get(name);
+      if (cell?.value === uninitialized) {
+        throw new ReferenceError(`Cannot access '${name}' before initialization`);
+      }
+      return cell;
+    };
+    Object.defineProperty(slots, slot, {
+      get() {
+        const cell = lookup();
+        return cell ? cell.value : window[name];
+      },
+      set(value) {
+        const cell = lookup();
+        if (!cell) {
+          window[name] = value;
+        } else if (cell.constant) {
+          throw new TypeError("Assignment to constant variable.");
+        } else {
+          cell.value = value;
+        }
+      }
+    });
+  }
+
+  declare(module: string) {
+    const declarations = this.declarations.get(module);
+    if (!declarations) {
+      return;
+    }
+    // An invalid script must leave no bindings behind, including declarations
+    // that precede the conflicting one in source order.
+    for (const { name, cell } of declarations) {
+      if (
+        this.lexical.has(name) ||
+        (cell &&
+          (this.variables.has(name) ||
+            Object.getOwnPropertyDescriptor(window, name)?.configurable === false))
+      ) {
+        throw new SyntaxError(`Identifier '${name}' has already been declared`);
+      }
+    }
+    for (const { name, cell } of declarations) {
+      if (cell) {
+        this.lexical.set(name, cell);
+      } else {
+        this.variables.add(name);
+        if (!Object.hasOwn(window, name)) {
+          Object.defineProperty(window, name, {
+            value: undefined,
+            writable: true,
+            enumerable: true,
+            configurable: false
+          });
+        }
+      }
+    }
+  }
+}
 
 // A document has one set of module slots, shared by all its script tags.
 // Only the parser (or a handler declaration) starts a script's body.
@@ -63,11 +173,9 @@ export function install(
     }
     return pending;
   }
-  // Classic var/function declarations are live Window properties. Global
-  // lexical bindings are shared by scripts without appearing on Window.
-  const lexical = new Map<string, unknown>();
-  const declarations = new Map<string, string[]>();
-  for (const [module, slot, kind, name] of bindings) {
+  const globals = new ScriptBindings();
+  for (const binding of bindings) {
+    const [module, slot, kind, name] = binding;
     const i = modules.get(module);
     if (
       i === undefined ||
@@ -96,35 +204,14 @@ export function install(
       runtime.globals[i][slot] = kind === "window" ? window : undefined;
       continue;
     }
-    if (kind === "lexical") {
-      const list = declarations.get(module) ?? [];
-      list.push(name);
-      declarations.set(module, list);
-    }
-    Object.defineProperty(runtime.globals[i], slot, {
-      get() {
-        return lexical.has(name) ? lexical.get(name) : window[name];
-      },
-      set(value) {
-        if (lexical.has(name)) {
-          lexical.set(name, value);
-        } else {
-          window[name] = value;
-        }
-      }
-    });
+    globals.bind(runtime.globals[i], binding);
   }
   function evaluate(id: number) {
     const name = names.get(id);
     if (name === undefined) {
       throw Error(`Unknown ZX script ${id}`);
     }
-    for (const key of declarations.get(name) ?? []) {
-      if (lexical.has(key)) {
-        throw new SyntaxError(`Identifier '${key}' has already been declared`);
-      }
-      lexical.set(key, undefined);
-    }
+    globals.declare(name);
     runtime.export(name, "[[evaluate]]")();
     return name;
   }

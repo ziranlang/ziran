@@ -1,4 +1,5 @@
 #include "providers.h"
+#include "frontend.h"
 #include "../zx/opcodes.h"
 #include "../zx/sha256.h"
 #include "packages.h"
@@ -120,6 +121,14 @@ int driver_web(Driver *d, const char *output) {
   }
   const char *scratch = driver_build_scratch(d);
   driver_write_image(&d->runtime->program, driver_path(d, scratch, "app.zx"));
+  if (site) {
+    Arena arena = {0};
+    ZxProgram scripts = frontend_website_scripts(&arena, d->runtime);
+    if (scripts.module_count) {
+      driver_write_image(&scripts, driver_path(d, scratch, "scripts.zx"));
+    }
+    source_free(&arena);
+  }
   driver_argument(d, "node");
   driver_argument(d, driver_path(d, d->root, "tools/web/build.ts"));
   driver_argument(d, scratch);

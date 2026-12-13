@@ -2,93 +2,10 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
-import { encode, OP, type ZxProgram } from "../../src/zx/format.ts";
+import type { ZxProgram } from "../../src/zx/format.ts";
 import type { Binding, ScriptEntry } from "../../src/platform/web/website.ts";
 
 const siteIndex = "application/vnd.ziran.site+json";
-
-// The browser already has the HTML and media at their public URLs. Select
-// the executable modules from the linked image without embedding the native
-// view or copying its binary resources into the parser-blocking runtime.
-function scriptImage(p: ZxProgram, entries: ScriptEntry[]) {
-  const names = new Set(entries.map(([, name]) => name));
-  const modules = new Map<number, number>();
-  const functions = new Map<number, number>();
-  p.modules.forEach((m, i) => {
-    if (names.has(p.strings[m.id])) {
-      modules.set(i, modules.size);
-    }
-  });
-  p.functions.forEach((fn, i) => {
-    if (modules.has(fn.module)) {
-      functions.set(i, functions.size);
-    }
-  });
-  function index(table: Map<number, number>, id: number) {
-    const value = table.get(id);
-    if (value === undefined) {
-      throw Error("Invalid website script dependency");
-    }
-    return value;
-  }
-  const strings: string[] = [];
-  const stringIds = new Map<number, number>();
-  function string(id: number) {
-    if (!stringIds.has(id)) {
-      stringIds.set(id, strings.length);
-      strings.push(p.strings[id]);
-    }
-    return stringIds.get(id);
-  }
-  return encode({
-    modules: Array.from(modules.keys(), (i) => ({
-      id: string(p.modules[i].id),
-      slots: p.modules[i].slots,
-      init: index(functions, p.modules[i].init),
-      exports: p.modules[i].exports.map((e) => ({
-        ...e,
-        name: string(e.name),
-        signature: string(e.signature)
-      }))
-    })),
-    functions: Array.from(functions.keys(), (i) => {
-      const fn = p.functions[i];
-      return {
-        ...fn,
-        name: string(fn.name),
-        module: index(modules, fn.module),
-        code: fn.code.map((op) => {
-          switch (op[0]) {
-            case OP.STRING:
-              return [op[0], op[1], string(op[2])];
-            case OP.OBJECT:
-              return op.map((v, i) => (i >= 2 && !(i % 2) ? string(v) : v));
-            case OP.METHOD:
-            case OP.METHOD_SPREAD:
-              return [op[0], op[1], op[2], string(op[3]), ...op.slice(4)];
-            case OP.CLOSURE:
-              return [op[0], op[1], index(functions, op[2]), ...op.slice(3)];
-            case OP.GLOBAL_GET:
-              return [op[0], op[1], index(modules, op[2]), op[3]];
-            case OP.GLOBAL_SET:
-              return [op[0], index(modules, op[1]), op[2], op[3]];
-            case OP.RESOURCE:
-            case OP.SERVICE:
-            case OP.VALUE_SERVICE:
-            case OP.NATIVE:
-              throw Error("Unsupported website script host dependency");
-            default:
-              return op;
-          }
-        })
-      };
-    }),
-    strings,
-    root: 0,
-    entry: -1,
-    view: -1
-  });
-}
 
 async function scriptFiles(
   program: ZxProgram,
@@ -97,13 +14,14 @@ async function scriptFiles(
   bindings: Binding[],
   files: Map<string, Uint8Array>
 ) {
+  const modules = new Map(program.modules.map((m) => [program.strings[m.id], m]));
   const ids = new Set<number>();
   for (const entry of entries) {
     if (!Array.isArray(entry) || entry.length !== 3) {
       throw Error("Invalid website script record");
     }
     const [id, name, role] = entry;
-    const module = program.modules.find((m) => program.strings[m.id] === name);
+    const module = modules.get(name);
     if (
       !["handler", "tag", "import", "dependency"].includes(role) ||
       !Number.isSafeInteger(id) ||
@@ -127,7 +45,6 @@ async function scriptFiles(
     );
   }
   const image = path.resolve(staging, "scripts.zx");
-  fs.writeFileSync(image, scriptImage(program, entries));
   const root = path.resolve(import.meta.dirname, "../..");
   const bundle = await build({
     stdin: {

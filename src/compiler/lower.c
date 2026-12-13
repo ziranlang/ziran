@@ -277,7 +277,9 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
   return temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
 }
 
-static void bind_pattern(Function *, Node *, uint32_t, int);
+typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_SCRIPT } BindMode;
+
+static void bind_pattern(Function *, Node *, uint32_t, BindMode);
 static void start(Function *, Frontend *, SourceModule *, Function *, const char *,
                   size_t);
 static void finish(Function *);
@@ -297,7 +299,7 @@ static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param
   fn->parameters[0] = 255;
   if (param) {
     uint32_t value = TEMP(&child, LOCAL_GET, 0);
-    bind_pattern(&child, param, value, 0);
+    bind_pattern(&child, param, value, BIND_LOCAL);
   }
   block(&child, body, 0);
   finish(&child);
@@ -534,9 +536,17 @@ static uint32_t object_rest(Function *f, Node *pattern, uint32_t value) {
   return result;
 }
 
-static void bind_pattern(Function *f, Node *p, uint32_t value, int allocated) {
+static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   if (p->kind == N_NAME) {
-    if (!allocated) {
+    if (mode == BIND_SCRIPT) {
+      /* Only a declaration may end the temporal dead zone, even when its
+       * initializer calls a function that assigns to the same variable. */
+      ZxModule *m = &f->frontend->runtime->program.modules[f->module->index];
+      p->symbol->script_initializer = m->slots++;
+      EMIT(f, GLOBAL_SET, f->module->index, p->symbol->script_initializer, value);
+      return;
+    }
+    if (mode == BIND_LOCAL) {
       local(f, p->symbol);
     }
     write_symbol(f, p->symbol, value, p);
@@ -597,7 +607,7 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, int allocated) {
       EMIT(f, MOVE, item, initial);
       output(f)->code[skip].args[1] = output(f)->length;
     }
-    bind_pattern(f, b->a, item, allocated);
+    bind_pattern(f, b->a, item, mode);
   }
 }
 
@@ -657,7 +667,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
       value = TEMP(&child, LOCAL_GET, i);
     }
     if (p->a->kind != N_NAME) {
-      bind_pattern(&child, p->a, value, 0);
+      bind_pattern(&child, p->a, value, BIND_LOCAL);
     }
   }
   if (type->takes_arguments || type->rest) {
@@ -841,7 +851,7 @@ static uint32_t jsx(Function *f, Node *n) {
       continue;
     }
     const char *key = !strcmp(p->text, "htmlFor") ? "for" : p->text;
-    if (intrinsic && !strncmp(key, "on", 2)) {
+    if (intrinsic && frontend_jsx_event(p)) {
       static const char *const events[] = {
           "onClick",        "onKeyDown",      "onInput",           "onChange",
           "onCancel",       "onDismiss",      "onSelectionChange", "onBlur",
@@ -904,10 +914,10 @@ static uint32_t jsx(Function *f, Node *n) {
     } else {
       push(&props, frontend_name(f->frontend, key));
     }
-    uint32_t value =
-        intrinsic && strcmp(key, "ref") && strncmp(key, "on", 2) && (p->flags & F_THUNK)
-            ? jsx_binding(f, p->a)
-            : expression(f, p->a);
+    uint32_t value = intrinsic && strcmp(key, "ref") && !frontend_jsx_event(p) &&
+                             (p->flags & F_THUNK)
+                         ? jsx_binding(f, p->a)
+                         : expression(f, p->a);
     push(&props, value);
   }
   for (Node *c = n->a; c; c = c->next) {
@@ -1405,7 +1415,7 @@ static uint32_t expression(Function *f, Node *n) {
                              strcmp(op, ">=") && strcmp(op, "==") && strcmp(op, "!="));
     if (assignment && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
       uint32_t value = expression(f, n->b);
-      bind_pattern(f, n->a, value, 1);
+      bind_pattern(f, n->a, value, BIND_EXISTING);
       return value;
     }
     if (assignment) {
@@ -1676,7 +1686,11 @@ static void statement(Function *f, Node *n, int global) {
         continue;
       }
       uint32_t value = expression(f, b->b);
-      bind_pattern(f, b->a, value, global || (n->flags & F_VAR));
+      BindMode mode = global || (n->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL;
+      if (global && f->module->script && !(n->flags & F_VAR)) {
+        mode = BIND_SCRIPT;
+      }
+      bind_pattern(f, b->a, value, mode);
     }
     return;
   case N_EXPR: {
@@ -1797,7 +1811,8 @@ static void statement(Function *f, Node *n, int global) {
       if (!(n->a->flags & F_VAR)) {
         allocate_pattern(f, pattern, 0);
       }
-      bind_pattern(f, pattern, item, n->a->flags & F_VAR);
+      bind_pattern(f, pattern, item,
+                   (n->a->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL);
       statement(f, n->d, 0);
       EMIT(f, JUMP, start);
       patch_loop(f, &loop, start);
@@ -1842,7 +1857,7 @@ static void statement(Function *f, Node *n, int global) {
     if (!(n->a->flags & F_VAR)) {
       allocate_pattern(f, pattern, 0);
     }
-    bind_pattern(f, pattern, item, n->a->flags & F_VAR);
+    bind_pattern(f, pattern, item, (n->a->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL);
     statement(f, n->d, 0);
     uint32_t step = output(f)->length;
     uint32_t next = TEMP(f, BINARY, 0, index, one);
@@ -1930,6 +1945,44 @@ static void statement(Function *f, Node *n, int global) {
   }
 }
 
+/* Cache the complete evaluation result. If a dependency throws, every later
+ * importer must see the very same exception, including thrown null/undefined. */
+static uint32_t module_evaluator(Frontend *frontend, SourceModule *module,
+                                 uint32_t body) {
+  Function catcher;
+  start(&catcher, frontend, module, NULL, "<module error>", 0);
+  catcher.locals = 1;
+  ZxFunction *fn = output(&catcher);
+  fn->arity = 1;
+  fn->parameters = resize(NULL, 1, 1);
+  fn->parameters[0] = TYPE_UNKNOWN;
+  uint32_t error = TEMP(&catcher, LOCAL_GET, 0);
+  uint32_t thrown = protocol(&catcher, 5, error);
+  EMIT(&catcher, RETURN, thrown);
+  finish(&catcher);
+
+  Function eval;
+  start(&eval, frontend, module, NULL, "<evaluate>", 0);
+  uint32_t slot = frontend->runtime->program.modules[module->index].slots++;
+  uint32_t result = TEMP(&eval, GLOBAL_GET, module->index, slot);
+  uint32_t first = EMIT(&eval, BRANCH, result, 0);
+  uint32_t cached = EMIT(&eval, JUMP, 0);
+  output(&eval)->code[first].args[1] = output(&eval)->length;
+  uint32_t run = TEMP(&eval, CLOSURE, body);
+  uint32_t fail = TEMP(&eval, CLOSURE, catcher.index);
+  uint32_t outcome = TEMP(&eval, TRY, run, fail, undefined(&eval));
+  EMIT(&eval, GLOBAL_SET, module->index, slot, outcome);
+  EMIT(&eval, MOVE, result, outcome);
+  output(&eval)->code[cached].args[0] = output(&eval)->length;
+  uint32_t failed = TEMP(&eval, GET, result, number(&eval, 0));
+  uint32_t success = EMIT(&eval, BRANCH, failed, 0);
+  uint32_t reason = TEMP(&eval, GET, result, number(&eval, 1));
+  EMIT(&eval, THROW, reason);
+  output(&eval)->code[success].args[1] = output(&eval)->length;
+  finish(&eval);
+  return eval.index;
+}
+
 // Scripts use ordinary ZX globals and closures. A module body runs on first
 // evaluation, after its dependencies. Classic script tags run at each use.
 static void lower_script(Function *init, SourceModule *module) {
@@ -1938,16 +1991,6 @@ static void lower_script(Function *init, SourceModule *module) {
   module->evaluator = m->slots++;
   Function body;
   start(&body, frontend, module, NULL, "<script>", 0);
-  if (!module->classic) {
-    uint32_t flag = m->slots++;
-    uint32_t evaluated = TEMP(&body, GLOBAL_GET, module->index, flag);
-    uint32_t first = EMIT(&body, BRANCH, evaluated, 0);
-    uint32_t done = undefined(&body);
-    EMIT(&body, RETURN, done);
-    output(&body)->code[first].args[1] = output(&body)->length;
-    uint32_t yes = TEMP(&body, BOOLEAN, 1);
-    EMIT(&body, GLOBAL_SET, module->index, flag, yes);
-  }
   for (Node *n = module->tree->items; n; n = n->next) {
     if (n->kind != N_IMPORT || !n->a || (n->flags & F_TYPE_ONLY)) {
       continue;
@@ -1962,7 +2005,11 @@ static void lower_script(Function *init, SourceModule *module) {
   }
   block(&body, module->tree, 1);
   finish(&body);
-  uint32_t closure = TEMP(init, CLOSURE, body.index);
+  uint32_t evaluator = body.index;
+  if (!module->classic && module->script_entry != SCRIPT_HANDLER) {
+    evaluator = module_evaluator(frontend, module, body.index);
+  }
+  uint32_t closure = TEMP(init, CLOSURE, evaluator);
   EMIT(init, GLOBAL_SET, module->index, module->evaluator, closure);
   if (module->script_entry) {
     m->exports = resize(m->exports, m->export_count + 1, sizeof *m->exports);

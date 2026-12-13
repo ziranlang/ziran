@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use the ZX linker for browser scripts. Preserve top-level JavaScript
+  declaration rules and failed module imports across scripts. Keep ordinary
+  HTML attributes such as `once` separate from event handlers.
 - Try all 129 Material UI components in 52 live examples on the coverage page.
   Search by component, reset a preview or copy its TSX and download the CSS.
 - Compile linked and inline JavaScript and HTML event handlers to ZX modules.

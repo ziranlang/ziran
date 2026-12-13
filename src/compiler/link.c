@@ -599,60 +599,33 @@ static void compact_resources(Arena *arena, ZxProgram *p, uint32_t *map) {
   p->resource_count = kept;
 }
 
-static void compact(Link *link, int library) {
-  ZxProgram *p = link->program;
-  Arena *arena = &link->frontend->arena;
-  uint32_t *modules = source_alloc(arena, p->module_count * sizeof *modules);
-  uint32_t *functions = source_alloc(arena, p->function_count * sizeof *functions);
-  uint32_t *resources = source_alloc(arena, p->resource_count * sizeof *resources);
-  uint32_t nm = 0, nf = 0, ns = 0;
-  for (uint32_t i = 0; i < p->module_count; i++) {
-    Module *m = &link->modules[i];
-    ZxModule *module = &p->modules[i];
-    if (!m->live) {
-      free(module->exports);
-      free(module->globals);
-      continue;
-    }
-    if (m->package) {
-      external_module(link, i);
-    } else {
-      trim_init(arena, &p->functions[module->init], m->pairs);
-      if (!library && i != p->root) {
-        uint32_t kept = 0;
-        for (uint32_t j = 0; j < module->export_count; j++) {
-          if (m->callbacks[j]) {
-            module->exports[kept++] = module->exports[j];
-          }
-        }
-        module->export_count = kept;
-      }
-    }
-    modules[i] = nm;
-    p->modules[nm++] = *module;
+typedef struct {
+  uint32_t count, *items;
+} IndexMap;
+
+static IndexMap index_map(Arena *arena, uint32_t count) {
+  uint32_t *items = source_alloc(arena, count * sizeof *items);
+  memset(items, 0xff, count * sizeof *items);
+  return (IndexMap){count, items};
+}
+
+static uint32_t linked_index(IndexMap map, uint32_t old) {
+  if (old >= map.count || map.items[old] == UINT32_MAX) {
+    zx_error("missing linked dependency");
   }
-  p->root = modules[p->root];
-  p->module_count = nm;
+  return map.items[old];
+}
+
+/* Both normal linking and executable subsets must relocate exactly the same
+ * operands. All indices in code and exports still refer to the original image. */
+static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap functions) {
   uint32_t *strings = source_alloc(arena, p->string_count * sizeof *strings);
-  uint32_t *bodies = source_alloc(arena, p->string_count * sizeof *bodies);
-  for (uint32_t i = 0; i < p->function_count; i++) {
+  uint32_t *resources = source_alloc(arena, p->resource_count * sizeof *resources);
+  uint32_t nm = p->module_count, nf = p->function_count, ns = 0;
+  for (uint32_t i = 0; i < nf; i++) {
     ZxFunction *fn = &p->functions[i];
-    if (!link->live[i]) {
-      zx_dispose_function(fn);
-      continue;
-    }
-    if (!library && !link->external && link->modules[fn->module].c &&
-        p->modules[modules[fn->module]].init != i) {
-      uint32_t body = bodies[fn->name];
-      if (body && same_body(&p->functions[body - 1], fn)) {
-        functions[i] = body - 1;
-        zx_dispose_function(fn);
-        continue;
-      }
-      bodies[fn->name] = nf + 1;
-    }
+    fn->module = linked_index(modules, fn->module);
     strings[fn->name] = 1;
-    fn->module = modules[fn->module];
     for (uint32_t j = 0; j < fn->length; j++) {
       ZxInstruction op = fn->code[j];
       frontend_link_strings(op, strings, p->string_count, 0);
@@ -663,13 +636,10 @@ static void compact(Link *link, int library) {
         resources[op.args[1]] = 1;
       }
     }
-    functions[i] = nf;
-    p->functions[nf++] = *fn;
   }
-  p->function_count = nf;
   for (uint32_t i = 0; i < nm; i++) {
     ZxModule *m = &p->modules[i];
-    m->init = functions[m->init];
+    m->init = linked_index(functions, m->init);
     strings[m->id] = 1;
     for (uint32_t j = 0; j < m->export_count; j++) {
       strings[m->exports[j].name] = strings[m->exports[j].signature] = 1;
@@ -702,18 +672,125 @@ static void compact(Link *link, int library) {
         a[1] = resources[a[1]];
         break;
       case ZX_OP_CLOSURE:
-        a[1] = functions[a[1]];
+        a[1] = linked_index(functions, a[1]);
         break;
       case ZX_OP_GLOBAL_GET:
-        a[1] = modules[a[1]];
+        a[1] = linked_index(modules, a[1]);
         break;
       case ZX_OP_GLOBAL_SET:
-        a[0] = modules[a[0]];
+        a[0] = linked_index(modules, a[0]);
         break;
       }
     }
   }
   p->string_count = ns;
+}
+
+static void compact(Link *link, int library) {
+  ZxProgram *p = link->program;
+  Arena *arena = &link->frontend->arena;
+  IndexMap modules = index_map(arena, p->module_count);
+  IndexMap functions = index_map(arena, p->function_count);
+  uint32_t nm = 0, nf = 0;
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    Module *m = &link->modules[i];
+    ZxModule *module = &p->modules[i];
+    if (!m->live) {
+      free(module->exports);
+      free(module->globals);
+      continue;
+    }
+    if (m->package) {
+      external_module(link, i);
+    } else {
+      trim_init(arena, &p->functions[module->init], m->pairs);
+      if (!library && i != p->root) {
+        uint32_t kept = 0;
+        for (uint32_t j = 0; j < module->export_count; j++) {
+          if (m->callbacks[j]) {
+            module->exports[kept++] = module->exports[j];
+          }
+        }
+        module->export_count = kept;
+      }
+    }
+    modules.items[i] = nm;
+    p->modules[nm++] = *module;
+  }
+  p->root = linked_index(modules, p->root);
+  p->module_count = nm;
+  uint32_t *bodies = source_alloc(arena, p->string_count * sizeof *bodies);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *fn = &p->functions[i];
+    if (!link->live[i]) {
+      zx_dispose_function(fn);
+      continue;
+    }
+    if (!library && !link->external && link->modules[fn->module].c &&
+        p->modules[linked_index(modules, fn->module)].init != i) {
+      uint32_t body = bodies[fn->name];
+      if (body && same_body(&p->functions[body - 1], fn)) {
+        functions.items[i] = body - 1;
+        zx_dispose_function(fn);
+        continue;
+      }
+      bodies[fn->name] = nf + 1;
+    }
+    functions.items[i] = nf;
+    p->functions[nf++] = *fn;
+  }
+  p->function_count = nf;
+  relocate(arena, p, modules, functions);
+}
+
+static void *copy_table(Arena *arena, const void *data, size_t bytes) {
+  if (!bytes) {
+    return NULL;
+  }
+  return memcpy(source_alloc(arena, bytes), data, bytes);
+}
+
+/* The browser receives its documents and media separately. Copy only the
+ * tables the linker rewrites, leaving the complete input image intact. */
+ZxProgram frontend_script_image(Arena *arena, const ZxProgram *source,
+                                const unsigned char *selected) {
+  ZxProgram p = {.entry = -1, .view = -1};
+  IndexMap modules = index_map(arena, source->module_count);
+  IndexMap functions = index_map(arena, source->function_count);
+  p.modules = source_alloc(arena, source->module_count * sizeof *p.modules);
+  for (uint32_t i = 0; i < source->module_count; i++) {
+    if (!selected[i]) {
+      continue;
+    }
+    modules.items[i] = p.module_count;
+    ZxModule *m = &p.modules[p.module_count++];
+    *m = source->modules[i];
+    m->exports = copy_table(arena, m->exports, m->export_count * sizeof *m->exports);
+    m->globals = NULL;
+  }
+  p.functions = source_alloc(arena, source->function_count * sizeof *p.functions);
+  for (uint32_t i = 0; i < source->function_count; i++) {
+    const ZxFunction *from = &source->functions[i];
+    if (!selected[from->module]) {
+      continue;
+    }
+    functions.items[i] = p.function_count;
+    ZxFunction *fn = &p.functions[p.function_count++];
+    *fn = *from;
+    fn->code = copy_table(arena, from->code, from->length * sizeof *from->code);
+    for (uint32_t j = 0; j < fn->length; j++) {
+      ZxInstruction *op = &fn->code[j];
+      if (op->op == ZX_OP_NATIVE || op->op == ZX_OP_SERVICE ||
+          op->op == ZX_OP_VALUE_SERVICE || op->op == ZX_OP_RESOURCE) {
+        zx_error("unsupported website script host dependency");
+      }
+      op->args = copy_table(arena, op->args, op->count * sizeof *op->args);
+    }
+  }
+  p.string_count = source->string_count;
+  p.strings = copy_table(arena, source->strings, p.string_count * sizeof *p.strings);
+  relocate(arena, &p, modules, functions);
+  return p;
 }
 
 void frontend_link(Frontend *f, int external) {

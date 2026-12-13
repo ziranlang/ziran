@@ -20,6 +20,13 @@ int frontend_html_document(const char *path) {
   return suffix && (!strcmp(suffix, ".html") || !strcmp(suffix, ".htm"));
 }
 
+/* HTML handlers have already been identified by the document parser. The
+ * remaining attributes are data, even when their names start with "on". */
+int frontend_jsx_event(const Node *attribute) {
+  return !strncmp(attribute->text, "on", 2) &&
+         !frontend_html_document(attribute->source->path);
+}
+
 /* Resolve metadata before walking the page. The first base applies even to
  * relative links preceding it in the document. */
 const char *frontend_html_head_url(const HtmlNode *root, const char *tag,
@@ -199,7 +206,7 @@ static Node *page_children(HtmlPage *page, const HtmlNode *parent, unsigned dept
     Node **props = &element->items;
     for (const HtmlAttribute *a = child->attributes; a; a = a->next) {
       const char *name = a->name;
-      if (!strncmp(name, "on", 2) && name[2]) {
+      if (html_event_handler(child, a).target != HTML_NO_HANDLER) {
         continue;
       }
       Node *value;

@@ -1587,7 +1587,7 @@ static Type *jsx(Check *c, Node *n) {
       continue;
     }
     Type *expected = props ? check_property(c->frontend, props, p->text) : NULL;
-    if (intrinsic && !strncmp(p->text, "on", 2)) {
+    if (intrinsic && frontend_jsx_event(p)) {
       Type *handler = primitive(c, ZX_FUNCTION);
       handler->arity = handler->required =
           (!strcmp(p->text, "onCancel") || !strcmp(p->text, "onDismiss") ||
@@ -1627,7 +1627,7 @@ static Type *jsx(Check *c, Node *n) {
       expected = handler;
     }
     Type *value = check_expression(c, p->a, expected);
-    if (intrinsic && !strncmp(p->text, "on", 2)) {
+    if (intrinsic && frontend_jsx_event(p)) {
       expected = check_union(c->frontend, expected, primitive(c, ZX_VOID));
     }
     require_type(p, value, expected);

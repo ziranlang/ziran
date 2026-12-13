@@ -1155,6 +1155,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     return value;
   }
   Node *binding = class_binding(name, value);
+  if (declaration && javascript_source(l->source)) {
+    /* The outer name introduced by a JavaScript class declaration is mutable. */
+    binding->flags &= ~F_CONST;
+  }
   binding->next = keys;
   if (statics->items) {
     factory->b = statics;

@@ -418,7 +418,7 @@ resources.check(
 resources.check("hostgetcodeforeval(argument)", "eval('2+3')", 5);
 resources.script(
   "the-hostensurecanaddprivateelement-implementation",
-  "try{class Base{constructor(){return window;}}class Derived extends Base{#x;}new Derived();print('added');}catch(e){print(e.name);}",
+  "try{class Base{constructor(){return window;}}class Derived extends Base{#x=undefined;}new Derived();print('added');}catch(e){print(e.name);}",
   "TypeError"
 );
 resources.script(

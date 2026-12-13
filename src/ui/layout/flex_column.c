@@ -208,7 +208,8 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     if (reversed) {
       Node *child = &b->node[kids[i]];
       int content_box = height - padding;
-      dy += cy + content_box - (child->y - cy) - child->h - child->y;
+      int margin_delta = (cs->flags & STYLE_MARGIN) ? cs->margin[0] - cs->margin[2] : 0;
+      dy = cy + content_box - (child->y - cy) - child->h - child->y + margin_delta - dy;
     }
     if (dx || dy) {
       layout_scene_shift(b, marks[i], ends[i], dx, dy);

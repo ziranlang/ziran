@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Cache packaged carousel artwork at the display size on X11 so revisiting
+  a page can reuse its decoded image within the existing memory budget.
+
 - Skip a second native style pass on unrelated branches when a structural
   selector requires a direct parent with a specific class. Reuse the Breeze
   navigation buttons when switching between screens.

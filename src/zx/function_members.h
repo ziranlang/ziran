@@ -282,8 +282,71 @@ static ZxValue promise_static(ZxRuntime *, int, ZxValue, const ZxValue *, size_t
 static ZxValue date_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue date_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
 
+/* The intrinsic Function prototype is itself callable with an empty body.
+ * Its own properties and parent live in the usual function field record. */
+static ZxValue function_prototype_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                       size_t n) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)n;
+  return zx_void();
+}
+
+static int async_function(ZxRuntime *r, ZxValue fn) {
+  ZxValue raw =
+      native_function_is(r, fn, call_wrapped_function) ? fn.heap->items[0] : fn;
+  return raw.type == ZX_FUNCTION && raw.heap->builtin == ZX_HEAP_CLOSURE &&
+         r->program.functions[raw.heap->function].result == ZX_RESULT_ASYNC;
+}
+
+static ZxValue function_has_instance(ZxRuntime *r, ZxValue receiver,
+                                     const ZxValue *args, size_t n) {
+  if (receiver.type != ZX_FUNCTION ||
+      native_function_is(r, receiver, function_has_instance)) {
+    return zx_boolean(0);
+  }
+  ZxValue value = n ? args[0] : zx_void();
+  if (native_function_is(r, receiver, call_bound_function)) {
+    ZxValue target = receiver.heap->items[0];
+    ZxValue hook = zx_get(r, target, well_known_key(r, "hasInstance"));
+    if (hook.type != ZX_VOID && hook.type != ZX_NULL) {
+      return zx_boolean(zx_truth(invoke_with_receiver(r, hook, target, &value, 1)));
+    }
+    return function_has_instance(r, target, &value, 1);
+  }
+  if (!proxy_object(value)) {
+    return zx_boolean(0);
+  }
+  ZxValue prototype = zx_get(r, receiver, zx_utf8(r, "prototype"));
+  if (!proxy_object(prototype)) {
+    property_error(r, "function prototype is not an object");
+  }
+  do {
+    value = object_prototype(r, value);
+    if (equal(value, prototype)) {
+      return zx_boolean(1);
+    }
+  } while (proxy_object(value));
+  return zx_boolean(0);
+}
+
+static ZxValue function_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue function_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
+                                 size_t);
+
 static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t n, ZxValue new_target) {
+  if (native_function_is(r, fn, function_has_instance)) {
+    return function_has_instance(r, receiver, args, n);
+  }
+  if (native_function_is(r, fn, function_method)) {
+    return function_dispatch(r, receiver, fn.heap->items[1], args, n);
+  }
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_DATE &&
+      new_target.type == ZX_VOID) {
+    return zx_call(r, zx_builtin(r, ZX_BUILTIN_DATE_STRING), args, n);
+  }
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_REGEXP &&
       new_target.type != ZX_VOID) {
     return regexp_construct(r, args, n);
@@ -392,7 +455,14 @@ static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
 
 static ZxValue function_method(ZxRuntime *r, ZxValue method, const ZxValue *args,
                                size_t n) {
-  ZxValue fn = method.heap->items[0], key = method.heap->items[1];
+  return function_dispatch(r, method.heap->items[0], method.heap->items[1], args, n);
+}
+
+static ZxValue function_dispatch(ZxRuntime *r, ZxValue fn, ZxValue key,
+                                 const ZxValue *args, size_t n) {
+  if (fn.type != ZX_FUNCTION) {
+    property_error(r, "Function method requires a callable receiver");
+  }
   ZxValue receiver = n ? args[0] : zx_void();
   const ZxValue *params = n ? args + 1 : NULL;
   size_t count = n ? n - 1 : 0;
@@ -436,14 +506,6 @@ static ZxValue function_method(ZxRuntime *r, ZxValue method, const ZxValue *args
 }
 
 static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
-  if (zx_is_symbol(key) && equal(key, well_known_key(r, "toStringTag"))) {
-    ZxValue raw =
-        native_function_is(r, fn, call_wrapped_function) ? fn.heap->items[0] : fn;
-    if (raw.heap->builtin == ZX_HEAP_CLOSURE &&
-        r->program.functions[raw.heap->function].result == ZX_RESULT_ASYNC) {
-      return zx_utf8(r, "AsyncFunction");
-    }
-  }
   if (named(key, "arguments") || named(key, "caller")) {
     return restricted_function_property(r, fn, NULL, 0);
   }

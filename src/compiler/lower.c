@@ -1384,6 +1384,14 @@ static uint32_t expression(Function *f, Node *n) {
     return undefined(f);
   }
   int built = frontend_builtin(n);
+  if (built == ZX_BUILTIN_DATE && frontend_javascript(f->module) &&
+      !f->module->script) {
+    /* A first-class Date must supply the real constructor and prototype
+     * to bind and Reflect.construct. Direct calls retain the clock builtin. */
+    uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+    uint32_t proto = TEMP(f, CALL, get, string(f, "Date"));
+    return TEMP(f, GET, proto, string(f, "constructor"));
+  }
   if (built == ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
     uint32_t get = TEMP(f, BUILTIN, built), key = string(f, n->text);
     return TEMP(f, CALL, get, key);
@@ -1747,9 +1755,11 @@ static uint32_t expression(Function *f, Node *n) {
       free(pairs.data);
       return result;
     }
-    uint32_t callee = id == ZX_BUILTIN_DATE && !(n->flags & F_CONSTRUCT)
-                          ? TEMP(f, BUILTIN, ZX_BUILTIN_DATE_STRING)
-                          : expression(f, method ? n->a->a : n->a);
+    uint32_t callee =
+        id == ZX_BUILTIN_DATE
+            ? TEMP(f, BUILTIN,
+                   (n->flags & F_CONSTRUCT) ? ZX_BUILTIN_DATE : ZX_BUILTIN_DATE_STRING)
+            : expression(f, method ? n->a->a : n->a);
     push(&args, callee);
     if (method) {
       push(&args, frontend_name(f->frontend, n->a->text));
@@ -1820,15 +1830,32 @@ static uint32_t expression(Function *f, Node *n) {
         return TEMP(f, BINARY, 6, proto, target);
       }
       uint32_t constructor = expression(f, n->b);
-      if (frontend_javascript(f->module) &&
-          frontend_infer(f->frontend, n->scope, n->b)->constructor) {
-        uint32_t prototype = TEMP(f, GET, constructor, string(f, "prototype"));
+      if (frontend_javascript(f->module)) {
+        /* InstanceofOperator invokes the actual symbol method with the
+         * right operand as this, then coerces its result to boolean. */
+        uint32_t symbol = TEMP(f, BUILTIN, ZX_BUILTIN_WELL_KNOWN_SYMBOL);
+        uint32_t key = TEMP(f, CALL, symbol, string(f, "hasInstance"));
+        uint32_t test = TEMP(f, GET, constructor, key);
+        uint32_t missing = TEMP(f, BINARY, binary_id("=="), test, TEMP(f, NULL));
+        uint32_t present = EMIT(f, BRANCH, missing, 0);
+        uint32_t kind = TEMP(f, CALL, TEMP(f, BUILTIN, 19), constructor);
+        uint32_t callable =
+            TEMP(f, BINARY, binary_id("==="), kind, string(f, "function"));
+        uint32_t invalid = TEMP(f, UNARY, 0, callable);
+        uint32_t valid = EMIT(f, BRANCH, invalid, 0);
+        uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+        EMIT(f, THROW,
+             TEMP(f, CALL, error,
+                  string(f, "Right operand of instanceof is not callable")));
+        output(f)->code[valid].args[1] = output(f)->length;
         uint32_t intrinsic = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
-        uint32_t object = TEMP(f, CALL, intrinsic, string(f, "Object"));
-        uint32_t test = TEMP(f, GET, object, string(f, "isPrototypeOf"));
+        uint32_t proto = TEMP(f, CALL, intrinsic, string(f, "Function"));
+        EMIT(f, MOVE, test, TEMP(f, GET, proto, key));
+        output(f)->code[present].args[1] = output(f)->length;
         uint32_t apply = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_APPLY);
         uint32_t arguments = TEMP(f, ARRAY, value);
-        return TEMP(f, CALL, apply, test, prototype, arguments);
+        uint32_t result = TEMP(f, CALL, apply, test, constructor, arguments);
+        return TEMP(f, UNARY, 0, TEMP(f, UNARY, 0, result));
       }
       uint32_t check = TEMP(f, GET, constructor, string(f, "@@hasInstance"));
       return TEMP(f, CALL, check, value);

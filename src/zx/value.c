@@ -306,7 +306,8 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
 static int proxy_object(ZxValue);
 static ZxValue ordinary_primitive(ZxRuntime *, ZxValue, int);
 static double property_number(ZxRuntime *, ZxValue);
-static void property_error(ZxRuntime *, const char *);
+static _Noreturn void property_error(ZxRuntime *, const char *);
+static _Noreturn void numeric_range_error(ZxRuntime *, const char *);
 static ZxValue temporal_namespace(ZxRuntime *);
 static ZxValue temporal_unbound(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue temporal_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -314,6 +315,11 @@ static ZxValue temporal_field(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue temporal_construct(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static int temporal_kind(ZxValue);
 static ZxValue temporal_string(ZxRuntime *, ZxValue, ZxValue);
+
+_Noreturn void zx_throw_error(ZxRuntime *r, int constructor, const char *message) {
+  ZxValue text = zx_utf8(r, message);
+  zx_throw(r, error_new(r, constructor, &text, 1));
+}
 
 ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   if (v.type == ZX_USERDATA && temporal_kind(v) >= 0) {
@@ -1096,7 +1102,7 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     return zx_table_read(r, v, key);
   }
   if (v.type != ZX_OBJECT) {
-    zx_error("property access requires an object");
+    property_error(r, "property access requires an object");
   }
   return read_record(r, v, property_key(r, key));
 }
@@ -1145,7 +1151,7 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     key = property_key(r, key);
   }
   if (v.type != ZX_OBJECT || (key.type != ZX_STRING && !zx_is_symbol(key))) {
-    zx_error("property assignment requires an object");
+    property_error(r, "property assignment requires an object");
   }
   if (!v.heap->data && r->prototypes.type == ZX_VOID && !named(key, "__proto__")) {
     put_field(r, v, key, value);
@@ -1212,12 +1218,12 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
     return zx_get(r, v, key).type != ZX_VOID;
   }
-  zx_error("right operand of in must be an object");
+  property_error(r, "right operand of in must be an object");
 }
 
 void zx_object_delete(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type != ZX_OBJECT) {
-    zx_error("property deletion requires an object");
+    property_error(r, "property deletion requires an object");
   }
   ZxHeap *object = v.heap;
   size_t index = object_key(r, object, key, NULL);
@@ -1460,7 +1466,7 @@ ZxValue zx_function_constructor(ZxRuntime *r) {
 
 static ZxValue object_prototype(ZxRuntime *r, ZxValue value) {
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
-    zx_error("cannot convert null or undefined to object");
+    property_error(r, "cannot convert null or undefined to object");
   }
   if (value.type == ZX_USERDATA && value.heap->items[1].type != ZX_VOID) {
     return value.heap->items[1];
@@ -2387,7 +2393,7 @@ ZxValue zx_closure_body_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
 
 ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (fn.type != ZX_FUNCTION) {
-    zx_error("value is not callable");
+    property_error(r, "value is not callable");
   }
 #ifndef ZX_NO_ASYNC
   /* A direct async call runs until its first await before returning. */
@@ -2493,7 +2499,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
       return zx_utf8(r, "");
     }
     if (++depth > 256) {
-      zx_error("array nesting too deep to join");
+      numeric_range_error(r, "array nesting too deep to join");
     }
   }
   JoinPath path = {array.heap, parent};
@@ -2508,7 +2514,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
   }
   size_t width = separator.heap->length;
   if (width && (count - 1) > SIZE_MAX / width) {
-    zx_error("joined array is too long");
+    numeric_range_error(r, "joined array is too long");
   }
   size_t length = (count - 1) * width;
   ZxValue fields = heap(r, ZX_ARRAY, count);
@@ -2523,7 +2529,7 @@ static ZxValue array_join(ZxRuntime *r, ZxValue array, ZxValue separator,
     ZxValue text = value.type == ZX_ARRAY ? array_join(r, value, zx_void(), &path)
                                           : zx_text(r, value);
     if (text.heap->length > SIZE_MAX - length) {
-      zx_error("joined array is too long");
+      numeric_range_error(r, "joined array is too long");
     }
     fields.heap->items[i] = text;
     length += text.heap->length;
@@ -2560,7 +2566,7 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
   ZxValue length = zx_get(r, live[0], zx_utf8(r, "length"));
   double count = floor(property_number(r, length));
   if (count > UINT32_MAX) {
-    zx_error("template is too long");
+    numeric_range_error(r, "template is too long");
   }
   for (size_t i = 0; i < count; i++) {
     if (i && i < n) {
@@ -3022,7 +3028,7 @@ ZxValue zx_await_unavailable(ZxRuntime *r, ZxValue value) {
    an array, and undefined leaves a hole. Object entries additionally
    name their key, which is empty for spread entries. */
 
-static size_t spread_count(const ZxValue *entries, size_t count) {
+static size_t spread_count(ZxRuntime *r, const ZxValue *entries, size_t count) {
   if (count % 2) {
     zx_error("invalid spread operands");
   }
@@ -3039,7 +3045,7 @@ static size_t spread_count(const ZxValue *entries, size_t count) {
       } else if (entries[i].type == ZX_ARRAY) {
         n = entries[i].heap->length;
       } else {
-        zx_error("spread requires an iterable");
+        property_error(r, "spread requires an iterable");
       }
     }
     if (n > SIZE_MAX / sizeof(ZxValue) - total) {
@@ -3072,7 +3078,7 @@ static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries,
 }
 
 ZxValue zx_spread_array(ZxRuntime *r, const ZxValue *entries, size_t count) {
-  ZxValue out = heap(r, ZX_ARRAY, spread_count(entries, count));
+  ZxValue out = heap(r, ZX_ARRAY, spread_count(r, entries, count));
   ZxRoots roots = {r->roots, &out, 1};
   r->roots = &roots;
   spread_into(r, out.heap->items, entries, count);
@@ -3086,9 +3092,24 @@ ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
   r->roots = &roots;
   for (size_t i = 0; i + 2 < count; i += 3) {
     if (zx_truth(entries[i])) {
-      if (entries[i + 1].type != ZX_OBJECT) {
-        r->roots = roots.parent;
-        zx_error("object spread requires an object");
+      ZxValue source = entries[i + 1];
+      if (source.type == ZX_VOID || source.type == ZX_NULL) {
+        continue;
+      }
+      if (source.type != ZX_OBJECT) {
+        /* Strings and arrays contribute their indices. Other primitives
+           have no enumerable properties of their own. */
+        ZxValue keys = all_keys(r, source);
+        ZxRoots spread = {r->roots, &keys, 1};
+        r->roots = &spread;
+        for (size_t j = 0; j < keys.heap->length; j++) {
+          ZxValue key = keys.heap->items[j];
+          if (enumerable_own(r, source, key)) {
+            zx_set(r, out, key, zx_get(r, source, key));
+          }
+        }
+        r->roots = spread.parent;
+        continue;
       }
       for (size_t j = 0; j < entries[i + 1].heap->length; j++) {
         ZxValue key = entries[i + 1].heap->keys[j];
@@ -3106,7 +3127,7 @@ ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
 
 static ZxValue invoke_spread(ZxRuntime *r, ZxValue target, const ZxValue *method,
                              const ZxValue *entries, size_t count) {
-  size_t n = spread_count(entries, count);
+  size_t n = spread_count(r, entries, count);
   /* Missing closure parameters are the zeroed (void) slots at the end. */
   if (!method && target.type == ZX_FUNCTION &&
       target.heap->builtin == ZX_HEAP_CLOSURE) {

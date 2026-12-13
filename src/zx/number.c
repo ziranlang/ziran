@@ -233,7 +233,7 @@ ZxValue zx_builtin_number(ZxRuntime *r, const ZxValue *args, size_t n) {
   case ZX_STRING:
     return zx_number(string_number(args[0].heap));
   default:
-    zx_error("Number requires a primitive value");
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Number requires a primitive value");
   }
 }
 
@@ -343,7 +343,7 @@ ZxValue zx_parse_number(ZxValue value, int integer, uint32_t radix) {
 ZxValue zx_radix_string(ZxRuntime *r, double number, double base) {
   base = trunc(base);
   if (!(base >= 2 && base <= 36)) {
-    zx_error("number radix must be between 2 and 36");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "number radix must be between 2 and 36");
   }
   if (base == 10 || !isfinite(number) || number == 0) {
     return zx_text(r, zx_number(number));
@@ -454,7 +454,7 @@ ZxValue zx_number_string(ZxRuntime *r, double number, double precision, int fixe
     return zx_text(r, zx_number(number));
   }
   if (precision < (!fixed && !exponential ? 1 : 0) || precision > 100) {
-    zx_error("number precision out of range");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "number precision out of range");
   }
   if (!isfinite(number) || (fixed && fabs(number) >= 1e21)) {
     return zx_text(r, zx_number(number));

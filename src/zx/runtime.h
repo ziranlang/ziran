@@ -684,6 +684,8 @@ ZxValue zx_lua_tostring(ZxRuntime *, ZxValue);
 int zx_lua_tonumber(ZxValue, double *);
 void zx_lua_format_number(double, char *, size_t);
 _Noreturn void zx_throw(ZxRuntime *, ZxValue error);
+/* Throws a new built-in error such as ZX_BUILTIN_TYPE_ERROR. */
+_Noreturn void zx_throw_error(ZxRuntime *, int constructor, const char *message);
 int zx_protected_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count,
                       ZxValue *result);
 int zx_protected_call_handler(ZxRuntime *, ZxValue fn, const ZxValue *args,

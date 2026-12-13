@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Throw `TypeError` and `RangeError` objects for built-in runtime failures such
+  as reading a property of `null`, calling a value that is not a function or
+  passing an invalid count, radix or length. JavaScript `catch` blocks and
+  `instanceof` checks previously received plain strings. Object spread now
+  skips `null` and `undefined` and copies string indices.
+
 - Create a pending promise in a C99 module with `zxv_promise_with_resolvers()`
   and settle it later from a bound callback.
 

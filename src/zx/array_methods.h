@@ -126,7 +126,7 @@ static void append_flat(ZxRuntime *r, ZxValue out, ZxValue item, long depth,
     return;
   }
   if (nesting >= 512) {
-    zx_error("array nesting limit exceeded");
+    numeric_range_error(r, "array nesting limit exceeded");
   }
   for (size_t i = 0; i < item.heap->length; i++) {
     if (!is_hole(item.heap->items[i])) {
@@ -325,7 +325,7 @@ static void delete_array_like(ZxRuntime *, ZxValue, size_t);
 static ZxValue sort_array(ZxRuntime *r, ZxValue v, ZxValue compare, bool copy,
                           bool numeric) {
   if (compare.type != ZX_VOID && compare.type != ZX_FUNCTION) {
-    zx_error("sort comparator must be a function");
+    property_error(r, "sort comparator must be a function");
   }
   size_t length = array_like_length(r, v);
   ZxValue live[] = {heap(r, ZX_ARRAY, length), heap(r, ZX_ARRAY, length)};
@@ -452,7 +452,7 @@ static ZxValue array_splice(ZxRuntime *r, ZxValue v, size_t first, size_t remove
                             const ZxValue *insert, size_t count, bool copy) {
   size_t length = v.heap->length, tail = length - first - remove;
   if (count > UINT32_MAX - (length - remove)) {
-    zx_error("invalid array length");
+    numeric_range_error(r, "invalid array length");
   }
   size_t size = length - remove + count;
   ZxValue result = heap(r, ZX_ARRAY, copy ? size : remove);
@@ -739,7 +739,7 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
   }
   if (named(name, "push") || named(name, "unshift")) {
     if (n > UINT32_MAX - length) {
-      zx_error("invalid array length");
+      numeric_range_error(r, "invalid array length");
     }
     if (n) {
       zx_reserve_values(r, v.heap, length + n);
@@ -780,7 +780,7 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
       if (n == 1) {
         return zx_void();
       }
-      zx_error("array replacement index out of range");
+      numeric_range_error(r, "array replacement index out of range");
     }
     if (n == 1) {
       return array_item(v.heap, i);

@@ -417,7 +417,7 @@ ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t cou
     return zx_object(r, keys, values, 3);
   }
   if (input.type != ZX_FUNCTION || count != 1) {
-    zx_error("Promise needs an executor");
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Promise needs an executor");
   }
   /* The executor runs now and may collect, throw, or retain either callback. */
   ZxRoots roots = {r->roots, callbacks, 2};

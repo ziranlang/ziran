@@ -1940,7 +1940,7 @@ export class Runtime {
         case OP.CALL_SPREAD: {
           const callee = read(a[2]);
           if (typeof callee !== "function") {
-            throw Error("value is not callable");
+            throw new TypeError("value is not callable");
           }
           // The common zero- and one-argument calls need no argument array.
           let result;

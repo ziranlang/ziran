@@ -199,6 +199,22 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       return assignable(from->element, to->number_index, depth + 1, path);
     }
   }
+  if (from->kind == ZX_FUNCTION && to->kind == ZX_OBJECT && !to->name &&
+      to->properties) {
+    /* A function is an object and satisfies an object type through the
+     * members it carries. */
+    for (Symbol *field = to->properties; field; field = field->next) {
+      Symbol *actual = from->properties;
+      while (actual && strcmp(actual->name, field->name)) {
+        actual = actual->next;
+      }
+      if ((!field->optional && (!actual || actual->optional)) ||
+          (actual && !assignable(actual->type, field->type, depth + 1, path))) {
+        return 0;
+      }
+    }
+    return 1;
+  }
   if (from->kind != to->kind) {
     return 0;
   }

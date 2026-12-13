@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Choose between overloaded call signatures by the argument types as well as
+  their count, and declare the same method several times in an interface, as
+  in `on("data", listener)` and `on("end", listener)`. Generic calls infer
+  type arguments from a callback's parameters and through generic aliases, so
+  a typed `promisify` keeps the wrapped function's arguments and result.
+
+- Import a namespace's exported types together with the namespace, split a
+  string by a regular expression, and keep the declared object type after
+  assigning an object to a variable that could also be `undefined`.
+
 - Publish all text and terminal entries from C99. Generate editor declarations
   with `npm run bindings` and check them with `npm run bindings:check`.
   Reuse unchanged xterm rows and Marked blocks, share Unicode 15.1 widths

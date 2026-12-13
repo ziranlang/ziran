@@ -39,7 +39,7 @@ static const ZxStringMethod zx_string_api[] = {
     {"replace", 2, 2, ZX_PATTERN, ZX_REPLACEMENT, ZX_STRING, 0},
     {"replaceAll", 2, 2, ZX_PATTERN, ZX_REPLACEMENT, ZX_STRING, 0},
     {"slice", 0, 2, ZX_NUMBER, ZX_NUMBER, ZX_STRING, 0},
-    {"split", 1, 2, ZX_STRING, ZX_NUMBER, ZX_ARRAY, 0},
+    {"split", 1, 2, ZX_PATTERN, ZX_NUMBER, ZX_ARRAY, 0},
     {"startsWith", 1, 2, ZX_STRING, ZX_NUMBER, ZX_BOOLEAN, 0},
     {"substring", 1, 2, ZX_NUMBER, ZX_NUMBER, ZX_STRING, 0},
     {"toLocaleLowerCase", 0, 1, ZX_LOCALES, 0, ZX_STRING, 0},

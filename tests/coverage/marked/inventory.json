@@ -1,0 +1,906 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "marked",
+  "sources": [
+    {
+      "name": "marked marked.esm.js",
+      "version": "18.4.1",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.esm.js",
+      "sha256": "3a488bed1b0b13e29306b669ce92ad8cbaac56671d755231b3768affb1507e89",
+      "license": "MIT"
+    },
+    {
+      "name": "marked marked.d.ts",
+      "version": "18.4.1",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts",
+      "sha256": "1647009b9ec4960d88056a6c0e2972d3c46841c76bc5456b54fdd999ca7bdee9",
+      "license": "MIT"
+    },
+    {
+      "name": "CommonMark Spec examples by John MacFarlane",
+      "version": "0.31.2",
+      "url": "https://spec.commonmark.org/0.31.2/spec.json",
+      "sha256": "d431b29d97b6f73e69d547109cf5081578fac931e72afe95639ebe766c1b2a20",
+      "license": "CC-BY-SA-4.0"
+    }
+  ],
+  "features": [
+    {
+      "id": "Hooks",
+      "name": "Hooks",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer",
+      "name": "Lexer",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked",
+      "name": "Marked",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Parser",
+      "name": "Parser",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer",
+      "name": "Renderer",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer",
+      "name": "TextRenderer",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer",
+      "name": "Tokenizer",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "defaults",
+      "name": "defaults",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "getDefaults",
+      "name": "getDefaults",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "lexer",
+      "name": "lexer",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked",
+      "name": "marked",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options",
+      "name": "options",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "parse",
+      "name": "parse",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "parseInline",
+      "name": "parseInline",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "parser",
+      "name": "parser",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "setOptions",
+      "name": "setOptions",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "use",
+      "name": "use",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "walkTokens",
+      "name": "walkTokens",
+      "category": "Exports",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.options",
+      "name": "Renderer.options",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.parser",
+      "name": "Renderer.parser",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.space",
+      "name": "Renderer.space",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.code",
+      "name": "Renderer.code",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.blockquote",
+      "name": "Renderer.blockquote",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.html",
+      "name": "Renderer.html",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.def",
+      "name": "Renderer.def",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.heading",
+      "name": "Renderer.heading",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.hr",
+      "name": "Renderer.hr",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.list",
+      "name": "Renderer.list",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.listitem",
+      "name": "Renderer.listitem",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.checkbox",
+      "name": "Renderer.checkbox",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.paragraph",
+      "name": "Renderer.paragraph",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.table",
+      "name": "Renderer.table",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.tablerow",
+      "name": "Renderer.tablerow",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.tablecell",
+      "name": "Renderer.tablecell",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.strong",
+      "name": "Renderer.strong",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.em",
+      "name": "Renderer.em",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.codespan",
+      "name": "Renderer.codespan",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.br",
+      "name": "Renderer.br",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.del",
+      "name": "Renderer.del",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.link",
+      "name": "Renderer.link",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.image",
+      "name": "Renderer.image",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Renderer.text",
+      "name": "Renderer.text",
+      "category": "Renderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.parser",
+      "name": "TextRenderer.parser",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.strong",
+      "name": "TextRenderer.strong",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.em",
+      "name": "TextRenderer.em",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.codespan",
+      "name": "TextRenderer.codespan",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.del",
+      "name": "TextRenderer.del",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.html",
+      "name": "TextRenderer.html",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.text",
+      "name": "TextRenderer.text",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.link",
+      "name": "TextRenderer.link",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.image",
+      "name": "TextRenderer.image",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.br",
+      "name": "TextRenderer.br",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "TextRenderer.checkbox",
+      "name": "TextRenderer.checkbox",
+      "category": "TextRenderer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Parser.options",
+      "name": "Parser.options",
+      "category": "Parser",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Parser.renderer",
+      "name": "Parser.renderer",
+      "category": "Parser",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Parser.textRenderer",
+      "name": "Parser.textRenderer",
+      "category": "Parser",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Parser.parse",
+      "name": "Parser.parse",
+      "category": "Parser",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Parser.parseInline",
+      "name": "Parser.parseInline",
+      "category": "Parser",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.options",
+      "name": "Tokenizer.options",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.rules",
+      "name": "Tokenizer.rules",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.lexer",
+      "name": "Tokenizer.lexer",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.space",
+      "name": "Tokenizer.space",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.code",
+      "name": "Tokenizer.code",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.fences",
+      "name": "Tokenizer.fences",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.heading",
+      "name": "Tokenizer.heading",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.hr",
+      "name": "Tokenizer.hr",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.blockquote",
+      "name": "Tokenizer.blockquote",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.list",
+      "name": "Tokenizer.list",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.html",
+      "name": "Tokenizer.html",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.def",
+      "name": "Tokenizer.def",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.table",
+      "name": "Tokenizer.table",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.lheading",
+      "name": "Tokenizer.lheading",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.paragraph",
+      "name": "Tokenizer.paragraph",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.text",
+      "name": "Tokenizer.text",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.escape",
+      "name": "Tokenizer.escape",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.tag",
+      "name": "Tokenizer.tag",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.link",
+      "name": "Tokenizer.link",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.reflink",
+      "name": "Tokenizer.reflink",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.emStrong",
+      "name": "Tokenizer.emStrong",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.codespan",
+      "name": "Tokenizer.codespan",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.br",
+      "name": "Tokenizer.br",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.del",
+      "name": "Tokenizer.del",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.autolink",
+      "name": "Tokenizer.autolink",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.url",
+      "name": "Tokenizer.url",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Tokenizer.inlineText",
+      "name": "Tokenizer.inlineText",
+      "category": "Tokenizer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.options",
+      "name": "Hooks.options",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.block",
+      "name": "Hooks.block",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.passThroughHooks",
+      "name": "Hooks.passThroughHooks",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.passThroughHooksRespectAsync",
+      "name": "Hooks.passThroughHooksRespectAsync",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.preprocess",
+      "name": "Hooks.preprocess",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.postprocess",
+      "name": "Hooks.postprocess",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.processAllTokens",
+      "name": "Hooks.processAllTokens",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.emStrongMask",
+      "name": "Hooks.emStrongMask",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.provideLexer",
+      "name": "Hooks.provideLexer",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Hooks.provideParser",
+      "name": "Hooks.provideParser",
+      "category": "Hooks",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.tokens",
+      "name": "Lexer.tokens",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.options",
+      "name": "Lexer.options",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.state",
+      "name": "Lexer.state",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.inlineQueue",
+      "name": "Lexer.inlineQueue",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.rules",
+      "name": "Lexer.rules",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.lex",
+      "name": "Lexer.lex",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.lexInline",
+      "name": "Lexer.lexInline",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.blockTokens",
+      "name": "Lexer.blockTokens",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.inline",
+      "name": "Lexer.inline",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Lexer.inlineTokens",
+      "name": "Lexer.inlineTokens",
+      "category": "Lexer",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.defaults",
+      "name": "Marked.defaults",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.options",
+      "name": "Marked.options",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.parse",
+      "name": "Marked.parse",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.parseInline",
+      "name": "Marked.parseInline",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.Parser",
+      "name": "Marked.Parser",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.Renderer",
+      "name": "Marked.Renderer",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.TextRenderer",
+      "name": "Marked.TextRenderer",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.Lexer",
+      "name": "Marked.Lexer",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.Tokenizer",
+      "name": "Marked.Tokenizer",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.Hooks",
+      "name": "Marked.Hooks",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.walkTokens",
+      "name": "Marked.walkTokens",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.use",
+      "name": "Marked.use",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.setOptions",
+      "name": "Marked.setOptions",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.lexer",
+      "name": "Marked.lexer",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "Marked.parser",
+      "name": "Marked.parser",
+      "category": "Marked",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.async",
+      "name": "options.async",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.breaks",
+      "name": "options.breaks",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.extensions",
+      "name": "options.extensions",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.gfm",
+      "name": "options.gfm",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.hooks",
+      "name": "options.hooks",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.pedantic",
+      "name": "options.pedantic",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.renderer",
+      "name": "options.renderer",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.silent",
+      "name": "options.silent",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.tokenizer",
+      "name": "options.tokenizer",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "options.walkTokens",
+      "name": "options.walkTokens",
+      "category": "Options",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.setOptions",
+      "name": "marked.setOptions",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.options",
+      "name": "marked.options",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.getDefaults",
+      "name": "marked.getDefaults",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.defaults",
+      "name": "marked.defaults",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.use",
+      "name": "marked.use",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.walkTokens",
+      "name": "marked.walkTokens",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.parseInline",
+      "name": "marked.parseInline",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.Parser",
+      "name": "marked.Parser",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.parser",
+      "name": "marked.parser",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.Renderer",
+      "name": "marked.Renderer",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.TextRenderer",
+      "name": "marked.TextRenderer",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.Lexer",
+      "name": "marked.Lexer",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.lexer",
+      "name": "marked.lexer",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.Tokenizer",
+      "name": "marked.Tokenizer",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.Hooks",
+      "name": "marked.Hooks",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    },
+    {
+      "id": "marked.parse",
+      "name": "marked.parse",
+      "category": "Function properties",
+      "url": "https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.d.ts"
+    }
+  ],
+  "excluded": []
+}

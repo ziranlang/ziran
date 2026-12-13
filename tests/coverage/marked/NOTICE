@@ -1,0 +1,7 @@
+commonmark.json is the complete, unmodified CommonMark Spec 0.31.2 example
+set by John MacFarlane, https://spec.commonmark.org/0.31.2/spec.json .
+It is licensed under Creative Commons Attribution-ShareAlike 4.0 International
+(https://creativecommons.org/licenses/by-sa/4.0/).
+
+The differential tests use only the Markdown inputs. The npm Marked package
+renders the expected HTML during each run, including its GFM differences.

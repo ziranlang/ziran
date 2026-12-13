@@ -148,7 +148,7 @@ static int append_node(const CssNode *p, unsigned observed) {
 int css_cache_get(const CssNode *node, Style *style) {
   key_length = 0;
   /* Ancestry keys cannot describe the descendants observed by :has(). */
-  if (css_relative_info_needed()) {
+  if (css_relative_info_needed(node)) {
     return 0;
   }
   key_node = cache_tree && !node->pseudo_element ? node : NULL;

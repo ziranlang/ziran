@@ -92,7 +92,9 @@ int css_tree_info_needed(void);
 int css_sibling_info_needed(void);
 unsigned css_relative_states(void);
 int css_structural_target(const CssNode *node);
-int css_relative_info_needed(void);
+uint64_t css_selector_path_tags(const CssSelector *selector);
+uint64_t css_node_path_tags(const CssNode *node);
+int css_relative_info_needed(const CssNode *node);
 int css_text_is_empty(const char *);
 int css_selector_affects_descendants(const CssSelector *, const CssNode *,
                                      unsigned changed, int custom_properties);

@@ -132,6 +132,7 @@ typedef struct {
   char scope[64];
   CssFilter filter;
   CssSelector *compiled;
+  uint64_t relative_tags;
 } Rule;
 
 /* Only retain ordinary properties that an active sheet actually queries.
@@ -221,7 +222,8 @@ static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
 static unsigned observed_states, relative_states;
 static int has_transition_rules;
-static int structural_head, needs_sibling_info, needs_relatives;
+static int structural_head, needs_sibling_info;
+static uint64_t relative_tags;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
 
@@ -569,7 +571,9 @@ static int add_rule(CP *p, const char *selector) {
   int structural = 0, relative = 0;
   for (const char *q = r->selector; *q; q++) {
     if (!strncasecmp(q, ":has(", 5)) {
-      structural = needs_relatives = relative = 1;
+      structural = relative = 1;
+      r->relative_tags = css_selector_path_tags(r->compiled);
+      relative_tags |= r->relative_tags;
     }
     if (*q == ':' &&
         (!strncasecmp(q + 1, "first-", 6) || !strncasecmp(q + 1, "last-", 5) ||
@@ -1341,8 +1345,9 @@ unsigned css_ancestor_states(void) {
 
 /* Rules that need sibling counts or child presence re-style after the whole
  * element tree exists. */
-int css_relative_info_needed(void) {
-  return needs_relatives;
+int css_relative_info_needed(const CssNode *node) {
+  return relative_tags &&
+         (relative_tags == UINT64_MAX || (relative_tags & css_node_path_tags(node)));
 }
 
 int css_sibling_info_needed(void) {
@@ -1362,8 +1367,14 @@ unsigned css_relative_states(void) {
 int css_structural_target(const CssNode *node) {
   CssNodeFilter target;
   css_filter_node(node, &target);
+  uint64_t path = relative_tags ? css_node_path_tags(node) : 0;
   for (int n = structural_head; n; n = rules[n - 1].next_structural) {
-    const CssFilter *filter = &rules[n - 1].filter;
+    const Rule *rule = &rules[n - 1];
+    if (rule->relative_tags && rule->relative_tags != UINT64_MAX &&
+        !(rule->relative_tags & path)) {
+      continue;
+    }
+    const CssFilter *filter = &rule->filter;
     target.pseudo = 0;
     if (css_filter_allows(filter, &target)) {
       return 1;
@@ -1403,7 +1414,8 @@ void css_reset(void) {
   nrules = 0;
   rule_capacity = 0;
   observed_states = relative_states = 0;
-  structural_head = needs_sibling_info = needs_relatives = 0;
+  structural_head = needs_sibling_info = 0;
+  relative_tags = 0;
   css_selector_observations_clear();
   has_transition_rules = 0;
   rules_changed();
@@ -1985,6 +1997,11 @@ static void key_text(const char *text) {
 }
 
 static void append_node_key(const CssNode *node) {
+  /* A relative scope must not survive when its last relative disappears. */
+  if (relative_tags) {
+    unsigned char linked = node->first_child || node->next_sibling;
+    key_append(&linked, sizeof linked);
+  }
   key_append(&node->state, sizeof node->state);
   key_text(node->tag);
   key_text(node->id);
@@ -2051,7 +2068,8 @@ static int scoped_variables(const CssNode **path, int count, Match *own,
                             const CssProperty *inline_style) {
   root_scope();
   int depth = 0;
-  while (!needs_relatives && depth < nscopes && depth < count - 1) {
+  int reusable = !css_relative_info_needed(path[0]);
+  while (reusable && depth < nscopes && depth < count - 1) {
     build_node_key(path[count - 1 - depth]);
     if (scopes[depth].length != node_key_length ||
         memcmp(scopes[depth].key, node_key, node_key_length)) {

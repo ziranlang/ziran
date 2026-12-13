@@ -70,7 +70,7 @@ int zx_ui_pointer_hover(int target, int moving, int *invoked);
 /* Property conversion and node metadata. */
 typedef struct {
   const char *name;
-  unsigned char key;
+  int key;
 } ZxUiField;
 
 typedef struct {

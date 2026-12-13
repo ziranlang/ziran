@@ -6,6 +6,7 @@
 #include "../../ui/scene3d.h"
 #include "../scene3d_values.h"
 #include <math.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -192,7 +193,7 @@ static unsigned field_bucket(unsigned first, unsigned last, size_t length) {
 }
 
 static uint32_t field_candidates(ZxValue props, ZxUiFieldIndex *index,
-                                 const ZxUiField *fields, size_t count) {
+                                 const ZxUiField *fields, size_t count, int handlers) {
   if (!index->ready) {
     for (size_t i = 0; i < count; i++) {
       const char *name = fields[i].name;
@@ -204,6 +205,9 @@ static uint32_t field_candidates(ZxValue props, ZxUiFieldIndex *index,
   }
   uint32_t mask = 0;
   for (size_t i = 0; i < props.heap->length; i++) {
+    if (handlers && props.heap->items[i].type != ZX_FUNCTION) {
+      continue;
+    }
     ZxValue key = props.heap->keys[i];
     if (key.type == ZX_STRING && key.heap->length) {
       size_t length = key.heap->length;
@@ -224,7 +228,7 @@ const ZxUiField *zx_ui_next_field(ZxUiFields *cursor, ZxValue props,
     if (cursor->next == base || cursor->length != props.heap->length) {
       cursor->length = props.heap->length;
       size_t n = count - base < 32 ? count - base : 32;
-      cursor->mask = field_candidates(props, &index[base / 32], fields + base, n);
+      cursor->mask = field_candidates(props, &index[base / 32], fields + base, n, 0);
       cursor->mask &= UINT32_MAX << (cursor->next - base);
     }
     if (cursor->mask) {
@@ -547,37 +551,45 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
   }
   node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
   node->dismiss_event = EVENT_ENTRY;
-  size_t i = 0;
-  while (i < props.heap->length) {
-    ZxValue key = props.heap->keys[i];
-    if (props.heap->items[i].type == ZX_FUNCTION && key.type == ZX_STRING &&
-        key.heap->length > 2 && key.heap->text[0] == 'o' && key.heap->text[1] == 'n') {
-      break;
+  // Each new node starts with EVENT_ENTRY in every slot. Probe only handler
+  // names present in this record, preserving event registration order and
+  // resolving hash collisions with the normal exact property lookup.
+  static const ZxUiField events[] = {
+      {"onPointerDown", offsetof(Node, pointer_event[0])},
+      {"onPointerMove", offsetof(Node, pointer_event[1])},
+      {"onPointerUp", offsetof(Node, pointer_event[2])},
+      {"onPointerCancel", offsetof(Node, pointer_event[3])},
+      {"onPointerEnter", offsetof(Node, pointer_event[4])},
+      {"onPointerLeave", offsetof(Node, pointer_event[5])},
+      {"onWheel", offsetof(Node, wheel_event)},
+      {"onClick", offsetof(Node, event)},
+      {"onSubmit", offsetof(Node, submit_event)},
+      {"onContextMenu", offsetof(Node, context_event)},
+      {"onKeyDown", offsetof(Node, key_event)},
+      {"onFrame", -1},
+      {"onCancel", offsetof(Node, cancel_event)},
+      {"onDismiss", offsetof(Node, dismiss_event)},
+      {"onInput", offsetof(Node, input_event)},
+      {"onSelectionChange", offsetof(Node, selection_event)},
+      {"onBlur", offsetof(Node, blur_event)},
+      {"onChange", offsetof(Node, change_event)},
+  };
+
+  enum { count = sizeof events / sizeof *events };
+
+  _Static_assert(count <= 32, "event field mask overflow");
+  static ZxUiFieldIndex index;
+  uint32_t mask = field_candidates(props, &index, events, count, 1);
+  for (; mask; mask &= mask - 1) {
+    const ZxUiField *field = &events[__builtin_ctz(mask)];
+    int event = bind_event(props, field->name);
+    if (event == EVENT_ENTRY) {
+      continue;
     }
-    i++;
+    if (field->key < 0) {
+      zx_frames_add(&zx_ui.frames, id, event);
+    } else {
+      *(int *)((char *)node + field->key) = event;
+    }
   }
-  if (i == props.heap->length) {
-    return;
-  }
-  static const char *const pointer_names[] = {"onPointerDown",  "onPointerMove",
-                                              "onPointerUp",    "onPointerCancel",
-                                              "onPointerEnter", "onPointerLeave"};
-  for (size_t p = 0; p < sizeof pointer_names / sizeof *pointer_names; p++) {
-    node->pointer_event[p] = bind_event(props, pointer_names[p]);
-  }
-  node->wheel_event = bind_event(props, "onWheel");
-  node->event = bind_event(props, "onClick");
-  node->submit_event = bind_event(props, "onSubmit");
-  node->context_event = bind_event(props, "onContextMenu");
-  node->key_event = bind_event(props, "onKeyDown");
-  int frame = bind_event(props, "onFrame");
-  if (frame != EVENT_ENTRY) {
-    zx_frames_add(&zx_ui.frames, id, frame);
-  }
-  node->cancel_event = bind_event(props, "onCancel");
-  node->dismiss_event = bind_event(props, "onDismiss");
-  node->input_event = bind_event(props, "onInput");
-  node->selection_event = bind_event(props, "onSelectionChange");
-  node->blur_event = bind_event(props, "onBlur");
-  node->change_event = bind_event(props, "onChange");
 }

@@ -27,7 +27,13 @@ static inline ZxValue *zx_frame_local(ZxFrame *frame, uint32_t index) {
   return slot->type == ZX_BOXED_LOCAL ? slot->heap->items : slot;
 }
 
+/* Generated code checks the same two heap limits at every allocation site.
+ * Keep a single copy of that check in compact native builds. */
+#ifdef ZIRAN_COMPACT_NATIVE
+static __attribute__((noinline, unused)) void zx_heap_safepoint(ZxRuntime *r) {
+#else
 static inline void zx_heap_safepoint(ZxRuntime *r) {
+#endif
   if (r->heap_count > r->next_collection ||
       (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
     zx_collect(r);

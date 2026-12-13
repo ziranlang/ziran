@@ -322,6 +322,10 @@ for abi in $ABIS; do
     size_flags=
     if [ "$COMPRESSION" = maximum ] && [ "$OPTIMIZATION" != -O2 ]; then
         size_flags=-Wl,--icf=safe
+        # Sharing heap checks shrinks ARM64 code but costs space with Thumb-2.
+        if [ "$abi" = arm64-v8a ] && [ "$RUNNER" != 1 ]; then
+            size_flags="$size_flags -DZIRAN_COMPACT_NATIVE"
+        fi
         # ARMv7 supports Thumb-2 throughout the Android ABI. Keep the ISA
         # selection local to this target in a multi-ABI build.
         if [ "$abi" = armeabi-v7a ]; then

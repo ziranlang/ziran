@@ -1,5 +1,6 @@
 package com.ziran.app;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Picture;
 import android.graphics.RenderNode;
@@ -11,8 +12,8 @@ final class SceneFrame {
         void draw(Canvas canvas, int part, int padding);
     }
 
-    // Shared with nativePan: generation, y, viewport edges, x, paged axis.
-    final int[] pan = new int[8];
+    // Shared with nativePan: generation, y, viewport edges, x, paged axis, modal.
+    final int[] pan = new int[9];
     private Layers layers;
 
     void draw(Canvas target, int width, int height, float density, Renderer renderer,
@@ -23,8 +24,11 @@ final class SceneFrame {
         target.scale(density, density);
         try {
             if (panning) {
-                if (layers == null)
-                    layers = new Layers();
+                if (layers == null
+                    || !layers.matches(width, height, density, pan[8] != 0)) {
+                    close();
+                    layers = new Layers(width, height, density, pan[8] != 0);
+                }
                 layers.draw(target, (int) Math.ceil(width / density),
                     (int) Math.ceil(height / density), renderer, pan);
             } else {
@@ -90,16 +94,76 @@ final class SceneFrame {
         }
     }
 
+    // The entire page, scrim and dialog shadow behind a modal list stay fixed.
+    // Rasterize that stack once at device resolution instead of compositing all
+    // of it on every swipe frame. The bitmap belongs only to this pan generation.
+    private static final class BackdropLayer implements Layer {
+        private final int width, height;
+        private final float density;
+        private Picture picture;
+        private Bitmap bitmap;
+
+        BackdropLayer(int width, int height, float density) {
+            this.width = width;
+            this.height = height;
+            this.density = density;
+        }
+        public Canvas begin(int w, int h) {
+            picture = new Picture();
+            Canvas canvas = picture.beginRecording(width, height);
+            canvas.scale(density, density);
+            return canvas;
+        }
+        public void end() {
+            picture.endRecording();
+            bitmap =
+                Bitmap.createBitmap(picture, width, height, Bitmap.Config.HARDWARE);
+            picture = null;
+            bitmap.setDensity(Bitmap.DENSITY_NONE);
+        }
+        public boolean ready() {
+            return bitmap != null;
+        }
+        public void draw(Canvas target) {
+            int save = target.save();
+            target.scale(1 / density, 1 / density);
+            target.drawBitmap(bitmap, 0, 0, null);
+            target.restoreToCount(save);
+        }
+        public void close() {
+            bitmap = null;
+        }
+    }
+
     private static Layer newLayer(String name) {
         return Build.VERSION.SDK_INT >= 29 ? new NodeLayer(name) : new PictureLayer();
     }
 
     private static final class Layers {
         private static final int PADDING = 192;
-        private final Layer before = newLayer("ZX before scroll");
+        private final Layer before;
+        private final int pixelsWide, pixelsHigh;
+        private final float density;
+        private final boolean modal;
         private final Layer rows = newLayer("ZX scrolling content");
         private final Layer after = newLayer("ZX after scroll");
         private int generation, origin, width, height;
+
+        Layers(int w, int h, float scale, boolean dialog) {
+            pixelsWide = w;
+            pixelsHigh = h;
+            density = scale;
+            modal = dialog;
+            // Bound the single extra RGBA surface to 12 MiB on phone displays.
+            before = modal && w <= 4096 && h <= 4096 && w * h <= 3 * 1024 * 1024
+                ? new BackdropLayer(w, h, scale)
+                : newLayer("ZX before scroll");
+        }
+
+        boolean matches(int w, int h, float scale, boolean dialog) {
+            return pixelsWide == w && pixelsHigh == h && density == scale
+                && modal == dialog;
+        }
 
         private void record(Layer layer, int part, int padding, Renderer renderer,
             boolean horizontal, int x) {

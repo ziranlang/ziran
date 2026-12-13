@@ -4,7 +4,9 @@
 void zx_ui_open(ZxRuntime *);
 void zx_ui_update(void);
 unsigned long zx_ui_update_count(void);
-int zx_ui_frames_pending(void);
+/* -1 stops scheduling, 0 requests the next display frame, positive values
+ * are the delay in milliseconds for unchanged polling callbacks. */
+int zx_ui_frame_delay(int unchanged);
 int zx_ui_frame(double time);
 void zx_ui_click(int x, int y);
 void zx_ui_context_menu(int x, int y);

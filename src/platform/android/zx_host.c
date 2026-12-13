@@ -70,8 +70,7 @@ static const App *scene;
 static int pan_index = -1;
 static unsigned pan_generation;
 static int pan_eligible;
-static jmethodID measure, height, invalidate, invalidate_page, box, label,
-    clipped_label;
+static jmethodID measure, height, invalidate, invalidate_pan, box, label, clipped_label;
 static jmethodID register_image, create_rgba, prepare_image, restore_page, draw_image,
     drop_image, draw_svg;
 static jmethodID backdrop, gradient_tile, gradient_strip;
@@ -269,8 +268,12 @@ void platform_redraw(const App *app) {
     pan_eligible = app->pan && can_record_pan(app);
   }
   if (!dispatching_frame) {
-    int page = pan_eligible && bundle_active()->node[pan_index].swipe_threshold > 0;
-    (*jni)->CallVoidMethod(jni, activity, page ? invalidate_page : invalidate);
+    if (pan_eligible) {
+      int page = bundle_active()->node[pan_index].swipe_threshold > 0;
+      (*jni)->CallVoidMethod(jni, activity, invalidate_pan, (jboolean)page);
+    } else {
+      (*jni)->CallVoidMethod(jni, activity, invalidate);
+    }
   }
 }
 
@@ -627,7 +630,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   invalidate = (*env)->GetMethodID(env, activity_class, "requestFrame", "()V");
   schedule_wake =
       (*env)->GetMethodID(env, activity_class, "scheduleServiceFrame", "()V");
-  invalidate_page = (*env)->GetMethodID(env, activity_class, "requestPageFrame", "()V");
+  invalidate_pan = (*env)->GetMethodID(env, activity_class, "requestPanFrame", "(Z)V");
   picture_available =
       (*env)->GetMethodID(env, activity_class, "pictureInPictureAvailable", "()Z");
   picture_configure =
@@ -842,11 +845,12 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env
   return changed ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT jboolean JNICALL
-Java_com_ziran_app_ZxActivity_nativeFramesPending(JNIEnv *env, jobject self) {
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrameDelay(JNIEnv *env,
+                                                                      jobject self,
+                                                                      jint unchanged) {
   (void)self;
   jni = env;
-  return wake_pending || zx_ui_frames_pending() ? JNI_TRUE : JNI_FALSE;
+  return wake_pending ? 0 : zx_ui_frame_delay(unchanged);
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env,
@@ -1528,8 +1532,9 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePan(JNIEnv *env,
                    port.x + port.w,
                    port.y + port.h,
                    pan->layout_x,
-                   bundle_active()->node[pan_index].swipe_threshold > 0};
-  (*env)->SetIntArrayRegion(env, metadata, 0, 8, values);
+                   bundle_active()->node[pan_index].swipe_threshold > 0,
+                   bundle_active()->modal_root != 0};
+  (*env)->SetIntArrayRegion(env, metadata, 0, sizeof values / sizeof *values, values);
   zx_safepoint(&machine);
   return JNI_TRUE;
 }

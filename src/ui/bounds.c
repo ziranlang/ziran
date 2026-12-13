@@ -104,7 +104,7 @@ void ui_bounds_move_contents(UiBounds *cache, const Bundle *bundle, int parent, 
   }
 }
 
-static int commit(UiBounds *cache, const Bundle *bundle, int scroll, int offset) {
+int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
   int changed = 0;
   for (int n = 0; n < bundle->nnode; n++) {
     const Node *node = &bundle->node[n];
@@ -114,7 +114,7 @@ static int commit(UiBounds *cache, const Bundle *bundle, int scroll, int offset)
         continue;
       }
       UiMeasurement *item = measurement(cache, attr->str);
-      UiBox box = {node->x, node->y + offset, node->w, node->h};
+      UiBox box = {node->x, node->y, node->w, node->h};
       if (!item->seen && item->read &&
           (!item->found || box.x != item->box.x || box.y != item->box.y ||
            box.width != item->box.width || box.height != item->box.height ||
@@ -122,7 +122,8 @@ static int commit(UiBounds *cache, const Bundle *bundle, int scroll, int offset)
         changed = 1;
       }
       item->box = box;
-      item->node_index = item->seen ? -1 : n;
+      item->duplicate = item->seen;
+      item->node_index = n;
       item->seen = 1;
     }
   }
@@ -149,12 +150,17 @@ static int commit(UiBounds *cache, const Bundle *bundle, int scroll, int offset)
   return changed;
 }
 
-int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
-  return commit(cache, bundle, scroll, 0);
-}
-
 void ui_bounds_reposition(UiBounds *cache, const Bundle *bundle) {
-  commit(cache, bundle, cache->scroll, cache->scroll);
+  // A retained pan moves boxes without changing the tree. Reuse the last
+  // matching node for each ID, exactly as the layout commit does.
+  for (size_t i = 0; i < cache->count; i++) {
+    UiMeasurement *item = &cache->items[i];
+    if (item->found) {
+      const Node *node = &bundle->node[item->node_index];
+      item->box.x = node->x;
+      item->box.y = node->y + cache->scroll;
+    }
+  }
 }
 
 int ui_bounds_scroll(UiBounds *cache, int scroll) {
@@ -174,7 +180,7 @@ int ui_bounds_scrollport_moves_read(const UiBounds *cache, const Bundle *bundle)
       continue;
     }
     /* Duplicate IDs can resolve to more than one position after layout. */
-    if (item->node_index < 0) {
+    if (item->duplicate) {
       return 1;
     }
     /* A port moves its descendants while its own measured box stays fixed. */

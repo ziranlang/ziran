@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
-import type { ZxProgram } from "../../src/zx/format.ts";
+import { decode, type ZxProgram } from "../../src/zx/format.ts";
 import type { Binding, ScriptEntry } from "../../src/platform/web/website.ts";
 
 const siteIndex = "application/vnd.ziran.site+json";
@@ -23,7 +23,7 @@ async function scriptFiles(
     const [id, name, role] = entry;
     const module = modules.get(name);
     if (
-      !["handler", "tag", "import", "dependency"].includes(role) ||
+      !["handler", "tag", "module", "import", "dependency"].includes(role) ||
       !Number.isSafeInteger(id) ||
       id < 0 ||
       ids.has(id) ||
@@ -34,7 +34,7 @@ async function scriptFiles(
       throw Error("Invalid website script reference");
     }
     ids.add(id);
-    if (role !== "tag") {
+    if (role !== "tag" && role !== "module") {
       continue;
     }
     // Separate URLs let the HTML parser own classic, defer, async and module
@@ -44,16 +44,21 @@ async function scriptFiles(
       new TextEncoder().encode(`globalThis[Symbol.for("ziran.website")](${id});\n`)
     );
   }
-  const image = path.resolve(staging, "scripts.zx");
+  // The script image has no resources. Validate and decode it once at export,
+  // so the parser-blocking bootstrap only has to read ZX instruction data.
+  const image = decode(fs.readFileSync(path.resolve(staging, "scripts.zx")));
+  if (image.resources?.length) {
+    throw Error("Unexpected resources in website script image");
+  }
+  const instructions = JSON.stringify(image);
   const root = path.resolve(import.meta.dirname, "../..");
   const bundle = await build({
     stdin: {
       contents: `import {install} from "./src/platform/web/website.ts";
-        import image from ${JSON.stringify(image)};
+        const image = JSON.parse(${JSON.stringify(instructions)});
         install(image, ${JSON.stringify(entries)}, ${JSON.stringify(bindings)});`,
       resolveDir: root
     },
-    loader: { ".zx": "binary" },
     bundle: true,
     write: false,
     platform: "browser",

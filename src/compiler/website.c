@@ -1,10 +1,12 @@
 /* Discover local documents, media and scripts before linking. JavaScript
  * enters the regular module graph. The site index connects public URLs to
  * resources and parser-ordered script tags to executable ZX entry points. */
+#define _GNU_SOURCE
 #include "frontend.h"
 #include "../ui/html/document.h"
 #include "../zx/json.h"
 #include <ctype.h>
+#include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -21,12 +23,18 @@ struct File {
   File *next;
 };
 
+typedef struct ImportPattern {
+  const char *directory, *prefix, *suffix;
+  struct ImportPattern *next;
+} ImportPattern;
+
 typedef struct Website {
   Frontend *frontend;
   Arena document_arena;
   unsigned inline_count;
   const char *origin;
   File *files, **tail, *document;
+  ImportPattern *patterns;
 } Site;
 
 static int extension(const char *path, const char *suffix) {
@@ -225,15 +233,133 @@ const char *frontend_script_path(Frontend *f, SourceModule *m, Node *import) {
   return script_file(f->website, &from, import->text)->path;
 }
 
-/* Resolve literal dynamic imports during binding. They have a real module
- * interface and a lazy evaluator, but create no static initialization edge. */
+// A computed specifier is evaluated by ZX at the call site. Limit discovery
+// to the part of the site's module tree allowed by its known URL segments.
+static void import_pattern(Frontend *f, SourceModule *m, Scope *scope, Node *arg,
+                           unsigned depth) {
+  Site *site = f->website;
+  if (arg->kind == N_NAME && depth < 16) {
+    Symbol *s = frontend_find(scope, arg->text, 0);
+    Node *decl = s ? s->declaration : NULL;
+    if (decl && decl->kind == N_BIND && (decl->flags & F_CONST) && decl->b &&
+        decl->a->kind == N_NAME) {
+      import_pattern(f, m, s->scope, decl->b, depth + 1);
+      return;
+    }
+  }
+  if (arg->kind == N_CONDITIONAL && depth < 16) {
+    import_pattern(f, m, scope, arg->b, depth + 1);
+    import_pattern(f, m, scope, arg->c, depth + 1);
+    return;
+  }
+  File from = script_base(f, m);
+  if (arg->kind == N_STRING) {
+    File *file = include_url(site, &from, arg->text, 0);
+    if (file && !strcmp(mime_type(file->path), "text/javascript")) {
+      frontend_script(f, file->path, NULL, 0);
+    }
+    return;
+  }
+  Node *left = arg, *right = arg;
+  while (left->kind == N_BINARY && !strcmp(left->text, "+")) {
+    left = left->a;
+  }
+  while (right->kind == N_BINARY && !strcmp(right->text, "+")) {
+    right = right->b;
+  }
+  const char *suffix = right->kind == N_STRING ? right->text : "";
+  suffix = source_text(&f->arena, suffix, strcspn(suffix, "?#"));
+  const char *prefix = "", *directory = f->entry_dir;
+  if (left->kind == N_STRING && *left->text) {
+    const char *path = frontend_html_path(&f->arena, left->text, from.base);
+    if (!path) {
+      return;
+    }
+    const char *base = *path == '/' ? NULL : strrchr(from.route, '/');
+    const char *slash = strrchr(path, '/');
+    prefix = slash ? slash + 1 : path;
+    char *dir = source_alloc(&f->arena, strlen(f->entry_dir) + strlen(from.route) +
+                                            strlen(path) + 3);
+    sprintf(dir, "%s/%.*s%.*s", f->entry_dir, base ? (int)(base - from.route + 1) : 0,
+            from.route, (int)(prefix - path), path);
+    char *real = realpath(dir, NULL);
+    if (!real) {
+      return;
+    }
+    size_t root = strlen(f->entry_dir);
+    if (strncmp(real, f->entry_dir, root) || (real[root] && real[root] != '/')) {
+      source_error(arg->source, arg->start, "import leaves the document root");
+    }
+    directory = source_text(&f->arena, real, strlen(real));
+    free(real);
+  }
+  ImportPattern **tail = &site->patterns;
+  while (*tail) {
+    ImportPattern *it = *tail;
+    if (!strcmp(it->directory, directory) && !strcmp(it->prefix, prefix) &&
+        !strcmp(it->suffix, suffix)) {
+      return;
+    }
+    tail = &it->next;
+  }
+  *tail = source_alloc(&f->arena, sizeof **tail);
+  **tail = (ImportPattern){directory, prefix, suffix, NULL};
+}
+
+static void discover_imports(Frontend *f, ImportPattern *pattern, const char *dir) {
+  struct dirent **entries;
+  int count = scandir(dir, &entries, NULL, alphasort);
+  if (count < 0) {
+    zx_error("cannot read website module directory %s", dir);
+  }
+  for (int i = 0; i < count; i++) {
+    const char *name = entries[i]->d_name;
+    if (*name == '.' || !strcmp(name, "node_modules") || !strcmp(name, "_zx")) {
+      free(entries[i]);
+      continue;
+    }
+    char *path = malloc(strlen(dir) + strlen(name) + 2);
+    if (!path) {
+      zx_error("out of memory");
+    }
+    sprintf(path, "%s/%s", dir, name);
+    struct stat st;
+    if (!lstat(path, &st)) {
+      const char *relative = path + strlen(pattern->directory) + 1;
+      size_t length = strlen(relative), suffix = strlen(pattern->suffix);
+      if (S_ISDIR(st.st_mode)) {
+        discover_imports(f, pattern, path);
+      } else if (S_ISREG(st.st_mode) &&
+                 (extension(name, ".js") || extension(name, ".mjs")) &&
+                 !strncmp(relative, pattern->prefix, strlen(pattern->prefix)) &&
+                 length >= suffix &&
+                 !strcmp(relative + length - suffix, pattern->suffix)) {
+        SourceModule *known = f->modules;
+        while (known && strcmp(known->path, path)) {
+          known = known->next;
+        }
+        if (!known || !known->classic) {
+          frontend_script(f, path, NULL, 0);
+        }
+      }
+    }
+    free(path);
+    free(entries[i]);
+  }
+  free(entries);
+}
+
 void frontend_script_call(Frontend *f, SourceModule *m, Node *call) {
   Node *arg = call->items;
   const char *name = call->a->text;
   if (!strcmp(name, "import")) {
-    if (!arg || arg->kind != N_STRING || arg->next) {
-      source_error(call->source, call->start,
-                   "website import() requires one literal URL");
+    if (!arg || arg->next) {
+      source_error(call->source, call->start, "website import() requires one URL");
+    }
+    if (arg->kind != N_STRING) {
+      import_pattern(f, m, call->scope, arg, 0);
+      call->a->text = "[[import.url]]";
+      return;
     }
     const char *path = frontend_script_path(f, m, arg);
     SourceModule *target = frontend_script(f, path, NULL, 0);
@@ -617,7 +743,19 @@ void frontend_website(Frontend *f) {
   site->frontend = f;
   site->tail = &site->files;
   include_url(site, NULL, strrchr(path, '/') + 1, 1);
-  for (File *file = site->files; file; file = file->next) {
+  File **cursor = &site->files;
+  ImportPattern **pending = &site->patterns;
+  while (*cursor || *pending) {
+    if (!*cursor) {
+      // All known tags now have a script type. New modules may themselves
+      // reference other assets or introduce additional import patterns.
+      ImportPattern *pattern = *pending;
+      pending = &pattern->next;
+      discover_imports(f, pattern, pattern->directory);
+      continue;
+    }
+    File *file = *cursor;
+    cursor = &file->next;
     const char *mime = mime_type(file->path);
     if (!strcmp(mime, "text/javascript")) {
       continue;
@@ -683,7 +821,9 @@ void frontend_pack_website(Frontend *f) {
       continue;
     }
     ZxValue name = zx_utf8(r, m->path + strlen(f->entry_dir) + 1);
-    const char *role = m->script_entry == SCRIPT_TAG       ? "tag"
+    const char *role = m->script_entry == SCRIPT_TAG && !m->classic && !m->inline_script
+                           ? "module"
+                       : m->script_entry == SCRIPT_TAG     ? "tag"
                        : m->script_entry == SCRIPT_HANDLER ? "handler"
                        : m->script_entry == SCRIPT_IMPORT  ? "import"
                                                            : "dependency";
@@ -695,8 +835,14 @@ void frontend_pack_website(Frontend *f) {
       }
       Node *n = s->declaration;
       const char *kind;
-      if (n->kind == N_NAME) {
-        if (!strcmp(s->name, "[[import]]")) {
+      const char *binding_name = s->name;
+      if (s->namespace_module) {
+        kind = "namespace";
+        binding_name = s->namespace_module->path + strlen(f->entry_dir) + 1;
+      } else if (n->kind == N_NAME) {
+        if (!strcmp(s->name, "[[import.url]]")) {
+          kind = m->inline_script ? "documentImport" : "moduleImport";
+        } else if (!strcmp(s->name, "[[import]]")) {
           kind = "import";
         } else if (!strcmp(s->name, "[[import.meta]]")) {
           if (m->classic) {
@@ -721,7 +867,7 @@ void frontend_pack_website(Frontend *f) {
         continue;
       }
       ZxValue record[] = {name, zx_number(s->slot), zx_utf8(r, kind),
-                          zx_utf8(r, s->name), zx_number(s->script_initializer)};
+                          zx_utf8(r, binding_name), zx_number(s->script_initializer)};
       zx_set(r, bindings, zx_number(bindings.heap->length),
              zx_array(r, record, s->script_initializer ? 5 : 4));
     }

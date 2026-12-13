@@ -76,8 +76,21 @@ page code, shares classic globals within a document and evaluates each module
 once. The native view renders the static layout. Use a separate output folder
 so the build can manage its own files.
 
-Use local `.js` or `.mjs` files and literal module URLs. Remote scripts,
-computed `import()` targets and cyclic module initialization are unsupported.
+Local `.js` and `.mjs` modules can import each other in a cycle. Functions
+are available before evaluation, and reading a lexical binding before its
+declaration runs raises `ReferenceError`. Static namespace imports and
+`import()` share live exports in the browser.
+
+The compiler packages local `import()` targets as ZX. For example,
+`` import(`./locales/${language}.js`) `` selects matching files under
+`locales/` at build time and evaluates the requested module on first use.
+A fully computed path such as `import(userSelection)` can include every
+`.js` and `.mjs` module under the public root. Keep private code and build
+outputs outside that root. Discovery skips hidden entries, symlinks,
+`node_modules`, `/_zx/` and classic script tags. A computed URL outside the
+packaged modules rejects with `TypeError`. Remote scripts and runtime source
+compilation are unsupported.
+
 Server routes, external services and assets addressed only by computed URLs
 remain the site's responsibility. Rebuild earlier website images from HTML
 to compile their scripts. A standalone `.js` entry can also be built to ZX

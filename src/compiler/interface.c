@@ -214,7 +214,9 @@ void frontend_exports(Frontend *f, SourceModule *m) {
     }
     Type *type = frontend_symbol_type(f, target);
     int kind = frontend_kind(type);
-    if (kind == TYPE_UNKNOWN) {
+    // JavaScript exports can change representation at run time. ZX already
+    // encodes dynamically typed slots as TYPE_UNKNOWN.
+    if (kind == TYPE_UNKNOWN && !frontend_javascript(m)) {
       source_error(n->source, n->start,
                    "exported values require a concrete supported type");
     }

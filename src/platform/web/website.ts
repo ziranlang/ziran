@@ -1,10 +1,10 @@
-import { decode } from "../../zx/format.ts";
+import type { ZxProgram } from "../../zx/format.ts";
 import { Runtime } from "./runtime.ts";
 
 export type ScriptEntry = [
   id: number,
   module: string,
-  role: "tag" | "handler" | "import" | "dependency"
+  role: "tag" | "module" | "handler" | "import" | "dependency"
 ];
 export type Binding = [
   module: string,
@@ -17,6 +17,9 @@ export type Binding = [
     | "moduleLet"
     | "reference"
     | "import"
+    | "moduleImport"
+    | "documentImport"
+    | "namespace"
     | "moduleMeta"
     | "documentMeta"
     | "window"
@@ -133,12 +136,8 @@ class ScriptBindings {
 
 // A document has one set of module slots, shared by all its script tags.
 // Only the parser (or a handler declaration) starts a script's body.
-export function install(
-  image: Uint8Array,
-  entries: ScriptEntry[],
-  bindings: Binding[]
-) {
-  const runtime = new Runtime(decode(image));
+export function install(image: ZxProgram, entries: ScriptEntry[], bindings: Binding[]) {
+  const runtime = new Runtime(image);
   runtime.documentLookup = (query, byId) =>
     byId ? document.getElementById(query) : document.querySelector(query);
   runtime.initialize();
@@ -150,28 +149,69 @@ export function install(
   const modules = new Map(
     runtime.program.modules.map((m, i) => [runtime.program.strings[m.id], i])
   );
-  const namespaces = new Map<number, Promise<object>>();
-  function importModule(id: number) {
-    let pending = namespaces.get(id);
-    if (!pending) {
-      pending = Promise.resolve().then(() => {
-        const name = evaluate(id);
-        const module = modules.get(name);
-        const namespace = Object.create(null);
-        for (const item of runtime.program.modules[module].exports) {
-          const key = runtime.program.strings[item.name];
-          if (key !== "[[evaluate]]") {
-            Object.defineProperty(namespace, key, {
-              enumerable: true,
-              get: () => runtime.globals[module][item.slot]
-            });
-          }
-        }
-        return Object.freeze(namespace);
-      });
-      namespaces.set(id, pending);
+  const ids = new Map(
+    entries
+      .filter(([, , role]) => role === "import" || role === "module")
+      .map(([id, name]) => [name, id])
+  );
+  const namespaces = new Map<string, object>();
+  function namespace(name: string) {
+    const cached = namespaces.get(name);
+    if (cached) {
+      return cached;
     }
-    return pending;
+    const module = modules.get(name);
+    if (module === undefined) {
+      throw Error(`Unknown ZX module ${name}`);
+    }
+    const value = Object.create(null);
+    const exports = new Map(
+      image.modules[module].exports.map((item) => [image.strings[item.name], item.slot])
+    );
+    exports.delete("[[evaluate]]");
+    for (const key of Array.from(exports.keys()).sort()) {
+      const slot = exports.get(key);
+      Object.defineProperty(value, key, {
+        enumerable: true,
+        get: () => runtime.globals[module][slot]
+      });
+    }
+    Object.defineProperty(value, Symbol.toStringTag, { value: "Module" });
+    namespaces.set(name, Object.freeze(value));
+    return value;
+  }
+  function importModule(id: number) {
+    // import() returns a fresh promise. The evaluation record and live
+    // namespace are shared with every static and dynamic importer.
+    return Promise.resolve().then(() => namespace(evaluate(id)));
+  }
+  function moduleURL(name: string) {
+    return new URL(
+      "/" + name.split("/").map(encodeURIComponent).join("/"),
+      document.URL
+    );
+  }
+  function importURL(base?: URL) {
+    return (specifier: unknown) => {
+      try {
+        const path = `${specifier}`;
+        if (!/^(?:\.{1,2}\/|\/|[a-z][a-z0-9+.-]*:)/i.test(path)) {
+          throw TypeError(`Invalid module specifier ${path}`);
+        }
+        const url = new URL(path, base ?? document.baseURI);
+        const id = ids.get(decodeURIComponent(url.pathname.slice(1)));
+        if (
+          url.origin !== location.origin ||
+          /%2f|%5c/i.test(url.pathname) ||
+          id === undefined
+        ) {
+          throw TypeError(`Module is not in this website: ${url.href}`);
+        }
+        return importModule(id);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    };
   }
   const globals = new ScriptBindings();
   for (const binding of bindings) {
@@ -189,14 +229,18 @@ export function install(
       runtime.globals[i][slot] = importModule;
       continue;
     }
+    if (kind === "namespace") {
+      Object.defineProperty(runtime.globals[i], slot, { value: namespace(name) });
+      continue;
+    }
+    if (kind === "documentImport" || kind === "moduleImport") {
+      runtime.globals[i][slot] = importURL(
+        kind === "documentImport" ? undefined : moduleURL(module)
+      );
+      continue;
+    }
     if (kind === "moduleMeta" || kind === "documentMeta") {
-      const url =
-        kind === "documentMeta"
-          ? document.URL
-          : new URL(
-              "/" + module.split("/").map(encodeURIComponent).join("/"),
-              document.baseURI
-            ).href;
+      const url = kind === "documentMeta" ? document.URL : moduleURL(module).href;
       runtime.globals[i][slot] = { url };
       continue;
     }

@@ -253,10 +253,10 @@ static SourceModule *require_module(Parser *p, const char *text, size_t start) {
     }
     const char *roots[] = {p->frontend->entry_dir, NULL, NULL};
     char *modules = NULL;
-    const char *tao = getenv("ZIRAN_ROOT");
-    if (tao && *tao && !package_find_root(p->arena, p->frontend->entry_dir)) {
-      modules = alloc(p, strlen(tao) + strlen(relative) * 2 + 16);
-      sprintf(modules, "%s/modules/%s", tao, relative);
+    const char *sdk_root = getenv("ZIRAN_ROOT");
+    if (sdk_root && *sdk_root && !package_find_root(p->arena, p->frontend->entry_dir)) {
+      modules = alloc(p, strlen(sdk_root) + strlen(relative) * 2 + 16);
+      sprintf(modules, "%s/modules/%s", sdk_root, relative);
       roots[1] = modules;
     }
     for (int i = 0; !found && i < 2 && roots[i]; i++) {

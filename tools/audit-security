@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report the source review coverage and freshness of Tao security modules."""
+"""Report the source review coverage and freshness of Ziran security modules."""
 
 import argparse
 from datetime import date

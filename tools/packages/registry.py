@@ -1,4 +1,4 @@
-"""Gitea client for Tao ZX packages.
+"""Gitea client for Ziran ZX packages.
 
 Packages publish under owner/package with the module repository's full
 commit as the version.  Commit-addressed generic files are immutable: the

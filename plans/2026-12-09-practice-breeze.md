@@ -29,5 +29,5 @@ contracts are coordinated with it.
   (192.168.100.23:38845).
 - [ ] **Diary tab.** Coordinator's lane; embedded via the published contract.
 - [ ] **Legacy Breeze leftovers.** Inbe, Lists, Photos, Radio, Leaderboard and
-  Library have no Tao apps yet; they stay out of Breeze until their own ports
+  Library have no Ziran apps yet; they stay out of Breeze until their own ports
   exist.

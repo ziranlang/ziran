@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""zxpm - build, publish and update Tao ZX packages.
+"""zxpm - build, publish and update Ziran ZX packages.
 
 Every generic module repository carries a zx-package.json manifest and uses
 this tool for its whole lifecycle:
@@ -167,7 +167,7 @@ def find_root(start=None):
 
 
 def find_ziran(explicit, root):
-    """Locate the current Tao compiler launcher.
+    """Locate the current Ziran compiler launcher.
 
     Resolution order: --ziran, ZIRAN_BIN, then the nearest ./ziran walking
     up from the package root.  Nothing is downloaded or substituted.
@@ -417,10 +417,10 @@ def command_build(options):
 
     toolchain = toolchain_info(ziran_path)
     if toolchain["commit"] != core_commit or repository_commit(root) != commit:
-        raise CommandError("package or Tao toolchain HEAD changed during the build; rebuild")
+        raise CommandError("package or Ziran toolchain HEAD changed during the build; rebuild")
     if core_dirty or toolchain_source_dirty(toolchain_root):
         toolchain["dirty"] = True
-        print("warning: Tao toolchain sources are dirty; publish refuses this build")
+        print("warning: Ziran toolchain sources are dirty; publish refuses this build")
     publication["toolchain"] = toolchain
     if os.path.isfile(os.path.join(root, "ziran.toml")):
         if publication_dependencies(root, requested, reg) != dependencies:
@@ -485,7 +485,7 @@ def load_staged_publication(root, directory):
         raise CommandError("staged manifest has no %s toolchain" % CORE_REPOSITORY)
     if toolchain.get("dirty"):
         raise CommandError(
-            "staged build used dirty Tao toolchain sources; rebuild with committed sources"
+            "staged build used dirty Ziran toolchain sources; rebuild with committed sources"
         )
     commit = repository_commit(root)
     if commit != publication.get("commit"):
@@ -1043,7 +1043,7 @@ def command_peers(options):
 
 
 def parser():
-    program = argparse.ArgumentParser(description="Tao ZX package tooling")
+    program = argparse.ArgumentParser(description="Ziran ZX package tooling")
     sub = program.add_subparsers(dest="command", required=True)
 
     def common(target):

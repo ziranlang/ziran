@@ -44,7 +44,7 @@ Habits, and UI components use the optional UI host.
 | `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
 | `mui/` | Material components for TSX, configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
-| `migrate/` | Optional one-time reading of an app's earlier, pre-Tao data folder, for carrying saves over |
+| `migrate/` | Optional one-time reading of an app's earlier data folder, for carrying saves over |
 | `paint/` | Optional coloring pages: fills that stop at the lines, stencil layers, pencil, undo, documents, sharp vector outlines and PNG/PDF export |
 | `place/` | Optional time zone and its city from the system zone table, for weather or daylight without a location request |
 | `print/` | Optional printing of an app-made PDF to the system printer |

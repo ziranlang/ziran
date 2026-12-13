@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install one Tao application into the shared installed-application registry.
+# Install one Ziran application into the shared installed-application registry.
 #
 # usage: tools/install-app <app-dir-or-manifest> [IMAGE]
 #        tools/install-app --web <app-dir-or-manifest> [OUTPUT]

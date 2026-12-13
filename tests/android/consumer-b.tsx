@@ -2,7 +2,7 @@ import { installedApi, requestInstalledApp } from "../../modules/app/installed";
 
 // Android verification consumer B: the same generic contract as consumer A
 // in a second application process, so the shared installed application is
-// resolved independently by name from two installed Tao applications.
+// resolved independently by name from two installed Ziran applications.
 
 const identity = installedApi(requestInstalledApp("dew", 1, "api"), "dew");
 const balance = requestInstalledApp("dew", 1, "balance-text");

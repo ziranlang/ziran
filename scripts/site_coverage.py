@@ -204,6 +204,8 @@ def capture(name):
     directories = [f"tests/coverage/{name}"]
     if name == "javascript":
         directories.append("tests/coverage/conformance")
+    if name == "typescript":
+        paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
     if name in {"c", "java"}:
         paths.add("tests/coverage/portable.ts")
     if name in {"c", "java", "typescript", "javascript", "three"}:

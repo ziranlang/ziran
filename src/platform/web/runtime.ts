@@ -2928,6 +2928,22 @@ function getProperty(obj, key) {
   if (extension) {
     return extension;
   }
+  // Optional props usually have no value. Once iterator extensions have
+  // been checked, only these named adapters can supply a missing member on
+  // a non-array object. Avoid inspecting the prototype or reading it again.
+  if (
+    value === undefined &&
+    typeof obj === "object" &&
+    !Array.isArray(obj) &&
+    typeof key === "string" &&
+    key !== "constructor" &&
+    key !== "getOrInsert" &&
+    key !== "getOrInsertComputed" &&
+    key !== "toTemporalInstant" &&
+    (typeof window === "undefined" || obj !== window)
+  ) {
+    return undefined;
+  }
   if (
     obj &&
     typeof obj === "object" &&

@@ -14,6 +14,9 @@ function label({ kind, pc }: Label) {
   }
 }
 
+const typeOf = 19; // typeof
+const isArray = 20; // Array.isArray
+const objectKeys = 21; // Object.keys
 const imul = 77; // ZX_BUILTIN_IMUL
 const reflectApply = 168; // ZX_BUILTIN_REFLECT_APPLY
 const isWord = (n: number) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
@@ -337,7 +340,13 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         break;
       case OP.BUILTIN:
         expression = `vm.builtin(${b})`;
-        if (b === imul) {
+        if (b === typeOf) {
+          kind = "typeOf";
+        } else if (b === isArray) {
+          kind = "isArray";
+        } else if (b === objectKeys) {
+          kind = "objectKeys";
+        } else if (b === imul) {
           kind = "imul";
         } else if (b === reflectApply) {
           expression = "apply";
@@ -346,7 +355,16 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         break;
       case OP.CALL: {
         const args = instruction.slice(3).map(reg);
-        if (kinds.get(b) === "imul" && args.length === 2) {
+        // For a known unary intrinsic, keep the original binding when it
+        // escapes but avoid looking it up and dispatching on every call.
+        if (kinds.get(b) === "typeOf" && args.length === 1) {
+          expression = `typeof ${args[0]}`;
+          kind = "string";
+        } else if (kinds.get(b) === "isArray" && args.length === 1) {
+          expression = `isArray(${args[0]})`;
+        } else if (kinds.get(b) === "objectKeys" && args.length === 1) {
+          expression = `array(objectKeys(${args[0]}))`;
+        } else if (kinds.get(b) === "imul" && args.length === 2) {
           if (kinds.get(c) !== "number" || kinds.get(d) !== "number") {
             out.push(
               `if(typeof ${args[0]}!=="number" || typeof ${args[1]}!=="number")throw Error("Math requires numbers");`
@@ -459,7 +477,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       (op === OP.BUILTIN && b === reflectApply) ||
       (op === OP.MOVE && constants.has(b)) ||
       (op === OP.LOCAL_GET && !cells.has(b) && !mutable.has(b));
-    out.push(`${dest(a, !!record || constant || kind === "imul")}=${expression};`);
+    const intrinsic = op === OP.BUILTIN && !!kind;
+    out.push(`${dest(a, !!record || constant || intrinsic)}=${expression};`);
     if (constant) {
       constants.set(a, expression);
     }
@@ -564,7 +583,7 @@ export function compileBundle(program: ZxProgram) {
     `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings,apply=vm.builtin(${reflectApply});`,
     // Each factory belongs to one runtime. Keep checks and numeric array
     // access in small, shared functions instead of repeating them at each use.
-    `const objectPrototype=vm.objectPrototype;`,
+    `const objectPrototype=vm.objectPrototype,isArray=vm.builtin(${isArray}),objectKeys=vm.builtin(${objectKeys});`,
     `function checkFrame(id,actual,required){`,
     `if(vm.depth===512)throw Error("function call depth exceeded");`,
     `if(actual<required)missing(id,actual);}`,

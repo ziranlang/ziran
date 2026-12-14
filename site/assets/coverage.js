@@ -193,9 +193,58 @@ function shareFilters(name, keys, anchor) {
   history.replaceState(null, "", url);
 }
 
-for (const explorer of document.querySelectorAll(".feature-explorer")) {
+async function featureExplorer(explorer) {
   const name = explorer.dataset.suite;
-  const snapshot = JSON.parse(byId("snapshot-data").textContent);
+  let snapshot = JSON.parse(byId("snapshot-data").textContent);
+  if (snapshot.android_report) {
+    if (!explorer.open) {
+      await new Promise((resolve) => {
+        function opened() {
+          if (explorer.open) {
+            explorer.removeEventListener("toggle", opened);
+            resolve();
+          }
+        }
+        explorer.addEventListener("toggle", opened);
+      });
+    }
+    byId(`${name}-count`).textContent = "Loading API evidence…";
+    const response = await fetch(snapshot.android_report);
+    if (!response.ok) {
+      throw Error(`Android evidence: HTTP ${response.status}`);
+    }
+    const report = await response.json();
+    const kinds = {
+      type: "Types",
+      constructor: "Constructors",
+      method: "Methods",
+      field: "Fields"
+    };
+    snapshot = {
+      android: {
+        features: report.results.map((row) => ({
+          id: row.id,
+          name: row.name,
+          category: kinds[row.kind],
+          url: `https://developer.android.com/reference/${row.id.split("#")[0].replaceAll("$", ".")}`,
+          status: row.status,
+          cases: row.backends ? [row.id] : []
+        })),
+        results: report.results
+          .filter((row) => row.backends)
+          .map((row) => ({
+            id: row.id,
+            status: row.status,
+            backends: row.backends,
+            detail:
+              row.detail ??
+              "SDK constant value compared with javac on the pinned android.jar."
+          }))
+      },
+      measurements: { android: {} },
+      groups: {}
+    };
+  }
   const suite = snapshot[name];
   const depth = byId(`${name}-depth`);
   const keys = ["query", "category", "state", "kind", "depth", "outcome"];
@@ -242,7 +291,7 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
   const pageSize = 100;
   const total = byId(`${name}-count`);
   let pager;
-  if (name === "javascript" && features.length > pageSize) {
+  if ((name === "javascript" || name === "android") && features.length > pageSize) {
     const previous = document.createElement("button");
     const next = document.createElement("button");
     previous.type = next.type = "button";
@@ -372,7 +421,7 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       filter();
     }
   });
-  for (const key of ["query", "category", "state"]) {
+  for (const key of ["query", "category", "state", "outcome"]) {
     byId(`${name}-${key}`).addEventListener("input", filter);
   }
   depth?.addEventListener("input", filter);
@@ -388,6 +437,16 @@ for (const explorer of document.querySelectorAll(".feature-explorer")) {
       kindFilter.value = "all";
     }
     filter(event);
+  });
+  if (explorer.open) {
+    filter();
+  }
+}
+
+for (const explorer of document.querySelectorAll(".feature-explorer")) {
+  featureExplorer(explorer).catch((error) => {
+    byId(`${explorer.dataset.suite}-count`).textContent =
+      `Could not load evidence: ${error.message}. Reload to retry.`;
   });
 }
 

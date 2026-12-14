@@ -1,8 +1,10 @@
 # Android
 
-`python3 tests/coverage/android/run.py` inventories the public API surface of
-the pinned Android SDK platform from the installed `android.jar` and reports
-coverage against Ziran honestly.
+`npm run coverage:android -- --report /tmp/android-coverage.json` measures
+Android constant access against the full pinned public API inventory.
+`npm run coverage:android` runs the same comparisons without saving a report.
+`python3 tests/coverage/android/run.py --inventory-only` checks inventory
+integrity without exercising APIs or adding passing credit.
 
 - Pinned artifact: Android 17 (API 37.0), platform directory `android-37.0`,
   platform revision 2, android.jar sha256
@@ -16,12 +18,29 @@ coverage against Ziran honestly.
   types, constructors, methods and fields.  Synthetic members, bridge
   methods, `<clinit>` and the five package-private annotation stubs shipped
   in the jar are not public API and stay uncounted.
-- Metric semantics: `total` counts inventoried (successfully decoded) API
-  elements.  `verified` counts only Android public API behavior probed
-  against the Ziran runtime; this suite defines no probes yet, so `verified`
-  is 0 and `missing` equals `total`.  Jar identity and decode results are
-  reported separately as `details.inventory_integrity`, never blended into
-  the coverage counts.
+- Metric semantics: `total` includes all 99,518 pinned API elements.
+  `verified` counts individual constant fields whose Java access expressions
+  match javac and execute successfully on ZX, native and portable runtimes.
+  All three paths must agree. Inventory decoding adds no passing credit.
+- The C99 Java frontend supports public static final `int` and `String`
+  `ConstantValue` fields in the `android` namespace. Fully qualified names,
+  explicit class imports, package wildcard imports and static imports resolve
+  to their pinned values while retaining the declared Java type. Generate
+  `src/compiler/java/android_constants.h` with
+  `python3 tests/coverage/android/constants.py`; `--check` verifies reproducibility.
+  This is compile-time constant support, not an Android JVM or framework host.
+- The behavior runner generates comparison programs from the pinned jar and
+  compiles them independently with javac against that jar. Each field has its
+  own assertion and backend outcomes. The reference JVM runs without
+  `android.jar`, so SDK stub method execution cannot produce passing results.
+  Imports and fully qualified access alternate between batches. Reference
+  access failures stay untested; Ziran compilation or execution failures fail
+  the affected fields. Other fields, types, constructors and methods stay
+  untested. Passing fields do not establish compatibility with Android apps.
+- Compiler, runtime and header inputs are frozen for the measurement, with
+  source and artifact hashes recorded in the report. Sources are regenerated
+  deterministically; the report records each executed probe's hash and field
+  IDs. The website uses the same report for the ring and searchable inventory.
 
 Current inventory: 6435 types, 5645 constructors, 54641 methods and 32797
 fields - 99518 elements across 299 packages in 6440 class files.

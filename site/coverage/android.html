@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Measured Android SDK constant access through Java and ZX."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/android" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>Android API coverage · Ziran</title>
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=0724af8e4355" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=2d406acfadfa"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../modules.html">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a class="external" href="https://kryonlabs.com"
+            >Kryon <span aria-hidden="true">↗</span></a
+          >
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/c">C</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/android" aria-current="page">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="android">
+        <h1>Android APIs</h1>
+        <div class="standards-grid">
+          <article
+            id="android-card"
+            class="standard-card"
+            aria-labelledby="android-card-title"
+          >
+            <div class="card-heading">
+              <h2 id="android-card-title">Android</h2>
+              <small>Java APIs · API 37.0</small>
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="android-diagram-title"
+            >
+              <title id="android-diagram-title">
+                Android · 24,080 passed, 0 failing, 75,438 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="66.89403 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-66.89403"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">24.2%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Android">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  >24,080</strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >75,438</strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+        <p>
+          Passing fields match the pinned Android SDK in ZX, native and portable
+          execution. Measured: public static final integer and string constants.
+          Classes, constructors, methods and other fields remain untested.
+        </p>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">API kind</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Types</th>
+                <td><a href="?category=Types&amp;state=pass#android-features">0</a></td>
+                <td><a href="?category=Types&amp;state=fail#android-features">0</a></td>
+                <td>
+                  <a href="?category=Types&amp;state=untested#android-features"
+                    >6,435</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Constructors</th>
+                <td>
+                  <a href="?category=Constructors&amp;state=pass#android-features">0</a>
+                </td>
+                <td>
+                  <a href="?category=Constructors&amp;state=fail#android-features">0</a>
+                </td>
+                <td>
+                  <a href="?category=Constructors&amp;state=untested#android-features"
+                    >5,645</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Methods</th>
+                <td>
+                  <a href="?category=Methods&amp;state=pass#android-features">0</a>
+                </td>
+                <td>
+                  <a href="?category=Methods&amp;state=fail#android-features">0</a>
+                </td>
+                <td>
+                  <a href="?category=Methods&amp;state=untested#android-features"
+                    >54,641</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Fields</th>
+                <td>
+                  <a href="?category=Fields&amp;state=pass#android-features">24,080</a>
+                </td>
+                <td>
+                  <a href="?category=Fields&amp;state=fail#android-features">0</a>
+                </td>
+                <td>
+                  <a href="?category=Fields&amp;state=untested#android-features"
+                    >8,717</a
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <details id="android-features" class="feature-explorer" data-suite="android">
+          <summary>Explore all 99,518 Android API entries</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="android-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="android-category">
+                <option value="all">All categories</option>
+                <option>Types</option>
+                <option>Constructors</option>
+                <option>Methods</option>
+                <option>Fields</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="android-state">
+                <option value="all">All states</option>
+                <option value="pass">Passing cases</option>
+                <option value="fail">Failing cases</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+
+            <label
+              >Case result<select id="android-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+              </select></label
+            >
+            <button type="button" id="android-reset">Reset</button
+            ><output id="android-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="Android feature matrix"
+            tabindex="0"
+          >
+            <table id="android-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="android-empty" hidden>No features match these filters.</p>
+          <noscript
+            ><p>
+              Enable JavaScript to search the feature matrix. The complete report is
+              embedded in this page as <code>#snapshot-data</code>.
+            </p></noscript
+          >
+        </details>
+        <details>
+          <summary>Reproduce / source hashes</summary>
+          <pre><code>npm run coverage:android -- --report site/assets/android-coverage.json
+python3 scripts/site_coverage.py render</code></pre>
+          <p>
+            javac compiles each probe against android.jar; the reference JVM runs
+            without that jar. No SDK stub methods are executed. Inventory decoding adds
+            no passing credit.
+          </p>
+          <p>Android 17 · API 37.0</p>
+          <p class="digest">
+            android.jar SHA-256
+            bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177
+          </p>
+          <p>
+            <a href="/assets/android-coverage.json" download
+              >Download measured results and source hashes</a
+            >
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "android_report": "/assets/android-coverage.json?v=56c9a21b8c85"
+      }
+    </script>
+  </body>
+</html>

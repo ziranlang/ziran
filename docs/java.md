@@ -159,8 +159,16 @@ create runtime layers or handle the full module resolution and reflection APIs.
 - The frontend accepts declarations with annotations, `throws`, `sealed`,
   `transient` and `volatile`. It does not enforce all Java modifier, annotation,
   visibility or checked exception rules. General reflection, Java
-  binary loading, the general Java class library and Android APIs are unsupported.
+  binary loading and the general Java class library are unsupported.
   Shared checker diagnostics can include TypeScript codes.
+- Android public static final `int` and `String` compile-time constants use
+  pinned Android 17 / API 37.0 values. For example, importing
+  `android.view.View` permits `View.GONE`, and a static import permits `GONE`.
+  Fully qualified and package wildcard access are supported too. The C99
+  frontend retains their declared Java types and needs no Android runtime.
+  Android objects, methods, constructors and other fields remain unsupported.
+  The [Android API report](https://ziran-lang.org/coverage/android) measures
+  constant access separately from Java language compatibility.
 
 ## Measure compatibility
 

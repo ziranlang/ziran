@@ -4,17 +4,18 @@ The pinned platform and the exact sha256 of its android.jar live in pin.json.
 Every run re-derives the public API surface (public and protected types,
 constructors, methods and fields, excluding synthetic and bridge members) by
 decoding each class file inside the installed jar.  Decoded entries are
-inventoried only: verified counts exclusively Android public API behavior
-probed against the Ziran runtime, and this suite defines no probes yet, so
-verified stays 0 and missing equals total.  Jar identity and decode results
-are reported separately as details.inventory_integrity.
+inventoried only. The behavior runner independently compiles Android
+constant-access probes with javac and Ziran, comparing ZX, native and portable
+execution. --inventory-only checks the pin without exercising any APIs.
 """
 import argparse
 import hashlib
 import json
 import os
 import struct
+import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -69,11 +70,13 @@ def constant_pool(reader):
             length = reader.u2()
             pool[index] = ('utf8', reader.data[reader.pos:reader.pos + length])
             reader.skip(length)
-        elif tag in (3, 4):
-            reader.skip(4)
-        elif tag in (5, 6):
-            reader.skip(8)
-            index += 1
+        elif tag in (3, 4, 5, 6):
+            fmt = {3: '>i', 4: '>f', 5: '>q', 6: '>d'}[tag]
+            size = struct.calcsize(fmt)
+            pool[index] = ('value', struct.unpack_from(fmt, reader.data, reader.pos)[0])
+            reader.skip(size)
+            if tag in (5, 6):
+                index += 1
         elif tag in (7, 8, 16, 19, 20):
             pool[index] = ('ref', reader.u2())
         elif tag in (9, 10, 11, 12, 17, 18):
@@ -100,7 +103,7 @@ def class_bytes(pool, index):
     return utf8(pool, entry[1])
 
 
-def parse_class(data, entry):
+def parse_class(data, entry, with_constants=False):
     """Decode one class file into (access, name, fields, methods)."""
     reader = Reader(data)
     if reader.u4() != 0xCAFEBABE:
@@ -110,30 +113,64 @@ def parse_class(data, entry):
     pool = constant_pool(reader)
     access = reader.u2()
     this_index = reader.u2()
+    name = class_bytes(pool, this_index)
     reader.u2()  # super class
     interfaces = reader.u2()
     reader.skip(2 * interfaces)
 
-    def table():
+    def table(fields=False):
         rows = []
         for _ in range(reader.u2()):
             flags = reader.u2()
             name = utf8(pool, reader.u2())
             descriptor = utf8(pool, reader.u2())
+            constant = None
             for _ in range(reader.u2()):
-                reader.u2()
-                reader.skip(reader.u4())
-            rows.append((flags, name, descriptor))
+                attribute = utf8(pool, reader.u2())
+                size = reader.u4()
+                if fields and with_constants and attribute == b'ConstantValue':
+                    if size != 2:
+                        raise ParseError('invalid ConstantValue attribute')
+                    value = pool[reader.u2()]
+                    if value[0] == 'ref':
+                        raw = utf8(pool, value[1]).replace(b'\xc0\x80', b'\0')
+                        constant = raw.decode('utf-8', 'surrogatepass')
+                        constant = constant.encode('utf-16', 'surrogatepass').decode('utf-16', 'surrogatepass')
+                    elif value[0] == 'value':
+                        constant = value[1]
+                    else:
+                        raise ParseError('invalid ConstantValue entry')
+                else:
+                    reader.skip(size)
+            rows.append((flags, name, descriptor, constant) if fields and with_constants
+                        else (flags, name, descriptor))
         return rows
 
-    fields = table()
+    fields = table(True)
     methods = table()
+    public_owner = bool(access & ACC_PUBLIC)
     for _ in range(reader.u2()):
-        reader.u2()
-        reader.skip(reader.u4())
+        attribute = utf8(pool, reader.u2())
+        size = reader.u4()
+        if with_constants and attribute == b'InnerClasses':
+            start = reader.pos
+            for _ in range(reader.u2()):
+                inner = reader.u2()
+                reader.u2()  # outer_class_info_index
+                reader.u2()  # inner_name_index
+                flags = reader.u2()
+                if inner:
+                    nested = class_bytes(pool, inner)
+                    if name == nested or name.startswith(nested + b'$'):
+                        public_owner = public_owner and bool(flags & ACC_PUBLIC)
+            if reader.pos - start != size:
+                raise ParseError('invalid InnerClasses attribute')
+        else:
+            reader.skip(size)
+    if with_constants and not public_owner:
+        fields = [(flags, field, descriptor, None) for flags, field, descriptor, value in fields]
     if reader.pos != len(data):
         raise ParseError('trailing bytes')
-    name = class_bytes(pool, this_index)
     if name != entry[:-6].encode('ascii'):
         raise ParseError('class %r does not match zip entry %r' % (name, entry))
     return access, name.decode('ascii'), fields, methods
@@ -366,10 +403,29 @@ def main():
                         help='print the report as one JSON object')
     parser.add_argument('--refresh-pin', action='store_true',
                         help='recompute sha256 and reference counts from the installed jar')
+    parser.add_argument('--report', type=Path, help='run behavior comparisons and save the measured report')
+    parser.add_argument('--inventory-only', action='store_true', help='check the SDK pin without running behavior probes')
     args = parser.parse_args()
+    if args.inventory_only and args.report:
+        parser.error('--report cannot be combined with --inventory-only')
     if args.refresh_pin:
         refresh_pin()
         return 0
+    if not args.inventory_only:
+        with tempfile.TemporaryDirectory(prefix='android-report-') as directory:
+            output = args.report.resolve() if args.report else Path(directory) / 'report.json'
+            output.unlink(missing_ok=True)
+            result = subprocess.run(['node', str(HERE / 'behavior.ts'), '--report', str(output)],
+                                    stdout=sys.stderr if args.json else None)
+            if not output.is_file():
+                return result.returncode or 1
+            report = json.loads(output.read_text())
+            report['missing'] = report['total'] - report['verified']
+            if args.report:
+                output.write_text(json.dumps(report, separators=(',', ':')) + '\n')
+            if args.json:
+                print(json.dumps(report, separators=(',', ':')))
+            return result.returncode
     pin = load_pin()
     jar_path = resolve_jar(pin)
     report = verify(jar_path, pin)
@@ -385,7 +441,7 @@ def main():
                  details['inventory_integrity']['jar_sha256'][:12]))
         for kind in ('type', 'constructor', 'method', 'field'):
             print('%-12s %6d' % (kind, details['inventory_integrity']['kinds'][kind]))
-        print('%d inventoried, %d verified, %d missing; no Ziran runtime probes defined'
+        print('%d inventoried, %d verified, %d missing; inventory-only run (use --report for behavior)'
               % (report['total'], report['verified'], report['missing']))
         print('integrity: sha256 %s, %d decode failures, %d non-public classes uncounted'
               % ('match' if details['inventory_integrity']['sha256_match'] else 'MISMATCH',

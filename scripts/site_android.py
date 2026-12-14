@@ -1,0 +1,84 @@
+"""Publish measured Android constant access without crediting SDK inventory."""
+
+from collections import Counter
+from html import escape
+from hashlib import sha256
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / 'site/assets/android-coverage.json'
+KINDS = {'type': 'Types', 'constructor': 'Constructors', 'method': 'Methods', 'field': 'Fields'}
+
+
+def read_report():
+    report = json.loads(REPORT.read_text())
+    pin = json.loads((ROOT / 'tests/coverage/android/pin.json').read_text())
+    if report['pin'] != pin or report['total'] != sum(pin['reference'].values()):
+        raise ValueError('Android measurement does not match the pinned SDK')
+    rows = report['results']
+    measurement = report['measurement']
+    canonical = json.dumps(measurement['capture'], separators=(',', ':'), ensure_ascii=False).encode()
+    if (sha256(canonical).hexdigest() != measurement['capture_sha256']
+            or not measurement['validated_before_and_after_freeze']
+            or not measurement['artifacts_stable']):
+        raise ValueError('Android execution inputs were not frozen consistently')
+    if len(rows) != report['total'] or len({row['id'] for row in rows}) != len(rows):
+        raise ValueError('Incomplete Android inventory')
+    counts = Counter(row['status'] for row in rows)
+    if set(counts) - {'pass', 'fail', 'untested'} or (counts['pass'], counts['fail'], counts['untested']) != (
+            report['verified'], report['failed'], report['untested']):
+        raise ValueError('Android totals disagree with individual results')
+    if Counter(row['kind'] for row in rows) != pin['reference']:
+        raise ValueError('Android API kinds differ from the full inventory')
+    probed = [field for probe in report['probes'] for field in probe['fields']]
+    measured = {row['id'] for row in rows if row['status'] != 'untested'}
+    if len(set(probed)) != len(probed) or set(probed) != measured:
+        raise ValueError('Android probes do not match measured fields')
+    for row in rows:
+        if row['status'] == 'untested':
+            if row.get('backends'):
+                raise ValueError('Untested Android entry has executor results')
+            continue
+        if row['kind'] != 'field' or set(row['backends']) != {'reference', 'zx', 'native', 'portable'}:
+            raise ValueError('Android field is missing an execution result')
+        if not row['id'].startswith('android/') or not row['id'].endswith((':I', ':Ljava/lang/String;')):
+            raise ValueError('Android result is outside the implemented constant scope')
+        if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
+            raise ValueError('Android field disagrees with its execution results')
+    return report
+
+
+def suite(report):
+    # The complete evidence is fetched when the explorer initializes, rather
+    # than duplicating the 99,518 declarations in the page's HTML.
+    return dict(categories=list(KINDS.values()), summary=dict(features=report['total'], backends={}),
+                features=[], results=[])
+
+
+def content(report, scorecard, explorer):
+    counts = (report['verified'], report['failed'], report['untested'])
+    card = scorecard('android', 'Android', counts, scope='Java APIs · API 37.0')
+    rows = []
+    for kind, label in KINDS.items():
+        totals = Counter(row['status'] for row in report['results'] if row['kind'] == kind)
+        cells = ''.join(f'<td><a href="?category={label}&amp;state={state}#android-features">{totals[state]:,}</a></td>'
+                        for state in ('pass', 'fail', 'untested'))
+        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
+            '<p>Passing fields match the pinned Android SDK in ZX, native and portable execution. '
+            'Measured: public static final integer and string constants. '
+            'Classes, constructors, methods and other fields remain untested.</p>'
+            '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">API kind</th>'
+            '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'
+            f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+            + explorer('android', suite(report), {}, label='Android', units='API entries')
+            + '<details><summary>Reproduce / source hashes</summary>'
+            '<pre><code>npm run coverage:android -- --report site/assets/android-coverage.json\n'
+            'python3 scripts/site_coverage.py render</code></pre>'
+            '<p>javac compiles each probe against android.jar; the reference JVM runs without that jar. '
+            'No SDK stub methods are executed. Inventory decoding adds no passing credit.</p>'
+            f'<p>Android {escape(report["pin"]["android_version"])} · API {escape(report["pin"]["api_level"])}</p>'
+            f'<p class="digest">android.jar SHA-256 {report["pin"]["sha256"]}</p>'
+            '<p><a href="/assets/android-coverage.json" download>Download measured results and source hashes</a></p>'
+            '</details></section>')

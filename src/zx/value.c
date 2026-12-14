@@ -1,4 +1,5 @@
 #include "runtime.h"
+#include "closure.h"
 #include "heap.h"
 #include "json.h"
 #include "lua_ops.h"
@@ -52,7 +53,9 @@ static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string)
      grow. Keep up to eight value slots next to their header until they do. */
   const bool fixed = fixed_items(type) || (type == ZX_ARRAY && n <= 8) ||
                      (type == ZX_OBJECT && n && n <= 4);
-  size_t header = fixed ? sizeof(FixedHeap) : sizeof(ZxHeap);
+  size_t header = type == ZX_FUNCTION ? sizeof(ZxClosureHeap)
+                  : fixed             ? sizeof(FixedHeap)
+                                      : sizeof(ZxHeap);
   size_t width = string ? sizeof(uint16_t) : item_width(type);
   if (n > (SIZE_MAX - header) / width - string) {
     zx_error("heap allocation size overflow");
@@ -84,7 +87,8 @@ static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string)
   if (string) {
     h->text = (uint16_t *)(h + 1);
   } else if (fixed) {
-    h->items = ((FixedHeap *)h)->items;
+    h->items =
+        type == ZX_FUNCTION ? ((ZxClosureHeap *)h)->items : ((FixedHeap *)h)->items;
   } else if (bytes) {
     h->items = allocate(bytes);
   }
@@ -170,7 +174,7 @@ static void release(ZxRuntime *r, ZxHeap *h) {
       return;
     }
   } else if (h->type == ZX_FUNCTION && h->builtin == ZX_HEAP_CLOSURE) {
-    free(h->data);
+    free(((ZxClosureHeap *)h)->scalar_cache);
   } else if (h->type == ZX_TABLE) {
     zx_table_release(h);
   } else if (h->type == ZX_USERDATA) {
@@ -470,8 +474,8 @@ ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures, size_t n)
   v.heap->builtin = -1;
   ZxScalarFields fields = {0};
   if (zx_scalar_function(&r->program.functions[fn], &fields)) {
-    v.heap->data = allocate(sizeof(ZxScalarCache));
-    ((ZxScalarCache *)v.heap->data)->fields = fields;
+    ((ZxClosureHeap *)v.heap)->scalar_cache = allocate(sizeof(ZxScalarCache));
+    ((ZxScalarCache *)((ZxClosureHeap *)v.heap)->scalar_cache)->fields = fields;
     r->allocation_bytes += sizeof(ZxScalarCache);
   }
   if (n) {

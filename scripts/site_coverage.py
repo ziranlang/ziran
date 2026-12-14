@@ -17,6 +17,7 @@ from string import Template
 import coverage_evidence as evidence_ui
 import site_behavior
 import site_linux
+import site_android
 import site_compatibility
 from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
@@ -55,7 +56,7 @@ REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
            for name in names if name in SUITES}
 if REPORTS.keys() != SUITES.keys():
     raise ValueError('Each coverage suite needs a group')
-REPORTS.update(linux='Linux', behavior='Behavior checks', conformance='Conformance', method='Measurement details')
+REPORTS.update(android='Android', linux='Linux', behavior='Behavior checks', conformance='Conformance', method='Measurement details')
 
 
 def write_page(name, title, description, content, snapshot=None):
@@ -120,7 +121,15 @@ def render(refresh_all=True, *, seed_history=False):
     for key, label, report in site_compatibility.export_reports():
         cards[key] = export_card(key, label, report, heading=3)
     for key, label, total, scope in site_compatibility.platform_inventories():
-        if key == 'linux':
+        if key == 'android':
+            report = site_android.read_report()
+            counts = (report['verified'], report['failed'], report['untested'])
+            cards[key] = scorecard(key, label, counts, scope=scope, url='/coverage/android', heading=3,
+                                   link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>')
+            write_page(key, 'Android API coverage', 'Measured Android SDK constant access through Java and ZX.',
+                       site_android.content(report, scorecard, explorer),
+                       {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
+        elif key == 'linux':
             report = site_linux.read_report()
             counts = (report['verified'], report['failed'], report['untested'])
             cards[key] = scorecard(key, label, counts, scope='Syscall ABIs', url='/coverage/linux', heading=3,

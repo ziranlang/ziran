@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Await async arrow return types before checking their annotations, infer
+  callbacks from iterable contexts and retain index signatures in intersections.
+
 - Recover duplicate class declarations in separate checking scopes and report
   conflicts through nested namespace reopenings without losing field errors.
 

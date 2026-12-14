@@ -1531,6 +1531,9 @@ static Type *function(Check *c, Node *n, Type *expected) {
     }
   } else {
     Type *value = check_expression(&child, n->a, child.expected_result);
+    if (child.in_async) {
+      value = frontend_awaited(c->frontend, value);
+    }
     if (!child.expected_result || child.expected_result->kind != ZX_VOID) {
       require_type(n->a, value, child.expected_result);
     }
@@ -1554,7 +1557,8 @@ static Type *function(Check *c, Node *n, Type *expected) {
                    "TS1064: the return type of an async function must be Promise<T>");
     }
     if (!n->annotation) {
-      t->result = frontend_promise(c->frontend, t->result);
+      t->result =
+          frontend_promise(c->frontend, frontend_awaited(c->frontend, t->result));
     }
   }
   return t;
@@ -3543,7 +3547,10 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         expected = expected->result;
       }
     }
-    Type *element = expected && expected->kind == ZX_ARRAY ? expected->element : NULL,
+    Type *element = expected && expected->kind == ZX_ARRAY ? expected->element
+                    : expected && expected->kind == ZX_OBJECT
+                        ? frontend_iteration_element(c->frontend, expected)
+                        : NULL,
          *inferred = NULL;
     int contextual_tuple =
         element && expected->syntax && expected->syntax->kind == N_TYPE_TUPLE;

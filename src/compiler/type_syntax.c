@@ -100,7 +100,8 @@ void parse_binding_name(Parser *p) {
 const char *parse_name(Parser *p) {
   if (p->lex.token.kind != TOK_NAME && p->lex.token.kind != TOK_STRING &&
       p->lex.token.kind != TOK_NUMBER) {
-    source_error(p->lex.source, p->lex.token.start, "TS1003: Identifier expected.");
+    source_syntax_error(p->lex.source, p->lex.token.start,
+                        "TS1003: Identifier expected.");
   }
   const char *name = p->lex.token.text;
   lex_next(&p->lex);
@@ -163,22 +164,90 @@ void parse_member_name(Parser *p, Node *member) {
     member->text = parse_property_name(p);
     return;
   }
-  if (token_is(l, "...")) {
-    source_error(l->source, l->token.start,
-                 "TS1017: An index signature cannot have a rest parameter.");
-  }
   Lexer look = *l;
   lex_next(&look);
-  if (l->token.kind == TOK_NAME && (token_is(&look, ":") || token_is(&look, "in"))) {
-    const char *key = parse_name(p);
-    if (token_take(l, "in")) {
-      member->text = key;
-      member->flags |= F_MAPPED;
-    } else {
-      token_expect(l, ":");
-      member->text = "[]";
-    }
+  Lexer after = look;
+  int optional_parameter = 0;
+  if (token_take(&after, "?")) {
+    optional_parameter =
+        token_is(&after, "]") || token_is(&after, ":") || token_is(&after, ",");
+  }
+  if (l->token.kind == TOK_NAME && token_is(&look, "in")) {
+    member->text = parse_name(p);
+    member->flags |= F_MAPPED;
+    token_expect(l, "in");
     member->a = parse_type(p);
+  } else if (token_is(l, "]") || token_is(l, "...") ||
+             (l->token.kind == TOK_NAME &&
+              (token_is(&look, ":") || token_is(&look, ",") || optional_parameter ||
+               (look.token.kind == TOK_NAME &&
+                (token_is(l, "public") || token_is(l, "private") ||
+                 token_is(l, "protected")))))) {
+    /* Consume the whole parameter list so independent grammar and implicit
+     * any errors do not turn into a spurious missing closing bracket. */
+    size_t first = token_is(l, "]") ? member->name_start : l->token.start;
+    int count = 0;
+    member->text = "[]";
+    while (!token_is(l, "]")) {
+      size_t at = l->token.start;
+      int rest = token_take(l, "...");
+      int modified = (token_is(l, "public") || token_is(l, "private") ||
+                      token_is(l, "protected")) &&
+                     look.token.kind == TOK_NAME;
+      if (modified) {
+        source_diagnostic(l->source, at,
+                          "TS2369: A parameter property is only allowed in a "
+                          "constructor implementation.");
+        lex_next(l);
+      }
+      size_t name_at = l->token.start;
+      const char *name = parse_name(p);
+      size_t optional = l->token.start;
+      int question = token_take(l, "?");
+      Node *type = NULL;
+      if (token_take(l, ":")) {
+        type = parse_type(p);
+      } else {
+        source_diagnostic(
+            l->source, at,
+            rest ? "TS7019: Rest parameter '%s' implicitly has an 'any[]' type."
+                 : "TS7006: Parameter '%s' implicitly has an 'any' type.",
+            name);
+        type = source_node(l->source, N_TYPE_NAME, at);
+        type->text = "any";
+      }
+      if (!count++) {
+        member->a = type;
+        member->a->name_start = at;
+        if (rest) {
+          source_diagnostic(l->source, at,
+                            "TS1017: An index signature cannot have a rest parameter.");
+        } else if (modified) {
+          source_diagnostic(l->source, name_at,
+                            "TS1018: An index signature parameter cannot have an "
+                            "accessibility modifier.");
+        } else if (question) {
+          source_diagnostic(
+              l->source, optional,
+              "TS1019: An index signature parameter cannot have a question mark.");
+        }
+        if (rest || modified || question) {
+          member->flags |= F_INVALID_INDEX_PARAMETER;
+        }
+      }
+      if (!token_take(l, ",")) {
+        break;
+      }
+    }
+    if (count != 1) {
+      source_diagnostic(l->source, first,
+                        "TS1096: An index signature must have exactly one parameter.");
+      member->flags |= F_INVALID_INDEX_PARAMETER;
+      if (!count) {
+        member->a = source_node(l->source, N_TYPE_NAME, first);
+        member->a->text = "any";
+      }
+    }
   } else {
     p->computed_name++;
     Node *key = member->d = parse_expression(p, 2);
@@ -298,11 +367,7 @@ static Node *type_suffix(Parser *p, Node *n) {
   Lexer *l = &p->lex;
   while (token_is(l, "[")) {
     if (l->token.line_break_before) {
-      Lexer look = *l;
-      lex_next(&look);
-      if (!token_is(&look, "]")) {
-        break;
-      }
+      break;
     }
     lex_next(l);
     Node *index = source_node(l->source, N_TYPE_ARRAY, n->start);
@@ -392,6 +457,11 @@ static Node *type_atom(Parser *p) {
       /* Merging an interface into a class does not introduce a field that
        * the constructor is responsible for initializing. */
       prop->flags |= F_TYPE_ONLY;
+      if (prop->d && (prop->d->kind == N_CALL || prop->d->kind == N_BINARY)) {
+        source_diagnostic(prop->source, prop->name_start,
+                          "TS1169: A computed property name in an interface must refer "
+                          "to a literal type or a unique symbol type.");
+      }
       if (token_take(l, "?")) {
         prop->flags |= F_OPTIONAL;
       }
@@ -400,9 +470,13 @@ static Node *type_atom(Parser *p) {
       } else if (!token_is(l, ":") &&
                  (token_is(l, ";") || token_is(l, ",") || token_is(l, "}") ||
                   l->token.line_break_before)) {
-        source_diagnostic(l->source, prop->start,
-                          "TS7008: Member '%s' implicitly has an 'any' type.",
-                          prop->text);
+        if (!strcmp(prop->text, "[]")) {
+          prop->flags |= F_MISSING_INDEX_TYPE;
+        } else {
+          source_diagnostic(l->source, prop->start,
+                            "TS7008: Member '%s' implicitly has an 'any' type.",
+                            prop->text);
+        }
         prop->annotation = source_node(l->source, N_TYPE_NAME, prop->start);
         prop->annotation->text = "any";
       } else {
@@ -436,6 +510,12 @@ static Node *type_atom(Parser *p) {
     if (!token_is(l, "]")) {
       int optional = 0, rest = 0;
       do {
+        if (l->token.kind == TOK_END) {
+          source_error(l->source, l->token.start, "TS1005: ']' expected.");
+        }
+        if (token_is(l, ",")) {
+          source_error(l->source, l->token.start, "TS1110: Type expected.");
+        }
         int spread = token_take(l, "...");
         Lexer look = *l;
         int named = look.token.kind == TOK_NAME;
@@ -639,7 +719,7 @@ Node *parse_pattern(Parser *p) {
   Node *n = source_node(l->source, N_NAME, l->token.start);
   if (!token_is(l, "[") && !token_is(l, "{")) {
     if (l->token.kind != TOK_NAME) {
-      source_error(l->source, l->token.start, "TS1003: Identifier expected.");
+      source_syntax_error(l->source, l->token.start, "TS1003: Identifier expected.");
     }
     parse_binding_name(p);
     n->text = parse_name(p);

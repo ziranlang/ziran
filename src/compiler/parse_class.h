@@ -825,7 +825,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       unsigned outer_loops = p->loop_depth, outer_switch = p->switch_depth;
       p->static_block = 1;
       p->loop_depth = p->switch_depth = 0;
+      p->jump_depth++;
       Node *block = parse_statement(p);
+      p->jump_depth--;
       p->static_block = outer_static_block;
       p->loop_depth = outer_loops;
       p->switch_depth = outer_switch;
@@ -1130,7 +1132,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       member->b = method;
     } else {
       if (accessor || generator || (member->flags & F_ASYNC)) {
-        source_error(l->source, l->token.start, "TS1005: '(' expected.");
+        source_syntax_error(l->source, l->token.start, "TS1005: '(' expected.");
       }
       if (!computed && !strcmp(member->text, "constructor")) {
         source_error(l->source, member->start,
@@ -1287,7 +1289,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   p->namespace_body = outer_namespace;
   if (p->ambient) {
     if (!name) {
-      source_error(l->source, factory->start, "TS1003: Identifier expected.");
+      source_syntax_error(l->source, factory->start, "TS1003: Identifier expected.");
     }
     Node *instance = class_node(name, N_TYPE, name->text);
     instance->annotation = shape;

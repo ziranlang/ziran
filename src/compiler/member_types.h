@@ -61,6 +61,21 @@ static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *bas
     if (!index->text || strcmp(index->text, "[]") || !index->a || !index->a->type) {
       continue;
     }
+    if (index->flags & F_INVALID_INDEX_PARAMETER) {
+      continue;
+    }
+    Type *key = index->a->type;
+    if (key->kind != TYPE_SYMBOL && key->kind != ZX_NUMBER && key->kind != ZX_STRING &&
+        !(key->kind == TYPE_UNION && frontend_property_key(key))) {
+      source_diagnostic(index->source, index->a->name_start,
+                        "TS1268: An index signature parameter type must be string, "
+                        "number, symbol, or a template literal type.");
+      continue;
+    }
+    if (index->flags & F_MISSING_INDEX_TYPE) {
+      source_diagnostic(index->source, index->start,
+                        "TS1021: An index signature must have a type annotation.");
+    }
     switch (index->a->type->kind) {
     case TYPE_SYMBOL:
       symbols = index;

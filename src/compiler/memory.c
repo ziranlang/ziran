@@ -51,7 +51,9 @@ void source_free(Arena *arena) {
 typedef struct SourceDiagnostic {
   struct SourceDiagnostic *next;
   Source *source;
-  size_t at;
+  size_t at, end;
+  int syntax;
+  unsigned long code;
   char message[];
 } SourceDiagnostic;
 
@@ -65,19 +67,30 @@ static void print_position(Source *s, size_t at) {
   }
   size_t line = 1, column = 1;
   for (size_t i = 0; i < at && i < s->length; i++) {
-    if (s->text[i] == '\n') {
+    const unsigned char *text = (const unsigned char *)s->text;
+    unsigned char ch = text[i];
+    if (ch == '\r' || ch == '\n') {
+      if (ch != '\n' || !i || text[i - 1] != '\r') {
+        line++;
+      }
+      column = 1;
+    } else if (ch == 0xe2 && i + 2 < s->length && text[i + 1] == 0x80 &&
+               (text[i + 2] == 0xa8 || text[i + 2] == 0xa9)) {
       line++;
       column = 1;
-    } else {
-      column++;
+      i += 2;
+    } else if ((ch & 0xc0) != 0x80) {
+      /* Offsets in the parser are bytes. TypeScript reports UTF-16 columns. */
+      column += ch >= 0xf0 ? 2 : 1;
     }
   }
   fprintf(stderr, "%s:%zu:%zu: ", s->path, line, column);
 }
 
-void source_diagnostic(Source *s, size_t at, const char *format, ...) {
+static void record_diagnostic(Source *s, size_t at, size_t end, int syntax,
+                              const char *format, va_list input) {
   va_list args;
-  va_start(args, format);
+  va_copy(args, input);
   int length = vsnprintf(NULL, 0, format, args);
   va_end(args);
   if (length < 0) {
@@ -87,23 +100,57 @@ void source_diagnostic(Source *s, size_t at, const char *format, ...) {
   SourceDiagnostic *item = source_alloc(arena, sizeof *item + (size_t)length + 1);
   item->source = s;
   item->at = at;
-  va_start(args, format);
+  item->end = end > at ? end : at;
+  item->syntax = syntax;
+  va_copy(args, input);
   vsnprintf(item->message, (size_t)length + 1, format, args);
   va_end(args);
+  if (!strncmp(item->message, "TS", 2)) {
+    item->code = strtoul(item->message + 2, NULL, 10);
+  }
   /* Checking a class or a forward reference can visit later declarations
    * first. Keep a reverse list so sequential diagnostics prepend cheaply. */
   SourceDiagnostic **slot = &arena->diagnostics;
-  while (*slot && (*slot)->source == s && (*slot)->at > at) {
-    slot = &(*slot)->next;
-  }
-  for (SourceDiagnostic *p = *slot; p && p->source == s && p->at == at; p = p->next) {
-    if (!strcmp(p->message, item->message)) {
-      return;
+  while (*slot && (*slot)->source == s && (*slot)->at >= at) {
+    SourceDiagnostic *p = *slot;
+    if (p->at == at) {
+      if (p->end == item->end && !strcmp(p->message, item->message)) {
+        p->syntax |= syntax;
+        return;
+      }
+      if (p->end < item->end || (p->end == item->end && p->code < item->code)) {
+        break;
+      }
     }
+    slot = &p->next;
   }
   item->next = *slot;
   *slot = item;
   arena->diagnostic_count++;
+}
+
+void source_diagnostic(Source *s, size_t at, const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  record_diagnostic(s, at, at, 0, format, args);
+  va_end(args);
+}
+
+/* Two nested expressions can start at the same token. TypeScript orders
+ * the shorter span first and de-duplicates only identical spans. */
+void source_range_diagnostic(Source *s, size_t at, size_t end, const char *format,
+                             ...) {
+  va_list args;
+  va_start(args, format);
+  record_diagnostic(s, at, end, 0, format, args);
+  va_end(args);
+}
+
+void source_syntax_diagnostic(Source *s, size_t at, const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  record_diagnostic(s, at, at, 1, format, args);
+  va_end(args);
 }
 
 static void print_diagnostics(Arena *arena) {
@@ -114,7 +161,21 @@ static void print_diagnostics(Arena *arena) {
     item->next = ordered;
     ordered = item;
   }
+  /* A malformed source has no reliable semantic result. Preserve all its
+   * parser errors, and keep diagnostics for other files independent. */
+  Source *source = NULL;
+  int malformed = 0;
   for (SourceDiagnostic *p = ordered; p; p = p->next) {
+    if (source != p->source) {
+      source = p->source;
+      malformed = 0;
+      for (SourceDiagnostic *q = ordered; q && !malformed; q = q->next) {
+        malformed = q->source == source && q->syntax;
+      }
+    }
+    if (!p->syntax && malformed) {
+      continue;
+    }
     print_position(p->source, p->at);
     fprintf(stderr, "%s\n", p->message);
   }
@@ -127,21 +188,36 @@ void source_finish_diagnostics(Arena *arena) {
   }
 }
 
-_Noreturn void source_error(Source *s, size_t at, const char *format, ...) {
+static _Noreturn void fatal_diagnostic(Source *s, size_t at, int syntax,
+                                       const char *format, va_list args) {
   /* Only a parser diagnostic inside a constant script belongs to the runtime
    * call. Unsupported compiler operations and binding failures remain fatal. */
   if (s->arena && s->arena->script_syntax && !strncmp(format, "TS1", 3) &&
       strspn(format + 3, "0123456789") == 3 && format[6] == ':') {
     longjmp(*s->arena->script_syntax, 1);
   }
-  print_diagnostics(s->arena);
-  print_position(s, at);
+  if (s->arena && s->arena->diagnostics && !strncmp(format, "TS", 2)) {
+    record_diagnostic(s, at, at, syntax, format, args);
+    print_diagnostics(s->arena);
+  } else {
+    print_diagnostics(s->arena);
+    print_position(s, at);
+    vfprintf(stderr, format, args);
+    fputc('\n', stderr);
+  }
+  exit(1);
+}
+
+_Noreturn void source_error(Source *s, size_t at, const char *format, ...) {
   va_list args;
   va_start(args, format);
-  vfprintf(stderr, format, args);
-  va_end(args);
-  fputc('\n', stderr);
-  exit(1);
+  fatal_diagnostic(s, at, 0, format, args);
+}
+
+_Noreturn void source_syntax_error(Source *s, size_t at, const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  fatal_diagnostic(s, at, 1, format, args);
 }
 
 Node *source_node(Source *s, int kind, size_t start) {

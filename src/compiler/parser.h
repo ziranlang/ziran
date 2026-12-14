@@ -16,9 +16,8 @@ typedef struct {
   /* Early-error context: module strictness, the statement stack for
    * top-level-only declarations, single-statement bodies and static
    * blocks with their own reserved words. */
-  int strict, module, pending_single, single_statement, static_block,
-      nested_statement;
-  unsigned statement_depth, loop_depth, switch_depth;
+  int strict, module, pending_single, single_statement, static_block, nested_statement;
+  unsigned statement_depth, loop_depth, switch_depth, jump_depth;
 } Parser;
 
 Node *parse_class_factory(Node *);

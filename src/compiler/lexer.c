@@ -502,7 +502,7 @@ int token_take(Lexer *l, const char *s) {
 
 void token_expect(Lexer *l, const char *s) {
   if (!token_take(l, s)) {
-    source_error(l->source, l->token.start, "TS1005: '%s' expected, got '%s'", s,
-                 l->token.text);
+    source_syntax_error(l->source, l->token.start, "TS1005: '%s' expected, got '%s'", s,
+                        l->token.text);
   }
 }

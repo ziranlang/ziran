@@ -128,7 +128,13 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     return 0;
   }
   if (to->syntax && to->syntax->kind == N_TYPE_PARAMETER) {
-    return from == to || from->kind == TYPE_ANY;
+    /* The constraint supplies an upper bound, not a concrete substitute for
+     * the target. U extends T is assignable to T, including via V extends U. */
+    if (from == to || from->kind == TYPE_ANY) {
+      return 1;
+    }
+    return depth < 64 && from->syntax && from->syntax->kind == N_TYPE_PARAMETER &&
+           from->element && assignable(from->element, to, depth + 1, path);
   }
   if (from == to || to->kind == TYPE_UNKNOWN || to->kind == TYPE_ANY ||
       from->kind == TYPE_ANY) {
@@ -185,6 +191,14 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       }
     }
     if (!strcmp(to->name, "Object")) {
+      /* A declared member can hide the inherited Object method. */
+      for (Symbol *p = from->properties; p; p = p->next) {
+        if (!strcmp(p->name, "toString")) {
+          Type text = {.kind = ZX_STRING};
+          Type method = {.kind = ZX_FUNCTION, .result = &text};
+          return assignable(p->type, &method, depth + 1, path);
+        }
+      }
       return from->kind != ZX_NULL && from->kind != ZX_VOID &&
              from->kind != TYPE_UNKNOWN;
     }
@@ -333,7 +347,11 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       if (q && q->optional && !p->optional) {
         return 0;
       }
-      Type *value = q ? q->type : from->element;
+      Type text = {.kind = ZX_STRING};
+      Type method = {.kind = ZX_FUNCTION, .result = &text};
+      Type *value = q                              ? q->type
+                    : !strcmp(p->name, "toString") ? &method
+                                                   : from->element;
       if (!value) {
         if (!p->optional) {
           return 0;

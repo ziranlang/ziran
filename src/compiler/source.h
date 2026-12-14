@@ -42,6 +42,9 @@ struct Source {
 
 /* A recoverable type error still rejects the module before lowering. */
 void source_diagnostic(Source *, size_t, const char *, ...);
+void source_syntax_diagnostic(Source *, size_t, const char *, ...);
+void source_range_diagnostic(Source *, size_t, size_t, const char *, ...);
+_Noreturn void source_syntax_error(Source *, size_t, const char *, ...);
 void source_finish_diagnostics(Arena *);
 _Noreturn void source_error(Source *, size_t, const char *, ...);
 
@@ -168,6 +171,9 @@ enum {
   F_NEW_TARGET = 1 << 21,
   F_DECORATOR = 1 << 20,
   F_OMITTED = 1 << 19,
+  /* Only on an index signature's N_PROPERTY. */
+  F_INVALID_INDEX_PARAMETER = 1 << 17,
+  F_MISSING_INDEX_TYPE = 1 << 18,
   /* A generated Object.defineProperty call for a literal member. */
   F_LITERAL_DESCRIPTOR = 1 << 19,
   /* A concise method or accessor in an object literal. */

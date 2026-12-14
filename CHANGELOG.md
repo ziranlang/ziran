@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compile an experimental Python 3.13 subset to ZX and compare saved images
+  and native programs with CPython in the Python syntax coverage report.
+
 - Resolve pinned Android integer and string constants in Java. Measure 24,080
   passing fields against the full 99,518-entry API inventory and publish the
   individual reference, ZX, native and portable results.

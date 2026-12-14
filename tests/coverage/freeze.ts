@@ -12,7 +12,7 @@ const digest = (file: string) => hash(fs.readFileSync(file));
 // Use the same compiler, portable runner and native headers for every example,
 // even when another build updates the checkout during the comparisons.
 export function freeze(
-  suite: "java" | "typescript",
+  suite: "java" | "python" | "typescript",
   root: string,
   dir: string,
   run: Run
@@ -74,6 +74,7 @@ export function freeze(
   });
   const artifacts = fingerprint();
   return {
+    capture: before,
     compiler,
     runner,
     worker,

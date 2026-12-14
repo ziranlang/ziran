@@ -1,7 +1,7 @@
 # Ziran
 
 Ziran is a portable application platform written in C. Its compiler turns
-JavaScript, TypeScript/TSX, Lua, C and a [Java subset](docs/java.md) into
+JavaScript, TypeScript/TSX, Lua, C, [Python](docs/python.md) and a [Java subset](docs/java.md) into
 [ZX](docs/bundle.md) images that
 run in the browser and on native hosts. The long-term goal is a portable
 operating system inspired by Inferno and Limbo. See the [vision](docs/vision.md).
@@ -48,7 +48,7 @@ builds from source. Run `make native-host` to refresh the SDK archive.
 
 Without a declared entry, `run` looks for `main`, `app`, then `index` in the
 project root and `src/` for each name. It recognizes Lua, C, TypeScript, TSX,
-JavaScript, Java and HTML. If two extensions match, specify the source explicitly.
+JavaScript, Python, Java and HTML. If two extensions match, specify the source explicitly.
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
 
@@ -152,6 +152,8 @@ and the portable interpreter. See
   (LÖVE 11 in C), terminal, desktop.
 - [Habits](apps/waozi/habits/README.md) — original v1 records on ZX;
   account sync migration remains. Check with `npm run check:habits`.
+- [Python](docs/python.md) — compile `.py` files to ZX with CPython 3.13 at build
+  time. Run `npm run coverage:python` to reproduce the [syntax coverage report](https://ziran-lang.org/coverage/python).
 - [Java](docs/java.md) — experimental source frontend targeting ZX. Try
   `./ziran run examples/gdx/Catch.java` without installing a JVM.
 - [libGDX](docs/libgdx.md) — portable API bindings shared by all frontends.

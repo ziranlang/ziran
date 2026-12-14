@@ -23,6 +23,7 @@
         "lua",
         "c",
         "java",
+        "python",
         "love",
         "libgdx",
         "react",

@@ -19,6 +19,7 @@ npm run coverage:javascript
 npm run coverage:lua
 npm run coverage:c
 npm run coverage:java
+npm run coverage:python
 npm run coverage:react
 npm run coverage:three
 npm run coverage:libgdx
@@ -53,6 +54,23 @@ requires every inventory feature to have passing cases. Use `-- --output
 /absolute/path/ui.json` for one report outside the checkout. React and MUI cases
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.
+
+## Python
+
+`npm run coverage:python` requires CPython 3.13. The [inventory](python/inventory.json)
+contains every statement, expression, structural pattern and operator alternative
+in the pinned CPython 3.13.5 abstract grammar. Refresh it with
+`python3 tests/coverage/python/refresh.py`. Each program names the forms it
+exercises. The runner checks those names against the parsed tree, then compares
+stdout with CPython on the ZX interpreter, portable interpreter and native
+executable. One program can supply evidence for several rows. Each row requires
+all its cases to match. Library APIs and complete language semantics are outside
+the score. See the [frontend guide](../../docs/python.md) for limitations.
+
+```sh
+npm run coverage:python -- --require-complete --output /tmp/python-report.json
+python3 scripts/site_coverage.py update --report /tmp/python-report.json
+```
 
 ## Java
 

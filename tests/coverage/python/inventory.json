@@ -1,0 +1,568 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "python",
+  "sources": [
+    {
+      "name": "CPython abstract grammar",
+      "version": "Python 3.13.5",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.5/Parser/Python.asdl",
+      "sha256": "2645af08a2953852d5fe4a1fd692025dbac8f8c80d3ce1e4bc947c8b62b3b4cd",
+      "license": "Python Software Foundation License Version 2"
+    }
+  ],
+  "features": [
+    {
+      "id": "FunctionDef",
+      "name": "FunctionDef",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.FunctionDef"
+    },
+    {
+      "id": "AsyncFunctionDef",
+      "name": "AsyncFunctionDef",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.AsyncFunctionDef"
+    },
+    {
+      "id": "ClassDef",
+      "name": "ClassDef",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.ClassDef"
+    },
+    {
+      "id": "Return",
+      "name": "Return",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Return"
+    },
+    {
+      "id": "Delete",
+      "name": "Delete",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Delete"
+    },
+    {
+      "id": "Assign",
+      "name": "Assign",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Assign"
+    },
+    {
+      "id": "TypeAlias",
+      "name": "TypeAlias",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.TypeAlias"
+    },
+    {
+      "id": "AugAssign",
+      "name": "AugAssign",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.AugAssign"
+    },
+    {
+      "id": "AnnAssign",
+      "name": "AnnAssign",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.AnnAssign"
+    },
+    {
+      "id": "For",
+      "name": "For",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.For"
+    },
+    {
+      "id": "AsyncFor",
+      "name": "AsyncFor",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.AsyncFor"
+    },
+    {
+      "id": "While",
+      "name": "While",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.While"
+    },
+    {
+      "id": "If",
+      "name": "If",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.If"
+    },
+    {
+      "id": "With",
+      "name": "With",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.With"
+    },
+    {
+      "id": "AsyncWith",
+      "name": "AsyncWith",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.AsyncWith"
+    },
+    {
+      "id": "Match",
+      "name": "Match",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Match"
+    },
+    {
+      "id": "Raise",
+      "name": "Raise",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Raise"
+    },
+    {
+      "id": "Try",
+      "name": "Try",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Try"
+    },
+    {
+      "id": "TryStar",
+      "name": "TryStar",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.TryStar"
+    },
+    {
+      "id": "Assert",
+      "name": "Assert",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Assert"
+    },
+    {
+      "id": "Import",
+      "name": "Import",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Import"
+    },
+    {
+      "id": "ImportFrom",
+      "name": "ImportFrom",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.ImportFrom"
+    },
+    {
+      "id": "Global",
+      "name": "Global",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Global"
+    },
+    {
+      "id": "Nonlocal",
+      "name": "Nonlocal",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Nonlocal"
+    },
+    {
+      "id": "Expr",
+      "name": "Expr",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Expr"
+    },
+    {
+      "id": "Pass",
+      "name": "Pass",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Pass"
+    },
+    {
+      "id": "Break",
+      "name": "Break",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Break"
+    },
+    {
+      "id": "Continue",
+      "name": "Continue",
+      "category": "Statements",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Continue"
+    },
+    {
+      "id": "BoolOp",
+      "name": "BoolOp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.BoolOp"
+    },
+    {
+      "id": "NamedExpr",
+      "name": "NamedExpr",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.NamedExpr"
+    },
+    {
+      "id": "BinOp",
+      "name": "BinOp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.BinOp"
+    },
+    {
+      "id": "UnaryOp",
+      "name": "UnaryOp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.UnaryOp"
+    },
+    {
+      "id": "Lambda",
+      "name": "Lambda",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Lambda"
+    },
+    {
+      "id": "IfExp",
+      "name": "IfExp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.IfExp"
+    },
+    {
+      "id": "Dict",
+      "name": "Dict",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Dict"
+    },
+    {
+      "id": "Set",
+      "name": "Set",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Set"
+    },
+    {
+      "id": "ListComp",
+      "name": "ListComp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.ListComp"
+    },
+    {
+      "id": "SetComp",
+      "name": "SetComp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.SetComp"
+    },
+    {
+      "id": "DictComp",
+      "name": "DictComp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.DictComp"
+    },
+    {
+      "id": "GeneratorExp",
+      "name": "GeneratorExp",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.GeneratorExp"
+    },
+    {
+      "id": "Await",
+      "name": "Await",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Await"
+    },
+    {
+      "id": "Yield",
+      "name": "Yield",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Yield"
+    },
+    {
+      "id": "YieldFrom",
+      "name": "YieldFrom",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.YieldFrom"
+    },
+    {
+      "id": "Compare",
+      "name": "Compare",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Compare"
+    },
+    {
+      "id": "Call",
+      "name": "Call",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Call"
+    },
+    {
+      "id": "FormattedValue",
+      "name": "FormattedValue",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.FormattedValue"
+    },
+    {
+      "id": "JoinedStr",
+      "name": "JoinedStr",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.JoinedStr"
+    },
+    {
+      "id": "Constant",
+      "name": "Constant",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Constant"
+    },
+    {
+      "id": "Attribute",
+      "name": "Attribute",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Attribute"
+    },
+    {
+      "id": "Subscript",
+      "name": "Subscript",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Subscript"
+    },
+    {
+      "id": "Starred",
+      "name": "Starred",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Starred"
+    },
+    {
+      "id": "Name",
+      "name": "Name",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Name"
+    },
+    {
+      "id": "List",
+      "name": "List",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.List"
+    },
+    {
+      "id": "Tuple",
+      "name": "Tuple",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Tuple"
+    },
+    {
+      "id": "Slice",
+      "name": "Slice",
+      "category": "Expressions",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Slice"
+    },
+    {
+      "id": "MatchValue",
+      "name": "MatchValue",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchValue"
+    },
+    {
+      "id": "MatchSingleton",
+      "name": "MatchSingleton",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchSingleton"
+    },
+    {
+      "id": "MatchSequence",
+      "name": "MatchSequence",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchSequence"
+    },
+    {
+      "id": "MatchMapping",
+      "name": "MatchMapping",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchMapping"
+    },
+    {
+      "id": "MatchClass",
+      "name": "MatchClass",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchClass"
+    },
+    {
+      "id": "MatchStar",
+      "name": "MatchStar",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchStar"
+    },
+    {
+      "id": "MatchAs",
+      "name": "MatchAs",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchAs"
+    },
+    {
+      "id": "MatchOr",
+      "name": "MatchOr",
+      "category": "Patterns",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatchOr"
+    },
+    {
+      "id": "Add",
+      "name": "Add",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Add"
+    },
+    {
+      "id": "Sub",
+      "name": "Sub",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Sub"
+    },
+    {
+      "id": "Mult",
+      "name": "Mult",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Mult"
+    },
+    {
+      "id": "MatMult",
+      "name": "MatMult",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.MatMult"
+    },
+    {
+      "id": "Div",
+      "name": "Div",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Div"
+    },
+    {
+      "id": "Mod",
+      "name": "Mod",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Mod"
+    },
+    {
+      "id": "Pow",
+      "name": "Pow",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Pow"
+    },
+    {
+      "id": "LShift",
+      "name": "LShift",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.LShift"
+    },
+    {
+      "id": "RShift",
+      "name": "RShift",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.RShift"
+    },
+    {
+      "id": "BitOr",
+      "name": "BitOr",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.BitOr"
+    },
+    {
+      "id": "BitXor",
+      "name": "BitXor",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.BitXor"
+    },
+    {
+      "id": "BitAnd",
+      "name": "BitAnd",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.BitAnd"
+    },
+    {
+      "id": "FloorDiv",
+      "name": "FloorDiv",
+      "category": "Binary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.FloorDiv"
+    },
+    {
+      "id": "Invert",
+      "name": "Invert",
+      "category": "Unary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Invert"
+    },
+    {
+      "id": "Not",
+      "name": "Not",
+      "category": "Unary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Not"
+    },
+    {
+      "id": "UAdd",
+      "name": "UAdd",
+      "category": "Unary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.UAdd"
+    },
+    {
+      "id": "USub",
+      "name": "USub",
+      "category": "Unary operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.USub"
+    },
+    {
+      "id": "And",
+      "name": "And",
+      "category": "Boolean operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.And"
+    },
+    {
+      "id": "Or",
+      "name": "Or",
+      "category": "Boolean operators",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Or"
+    },
+    {
+      "id": "Eq",
+      "name": "Eq",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Eq"
+    },
+    {
+      "id": "NotEq",
+      "name": "NotEq",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.NotEq"
+    },
+    {
+      "id": "Lt",
+      "name": "Lt",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Lt"
+    },
+    {
+      "id": "LtE",
+      "name": "LtE",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.LtE"
+    },
+    {
+      "id": "Gt",
+      "name": "Gt",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Gt"
+    },
+    {
+      "id": "GtE",
+      "name": "GtE",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.GtE"
+    },
+    {
+      "id": "Is",
+      "name": "Is",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.Is"
+    },
+    {
+      "id": "IsNot",
+      "name": "IsNot",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.IsNot"
+    },
+    {
+      "id": "In",
+      "name": "In",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.In"
+    },
+    {
+      "id": "NotIn",
+      "name": "NotIn",
+      "category": "Comparisons",
+      "url": "https://docs.python.org/3.13/library/ast.html#ast.NotIn"
+    }
+  ],
+  "excluded": []
+}

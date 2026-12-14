@@ -10,16 +10,36 @@ int check_tracks_assignment(const Node *decl) {
           (decl->kind == N_BIND && !decl->b && decl->annotation));
 }
 
+static int inferred_local(Node *decl) {
+  return decl && decl->kind == N_BIND && !decl->b && !decl->annotation &&
+         !(decl->flags & (F_VAR | F_CONST | F_AMBIENT)) && decl->a &&
+         decl->a->kind == N_NAME && decl->a->symbol && decl->a->symbol->type &&
+         decl->a->symbol->type->kind == TYPE_UNKNOWN;
+}
+
+// A binding already joined here wins over older writes, including a
+// write in finally. A narrowing before entry can be superseded by both arms.
+static int already_joined(Check *c, Narrow *base, Node *name) {
+  for (Narrow *v = c->flow; v && v != base; v = v->next) {
+    if (v->expression->kind == N_NAME &&
+        frontend_resolve(v->expression->symbol) == frontend_resolve(name->symbol)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 // Keep new assignments only when they hold on every continuing path.
 // Walk newest first so each binding gets its final type at the join.
-static void join_assignments(Check *c, Narrow *base, Check *first, Check *other) {
-  for (Narrow *v = first->flow; v && v != base; v = v->next) {
+static void join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
+                             Check *other) {
+  for (Narrow *v = first->flow; v && v != entry; v = v->next) {
     Node *name = v->expression;
-    if (name->kind != N_NAME || !name->symbol || check_known(c, name)) {
+    if (name->kind != N_NAME || !name->symbol || already_joined(c, base, name)) {
       continue;
     }
     Node *decl = name->symbol->declaration;
-    if (!check_tracks_assignment(decl) &&
+    if (!check_tracks_assignment(decl) && !inferred_local(decl) &&
         (!other || !decl || (decl->kind != N_BIND && decl->kind != N_PARAM))) {
       continue;
     }
@@ -29,6 +49,24 @@ static void join_assignments(Check *c, Narrow *base, Check *first, Check *other)
       Type *alternate = check_known(other, name);
       if (alternate) {
         check_remember(c, name, check_union(c->frontend, v->type, alternate));
+      }
+    }
+  }
+}
+
+// A finally block can observe a local before initialization or after any
+// completed assignment in try or catch. Keep this flow local to finally.
+static void finally_locals(Check *finish, Narrow *base, Check *branch) {
+  for (Narrow *v = branch->flow; v && v != base; v = v->next) {
+    Node *name = v->expression;
+    if (name->kind != N_NAME || !name->symbol) {
+      continue;
+    }
+    Node *decl = name->symbol->declaration;
+    if (inferred_local(decl)) {
+      Type *prior = check_known(finish, name);
+      if (prior && prior != v->type) {
+        check_remember(finish, name, check_union(finish->frontend, prior, v->type));
       }
     }
   }
@@ -121,7 +159,7 @@ int check_statement(Check *c, Node *n) {
       c->flow = yes.flow;
     } else if (!a && !b) {
       // An implicit else can narrow a binding just as a write in the body can.
-      join_assignments(c, c->flow, &yes, &no);
+      join_assignments(c, c->flow, &yes, c->flow, &no);
     }
     terminal = a && b;
     break;
@@ -224,17 +262,22 @@ int check_statement(Check *c, Node *n) {
     Check body = *c, catch_branch = *c, finish = *c;
     int caught = check_statement(&body, n->a);
     int handled = n->c ? check_statement(&catch_branch, n->c) : 0;
+    if (n->d) {
+      finally_locals(&finish, c->flow, &body);
+      finally_locals(&finish, c->flow, &catch_branch);
+    }
+    Narrow *finish_base = finish.flow;
     int finalized = n->d ? check_statement(&finish, n->d) : 0;
     c->result = check_union(c->frontend, body.result, catch_branch.result);
     c->result = check_union(c->frontend, c->result, finish.result);
     // Finally also runs on exceptional exits, so check it from the entry
     // flow. Its assignments take precedence on every normal exit.
     Narrow *base = c->flow;
-    join_assignments(c, base, &finish, NULL);
+    join_assignments(c, base, &finish, finish_base, NULL);
     if (!caught) {
-      join_assignments(c, base, &body, n->c && !handled ? &catch_branch : NULL);
+      join_assignments(c, base, &body, base, n->c && !handled ? &catch_branch : NULL);
     } else if (n->c && !handled) {
-      join_assignments(c, base, &catch_branch, NULL);
+      join_assignments(c, base, &catch_branch, base, NULL);
     }
     terminal = finalized || (caught && (!n->c || handled));
     break;

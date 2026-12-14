@@ -21,6 +21,20 @@ seven alternating pairs. The production Ziran player's median launch-to-exit
 time must be at most half the stock LÖVE median in that same comparison.
 `validation.passed` records workload correctness. Evaluate speed separately.
 
+To compare the experimental image with stock LÖVE, use a separate output file.
+
+```sh
+TMPDIR=/mnt/storage/Projects/tmp \
+  tests/benchmarks/applications/run --app shovey --platform linux --zx03 \
+  --runs 7 --output /tmp/shovey-zx03.json
+```
+
+The experiment changes the instrumented entry format only. It retains the
+packaged runner, providers and assets. `artifacts.zx.image.format` identifies
+the production package. `artifacts.zx.bench_image.format` identifies the timed
+image. A false `performance.matches_production_format` means the result cannot
+qualify the shipping player. The harness keeps the production report separate.
+
 ## What runs
 
 The harness builds the current production player with `scripts/player.py linux`.
@@ -82,7 +96,9 @@ runtime thread. `loaded` groups functions appended during execution. Host
 provider calls are outside these counts. The report stores them under
 `participants.zx.execution`, alongside the instrumented image identity in
 `artifacts.zx.bench_image`. The replay must reproduce the timed game state.
-Timed runs exclude profiling. The stock participant must report an active JIT.
+`top_by_entries` resolves the ten most frequently called functions against the
+exact timed image. Counts indicate frequency and do not measure time spent in a
+function. Timed runs exclude profiling. The stock participant must report an active JIT.
 
 `performance` records both launch-to-exit medians in microseconds, their ratio
 and the 2× verdict. Only seven complete pairs qualify. Other counts produce a

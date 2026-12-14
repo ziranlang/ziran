@@ -11,7 +11,7 @@ typedef struct {
 
 typedef struct {
   uint32_t type, slot, block, known;
-  int capture;
+  int capture, undefined;
 } Value03;
 
 typedef struct {
@@ -253,6 +253,7 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_UNDEFINED:
   case V3_NULL:
     SHAPE(DYN, 0);
+    v.undefined = op == V3_UNDEFINED;
     emit03(d, op == V3_NULL ? ZX_OP_NULL : ZX_OP_UNDEFINED, 1)[0] = v.slot = reg03(d);
     break;
   case V3_CONST:
@@ -389,6 +390,11 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_NEW:
     SHAPE(CELL, 1);
     v.slot = d->fn->locals++;
+    /* Entry executes once. Frame allocation has already cleared all slots
+     * above the positional parameters to the undefined value. */
+    if (!d->block && VALUE(0, DYN).undefined) {
+      break;
+    }
     out = emit03(d, ZX_OP_LOCAL_NEW, 2);
     out[0] = v.slot;
     out[1] = VALUE(0, DYN).slot;
@@ -502,6 +508,51 @@ static void decode_op03(Decode03 *d, int last) {
   }
 }
 
+/* Only a closure can observe a cell's identity. A private cell can live in a
+ * dedicated frame register across blocks. Keep captured locals and positional
+ * arguments in the local array and preserve their aliasing and renewal. */
+static void promote03(ZxFunction *fn) {
+  if (fn->locals == fn->arity) {
+    return;
+  }
+  uint32_t *slots = alloc(fn->locals, sizeof *slots);
+  for (uint32_t i = 0; i < fn->length; i++) {
+    const ZxInstruction *op = &fn->code[i];
+    if (op->op == ZX_OP_CELL_LOCAL) {
+      slots[op->args[1]] = 1;
+    }
+  }
+  uint32_t locals = fn->arity;
+  for (uint32_t i = fn->arity; i < fn->locals; i++) {
+    slots[i] = slots[i] ? locals++ : UINT32_MAX;
+  }
+  uint32_t *regs = alloc(fn->locals, sizeof *regs);
+  for (uint32_t i = 0; i < fn->length; i++) {
+    ZxInstruction *op = &fn->code[i];
+    uint32_t *slot;
+    if (op->op == ZX_OP_LOCAL_NEW || op->op == ZX_OP_LOCAL_SET) {
+      slot = &op->args[0];
+    } else if (op->op == ZX_OP_LOCAL_GET || op->op == ZX_OP_CELL_LOCAL) {
+      slot = &op->args[1];
+    } else {
+      continue;
+    }
+    uint32_t id = *slot;
+    if (slots[id] != UINT32_MAX) {
+      *slot = slots[id];
+    } else {
+      if (!regs[id]) {
+        regs[id] = ++fn->registers;
+      }
+      *slot = regs[id] - 1;
+      op->op = ZX_OP_MOVE;
+    }
+  }
+  fn->locals = locals;
+  free(regs);
+  free(slots);
+}
+
 static void body03(Decode03 *d) {
   Reader *in = d->in;
   ZxFunction *fn = d->fn;
@@ -559,6 +610,7 @@ static void body03(Decode03 *d) {
       *dest = d->cfg[*dest].start;
     }
   }
+  promote03(fn);
   free(work);
   free(d->cfg);
   free(d->values);

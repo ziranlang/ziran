@@ -75,7 +75,9 @@ typedef struct {
   uint32_t **imports;
   const ZxFunction *fn;
   uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
-  uint32_t *numbers, *immutable;
+  uint32_t *numbers, *immutable, *dirty;
+  uint32_t *live;
+  size_t width;
   size_t instructions;
   int init, lua;
 } Lower;
@@ -112,8 +114,17 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
 
 static void write_value(Lower *l, uint32_t reg, uint32_t id) {
   l->value[reg] = id;
-  if (l->spill[reg] != NONE) {
-    EMIT(SET, VOID, l->spill[reg], id);
+  l->dirty[reg] = 1;
+}
+
+/* Only the last definition that actually reaches a successor needs a store.
+ * Spill cells are private compiler temporaries and never escape to closures. */
+static void flush_values(Lower *l, uint32_t first, uint32_t second) {
+  const uint32_t *a = l->live + l->width * first, *b = l->live + l->width * second;
+  for (uint32_t i = 0; i < l->fn->registers; i++) {
+    if (l->dirty[i] && ((a[i / 32] | b[i / 32]) & (1u << (i % 32)))) {
+      EMIT(SET, VOID, l->spill[i], l->value[i]);
+    }
   }
 }
 
@@ -155,14 +166,28 @@ static void analyze(Lower *l) {
     }
   }
   free(queue);
+  uint32_t count = 0;
+  for (uint32_t i = 0; i < f->length; i++) {
+    if (l->blocks[i] == 1) {
+      l->blocks[i] = ++count;
+    }
+  }
+  l->width = ((size_t)f->registers + 31) / 32;
+  if (l->width > UINT32_MAX / (count + 1)) {
+    zx_error("ZX03 liveness graph too large");
+  }
+  l->live = slots((count + 1) * l->width);
+  uint32_t *defined = slots((count + 1) * l->width), *end = slots(count + 1);
   uint32_t block = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     if (!l->blocks[i]) {
       continue;
     }
-    if (l->blocks[i] == 1) {
-      l->blocks[i] = ++block;
+    if (l->blocks[i] != NONE) {
+      block = l->blocks[i];
     }
+    end[block] = i;
+    uint32_t *live = l->live + block * l->width, *defs = defined + block * l->width;
     const ZxInstruction *op = &f->code[i];
     uint32_t *a = op->args, code = op->op;
     const char *roles = zx03_roles(code);
@@ -172,8 +197,10 @@ static void analyze(Lower *l) {
     uint32_t reg = (r);                                                                \
     if (reg >= f->registers)                                                           \
       zx_error("ZX03 invalid register");                                               \
-    if (seen[reg] != block)                                                            \
+    if (seen[reg] != block) {                                                          \
+      live[reg / 32] |= 1u << (reg % 32);                                              \
       l->spill[reg] = 0;                                                               \
+    }                                                                                  \
   } while (0)
     if (roles) {
       dest = !zx03_setter(code);
@@ -212,6 +239,16 @@ static void analyze(Lower *l) {
         READ(a[1]);
         break;
       case ZX_OP_CLEAR:
+        if (a[0] > f->registers || a[1] > f->registers - a[0]) {
+          zx_error("ZX03 invalid clear range");
+        }
+        for (uint32_t j = 0; j < a[1]; j++) {
+          uint32_t reg = a[0] + j;
+          seen[reg] = block;
+          defs[reg / 32] |= 1u << (reg % 32);
+        }
+        dest = 0;
+        break;
       case ZX_OP_LINE:
       case ZX_OP_LUA_DEBUG_INFO:
       case ZX_OP_LUA_DEBUG_SCOPE:
@@ -223,10 +260,42 @@ static void analyze(Lower *l) {
 #undef READ
     if (dest && op->count && a[0] < f->registers) {
       seen[a[0]] = block;
+      defs[a[0] / 32] |= 1u << (a[0] % 32);
     }
   }
+  /* Backward fixed point, including loop-carried values. Row zero represents
+   * an absent successor and is always empty. */
+  int changed;
+  do {
+    changed = 0;
+    for (uint32_t b = count; b > 0; b--) {
+      uint32_t i = end[b];
+      const ZxInstruction *op = &f->code[i];
+      uint32_t next = 0, other = 0;
+      if (op->op == ZX_OP_JUMP) {
+        next = l->blocks[op->args[0]];
+      } else if (op->op == ZX_OP_BRANCH) {
+        next = l->blocks[i + 1];
+        other = l->blocks[op->args[1]];
+      } else if (!ends_block(op->op)) {
+        next = l->blocks[i + 1];
+      }
+      for (size_t w = 0; w < l->width; w++) {
+        size_t at = b * l->width + w;
+        uint32_t incoming =
+            (l->live[next * l->width + w] | l->live[other * l->width + w]) &
+            ~defined[at];
+        if (incoming & ~l->live[at]) {
+          l->live[at] |= incoming;
+          changed = 1;
+        }
+      }
+    }
+  } while (changed);
+  free(defined);
+  free(end);
   free(seen);
-  push(l->out, block + 1);
+  push(l->out, count + 1);
 }
 
 static uint32_t parameter(const ZxFunction *fn, uint32_t k) {
@@ -278,6 +347,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   l->spill = slots(f->registers);
   l->locals = slots(f->locals);
   l->captures = slots(f->captures);
+  l->dirty = slots(f->registers);
   l->numbers = slots(f->registers);
   l->immutable = slots(f->locals);
   for (uint32_t i = 0; i < f->arity; i++) {
@@ -321,12 +391,14 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     }
     if (l->blocks[i] != NONE) {
       if (i && l->blocks[i - 1] && !ends_block(f->code[i - 1].op)) {
+        flush_values(l, l->blocks[i], 0);
         EMIT(JUMP, VOID, l->blocks[i], 0);
       }
       start_block(l, 0);
       for (uint32_t j = 0; j < f->registers; j++) {
         l->value[j] = NONE;
         l->numbers[j] = 0;
+        l->dirty[j] = 0;
       }
     }
     const ZxInstruction *op = &f->code[i];
@@ -473,10 +545,12 @@ static void lower_function(Lower *l, const uint32_t *literals) {
                                  : EMIT(REST, DYN, 0, a[1]);
       break;
     case ZX_OP_JUMP:
+      flush_values(l, l->blocks[a[0]], 0);
       EMIT(JUMP, VOID, l->blocks[a[0]], 0);
       continue;
     case ZX_OP_BRANCH:
       v = read_value(l, a[0]);
+      flush_values(l, l->blocks[a[1]], l->blocks[i + 1]);
       raw = EMIT(INTRINSIC, DYN, ZX_OP_UNARY, 0, v);
       v = EMIT(UNBOX, BOOL, raw);
       EMIT(BRANCH, VOID, v, l->blocks[a[1]], 0, l->blocks[i + 1], 0);
@@ -516,6 +590,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->numbers[a[0]] = number;
     write_value(l, a[0], v);
   }
+  free(l->dirty);
+  free(l->live);
   free(l->numbers);
   free(l->immutable);
   free(l->blocks);

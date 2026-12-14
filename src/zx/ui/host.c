@@ -327,7 +327,7 @@ int zx_ui_frame_delay(int unchanged) {
 
 int zx_ui_frame(double time) {
   if (!zx_ui.bundle) {
-    return 0;
+    return ZX_UI_UNCHANGED;
   }
   if (zx_ui.page.active) {
     int result = zx_ui_page_frame(time);
@@ -344,15 +344,15 @@ int zx_ui_frame(double time) {
 #endif
   if (changed == ZX_FRAME_REBUILD) {
     zx_ui_update_frame(time, 1);
-    return 1;
+    return ZX_UI_CHANGED;
   }
   if (zx_ui_motion_sample(time)) {
     zx_ui_update_frame(time, 0);
-    return 1;
+    return ZX_UI_CHANGED;
   }
   if (changed == ZX_FRAME_PAINT) {
     platform_redraw(&zx_ui.bundle->scene);
-    return 1;
+    return ZX_UI_PIXELS;
   }
   /* Keep room for the next UI rebuild. Only collect early on a quiet frame,
    * after handling input and animations. Allocation limits remain unchanged. */
@@ -362,7 +362,7 @@ int zx_ui_frame(double time) {
       !zx_ui.pointer.capture && !zx_ui.page.active && !ui_work_pending()) {
     zx_collect(r);
   }
-  return 0;
+  return ZX_UI_UNCHANGED;
 }
 
 void zx_ui_close(void) {

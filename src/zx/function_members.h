@@ -545,8 +545,7 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return receiver;
   }
   if (native_function_is(r, fn, object_method_call)) {
-    ZxValue method = object_member(r, receiver, fn.heap->items[1]);
-    return zx_call(r, method, args, n);
+    return object_method_dispatch(r, receiver, fn.heap->items[1], args, n);
   }
   if (native_function_is(r, fn, iterator_call)) {
     return iterator_dispatch(r, receiver, fn.heap->items[0], args, n);

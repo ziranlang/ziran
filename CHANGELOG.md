@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share Object prototype methods without binding them to the object that reads
+  them. Preserve explicit receivers, inherited accessor definitions and proxy
+  prototype traps, and keep the web Object prototype's prototype immutable.
+
 - Speed up Material renders by keeping attribute checks in ZX, shortening
   missing prop reads and emitting direct web calls for `typeof`, `Array.isArray`
   and `Object.keys` when their targets are known.

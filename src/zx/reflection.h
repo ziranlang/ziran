@@ -494,7 +494,11 @@ static ZxValue object_tag(ZxRuntime *r, ZxValue target) {
 
 static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                   size_t n) {
-  ZxValue target = fn.heap->items[0], name = fn.heap->items[1];
+  return object_method_dispatch(r, zx_void(), fn.heap->items[1], args, n);
+}
+
+static ZxValue object_method_dispatch(ZxRuntime *r, ZxValue target, ZxValue name,
+                                      const ZxValue *args, size_t n) {
   ZxValue arg = n ? args[0] : zx_void();
   if (named(name, "isPrototypeOf")) {
     if (!proxy_object(arg)) {
@@ -504,12 +508,36 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       property_error(r, "invalid isPrototypeOf receiver");
     }
     while (proxy_object(arg)) {
-      arg = object_prototype(r, arg);
+      arg = reflection_builtin(r, ZX_BUILTIN_REFLECT_PROTOTYPE, &arg, 1);
       if (equal(target, arg)) {
         return zx_boolean(1);
       }
     }
     return zx_boolean(0);
+  }
+  if (named(name, "__defineGetter__") || named(name, "__defineSetter__")) {
+    if (target.type == ZX_VOID || target.type == ZX_NULL) {
+      property_error(r, "invalid accessor definition receiver");
+    }
+    ZxValue live[] = {reflection_builtin(r, ZX_BUILTIN_OBJECT, &target, 1), zx_void(),
+                      zx_void()};
+    ZxRoots roots = {r->roots, live, 3};
+    r->roots = &roots;
+    ZxValue callback = n > 1 ? args[1] : zx_void();
+    if (callback.type != ZX_FUNCTION) {
+      property_error(r, "accessor must be callable");
+    }
+    live[1] = property_key(r, arg);
+    ZxValue keys[] = {zx_utf8(r, named(name, "__defineGetter__") ? "get" : "set"),
+                      zx_utf8(r, "enumerable"), zx_utf8(r, "configurable")};
+    ZxValue values[] = {callback, zx_boolean(1), zx_boolean(1)};
+    live[2] = zx_object(r, keys, values, 3);
+    live[2].heap->builtin = ZX_NULL_PROTOTYPE;
+    if (!apply_descriptor(r, live[0], live[1], live[2])) {
+      property_error(r, "cannot define accessor");
+    }
+    r->roots = roots.parent;
+    return zx_void();
   }
   if (named(name, "__lookupGetter__") || named(name, "__lookupSetter__")) {
     if (target.type == ZX_NULL || target.type == ZX_VOID) {
@@ -526,7 +554,9 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            zx_utf8(r, named(name, "__lookupGetter__") ? "get" : "set"));
         break;
       }
-      target = object_prototype(r, target);
+      target = proxy_object(target)
+                   ? reflection_builtin(r, ZX_BUILTIN_REFLECT_PROTOTYPE, &target, 1)
+                   : object_prototype(r, target);
     }
     r->roots = roots.parent;
     return result;
@@ -543,11 +573,22 @@ static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return reflection_builtin(r, ZX_BUILTIN_OBJECT, &target, 1);
   }
+  if (named(name, "toLocaleString")) {
+    if (target.type == ZX_VOID || target.type == ZX_NULL) {
+      property_error(r, "invalid toLocaleString receiver");
+    }
+    ZxValue method = zx_get(r, target, zx_utf8(r, "toString"));
+    if (method.type != ZX_FUNCTION) {
+      property_error(r, "toString must be callable");
+    }
+    return invoke_with_receiver(r, method, target, NULL, 0);
+  }
   return object_tag(r, target);
 }
 
 static int object_method_name(ZxValue key) {
-  return named(key, "__lookupGetter__") || named(key, "__lookupSetter__") ||
+  return named(key, "__defineGetter__") || named(key, "__defineSetter__") ||
+         named(key, "__lookupGetter__") || named(key, "__lookupSetter__") ||
          named(key, "hasOwnProperty") || named(key, "propertyIsEnumerable") ||
          named(key, "isPrototypeOf") || named(key, "valueOf") ||
          named(key, "toString") || named(key, "toLocaleString");
@@ -560,9 +601,8 @@ static ZxValue object_member(ZxRuntime *r, ZxValue obj, ZxValue key) {
   if (!object_method_name(key)) {
     return zx_void();
   }
-  /* Use the inherited Function.prototype.call like other built-in methods. */
-  ZxValue captured[] = {obj, key};
-  return zx_native_closure(r, object_method_call, captured, 2);
+  (void)obj;
+  return raw_field(r, intrinsic_prototype(r, zx_utf8(r, "Object")), key);
 }
 
 static const char *const reflect_names[] = {"get",
@@ -1316,7 +1356,9 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     save_state(r, proto, key,
                (PropertyState){PROP_CONFIG | PROP_ACCESSOR, prototype_method(r, 0),
                                prototype_method(r, 1)});
-    const PrototypeMethod methods[] = {{"__lookupGetter__", 1},
+    const PrototypeMethod methods[] = {{"__defineGetter__", 2},
+                                       {"__defineSetter__", 2},
+                                       {"__lookupGetter__", 1},
                                        {"__lookupSetter__", 1},
                                        {"hasOwnProperty", 1},
                                        {"isPrototypeOf", 1},
@@ -1325,8 +1367,9 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
                                        {"toString", 0},
                                        {"valueOf", 0}};
     for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+      ZxValue captured[] = {zx_void(), zx_utf8(r, methods[i].name)};
       define_prototype_method(r, proto, methods[i],
-                              object_member(r, proto, zx_utf8(r, methods[i].name)));
+                              zx_native_closure(r, object_method_call, captured, 2));
     }
   } else if (named(name, "Date")) {
     initialize_date_prototype(r, proto);

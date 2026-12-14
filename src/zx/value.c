@@ -2674,7 +2674,11 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
     return zx_text(r, v);
   }
   if (object_method_name(name) && !sequence_method_name(v.type, name)) {
-    return zx_call(r, object_member(r, v, name), args, n);
+    ZxValue method = zx_get(r, v, name);
+    if (method.type != ZX_FUNCTION) {
+      property_error(r, "object method must be callable");
+    }
+    return invoke_with_receiver(r, method, v, args, n);
   }
   if (v.type == ZX_STRING) {
     if (named(name, "charAt") && n <= 1) {

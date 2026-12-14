@@ -26,8 +26,13 @@ static Node *decorator_expression(Parser *p) {
   }
   value->text = parse_name(p);
   while (token_take(l, ".")) {
-    if (token_take(l, "#")) {
-      value = private_use(p, private_name(p), value, 0);
+    if (token_is(l, "#")) {
+      size_t hash_at = l->token.start;
+      token_take(l, "#");
+      const char *name = private_identifier(p, hash_at);
+      if (name) {
+        value = private_use(p, name, value, 0, hash_at);
+      }
     } else {
       Node *get = make(p, N_GET);
       get->a = value;
@@ -196,7 +201,8 @@ static Node *auto_accessor_definition(Parser *p, Node *member, int is_static,
   Node *get = class_node(member, N_FUNCTION, NULL);
   get->a = class_node(member, N_BLOCK, NULL);
   get->a->items = class_node(member, N_RETURN, NULL);
-  get->a->items->a = private_use(p, name, class_node(member, N_NAME, "this"), 0);
+  get->a->items->a =
+      private_use(p, name, class_node(member, N_NAME, "this"), 0, member->start);
   class_accessor(member, "get", get);
   Node *set = class_node(member, N_FUNCTION, NULL);
   set->items = class_node(member, N_PARAM, NULL);
@@ -206,7 +212,8 @@ static Node *auto_accessor_definition(Parser *p, Node *member, int is_static,
   Node *write = set->a->items = class_node(member, N_EXPR, NULL);
   write->a = class_node(member, N_BINARY, "=");
   write->a->b = class_node(member, N_NAME, "value");
-  write->a->a = private_use(p, name, class_node(member, N_NAME, "this"), 0);
+  write->a->a =
+      private_use(p, name, class_node(member, N_NAME, "this"), 0, member->start);
   class_accessor(member, "set", set);
   class_method_receiver(get);
   class_method_receiver(set);

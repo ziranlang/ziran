@@ -100,6 +100,10 @@
 
 ### TypeScript
 
+- Distinguish missing and inaccessible private names. Check duplicates,
+  method writes and setter-only reads while keeping private storage lexical.
+- Recover at malformed object keys and variable declarations, and reject
+  reserved `await` bindings in async functions.
 - Check generator defaults, class fields, delegated iterables and async
   return values. Preserve contextual types and report errors at their source.
 - Preserve public function and method overloads, validate their implementations

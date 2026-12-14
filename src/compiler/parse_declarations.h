@@ -200,7 +200,18 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
         source_diagnostic(l->source, member->start,
                           "TS2452: An enum member cannot have a numeric name.");
       }
-      member->text = parse_name(p);
+      if (token_is(l, "#")) {
+        size_t hash_at = l->token.start;
+        token_take(l, "#");
+        const char *key = private_identifier(p, hash_at);
+        source_diagnostic(
+            l->source, hash_at,
+            "TS18024: An enum member cannot be named with a private identifier.");
+        member->name_start = hash_at;
+        member->text = key ? key : "?";
+      } else {
+        member->text = parse_name(p);
+      }
       Node *value;
       if (token_take(l, "=")) {
         value = parse_expression(p, 2);

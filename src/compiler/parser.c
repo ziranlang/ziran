@@ -1016,6 +1016,15 @@ static Node *primary(Parser *p) {
         continue;
       }
       lex_next(l);
+      if (token_is(l, "#")) {
+        size_t hash_at = l->token.start;
+        token_take(l, "#");
+        const char *name = private_identifier(p, hash_at);
+        if (name) {
+          n->a = private_use(p, name, n->a, 0, hash_at);
+        }
+        continue;
+      }
       Node *member = source_node(l->source, N_GET, n->a->start);
       member->a = n->a;
       member->text = parse_name(p);
@@ -1128,6 +1137,15 @@ static Node *primary(Parser *p) {
     Node *computed_receiver = NULL;
     int accessors = 0, shorthand_default = 0;
     while (!token_take(l, "}")) {
+      /* An unbracketed template cannot begin a property. Close the
+       * malformed literal here so the expression parser scans the whole
+       * template, including its substitutions, before resynchronizing. */
+      if (token_is(l, "`") && !frontend_javascript_source(l->source)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1136: Property assignment expected.");
+        p->syntax_error = 1;
+        break;
+      }
       if (token_is(l, "...")) {
         Node *prop = make(p, N_PROPERTY);
         lex_next(l);
@@ -1371,8 +1389,13 @@ static Node *primary(Parser *p) {
     n->kind = N_UNDEFINED;
     return n;
   }
-  if (token_take(l, "#")) {
-    const char *name = private_name(p);
+  if (token_is(l, "#")) {
+    size_t hash_at = l->token.start;
+    token_take(l, "#");
+    const char *name = private_identifier(p, hash_at);
+    if (!name) {
+      return make(p, N_EMPTY);
+    }
     token_expect(l, "in");
     Node *receiver = parse_expression(p, 11);
     /* Lowering a private membership test to a property access must not
@@ -1382,7 +1405,7 @@ static Node *primary(Parser *p) {
       source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
       p->syntax_error = 1;
     }
-    return private_use(p, name, receiver, 1);
+    return private_use(p, name, receiver, 1, hash_at);
   }
   if (token_is(l, "this") && p->computed_name) {
     source_error(l->source, n->start,
@@ -1502,6 +1525,13 @@ static Node *primary(Parser *p) {
 
 /* Reuse binding-pattern lowering for assignment to existing variables.
  * An initialized shorthand and a renamed default have the same target. */
+static void private_target(Node *target, int update) {
+  if (target->kind == N_GET && target->text && target->text[0] == '#' &&
+      !frontend_javascript_source(target->source)) {
+    target->flags |= update ? F_PRIVATE_UPDATE : F_PRIVATE_WRITE;
+  }
+}
+
 static void assignment_pattern(Node *pattern) {
   Node *items = pattern->items, *tail = NULL;
   pattern->items = NULL;
@@ -1534,6 +1564,7 @@ static void assignment_pattern(Node *pattern) {
         part->b = target->b;
         target = target->a;
       }
+      private_target(target, 0);
       if (target->kind == N_OBJECT || target->kind == N_ARRAY) {
         /* A nested target with a default was converted at its inner '='. */
         if (!part->b) {
@@ -1782,6 +1813,7 @@ Node *parse_expression(Parser *p, int minimum) {
     left->a = parse_expression(p, update ? 16 : 15);
     if (update) {
       Node *operand = left->a;
+      private_target(operand, 1);
       if (operand->kind == N_NAME &&
           (!strcmp(operand->text, "eval") || !strcmp(operand->text, "arguments"))) {
         if (frontend_javascript_source(l->source) && p->strict) {
@@ -1825,9 +1857,14 @@ Node *parse_expression(Parser *p, int minimum) {
         left->flags |= F_OPTIONAL;
         continue;
       }
-      if (token_take(l, "#")) {
-        const char *name = private_name(p);
-        left = private_use(p, name, left, 0);
+      if (token_is(l, "#")) {
+        size_t hash_at = l->token.start;
+        token_take(l, "#");
+        const char *name = private_identifier(p, hash_at);
+        if (!name) {
+          continue;
+        }
+        left = private_use(p, name, left, 0, hash_at);
         left->flags |= F_OPTIONAL;
         if (p->class_depth) {
           private_slot(p, name)->shared = 1;
@@ -1860,8 +1897,14 @@ Node *parse_expression(Parser *p, int minimum) {
       continue;
     }
     if (token_take(l, ".")) {
-      if (token_take(l, "#")) {
-        left = private_use(p, private_name(p), left, 0);
+      if (token_is(l, "#")) {
+        size_t hash_at = l->token.start;
+        token_take(l, "#");
+        const char *name = private_identifier(p, hash_at);
+        if (!name) {
+          continue;
+        }
+        left = private_use(p, name, left, 0, hash_at);
         continue;
       }
       Node *get = source_node(l->source, N_GET, left->start);
@@ -1921,6 +1964,7 @@ Node *parse_expression(Parser *p, int minimum) {
               "TS1181: Invalid left-hand side expression in postfix unary expression.");
         }
       }
+      private_target(left, 1);
       Node *post = source_node(l->source, N_POSTFIX, left->start);
       post->name_start = expression_start;
       post->text = l->token.text;
@@ -1992,6 +2036,7 @@ Node *parse_expression(Parser *p, int minimum) {
       while (target->kind == N_CAST || target->kind == N_NON_NULL) {
         target = target->a;
       }
+      private_target(target, strcmp(op, "="));
       if (frontend_javascript_source(l->source)) {
         if (target->kind == N_NAME && p->strict &&
             (!strcmp(target->text, "eval") || !strcmp(target->text, "arguments"))) {
@@ -2233,6 +2278,23 @@ Node *parse_function_literal(Source *s, Node *parameters, unsigned flags) {
   return fn;
 }
 
+/* A stray delimiter following an initializer separates declarations during
+ * recovery. Keep scanning so errors in the next binding remain visible. */
+static int binding_separator(Parser *p, int terminator) {
+  Lexer *l = &p->lex;
+  if (token_take(l, ",")) {
+    return 1;
+  }
+  if (!terminator || frontend_javascript_source(l->source) ||
+      (!token_is(l, ":") && !token_is(l, "]"))) {
+    return 0;
+  }
+  source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
+  p->syntax_error = 1;
+  lex_next(l);
+  return 1;
+}
+
 static Node *variables(Parser *p, int terminator) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_VARIABLES);
@@ -2270,7 +2332,8 @@ static Node *variables(Parser *p, int terminator) {
   Node *tail = NULL;
   do {
     if (!frontend_javascript_source(l->source) &&
-        (l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER)) {
+        (l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER ||
+         token_is(l, "/"))) {
       source_syntax_diagnostic(l->source, l->token.start,
                                "TS1134: Variable declaration expected.");
       p->syntax_error = 1;
@@ -2283,7 +2346,19 @@ static Node *variables(Parser *p, int terminator) {
       source_error(l->source, b->start,
                    "TS1359: 'await' cannot bind an async resource.");
     }
-    b->a = parse_pattern(p);
+    if (token_is(l, "#")) {
+      size_t hash_at = l->token.start;
+      token_take(l, "#");
+      const char *key = private_identifier(p, hash_at);
+      source_diagnostic(
+          l->source, hash_at,
+          "TS18029: Private identifiers are not allowed in variable declarations.");
+      b->a = make(p, N_NAME);
+      b->a->name_start = hash_at;
+      b->a->text = key ? key : "?";
+    } else {
+      b->a = parse_pattern(p);
+    }
     if (b->a->kind == N_NAME && token_take(l, "!")) {
       b->flags |= F_DEFINITE;
       if (!token_is(l, ":")) {
@@ -2333,7 +2408,7 @@ static Node *variables(Parser *p, int terminator) {
                    "TS1155: 'const' declarations must be initialized.");
     }
     parse_append(&n->items, &tail, b);
-  } while (token_take(l, ","));
+  } while (binding_separator(p, terminator));
   if (terminator) {
     parse_semicolon(p);
   }
@@ -2961,7 +3036,19 @@ static Node *parse_statement_body(Parser *p) {
     }
     if (token_take(l, "catch")) {
       if (token_take(l, "(")) {
-        n->b = parse_pattern(p);
+        if (token_is(l, "#")) {
+          size_t hash_at = l->token.start;
+          token_take(l, "#");
+          const char *key = private_identifier(p, hash_at);
+          source_diagnostic(
+              l->source, hash_at,
+              "TS18029: Private identifiers are not allowed in variable declarations.");
+          n->b = make(p, N_NAME);
+          n->b->name_start = hash_at;
+          n->b->text = key ? key : "?";
+        } else {
+          n->b = parse_pattern(p);
+        }
         token_expect(l, ")");
       }
       n->c = parse_statement(p);
@@ -3344,6 +3431,13 @@ Node *source_parse(Source *s, int website) {
     return root;
   }
   while (p.lex.token.kind != TOK_END) {
+    if (token_is(&p.lex, "}") && !frontend_javascript_source(s)) {
+      source_syntax_diagnostic(s, p.lex.token.start,
+                               "TS1128: Declaration or statement expected.");
+      p.syntax_error = 1;
+      lex_next(&p.lex);
+      continue;
+    }
     parse_append(&root->items, &tail, statement_list_item(&p));
   }
   finish_function_signatures(root->items);

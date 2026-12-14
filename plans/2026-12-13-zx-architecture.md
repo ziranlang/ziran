@@ -48,11 +48,8 @@ targets. A missing capability must produce a clear error naming the requirement.
 
 ## Compile Java source directly to ZX
 
-- [ ] Add a C frontend for `.java` under `src/compiler/`. Start with packages,
-  imports, classes, fields, constructors, interfaces, method resolution and
-  virtual dispatch. Lower to the same ZX instructions and linker as other inputs.
-  Diagnose unsupported features at the source location. JVM bytecode, JAR loading
-  and a bundled JVM are outside this proposal.
+- [ ] Extend the [Java subset](../docs/java.md) with overload resolution,
+  package lookup, checked access rules and diagnostics at original columns.
 - [ ] Establish Java behavior for integer overflow, float rounding, arrays,
   identity, nulls, initialization order and exceptions. Use portable library
   modules for the required `java.lang` and `java.util` subset. Keep framework

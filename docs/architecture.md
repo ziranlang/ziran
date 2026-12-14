@@ -18,11 +18,18 @@ from linked ZX instructions, regardless of the original language.
 
 <img src="ziran-architecture.svg" width="840" alt="Language frontends link a ZX program for direct execution or translation to native code through zx2c">
 
+Language, framework and target are independent choices. The experimental
+[Java frontend](java.md) can compile a game that imports [libGDX](libgdx.md).
+TypeScript, JavaScript, C and Lua can import the same `gdx` module. Its C code
+and shared math operations join the application in ZX. Neither a JVM nor a
+framework-specific execution engine is required. Only the upstream comparison
+tool uses a JDK.
+
 ## Source ownership
 
 | Path | Owns |
 | --- | --- |
-| `src/compiler/` | driver, lexer, TS/TSX parser, structural type checker, module linker, instruction lowering, ZX encoder, native emitter; arena allocation in `memory.c`, UTF-16 interning in `modules.c` |
+| `src/compiler/` | driver, TS/TSX, JavaScript, C99, Lua and Java frontends, structural type checker, module linker, instruction lowering, ZX encoder, native emitter; arena allocation in `memory.c`, UTF-16 interning in `modules.c` |
 | `src/zx2c/` | Image-only command, shared emission and feature analysis, generated host startup |
 | `src/zx/` | image encode/decode, tagged values, loading, execution, exports, closures, collection — no UI, X11, SQLite, Node or JavaScript dependency |
 | `src/zx/ui/` | optional native adapter: host lifetime, node properties, reactive tree, text editing, control actions, pointer input |

@@ -48,6 +48,8 @@ DESCRIPTIONS = {
     'architecture': 'How the compiler, runtime, UI and modules are layered in one C codebase.',
     'bundle': 'The ZX image format: the portable linking and execution boundary.',
     'c99': 'The portable C99 frontend: source modules, supported constructs and documented limits.',
+    'java': 'The experimental Java source subset, module imports and execution on ZX.',
+    'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
     'lua': 'The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C compiler.',
     'packaging': 'Projects, ziran.toml manifests, locks, packages and per-target builds.',
     'security-audits': 'Security audits of the Ziran compiler, runtime and modules.',

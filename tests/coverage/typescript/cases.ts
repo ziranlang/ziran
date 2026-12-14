@@ -129,8 +129,8 @@ export const cases = [
   [
     "optional-chain",
     "syntax/PropertyAccessExpression",
-    "function f(x:{a:number}|undefined){return x?.a;}export function main(){print(f(undefined),f({a:3}));}",
-    "undefined 3"
+    'function f(x:{a:number, read?:(v:number)=>number}|undefined){let n=0;print(x?.a,x?.read?.(++n),x?.["read"]?.(++n),n);}export function main(){f(undefined);f({a:3});f({a:4,read:(v:number)=>v+2});}',
+    "undefined undefined undefined 0\n3 undefined undefined 0\n4 3 4 2"
   ],
   [
     "logical-types",

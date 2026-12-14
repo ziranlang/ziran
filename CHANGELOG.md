@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep optional callbacks safe when a guide step has no action. Include ZX
+  function locations in Android error reports.
+
 - Expose Linux syscalls to C99 and ZX with explicit byte-buffer and pointer-field
   arguments, lossless integer results and an ABI query. Measure real kernel
   behavior in interpreted and native builds and publish Linux coverage evidence.

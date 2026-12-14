@@ -336,6 +336,15 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
     if ((!method || (n->flags & F_OPTIONAL)) && needs_receiver(f, n)) {
       return call_member(f, n, receiver, chain);
     }
+    /* A typed callback can omit `this` and still be absent. Resolve it once,
+     * before evaluating any arguments (including spreads), and guard the
+     * function value independently of the optional receiver. */
+    if (!method) {
+      receiver = member_read(f, n->a, receiver);
+      if (n->flags & F_OPTIONAL) {
+        chain_guard(f, receiver, chain);
+      }
+    }
   } else {
     receiver = chain_member(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
     if (n->flags & F_OPTIONAL) {
@@ -370,14 +379,8 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
       result = temporary(f, ZX_OP_METHOD_SPREAD, all.data, all.count);
       free(all.data);
     } else {
-      uint32_t fn = receiver;
-      if (n->a->kind == N_GET) {
-        fn = TEMP(f, GET, receiver, string(f, n->a->text));
-      } else if (n->a->kind == N_INDEX) {
-        fn = TEMP(f, GET, receiver, expression(f, n->a->b));
-      }
       Words all = {0};
-      push(&all, fn);
+      push(&all, receiver);
       for (size_t i = 0; i < pairs.count; i++) {
         push(&all, pairs.data[i]);
       }
@@ -392,13 +395,7 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
     push(&args, receiver);
     push(&args, frontend_name(f->frontend, n->a->text));
   } else {
-    uint32_t fn = receiver;
-    if (n->a->kind == N_GET) {
-      fn = TEMP(f, GET, receiver, string(f, n->a->text));
-    } else if (n->a->kind == N_INDEX) {
-      fn = TEMP(f, GET, receiver, expression(f, n->a->b));
-    }
-    push(&args, fn);
+    push(&args, receiver);
   }
   for (Node *a = n->items; a; a = a->next) {
     push(&args, expression(f, a));

@@ -110,7 +110,7 @@ static void report(const char *message, int with_location) {
   }
   int header = 0;
   for (ZxFrame *frame = current->frame; frame; frame = frame->parent) {
-    if (!frame->line || frame->closure.type != ZX_FUNCTION ||
+    if (frame->closure.type != ZX_FUNCTION ||
         frame->closure.heap->builtin != ZX_HEAP_CLOSURE) {
       continue;
     }
@@ -122,7 +122,16 @@ static void report(const char *message, int with_location) {
       fputs("stack traceback:\n", stderr);
       header = 1;
     }
-    fprintf(stderr, "\t%s:%u: in %s\n", module, frame->line, name);
+    if (frame->line) {
+      snprintf(located, sizeof located, "%s:%u: in %s", module, frame->line, name);
+    } else {
+      snprintf(located, sizeof located, "%s: in %s (ZX function %u)", module, name,
+               frame->closure.heap->function);
+    }
+#ifdef __ANDROID__
+    __android_log_write(ANDROID_LOG_ERROR, "Ziran", located);
+#endif
+    fprintf(stderr, "\t%s\n", located);
     free(module);
     free(name);
   }

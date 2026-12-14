@@ -421,6 +421,7 @@ export class Runtime {
   });
   private resourcesAPI: ReturnType<typeof resourceIntrinsics>;
   private errors = new Map<string, Function>();
+  private errorPrototypes = new Map<Function, object>();
   private moduleNamespaces?: ModuleNamespaces;
   private reflectNamespace?: object;
   private mathNamespace?: object;
@@ -572,6 +573,7 @@ export class Runtime {
         Object.setPrototypeOf(ctor, this.errors.get("Error"));
       }
       this.errors.set(intrinsic.name, ctor);
+      this.errorPrototypes.set(ctor, proto);
     }
     this.resourcesAPI = resourceIntrinsics(
       this.objectPrototype,
@@ -726,7 +728,7 @@ export class Runtime {
               ? runtime.stringPrototype
               : this === runtime.objectConstructor
                 ? runtime.objectPrototype
-                : undefined;
+                : runtime.errorPrototypes.get(this);
         if (prototype) {
           return Object(value) === value && runtime.hasPrototype(value, prototype);
         }

@@ -42,6 +42,9 @@
 - Require `new` for JavaScript `Promise` construction and check the executor
   before reading `newTarget.prototype`. Preserve the receiver of static
   Promise methods, including when a method is detached or called indirectly.
+  Support deleting Promise properties, expose callback names and lengths in
+  the correct order, and recognize `Promise.any` errors in the web runtime.
+  Let command-line programs exit when only unscheduled Promise handlers remain.
 
 - Read array-like arguments in order for `Reflect.apply`, `Reflect.construct`
   and `Function.prototype.apply`. Validate constructors before reading the list

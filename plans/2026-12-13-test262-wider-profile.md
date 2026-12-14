@@ -36,11 +36,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   21 more failures. Constructor validation and array-like arguments now pass
   all 23 focused Reflect and Array cases on ZX, emitted native and portable web.
   Together with `Function.prototype.apply`, these changes recover six failures.
-  Promise construction and static method fixes recover ten cases. ZX, emitted
-  native and portable web now pass 102 of 109 cases with Node 26 results and
-  retain all 51 published Promise cases. Ten more lack Node 26 results. The
-  seven remaining failures involve `then` with an undefined constructor,
-  callback property order and portable `AggregateError` identity.
+  The three runners pass all 109 Promise cases with Node 26 results, recovering
+  17 failures, and retain all 51 published Promise cases. Ten additional cases
+  lack a Node 26 reference result. A separate 33-line comparison covers callback
+  metadata, property deletion and `AggregateError` identity on all three.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

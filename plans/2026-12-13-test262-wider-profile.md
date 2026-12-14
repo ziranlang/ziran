@@ -18,10 +18,11 @@ passes on ZX, native and portable web, so the public number does not regress.
 - [ ] **Genuine assert harness profile.** 14,918 more files become eligible
   when the Ziran wrapper compiles the genuine `sta.js` and `assert.js` and both
   sides count every completed `assert` call. The latest full local ZX and
-  portable snapshot passes 14,055 / 14,918 files (94.2%): 463 throw on ZX,
-  172 fail compilation, 125 have no reference result and 103 throw on web.
-  This snapshot precedes the focused array, Object, disposal, constructor and
-  destructuring fixes below; a fresh integrated measurement is still needed.
+  portable snapshot passes 14,380 / 14,918 files (96.4%): 276 throw on ZX,
+  129 fail compilation, 125 have no reference result and eight throw on web.
+  This is a frozen comparison with the earlier 14,055 passes. It precedes the
+  latest class, parser, Promise and computed-reference fixes below, and retains
+  the extra wrapper block. A fresh corrected measurement is still needed.
   All 1,596 reference-resolved Temporal files pass on ZX, native and portable;
   seven more have no reference result. Eight typed and JavaScript constructor
   probes agree on ZX, native and portable runners. A separate catch-pattern
@@ -75,6 +76,14 @@ passes on ZX, native and portable web, so the public number does not regress.
   validation. Two buffer constructor ordering cases and a 72-assertion Node 26
   probe pass on all three runners; 16 additional checks verify ToIndex error
   ordering against the specification where Node 26 differs.
+  Computed assignment references reject null bases before key coercion and
+  retain the converted key for the write. A 178-assertion specification probe
+  passes on all three runners, including inherited descriptor hooks and keys
+  that would change on a second conversion. Node 26 still converts compound
+  reference keys twice, unlike the current specification and pinned tests.
+  All 264 selected assignment files pass on all three runners, recovering 22
+  failures from the frozen wider snapshot. The published 6,633-file profile
+  also passes on ZX and portable web after these and the class fixes.
   All 317 reference-backed Iterator cases pass on ZX, emitted native and
   portable web, including the 15 failures from the wider snapshot. The other
   75 Iterator files complete their original Test262 assertions on all three

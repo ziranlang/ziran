@@ -1115,6 +1115,12 @@ export class Runtime {
         case 103:
           return this.prototypeOf(args[0]);
         case 104: {
+          if (args[0] === "PropertyKey" && (args.length === 2 || args.length === 3)) {
+            if (args.length === 3 && args[2] == null) {
+              throw new TypeError("cannot convert null or undefined to object");
+            }
+            return Reflect.ownKeys({ [args[1]]: undefined })[0];
+          }
           if (args[0] === "ClassPrototype" && args.length === 2) {
             // Native class heritage checks constructibility before reading
             // the prototype, including for bound functions and proxies.

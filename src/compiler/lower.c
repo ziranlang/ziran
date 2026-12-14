@@ -1318,17 +1318,11 @@ static Reference reference(Function *f, Node *n) {
   source_error(n->source, n->start, "unsupported assignment target");
 }
 
-/* A computed assignment reuses the same property key for GetValue and
- * PutValue. Reflect.ownKeys returns the converted key, including symbols,
- * without a second observable conversion of the original object. */
+/* Computed binding and definition keys must not consult descriptor fields
+ * inherited from Object.prototype while converting the original value. */
 static uint32_t property_key(Function *f, uint32_t key) {
-  uint32_t holder = temporary(f, ZX_OP_OBJECT, NULL, 0);
-  uint32_t descriptor = temporary(f, ZX_OP_OBJECT, NULL, 0);
-  uint32_t define = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE);
-  TEMP(f, CALL, define, holder, key, descriptor);
-  uint32_t keys = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_KEYS);
-  uint32_t names = TEMP(f, CALL, keys, holder);
-  return TEMP(f, GET, names, number(f, 0));
+  uint32_t convert = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+  return TEMP(f, CALL, convert, string(f, "PropertyKey"), key);
 }
 
 static uint32_t unresolved_name(Function *f, Node *n) {
@@ -1343,7 +1337,10 @@ static uint32_t read_reference(Function *f, Reference *ref) {
   }
   if (frontend_javascript(f->module) && ref->node->kind == N_INDEX &&
       ref->node->b->kind != N_NUMBER && ref->node->b->kind != N_STRING) {
-    ref->key = property_key(f, ref->key);
+    /* GetValue rejects null bases before coercion and caches the key for
+     * PutValue. Simple assignments defer conversion until after the RHS. */
+    uint32_t convert = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+    ref->key = TEMP(f, CALL, convert, string(f, "PropertyKey"), ref->key, ref->object);
   }
   Reference r = *ref;
   if (r.node->c) {

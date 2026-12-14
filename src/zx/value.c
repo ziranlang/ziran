@@ -1683,6 +1683,13 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_PROTOTYPE && n == 3 && named(args[0], "ShadowRealm")) {
     return shadow_link(r, args[1], args[2]);
   }
+  if (id == ZX_BUILTIN_PROTOTYPE && (n == 2 || n == 3) &&
+      named(args[0], "PropertyKey")) {
+    if (n == 3 && (args[2].type == ZX_NULL || args[2].type == ZX_VOID)) {
+      property_error(r, "cannot convert null or undefined to object");
+    }
+    return property_key(r, args[1]);
+  }
   if (id == ZX_BUILTIN_PROTOTYPE && n == 2 && named(args[0], "ClassPrototype")) {
     if (args[1].type == ZX_NULL) {
       return args[1];

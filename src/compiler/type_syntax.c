@@ -964,10 +964,29 @@ Node *parse_pattern(Parser *p) {
         b->a->text = b->text;
       }
     } else {
+      int shorthand = l->token.kind == TOK_NAME && !parse_keyword(l);
       b->text = parse_property_name(p);
       if (token_take(l, ":")) {
+        int keyword = parse_keyword(l);
+        if (keyword) {
+          source_syntax_diagnostic(
+              l->source, l->token.start,
+              "TS1359: Identifier expected. '%s' is a reserved word here.",
+              l->token.text);
+          p->syntax_error = 1;
+        }
         b->a = parse_pattern(p);
+        if (keyword) {
+          source_syntax_diagnostic(l->source, l->token.start, "TS1005: ':' expected.");
+        }
       } else {
+        if (!shorthand) {
+          if (frontend_javascript_source(l->source)) {
+            source_syntax_error(l->source, l->token.start, "TS1005: ':' expected.");
+          }
+          source_syntax_diagnostic(l->source, l->token.start, "TS1005: ':' expected.");
+          p->syntax_error = 1;
+        }
         b->a = source_node(l->source, N_NAME, b->start);
         b->a->text = b->text;
       }
@@ -1082,6 +1101,11 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       n->annotation = parse_type(p);
     }
     if (token_take(l, "=")) {
+      if (n->flags & F_OPTIONAL) {
+        source_diagnostic(
+            l->source, n->start,
+            "TS1015: Parameter cannot have question mark and initializer.");
+      }
       if (rest) {
         source_diagnostic(l->source, n->start,
                           "TS1048: A rest parameter cannot have an initializer.");

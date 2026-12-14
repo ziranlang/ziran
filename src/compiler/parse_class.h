@@ -179,9 +179,9 @@ static int member_prefix(Lexer *l, const char *word) {
 }
 
 typedef struct {
-  int flags, is_static, access, declare;
+  int flags, is_static, access, declare, exported;
   size_t start, async_start, access_start, declare_start, abstract_start,
-      readonly_start;
+      readonly_start, export_start;
 } ClassModifiers;
 
 static ClassModifiers class_modifiers(Parser *p) {
@@ -214,7 +214,15 @@ static ClassModifiers class_modifiers(Parser *p) {
       m.flags |= !strcmp(word, "private")     ? F_PRIVATE
                  : !strcmp(word, "protected") ? F_PROTECTED
                                               : 0;
+    } else if (member_prefix(l, "export")) {
+      repeated = m.exported;
+      m.exported = 1;
+      m.export_start = at;
     } else if (member_prefix(l, "static")) {
+      if (m.flags & F_ASYNC) {
+        source_diagnostic(l->source, at,
+                          "TS1029: 'static' modifier must precede 'async' modifier.");
+      }
       if (m.flags & F_ABSTRACT) {
         source_diagnostic(
             l->source, at,
@@ -254,7 +262,7 @@ static ClassModifiers class_modifiers(Parser *p) {
       m.flags |= flag;
     }
     if (repeated) {
-      source_error(l->source, at, "TS1030: '%s' modifier already seen.", word);
+      source_diagnostic(l->source, at, "TS1030: '%s' modifier already seen.", word);
     }
   }
   if (p->ambient) {
@@ -872,6 +880,15 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (p->strict) {
       parse_binding_name(p);
     }
+    if (predefined_type_name(l)) {
+      if (parse_keyword(l)) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: '{' expected.");
+        p->syntax_error = 1;
+      } else {
+        source_diagnostic(l->source, l->token.start,
+                          "TS2414: Class name cannot be '%s'.", l->token.text);
+      }
+    }
     name = make(p, N_NAME);
     name->text = parse_name(p);
   }
@@ -1093,6 +1110,20 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_member_name(p, member);
       check_yield_result(p, member->d);
     }
+    int index_signature = member->a && !strcmp(member->text, "[]");
+    if (index_signature && modifiers.access) {
+      source_diagnostic(
+          l->source, modifiers.access_start,
+          "TS1071: An accessibility modifier cannot appear on an index signature.");
+    }
+    if (modifiers.exported) {
+      source_diagnostic(
+          l->source, modifiers.export_start,
+          index_signature
+              ? "TS1071: 'export' modifier cannot appear on an index signature."
+              : "TS1031: 'export' modifier cannot appear on class elements of this "
+                "kind.");
+    }
     if (token_take(l, "?")) {
       member->flags |= F_OPTIONAL;
     } else if (token_take(l, "!")) {
@@ -1233,6 +1264,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       method->type_parameters = parse_type_parameters(p);
       int is_constructor = !accessor && !computed && !(js_class && is_static) &&
                            !strcmp(member->text, "constructor");
+      if (is_constructor && method->type_parameters) {
+        source_diagnostic(
+            l->source, method->type_parameters->start,
+            "TS1092: Type parameters cannot appear on a constructor declaration.");
+      }
       if (is_constructor && (member->flags & F_ABSTRACT)) {
         source_diagnostic(l->source, modifiers.start,
                           "TS1242: 'abstract' modifier cannot appear here.");

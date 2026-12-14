@@ -136,43 +136,36 @@ static inline uint32_t loop_advance(uint32_t value, uint32_t delta, uint32_t mod
   return value >= modulus ? value - modulus : value;
 }
 
-static uint64_t loop_sum(uint32_t first, uint32_t delta, uint32_t modulus,
-                         uint32_t count) {
-  uint64_t sum = 0;
-  /* Independent lanes remove the loop-carried dependency between additions. */
-  uint32_t lanes[8];
-  for (unsigned j = 0; j < 8; j++) {
-    lanes[j] = first;
-    first = loop_advance(first, delta, modulus);
-  }
-  uint32_t advance = ((uint64_t)delta * 8) % modulus;
-  if ((uint64_t)(modulus - 1) * (count / 8) <= UINT32_MAX &&
-      modulus - 1 <= INT32_MAX - advance) {
-    /* Keep each lane narrow when its partial sum and signed comparison fit. */
-    uint32_t partial[8] = {0};
-    while (count >= 8) {
-      for (unsigned j = 0; j < 8; j++) {
-        partial[j] += lanes[j];
-        uint32_t next = lanes[j] + advance;
-        lanes[j] = (int32_t)next > (int32_t)(modulus - 1) ? next - modulus : next;
-      }
-      count -= 8;
+/* Sum the residues of an increasing affine sequence. The progression proof
+ * bounds its unreduced last term and the count by INT32_MAX, so even twice
+ * the entire unreduced sum fits in uint64_t. The caller separately checks
+ * that every prefix of the reduced sum is exact in a Lua number. */
+static uint64_t loop_sum(uint64_t first, uint64_t delta, uint64_t modulus,
+                         uint64_t count) {
+  uint64_t total = count * (2 * first + (count - 1) * delta) / 2;
+  uint64_t divisor = modulus, wraps = 0;
+  /* Count pairs (i, j) with 0 <= i < count and 0 < j * modulus <=
+     first + i * delta. Remove whole multiples, then count by columns
+     instead of rows. Each transpose is a Euclidean algorithm step. */
+  for (;;) {
+    if (delta >= modulus) {
+      wraps += count * (count - 1) / 2 * (delta / modulus);
+      delta %= modulus;
     }
-    for (unsigned j = 0; j < 8; j++) {
-      sum += partial[j];
+    if (first >= modulus) {
+      wraps += count * (first / modulus);
+      first %= modulus;
     }
-  }
-  while (count >= 8) {
-    for (unsigned j = 0; j < 8; j++) {
-      sum += lanes[j];
-      lanes[j] = loop_advance(lanes[j], advance, modulus);
+    uint64_t end = count * delta + first;
+    if (end < modulus) {
+      return total - divisor * wraps;
     }
-    count -= 8;
+    count = end / modulus;
+    first = end % modulus;
+    uint64_t step = delta;
+    delta = modulus;
+    modulus = step;
   }
-  for (unsigned j = 0; j < count; j++) {
-    sum += lanes[j];
-  }
-  return sum;
 }
 
 /* A fresh dense table can accept a complete consecutive span in one growth. */

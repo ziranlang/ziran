@@ -7,7 +7,14 @@ type Case = {
   setup?: string;
   members?: string;
   declarations?: string;
-  companion?: "sibling" | "import";
+  companion?:
+    | "sibling"
+    | "import"
+    | "wildcard"
+    | "static"
+    | "staticAll"
+    | "qualified"
+    | "unnamed";
 };
 export const cases: Case[] = [];
 
@@ -420,4 +427,1189 @@ check(
   "definite-assignment-if-else",
   "n",
   "int n; if (args.length == 0) n = 4; else n = 9;"
+);
+
+// The programs below keep the language construct being measured in the
+// source compiled by both frontends, including when a helper is shared.
+check("3.2", "escape-ends-comment", "x", "int x = 1; // \\u000a x = 7;");
+check("3.5", "separate-plus-tokens", "n + +n", "int n = 8;");
+check(
+  "3.9",
+  "contextual-keywords",
+  "record + sealed",
+  "int record = 2; int sealed = 3;"
+);
+check("3.11", "array-separators", "a[1]", "int[] a = {1, 9,};");
+check("3.12", "longest-operator", "n", "int n = 16; n >>= 2;");
+check(
+  "4.1",
+  "primitive-and-reference-values",
+  "a[0] == n",
+  "int n = 5; int[] a = {n};"
+);
+check("4.3.2", "object-holds-class", "o instanceof Main", "Object o = new Main();");
+check(
+  "4.3.4",
+  "array-reference-types",
+  "x == y",
+  "Main[] x = new Main[1]; Main[] y = x;"
+);
+const cell =
+  "class Cell<T> { T item; Cell(T x) { item = x; } T read() { return item; } }";
+const words = 'Cell<String> c = new Cell<String>("abc");';
+check("4.4", "type-variable-result", "c.read()", words, "", cell);
+check(
+  "4.5.1",
+  "two-type-arguments",
+  "p.second",
+  'Pair<Main,String> p = new Pair<Main,String>(new Main(), "hi");',
+  "",
+  "class Pair<A,B> { A first; B second; Pair(A a,B b) { first=a; second=b; } }"
+);
+check(
+  "4.5.2",
+  "parameterized-field",
+  "c.item",
+  words + ' c.item = "updated";',
+  "",
+  cell
+);
+check(
+  "4.6",
+  "erased-instance-test",
+  "o instanceof Cell",
+  words + " Object o = c;",
+  "",
+  cell
+);
+check(
+  "4.7",
+  "reifiable-wildcard",
+  "o instanceof Cell<?>",
+  words + " Object o = c;",
+  "",
+  cell
+);
+check("4.8", "raw-cell", "raw.read()", words + " Cell raw = c;", "", cell);
+check("4.10.1", "byte-short-int-chain", "n", "byte b = -7; short s = b; int n = s;");
+const hierarchy = "class Root { int x = 11; } class Leaf extends Root { int y = 5; }";
+const widened = "Root r = new Leaf();";
+check("4.10.2", "subclass-as-superclass", "r.x", widened, "", hierarchy);
+check(
+  "4.10.3",
+  "covariant-array",
+  "roots[0].x",
+  "Leaf[] a = {new Leaf()}; Root[] roots = a;",
+  "",
+  hierarchy
+);
+check(
+  "4.10.4",
+  "conditional-common-parent",
+  "v.x",
+  "var v = args.length == 0 ? new Leaf() : new Root();",
+  "",
+  hierarchy
+);
+check(
+  "4.10.5",
+  "project-captured-result",
+  "v == c.item",
+  words + " Cell<?> view = c; var v = view.read();",
+  "",
+  cell
+);
+check(
+  "4.11",
+  "type-at-field-parameter-and-result",
+  "pass(new Main()).x",
+  "",
+  "int x = 7; static Main pass(Main m) { return m; }"
+);
+check(
+  "4.12.3",
+  "parameter-local-and-field",
+  "new Main().add(4)",
+  "",
+  "int n = 3; int add(int p) { int x = n; return x + p; }"
+);
+check(
+  "4.12.6",
+  "runtime-class-of-variable",
+  "r instanceof Leaf",
+  widened,
+  "",
+  hierarchy
+);
+check("5.1.1", "identity-conversion", "x == y", "Main x = new Main(); Main y = x;");
+check("5.1.4", "byte-to-char", "c + 0", "byte b = -1; char c = (char)b;");
+check(
+  "5.1.5",
+  "reference-widening",
+  "r == l",
+  "Leaf l = new Leaf(); Root r = l;",
+  "",
+  hierarchy
+);
+check("5.1.6.1", "narrow-base-to-derived", "((Leaf)r).y", widened, "", hierarchy);
+check(
+  "5.1.6.2",
+  "unchecked-parameterized-cast",
+  "v.read()",
+  words + " Object o = c; Cell<String> v = (Cell<String>)o;",
+  "",
+  cell
+);
+check(
+  "5.1.6.3",
+  "failed-reference-cast",
+  "n",
+  "Object o = new Root(); int n = 0; try { Leaf v = (Leaf)o; n = v.y; } catch (RuntimeException ex) { n = -1; }",
+  "",
+  hierarchy
+);
+check("5.1.8", "unbox-int", "x + 3", "Integer boxed = 11; int x = boxed;");
+check(
+  "5.1.9",
+  "raw-to-parameterized",
+  "v.item",
+  words + " Cell raw = c; Cell<String> v = raw;",
+  "",
+  cell
+);
+check(
+  "5.1.10",
+  "read-through-wildcard",
+  "v.read() == c.item",
+  words + " Cell<?> v = c;",
+  "",
+  cell
+);
+check("5.1.11", "null-string-conversion", '"value=" + x', "Main x = null;");
+check(
+  "6.1",
+  "formal-declaration",
+  "f(7)",
+  "",
+  "static int f(final int arg) { return arg; }"
+);
+check(
+  "6.2",
+  "same-spelling-in-type-and-value-context",
+  "Box.n",
+  "Box Box = new Box();",
+  "",
+  "class Box { int n = 9; }"
+);
+const subject = "Object o = new Main();";
+const field = "int n = 8;";
+
+function pattern(section: string, id: string, expression: string, code = "") {
+  check(section, id, expression, subject + code, field);
+}
+
+pattern("6.3.1.1", "and-pattern-scope", "o instanceof Main m && m.n == 8");
+pattern("6.3.1.2", "or-pattern-scope", "!(o instanceof Main m) || m.n > 3");
+pattern(
+  "6.3.1.3",
+  "negated-pattern-scope",
+  "x",
+  " int x = 0; if (!(o instanceof Main m)) x = 1; else x = m.n;"
+);
+pattern("6.3.1.4", "conditional-pattern-scope", "o instanceof Main m ? m.n : 0");
+pattern(
+  "6.3.1.5",
+  "type-pattern-introduces-binding",
+  "x",
+  " int x = 0; if (o instanceof Main item) x = item.n;"
+);
+pattern(
+  "6.3.1.7",
+  "parenthesized-pattern-scope",
+  "((o instanceof Main m)) && m.n != 0"
+);
+pattern(
+  "6.3.2.1",
+  "pattern-after-guard",
+  "m.n",
+  " if (!(o instanceof Main m)) return;"
+);
+pattern(
+  "6.3.2.2",
+  "if-pattern-arm",
+  "x",
+  " int x; if (o instanceof Main m) { x = m.n; } else { x = 0; }"
+);
+pattern(
+  "6.3.2.3",
+  "while-pattern-condition",
+  "x",
+  " int x = 0; while (o instanceof Main m) { x += m.n; o = new Object(); }"
+);
+pattern(
+  "6.3.2.4",
+  "pattern-after-do",
+  "m.n",
+  " do { o = new Main(); } while (!(o instanceof Main m));"
+);
+pattern(
+  "6.3.2.5",
+  "pattern-for-update",
+  "x",
+  " int x = 0; for (; o instanceof Main m; x += m.n) o = new Object();"
+);
+pattern(
+  "6.3.2.7",
+  "label-around-pattern",
+  "x",
+  " int x = 0; outer: while (o instanceof Main m) { x = m.n; break outer; }"
+);
+check(
+  "6.4.2",
+  "variable-obscures-type",
+  "Counter.value",
+  "Main Counter = new Main();",
+  "int value = 9;",
+  "class Counter { static int value = 2; }"
+);
+check(
+  "6.5.1",
+  "type-and-method-name",
+  "Item().x",
+  "",
+  "static Item Item() { return new Item(); }",
+  "class Item { int x = 7; }"
+);
+check(
+  "6.5.2",
+  "static-qualifier-to-expression",
+  "Holder.value.n",
+  "",
+  "",
+  "class Value { int n = 8; } class Holder { static Value value = new Value(); }"
+);
+check(
+  "6.5.5.1",
+  "simple-local-type",
+  "helper.x",
+  "Helper helper = new Helper();",
+  "",
+  "class Helper { int x = 12; }"
+);
+check(
+  "6.6.1",
+  "access-private-from-owner",
+  "new Main().value",
+  "",
+  "private int value = 42;"
+);
+check(
+  "6.6.2.1",
+  "inherited-protected-field",
+  "new Derived().f()",
+  "",
+  "",
+  "class Base { protected int x = 6; } class Derived extends Base { int f() { return this.x; } }"
+);
+check(
+  "6.6.2.2",
+  "protected-super-construction",
+  "new Derived().x",
+  "",
+  "",
+  "class Base { int x; protected Base(int a) { x = a; } } class Derived extends Base { Derived() { super(18); } }"
+);
+check(
+  "7.3",
+  "several-types-one-unit",
+  "new A().f()",
+  "",
+  "",
+  "class A { int f() { return new B().x; } } class B { int x = 22; }"
+);
+check(
+  "7.4.1",
+  "package-private-member",
+  "Pkg.value()",
+  "",
+  "",
+  "class Pkg { static int value() { return 12; } }"
+);
+for (const [section, id, companion, expression] of [
+  ["7.2", "directory-package-resolution", "import", "new Score().points + 3"],
+  ["7.4.3", "visible-sibling", "sibling", "new Score().points > 0"],
+  ["7.5.2", "package-wildcard", "wildcard", "new Score().points"],
+  ["7.5.3", "single-static-import", "static", "base + 1"],
+  ["7.5.4", "wildcard-static-import", "staticAll", "base + bonus()"]
+] as const) {
+  cases.push({ section, id, companion, expression });
+}
+
+function types(
+  section: string,
+  id: string,
+  declarations: string,
+  expression: string,
+  setup = ""
+) {
+  check(section, id, expression, setup, "", declarations);
+}
+
+function member(
+  section: string,
+  id: string,
+  members: string,
+  expression: string,
+  setup = ""
+) {
+  check(section, id, expression, setup, members);
+}
+
+types(
+  "8.1.1.1",
+  "concrete-instance-of-abstract-base",
+  "abstract class A { int twice(int n) { return n * 2; } } class B extends A {}",
+  "new B().twice(4)"
+);
+types(
+  "8.1.1.2",
+  "extend-non-sealed-branch",
+  "sealed class A permits B {} non-sealed class B extends A {} final class C extends B {}",
+  "new C() instanceof A"
+);
+types(
+  "8.1.1.3",
+  "strict-floating-class",
+  "strictfp class A { float x = 16777217f; }",
+  "new A().x == 16777216"
+);
+types(
+  "8.1.6",
+  "permitted-subclass",
+  "sealed class A permits B, C {} final class B extends A {} final class C extends A {}",
+  "a instanceof B",
+  "A a = new C();"
+);
+member(
+  "8.1.7",
+  "field-and-method-same-class",
+  "int f() { return value; } int value = 19;",
+  "new Main().f()"
+);
+types("8.2", "inherited-member", hierarchy, "new Leaf().x + new Leaf().y");
+member(
+  "8.3.1.2",
+  "constructor-final-field",
+  "final int x; Main(int n) { x = n; }",
+  "new Main(12).x"
+);
+member(
+  "8.3.1.3",
+  "transient-instance-state",
+  "transient int n = 4;",
+  "++m.n",
+  "Main m = new Main();"
+);
+member(
+  "8.3.1.4",
+  "volatile-access",
+  "volatile int n;",
+  "alias.n",
+  "Main m = new Main(); Main alias = m; m.n = 8;"
+);
+member(
+  "8.3.3",
+  "reference-earlier-field",
+  "static int a = 9; static int b = a * a;",
+  "b"
+);
+member(
+  "8.4.2",
+  "signature-overload",
+  "int score(int i) { return i; } int score(String s) { return -1; }",
+  'new Main().score("s")'
+);
+types(
+  "8.4.3.1",
+  "abstract-method-implementation",
+  "abstract class A { abstract int f(); } class B extends A { int f() { return 5; } }",
+  "a.f()",
+  "A a = new B();"
+);
+types(
+  "8.4.3.3",
+  "inherit-final-method",
+  "class A { final int f() { return 12; } } class B extends A {}",
+  "new B().f()"
+);
+member(
+  "8.4.3.5",
+  "strictfp-method-rounding",
+  "static strictfp float f(float a) { return a + 1f; }",
+  "f(16777216f) == 16777216"
+);
+const identity = "static <T> T id(T t) { return t; }";
+member("8.4.4", "generic-identity", identity, 'id("java")');
+member(
+  "8.4.6",
+  "declared-throw",
+  "static int fail() throws Exception { throw new Exception(); }",
+  "n",
+  "int n = 0; try { n = fail(); } catch (Exception ex) { n = 5; }"
+);
+member(
+  "8.4.7",
+  "method-returns-after-loop",
+  "int sum(int n) { int s = 0; while(n > 0) s += n--; return s; }",
+  "new Main().sum(4)"
+);
+types(
+  "8.4.8.2",
+  "static-method-hiding",
+  "class A { static int f() { return 2; } } class B extends A { static int f() { return 5; } }",
+  "A.f() * 10 + B.f()"
+);
+types(
+  "8.4.8.3",
+  "override-widens-access",
+  "class A { protected int f() { return 3; } } class B extends A { public int f() { return 8; } }",
+  "a.f()",
+  "A a = new B();"
+);
+const views = "interface A { int f(); } interface B { int f(); }";
+types(
+  "8.4.8.4",
+  "one-implementation-two-contracts",
+  views + " class C implements A, B { public int f() { return 6; } }",
+  "a.f() + b.f()",
+  "C c = new C(); A a = c; B b = c;"
+);
+member(
+  "8.6",
+  "instance-initializer-order",
+  "int x = 1; { x += 2; } Main() { x *= 3; }",
+  "new Main().x"
+);
+member(
+  "8.7",
+  "static-block-order",
+  "static int x = 3; static { x *= 5; } static int y = x + 1;",
+  "y"
+);
+member(
+  "8.8.2",
+  "two-parameter-constructor",
+  "int n; Main(int a, int b) { n = a * 10 + b; }",
+  "new Main(3,4).n"
+);
+member(
+  "8.8.3",
+  "private-constructor",
+  "private Main() { n = 5; } int n;",
+  "new Main().n"
+);
+member(
+  "8.8.5",
+  "constructor-declared-exception",
+  "Main() throws Exception { throw new Exception(); }",
+  "n",
+  "int n = 1; try { new Main(); } catch (Exception e) { n = 7; }"
+);
+member(
+  "8.8.6",
+  "constructor-early-return",
+  "int x; Main(boolean b) { if(b) return; x = 6; }",
+  "new Main(true).x + new Main(false).x"
+);
+types(
+  "8.8.10",
+  "factory-only-construction",
+  "class Item { private Item() {} static Item create() { return new Item(); } }",
+  "Item.create() != null"
+);
+const impl = "class C implements A { public int f() { return 7; } }";
+const contract = "interface A { int f(); } ";
+types(
+  "9.1.1.1",
+  "abstract-interface-reference",
+  "abstract " + contract + impl,
+  "a.f()",
+  "A a = new C();"
+);
+types(
+  "9.1.1.2",
+  "strictfp-interface",
+  "strictfp interface F { float calc(float x); } class C implements F { public float calc(float x) { return x + 1; } }",
+  "f.calc(16777216) == 16777216",
+  "F f = new C();"
+);
+types(
+  "9.1.1.4",
+  "sealed-interface-branch",
+  "sealed interface A permits B {} non-sealed interface B extends A {} class C implements B {}",
+  "new C() instanceof B"
+);
+types(
+  "9.1.2",
+  "specialized-interface",
+  'interface F<T> { T get(); } class C implements F<String> { public String get() { return "hi"; } }',
+  "f.get()",
+  "F<String> f = new C();"
+);
+types(
+  "9.1.3",
+  "call-parent-interface-method",
+  contract +
+    "interface B extends A {} class C implements B { public int f() { return 9; } }",
+  "b.f()",
+  "B b = new C();"
+);
+types(
+  "9.1.4",
+  "permitted-interface-implementor",
+  "sealed interface A permits C { int f(); } final " + impl,
+  "a.f()",
+  "A a = new C();"
+);
+types(
+  "9.1.5",
+  "two-interface-methods",
+  "interface V { int x(); int y(); } class Point implements V { public int x() { return 3; } public int y() { return 4; } }",
+  "p.x() + p.y()",
+  "V p = new Point();"
+);
+types(
+  "9.2",
+  "interface-runtime-membership",
+  contract + impl,
+  "obj instanceof A",
+  "Object obj = new C();"
+);
+types(
+  "9.4.1.1",
+  "subinterface-override",
+  contract +
+    "interface B extends A { @Override int f(); } class D implements B { public int f() { return 8; } }",
+  "a.f()",
+  "A a = new D();"
+);
+types(
+  "9.4.1.2",
+  "implementation-narrows-throws",
+  "interface A { int f() throws Exception; }" + impl,
+  "new C().f()"
+);
+types(
+  "9.4.1.3",
+  "merge-inherited-signatures",
+  views +
+    " interface F extends A, B {} class D implements F { public int f() { return 14; } }",
+  "v.f()",
+  "F v = new D();"
+);
+types(
+  "9.4.2",
+  "overloaded-interface-call",
+  "interface F { int f(int n); int f(String s); } class D implements F { public int f(int n) { return n; } public int f(String s) { return 7; } }",
+  'v.f(2) + v.f("s")',
+  "F v = new D();"
+);
+const op = "interface Op { int apply(int n); }";
+types(
+  "9.6.4.4",
+  "override-annotation",
+  "class A { int f(){ return 1; } } class B extends A { @Override int f() { return 2; } }",
+  "a.f()",
+  "A a = new B();"
+);
+check(
+  "9.6.4.5",
+  "suppress-unchecked-cast-warning",
+  'cast(new Cell<String>("word")).item',
+  "",
+  '@SuppressWarnings("unchecked") static Cell<String> cast(Object o) { return (Cell<String>)o; }',
+  cell
+);
+member(
+  "9.6.4.6",
+  "deprecated-call",
+  "@Deprecated static int old() { return 6; }",
+  "old()"
+);
+types(
+  "9.6.4.9",
+  "annotated-functional-interface",
+  "@FunctionalInterface " + op,
+  "f.apply(7)",
+  "Op f = n -> n * 2;"
+);
+const tag = "@interface Tag { int value(); }";
+types(
+  "9.6.1",
+  "annotation-element-use",
+  tag + " @Tag(3) class Item { int n = 5; }",
+  "new Item().n"
+);
+types(
+  "9.6.2",
+  "annotation-with-default",
+  "@interface Tag { int value() default 3; } @Tag class C { int x = 5; }",
+  "new C().x"
+);
+types(
+  "9.7.1",
+  "named-annotation-element",
+  tag + " @Tag(value = 7) class C { int n = 6; }",
+  "new C().n"
+);
+types(
+  "9.7.2",
+  "marker-on-class",
+  "@interface Mark {} @Mark class Item { int n = 3; }",
+  "new Item().n"
+);
+check(
+  "9.7.3",
+  "single-element-method-annotation",
+  "f()",
+  "",
+  "@Tag(7) static int f() { return 4; }",
+  tag
+);
+check("9.7.4", "annotation-on-local", "x", "@Tag(4) int x = 3;", "", tag);
+types(
+  "9.9",
+  "function-parameter-and-result",
+  op,
+  "f.apply(12)",
+  "Op f = (int x) -> x / 5;"
+);
+check("10.1", "array-of-arrays", "grid[1][0]", "int[][] grid = {{1,2},{3}};");
+check(
+  "10.9",
+  "numeric-character-array-elements",
+  "letters[1] - letters[0]",
+  "char[] letters = {'A', 'Z'};"
+);
+check(
+  "11.1.1",
+  "checked-exception-caught",
+  "n",
+  "int n = 0; try { throw new Exception(); } catch (Exception ex) { n = 1; }"
+);
+const fail = 'static int fail() throws Exception { throw new Exception("bad"); }';
+check(
+  "11.1.2",
+  "implicit-arithmetic-exception",
+  "n",
+  "int n = 5; int zero = 0; try { n = n / zero; } catch (RuntimeException ex) { n += 2; }"
+);
+member(
+  "11.2.1",
+  "throwing-expression",
+  fail,
+  "n",
+  "int n = 8; try { n = 2 + fail(); } catch (Exception e) { n++; }"
+);
+member(
+  "11.2.2",
+  "throwing-conditional-statement",
+  fail,
+  "n",
+  "int n = 1; try { if (args.length == 0) fail(); } catch (Exception e) { n = 6; }"
+);
+member(
+  "11.2.3",
+  "checked-exception-propagation",
+  fail + " static int call() throws Exception { return fail(); }",
+  "n",
+  "int n = 0; try { call(); } catch (Exception e) { n++; }"
+);
+member(
+  "11.3",
+  "unwind-through-finally",
+  "static int n; static void f() { try { throw new RuntimeException(); } finally { n = 5; } }",
+  "n",
+  "try { f(); } catch (Exception e) { n *= 3; }"
+);
+member(
+  "12.1.3",
+  "main-class-initialized-before-entry",
+  "static int n; static { n = 15; }",
+  "n"
+);
+member(
+  "12.3.2",
+  "static-default-values",
+  "static int x; static boolean b;",
+  "x == 0 && !b"
+);
+member(
+  "12.4.2",
+  "ordered-static-initialization",
+  "static int n = 2; static { n++; } static { n *= 6; }",
+  "n"
+);
+
+check(
+  "14.1",
+  "break-completes-block-abruptly",
+  "n",
+  "int n = 1; while (true) { if (n == 3) break; n++; }"
+);
+check(
+  "14.10",
+  "assert-disabled-no-side-effects",
+  "n",
+  "int n = 3; assert ++n == 4 : ++n;"
+);
+check(
+  "14.11.1.1",
+  "exhaustive-default",
+  "switch(n) { case 0 -> 2; default -> 5; }",
+  "int n = 8;"
+);
+check(
+  "14.11.1.2",
+  "string-switch-label",
+  "n",
+  'String s = "abc"; int n = 0; switch (s) { case "xyz": n=1; break; case "abc": n=2; break; default: n=3; }'
+);
+check(
+  "14.11.2",
+  "switch-rules-no-fallthrough",
+  "n",
+  "int n = 0; switch (n) { case 0 -> n++; case 1 -> n = 5; default -> n = 7; }"
+);
+check(
+  "14.21",
+  "yield-after-statements",
+  "switch(n) { case 4 -> { int x = n + 1; yield x * 2; } default -> 0; }",
+  "int n = 4;"
+);
+pattern("14.30.1", "type-pattern-with-binding", "o instanceof Main m ? m.n + 2 : -1");
+check(
+  "14.30.2",
+  "pattern-does-not-match-null",
+  "o instanceof Main m",
+  "Object o = null;"
+);
+check(
+  "14.30.3",
+  "pattern-compatible-supertype",
+  "obj instanceof Root r && r.x > 0",
+  "Object obj = new Leaf();",
+  "",
+  hierarchy
+);
+check("15.1", "expression-denotes-variable", "(a[0] = 12) + a[0]", "int[] a = {1};");
+check(
+  "15.2",
+  "poly-conditional-expression",
+  "v.x",
+  "Root v = args.length == 0 ? new Leaf() : new Root();",
+  "",
+  hierarchy
+);
+member(
+  "15.3",
+  "expression-type-drives-overload",
+  "static int f(int n) { return 1; } static int f(double n) { return 2; }",
+  "f(3 + 0.5)"
+);
+check(
+  "15.4",
+  "float-round-before-subtraction",
+  "(x + 1f) - x == 0f",
+  "float x = 16777216f;"
+);
+check(
+  "15.5",
+  "negative-array-size",
+  "n",
+  "int n = -1; try { int[] a = new int[n]; n = a.length; } catch (RuntimeException e) { n = 3; }"
+);
+check(
+  "15.6",
+  "abrupt-left-operand",
+  "n",
+  "int n = 1; int z = 0; try { int x = 3 / z + ++n; } catch (Exception e) { n += 3; }"
+);
+check(
+  "15.7.2",
+  "right-side-before-division-error",
+  "i",
+  "int i = -1; try { int n = 3 / ++i; } catch (Exception e) { i += 3; }"
+);
+check(
+  "15.7.5",
+  "array-index-before-value",
+  "a[0] * 10 + i",
+  "int[] a = {0,0}; int i=0; a[i++] = ++i;"
+);
+check("15.8.1", "literal-expression", "0x10 == 16");
+check("15.8.5", "parentheses-preserve-value", "((n++)) * 10 + n", "int n = 2;");
+types(
+  "15.9.1",
+  "construct-parameterized-class",
+  cell,
+  'new Cell<String>("word").read()'
+);
+member(
+  "15.9.3",
+  "constructor-argument-order",
+  "int n; Main(int x, int y) { n = 10*x + y; }",
+  "new Main(i++,i++).n",
+  "int i = 4;"
+);
+member(
+  "15.9.4",
+  "distinct-instances-initialized-once",
+  "static int count; int n = ++count;",
+  "new Main().n * 10 + new Main().n"
+);
+check("15.10.1", "explicit-array-initializer", "new int[] {6,7,8}[2]");
+check(
+  "15.10.2",
+  "array-dimension-evaluated-once",
+  "a.length * 10 + i",
+  "int i = 3; int[] a = new int[i++];"
+);
+check(
+  "15.10.3",
+  "array-reference-expression",
+  "a[i++] + i",
+  "int i = 1; int[] a = {4,9};"
+);
+types(
+  "15.11.2",
+  "super-method-selects-base",
+  "class Base { int a(){ return 6; } } class Sub extends Base { int a(){ return super.a() * 2; } }",
+  "new Sub().a()"
+);
+types(
+  "15.12.1",
+  "method-search-on-receiver",
+  "class A { int f() { return 2; } } class B { int f() { return 5; } }",
+  "new A().f() + new B().f()"
+);
+const overloads =
+  "static int f(int n) { return n + 1; } static int f(String s) { return 2; }";
+member("15.12.2.1", "applicable-string-method", overloads, 'f("test")');
+member("15.12.2.2", "strict-identity-argument", overloads, "f(i)", "int i=7;");
+member(
+  "15.12.2.6",
+  "invocation-result-type",
+  "static int odd() { return 7; }",
+  "odd() / 2"
+);
+member(
+  "15.12.3",
+  "static-call-in-static-context",
+  "static int value() { return 9; }",
+  "Main.value()"
+);
+member(
+  "15.12.4.1",
+  "evaluate-receiver-once",
+  "static int n; static Main get() { n++; return new Main(); } int f() { return n; }",
+  "get().f() + n"
+);
+member(
+  "15.12.4.2",
+  "evaluate-arguments-before-call",
+  "static int diff(int a,int b) { return a-b; }",
+  "diff(n++,++n)",
+  "int n=4;"
+);
+member(
+  "15.12.4.3",
+  "private-method-on-another-instance",
+  "private int f() { return 11; } int g(Main that) { return that.f(); }",
+  "new Main().g(new Main())"
+);
+member(
+  "15.12.4.5",
+  "recursive-invocation-frames",
+  "static int f(int n) { if(n == 0) return 1; return n*f(n-1); }",
+  "f(5)"
+);
+check("15.14.1", "postfix-expression-name", "m.n++ + m.n", "Main m=new Main();", field);
+types(
+  "15.27.1",
+  "typed-lambda-parameter",
+  op,
+  "f.apply(5)",
+  "Op f = (int n) -> n + 3;"
+);
+types(
+  "15.27.2",
+  "block-lambda-return",
+  op,
+  "f.apply(-8)",
+  "Op f = x -> { if(x < 0) return -x; return x; };"
+);
+types("15.27.3", "lambda-target-typing", op, "f.apply(5)", "Op f = (x) -> x / 2;");
+types(
+  "15.27.4",
+  "capture-effectively-final",
+  op,
+  "f.apply(4)",
+  "int factor = 3; Op f = x -> x * factor;"
+);
+check(
+  "15.28.1",
+  "colon-switch-yield",
+  "switch (n) { case 2: yield 8; default: yield 9; }",
+  "int n = 2;"
+);
+
+// Definite assignment examples read a variable on the path on which Java
+// guarantees its value. The JDK must accept each complete program first.
+function assigned(section: string, id: string, setup: string) {
+  check(section, id, "n", "int n; " + setup);
+}
+
+assigned("16.1.1", "constant-true-assignment", "if (true) n = 8;");
+assigned(
+  "16.1.2",
+  "and-rhs-assignment",
+  "if (args.length == 0 && (n = 4) > 0) n++; else n = 0;"
+);
+assigned(
+  "16.1.3",
+  "or-rhs-assignment",
+  "if (args.length != 0 || (n = 5) < 0) n = 0; else n++;"
+);
+assigned("16.1.4", "assignment-under-negation", "if (!((n = 5) < 0)) n++;");
+assigned(
+  "16.1.5",
+  "conditional-assigns-either-arm",
+  "int x = args.length == 0 ? (n = 4) : (n = 9);"
+);
+assigned(
+  "16.1.6",
+  "switch-expression-assigns-each-arm",
+  "int x = switch(args.length) { case 0 -> (n = 2); default -> (n = 4); };"
+);
+assigned("16.1.7", "assignment-in-comparison", "boolean b = (n = 7) == 7;");
+assigned("16.1.8", "nested-assignment", "int x = (n = 4); n += x;");
+assigned("16.1.9", "assign-before-increment", "n = 9; ++n; n--;");
+assigned("16.1.10", "assignment-in-addend", "int m = (n = 7) + 1; n += m;");
+assigned("16.2.1", "preserved-across-empty-statement", "n = 1; ;");
+assigned("16.2.2", "assigned-in-block", "{ n = 2; }");
+assigned("16.2.4", "assignment-in-local-initializer", "int k = (n = 3);");
+assigned(
+  "16.2.5",
+  "assigned-before-labeled-break",
+  "done: while (true) { n = 6; break done; }"
+);
+assigned("16.2.6", "assignment-expression-statement", "n = args.length + 6;");
+assigned("16.2.8", "assert-preserves-assignment", "n = 4; assert n == 4;");
+assigned(
+  "16.2.9",
+  "assigned-on-all-switch-exits",
+  "switch (args.length) { case 0: n = 3; break; default: n = 7; }"
+);
+assigned(
+  "16.2.10",
+  "assigned-in-while-condition",
+  "while ((n = args.length) != 0) return;"
+);
+assigned("16.2.11", "assigned-on-first-do-iteration", "do { n = 8; } while(false);");
+assigned("16.2.12.1", "for-init-assigns", "for (n = 3; n < 5; n++) {}");
+assigned(
+  "16.2.12.2",
+  "assigned-before-for-update",
+  "int i = 0; for (;i < 2;i += n) { n = 1; } n = i;"
+);
+assigned(
+  "16.2.13",
+  "assigned-on-normal-exit",
+  "if(args.length != 0) return; else n = 5;"
+);
+assigned(
+  "16.2.15",
+  "assigned-in-try-and-catch",
+  "try { n = 4; } catch (Exception ex) { n = 8; }"
+);
+member(
+  "16.3",
+  "parameter-assigned-on-entry",
+  "int f(int n){ return ++n; }",
+  "new Main().f(8)"
+);
+assigned("16.4", "array-initializer-assignment", "int[] a = {n = 4, n + 1}; n = a[1];");
+member(
+  "16.8",
+  "blank-final-static-in-block",
+  "static final int n; static { n = 6; }",
+  "n"
+);
+member(
+  "16.9",
+  "blank-final-instance-in-block",
+  "final int n; { n = 3; }",
+  "new Main().n"
+);
+member(
+  "17.4.1",
+  "shared-field-through-alias",
+  "int n;",
+  "b.n",
+  "Main a = new Main(); Main b = a; a.n = 12;"
+);
+member(
+  "17.4.3",
+  "program-order-of-writes",
+  "static int value; static int read() { return value; }",
+  "a * 10 + read()",
+  "value = 2; int a = read(); value = 4;"
+);
+member(
+  "17.5.1",
+  "final-reference-to-initialized-array",
+  "final int[] a; Main() { a = new int[] {7}; }",
+  "new Main().a[0]"
+);
+member(
+  "17.5.2",
+  "read-final-during-construction",
+  "final int x; int y; Main() { x = 8; y = read(); } int read() { return x; }",
+  "new Main().y"
+);
+member("18.1.1", "inferred-type-variable", identity, "s", 'String s = id("inferred");');
+member(
+  "18.1.2",
+  "inferred-argument-and-result",
+  identity + field,
+  "v.n",
+  "Main v = id(new Main());"
+);
+member(
+  "18.2.1",
+  "expression-constrained-by-target",
+  identity,
+  "s",
+  'String s = id(args.length == 0 ? "a" : "b");'
+);
+member(
+  "18.2.2",
+  "assignment-compatible-inference",
+  identity,
+  "o instanceof Main",
+  "Object o = id(new Main());"
+);
+check(
+  "18.2.3",
+  "subtype-constrained-result",
+  "r.x",
+  "Root r = id(new Leaf());",
+  identity,
+  hierarchy
+);
+check(
+  "18.2.4",
+  "same-parameter-inference",
+  "duplicate(c).item",
+  words,
+  "static <T> Cell<T> duplicate(Cell<T> c) { return c; }",
+  cell
+);
+check(
+  "18.4",
+  "resolve-generic-result",
+  "x",
+  words + " String x = get(c);",
+  "static <T> T get(Cell<T> c) { return c.read(); }",
+  cell
+);
+member(
+  "18.5.1",
+  "infer-method-from-argument",
+  identity,
+  "id(new Main()) instanceof Main"
+);
+member(
+  "18.5.2.1",
+  "nested-poly-invocation",
+  identity,
+  "s",
+  'String s = id(id("nested"));'
+);
+member(
+  "18.5.2.2",
+  "additional-argument-constraints",
+  identity + " static String pass(String s) { return s; }",
+  'pass(id("argument"))'
+);
+
+cases.push({
+  section: "7.4.2",
+  id: "unnamed-package",
+  companion: "unnamed",
+  declarations: "class Sibling { int x = 4; }",
+  expression: "new Sibling().x"
+});
+for (const [section, id, setup, expression] of [
+  ["6.5.3.1", "root-package-name", "", "new $PACKAGE.other.Score().points"],
+  ["6.5.3.2", "qualified-package-path", "", "$PACKAGE.other.Score.bonus()"],
+  ["6.5.4.1", "type-as-static-qualifier", "", "Score.base"],
+  ["6.5.4.2", "qualified-static-owner", "", "$PACKAGE.other.Score.base + 3"],
+  [
+    "6.5.5.2",
+    "qualified-type-in-declaration",
+    "$PACKAGE.other.Score item = new $PACKAGE.other.Score();",
+    "item.points"
+  ],
+  [
+    "6.7",
+    "canonical-and-imported-name",
+    "Score a = new $PACKAGE.other.Score();",
+    "a.points + Score.base"
+  ]
+]) {
+  cases.push({
+    section,
+    id,
+    companion: section === "6.7" || section === "6.5.4.1" ? "import" : "qualified",
+    setup,
+    expression
+  });
+}
+member(
+  "15.12.2.4",
+  "variable-arity-arguments",
+  "static int last(int... values) { return values[values.length-1]; }",
+  "last(2,4,8)"
+);
+member(
+  "9.6.4.7",
+  "safe-variable-arity",
+  "@SafeVarargs static int count(String... words) { return words.length; }",
+  'count("a","b")'
+);
+check(
+  "15.13.1",
+  "static-method-reference",
+  "f.apply(4)",
+  "Op f = Main::square;",
+  "static int square(int n) { return n * n; }",
+  op
+);
+check(
+  "15.13.2",
+  "constructor-reference-target",
+  "make.create(7).n",
+  "Factory make = Main::new;",
+  "int n; Main(int i){ n=i; }",
+  "interface Factory { Main create(int n); }"
+);
+check(
+  "15.13.3",
+  "bound-method-receiver-captured-once",
+  "f.apply(7)",
+  "Main m = new Main(); m.n = 3; Op f = m::plus; m = new Main();",
+  "int n; int plus(int i) { return n + i; }",
+  op
 );

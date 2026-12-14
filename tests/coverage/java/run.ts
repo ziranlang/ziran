@@ -47,20 +47,28 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
       return file;
     }
     let imports = "";
-    if (test.companion) {
-      const other = test.companion === "import";
+    const unnamed = test.companion === "unnamed";
+    if (test.companion && !unnamed) {
+      const other = test.companion !== "sibling";
       const namespace = other ? `${pkg}.other` : pkg;
       if (other) {
-        imports = `import ${namespace}.Score;`;
+        const targets = {
+          qualified: "",
+          import: `import ${namespace}.Score;`,
+          wildcard: `import ${namespace}.*;`,
+          static: `import static ${namespace}.Score.base;`,
+          staticAll: `import static ${namespace}.Score.*;`
+        };
+        imports = targets[test.companion];
       }
       write(
         other ? "other/Score.java" : "Score.java",
-        `package ${namespace};\npublic class Score { public int points = 27; }\n`
+        `package ${namespace};\npublic class Score { public int points = 27; public static int base = 14; public static int bonus() { return 3; } }\n`
       );
     }
     const source = write(
       "Main.java",
-      `package ${pkg};
+      `${unnamed ? "" : `package ${pkg};`}
 ${imports}
 ${test.declarations ?? ""}
 public class Main {
@@ -70,9 +78,9 @@ public class Main {
     System.out.println(${test.expression});
   }
 }
-`
+`.replaceAll("$PACKAGE", pkg)
     );
-    return { test, source, pkg };
+    return { test, source, pkg, entry: unnamed ? "Main" : `${pkg}.Main` };
   });
   run("javac", ["--release", "21", "-encoding", "UTF-8", "-d", classes, ...sources]);
   const { compiler, runner, worker, native, finish } = freeze(
@@ -81,9 +89,7 @@ public class Main {
     directory,
     run
   );
-  const reference = programs.map(({ pkg }) =>
-    run("java", ["-cp", classes, `${pkg}.Main`])
-  );
+  const reference = programs.map(({ entry }) => run("java", ["-cp", classes, entry]));
   const image = path.join(directory, "main.zx");
   function diagnostic(error: unknown) {
     if (error instanceof Error && "code" in error) {

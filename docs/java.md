@@ -40,7 +40,7 @@ An unknown or ambiguous import stops compilation. The framework owns [its import
 and typed API. A game can also use [these bindings](libgdx.md) from TypeScript,
 JavaScript, Lua or C. Other Java programs need no game framework.
 
-Explicit imports can also name other Java source files. For example, a file
+Imports can also name other Java source files. For example, a file
 at `src/app/Main.java` declaring `package app;` can import `demo.Score`
 from `src/demo/Score.java`. That file must declare `package demo;`. The
 compiler identifies `src/` by matching the importing package to its directory.
@@ -52,47 +52,55 @@ when both declare `package app;`. Two files without package declarations can
 also share a directory. Explicit imports take priority over sibling files.
 Ziran looks up referenced type names and static qualifiers, so an unrelated
 source file in the directory stays out of the build. Only the entry file's
-`main` runs.
+`main` runs. Qualified source names and package wildcard imports use the same
+directory layout. A static import can bring a named member or all simple
+static fields and methods of a source class into scope. Binding tables still
+require explicit type imports.
 
 ## Supported subset and differences
 
-- Each file can declare a package, classes and interfaces. Imports from other
-  packages must name a type. Wildcard imports and classpath search are unsupported.
-  Classes can have fields, constructors, static and instance methods, inheritance
-  and overrides. A `static void main(String[] args)` entry receives an empty array.
-- Base classes and interfaces can live in their own files. Use `this.x` for an
+- Classes can have fields, initializer blocks, constructors, static and
+  instance methods, inheritance and overrides. The frontend accepts abstract
+  classes and methods. An entry `static void main(String[] args)` receives an
+  empty array. Source lookup does not search a JDK classpath.
+- Base classes and interfaces can live in separate files. Use `this.x` for an
   inherited field and `super.step()` to call a base method. A derived constructor
   can start with `super(args)` and otherwise calls `super()` implicitly.
-- Declarations support `int`, `float`, `double`, `boolean`, `String` and object
-  references. Local variables can use `var`. Integer literals support octal,
-  binary and hexadecimal notation. Character literals produce a UTF-16 code
-  unit. Text blocks remove incidental indentation and preserve line breaks.
-- Use `if`, `while`, `do` and basic `for` loops, including labeled jumps.
-  One-dimensional arrays support initializers, indexing and enhanced `for`.
-  A `switch` statement accepts literal labels. A `switch` expression can use
-  arrow arms with expression results and a required `default`.
-- When the operand types are known, integer arithmetic narrows intermediate
-  results to signed 32 bits. Integer division truncates toward zero. Numeric
-  casts include `byte`, `short`, `char` and `int`. Float arguments to ordinary
-  methods round to binary32 on entry. Division by zero, compound assignments,
-  mixed numeric expressions and calls across module boundaries can differ
-  from Java. `System.out.println(value)` prints through the shared ZX output.
-- A class can declare unbounded type parameters and use explicit, non-nested
-  type arguments. Overloads in the current class can select an exact single
-  parameter type. A single-parameter expression lambda can target an earlier
-  single-method interface in the same file. The compiler can box integer
-  values into `Integer` references. Wrapper caching, the general Java class
-  library and full overload resolution are outside the subset.
-- Java source classes carry their qualified names on ZX records for class
-  `instanceof` checks. Interface and framework type tests are unsupported.
-  Local array accesses check bounds. Other array accesses, null handling,
-  string identity and static initialization can differ from Java. `throw`,
-  a single `catch (Exception e)` or `catch (RuntimeException e)` and `finally`
-  use ZX exceptions. Catch clauses do not filter by Java subtype.
-- Access modifiers and `final` do not enforce Java visibility or immutability.
-  Checked exceptions, threads, reflection and Android Java APIs are unsupported.
-  Shared diagnostics map generated tokens to the original Java source and
-  can include TypeScript diagnostic codes. Successful compilation alone does not establish Java parity.
+- Primitive declarations include `byte`, `short`, `char`, `int`, `float`,
+  `double` and `boolean`. Character literals produce a UTF-16 code unit.
+  Unicode escapes are translated before comments and tokens. Integer literals
+  support octal, binary and hexadecimal notation. Text blocks remove incidental
+  indentation and preserve line breaks.
+- Local variables can use `var`. Array initializers can nest. Statements include
+  `if`, `while`, `do`, basic and enhanced `for`, labeled jumps and `switch`.
+  Switch rules can return expressions or use `yield` in a block. Switch
+  expressions require a `default`. Assertions are disabled, as in an ordinary
+  Java launch. Java flow analysis recognizes assignments on conditional paths,
+  on loop exits and in switch arms. It does not implement every rule for
+  definite assignment and unassignment.
+- With known integer operands, arithmetic narrows intermediate results to
+  signed 32 bits, division truncates toward zero and division or remainder by
+  zero throws. Float arguments to ordinary methods round to binary32 on entry.
+  Compound assignments, mixed numeric expressions and calls across module
+  boundaries can differ from Java. `System.out.println(value)` uses ZX output.
+- Classes, interfaces and methods can declare type parameters. Simple wildcard
+  arguments and raw types use the shared structural type checker. Its constraints
+  differ from Java capture conversion and inference. Overloads select an exact
+  single parameter type. Calls can pass trailing arguments to a varargs method.
+  Zero- and one-parameter lambdas and method references can target an earlier
+  single-method interface in the same file. `Integer` supports boxing and
+  unboxing. Wrapper caching and full overload resolution remain unsupported.
+- Source classes carry qualified markers for casts, `instanceof`, type patterns
+  and directly implemented interfaces. This does not cover every pattern scope,
+  array type or framework type. Local array accesses check bounds. Array stores,
+  null handling, string identity and class initialization can differ from Java.
+  `throw`, a single `catch (Exception e)` or `catch (RuntimeException e)` and
+  `finally` use ZX exceptions. Catch clauses do not filter by Java subtype.
+- The frontend accepts declarations with annotations, `throws`, `sealed`,
+  `transient` and `volatile`. It does not enforce all Java modifier, annotation,
+  visibility or checked exception rules. Threads, general reflection, Java
+  binary loading, the general Java class library and Android APIs are unsupported.
+  Shared checker diagnostics can include TypeScript codes.
 
 ## Measure compatibility
 

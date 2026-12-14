@@ -3703,6 +3703,53 @@ export function mount(runtime, container = document.body): MountedView {
     listener: EventListener;
   };
   const handlers = new WeakMap<Element, Map<string, EventHandler>>();
+  function scrollEvent(element: Element) {
+    const currentTarget = {
+      scrollLeft: element.scrollLeft,
+      scrollTop: element.scrollTop,
+      scrollWidth: element.scrollWidth,
+      scrollHeight: element.scrollHeight,
+      clientWidth: element.clientWidth,
+      clientHeight: element.clientHeight
+    };
+    return { currentTarget, target: currentTarget };
+  }
+  // Layout and scrolling are separate events. A resize can change the visible
+  // list window even if the user has never touched the scrollport.
+  const scrollLayouts = new Map<Element, EventHandler["current"]>();
+  const observedScrollports = new Set<Element>();
+  let scrollObserver: ResizeObserver | undefined;
+  function syncScrollports() {
+    for (const element of observedScrollports) {
+      if (!scrollLayouts.has(element)) {
+        scrollObserver?.unobserve(element);
+        observedScrollports.delete(element);
+      }
+    }
+    for (const element of scrollLayouts.keys()) {
+      if (observedScrollports.has(element)) {
+        continue;
+      }
+      scrollObserver ??= new ResizeObserver((entries) => {
+        if (signal.aborted) {
+          return;
+        }
+        let changed = false;
+        for (const { target } of entries) {
+          const handler = scrollLayouts.get(target);
+          if (handler) {
+            invokeHandler(handler, scrollEvent(target));
+            changed = true;
+          }
+        }
+        if (changed) {
+          refresh();
+        }
+      });
+      observedScrollports.add(element);
+      scrollObserver.observe(element);
+    }
+  }
   const dismissals = new WeakMap<HTMLElement, Function>();
   const composing = new WeakSet<Element>();
   const lastSelection = new WeakMap<Element, [number, number]>();
@@ -3930,6 +3977,7 @@ export function mount(runtime, container = document.body): MountedView {
       try {
         views.clear();
         wantedRefs.clear();
+        scrollLayouts.clear();
         outsideClicks.clear();
         documentKeys.clear();
         portalChildren.length = 0;
@@ -4025,6 +4073,7 @@ export function mount(runtime, container = document.body): MountedView {
         }
       }
     }
+    syncScrollports();
     syncRefs();
     frames.update(wantedFrames);
     three.update(wantedThrees);
@@ -4275,6 +4324,13 @@ export function mount(runtime, container = document.body): MountedView {
     }
     for (const name of Object.keys(props)) {
       const raw = props[name];
+      if (name === "onScrollLayout") {
+        if (typeof raw !== "function") {
+          throw Error("Expected scroll layout handler");
+        }
+        scrollLayouts.set(element, raw);
+        continue;
+      }
       if (name === "ref") {
         if (raw != null) {
           if (typeof raw !== "object" && typeof raw !== "function") {
@@ -4461,6 +4517,8 @@ export function mount(runtime, container = document.body): MountedView {
               ) {
                 return;
               }
+            } else if (name === "onScroll") {
+              invokeHandler(registered.current, scrollEvent(element));
             } else if (name === "onWheel") {
               if (modal && !modal.contains(element)) {
                 return;
@@ -4943,6 +5001,9 @@ export function mount(runtime, container = document.body): MountedView {
     lifetime.abort();
     views.clear();
     wantedRefs.clear();
+    scrollObserver?.disconnect();
+    observedScrollports.clear();
+    scrollLayouts.clear();
     syncRefs();
     if (pendingRefresh !== undefined) {
       cancelAnimationFrame(pendingRefresh);

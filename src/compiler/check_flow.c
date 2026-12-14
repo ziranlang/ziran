@@ -375,6 +375,11 @@ void check_narrow(Check *c, Node *n, int truth) {
                              : check_without(f, type, kind));
         return;
       }
+      /* A matching literal rules out undefined. Its complement (including
+       * a switch default) can still be reached before the first write. */
+      if (!equal && value->kind == N_NAME && (value->flags & F_UNASSIGNED_READ)) {
+        return;
+      }
       check_discriminant(c, value, literal->type, equal);
     }
   }

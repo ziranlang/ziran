@@ -74,9 +74,17 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   if ((t->kind == ZX_ARRAY || t->kind == ZX_STRING) && !strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
   }
-  if (t->kind == ZX_OBJECT && t->number_index && *name &&
-      (name[0] != '0' || !name[1]) && name[strspn(name, "0123456789")] == 0) {
-    return t->number_index;
+  if (*name && (name[0] != '0' || !name[1]) && name[strspn(name, "0123456789")] == 0) {
+    if (t->kind == ZX_STRING) {
+      return frontend_primitive(f, ZX_STRING);
+    }
+    if (t->kind == ZX_OBJECT && t->number_index) {
+      return t->number_index;
+    }
+    if (t->kind == ZX_ARRAY &&
+        (!t->syntax || t->syntax->kind != N_TYPE_TUPLE || t->rest)) {
+      return t->rest ? t->result : t->element;
+    }
   }
   if (t->kind == ZX_OBJECT && t->element) {
     return t->element;
@@ -151,6 +159,13 @@ typedef struct TypePair {
 
 static int assignable(Type *, Type *, unsigned, const TypePair *);
 
+static int accepts_void(Type *type) {
+  if (type && type->kind == TYPE_UNION) {
+    return accepts_void(type->element) || accepts_void(type->result);
+  }
+  return type && type->kind == ZX_VOID && !type->name;
+}
+
 static int signature_assignable(Type *from, Type *to, unsigned depth,
                                 const TypePair *path) {
   if (from->constructor && to->constructor && from->abstract_constructor &&
@@ -161,8 +176,14 @@ static int signature_assignable(Type *from, Type *to, unsigned depth,
       !assignable(to->receiver, from->receiver, depth + 1, path)) {
     return 0;
   }
-  if (from->required > to->arity && !to->rest) {
-    return 0;
+  /* Only a trailing run of void parameters may be omitted. An explicit
+   * undefined parameter still requires an argument. */
+  if (!to->rest) {
+    for (size_t i = from->required; i > to->arity; i--) {
+      if (i > from->arity || !accepts_void(from->parameters[i - 1])) {
+        return 0;
+      }
+    }
   }
   Type *from_rest = from->rest ? from->parameters[from->arity - 1] : NULL;
   Type *to_rest = to->rest ? to->parameters[to->arity - 1] : NULL;
@@ -202,6 +223,40 @@ static int erased_parameter(const TypePair *path, Type *type) {
   return 0;
 }
 
+static int signature_parameter(Type *fn, Type *type) {
+  Node *decl = fn->syntax;
+  if (!type->syntax || type->syntax->kind != N_TYPE_PARAMETER || !decl ||
+      (decl->kind != N_FUNCTION && decl->kind != N_TYPE_FUNCTION)) {
+    return 0;
+  }
+  for (Node *p = decl->type_parameters; p; p = p->next) {
+    if (p == type->syntax) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Comparing <T>(x: T) => T with a concrete signature binds T from the
+ * corresponding parameter. Apply that same choice inside the return type
+ * without mutating the function before a later overload is tried. */
+static Type *contextual_parameter(const TypePair *path, Type *type) {
+  if (!type->syntax || type->syntax->kind != N_TYPE_PARAMETER) {
+    return type;
+  }
+  for (; path; path = path->parent) {
+    Type *fn = path->from, *target = path->to;
+    if (!path->erased && fn->kind == ZX_FUNCTION && signature_parameter(fn, type)) {
+      for (size_t i = 0; i < fn->arity && i < target->arity; i++) {
+        if (fn->parameters[i]->syntax == type->syntax) {
+          return target->parameters[i];
+        }
+      }
+    }
+  }
+  return type;
+}
+
 static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path) {
   if (!from || !to) {
     return 0;
@@ -209,6 +264,8 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (erased_parameter(path, from) || erased_parameter(path, to)) {
     return 1;
   }
+  from = contextual_parameter(path, from);
+  to = contextual_parameter(path, to);
   if (from->kind == TYPE_NEVER) {
     return 1;
   }
@@ -264,7 +321,8 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   }
   /* An empty structural type, including a class with no instance members,
    * admits every non-nullish value. Enum objects retain their identity. */
-  if (to->kind == ZX_OBJECT && to->syntax && to->syntax->kind == N_TYPE_OBJECT &&
+  if (to->kind == ZX_OBJECT && to->syntax &&
+      (to->syntax->kind == N_TYPE_OBJECT || to->syntax->kind == N_OBJECT) &&
       !to->syntax->items && !to->syntax->a && !(to->syntax->flags & F_ENUM) &&
       !to->properties && !to->element && !to->number_index && !to->symbol_index) {
     return from->kind != ZX_NULL && from->kind != ZX_VOID && from->kind != TYPE_UNKNOWN;
@@ -441,8 +499,28 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     if (to->name && !strcmp(to->name, "Function")) {
       return 1;
     }
+    /* The implementation is private to an overload set, including when
+     * the overloaded function is supplied as an argument. */
+    if (from->next && from->syntax && from->syntax->kind == N_FUNCTION &&
+        from->syntax->c) {
+      from = from->next;
+    }
+    if (to->next && to->syntax && to->syntax->kind == N_FUNCTION && to->syntax->c) {
+      to = to->next;
+    }
     if (!from->next && !to->next) {
-      return signature_assignable(from, to, depth, path);
+      if (!from->syntax || !from->syntax->type_parameters) {
+        return signature_assignable(from, to, depth, path);
+      }
+      TypePair pair = {from, to, path, NULL};
+      for (size_t i = 0; i < from->arity && i < to->arity; i++) {
+        Type *param = from->parameters[i];
+        if (signature_parameter(from, param) && param->syntax->annotation &&
+            !assignable(to->parameters[i], param->element, depth + 1, &pair)) {
+          return 0;
+        }
+      }
+      return signature_assignable(from, to, depth, &pair);
     }
     for (Type *required = to; required; required = required->next) {
       Type *candidate = from;
@@ -546,4 +624,19 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
 
 int check_assignable(Type *from, Type *to, unsigned depth) {
   return assignable(from, to, depth, NULL);
+}
+
+int check_implementation(Type *implementation, Type *overload) {
+  Type from = *implementation, to = *overload;
+  TypePair impl = {&from, &to, NULL, from.syntax ? from.syntax->type_parameters : NULL};
+  TypePair sig = {&from, &to, &impl, to.syntax ? to.syntax->type_parameters : NULL};
+  if (to.result->kind != ZX_VOID && !assignable(from.result, to.result, 0, &sig) &&
+      !assignable(to.result, from.result, 0, &sig)) {
+    return 0;
+  }
+  /* Implementations may return a union of their overload results. Parameter
+   * compatibility still follows the ordinary signature relation. */
+  from.result = to.result;
+  from.next = to.next = NULL;
+  return signature_assignable(&from, &to, 0, &sig);
 }

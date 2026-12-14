@@ -39,6 +39,7 @@ Type *check_property(Frontend *, Type *, const char *);
 Type *check_context_property(Frontend *, Type *, const char *);
 Type *check_index(Frontend *, Type *, Type *);
 int check_assignable(Type *, Type *, unsigned);
+int check_implementation(Type *, Type *);
 Type *check_without(Frontend *, Type *, int);
 void check_narrow(Check *, Node *, int);
 void check_assertion(Check *, Node *);

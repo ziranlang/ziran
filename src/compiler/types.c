@@ -1154,6 +1154,14 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     if (check_assignable(b, a, 0) && covers_members(b, a)) {
       return b;
     }
+    /* An indexed read of A[] & B[] must satisfy both element types. */
+    if (a->kind == ZX_ARRAY && b->kind == ZX_ARRAY && !a->numeric_view &&
+        !b->numeric_view && !a->properties && !b->properties && a->element &&
+        b->element) {
+      Type *both = array(f, intersect_types(f, a->element, b->element, depth + 1));
+      both->readonly_array = a->readonly_array && b->readonly_array;
+      return both;
+    }
     if (a->kind != ZX_OBJECT || b->kind != ZX_OBJECT) {
       return frontend_primitive(f, TYPE_NEVER);
     }
@@ -1283,7 +1291,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!strcmp(name, "Date")) {
       return n->type = date_type(f);
     }
-    if (!strcmp(name, "Promise") || !strcmp(name, "PromiseLike")) {
+    /* A locally declared Promise has its own then signatures. The intrinsic
+     * reaction checker only applies to the global promise types. */
+    Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
+    if ((!strcmp(name, "Promise") || !strcmp(name, "PromiseLike")) &&
+        (!s || s->scope == f->library || s->scope == f->builtins ||
+         (!s->scope->owner && s->declaration && s->declaration->kind == N_INTERFACE &&
+          !(s->declaration->flags & (F_NAMESPACE | F_EXPORT))))) {
       return n->type = frontend_promise(f, n->items ? frontend_type(f, scope, n->items)
                                                     : NULL);
     }
@@ -1297,7 +1311,6 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       t->element = frontend_type(f, scope, n->items ? n->items->next : NULL);
       return n->type = t;
     }
-    Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
     if (!s && strchr(name, '.')) {
       s = frontend_jsx_alias(f, name);
     }
@@ -1494,8 +1507,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   }
   case N_TYPE_INHERITED_PARAMETER: {
     Node call = {.kind = N_CALL, .a = n->a, .source = n->source, .start = n->start};
-    Type *base =
-        frontend_instantiate_call(f, scope, &call, frontend_infer(f, scope, n->a));
+    Type *base = frontend_instantiate_call(f, scope, &call,
+                                           frontend_infer(f, scope, n->a), NULL);
     size_t index = (size_t)n->number;
     if (!base->constructor || index >= base->arity) {
       source_error(n->source, n->start, "invalid inherited constructor parameter");
@@ -1790,7 +1803,19 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
       }
     }
-    for (Node *prop = n->items; prop; prop = prop->next) {
+    /* Generic class applications copy the member list in declaration order.
+     * A private member keeps its original identity across those copies, while
+     * its type is resolved separately for each application. */
+    Node *origin = NULL;
+    if (n->flags & F_CLASS) {
+      Node *decl = n->symbol ? n->symbol->declaration : scope->owner;
+      if (decl && decl->kind == N_TYPE && (decl->flags & F_TEMPLATE) &&
+          decl->annotation != n) {
+        origin = decl->annotation->items;
+      }
+    }
+    for (Node *prop = n->items; prop;
+         prop = prop->next, origin = origin ? origin->next : NULL) {
       if (prop->flags & F_MAPPED) {
         map_type_keys(f, scope, t, prop, frontend_type(f, scope, prop->a));
         continue;
@@ -1822,6 +1847,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Type *pt = prop->b && !prop->annotation
                      ? frontend_infer(f, scope, prop->b)
                      : frontend_type(f, scope, prop->annotation);
+      /* Method bodies are bound to the original class. Specialize the
+       * resulting signature without rebinding that shared body. */
+      if ((n->flags & F_CLASS) && prop->b && !prop->annotation && scope->owner &&
+          scope->owner->type_parameters && scope != scope->owner->scope) {
+        pt = instantiate_inferred_result(f, scope, pt);
+      }
       if (prop->c && prop->b && !prop->annotation) {
         pt = pt->result;
       }
@@ -1850,7 +1881,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           name = key->name;
         }
         Symbol *member = property(f, t, name, pt, !!(prop->flags & F_OPTIONAL));
-        member->declaration = prop;
+        member->declaration = origin && (prop->flags & F_PRIVATE) ? origin : prop;
       }
     }
     if (!n->a || n->a->kind == N_TYPE_FUNCTION) {
@@ -1951,9 +1982,15 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
 #include "atomic_types.h"
 
 Type *frontend_iteration_element(Frontend *f, Type *source) {
+  return frontend_iteration_element_at(f, source, NULL);
+}
+
+/* Inference only needs a type. At a use site, distinguish a malformed
+ * iterator from a missing iteration protocol. */
+Type *frontend_iteration_element_at(Frontend *f, Type *source, Node *at) {
   if (source->kind == TYPE_UNION) {
-    Type *a = frontend_iteration_element(f, source->element),
-         *b = frontend_iteration_element(f, source->result);
+    Type *a = frontend_iteration_element_at(f, source->element, at),
+         *b = frontend_iteration_element_at(f, source->result, at);
     return a && b ? check_union(f, a, b) : NULL;
   }
   if (source->kind == TYPE_ANY || source->kind == ZX_ARRAY ||
@@ -1967,13 +2004,33 @@ Type *frontend_iteration_element(Frontend *f, Type *source) {
     return source->result;
   }
   Type *method = check_property(f, source, "[Symbol.iterator]");
-  if (method && method->kind == ZX_FUNCTION && method->result) {
-    Type *next = check_property(f, method->result, "next");
-    if (next && next->kind == ZX_FUNCTION && next->result) {
-      return check_property(f, next->result, "value");
+  if (!method || method->kind != ZX_FUNCTION || !method->result) {
+    return method && method->kind == TYPE_ANY ? method : NULL;
+  }
+  Type *next = check_property(f, method->result, "next");
+  if (!next || next->kind != ZX_FUNCTION || !next->result) {
+    return next && next->kind == TYPE_ANY ? next : NULL;
+  }
+  Type *item = check_property(f, next->result, "value");
+  if (at) {
+    if (!item) {
+      source_diagnostic(
+          at->source, at->start,
+          "TS2490: An iterator's next() result must have a value property.");
+      return frontend_primitive(f, TYPE_ANY);
+    }
+    const char *methods[] = {"return", "throw"};
+    for (size_t i = 0; i < 2; i++) {
+      Type *member =
+          check_without(f, check_property(f, method->result, methods[i]), ZX_VOID);
+      if (member && member->kind != ZX_FUNCTION && member->kind != TYPE_ANY) {
+        source_diagnostic(at->source, at->start,
+                          "TS2767: The '%s' property of an iterator must be a method.",
+                          methods[i]);
+      }
     }
   }
-  return NULL;
+  return item;
 }
 
 Type *frontend_async_iteration_element(Frontend *f, Type *source) {
@@ -2000,6 +2057,22 @@ Type *frontend_async_iteration_element(Frontend *f, Type *source) {
   return item ? frontend_awaited(f, item) : NULL;
 }
 
+/* A computed key can exclude a literal member, a union of names, or
+ * every member covered by a broad index type. */
+static int rest_excludes(Type *key, const char *name) {
+  if (!key) {
+    return 0;
+  }
+  if (key->kind == TYPE_UNION) {
+    return rest_excludes(key->element, name) || rest_excludes(key->result, name);
+  }
+  if (key->kind == TYPE_LITERAL) {
+    return !strcmp(key->name, name);
+  }
+  return key->kind == ZX_STRING || key->kind == TYPE_ANY ||
+         (key->kind == ZX_NUMBER && *name && name[strspn(name, "0123456789")] == 0);
+}
+
 /* Both eager checking and on-demand symbol inference must see the same
  * residual binding, including the new zero-based indices of a tuple tail. */
 Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) {
@@ -2010,7 +2083,25 @@ Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) 
   if (pattern->kind == N_ARRAY) {
     if (!value->syntax || value->syntax->kind != N_TYPE_TUPLE) {
       Type *item = frontend_iteration_element(f, value);
-      return array(f, item ? item : frontend_primitive(f, TYPE_UNKNOWN));
+      Type *rest = array(f, item ? item : frontend_primitive(f, TYPE_UNKNOWN));
+      /* Library entry pairs expose their positions as numeric properties
+       * without a source tuple. A rest pattern rebases those indices too. */
+      if (value->kind == ZX_ARRAY) {
+        for (Symbol *p = value->properties; p; p = p->next) {
+          if (!isdigit((unsigned char)p->name[0])) {
+            continue;
+          }
+          char *end;
+          size_t key = strtoul(p->name, &end, 10);
+          if (!*end && key >= index) {
+            char name[32];
+            snprintf(name, sizeof name, "%zu", key - index);
+            property(f, rest, source_text(&f->arena, name, strlen(name)), p->type,
+                     p->optional);
+          }
+        }
+      }
+      return rest;
     }
     Node *item = value->syntax->items;
     while (item && index &&
@@ -2031,7 +2122,8 @@ Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) 
   rest->symbol_index = value->symbol_index;
   for (Symbol *field = value->properties; field; field = field->next) {
     Node *b = pattern->items;
-    while (b && !(b->flags & F_REST) && (!b->text || strcmp(b->text, field->name))) {
+    while (b && !(b->flags & F_REST) && (!b->text || strcmp(b->text, field->name)) &&
+           !(b->c && rest_excludes(b->c->type, field->name))) {
       b = b->next;
     }
     if (b && (b->flags & F_REST)) {
@@ -2097,7 +2189,7 @@ static Type *function_type(Frontend *f, Node *n) {
   t->abstract_constructor =
       t->constructor && n->annotation && (n->annotation->flags & F_ABSTRACT);
   n->type = t;
-  if (t->constructor || n->type_parameters) {
+  if (t->constructor || n->type_parameters || n->c) {
     t->syntax = n;
   }
   if (n->type_parameters) {
@@ -2168,15 +2260,17 @@ static Type *function_type(Frontend *f, Node *n) {
   }
   t->result = n->annotation ? function_result(f, n->scope, t, first, n->annotation)
                             : frontend_primitive(f, TYPE_UNKNOWN);
-  if (t->constructor && n->c) {
-    /* The body is checked against its implementation parameters. Only the
-     * declared constructor overloads participate when checking a new call. */
+  if (n->c) {
+    /* The body uses its implementation parameters. Callers see only the
+     * declared overloads, including ordinary functions and class methods. */
     Type **tail = &t->next;
     for (Node *part = n->c; part; part = part->next) {
       Node *sig = part->annotation;
-      sig->flags |= F_CONSTRUCT;
-      sig->type_parameters = n->type_parameters;
-      sig->a = n->annotation;
+      if (t->constructor) {
+        sig->flags |= F_CONSTRUCT;
+        sig->type_parameters = n->type_parameters;
+        sig->a = n->annotation;
+      }
       Type *overload = frontend_type(f, n->scope, sig);
       overload->abstract_constructor = t->abstract_constructor;
       *tail = overload;
@@ -2189,6 +2283,16 @@ static Type *function_type(Frontend *f, Node *n) {
     t->result = result ? result : frontend_primitive(f, ZX_VOID);
     if (n->flags & F_ASYNC) {
       t->result = frontend_promise(f, frontend_awaited(f, t->result));
+    }
+  }
+  Type *overload = t->next;
+  for (Node *part = n->c; part && overload;
+       part = part->next, overload = overload->next) {
+    if (!check_implementation(t, overload)) {
+      source_diagnostic(part->source, part->start,
+                        "TS2394: This overload signature is not compatible with its "
+                        "implementation signature.");
+      break;
     }
   }
   return t;
@@ -4134,7 +4238,8 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         break;
       }
     }
-    Type *fn = frontend_instantiate_call(f, scope, n, infer_receiver(f, scope, n));
+    Type *fn =
+        frontend_instantiate_call(f, scope, n, infer_receiver(f, scope, n), NULL);
     if (fn->constructor && !fn->result && fn->syntax && fn->syntax->annotation) {
       /* While resolving a field such as child = new Tree(), the constructor
        * is known but its result is still being populated. Reuse the class

@@ -673,6 +673,11 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
         Symbol *alias = frontend_declare(f, scope, "default", n, 0);
         alias->alias = s;
       }
+    } else if (n->kind == N_EMPTY && (n->flags & F_FUNCTION_SIGNATURE) && n->a) {
+      Node *binding = n->a;
+      binding->scope = scope;
+      pattern(f, m, scope, binding->a, binding, global);
+      n->symbol = binding->a->symbol;
     } else if (n->kind == N_EMPTY && (n->flags & F_NAMESPACE)) {
       Symbol *previous = frontend_find(scope, n->text, SYMBOL_NAMESPACE);
       if (!previous || previous->scope != scope) {

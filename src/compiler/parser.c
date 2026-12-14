@@ -40,6 +40,9 @@ static Node *scoped_expression(Node *declaration, const char *name) {
   Source *source = declaration->source;
   size_t at = declaration->start;
   Node *call = source_node(source, N_CALL, at);
+  if (declaration->kind == N_FUNCTION && declaration->text) {
+    call->name_start = declaration->name_start;
+  }
   call->a = source_node(source, N_FUNCTION, at);
   call->a->a = source_node(source, N_BLOCK, at);
   if (declaration->kind == N_FUNCTION && declaration->text &&
@@ -181,6 +184,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
     n->flags |= F_ASYNC;
   }
   token_expect(l, "function");
+  size_t generator_start = l->token.start;
   int generator = token_take(l, "*");
   if (!is_async && !generator && frontend_javascript_source(l->source)) {
     n->flags |= F_CONSTRUCT;
@@ -212,6 +216,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
     name_start = l->token.start;
     n->text = parse_name(p);
   }
+  n->name_start = name_start;
   n->type_parameters = parse_type_parameters(p);
   n->items = parse_parameters(p, 1);
   if (token_take(l, ":")) {
@@ -220,22 +225,15 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (declaration && n->text && !token_is(l, "{") && !token_is(l, "=>")) {
     p->home = outer_home;
     parse_semicolon(p);
+    if (generator) {
+      source_diagnostic(
+          l->source, generator_start,
+          p->ambient
+              ? "TS1221: Generators are not allowed in an ambient context."
+              : "TS1222: An overload signature cannot be declared as a generator.");
+    }
     signature_parameters(n->items);
-    if (!p->ambient) {
-      /* A missing implementation is reported before a missing return type.
-       * Async and generator declarations count as implementations. */
-      Lexer look = *l;
-      token_take(&look, "export");
-      token_take(&look, "async");
-      token_take(&look, "function");
-      token_take(&look, "*");
-      if (!token_is(&look, n->text)) {
-        source_diagnostic(
-            l->source, name_start,
-            "TS2391: Function implementation is missing or not immediately "
-            "following the declaration.");
-      }
-    } else if (!n->annotation) {
+    if (p->ambient && !n->annotation) {
       source_diagnostic(
           l->source, name_start,
           "TS7010: '%s' lacks a return-type annotation and implicitly has an "
@@ -244,14 +242,6 @@ static Node *function(Parser *p, int declaration, int is_async) {
       /* Keep the ambient function available to later declarations. */
       n->annotation = source_node(n->source, N_TYPE_NAME, name_start);
       n->annotation->text = "any";
-    }
-    if (!n->annotation) {
-      /* Missing return types are semantic diagnostics. Retain the source
-       * location until preceding declarations have been type checked. */
-      n->kind = N_EMPTY;
-      n->start = name_start;
-      n->flags |= F_OMITTED;
-      return n;
     }
     if (p->ambient) {
       Node *name = source_node(n->source, N_NAME, n->start);
@@ -266,11 +256,23 @@ static Node *function(Parser *p, int declaration, int is_async) {
       binding->items->flags |= F_TEMPLATE;
       return binding;
     }
-    /* The adjacent implementation declares the function; the signature only
-     * carries its annotation through the implementation. */
+    /* Keep the signature until the whole statement list is available. Only
+     * then can an adjacent declaration be identified as its implementation. */
+    Node *signature = source_alloc(l->source->arena, sizeof *signature);
+    *signature = *n;
+    signature->kind = N_TYPE_FUNCTION;
+    signature->a = n->annotation;
+    signature->annotation = NULL;
+    if (!signature->a) {
+      n->flags |= F_OMITTED;
+      signature->a = source_node(n->source, N_TYPE_NAME, name_start);
+      signature->a->text = "any";
+    }
     n->kind = N_EMPTY;
-    n->flags |= F_OMITTED;
-    n->text = NULL;
+    n->start = name_start;
+    n->flags |= F_FUNCTION_SIGNATURE;
+    n->annotation = signature;
+    n->items = n->type_parameters = NULL;
     return n;
   }
   if (!token_is(l, "{")) {
@@ -2399,6 +2401,97 @@ static Node *parse_condition(Parser *p) {
 
 static Node *parse_statement_body(Parser *p);
 
+static int function_signature(Node *n) {
+  return n && ((n->kind == N_EMPTY && (n->flags & F_FUNCTION_SIGNATURE)) ||
+               (n->kind == N_VARIABLES && (n->flags & F_TEMPLATE) && n->items &&
+                n->items->annotation && n->items->annotation->kind == N_TYPE_FUNCTION));
+}
+
+static const char *function_signature_name(Node *n) {
+  return n->kind == N_VARIABLES ? n->items->a->text : n->text;
+}
+
+/* Overload groups are scoped to a statement list, including function bodies
+ * and namespace blocks. Keep their types separate from the implementation. */
+static void finish_function_signatures(Node *items) {
+  for (Node *first = items; first; first = first->next) {
+    if (!function_signature(first)) {
+      continue;
+    }
+    Node *last = first;
+    const char *name = function_signature_name(first);
+    int ordinary = first->kind != N_VARIABLES;
+    while (function_signature(last->next) &&
+           !strcmp(name, function_signature_name(last->next))) {
+      last = last->next;
+      ordinary |= last->kind != N_VARIABLES;
+    }
+    Node *implementation = last->next;
+    int body =
+        implementation && implementation->kind == N_FUNCTION && implementation->text;
+    if (!ordinary && !(body && !strcmp(name, implementation->text))) {
+      first = last;
+      continue;
+    }
+    for (Node *sig = first;; sig = sig->next) {
+      if (sig->kind == N_VARIABLES) {
+        sig->annotation = sig->items->annotation;
+        sig->kind = N_EMPTY;
+        sig->text = name;
+        sig->start = sig->annotation->name_start;
+        sig->items = NULL;
+        sig->flags |= F_FUNCTION_SIGNATURE;
+      }
+      if (sig == last) {
+        break;
+      }
+    }
+    if (body && !strcmp(name, implementation->text)) {
+      Node **tail = &implementation->c;
+      for (Node *sig = first;; sig = sig->next) {
+        if ((sig->flags & F_EXPORT) != (implementation->flags & F_EXPORT)) {
+          source_diagnostic(sig->source, sig->start,
+                            "TS2383: Overload signatures must all be exported or "
+                            "non-exported.");
+        }
+        if (sig->flags & F_AMBIENT) {
+          source_diagnostic(sig->source, sig->start,
+                            "TS2384: Overload signatures must all be ambient or "
+                            "non-ambient.");
+        }
+        Node *copy = source_alloc(sig->source->arena, sizeof *copy);
+        *copy = *sig;
+        copy->next = NULL;
+        *tail = copy;
+        tail = &copy->next;
+        if (sig == last) {
+          break;
+        }
+      }
+    } else {
+      source_diagnostic(
+          body ? implementation->source : last->source,
+          body ? implementation->name_start : last->start,
+          body ? "TS2389: Function implementation name must be '%s'."
+               : "TS2391: Function implementation is missing or not immediately "
+                 "following the declaration.",
+          first->text);
+      /* An invalid declaration still introduces the declared callable type.
+       * This prevents unrelated uses from becoming unknown-name errors. */
+      Node *name = source_node(first->source, N_NAME, first->start);
+      name->text = first->text;
+      first->a = ambient_binding(name, first->annotation)->items;
+      Node *annotation = first->annotation;
+      for (Node *sig = first; sig != last;) {
+        sig = sig->next;
+        annotation->next = sig->annotation;
+        annotation = sig->annotation;
+      }
+    }
+    first = last;
+  }
+}
+
 /* Only declarations and blocks in a statement list end here. Function
  * expressions have a body too, but continue in the expression parser. */
 static Node *statement_list_item(Parser *p) {
@@ -2450,6 +2543,7 @@ static Node *parse_statement_body(Parser *p) {
       }
       parse_append(&n->items, &tail, statement_list_item(p));
     }
+    finish_function_signatures(n->items);
     p->local_classes = outer_classes;
     return using_scope(n);
   }
@@ -3211,6 +3305,7 @@ Node *source_parse(Source *s, int website) {
   while (p.lex.token.kind != TOK_END) {
     parse_append(&root->items, &tail, statement_list_item(&p));
   }
+  finish_function_signatures(root->items);
   if (p.syntax_error) {
     source_finish_diagnostics(s->arena);
   }

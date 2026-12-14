@@ -5,6 +5,9 @@
 - Diagnose reserved TypeScript type names, invalid index signature modifiers,
   constructor type parameters and invalid destructuring defaults. Respect line
   breaks after `type`, `namespace` and `module` when parsing declarations.
+- Enforce TypeScript visibility rules for class members, constructors and
+  parameter properties. Inherited static methods and accessors now receive the
+  calling class as `this`, including calls through `super`.
 - Infer TypeScript `keyof` arguments from receivers and property names. Keep
   the connection between a generic key and its value in `T[K]` when checking
   reads, assignments and inferred return types.

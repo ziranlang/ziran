@@ -167,6 +167,5 @@ int scene3d_is_camera(int kind);
 void scene3d_geometry_build(struct Bundle *, int index, Scene3dNode *);
 /* The unit quad a sprite draws. */
 void scene3d_geometry_sprite(Scene3dNode *);
-void scene3d_geometry_clear(Scene3dGeometry *);
 
 #endif

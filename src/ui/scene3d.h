@@ -69,6 +69,8 @@ typedef struct {
   size_t vertex_count;
   size_t index_count;
   uint64_t key;
+  /* Only immutable buffers have multiple owners (an asset and its scene nodes). */
+  size_t *references;
 } Scene3dGeometry;
 
 typedef struct {
@@ -166,6 +168,8 @@ struct Bundle;
 
 Scene3dNode *scene3d_create(const char *tag);
 void scene3d_dispose(Scene3dNode *);
+void scene3d_geometry_clear(Scene3dGeometry *);
+void scene3d_geometry_share(Scene3dNode *, Scene3dGeometry *);
 
 void scene3d_number(Scene3dNode *, const char *name, double value);
 void scene3d_numbers(Scene3dNode *, const char *name, const double *values,

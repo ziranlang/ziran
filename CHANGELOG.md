@@ -29,6 +29,9 @@
 
 - License Ziran under BSD-3-Clause and include license files in ZX module packages.
 
+- Include the libGDX inventory and both ZX clients in the combined coverage
+  report and searchable framework results. Track the game replay separately.
+
 - Resolve explicit Java source imports by package, bind module interfaces
   during type checking and report errors at the original Java tokens.
 

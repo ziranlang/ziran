@@ -100,7 +100,8 @@ npm run coverage:libgdx
 npm run coverage:libgdx -- --output /tmp/libgdx.json
 ```
 
-The [reference runner](../tests/coverage/README.md#libgdx) verifies the pinned
+The [coverage report](https://ziran-lang.org/coverage/libgdx) lists every measured
+signature and its Java and TypeScript results. The [reference runner](../tests/coverage/README.md#libgdx) verifies the pinned
 [libGDX 1.14.2](https://github.com/libgdx/libgdx/releases/tag/1.14.2) core JAR and
 inventories declared public types, nested types, fields, constructors and
 method overloads by package. Each measured case compares the upstream Java

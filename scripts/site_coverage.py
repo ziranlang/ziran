@@ -28,6 +28,7 @@ SUITES = {
     "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
+    "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled to ZX against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "xterm": ("xterm.js", "xterm.js terminal API", "The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on."),
     "marked": ("Marked", "Marked Markdown API", "The inventory covers the pinned Marked module’s exports, public parser, lexer, renderer and extension methods, function properties, grammar and default options. C, TypeScript and Lua call one C implementation. The ZX interpreter and compiled native program must both match upstream Marked on each observation. CommonMark examples supply Markdown inputs for the comparison. The expected HTML comes from Marked."),
@@ -41,7 +42,7 @@ SUITES = {
 
 
 GROUPS = {
-    'frameworks': ('Frameworks and libraries', tuple(FRAMEWORKS)),
+    'frameworks': ('Frameworks and libraries', (*FRAMEWORKS, 'libgdx')),
     'languages': ('Languages', ('c', 'typescript', 'lua', 'javascript')),
     'web': ('Web standards', ('html', 'css')),
 }
@@ -239,6 +240,11 @@ def capture(name):
             directories += ["tests/coverage/components", "modules/react"]
         if name == "mui":
             directories.append("modules/mui")
+    elif name == "libgdx":
+        paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py"})
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
+                        "modules/math", "modules/ui", "modules/gdx", "modules/host"]
     elif name == "love":
         # This standalone runner links the non-UI ZX runtime and LÖVE's own
         # graphics providers; CSS/layout and the C99 frontend are not its inputs.
@@ -353,6 +359,8 @@ def card(name, suite, measured, *, detail=False):
         units = "Ziran binding functions"
     if name == "three":
         units = "named exports"
+    if name == "libgdx":
+        units = "public declarations"
     unresolved = ''
     if s.get('unresolved'):
         unresolved = ' · ' + evidence_ui.count(name, s['unresolved'], ' unresolved', depth='unresolved')
@@ -414,6 +422,8 @@ def explorer(name, suite, measured):
         units = "binding functions"
     if name == "three":
         units = "named exports"
+    if name == "libgdx":
+        units = "public declarations"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
     return f'''<details id="{name}-features" class="feature-explorer" data-suite="{name}">
       <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
@@ -615,7 +625,15 @@ def section(name, suite, measured):
         units = "binding functions"
     if name == "three":
         units = "named exports"
+    if name == "libgdx":
+        units = "public declarations"
     gallery = ''
+    if name == "libgdx":
+        replay = suite['replay']
+        gallery = '<a href="/docs/libgdx#play-petal-catch">Play Petal Catch from the SDK →</a>'
+        sampling = (f'<p>The separate game replay compared {replay["ticks"]} ticks at '
+                   f'{replay["checkpoints"]} checkpoints per client and found '
+                   f'{len(replay["mismatches"])} differences.</p>')
     if name in FRAMEWORKS:
         gallery = f'<a href="{FRAMEWORKS[name][1]}">Try the {label} live example →</a>'
     if name in GALLERIES:
@@ -704,7 +722,8 @@ def update(report_path, inputs_path=None):
     measured = {**baseline, "generated_at": report["generated_at"]}
     if frozen is not None:
         measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}
-    evidence_ui.record_comparison(name, read_snapshot(name), suite, measured)
+    if (SITE / 'coverage' / f'{name}.html').is_file():
+        evidence_ui.record_comparison(name, read_snapshot(name), suite, measured)
     write_suite(name, suite, measured)
     print(f"Refreshed {name}: {suite['summary']['tested_feature_percent']}% inventory exercised")
 

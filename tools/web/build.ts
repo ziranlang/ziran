@@ -82,6 +82,8 @@ export async function buildWeb(
   const providers = new Set(hosted.map((s) => s.artifact));
   const hasC = hosted.some((s) => s.c);
   const hasNatives = natives.initializers.length > 0;
+  const nativeAudio =
+    !cExecutor && hasNatives && hosted.some((s) => s.name === "audio");
   const hasLiveProvider = hasMountedService(program);
   const command = hosted.some((service) => service.name === "process");
   if (command && hasNatives) {
@@ -140,16 +142,17 @@ export async function buildWeb(
     `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
     `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n` +
     `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
-    (cExecutor ? `let syncServiceResources;\n` : "") +
+    (nativeAudio ? `const audioResources=[];\n` : "") +
+    (cExecutor || nativeAudio ? `let syncServiceResources;\n` : "") +
     `const services=new Map(await Promise.all([${hosted
       .map((s, i) => {
         const prepare = s.c
           ? `prepareCService(new URL('./${s.artifact}',import.meta.url))`
-          : `prepare${i}(serviceHost,serviceResources)`;
+          : `prepare${i}(serviceHost,${nativeAudio && s.name === "audio" ? "audioResources" : "serviceResources"})`;
         return `Promise.resolve(${prepare}).then(service=>[${JSON.stringify(s.name)},service])`;
       })
       .join(",")}]));\n` +
-    `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor ? "syncServiceResources?.();" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
+    `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
     // Standalone ZX scripts can initialize against an existing page. A mounted
     // application installs its own scoped lookup in mount().
     (program.view < 0 ? `const detachDocument=runtime.attachDocument();\n` : "") +
@@ -158,7 +161,9 @@ export async function buildWeb(
       ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (cExecutor
           ? `syncServiceResources=()=>natives.syncResources(serviceResources);\n`
-          : "") +
+          : nativeAudio
+            ? `natives.importResources("audio/");\nnatives.syncResources(audioResources);\nsyncServiceResources=name=>{if(name==="audio")natives.syncResources(audioResources);};\n`
+            : "") +
         nativeStringServices
           .map(
             (s) =>

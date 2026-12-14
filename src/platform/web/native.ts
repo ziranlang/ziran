@@ -1122,6 +1122,20 @@ export async function prepareNatives(
     resource(index: number) {
       return resourceData.get(index);
     },
+    // A service whose client passes native resource IDs must look up those
+    // IDs in the Wasm table. Register embedded media before the service warms
+    // its cache. Later asset() arguments are imported by Transfer.resource.
+    importResources(mimePrefix: string) {
+      const owner = host();
+      for (const [index, data] of (owner.program.resources ?? []).entries()) {
+        if (data.mime.startsWith(mimePrefix)) {
+          scope(
+            (current) => current.resource(owner.resourceObject(index, data.mime)),
+            host
+          );
+        }
+      }
+    },
     syncResources(resources: ResourceData[]) {
       const count = wasm._zx_web_resource_count();
       if (resources.length < count) {

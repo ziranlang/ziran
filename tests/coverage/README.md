@@ -18,6 +18,7 @@ npm run coverage:typescript
 npm run coverage:javascript
 npm run coverage:lua
 npm run coverage:c
+npm run coverage:java
 npm run coverage:react
 npm run coverage:three
 npm run coverage:libgdx
@@ -45,6 +46,30 @@ requires every inventory feature to have passing cases. Use `-- --output
 /absolute/path/ui.json` for one report outside the checkout. React and MUI cases
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.
+
+## Java
+
+`npm run coverage:java` compares Java source programs with a JDK that supports
+`javac --release 21`. Each case names one leaf section in chapters 3–18 of the
+[Java SE 21 Language Specification](https://docs.oracle.com/javase/specs/jls/se21/html/index.html).
+Chapters 1, 2 and 19 cover introductory material, grammar notation and the
+collected grammar. Run `python3 tests/coverage/java/refresh.py` to regenerate the
+inventory from the pinned table of contents. The suite uses the saved inventory
+offline.
+
+The JDK compiles all examples and runs each in its own process. A reference
+failure stops the measurement. Ziran compiles the same files to ZX. A case passes
+when the ZX interpreter, portable JavaScript interpreter and native executable
+all exit successfully with the same output as the JDK. A rejected program or
+output mismatch counts as a failure. Untested sections stay in the denominator.
+These examples measure selected language behaviors. The JDK library and the
+[libGDX API](#libgdx) have no weight in the language score.
+
+```sh
+python3 scripts/site_coverage.py capture java --output /tmp/java-inputs.json
+npm run coverage:java -- --output /tmp/java-report.json
+python3 scripts/site_coverage.py update --report /tmp/java-report.json --inputs /tmp/java-inputs.json
+```
 
 ## libGDX
 

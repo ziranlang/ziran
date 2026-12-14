@@ -23,6 +23,7 @@ import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
 import { javascript } from "./javascript/run.ts";
+import { java } from "./java/run.ts";
 import { c } from "./c/run.ts";
 import { love } from "./love/run.ts";
 import { three } from "./three/run.ts";
@@ -93,6 +94,7 @@ const suiteNames = [
   "javascript",
   "lua",
   "c",
+  "java",
   "love",
   "libgdx",
   "three",
@@ -1090,6 +1092,7 @@ try {
       javascript(reference, scratch, env, javascriptLimit, javascriptSeed),
     lua,
     c,
+    java: () => java(root, scratch, env),
     love,
     three: (reference) => three(reference, scratch, env),
     marked: async (reference) => {

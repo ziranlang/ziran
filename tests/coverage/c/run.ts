@@ -73,7 +73,7 @@ export function c(): Result[] {
     if (command(path.join(root, "build/ziran-run"), [canaryImage]).ok) {
       throw Error("C ZX backend ignored the assertion canary");
     }
-    const portableScript = fileURLToPath(new URL("./portable.ts", import.meta.url));
+    const portableScript = fileURLToPath(new URL("../portable.ts", import.meta.url));
     const portableCanary = command(process.execPath, [portableScript, canaryImage]);
     if (portableCanary.ok || !portableCanary.stderr.includes("assertion failed")) {
       throw Error(

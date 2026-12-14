@@ -1,0 +1,2840 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "java",
+  "sources": [
+    {
+      "name": "The Java Language Specification",
+      "version": "Java SE 21",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/index.html",
+      "sha256": "3090899388776c1a9d748564f65b557d49254318ee41054d4fab1283fae50e32",
+      "license": "Oracle JLS section titles and identifiers"
+    }
+  ],
+  "features": [
+    {
+      "id": "section/3.1",
+      "name": "3.1. Unicode",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.1"
+    },
+    {
+      "id": "section/3.2",
+      "name": "3.2. Lexical Translations",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.2"
+    },
+    {
+      "id": "section/3.3",
+      "name": "3.3. Unicode Escapes",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.3"
+    },
+    {
+      "id": "section/3.4",
+      "name": "3.4. Line Terminators",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.4"
+    },
+    {
+      "id": "section/3.5",
+      "name": "3.5. Input Elements and Tokens",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.5"
+    },
+    {
+      "id": "section/3.6",
+      "name": "3.6. White Space",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.6"
+    },
+    {
+      "id": "section/3.7",
+      "name": "3.7. Comments",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.7"
+    },
+    {
+      "id": "section/3.8",
+      "name": "3.8. Identifiers",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.8"
+    },
+    {
+      "id": "section/3.9",
+      "name": "3.9. Keywords",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.9"
+    },
+    {
+      "id": "section/3.10.1",
+      "name": "3.10.1. Integer Literals",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.1"
+    },
+    {
+      "id": "section/3.10.2",
+      "name": "3.10.2. Floating-Point Literals",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.2"
+    },
+    {
+      "id": "section/3.10.3",
+      "name": "3.10.3. Boolean Literals",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.3"
+    },
+    {
+      "id": "section/3.10.4",
+      "name": "3.10.4. Character Literals",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.4"
+    },
+    {
+      "id": "section/3.10.5",
+      "name": "3.10.5. String Literals",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.5"
+    },
+    {
+      "id": "section/3.10.6",
+      "name": "3.10.6. Text Blocks",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.6"
+    },
+    {
+      "id": "section/3.10.7",
+      "name": "3.10.7. Escape Sequences",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.7"
+    },
+    {
+      "id": "section/3.10.8",
+      "name": "3.10.8. The Null Literal",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.8"
+    },
+    {
+      "id": "section/3.11",
+      "name": "3.11. Separators",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.11"
+    },
+    {
+      "id": "section/3.12",
+      "name": "3.12. Operators",
+      "category": "3. Lexical Structure",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.12"
+    },
+    {
+      "id": "section/4.1",
+      "name": "4.1. The Kinds of Types and Values",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.1"
+    },
+    {
+      "id": "section/4.2.1",
+      "name": "4.2.1. Integral Types and Values",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.1"
+    },
+    {
+      "id": "section/4.2.2",
+      "name": "4.2.2. Integer Operations",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.2"
+    },
+    {
+      "id": "section/4.2.3",
+      "name": "4.2.3. Floating-Point Types and Values",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.3"
+    },
+    {
+      "id": "section/4.2.4",
+      "name": "4.2.4. Floating-Point Operations",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.4"
+    },
+    {
+      "id": "section/4.2.5",
+      "name": "4.2.5. The boolean Type and boolean Values",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2.5"
+    },
+    {
+      "id": "section/4.3.1",
+      "name": "4.3.1. Objects",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.3.1"
+    },
+    {
+      "id": "section/4.3.2",
+      "name": "4.3.2. The Class Object",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.3.2"
+    },
+    {
+      "id": "section/4.3.3",
+      "name": "4.3.3. The Class String",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.3.3"
+    },
+    {
+      "id": "section/4.3.4",
+      "name": "4.3.4. When Reference Types Are the Same",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.3.4"
+    },
+    {
+      "id": "section/4.4",
+      "name": "4.4. Type Variables",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.4"
+    },
+    {
+      "id": "section/4.5.1",
+      "name": "4.5.1. Type Arguments of Parameterized Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.5.1"
+    },
+    {
+      "id": "section/4.5.2",
+      "name": "4.5.2. Members and Constructors of Parameterized Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.5.2"
+    },
+    {
+      "id": "section/4.6",
+      "name": "4.6. Type Erasure",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.6"
+    },
+    {
+      "id": "section/4.7",
+      "name": "4.7. Reifiable Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.7"
+    },
+    {
+      "id": "section/4.8",
+      "name": "4.8. Raw Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.8"
+    },
+    {
+      "id": "section/4.9",
+      "name": "4.9. Intersection Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.9"
+    },
+    {
+      "id": "section/4.10.1",
+      "name": "4.10.1. Subtyping among Primitive Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.10.1"
+    },
+    {
+      "id": "section/4.10.2",
+      "name": "4.10.2. Subtyping among Class and Interface Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.10.2"
+    },
+    {
+      "id": "section/4.10.3",
+      "name": "4.10.3. Subtyping among Array Types",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.10.3"
+    },
+    {
+      "id": "section/4.10.4",
+      "name": "4.10.4. Least Upper Bound",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.10.4"
+    },
+    {
+      "id": "section/4.10.5",
+      "name": "4.10.5. Type Projections",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.10.5"
+    },
+    {
+      "id": "section/4.11",
+      "name": "4.11. Where Types Are Used",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.11"
+    },
+    {
+      "id": "section/4.12.1",
+      "name": "4.12.1. Variables of Primitive Type",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.1"
+    },
+    {
+      "id": "section/4.12.2",
+      "name": "4.12.2. Variables of Reference Type",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.2"
+    },
+    {
+      "id": "section/4.12.3",
+      "name": "4.12.3. Kinds of Variables",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.3"
+    },
+    {
+      "id": "section/4.12.4",
+      "name": "4.12.4. final Variables",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.4"
+    },
+    {
+      "id": "section/4.12.5",
+      "name": "4.12.5. Initial Values of Variables",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.5"
+    },
+    {
+      "id": "section/4.12.6",
+      "name": "4.12.6. Types, Classes, and Interfaces",
+      "category": "4. Types, Values, and Variables",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.6"
+    },
+    {
+      "id": "section/5.1.1",
+      "name": "5.1.1. Identity Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.1"
+    },
+    {
+      "id": "section/5.1.2",
+      "name": "5.1.2. Widening Primitive Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.2"
+    },
+    {
+      "id": "section/5.1.3",
+      "name": "5.1.3. Narrowing Primitive Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.3"
+    },
+    {
+      "id": "section/5.1.4",
+      "name": "5.1.4. Widening and Narrowing Primitive Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.4"
+    },
+    {
+      "id": "section/5.1.5",
+      "name": "5.1.5. Widening Reference Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.5"
+    },
+    {
+      "id": "section/5.1.6.1",
+      "name": "5.1.6.1. Allowed Narrowing Reference Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.6.1"
+    },
+    {
+      "id": "section/5.1.6.2",
+      "name": "5.1.6.2. Checked and Unchecked Narrowing Reference Conversions",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.6.2"
+    },
+    {
+      "id": "section/5.1.6.3",
+      "name": "5.1.6.3. Narrowing Reference Conversions at Run Time",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.6.3"
+    },
+    {
+      "id": "section/5.1.7",
+      "name": "5.1.7. Boxing Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.7"
+    },
+    {
+      "id": "section/5.1.8",
+      "name": "5.1.8. Unboxing Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.8"
+    },
+    {
+      "id": "section/5.1.9",
+      "name": "5.1.9. Unchecked Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.9"
+    },
+    {
+      "id": "section/5.1.10",
+      "name": "5.1.10. Capture Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.10"
+    },
+    {
+      "id": "section/5.1.11",
+      "name": "5.1.11. String Conversion",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.11"
+    },
+    {
+      "id": "section/5.1.12",
+      "name": "5.1.12. Forbidden Conversions",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.12"
+    },
+    {
+      "id": "section/5.2",
+      "name": "5.2. Assignment Contexts",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.2"
+    },
+    {
+      "id": "section/5.3",
+      "name": "5.3. Invocation Contexts",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.3"
+    },
+    {
+      "id": "section/5.4",
+      "name": "5.4. String Contexts",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.4"
+    },
+    {
+      "id": "section/5.5",
+      "name": "5.5. Casting Contexts",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.5"
+    },
+    {
+      "id": "section/5.6",
+      "name": "5.6. Numeric Contexts",
+      "category": "5. Conversions and Contexts",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.6"
+    },
+    {
+      "id": "section/6.1",
+      "name": "6.1. Declarations",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.1"
+    },
+    {
+      "id": "section/6.2",
+      "name": "6.2. Names and Identifiers",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.2"
+    },
+    {
+      "id": "section/6.3.1.1",
+      "name": "6.3.1.1. Conditional-And Operator &&",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.1"
+    },
+    {
+      "id": "section/6.3.1.2",
+      "name": "6.3.1.2. Conditional-Or Operator ||",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.2"
+    },
+    {
+      "id": "section/6.3.1.3",
+      "name": "6.3.1.3. Logical Complement Operator !",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.3"
+    },
+    {
+      "id": "section/6.3.1.4",
+      "name": "6.3.1.4. Conditional Operator ? :",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.4"
+    },
+    {
+      "id": "section/6.3.1.5",
+      "name": "6.3.1.5. Pattern Match Operator instanceof",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.5"
+    },
+    {
+      "id": "section/6.3.1.6",
+      "name": "6.3.1.6. switch Expressions",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.6"
+    },
+    {
+      "id": "section/6.3.1.7",
+      "name": "6.3.1.7. Parenthesized Expressions",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.7"
+    },
+    {
+      "id": "section/6.3.2.1",
+      "name": "6.3.2.1. Blocks",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.2.1"
+    },
+    {
+      "id": "section/6.3.2.2",
+      "name": "6.3.2.2. if Statements",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.2.2"
+    },
+    {
+      "id": "section/6.3.2.3",
+      "name": "6.3.2.3. while Statements",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.2.3"
+    },
+    {
+      "id": "section/6.3.2.4",
+      "name": "6.3.2.4. do Statements",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.2.4"
+    },
+    {
+      "id": "section/6.3.2.5",
+      "name": "6.3.2.5. for Statements",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.2.5"
+    },
+    {
+      "id": "section/6.3.2.6",
+      "name": "6.3.2.6. switch Statements",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.2.6"
+    },
+    {
+      "id": "section/6.3.2.7",
+      "name": "6.3.2.7. Labeled Statements",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.2.7"
+    },
+    {
+      "id": "section/6.3.3",
+      "name": "6.3.3. Scope for Pattern Variables in case Labels",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.3"
+    },
+    {
+      "id": "section/6.4.1",
+      "name": "6.4.1. Shadowing",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.4.1"
+    },
+    {
+      "id": "section/6.4.2",
+      "name": "6.4.2. Obscuring",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.4.2"
+    },
+    {
+      "id": "section/6.5.1",
+      "name": "6.5.1. Syntactic Classification of a Name According to Context",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.1"
+    },
+    {
+      "id": "section/6.5.2",
+      "name": "6.5.2. Reclassification of Contextually Ambiguous Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.2"
+    },
+    {
+      "id": "section/6.5.3.1",
+      "name": "6.5.3.1. Simple Package Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.3.1"
+    },
+    {
+      "id": "section/6.5.3.2",
+      "name": "6.5.3.2. Qualified Package Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.3.2"
+    },
+    {
+      "id": "section/6.5.4.1",
+      "name": "6.5.4.1. Simple PackageOrTypeNames",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.4.1"
+    },
+    {
+      "id": "section/6.5.4.2",
+      "name": "6.5.4.2. Qualified PackageOrTypeNames",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.4.2"
+    },
+    {
+      "id": "section/6.5.5.1",
+      "name": "6.5.5.1. Simple Type Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.5.1"
+    },
+    {
+      "id": "section/6.5.5.2",
+      "name": "6.5.5.2. Qualified Type Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.5.2"
+    },
+    {
+      "id": "section/6.5.6.1",
+      "name": "6.5.6.1. Simple Expression Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.6.1"
+    },
+    {
+      "id": "section/6.5.6.2",
+      "name": "6.5.6.2. Qualified Expression Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.6.2"
+    },
+    {
+      "id": "section/6.5.7.1",
+      "name": "6.5.7.1. Simple Method Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.5.7.1"
+    },
+    {
+      "id": "section/6.6.1",
+      "name": "6.6.1. Determining Accessibility",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.6.1"
+    },
+    {
+      "id": "section/6.6.2.1",
+      "name": "6.6.2.1. Access to a protected Member",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.6.2.1"
+    },
+    {
+      "id": "section/6.6.2.2",
+      "name": "6.6.2.2. Access to a protected Constructor",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.6.2.2"
+    },
+    {
+      "id": "section/6.7",
+      "name": "6.7. Fully Qualified Names and Canonical Names",
+      "category": "6. Names",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.7"
+    },
+    {
+      "id": "section/7.1",
+      "name": "7.1. Package Members",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.1"
+    },
+    {
+      "id": "section/7.2",
+      "name": "7.2. Host Support for Modules and Packages",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.2"
+    },
+    {
+      "id": "section/7.3",
+      "name": "7.3. Compilation Units",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.3"
+    },
+    {
+      "id": "section/7.4.1",
+      "name": "7.4.1. Named Packages",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.4.1"
+    },
+    {
+      "id": "section/7.4.2",
+      "name": "7.4.2. Unnamed Packages",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.4.2"
+    },
+    {
+      "id": "section/7.4.3",
+      "name": "7.4.3. Package Observability and Visibility",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.4.3"
+    },
+    {
+      "id": "section/7.5.1",
+      "name": "7.5.1. Single-Type-Import Declarations",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.5.1"
+    },
+    {
+      "id": "section/7.5.2",
+      "name": "7.5.2. Type-Import-on-Demand Declarations",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.5.2"
+    },
+    {
+      "id": "section/7.5.3",
+      "name": "7.5.3. Single-Static-Import Declarations",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.5.3"
+    },
+    {
+      "id": "section/7.5.4",
+      "name": "7.5.4. Static-Import-on-Demand Declarations",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.5.4"
+    },
+    {
+      "id": "section/7.6",
+      "name": "7.6. Top Level Class and Interface Declarations",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.6"
+    },
+    {
+      "id": "section/7.7.1",
+      "name": "7.7.1. Dependences",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7.1"
+    },
+    {
+      "id": "section/7.7.2",
+      "name": "7.7.2. Exported and Opened Packages",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7.2"
+    },
+    {
+      "id": "section/7.7.3",
+      "name": "7.7.3. Service Consumption",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7.3"
+    },
+    {
+      "id": "section/7.7.4",
+      "name": "7.7.4. Service Provision",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7.4"
+    },
+    {
+      "id": "section/7.7.5",
+      "name": "7.7.5. Unnamed Modules",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7.5"
+    },
+    {
+      "id": "section/7.7.6",
+      "name": "7.7.6. Observability of a Module",
+      "category": "7. Packages and Modules",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7.6"
+    },
+    {
+      "id": "section/8.1.1.1",
+      "name": "8.1.1.1. abstract Classes",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.1.1"
+    },
+    {
+      "id": "section/8.1.1.2",
+      "name": "8.1.1.2. sealed, non-sealed, and final Classes",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.1.2"
+    },
+    {
+      "id": "section/8.1.1.3",
+      "name": "8.1.1.3. strictfp Classes",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.1.3"
+    },
+    {
+      "id": "section/8.1.1.4",
+      "name": "8.1.1.4. static Classes",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.1.4"
+    },
+    {
+      "id": "section/8.1.2",
+      "name": "8.1.2. Generic Classes and Type Parameters",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.2"
+    },
+    {
+      "id": "section/8.1.3",
+      "name": "8.1.3. Inner Classes and Enclosing Instances",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.3"
+    },
+    {
+      "id": "section/8.1.4",
+      "name": "8.1.4. Superclasses and Subclasses",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.4"
+    },
+    {
+      "id": "section/8.1.5",
+      "name": "8.1.5. Superinterfaces",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.5"
+    },
+    {
+      "id": "section/8.1.6",
+      "name": "8.1.6. Permitted Direct Subclasses",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.6"
+    },
+    {
+      "id": "section/8.1.7",
+      "name": "8.1.7. Class Body and Member Declarations",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.7"
+    },
+    {
+      "id": "section/8.2",
+      "name": "8.2. Class Members",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.2"
+    },
+    {
+      "id": "section/8.3.1.1",
+      "name": "8.3.1.1. static Fields",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.1"
+    },
+    {
+      "id": "section/8.3.1.2",
+      "name": "8.3.1.2. final Fields",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.2"
+    },
+    {
+      "id": "section/8.3.1.3",
+      "name": "8.3.1.3. transient Fields",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.3"
+    },
+    {
+      "id": "section/8.3.1.4",
+      "name": "8.3.1.4. volatile Fields",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.4"
+    },
+    {
+      "id": "section/8.3.2",
+      "name": "8.3.2. Field Initialization",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.2"
+    },
+    {
+      "id": "section/8.3.3",
+      "name": "8.3.3. Restrictions on Field References in Initializers",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.3"
+    },
+    {
+      "id": "section/8.4.1",
+      "name": "8.4.1. Formal Parameters",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.1"
+    },
+    {
+      "id": "section/8.4.2",
+      "name": "8.4.2. Method Signature",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.2"
+    },
+    {
+      "id": "section/8.4.3.1",
+      "name": "8.4.3.1. abstract Methods",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.3.1"
+    },
+    {
+      "id": "section/8.4.3.2",
+      "name": "8.4.3.2. static Methods",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.3.2"
+    },
+    {
+      "id": "section/8.4.3.3",
+      "name": "8.4.3.3. final Methods",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.3.3"
+    },
+    {
+      "id": "section/8.4.3.4",
+      "name": "8.4.3.4. native Methods",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.3.4"
+    },
+    {
+      "id": "section/8.4.3.5",
+      "name": "8.4.3.5. strictfp Methods",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.3.5"
+    },
+    {
+      "id": "section/8.4.3.6",
+      "name": "8.4.3.6. synchronized Methods",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.3.6"
+    },
+    {
+      "id": "section/8.4.4",
+      "name": "8.4.4. Generic Methods",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.4"
+    },
+    {
+      "id": "section/8.4.5",
+      "name": "8.4.5. Method Result",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.5"
+    },
+    {
+      "id": "section/8.4.6",
+      "name": "8.4.6. Method Throws",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.6"
+    },
+    {
+      "id": "section/8.4.7",
+      "name": "8.4.7. Method Body",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.7"
+    },
+    {
+      "id": "section/8.4.8.1",
+      "name": "8.4.8.1. Overriding (by Instance Methods)",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.1"
+    },
+    {
+      "id": "section/8.4.8.2",
+      "name": "8.4.8.2. Hiding (by Class Methods)",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.2"
+    },
+    {
+      "id": "section/8.4.8.3",
+      "name": "8.4.8.3. Requirements in Overriding and Hiding",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.3"
+    },
+    {
+      "id": "section/8.4.8.4",
+      "name": "8.4.8.4. Inheriting Methods with Override-Equivalent Signatures",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.4"
+    },
+    {
+      "id": "section/8.4.9",
+      "name": "8.4.9. Overloading",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.9"
+    },
+    {
+      "id": "section/8.5",
+      "name": "8.5. Member Class and Interface Declarations",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.5"
+    },
+    {
+      "id": "section/8.6",
+      "name": "8.6. Instance Initializers",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.6"
+    },
+    {
+      "id": "section/8.7",
+      "name": "8.7. Static Initializers",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.7"
+    },
+    {
+      "id": "section/8.8.1",
+      "name": "8.8.1. Formal Parameters",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.1"
+    },
+    {
+      "id": "section/8.8.2",
+      "name": "8.8.2. Constructor Signature",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.2"
+    },
+    {
+      "id": "section/8.8.3",
+      "name": "8.8.3. Constructor Modifiers",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.3"
+    },
+    {
+      "id": "section/8.8.4",
+      "name": "8.8.4. Generic Constructors",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.4"
+    },
+    {
+      "id": "section/8.8.5",
+      "name": "8.8.5. Constructor Throws",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.5"
+    },
+    {
+      "id": "section/8.8.6",
+      "name": "8.8.6. The Type of a Constructor",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.6"
+    },
+    {
+      "id": "section/8.8.7.1",
+      "name": "8.8.7.1. Explicit Constructor Invocations",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.7.1"
+    },
+    {
+      "id": "section/8.8.8",
+      "name": "8.8.8. Constructor Overloading",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.8"
+    },
+    {
+      "id": "section/8.8.9",
+      "name": "8.8.9. Default Constructor",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.9"
+    },
+    {
+      "id": "section/8.8.10",
+      "name": "8.8.10. Preventing Instantiation of a Class",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.10"
+    },
+    {
+      "id": "section/8.9.1",
+      "name": "8.9.1. Enum Constants",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.1"
+    },
+    {
+      "id": "section/8.9.2",
+      "name": "8.9.2. Enum Body Declarations",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.2"
+    },
+    {
+      "id": "section/8.9.3",
+      "name": "8.9.3. Enum Members",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.3"
+    },
+    {
+      "id": "section/8.10.1",
+      "name": "8.10.1. Record Components",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.1"
+    },
+    {
+      "id": "section/8.10.2",
+      "name": "8.10.2. Record Body Declarations",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.2"
+    },
+    {
+      "id": "section/8.10.3",
+      "name": "8.10.3. Record Members",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.3"
+    },
+    {
+      "id": "section/8.10.4.1",
+      "name": "8.10.4.1. Normal Canonical Constructors",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.4.1"
+    },
+    {
+      "id": "section/8.10.4.2",
+      "name": "8.10.4.2. Compact Canonical Constructors",
+      "category": "8. Classes",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.4.2"
+    },
+    {
+      "id": "section/9.1.1.1",
+      "name": "9.1.1.1. abstract Interfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.1.1"
+    },
+    {
+      "id": "section/9.1.1.2",
+      "name": "9.1.1.2. strictfp Interfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.1.2"
+    },
+    {
+      "id": "section/9.1.1.3",
+      "name": "9.1.1.3. static Interfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.1.3"
+    },
+    {
+      "id": "section/9.1.1.4",
+      "name": "9.1.1.4. sealed and non-sealed Interfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.1.4"
+    },
+    {
+      "id": "section/9.1.2",
+      "name": "9.1.2. Generic Interfaces and Type Parameters",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.2"
+    },
+    {
+      "id": "section/9.1.3",
+      "name": "9.1.3. Superinterfaces and Subinterfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.3"
+    },
+    {
+      "id": "section/9.1.4",
+      "name": "9.1.4. Permitted Direct Subclasses and Subinterfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.4"
+    },
+    {
+      "id": "section/9.1.5",
+      "name": "9.1.5. Interface Body and Member Declarations",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.5"
+    },
+    {
+      "id": "section/9.2",
+      "name": "9.2. Interface Members",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.2"
+    },
+    {
+      "id": "section/9.3.1",
+      "name": "9.3.1. Initialization of Fields in Interfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.3.1"
+    },
+    {
+      "id": "section/9.4.1.1",
+      "name": "9.4.1.1. Overriding (by Instance Methods)",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.4.1.1"
+    },
+    {
+      "id": "section/9.4.1.2",
+      "name": "9.4.1.2. Requirements in Overriding",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.4.1.2"
+    },
+    {
+      "id": "section/9.4.1.3",
+      "name": "9.4.1.3. Inheriting Methods with Override-Equivalent Signatures",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.4.1.3"
+    },
+    {
+      "id": "section/9.4.2",
+      "name": "9.4.2. Overloading",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.4.2"
+    },
+    {
+      "id": "section/9.4.3",
+      "name": "9.4.3. Interface Method Body",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.4.3"
+    },
+    {
+      "id": "section/9.5",
+      "name": "9.5. Member Class and Interface Declarations",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.5"
+    },
+    {
+      "id": "section/9.6.1",
+      "name": "9.6.1. Annotation Interface Elements",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.1"
+    },
+    {
+      "id": "section/9.6.2",
+      "name": "9.6.2. Defaults for Annotation Interface Elements",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.2"
+    },
+    {
+      "id": "section/9.6.3",
+      "name": "9.6.3. Repeatable Annotation Interfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.3"
+    },
+    {
+      "id": "section/9.6.4.1",
+      "name": "9.6.4.1. @Target",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.1"
+    },
+    {
+      "id": "section/9.6.4.2",
+      "name": "9.6.4.2. @Retention",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.2"
+    },
+    {
+      "id": "section/9.6.4.3",
+      "name": "9.6.4.3. @Inherited",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.3"
+    },
+    {
+      "id": "section/9.6.4.4",
+      "name": "9.6.4.4. @Override",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.4"
+    },
+    {
+      "id": "section/9.6.4.5",
+      "name": "9.6.4.5. @SuppressWarnings",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.5"
+    },
+    {
+      "id": "section/9.6.4.6",
+      "name": "9.6.4.6. @Deprecated",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.6"
+    },
+    {
+      "id": "section/9.6.4.7",
+      "name": "9.6.4.7. @SafeVarargs",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.7"
+    },
+    {
+      "id": "section/9.6.4.8",
+      "name": "9.6.4.8. @Repeatable",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.8"
+    },
+    {
+      "id": "section/9.6.4.9",
+      "name": "9.6.4.9. @FunctionalInterface",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.9"
+    },
+    {
+      "id": "section/9.7.1",
+      "name": "9.7.1. Normal Annotations",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.7.1"
+    },
+    {
+      "id": "section/9.7.2",
+      "name": "9.7.2. Marker Annotations",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.7.2"
+    },
+    {
+      "id": "section/9.7.3",
+      "name": "9.7.3. Single-Element Annotations",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.7.3"
+    },
+    {
+      "id": "section/9.7.4",
+      "name": "9.7.4. Where Annotations May Appear",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.7.4"
+    },
+    {
+      "id": "section/9.7.5",
+      "name": "9.7.5. Multiple Annotations of the Same Interface",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.7.5"
+    },
+    {
+      "id": "section/9.8",
+      "name": "9.8. Functional Interfaces",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.8"
+    },
+    {
+      "id": "section/9.9",
+      "name": "9.9. Function Types",
+      "category": "9. Interfaces",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.9"
+    },
+    {
+      "id": "section/10.1",
+      "name": "10.1. Array Types",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.1"
+    },
+    {
+      "id": "section/10.2",
+      "name": "10.2. Array Variables",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.2"
+    },
+    {
+      "id": "section/10.3",
+      "name": "10.3. Array Creation",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.3"
+    },
+    {
+      "id": "section/10.4",
+      "name": "10.4. Array Access",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.4"
+    },
+    {
+      "id": "section/10.5",
+      "name": "10.5. Array Store Exception",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.5"
+    },
+    {
+      "id": "section/10.6",
+      "name": "10.6. Array Initializers",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.6"
+    },
+    {
+      "id": "section/10.7",
+      "name": "10.7. Array Members",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.7"
+    },
+    {
+      "id": "section/10.8",
+      "name": "10.8. Class Objects for Arrays",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.8"
+    },
+    {
+      "id": "section/10.9",
+      "name": "10.9. An Array of Characters Is Not a String",
+      "category": "10. Arrays",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.9"
+    },
+    {
+      "id": "section/11.1.1",
+      "name": "11.1.1. The Kinds of Exceptions",
+      "category": "11. Exceptions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.1.1"
+    },
+    {
+      "id": "section/11.1.2",
+      "name": "11.1.2. The Causes of Exceptions",
+      "category": "11. Exceptions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.1.2"
+    },
+    {
+      "id": "section/11.1.3",
+      "name": "11.1.3. Asynchronous Exceptions",
+      "category": "11. Exceptions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.1.3"
+    },
+    {
+      "id": "section/11.2.1",
+      "name": "11.2.1. Exception Analysis of Expressions",
+      "category": "11. Exceptions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.1"
+    },
+    {
+      "id": "section/11.2.2",
+      "name": "11.2.2. Exception Analysis of Statements",
+      "category": "11. Exceptions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.2"
+    },
+    {
+      "id": "section/11.2.3",
+      "name": "11.2.3. Exception Checking",
+      "category": "11. Exceptions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.3"
+    },
+    {
+      "id": "section/11.3",
+      "name": "11.3. Run-Time Handling of an Exception",
+      "category": "11. Exceptions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.3"
+    },
+    {
+      "id": "section/12.1.1",
+      "name": "12.1.1. Load the Class Test",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.1.1"
+    },
+    {
+      "id": "section/12.1.2",
+      "name": "12.1.2. Link Test: Verify, Prepare, (Optionally) Resolve",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.1.2"
+    },
+    {
+      "id": "section/12.1.3",
+      "name": "12.1.3. Initialize Test: Execute Initializers",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.1.3"
+    },
+    {
+      "id": "section/12.1.4",
+      "name": "12.1.4. Invoke Test.main",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.1.4"
+    },
+    {
+      "id": "section/12.2.1",
+      "name": "12.2.1. The Loading Process",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.2.1"
+    },
+    {
+      "id": "section/12.2.2",
+      "name": "12.2.2. Class Loader Consistency",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.2.2"
+    },
+    {
+      "id": "section/12.3.1",
+      "name": "12.3.1. Verification of the Binary Representation",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.3.1"
+    },
+    {
+      "id": "section/12.3.2",
+      "name": "12.3.2. Preparation of a Class or Interface",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.3.2"
+    },
+    {
+      "id": "section/12.3.3",
+      "name": "12.3.3. Resolution of Symbolic References",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.3.3"
+    },
+    {
+      "id": "section/12.4.1",
+      "name": "12.4.1. When Initialization Occurs",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.1"
+    },
+    {
+      "id": "section/12.4.2",
+      "name": "12.4.2. Detailed Initialization Procedure",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.2"
+    },
+    {
+      "id": "section/12.5",
+      "name": "12.5. Creation of New Class Instances",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.5"
+    },
+    {
+      "id": "section/12.6.1",
+      "name": "12.6.1. Implementing Finalization",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.6.1"
+    },
+    {
+      "id": "section/12.6.2",
+      "name": "12.6.2. Interaction with the Memory Model",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.6.2"
+    },
+    {
+      "id": "section/12.7",
+      "name": "12.7. Unloading of Classes and Interfaces",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.7"
+    },
+    {
+      "id": "section/12.8",
+      "name": "12.8. Program Exit",
+      "category": "12. Execution",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.8"
+    },
+    {
+      "id": "section/13.1",
+      "name": "13.1. The Form of a Binary",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.1"
+    },
+    {
+      "id": "section/13.2",
+      "name": "13.2. What Binary Compatibility Is and Is Not",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.2"
+    },
+    {
+      "id": "section/13.3",
+      "name": "13.3. Evolution of Packages and Modules",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.3"
+    },
+    {
+      "id": "section/13.4.1",
+      "name": "13.4.1. abstract Classes",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.1"
+    },
+    {
+      "id": "section/13.4.2.1",
+      "name": "13.4.2.1. sealed Classes",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.2.1"
+    },
+    {
+      "id": "section/13.4.2.2",
+      "name": "13.4.2.2. non-sealed Classes",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.2.2"
+    },
+    {
+      "id": "section/13.4.2.3",
+      "name": "13.4.2.3. final Classes",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.2.3"
+    },
+    {
+      "id": "section/13.4.3",
+      "name": "13.4.3. public Classes",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.3"
+    },
+    {
+      "id": "section/13.4.4",
+      "name": "13.4.4. Superclasses and Superinterfaces",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.4"
+    },
+    {
+      "id": "section/13.4.5",
+      "name": "13.4.5. Class Type Parameters",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.5"
+    },
+    {
+      "id": "section/13.4.6",
+      "name": "13.4.6. Class Body and Member Declarations",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.6"
+    },
+    {
+      "id": "section/13.4.7",
+      "name": "13.4.7. Access to Members and Constructors",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.7"
+    },
+    {
+      "id": "section/13.4.8",
+      "name": "13.4.8. Field Declarations",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.8"
+    },
+    {
+      "id": "section/13.4.9",
+      "name": "13.4.9. final Fields and static Constant Variables",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.9"
+    },
+    {
+      "id": "section/13.4.10",
+      "name": "13.4.10. static Fields",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.10"
+    },
+    {
+      "id": "section/13.4.11",
+      "name": "13.4.11. transient Fields",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.11"
+    },
+    {
+      "id": "section/13.4.12",
+      "name": "13.4.12. Method and Constructor Declarations",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.12"
+    },
+    {
+      "id": "section/13.4.13",
+      "name": "13.4.13. Method and Constructor Type Parameters",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.13"
+    },
+    {
+      "id": "section/13.4.14",
+      "name": "13.4.14. Method and Constructor Formal Parameters",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.14"
+    },
+    {
+      "id": "section/13.4.15",
+      "name": "13.4.15. Method Result Type",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.15"
+    },
+    {
+      "id": "section/13.4.16",
+      "name": "13.4.16. abstract Methods",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.16"
+    },
+    {
+      "id": "section/13.4.17",
+      "name": "13.4.17. final Methods",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.17"
+    },
+    {
+      "id": "section/13.4.18",
+      "name": "13.4.18. native Methods",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.18"
+    },
+    {
+      "id": "section/13.4.19",
+      "name": "13.4.19. static Methods",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.19"
+    },
+    {
+      "id": "section/13.4.20",
+      "name": "13.4.20. synchronized Methods",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.20"
+    },
+    {
+      "id": "section/13.4.21",
+      "name": "13.4.21. Method and Constructor Throws",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.21"
+    },
+    {
+      "id": "section/13.4.22",
+      "name": "13.4.22. Method and Constructor Body",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.22"
+    },
+    {
+      "id": "section/13.4.23",
+      "name": "13.4.23. Method and Constructor Overloading",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.23"
+    },
+    {
+      "id": "section/13.4.24",
+      "name": "13.4.24. Method Overriding",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.24"
+    },
+    {
+      "id": "section/13.4.25",
+      "name": "13.4.25. Static Initializers",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.25"
+    },
+    {
+      "id": "section/13.4.26",
+      "name": "13.4.26. Evolution of Enum Classes",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.26"
+    },
+    {
+      "id": "section/13.4.27",
+      "name": "13.4.27. Evolution of Record Classes",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.4.27"
+    },
+    {
+      "id": "section/13.5.1",
+      "name": "13.5.1. public Interfaces",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.1"
+    },
+    {
+      "id": "section/13.5.2",
+      "name": "13.5.2. sealed and non-sealed Interfaces",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.2"
+    },
+    {
+      "id": "section/13.5.3",
+      "name": "13.5.3. Superinterfaces",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.3"
+    },
+    {
+      "id": "section/13.5.4",
+      "name": "13.5.4. Interface Members",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.4"
+    },
+    {
+      "id": "section/13.5.5",
+      "name": "13.5.5. Interface Type Parameters",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.5"
+    },
+    {
+      "id": "section/13.5.6",
+      "name": "13.5.6. Field Declarations",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.6"
+    },
+    {
+      "id": "section/13.5.7",
+      "name": "13.5.7. Interface Method Declarations",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.7"
+    },
+    {
+      "id": "section/13.5.8",
+      "name": "13.5.8. Annotation Interfaces",
+      "category": "13. Binary Compatibility",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.5.8"
+    },
+    {
+      "id": "section/14.1",
+      "name": "14.1. Normal and Abrupt Completion of Statements",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.1"
+    },
+    {
+      "id": "section/14.2",
+      "name": "14.2. Blocks",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.2"
+    },
+    {
+      "id": "section/14.3",
+      "name": "14.3. Local Class and Interface Declarations",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.3"
+    },
+    {
+      "id": "section/14.4.1",
+      "name": "14.4.1. Local Variable Declarators and Types",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.4.1"
+    },
+    {
+      "id": "section/14.4.2",
+      "name": "14.4.2. Local Variable Declaration Statements",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.4.2"
+    },
+    {
+      "id": "section/14.5",
+      "name": "14.5. Statements",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.5"
+    },
+    {
+      "id": "section/14.6",
+      "name": "14.6. The Empty Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.6"
+    },
+    {
+      "id": "section/14.7",
+      "name": "14.7. Labeled Statements",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.7"
+    },
+    {
+      "id": "section/14.8",
+      "name": "14.8. Expression Statements",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.8"
+    },
+    {
+      "id": "section/14.9.1",
+      "name": "14.9.1. The if-then Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.9.1"
+    },
+    {
+      "id": "section/14.9.2",
+      "name": "14.9.2. The if-then-else Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.9.2"
+    },
+    {
+      "id": "section/14.10",
+      "name": "14.10. The assert Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.10"
+    },
+    {
+      "id": "section/14.11.1.1",
+      "name": "14.11.1.1. Exhaustive Switch Blocks",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.1.1"
+    },
+    {
+      "id": "section/14.11.1.2",
+      "name": "14.11.1.2. Determining which Switch Label Applies at Run Time",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.1.2"
+    },
+    {
+      "id": "section/14.11.2",
+      "name": "14.11.2. The Switch Block of a switch Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.2"
+    },
+    {
+      "id": "section/14.11.3",
+      "name": "14.11.3. Execution of a switch Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.3"
+    },
+    {
+      "id": "section/14.12.1",
+      "name": "14.12.1. Abrupt Completion of while Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.12.1"
+    },
+    {
+      "id": "section/14.13.1",
+      "name": "14.13.1. Abrupt Completion of do Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.13.1"
+    },
+    {
+      "id": "section/14.14.1.1",
+      "name": "14.14.1.1. Initialization of for Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.14.1.1"
+    },
+    {
+      "id": "section/14.14.1.2",
+      "name": "14.14.1.2. Iteration of for Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.14.1.2"
+    },
+    {
+      "id": "section/14.14.1.3",
+      "name": "14.14.1.3. Abrupt Completion of for Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.14.1.3"
+    },
+    {
+      "id": "section/14.14.2",
+      "name": "14.14.2. The enhanced for statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.14.2"
+    },
+    {
+      "id": "section/14.15",
+      "name": "14.15. The break Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.15"
+    },
+    {
+      "id": "section/14.16",
+      "name": "14.16. The continue Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.16"
+    },
+    {
+      "id": "section/14.17",
+      "name": "14.17. The return Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.17"
+    },
+    {
+      "id": "section/14.18",
+      "name": "14.18. The throw Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.18"
+    },
+    {
+      "id": "section/14.19",
+      "name": "14.19. The synchronized Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.19"
+    },
+    {
+      "id": "section/14.20.1",
+      "name": "14.20.1. Execution of try-catch",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.1"
+    },
+    {
+      "id": "section/14.20.2",
+      "name": "14.20.2. Execution of try-finally and try-catch-finally",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.2"
+    },
+    {
+      "id": "section/14.20.3.1",
+      "name": "14.20.3.1. Basic try-with-resources",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3.1"
+    },
+    {
+      "id": "section/14.20.3.2",
+      "name": "14.20.3.2. Extended try-with-resources",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3.2"
+    },
+    {
+      "id": "section/14.21",
+      "name": "14.21. The yield Statement",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.21"
+    },
+    {
+      "id": "section/14.22",
+      "name": "14.22. Unreachable Statements",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.22"
+    },
+    {
+      "id": "section/14.30.1",
+      "name": "14.30.1. Kinds of Patterns",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.30.1"
+    },
+    {
+      "id": "section/14.30.2",
+      "name": "14.30.2. Pattern Matching",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.30.2"
+    },
+    {
+      "id": "section/14.30.3",
+      "name": "14.30.3. Properties of Patterns",
+      "category": "14. Blocks, Statements, and Patterns",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.30.3"
+    },
+    {
+      "id": "section/15.1",
+      "name": "15.1. Evaluation, Denotation, and Result",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.1"
+    },
+    {
+      "id": "section/15.2",
+      "name": "15.2. Forms of Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.2"
+    },
+    {
+      "id": "section/15.3",
+      "name": "15.3. Type of an Expression",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.3"
+    },
+    {
+      "id": "section/15.4",
+      "name": "15.4. Floating-point Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.4"
+    },
+    {
+      "id": "section/15.5",
+      "name": "15.5. Expressions and Run-Time Checks",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.5"
+    },
+    {
+      "id": "section/15.6",
+      "name": "15.6. Normal and Abrupt Completion of Evaluation",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.6"
+    },
+    {
+      "id": "section/15.7.1",
+      "name": "15.7.1. Evaluate Left-Hand Operand First",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.7.1"
+    },
+    {
+      "id": "section/15.7.2",
+      "name": "15.7.2. Evaluate Operands before Operation",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.7.2"
+    },
+    {
+      "id": "section/15.7.3",
+      "name": "15.7.3. Evaluation Respects Parentheses and Precedence",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.7.3"
+    },
+    {
+      "id": "section/15.7.4",
+      "name": "15.7.4. Argument Lists are Evaluated Left-to-Right",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.7.4"
+    },
+    {
+      "id": "section/15.7.5",
+      "name": "15.7.5. Evaluation Order for Other Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.7.5"
+    },
+    {
+      "id": "section/15.8.1",
+      "name": "15.8.1. Lexical Literals",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.8.1"
+    },
+    {
+      "id": "section/15.8.2",
+      "name": "15.8.2. Class Literals",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.8.2"
+    },
+    {
+      "id": "section/15.8.3",
+      "name": "15.8.3. this",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.8.3"
+    },
+    {
+      "id": "section/15.8.4",
+      "name": "15.8.4. Qualified this",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.8.4"
+    },
+    {
+      "id": "section/15.8.5",
+      "name": "15.8.5. Parenthesized Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.8.5"
+    },
+    {
+      "id": "section/15.9.1",
+      "name": "15.9.1. Determining the Class being Instantiated",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.9.1"
+    },
+    {
+      "id": "section/15.9.2",
+      "name": "15.9.2. Determining Enclosing Instances",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.9.2"
+    },
+    {
+      "id": "section/15.9.3",
+      "name": "15.9.3. Choosing the Constructor and its Arguments",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.9.3"
+    },
+    {
+      "id": "section/15.9.4",
+      "name": "15.9.4. Run-Time Evaluation of Class Instance Creation Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.9.4"
+    },
+    {
+      "id": "section/15.9.5.1",
+      "name": "15.9.5.1. Anonymous Constructors",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.9.5.1"
+    },
+    {
+      "id": "section/15.10.1",
+      "name": "15.10.1. Array Creation Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.10.1"
+    },
+    {
+      "id": "section/15.10.2",
+      "name": "15.10.2. Run-Time Evaluation of Array Creation Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.10.2"
+    },
+    {
+      "id": "section/15.10.3",
+      "name": "15.10.3. Array Access Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.10.3"
+    },
+    {
+      "id": "section/15.10.4",
+      "name": "15.10.4. Run-Time Evaluation of Array Access Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.10.4"
+    },
+    {
+      "id": "section/15.11.1",
+      "name": "15.11.1. Field Access Using a Primary",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.11.1"
+    },
+    {
+      "id": "section/15.11.2",
+      "name": "15.11.2. Accessing Superclass Members using super",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.11.2"
+    },
+    {
+      "id": "section/15.12.1",
+      "name": "15.12.1. Compile-Time Step 1: Determine Type to Search",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.1"
+    },
+    {
+      "id": "section/15.12.2.1",
+      "name": "15.12.2.1. Identify Potentially Applicable Methods",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.2.1"
+    },
+    {
+      "id": "section/15.12.2.2",
+      "name": "15.12.2.2. Phase 1: Identify Matching Arity Methods Applicable by Strict Invocation",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.2.2"
+    },
+    {
+      "id": "section/15.12.2.3",
+      "name": "15.12.2.3. Phase 2: Identify Matching Arity Methods Applicable by Loose Invocation",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.2.3"
+    },
+    {
+      "id": "section/15.12.2.4",
+      "name": "15.12.2.4. Phase 3: Identify Methods Applicable by Variable Arity Invocation",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.2.4"
+    },
+    {
+      "id": "section/15.12.2.5",
+      "name": "15.12.2.5. Choosing the Most Specific Method",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.2.5"
+    },
+    {
+      "id": "section/15.12.2.6",
+      "name": "15.12.2.6. Method Invocation Type",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.2.6"
+    },
+    {
+      "id": "section/15.12.3",
+      "name": "15.12.3. Compile-Time Step 3: Is the Chosen Method Appropriate?",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.3"
+    },
+    {
+      "id": "section/15.12.4.1",
+      "name": "15.12.4.1. Compute Target Reference (If Necessary)",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.1"
+    },
+    {
+      "id": "section/15.12.4.2",
+      "name": "15.12.4.2. Evaluate Arguments",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.2"
+    },
+    {
+      "id": "section/15.12.4.3",
+      "name": "15.12.4.3. Check Accessibility of Type and Method",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.3"
+    },
+    {
+      "id": "section/15.12.4.4",
+      "name": "15.12.4.4. Locate Method to Invoke",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.4"
+    },
+    {
+      "id": "section/15.12.4.5",
+      "name": "15.12.4.5. Create Frame, Synchronize, Transfer Control",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.5"
+    },
+    {
+      "id": "section/15.13.1",
+      "name": "15.13.1. Compile-Time Declaration of a Method Reference",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.13.1"
+    },
+    {
+      "id": "section/15.13.2",
+      "name": "15.13.2. Type of a Method Reference",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.13.2"
+    },
+    {
+      "id": "section/15.13.3",
+      "name": "15.13.3. Run-Time Evaluation of Method References",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.13.3"
+    },
+    {
+      "id": "section/15.14.1",
+      "name": "15.14.1. Expression Names",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.14.1"
+    },
+    {
+      "id": "section/15.14.2",
+      "name": "15.14.2. Postfix Increment Operator ++",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.14.2"
+    },
+    {
+      "id": "section/15.14.3",
+      "name": "15.14.3. Postfix Decrement Operator --",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.14.3"
+    },
+    {
+      "id": "section/15.15.1",
+      "name": "15.15.1. Prefix Increment Operator ++",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.15.1"
+    },
+    {
+      "id": "section/15.15.2",
+      "name": "15.15.2. Prefix Decrement Operator --",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.15.2"
+    },
+    {
+      "id": "section/15.15.3",
+      "name": "15.15.3. Unary Plus Operator +",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.15.3"
+    },
+    {
+      "id": "section/15.15.4",
+      "name": "15.15.4. Unary Minus Operator -",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.15.4"
+    },
+    {
+      "id": "section/15.15.5",
+      "name": "15.15.5. Bitwise Complement Operator ~",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.15.5"
+    },
+    {
+      "id": "section/15.15.6",
+      "name": "15.15.6. Logical Complement Operator !",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.15.6"
+    },
+    {
+      "id": "section/15.16",
+      "name": "15.16. Cast Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.16"
+    },
+    {
+      "id": "section/15.17.1",
+      "name": "15.17.1. Multiplication Operator *",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.17.1"
+    },
+    {
+      "id": "section/15.17.2",
+      "name": "15.17.2. Division Operator /",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.17.2"
+    },
+    {
+      "id": "section/15.17.3",
+      "name": "15.17.3. Remainder Operator %",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.17.3"
+    },
+    {
+      "id": "section/15.18.1",
+      "name": "15.18.1. String Concatenation Operator +",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1"
+    },
+    {
+      "id": "section/15.18.2",
+      "name": "15.18.2. Additive Operators (+ and -) for Numeric Types",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.2"
+    },
+    {
+      "id": "section/15.19",
+      "name": "15.19. Shift Operators",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.19"
+    },
+    {
+      "id": "section/15.20.1",
+      "name": "15.20.1. Numerical Comparison Operators <, <=, >, and >=",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.20.1"
+    },
+    {
+      "id": "section/15.20.2",
+      "name": "15.20.2. The instanceof Operator",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.20.2"
+    },
+    {
+      "id": "section/15.21.1",
+      "name": "15.21.1. Numerical Equality Operators == and !=",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.21.1"
+    },
+    {
+      "id": "section/15.21.2",
+      "name": "15.21.2. Boolean Equality Operators == and !=",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.21.2"
+    },
+    {
+      "id": "section/15.21.3",
+      "name": "15.21.3. Reference Equality Operators == and !=",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.21.3"
+    },
+    {
+      "id": "section/15.22.1",
+      "name": "15.22.1. Integer Bitwise Operators &, ^, and |",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.22.1"
+    },
+    {
+      "id": "section/15.22.2",
+      "name": "15.22.2. Boolean Logical Operators &, ^, and |",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.22.2"
+    },
+    {
+      "id": "section/15.23",
+      "name": "15.23. Conditional-And Operator &&",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.23"
+    },
+    {
+      "id": "section/15.24",
+      "name": "15.24. Conditional-Or Operator ||",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.24"
+    },
+    {
+      "id": "section/15.25.1",
+      "name": "15.25.1. Boolean Conditional Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.25.1"
+    },
+    {
+      "id": "section/15.25.2",
+      "name": "15.25.2. Numeric Conditional Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.25.2"
+    },
+    {
+      "id": "section/15.25.3",
+      "name": "15.25.3. Reference Conditional Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.25.3"
+    },
+    {
+      "id": "section/15.26.1",
+      "name": "15.26.1. Simple Assignment Operator =",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.26.1"
+    },
+    {
+      "id": "section/15.26.2",
+      "name": "15.26.2. Compound Assignment Operators",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.26.2"
+    },
+    {
+      "id": "section/15.27.1",
+      "name": "15.27.1. Lambda Parameters",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.1"
+    },
+    {
+      "id": "section/15.27.2",
+      "name": "15.27.2. Lambda Body",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.2"
+    },
+    {
+      "id": "section/15.27.3",
+      "name": "15.27.3. Type of a Lambda Expression",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.3"
+    },
+    {
+      "id": "section/15.27.4",
+      "name": "15.27.4. Run-Time Evaluation of Lambda Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.4"
+    },
+    {
+      "id": "section/15.28.1",
+      "name": "15.28.1. The Switch Block of a switch Expression",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.28.1"
+    },
+    {
+      "id": "section/15.28.2",
+      "name": "15.28.2. Run-Time Evaluation of switch Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.28.2"
+    },
+    {
+      "id": "section/15.29",
+      "name": "15.29. Constant Expressions",
+      "category": "15. Expressions",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.29"
+    },
+    {
+      "id": "section/16.1.1",
+      "name": "16.1.1. Boolean Constant Expressions",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.1"
+    },
+    {
+      "id": "section/16.1.2",
+      "name": "16.1.2. Conditional-And Operator &&",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.2"
+    },
+    {
+      "id": "section/16.1.3",
+      "name": "16.1.3. Conditional-Or Operator ||",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.3"
+    },
+    {
+      "id": "section/16.1.4",
+      "name": "16.1.4. Logical Complement Operator !",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.4"
+    },
+    {
+      "id": "section/16.1.5",
+      "name": "16.1.5. Conditional Operator ? :",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.5"
+    },
+    {
+      "id": "section/16.1.6",
+      "name": "16.1.6. switch Expressions",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.6"
+    },
+    {
+      "id": "section/16.1.7",
+      "name": "16.1.7. Other Expressions of Type boolean",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.7"
+    },
+    {
+      "id": "section/16.1.8",
+      "name": "16.1.8. Assignment Expressions",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.8"
+    },
+    {
+      "id": "section/16.1.9",
+      "name": "16.1.9. Operators ++ and --",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.9"
+    },
+    {
+      "id": "section/16.1.10",
+      "name": "16.1.10. Other Expressions",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.1.10"
+    },
+    {
+      "id": "section/16.2.1",
+      "name": "16.2.1. Empty Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.1"
+    },
+    {
+      "id": "section/16.2.2",
+      "name": "16.2.2. Blocks",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.2"
+    },
+    {
+      "id": "section/16.2.3",
+      "name": "16.2.3. Local Class and Interface Declarations",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.3"
+    },
+    {
+      "id": "section/16.2.4",
+      "name": "16.2.4. Local Variable Declaration Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.4"
+    },
+    {
+      "id": "section/16.2.5",
+      "name": "16.2.5. Labeled Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.5"
+    },
+    {
+      "id": "section/16.2.6",
+      "name": "16.2.6. Expression Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.6"
+    },
+    {
+      "id": "section/16.2.7",
+      "name": "16.2.7. if Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.7"
+    },
+    {
+      "id": "section/16.2.8",
+      "name": "16.2.8. assert Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.8"
+    },
+    {
+      "id": "section/16.2.9",
+      "name": "16.2.9. switch Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.9"
+    },
+    {
+      "id": "section/16.2.10",
+      "name": "16.2.10. while Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.10"
+    },
+    {
+      "id": "section/16.2.11",
+      "name": "16.2.11. do Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.11"
+    },
+    {
+      "id": "section/16.2.12.1",
+      "name": "16.2.12.1. Initialization Part of for Statement",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.12.1"
+    },
+    {
+      "id": "section/16.2.12.2",
+      "name": "16.2.12.2. Incrementation Part of for Statement",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.12.2"
+    },
+    {
+      "id": "section/16.2.13",
+      "name": "16.2.13. break, yield, continue, return, and throw Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.13"
+    },
+    {
+      "id": "section/16.2.14",
+      "name": "16.2.14. synchronized Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.14"
+    },
+    {
+      "id": "section/16.2.15",
+      "name": "16.2.15. try Statements",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.2.15"
+    },
+    {
+      "id": "section/16.3",
+      "name": "16.3. Definite Assignment and Parameters",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.3"
+    },
+    {
+      "id": "section/16.4",
+      "name": "16.4. Definite Assignment and Array Initializers",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.4"
+    },
+    {
+      "id": "section/16.5",
+      "name": "16.5. Definite Assignment and Enum Constants",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.5"
+    },
+    {
+      "id": "section/16.6",
+      "name": "16.6. Definite Assignment and Anonymous Classes",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.6"
+    },
+    {
+      "id": "section/16.7",
+      "name": "16.7. Definite Assignment and Member Classes and Interfaces",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.7"
+    },
+    {
+      "id": "section/16.8",
+      "name": "16.8. Definite Assignment and Static Initializers",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.8"
+    },
+    {
+      "id": "section/16.9",
+      "name": "16.9. Definite Assignment, Constructors, and Instance Initializers",
+      "category": "16. Definite Assignment",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-16.html#jls-16.9"
+    },
+    {
+      "id": "section/17.1",
+      "name": "17.1. Synchronization",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.1"
+    },
+    {
+      "id": "section/17.2.1",
+      "name": "17.2.1. Wait",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.2.1"
+    },
+    {
+      "id": "section/17.2.2",
+      "name": "17.2.2. Notification",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.2.2"
+    },
+    {
+      "id": "section/17.2.3",
+      "name": "17.2.3. Interruptions",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.2.3"
+    },
+    {
+      "id": "section/17.2.4",
+      "name": "17.2.4. Interactions of Waits, Notification, and Interruption",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.2.4"
+    },
+    {
+      "id": "section/17.3",
+      "name": "17.3. Sleep and Yield",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.3"
+    },
+    {
+      "id": "section/17.4.1",
+      "name": "17.4.1. Shared Variables",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.1"
+    },
+    {
+      "id": "section/17.4.2",
+      "name": "17.4.2. Actions",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.2"
+    },
+    {
+      "id": "section/17.4.3",
+      "name": "17.4.3. Programs and Program Order",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.3"
+    },
+    {
+      "id": "section/17.4.4",
+      "name": "17.4.4. Synchronization Order",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.4"
+    },
+    {
+      "id": "section/17.4.5",
+      "name": "17.4.5. Happens-before Order",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5"
+    },
+    {
+      "id": "section/17.4.6",
+      "name": "17.4.6. Executions",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.6"
+    },
+    {
+      "id": "section/17.4.7",
+      "name": "17.4.7. Well-Formed Executions",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.7"
+    },
+    {
+      "id": "section/17.4.8",
+      "name": "17.4.8. Executions and Causality Requirements",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.8"
+    },
+    {
+      "id": "section/17.4.9",
+      "name": "17.4.9. Observable Behavior and Nonterminating Executions",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.9"
+    },
+    {
+      "id": "section/17.5.1",
+      "name": "17.5.1. Semantics of final Fields",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5.1"
+    },
+    {
+      "id": "section/17.5.2",
+      "name": "17.5.2. Reading final Fields During Construction",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5.2"
+    },
+    {
+      "id": "section/17.5.3",
+      "name": "17.5.3. Subsequent Modification of final Fields",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5.3"
+    },
+    {
+      "id": "section/17.5.4",
+      "name": "17.5.4. Write-Protected Fields",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5.4"
+    },
+    {
+      "id": "section/17.6",
+      "name": "17.6. Word Tearing",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.6"
+    },
+    {
+      "id": "section/17.7",
+      "name": "17.7. Non-Atomic Treatment of double and long",
+      "category": "17. Threads and Locks",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.7"
+    },
+    {
+      "id": "section/18.1.1",
+      "name": "18.1.1. Inference Variables",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.1.1"
+    },
+    {
+      "id": "section/18.1.2",
+      "name": "18.1.2. Constraint Formulas",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.1.2"
+    },
+    {
+      "id": "section/18.1.3",
+      "name": "18.1.3. Bounds",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.1.3"
+    },
+    {
+      "id": "section/18.2.1",
+      "name": "18.2.1. Expression Compatibility Constraints",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.2.1"
+    },
+    {
+      "id": "section/18.2.2",
+      "name": "18.2.2. Type Compatibility Constraints",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.2.2"
+    },
+    {
+      "id": "section/18.2.3",
+      "name": "18.2.3. Subtyping Constraints",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.2.3"
+    },
+    {
+      "id": "section/18.2.4",
+      "name": "18.2.4. Type Equality Constraints",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.2.4"
+    },
+    {
+      "id": "section/18.2.5",
+      "name": "18.2.5. Checked Exception Constraints",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.2.5"
+    },
+    {
+      "id": "section/18.3.1",
+      "name": "18.3.1. Complementary Pairs of Bounds",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.3.1"
+    },
+    {
+      "id": "section/18.3.2",
+      "name": "18.3.2. Bounds Involving Capture Conversion",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.3.2"
+    },
+    {
+      "id": "section/18.4",
+      "name": "18.4. Resolution",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.4"
+    },
+    {
+      "id": "section/18.5.1",
+      "name": "18.5.1. Invocation Applicability Inference",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.5.1"
+    },
+    {
+      "id": "section/18.5.2.1",
+      "name": "18.5.2.1. Poly Method Invocation Compatibility",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.5.2.1"
+    },
+    {
+      "id": "section/18.5.2.2",
+      "name": "18.5.2.2. Additional Argument Constraints",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.5.2.2"
+    },
+    {
+      "id": "section/18.5.3",
+      "name": "18.5.3. Functional Interface Parameterization Inference",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.5.3"
+    },
+    {
+      "id": "section/18.5.4",
+      "name": "18.5.4. More Specific Method Inference",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.5.4"
+    },
+    {
+      "id": "section/18.5.5",
+      "name": "18.5.5. Record Pattern Type Inference",
+      "category": "18. Type Inference",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.5.5"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "chapter/1",
+      "name": "1. Introduction",
+      "category": "Scope",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-1.html",
+      "reason": "Introduction and notation"
+    },
+    {
+      "id": "chapter/2",
+      "name": "2. Grammars",
+      "category": "Scope",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-2.html",
+      "reason": "Grammar notation"
+    },
+    {
+      "id": "chapter/19",
+      "name": "19. Syntax",
+      "category": "Scope",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-19.html",
+      "reason": "Collected grammar repeats the language chapters"
+    }
+  ]
+}

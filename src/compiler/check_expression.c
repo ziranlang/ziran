@@ -1333,7 +1333,7 @@ static void check_class_fields(Check *c, Node *n) {
 
 /* A destructuring parameter gets its implicit type from the bindings,
  * including nested patterns. Defaults and object rest supply their own types. */
-static void implicit_bindings(Node *pattern) {
+void frontend_implicit_bindings(Node *pattern) {
   for (Node *part = pattern->items; part; part = part->next) {
     if (part->kind == N_EMPTY || part->b ||
         (pattern->kind == N_OBJECT && (part->flags & F_REST))) {
@@ -1343,7 +1343,7 @@ static void implicit_bindings(Node *pattern) {
       source_diagnostic(part->source, part->a->start,
                         "TS7031: binding element implicitly has an 'any' type");
     } else {
-      implicit_bindings(part->a);
+      frontend_implicit_bindings(part->a);
     }
   }
 }
@@ -1437,7 +1437,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
                 ((p->flags & F_OPTIONAL) && value->kind == TYPE_UNION &&
                  value->element->kind == TYPE_UNKNOWN))) {
       if (p->a->kind != N_NAME) {
-        implicit_bindings(p->a);
+        frontend_implicit_bindings(p->a);
       } else if (p->flags & F_REST) {
         source_diagnostic(p->source, p->start,
                           "TS7019: Rest parameter implicitly has an 'any[]' type.");
@@ -4628,6 +4628,12 @@ void check_binding(Check *c, Node *n) {
     source_diagnostic(n->source, n->a->start,
                       "TS7005: Variable '%s' implicitly has an 'any' type.",
                       n->a->text);
+  }
+  if (!declared && !n->b && n->a->kind != N_NAME &&
+      (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
+    frontend_implicit_bindings(n->a);
+    pattern(c, n->a, primitive(c, TYPE_ANY), 0);
+    return;
   }
   /* A fresh Symbol() acquires the identity of the const declaration.
    * Assigning a previously created symbol must retain its original identity. */

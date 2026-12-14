@@ -13,7 +13,7 @@
     <title>CSS coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,29 +119,102 @@
       <section id="css" aria-labelledby="css-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="css-title">CSS engine</h1>
             <p>
               <strong>1,786 / 1,786 inventory features exercised.</strong> 2,897 / 2,897
               cases passed, 0 failed.
             </p>
-
-            <p>
-              Native computed declarations, logical box mappings, selectors, conditions,
-              tokenization, numeric values, animation timing, gradient sampling, border
-              painting and bounded grid track sizing/placement. Paired @supports queries
-              test valid and invalid declarations and selectors. Media queries check
-              recognition independently of device settings. Query results do not
-              establish rendering support.
-            </p>
             <nav class="report-links" aria-label="CSS evidence">
               <a href="#css-features">Search inventory</a>
-              <a href="#css-failures">Observed failures (0)</a>
+              <a href="#css-failures">Inventory failures (0)</a>
               <a href="#css-inputs">Source hashes</a>
             </nav>
+            <details class="related-checks">
+              <summary>
+                Related checks<span class="related-total">3 profiles</span>
+              </summary>
+              <ul>
+                <li>
+                  <span>Computed CSS properties</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=properties&amp;state=pass#observations"
+                      >339 passed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=properties&amp;state=unresolved#observations"
+                      >187 unresolved</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Visual rendering</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                      >72 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>WPT · CSS colors</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=css&amp;state=pass#conformance-cases"
+                      >238 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </details>
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Native computed declarations, logical box mappings, selectors,
+                conditions, tokenization, numeric values, animation timing, gradient
+                sampling, border painting and bounded grid track sizing/placement.
+                Paired @supports queries test valid and invalid declarations and
+                selectors. Media queries check recognition independently of device
+                settings. Query results do not establish rendering support.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/css?depth=supports#css-features"
+                  >526 properties checked by query in this inventory</a
+                >
+                ·
+                <a href="/coverage/css?depth=single#css-features"
+                  >1,277 with one registered case</a
+                >
+              </p>
+              <p>Targets · native</p>
+              <p>
+                Changes · 2,897 comparable cases since 2026-12-12 · 0 regressed · 0
+                recovered · 0 added · 0 removed
+              </p>
+
+              <p class="measurement">
+                <time datetime="2026-12-14T01:59:33.949Z"
+                  >2026-12-14 01:59:33.949 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="Webref 8.8.2"
+                  href="https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json"
+                  aria-label="CSS reference, Webref 8.8.2"
+                  >Reference · Webref 8.8.2</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="css-card-title">
-            <h2 class="eyebrow" id="css-card-title">Inventory coverage</h2>
+          <article id="css-card" class="standard-card" aria-labelledby="css-card-title">
+            <div class="card-heading"><h2 id="css-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -149,8 +222,7 @@
               aria-labelledby="css-diagram-title"
             >
               <title id="css-diagram-title">
-                CSS inventory: 1786 features with passing cases, 0 with failures, 0
-                untested, out of 1786.
+                Inventory · 1,786 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -171,78 +243,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>1,786</strong> / 1,786 features exercised
-            </p>
-            <ul class="chart-key" aria-label="CSS feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/css?state=pass#css-features">1,786 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/css?state=pass#css-features">1,786</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>2,897 / 2,897</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/css?depth=supports#css-features"
-                >526 properties checked by query in this inventory</a
-              >
-              ·
-              <a href="/coverage/css?depth=single#css-features"
-                >1,277 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-14T01:59:33.949Z"
-                >2026-12-14 01:59:33.949 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="Webref 8.8.2"
-                href="https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json"
-                aria-label="CSS reference, Webref 8.8.2"
-                >Reference · Webref 8.8.2</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · native</p>
-          <p>
-            <strong>Behavior</strong> ·
-            <a href="/coverage/behavior?suite=properties&amp;state=all#observations"
-              >Computed CSS properties · 339/526 passed</a
-            >
-            ·
-            <a href="/coverage/conformance?suite=css&amp;state=all#conformance-cases"
-              >Independent sample</a
-            >
-          </p>
-          <p>
-            <strong>Rendering</strong> ·
-            <a href="/coverage/behavior?suite=rendering&amp;state=all#observations"
-              >Visual rendering · 72/72 passed</a
-            >
-          </p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 2,897 comparable cases since 2026-12-12 · 0
-            regressed · 0 recovered · 0 added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="CSS inventory categories">

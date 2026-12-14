@@ -13,7 +13,7 @@
     <title>JavaScript coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,111 +119,243 @@
       <section id="javascript" aria-labelledby="javascript-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="javascript-title">JavaScript · Test262</h1>
-            <p>
-              <strong
-                >Test262 execution · 6,633 / 6,633 files completed on all three Ziran
-                backends (100.00%).</strong
-              >
-              ZX, native and portable web each completed 103,232 SameValue assertions
-              across 6,631 files. In 2 additional files, the reference and all three
-              backends finished without reaching an assertion.
-            </p>
             <p>
               <strong>6,633 / 6,633 eligible Test262 files exercised.</strong> 6,633 /
               6,633 cases passed, 0 failed.
             </p>
-
-            <p>
-              The inventory contains every file eligible for the pinned Test262 strict
-              SameValue adapter, not every ECMAScript feature. Each selected file runs
-              on a pinned reference engine and then as .mjs through Ziran's JavaScript
-              frontend on the ZX interpreter, generated native executable and portable
-              JavaScript interpreter. All three must match the assertion count the
-              reference completed. V8 in the pinned Node judges every file first. Where
-              V8 lacks a proposal or fails the file's own assertions, the pinned
-              JavaScriptCore and then the pinned engine262 establish the count. Compiler
-              rejections are failures. A file no reference engine completes is
-              unresolved and receives no exercised or passing credit. The adapter
-              excludes special flags, includes, negative tests and unsupported harness
-              forms before sampling. Those exclusions are counted below. These strict
-              function-body cases do not establish full script, module or ECMAScript
-              conformance.
-            </p>
             <nav class="report-links" aria-label="JavaScript evidence">
               <a href="#javascript-features">Search inventory</a>
-              <a href="#javascript-failures">Observed failures (0)</a>
+              <a href="#javascript-failures">Inventory failures (0)</a>
               <a href="#javascript-inputs">Source hashes</a>
             </nav>
-            <p>
-              Seed 262 · 6,633 selected / 6,633 eligible files · 0 unsampled · 47,660
-              excluded / 54,293 total Test262 JavaScript files. 0 selected cases have no
-              usable reference and remain untested in the comparison inventory. The
-              inventory percentage measures how many eligible test files ran against a
-              usable reference. V8 established the expected count of 6,577 files, 28 of
-              them with core-js polyfills for declared proposals. JavaScriptCore
-              established 50 and engine262 6.
-            </p>
-            <details>
-              <summary>Validated frozen execution artifacts</summary>
-              <p>
-                Source hashes matched before and after freezing the compiler,
-                interpreters, reference bundles, native runtime and headers. These
-                artifacts remained unchanged through case execution.
-              </p>
+            <details class="related-checks">
+              <summary>
+                Related checks<span class="related-total">8 profiles</span>
+              </summary>
               <ul>
                 <li>
-                  compiler<code class="digest"
-                    >SHA-256
-                    76ddcae328ff1ab6ba5341025fa6cac6afeb309d9f780401811d43edf6921654</code
+                  <span>Test262 · async completion</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=async&amp;state=pass#observations"
+                      >127 passed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=async&amp;state=unresolved#observations"
+                      >1 unresolved</a
+                    ></span
                   >
                 </li>
                 <li>
-                  runner<code class="digest"
-                    >SHA-256
-                    6cc3ba99107d3d7e1e7e2c794a12418eb3ca6471bbb32702c3d7336ef3591ca7</code
+                  <span>Test262 · exceptions</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=throws&amp;state=pass#observations"
+                      >126 passed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=throws&amp;state=unresolved#observations"
+                      >2 unresolved</a
+                    ></span
                   >
                 </li>
                 <li>
-                  worker<code class="digest"
-                    >SHA-256
-                    92fea21df6ecf2aacfbb05932893d51c90f5cf216d55de38dcb38d4b8063cedc</code
+                  <span>Test262 · syntax errors</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=parse&amp;state=pass#observations"
+                      >128 passed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  reference<code class="digest"
-                    >SHA-256
-                    d307e5312e3348b2cfb7b1d340075f49055912b2a5306489146bdeeb2db4da58</code
+                  <span>JavaScript modules</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=modules&amp;state=pass#observations"
+                      >6 passed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  engine262<code class="digest"
-                    >SHA-256
-                    918e61ac67d145e412311929774b6e34080fefc50f34eda6729b2d2778a7404c</code
+                  <span>Generated programs</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=generated&amp;state=pass#observations"
+                      >512 passed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  native_runtime<code class="digest"
-                    >SHA-256
-                    c44d2dc342c67fea7959da846d505e18a80e625c67f3a4ca6bc1540b485ca03d</code
+                  <span>Test262 · JavaScript</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=test262&amp;state=pass#conformance-cases"
+                      >256 passed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  native_headers<code class="digest"
-                    >SHA-256
-                    cd86d06cc2a89fb69962f2196ce7a72f7960ab70e439b1c04241a162e46c5ed8</code
+                  <span>Feature interactions</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=interactions&amp;state=pass#conformance-cases"
+                      >16 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Randomized programs</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=random&amp;state=pass#conformance-cases"
+                      >128 passed</a
+                    ></span
                   >
                 </li>
               </ul>
-              <p class="digest">
-                Capture SHA-256
-                12787813eabb77a7bf495187478bfdd0e30e087e47642cded7f395aa30e96abf
+            </details>
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                The inventory contains every file eligible for the pinned Test262 strict
+                SameValue adapter, not every ECMAScript feature. Each selected file runs
+                on a pinned reference engine and then as .mjs through Ziran's JavaScript
+                frontend on the ZX interpreter, generated native executable and portable
+                JavaScript interpreter. All three must match the assertion count the
+                reference completed. V8 in the pinned Node judges every file first.
+                Where V8 lacks a proposal or fails the file's own assertions, the pinned
+                JavaScriptCore and then the pinned engine262 establish the count.
+                Compiler rejections are failures. A file no reference engine completes
+                is unresolved and receives no exercised or passing credit. The adapter
+                excludes special flags, includes, negative tests and unsupported harness
+                forms before sampling. Those exclusions are counted below. These strict
+                function-body cases do not establish full script, module or ECMAScript
+                conformance.
+              </p>
+              <p>
+                <strong
+                  >Test262 execution · 6,633 / 6,633 files completed on all three Ziran
+                  backends (100.00%).</strong
+                >
+                ZX, native and portable web each completed 103,232 SameValue assertions
+                across 6,631 files. In 2 additional files, the reference and all three
+                backends finished without reaching an assertion.
+              </p>
+              <p class="depth-links">
+                <a href="/coverage/javascript?depth=zero#javascript-features"
+                  >2 with zero reference assertions</a
+                >
+              </p>
+              <p>Targets · zx, portable, native</p>
+              <p>
+                Changes · 6,633 comparable cases since 2026-12-13 · 0 regressed ·
+                <a href="/coverage/javascript?depth=recovered#javascript-features"
+                  >13 recovered</a
+                >
+                · 0 added · 0 removed
+              </p>
+              <p>
+                Seed 262 · 6,633 selected / 6,633 eligible files · 0 unsampled · 47,660
+                excluded / 54,293 total Test262 JavaScript files. 0 selected cases have
+                no usable reference and remain untested in the comparison inventory. The
+                inventory percentage measures how many eligible test files ran against a
+                usable reference. V8 established the expected count of 6,577 files, 28
+                of them with core-js polyfills for declared proposals. JavaScriptCore
+                established 50 and engine262 6.
+              </p>
+              <details>
+                <summary>Validated frozen execution artifacts</summary>
+                <p>
+                  Source hashes matched before and after freezing the compiler,
+                  interpreters, reference bundles, native runtime and headers. These
+                  artifacts remained unchanged through case execution.
+                </p>
+                <ul>
+                  <li>
+                    compiler<code class="digest"
+                      >SHA-256
+                      76ddcae328ff1ab6ba5341025fa6cac6afeb309d9f780401811d43edf6921654</code
+                    >
+                  </li>
+                  <li>
+                    runner<code class="digest"
+                      >SHA-256
+                      6cc3ba99107d3d7e1e7e2c794a12418eb3ca6471bbb32702c3d7336ef3591ca7</code
+                    >
+                  </li>
+                  <li>
+                    worker<code class="digest"
+                      >SHA-256
+                      92fea21df6ecf2aacfbb05932893d51c90f5cf216d55de38dcb38d4b8063cedc</code
+                    >
+                  </li>
+                  <li>
+                    reference<code class="digest"
+                      >SHA-256
+                      d307e5312e3348b2cfb7b1d340075f49055912b2a5306489146bdeeb2db4da58</code
+                    >
+                  </li>
+                  <li>
+                    engine262<code class="digest"
+                      >SHA-256
+                      918e61ac67d145e412311929774b6e34080fefc50f34eda6729b2d2778a7404c</code
+                    >
+                  </li>
+                  <li>
+                    native_runtime<code class="digest"
+                      >SHA-256
+                      c44d2dc342c67fea7959da846d505e18a80e625c67f3a4ca6bc1540b485ca03d</code
+                    >
+                  </li>
+                  <li>
+                    native_headers<code class="digest"
+                      >SHA-256
+                      cd86d06cc2a89fb69962f2196ce7a72f7960ab70e439b1c04241a162e46c5ed8</code
+                    >
+                  </li>
+                </ul>
+                <p class="digest">
+                  Capture SHA-256
+                  12787813eabb77a7bf495187478bfdd0e30e087e47642cded7f395aa30e96abf
+                </p>
+              </details>
+              <p class="measurement">
+                <time datetime="2026-12-13T20:27:34.246Z"
+                  >2026-12-13 20:27:34.246 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="e4a5a93b463b02653ce963c58c9fabbfaec528d3"
+                  href="https://github.com/tc39/test262/tree/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/"
+                  aria-label="JavaScript reference, e4a5a93b463b02653ce963c58c9fabbfaec528d3"
+                  >Reference · e4a5a93b463b</a
+                >
               </p>
             </details>
           </div>
-          <article class="standard-card" aria-labelledby="javascript-card-title">
-            <h2 class="eyebrow" id="javascript-card-title">Inventory coverage</h2>
+          <article
+            id="javascript-card"
+            class="standard-card"
+            aria-labelledby="javascript-card-title"
+          >
+            <div class="card-heading">
+              <h2 id="javascript-card-title">Inventory</h2>
+            </div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -231,8 +363,7 @@
               aria-labelledby="javascript-diagram-title"
             >
               <title id="javascript-diagram-title">
-                JavaScript inventory: 6633 eligible Test262 files with passing cases, 0
-                with failures, 0 untested, out of 6633.
+                Inventory · 6,633 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -253,95 +384,27 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>6,633</strong> / 6,633 eligible Test262 files exercised
-            </p>
-            <ul class="chart-key" aria-label="JavaScript feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/javascript?state=pass#javascript-features"
-                  >6,633 passing</a
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/javascript?state=pass#javascript-features"
+                    >6,633</a
+                  ></strong
                 >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>6,633 / 6,633</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              ><span
-                >Test262 execution · 6,633 / 6,633 files completed on all three Ziran
-                backends (100.00%)</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/javascript?depth=zero#javascript-features"
-                >2 with zero reference assertions</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-13T20:27:34.246Z"
-                >2026-12-13 20:27:34.246 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="e4a5a93b463b02653ce963c58c9fabbfaec528d3"
-                href="https://github.com/tc39/test262/tree/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/"
-                aria-label="JavaScript reference, e4a5a93b463b02653ce963c58c9fabbfaec528d3"
-                >Reference · e4a5a93b463b</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · zx, portable, native</p>
-          <p>
-            <strong>Behavior</strong> ·
-            <a href="/coverage/behavior?suite=async&amp;state=all#observations"
-              >Test262 · async completion · 127/128 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=throws&amp;state=all#observations"
-              >Test262 · exceptions · 126/128 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=parse&amp;state=all#observations"
-              >Test262 · syntax errors · 128/128 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=modules&amp;state=all#observations"
-              >JavaScript modules · 6/6 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=generated&amp;state=all#observations"
-              >Generated programs · 512/512 passed</a
-            >
-            ·
-            <a
-              href="/coverage/conformance?suite=test262&amp;state=all#conformance-cases"
-              >Independent sample</a
-            >
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 6,633 comparable cases since 2026-12-13 · 0
-            regressed ·
-            <a href="/coverage/javascript?depth=recovered#javascript-features"
-              >13 recovered</a
-            >
-            · 0 added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="JavaScript inventory categories">

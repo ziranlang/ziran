@@ -13,7 +13,7 @@
     <title>xterm.js coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,31 +119,62 @@
       <section id="xterm" aria-labelledby="xterm-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="xterm-title">xterm.js terminal API</h1>
             <p>
               <strong>478 / 478 inventory features exercised.</strong> 773 / 773 cases
               passed, 0 failed.
             </p>
-
-            <p>
-              The inventory combines the public declarations of the pinned browser and
-              headless packages with the VT sequences registered by xterm.js. The same C
-              terminal engine handles C, TypeScript and Lua calls. Probes compare buffer
-              cells, control sequences, events, options and interaction results with the
-              upstream terminal in Node or Chromium. Reading an option back measures its
-              value. These tests do not establish visual equivalence or compatibility
-              with every add-on.
-            </p>
             <nav class="report-links" aria-label="xterm.js evidence">
               <a href="#xterm-features">Search inventory</a>
-              <a href="#xterm-failures">Observed failures (0)</a>
+              <a href="#xterm-failures">Inventory failures (0)</a>
               <a href="#xterm-inputs">Source hashes</a
               ><a href="/examples/xterm">Try the xterm.js live example →</a>
             </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                The inventory combines the public declarations of the pinned browser and
+                headless packages with the VT sequences registered by xterm.js. The same
+                C terminal engine handles C, TypeScript and Lua calls. Probes compare
+                buffer cells, control sequences, events, options and interaction results
+                with the upstream terminal in Node or Chromium. Reading an option back
+                measures its value. These tests do not establish visual equivalence or
+                compatibility with every add-on.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/xterm?depth=single#xterm-features"
+                  >424 with one registered case</a
+                >
+              </p>
+              <p>Targets · ts, c, lua</p>
+              <p>
+                Changes · 773 comparable cases since 2026-12-13 · 0 regressed · 0
+                recovered · 0 added · 0 removed
+              </p>
+
+              <p class="measurement">
+                <time datetime="2026-12-13T19:31:58.981Z"
+                  >2026-12-13 19:31:58.981 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="6.0.0"
+                  href="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts"
+                  aria-label="xterm.js reference, 6.0.0"
+                  >Reference · 6.0.0</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="xterm-card-title">
-            <h2 class="eyebrow" id="xterm-card-title">Inventory coverage</h2>
+          <article
+            id="xterm-card"
+            class="standard-card"
+            aria-labelledby="xterm-card-title"
+          >
+            <div class="card-heading"><h2 id="xterm-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -151,8 +182,7 @@
               aria-labelledby="xterm-diagram-title"
             >
               <title id="xterm-diagram-title">
-                xterm.js inventory: 478 features with passing cases, 0 with failures, 0
-                untested, out of 478.
+                Inventory · 478 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -173,60 +203,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total"><strong>478</strong> / 478 features exercised</p>
-            <ul class="chart-key" aria-label="xterm.js feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/xterm?state=pass#xterm-features">478 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/xterm?state=pass#xterm-features">478</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>773 / 773</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/xterm?depth=single#xterm-features"
-                >424 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-13T19:31:58.981Z"
-                >2026-12-13 19:31:58.981 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="6.0.0"
-                href="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts"
-                aria-label="xterm.js reference, 6.0.0"
-                >Reference · 6.0.0</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · ts, c, lua</p>
-          <p>
-            <strong>Behavior</strong> · No separate behavior profile for this inventory.
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 773 comparable cases since 2026-12-13 · 0
-            regressed · 0 recovered · 0 added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="xterm.js inventory categories">

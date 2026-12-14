@@ -13,7 +13,7 @@
     <title>HTML coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,28 +119,112 @@
       <section id="html" aria-labelledby="html-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="html-title">HTML engine</h1>
             <p>
               <strong>1,718 / 1,718 inventory features exercised.</strong> 1,915 / 1,915
               cases passed, 0 failed.
             </p>
-
-            <p>
-              Cases exercise the native HTML parser, form rules, input models and web
-              APIs. A missing browser global fails its program before dependent calls
-              run. Ten informational sections use document parsing only, with case IDs
-              starting with reference-fragment-. These results do not establish browser
-              conformance.
-            </p>
             <nav class="report-links" aria-label="HTML evidence">
               <a href="#html-features">Search inventory</a>
-              <a href="#html-failures">Observed failures (0)</a>
+              <a href="#html-failures">Inventory failures (0)</a>
               <a href="#html-inputs">Source hashes</a>
             </nav>
+            <details class="related-checks">
+              <summary>
+                Related checks<span class="related-total">4 profiles</span>
+              </summary>
+              <ul>
+                <li>
+                  <span>HTML event handlers</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=handlers&amp;state=pass#observations"
+                      >87 passed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=handlers&amp;state=unresolved#observations"
+                      >2 unresolved</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>DOM and Web APIs</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=web&amp;state=pass#observations"
+                      >19 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Visual rendering</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                      >72 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>WPT · HTML references</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=html&amp;state=pass#conformance-cases"
+                      >2,231 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </details>
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Cases exercise the native HTML parser, form rules, input models and web
+                APIs. A missing browser global fails its program before dependent calls
+                run. Ten informational sections use document parsing only, with case IDs
+                starting with reference-fragment-. These results do not establish
+                browser conformance.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/html?depth=handlers#html-features"
+                  >89 handler declarations</a
+                >
+                ·
+                <a href="/coverage/html?depth=single#html-features"
+                  >1,682 with one registered case</a
+                >
+              </p>
+              <p>Targets · native</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-12T17:38:11.913Z"
+                  >2026-12-12 17:38:11.913 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="11 December 2026 / 1c556c5897b7"
+                  href="https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/"
+                  aria-label="HTML reference, 11 December 2026 / 1c556c5897b7"
+                  >Reference · 11 December 2026 / 1c556c5897b7</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="html-card-title">
-            <h2 class="eyebrow" id="html-card-title">Inventory coverage</h2>
+          <article
+            id="html-card"
+            class="standard-card"
+            aria-labelledby="html-card-title"
+          >
+            <div class="card-heading"><h2 id="html-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -148,8 +232,7 @@
               aria-labelledby="html-diagram-title"
             >
               <title id="html-diagram-title">
-                HTML inventory: 1718 features with passing cases, 0 with failures, 0
-                untested, out of 1718.
+                Inventory · 1,718 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -170,79 +253,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>1,718</strong> / 1,718 features exercised
-            </p>
-            <ul class="chart-key" aria-label="HTML feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/html?state=pass#html-features">1,718 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/html?state=pass#html-features">1,718</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>1,915 / 1,915</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/html?depth=handlers#html-features"
-                >89 handler declarations</a
-              >
-              ·
-              <a href="/coverage/html?depth=single#html-features"
-                >1,682 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-12T17:38:11.913Z"
-                >2026-12-12 17:38:11.913 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="11 December 2026 / 1c556c5897b7"
-                href="https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/"
-                aria-label="HTML reference, 11 December 2026 / 1c556c5897b7"
-                >Reference · 11 December 2026 / 1c556c5897b7</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · native</p>
-          <p>
-            <strong>Behavior</strong> ·
-            <a href="/coverage/behavior?suite=handlers&amp;state=all#observations"
-              >HTML event handlers · 87/89 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=web&amp;state=all#observations"
-              >DOM and Web APIs · 19/19 passed</a
-            >
-            ·
-            <a href="/coverage/conformance?suite=html&amp;state=all#conformance-cases"
-              >Independent sample</a
-            >
-          </p>
-          <p>
-            <strong>Rendering</strong> ·
-            <a href="/coverage/behavior?suite=rendering&amp;state=all#observations"
-              >Visual rendering · 72/72 passed</a
-            >
-          </p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p><strong>Changes</strong> · No previous comparable run</p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="HTML inventory categories">

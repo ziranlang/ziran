@@ -25,18 +25,18 @@ first paint. The site theme and exported Material UI theme are independent.
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
-- Related checks link directly to filtered behavior and conformance results.
-  `RELATED` and `SAMPLES` in `scripts/coverage_evidence.py` assign each profile
-  to its cards. Rendering the index checks those assignments. A shared case can
-  appear on several cards. Keep its counts separate from the inventory totals.
-  The TypeScript card compares case IDs to show overlapping diagnostic failures.
+- Use one grid of standard ring cards. Keep React, React Native and React DOM
+  together. Show the pass rate and Passed, Failing and Untested counts. The
+  TypeScript card measures diagnostic matches. React Native and React DOM
+  measure C99 exports. Select either card for the names. Related checks belong
+  in the individual reports. Keep overlapping samples out of inventory totals.
 - The Java language card opens the [Java SE 21 report](coverage/java.html). Use
   the [Java coverage workflow](../tests/coverage/README.md#java) to update it.
 - The libGDX card opens the [API report](coverage/libgdx.html). It links to the
   [Petal Catch instructions](../docs/libgdx.md#play-petal-catch). Use the
   [libGDX measurement workflow](../tests/coverage/README.md#libgdx) to update it.
-- Other framework cards open a live example. The separate **Inspect evidence** link
-  opens the report. Language and web standards cards open their reports directly.
+- Framework, language and web inventory cards open their reports. Framework
+  reports link to the live examples.
   `scripts/site_frameworks.py` registers these routes and builds `/examples/three`,
   `/examples/react`, `/examples/love`, `/examples/xterm` and `/examples/marked`
   from `examples/frameworks/`. Each C, TypeScript or Lua tab loads its own

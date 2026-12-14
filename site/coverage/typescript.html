@@ -13,7 +13,7 @@
     <title>TypeScript coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,76 +119,210 @@
       <section id="typescript" aria-labelledby="typescript-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="typescript-title">TypeScript frontend</h1>
             <p>
               <strong>1,966 / 1,966 inventory features exercised.</strong> 2,008 / 2,008
               cases passed, 0 failed.
             </p>
-
-            <p>
-              The pinned TypeScript checker validates syntax and library usage. Type
-              checks compare valid and invalid programs. Executable cases also compare
-              ZX, native and portable output with the reference.
-            </p>
             <nav class="report-links" aria-label="TypeScript evidence">
               <a href="#typescript-features">Search inventory</a>
-              <a href="#typescript-failures">Observed failures (0)</a>
+              <a href="#typescript-failures">Inventory failures (0)</a>
               <a href="#typescript-inputs">Source hashes</a>
             </nav>
-            <details>
-              <summary>Validated frozen execution artifacts</summary>
-              <p>
-                Source hashes matched before and after freezing the compiler,
-                interpreters, reference bundles, native runtime and headers. These
-                artifacts remained unchanged through case execution.
-              </p>
+            <details class="related-checks">
+              <summary>
+                Related checks<span class="related-total"
+                  ><span class="fail-count">677 mismatches</span></span
+                >
+              </summary>
               <ul>
                 <li>
-                  compiler<code class="digest"
-                    >SHA-256
-                    f8ba14431dd4b38f0148783353db111f5d456da830d81a615904dc0e41072566</code
+                  <span>TypeScript upstream</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
+                      >2,860 passed</a
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
+                      >335 failed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  runner<code class="digest"
-                    >SHA-256
-                    d822fab3ed838cb362499fd4a1c7a86d16ccd9f2894dc5116223142ca7929a19</code
+                  <span>Diagnostic accuracy</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
+                      >1,759 passed</a
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
+                      >677 failed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  worker<code class="digest"
-                    >SHA-256
-                    6546d1e43696320d8c1e19473735e165d3e106aeff26f817fd7a2b08425ce838</code
+                  <span>Imports and declarations</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=declarations&amp;state=pass#observations"
+                      >16 passed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  native_runtime<code class="digest"
-                    >SHA-256
-                    bda543c858e837e43ae41ea71c8b36a755eef8199acfe42c1035bec01d1f3a92</code
+                  <span>Microsoft TypeScript</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=typescript&amp;state=pass#conformance-cases"
+                      >256 passed</a
+                    ></span
                   >
                 </li>
                 <li>
-                  native_headers<code class="digest"
-                    >SHA-256
-                    273102444dcc5e74333fcbc82295b783851b7c4230c3b0ce9529f392e5e16faf</code
-                  >
-                </li>
-                <li>
-                  reference<code class="digest"
-                    >SHA-256
-                    ba4ebb3c4c0982e12a1904d788b46eb5425239a9ae46b4e25938395fb37a6e5a</code
+                  <span>Invalid TypeScript</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=invalid&amp;state=pass#conformance-cases"
+                      >8 passed</a
+                    ></span
                   >
                 </li>
               </ul>
-              <p class="digest">
-                Capture SHA-256
-                49b7f1a0ad8fb78dcf43b9650e230f3e270a262d5a76840cfa9ea5ea1de97948
+              <ul>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=extra-rejection#observations"
+                    >56 · Ziran rejected a valid program</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=missed-rejection#observations"
+                    >37 · Ziran accepted an invalid program</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=first-code#observations"
+                    >237 · Different first error code</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=no-code#observations"
+                    >5 · Rejection without a TypeScript code</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=full-list#observations"
+                    >342 · Same first code, different errors or locations</a
+                  >
+                </li>
+              </ul>
+            </details>
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                The pinned TypeScript checker validates syntax and library usage. Type
+                checks compare valid and invalid programs. Executable cases also compare
+                ZX, native and portable output with the reference.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/typescript?depth=single#typescript-features"
+                  >1,950 with one registered case</a
+                >
+              </p>
+              <p>Targets · zx, portable, native, reference, ziran</p>
+              <p>
+                Changes · 2,008 comparable cases since 2026-12-14 · 0 regressed · 0
+                recovered · 0 added · 0 removed
+              </p>
+              <details>
+                <summary>Validated frozen execution artifacts</summary>
+                <p>
+                  Source hashes matched before and after freezing the compiler,
+                  interpreters, reference bundles, native runtime and headers. These
+                  artifacts remained unchanged through case execution.
+                </p>
+                <ul>
+                  <li>
+                    compiler<code class="digest"
+                      >SHA-256
+                      f8ba14431dd4b38f0148783353db111f5d456da830d81a615904dc0e41072566</code
+                    >
+                  </li>
+                  <li>
+                    runner<code class="digest"
+                      >SHA-256
+                      d822fab3ed838cb362499fd4a1c7a86d16ccd9f2894dc5116223142ca7929a19</code
+                    >
+                  </li>
+                  <li>
+                    worker<code class="digest"
+                      >SHA-256
+                      6546d1e43696320d8c1e19473735e165d3e106aeff26f817fd7a2b08425ce838</code
+                    >
+                  </li>
+                  <li>
+                    native_runtime<code class="digest"
+                      >SHA-256
+                      bda543c858e837e43ae41ea71c8b36a755eef8199acfe42c1035bec01d1f3a92</code
+                    >
+                  </li>
+                  <li>
+                    native_headers<code class="digest"
+                      >SHA-256
+                      273102444dcc5e74333fcbc82295b783851b7c4230c3b0ce9529f392e5e16faf</code
+                    >
+                  </li>
+                  <li>
+                    reference<code class="digest"
+                      >SHA-256
+                      ba4ebb3c4c0982e12a1904d788b46eb5425239a9ae46b4e25938395fb37a6e5a</code
+                    >
+                  </li>
+                </ul>
+                <p class="digest">
+                  Capture SHA-256
+                  49b7f1a0ad8fb78dcf43b9650e230f3e270a262d5a76840cfa9ea5ea1de97948
+                </p>
+              </details>
+              <p class="measurement">
+                <time datetime="2026-12-14T14:21:42.291Z"
+                  >2026-12-14 14:21:42.291 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="7.0.2"
+                  href="https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs"
+                  aria-label="TypeScript reference, 7.0.2"
+                  >Reference · 7.0.2</a
+                >
               </p>
             </details>
           </div>
-          <article class="standard-card" aria-labelledby="typescript-card-title">
-            <h2 class="eyebrow" id="typescript-card-title">Inventory coverage</h2>
+          <article
+            id="typescript-card"
+            class="standard-card"
+            aria-labelledby="typescript-card-title"
+          >
+            <div class="card-heading">
+              <h2 id="typescript-card-title">Diagnostics</h2>
+            </div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -196,8 +330,7 @@
               aria-labelledby="typescript-diagram-title"
             >
               <title id="typescript-diagram-title">
-                TypeScript inventory: 1966 features with passing cases, 0 with failures,
-                0 untested, out of 1966.
+                Diagnostics · 1,759 passed, 677 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -205,7 +338,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="276.46015 276.46015"
+                stroke-dasharray="199.62784 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -213,87 +346,38 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-276.46015"
+                stroke-dasharray="76.83232 276.46015"
+                stroke-dashoffset="-199.62784"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">72.2%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>1,966</strong> / 1,966 features exercised
-            </p>
-            <ul class="chart-key" aria-label="TypeScript feature evidence">
+            <ul class="chart-key" aria-label="Diagnostics">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/typescript?state=pass#typescript-features"
-                  >1,966 passing</a
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
+                    >1,759</a
+                  ></strong
                 >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                  ><a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
+                    >677</a
+                  ></strong
+                >
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>2,008 / 2,008</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/typescript?depth=single#typescript-features"
-                >1,950 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-14T14:21:42.291Z"
-                >2026-12-14 14:21:42.291 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="7.0.2"
-                href="https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tsc/internal/bundled/libs"
-                aria-label="TypeScript reference, 7.0.2"
-                >Reference · 7.0.2</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p>
-            <strong>Inventory targets</strong> · zx, portable, native, reference, ziran
-          </p>
-          <p>
-            <strong>Behavior</strong> ·
-            <a href="/coverage/behavior?suite=ts-corpus&amp;state=all#observations"
-              >TypeScript upstream · 2,860/3,195 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=diagnostics&amp;state=all#observations"
-              >Diagnostic accuracy · 1,759/2,436 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=declarations&amp;state=all#observations"
-              >Imports and declarations · 16/16 passed</a
-            >
-            ·
-            <a
-              href="/coverage/conformance?suite=typescript&amp;state=all#conformance-cases"
-              >Independent sample</a
-            >
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 2,008 comparable cases since 2026-12-14 · 0
-            regressed · 0 recovered · 0 added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="TypeScript inventory categories">

@@ -13,7 +13,7 @@
     <title>C coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,29 +119,53 @@
       <section id="c" aria-labelledby="c-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="c-title">C99 frontend</h1>
             <p>
               <strong>475 / 475 inventory features exercised.</strong> 476 / 476 cases
               passed, 0 failed.
             </p>
-
-            <p>
-              C99 TC3 section inventory: every leaf section of clauses 5 (environment),
-              6 (language) and 7 (library). Programs run first with the system C99
-              compiler. Ziran then checks diagnostics or runs the same program on the ZX
-              interpreter, native executable and portable JavaScript interpreter.
-              Unsupported libraries remain in the inventory. Section coverage does not
-              establish full C99 conformance.
-            </p>
             <nav class="report-links" aria-label="C evidence">
               <a href="#c-features">Search inventory</a>
-              <a href="#c-failures">Observed failures (0)</a>
+              <a href="#c-failures">Inventory failures (0)</a>
               <a href="#c-inputs">Source hashes</a>
             </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                C99 TC3 section inventory: every leaf section of clauses 5
+                (environment), 6 (language) and 7 (library). Programs run first with the
+                system C99 compiler. Ziran then checks diagnostics or runs the same
+                program on the ZX interpreter, native executable and portable JavaScript
+                interpreter. Unsupported libraries remain in the inventory. Section
+                coverage does not establish full C99 conformance.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/c?depth=single#c-features"
+                  >474 with one registered case</a
+                >
+              </p>
+              <p>Targets · zx, portable, native, compile</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-12T14:53:17.133Z"
+                  >2026-12-12 14:53:17.133 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="C99 TC3 / N1256"
+                  href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
+                  aria-label="C reference, C99 TC3 / N1256"
+                  >Reference · C99 TC3 / N1256</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="c-card-title">
-            <h2 class="eyebrow" id="c-card-title">Inventory coverage</h2>
+          <article id="c-card" class="standard-card" aria-labelledby="c-card-title">
+            <div class="card-heading"><h2 id="c-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -149,8 +173,7 @@
               aria-labelledby="c-diagram-title"
             >
               <title id="c-diagram-title">
-                C inventory: 475 features with passing cases, 0 with failures, 0
-                untested, out of 475.
+                Inventory · 475 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -171,57 +194,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total"><strong>475</strong> / 475 features exercised</p>
-            <ul class="chart-key" aria-label="C feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/c?state=pass#c-features">475 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/c?state=pass#c-features">475</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>476 / 476</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/c?depth=single#c-features"
-                >474 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-12T14:53:17.133Z"
-                >2026-12-12 14:53:17.133 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="C99 TC3 / N1256"
-                href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
-                aria-label="C reference, C99 TC3 / N1256"
-                >Reference · C99 TC3 / N1256</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · zx, portable, native, compile</p>
-          <p>
-            <strong>Behavior</strong> · No separate behavior profile for this inventory.
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p><strong>Changes</strong> · No previous comparable run</p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="C inventory categories">

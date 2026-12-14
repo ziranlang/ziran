@@ -48,6 +48,13 @@
   `examples/account-forms` and `examples/mui`. Check the result on its target
   renderer at phone and wide sizes. For changes to React, Material or CSS,
   `npm run coverage:ui` measures the pinned inventories.
+- On `/coverage`, reuse the standard ring card in one organized grid. Keep
+  related entries adjacent. Show only the name, measurement scope when needed,
+  and Passed, Failing and Untested. Keep explanations, lists and tables in the
+  drill-downs. Do not add parallel sections or custom card designs. Measure
+  C99 public exports from the registered C entries independently of editor
+  declarations. Keep export checks separate from behavior tests. React entries
+  own their signatures in C99. Generate editor bindings from those entries.
 - Apps declare module packages in `ziran.toml`. Use `ziran update` to refresh
   the committed `ziran.lock` and `ziran install` to restore `modules/`.
 - Builds: each project (the root, every module, every app) has one flat

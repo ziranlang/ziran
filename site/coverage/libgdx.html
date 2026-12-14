@@ -13,7 +13,7 @@
     <title>libGDX coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,35 +119,65 @@
       <section id="libgdx" aria-labelledby="libgdx-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="libgdx-title">libGDX core API</h1>
             <p>
               <strong>56 / 14,986 public declarations exercised.</strong> 59 / 59 cases
               passed, 0 failed.
             </p>
-
-            <p>
-              The inventory counts declared public classes, nested types, constructors,
-              fields and method signatures in libGDX core. Each case compares Java and
-              TypeScript compiled to ZX against upstream Java. Passing cases exercise
-              the listed inputs only. The API score excludes rendering, platform
-              backends, Java language conformance and extensions.
-            </p>
             <nav class="report-links" aria-label="libGDX evidence">
               <a href="#libgdx-features">Search inventory</a>
-              <a href="#libgdx-failures">Observed failures (0)</a>
+              <a href="#libgdx-failures">Inventory failures (0)</a>
               <a href="#libgdx-inputs">Source hashes</a
               ><a href="/docs/libgdx#play-petal-catch"
                 >Play Petal Catch from the SDK →</a
               ><a href="/coverage/java">Java language coverage →</a>
             </nav>
-            <p>
-              The separate game replay compared 540 ticks at 54 checkpoints per client
-              and found 0 differences.
-            </p>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                The inventory counts declared public classes, nested types,
+                constructors, fields and method signatures in libGDX core. Each case
+                compares Java and TypeScript compiled to ZX against upstream Java.
+                Passing cases exercise the listed inputs only. The API score excludes
+                rendering, platform backends, Java language conformance and extensions.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/libgdx?depth=single#libgdx-features"
+                  >53 with one registered case</a
+                >
+              </p>
+              <p>Targets · Java on ZX, TypeScript on ZX</p>
+              <p>
+                Changes · 59 comparable cases since 2026-12-14 · 0 regressed · 0
+                recovered · 0 added · 0 removed
+              </p>
+              <p>
+                The separate game replay compared 540 ticks at 54 checkpoints per client
+                and found 0 differences.
+              </p>
+              <p class="measurement">
+                <time datetime="2026-12-14T12:52:37.946Z"
+                  >2026-12-14 12:52:37.946 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="1.14.2"
+                  href="https://github.com/libgdx/libgdx/releases/tag/1.14.2"
+                  aria-label="libGDX reference, 1.14.2"
+                  >Reference · 1.14.2</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="libgdx-card-title">
-            <h2 class="eyebrow" id="libgdx-card-title">Inventory coverage</h2>
+          <article
+            id="libgdx-card"
+            class="standard-card"
+            aria-labelledby="libgdx-card-title"
+          >
+            <div class="card-heading"><h2 id="libgdx-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -155,8 +185,7 @@
               aria-labelledby="libgdx-diagram-title"
             >
               <title id="libgdx-diagram-title">
-                libGDX inventory: 56 public declarations with passing cases, 0 with
-                failures, 14930 untested, out of 14986.
+                Inventory · 56 passed, 0 failing, 14,930 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -176,68 +205,28 @@
                 stroke-dashoffset="-1.03308"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">0.37%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">0.4%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>56</strong> / 14,986 public declarations exercised
-            </p>
-            <ul class="chart-key" aria-label="libGDX feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/libgdx?state=pass#libgdx-features">56 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/libgdx?state=pass#libgdx-features">56</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li>
-                <i class="swatch untested" aria-hidden="true"></i
-                ><a href="/coverage/libgdx?state=untested#libgdx-features"
-                  >14,930 untested</a
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  ><a href="/coverage/libgdx?state=untested#libgdx-features"
+                    >14,930</a
+                  ></strong
                 >
               </li>
             </ul>
-            <div class="case-total">
-              <strong>59 / 59</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/libgdx?depth=single#libgdx-features"
-                >53 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-14T12:52:37.946Z"
-                >2026-12-14 12:52:37.946 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="1.14.2"
-                href="https://github.com/libgdx/libgdx/releases/tag/1.14.2"
-                aria-label="libGDX reference, 1.14.2"
-                >Reference · 1.14.2</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · Java on ZX, TypeScript on ZX</p>
-          <p>
-            <strong>Behavior</strong> · No separate behavior profile for this inventory.
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 59 comparable cases since 2026-12-14 · 0
-            regressed · 0 recovered · 0 added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="libGDX inventory categories">

@@ -146,7 +146,7 @@ def change_text(delta, make_link):
             + ' · '.join(parts) + f' · {delta["added"]:,} added · {delta["removed"]:,} removed')
 
 
-def summary(suites, *, detail=False):
+def summary(suites):
     rows = []
     for name, suite in suites.items():
         counts = Counter(r['status'] for r in suite['results'])
@@ -156,24 +156,15 @@ def summary(suites, *, detail=False):
             value = link(name, f'{n:,}', state) if n else '0'
             cells.append(f'<td data-label="{label}" class="{state}-count">{value}</td>')
         title = link(name, suite['title'])
-        if detail:
-            title += f'<small>{escape(suite["scope"])}</small>'
-            delta = change_text(suite.get('comparison'), lambda text, key: link(name, text, key))
-            title += f'<small>{delta}</small>'
+        title += f'<small>{escape(suite["scope"])}</small>'
+        delta = change_text(suite.get('comparison'), lambda text, key: link(name, text, key))
+        title += f'<small>{delta}</small>'
         rows.append(f'<tr><th scope="row">{title}</th>{"".join(cells)}'
                     f'<td data-label="Local run">{suite["measured"][:10]}</td></tr>')
     return f'''<div class="table-wrap"><table class="behavior-summary" aria-label="Behavior profiles">
       <thead><tr><th scope="col">Profile</th><th scope="col">Passed</th><th scope="col">Failed</th>
       <th scope="col">Unresolved</th><th scope="col">Local run</th></tr></thead>
       <tbody>{''.join(rows)}</tbody></table></div>'''
-
-
-def overview(suites):
-    return f'''<section id="behavior" aria-labelledby="behavior-title">
-      <div class="section-head"><h2 id="behavior-title">Behavior checks</h2>
-      <a href="/coverage/behavior">Explore results and targets →</a></div>
-      <p>These are the behavior results linked from the cards above. A program can pass one check and fail another. For example, the TypeScript upstream check compares acceptance or the first error code. Diagnostic accuracy compares every error code and source position in order.</p>
-      {summary(suites)}</section>'''
 
 
 def render(suites, write_page):
@@ -185,12 +176,11 @@ def render(suites, write_page):
                          for key, label in DIFFERENCES.items() if key in differences)
     digest = sha256(REPORT.read_bytes()).hexdigest()[:12]
     content = f'''<section id="behavior">
-        <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
         <h1>Behavior checks</h1>
-        <p>Each row counts independent observations. Select a count to see what was measured and which targets ran.
-        A case passes when all its recorded targets pass. A missing reference or unavailable target remains unresolved unless another target fails.</p>
-        <p>Some profiles reuse inputs at different levels of detail. Their counts overlap with the <a href="/coverage/conformance">conformance samples</a> and inventory checks.</p>
-        {summary(suites, detail=True)}
+        <details><summary>Measurement details</summary>
+          <p>A pass requires every recorded target to pass. Missing results are unresolved unless a target fails. Profiles may overlap.</p>
+        </details>
+        {summary(suites)}
       </section>
       <section id="observations" aria-labelledby="observations-title">
         <h2 id="observations-title">Case evidence</h2>

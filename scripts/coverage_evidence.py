@@ -69,9 +69,7 @@ def related_checks(name):
             summary = f'<span class="fail-count">{len(failed):,} mismatches</span>'
             links = ''.join(f'<li>{behavior.link("diagnostics", f"{groups[key]:,} · {label}", key)}</li>'
                             for key, label in behavior.DIFFERENCES.items() if groups[key])
-            note = (f'<p class="muted">The two compiler checks overlap. These {len(failed):,} '
-                    'programs each appear once below, grouped by how Ziran differed from '
-                    f'TypeScript.</p><ul>{links}</ul>')
+            note = f'<ul>{links}</ul>'
     # A native details element keeps the disclosure keyboard operable without
     # script and collapses every row until the reader asks for it.
     return ('<details class="related-checks">'
@@ -134,30 +132,9 @@ def profiles():
 
 
 def overview(name, suite, measured):
-    checks = []
-    fidelity = []
-    parity = []
-    for key in RELATED.get(name, ()):
-        if key not in profiles():
-            continue
-        result = profiles()[key]
-        total = len(result['results'])
-        passed = sum(row['status'] == 'pass' for row in result['results'])
-        group = fidelity if key == 'rendering' else parity if key == 'checkout' else checks
-        group.append(behavior.link(key, f'{result["title"]} · {passed:,}/{total:,} passed'))
-    if name in ('html','css','javascript','typescript'):
-        slug = 'test262' if name == 'javascript' else name
-        checks.append(f'<a href="/coverage/conformance?suite={slug}&amp;state=all#conformance-cases">Independent sample</a>')
-    related = ' · '.join(checks) if checks else 'No separate behavior profile for this inventory.'
     targets = ', '.join(escape(k) for k in suite['summary'].get('backends', {})) or 'No target breakdown'
     delta = behavior.change_text(measured.get('comparison'), lambda text,key: link(name, text, depth=key))
-    return f'''<section class="evidence-depth" aria-label="Evidence beyond the inventory">
-      <h2>What the cases cover</h2>
-      <p><strong>Inventory targets</strong> · {targets}</p>
-      <p><strong>Behavior</strong> · {related}</p>
-      <p><strong>Rendering</strong> · {' · '.join(fidelity) or 'No separate pixel comparison.'}</p>
-      <p><strong>Platform comparison</strong> · {' · '.join(parity) or 'No separate cross-platform run.'}</p>
-      <p><strong>Changes</strong> · {delta}</p></section>'''
+    return f'<p>Targets · {targets}</p><p>Changes · {delta}</p>'
 
 
 def record_comparison(name, data, suite, measured):

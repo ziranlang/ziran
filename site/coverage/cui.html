@@ -13,7 +13,7 @@
     <title>CUI coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,31 +119,54 @@
       <section id="cui" aria-labelledby="cui-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="cui-title">Ziran CUI binding</h1>
             <p>
               <strong>12 / 12 binding functions exercised.</strong> 20 / 20 cases
               passed, 0 failed.
             </p>
-
-            <p>
-              The inventory includes every public function in the pinned ziran/cui
-              binding. Headless Chromium runs a compiled ZX view with the CUI software
-              renderer and the browser C/Wasm host. Cases exercise layout, live pixels,
-              named controls, editing, keyboard and pointer actions, ranges, charts and
-              modal focus. This measurement covers the Ziran API in Chromium. It
-              excludes unbound upstream functions and other platforms.
-            </p>
             <nav class="report-links" aria-label="CUI evidence">
               <a href="#cui-features">Search inventory</a>
-              <a href="#cui-failures">Observed failures (0)</a>
+              <a href="#cui-failures">Inventory failures (0)</a>
               <a href="#cui-inputs">Source hashes</a
               ><a href="/cui/playground">Try the CUI live example →</a
               ><a href="/cui">Browse all CUI examples →</a>
             </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                The inventory includes every public function in the pinned ziran/cui
+                binding. Headless Chromium runs a compiled ZX view with the CUI software
+                renderer and the browser C/Wasm host. Cases exercise layout, live
+                pixels, named controls, editing, keyboard and pointer actions, ranges,
+                charts and modal focus. This measurement covers the Ziran API in
+                Chromium. It excludes unbound upstream functions and other platforms.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/cui?depth=single#cui-features"
+                  >6 with one registered case</a
+                >
+              </p>
+              <p>Targets · browser</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-12T14:32:37.172Z"
+                  >2026-12-12 14:32:37.172 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  href="https://yappologistic.github.io/CUI/#/"
+                  aria-label="CUI reference"
+                  >CUI reference ↗</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="cui-card-title">
-            <h2 class="eyebrow" id="cui-card-title">Inventory coverage</h2>
+          <article id="cui-card" class="standard-card" aria-labelledby="cui-card-title">
+            <div class="card-heading"><h2 id="cui-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -151,8 +174,7 @@
               aria-labelledby="cui-diagram-title"
             >
               <title id="cui-diagram-title">
-                CUI inventory: 12 Ziran binding functions with passing cases, 0 with
-                failures, 0 untested, out of 12.
+                Inventory · 12 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -173,58 +195,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>12</strong> / 12 Ziran binding functions exercised
-            </p>
-            <ul class="chart-key" aria-label="CUI feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/cui?state=pass#cui-features">12 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/cui?state=pass#cui-features">12</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>20 / 20</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/cui?depth=single#cui-features"
-                >6 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-12T14:32:37.172Z"
-                >2026-12-12 14:32:37.172 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                href="https://yappologistic.github.io/CUI/#/"
-                aria-label="CUI reference"
-                >CUI reference ↗</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · browser</p>
-          <p>
-            <strong>Behavior</strong> · No separate behavior profile for this inventory.
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p><strong>Changes</strong> · No previous comparable run</p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="CUI inventory categories">

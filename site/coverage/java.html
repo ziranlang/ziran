@@ -13,7 +13,7 @@
     <title>Java coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,81 +119,111 @@
       <section id="java" aria-labelledby="java-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="java-title">Java source frontend</h1>
             <p>
               <strong>122 / 467 JLS sections exercised.</strong> 124 / 124 cases passed,
               0 failed.
             </p>
-
-            <p>
-              The inventory counts the most specific sections of chapters 3–18 of the
-              Java SE 21 Language Specification. Each example runs on a reference JDK.
-              Ziran compiles the same source to ZX and compares output on the ZX
-              interpreter, portable JavaScript interpreter and native executable. A
-              passing example covers only the behavior it exercises. The Java class
-              library and libGDX API are outside this score.
-            </p>
             <nav class="report-links" aria-label="Java evidence">
               <a href="#java-features">Search inventory</a>
-              <a href="#java-failures">Observed failures (0)</a>
+              <a href="#java-failures">Inventory failures (0)</a>
               <a href="#java-inputs">Source hashes</a
               ><a href="/docs/java">Java frontend guide →</a
               ><a href="/coverage/libgdx">libGDX API coverage →</a>
             </nav>
+
             <details>
-              <summary>Validated frozen execution artifacts</summary>
+              <summary>Measurement details</summary>
               <p>
-                Source hashes matched before and after freezing the compiler,
-                interpreters, reference bundles, native runtime and headers. These
-                artifacts remained unchanged through case execution.
+                The inventory counts the most specific sections of chapters 3–18 of the
+                Java SE 21 Language Specification. Each example runs on a reference JDK.
+                Ziran compiles the same source to ZX and compares output on the ZX
+                interpreter, portable JavaScript interpreter and native executable. A
+                passing example covers only the behavior it exercises. The Java class
+                library and libGDX API are outside this score.
               </p>
-              <ul>
-                <li>
-                  compiler<code class="digest"
-                    >SHA-256
-                    fa03a2ea3b23f024ef8445aac9727dabc209f11f07906069726be36fb9090c3a</code
-                  >
-                </li>
-                <li>
-                  runner<code class="digest"
-                    >SHA-256
-                    6f1c80965e46c7131af49fd34814290b48941a3e51dd39aa178ab1c1063ab302</code
-                  >
-                </li>
-                <li>
-                  worker<code class="digest"
-                    >SHA-256
-                    6546d1e43696320d8c1e19473735e165d3e106aeff26f817fd7a2b08425ce838</code
-                  >
-                </li>
-                <li>
-                  native_runtime<code class="digest"
-                    >SHA-256
-                    b11a65e3e5048aed1802abfa383acd44659a209d708e791816fe2a435f77a582</code
-                  >
-                </li>
-                <li>
-                  native_headers<code class="digest"
-                    >SHA-256
-                    03695d56bf5bd60fba77505b12d25813e5adce2ea44257997547c09de8161268</code
-                  >
-                </li>
-                <li>
-                  reference<code class="digest"
-                    >SHA-256
-                    90159f97cdc399825dc31df254fbafa61278cc12b02b2f02a5ea5b2cd5bbe728</code
-                  >
-                </li>
-              </ul>
-              <p class="digest">
-                Capture SHA-256
-                17a1e18a9dde4b544bb6d797b7a50c89b06c44ef6b05aee39e80698434b493cd
+
+              <p class="depth-links">
+                <a href="/coverage/java?depth=single#java-features"
+                  >120 with one registered case</a
+                >
+              </p>
+              <p>Targets · compile, zx, portable, native</p>
+              <p>
+                Changes · 124 comparable cases since 2026-12-14 · 0 regressed · 0
+                recovered · 0 added · 0 removed
+              </p>
+              <details>
+                <summary>Validated frozen execution artifacts</summary>
+                <p>
+                  Source hashes matched before and after freezing the compiler,
+                  interpreters, reference bundles, native runtime and headers. These
+                  artifacts remained unchanged through case execution.
+                </p>
+                <ul>
+                  <li>
+                    compiler<code class="digest"
+                      >SHA-256
+                      fa03a2ea3b23f024ef8445aac9727dabc209f11f07906069726be36fb9090c3a</code
+                    >
+                  </li>
+                  <li>
+                    runner<code class="digest"
+                      >SHA-256
+                      6f1c80965e46c7131af49fd34814290b48941a3e51dd39aa178ab1c1063ab302</code
+                    >
+                  </li>
+                  <li>
+                    worker<code class="digest"
+                      >SHA-256
+                      6546d1e43696320d8c1e19473735e165d3e106aeff26f817fd7a2b08425ce838</code
+                    >
+                  </li>
+                  <li>
+                    native_runtime<code class="digest"
+                      >SHA-256
+                      b11a65e3e5048aed1802abfa383acd44659a209d708e791816fe2a435f77a582</code
+                    >
+                  </li>
+                  <li>
+                    native_headers<code class="digest"
+                      >SHA-256
+                      03695d56bf5bd60fba77505b12d25813e5adce2ea44257997547c09de8161268</code
+                    >
+                  </li>
+                  <li>
+                    reference<code class="digest"
+                      >SHA-256
+                      90159f97cdc399825dc31df254fbafa61278cc12b02b2f02a5ea5b2cd5bbe728</code
+                    >
+                  </li>
+                </ul>
+                <p class="digest">
+                  Capture SHA-256
+                  17a1e18a9dde4b544bb6d797b7a50c89b06c44ef6b05aee39e80698434b493cd
+                </p>
+              </details>
+              <p class="measurement">
+                <time datetime="2026-12-14T12:52:35.945Z"
+                  >2026-12-14 12:52:35.945 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="Java SE 21"
+                  href="https://docs.oracle.com/javase/specs/jls/se21/html/index.html"
+                  aria-label="Java reference, Java SE 21"
+                  >Reference · Java SE 21</a
+                >
               </p>
             </details>
           </div>
-          <article class="standard-card" aria-labelledby="java-card-title">
-            <h2 class="eyebrow" id="java-card-title">Inventory coverage</h2>
+          <article
+            id="java-card"
+            class="standard-card"
+            aria-labelledby="java-card-title"
+          >
+            <div class="card-heading"><h2 id="java-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -201,8 +231,7 @@
               aria-labelledby="java-diagram-title"
             >
               <title id="java-diagram-title">
-                Java inventory: 122 JLS sections with passing cases, 0 with failures,
-                345 untested, out of 467.
+                Inventory · 122 passed, 0 failing, 345 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -222,66 +251,26 @@
                 stroke-dashoffset="-72.22300"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">26.12%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">26.1%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>122</strong> / 467 JLS sections exercised
-            </p>
-            <ul class="chart-key" aria-label="Java feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/java?state=pass#java-features">122 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/java?state=pass#java-features">122</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li>
-                <i class="swatch untested" aria-hidden="true"></i
-                ><a href="/coverage/java?state=untested#java-features">345 untested</a>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  ><a href="/coverage/java?state=untested#java-features">345</a></strong
+                >
               </li>
             </ul>
-            <div class="case-total">
-              <strong>124 / 124</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/java?depth=single#java-features"
-                >120 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-14T12:52:35.945Z"
-                >2026-12-14 12:52:35.945 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="Java SE 21"
-                href="https://docs.oracle.com/javase/specs/jls/se21/html/index.html"
-                aria-label="Java reference, Java SE 21"
-                >Reference · Java SE 21</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · compile, zx, portable, native</p>
-          <p>
-            <strong>Behavior</strong> · No separate behavior profile for this inventory.
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 124 comparable cases since 2026-12-14 · 0
-            regressed · 0 recovered · 0 added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="Java inventory categories">

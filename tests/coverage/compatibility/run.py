@@ -3,8 +3,8 @@
 import argparse
 import json
 from pathlib import Path
-import re
 import subprocess
+import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -12,25 +12,33 @@ MODULE = ROOT / "modules/react"
 PLATFORMS = ("android", "android-ndk", "linux", "windows")
 
 
+def public_exports(package):
+    entries = json.loads((MODULE / "zx-package.json").read_text())["entries"]
+    key = {"react-native": "native", "react-dom": "dom", "react-dom/client": "client"}[package]
+    source = MODULE / entries[key]["source"]
+    if source.suffix != ".c":
+        raise ValueError(f"Expected a C99 entry for {package}")
+    # Inspect the same image published for this entry. Dependencies share the
+    # image, but their private names do not belong to the public entry.
+    with tempfile.TemporaryDirectory(prefix="react-exports-") as scratch:
+        image = Path(scratch) / (key + ".zx")
+        subprocess.run([ROOT / "ziran", "build", source, "-o", image],
+                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        api = json.loads(subprocess.check_output([ROOT / "ziran", "inspect", image], cwd=ROOT))
+    if not 0 <= api["root"] < len(api["modules"]):
+        raise ValueError(f"No root module in {package}")
+    return {binding["name"] for binding in api["modules"][api["root"]]["exports"]}
+
+
 def exports(name):
     sources = json.loads((HERE / "exports.json").read_text())
-    paths = {"react-dom": "dom.ts", "react-dom/client": "client.ts"}
     missing, exposed = [], []
     for entry in sources:
         package = entry["name"]
         if package.split("/")[0] != name:
             continue
         version = entry["version"]
-        if package == "react-native":
-            native = (MODULE / "native.c").read_text()
-            implemented = set(re.findall(r'\bzxv_export\(\s*"(\w+)"', native))
-            declarations = (MODULE / "native.d.ts").read_text()
-            implemented &= set(
-                re.findall(r"^export declare const (\w+)", declarations, re.M)
-            )
-        else:
-            source = (MODULE / paths[package]).read_text()
-            implemented = set(re.findall(r"^export const (\w+)", source, re.M))
+        implemented = public_exports(package)
         for symbol in entry["exports"]:
             bucket = exposed if symbol in implemented else missing
             bucket.append(f"{package}.{symbol}")

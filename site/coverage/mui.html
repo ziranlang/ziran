@@ -13,7 +13,7 @@
     <title>MUI coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,30 +119,89 @@
       <section id="mui" aria-labelledby="mui-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="mui-title">Material UI components</h1>
             <p>
               <strong>129 / 129 inventory features exercised.</strong> 260 / 260 cases
               passed, 0 failed.
             </p>
-
-            <p>
-              The inventory covers stable PascalCase default re-exports from the pinned
-              Material UI entry. Chromium compares the same TSX with upstream Material
-              UI and the ZX material module. Cases check selected interactions,
-              accessible roles, element structure and layout. A passing case covers only
-              its tested props and behavior.
-            </p>
             <nav class="report-links" aria-label="MUI evidence">
               <a href="#mui-features">Search inventory</a>
-              <a href="#mui-failures">Observed failures (0)</a>
+              <a href="#mui-failures">Inventory failures (0)</a>
               <a href="#mui-inputs">Source hashes</a
               ><a href="/mui#showcase">Try the MUI live example →</a
               ><a href="/mui">Browse all MUI examples →</a>
             </nav>
+            <details class="related-checks">
+              <summary>
+                Related checks<span class="related-total">3 profiles</span>
+              </summary>
+              <ul>
+                <li>
+                  <span>Accessibility</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
+                      >16 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Screen reader</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=reader&amp;state=pass#observations"
+                      >6 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Application workflows</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
+                      >18 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </details>
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                The inventory covers stable PascalCase default re-exports from the
+                pinned Material UI entry. Chromium compares the same TSX with upstream
+                Material UI and the ZX material module. Cases check selected
+                interactions, accessible roles, element structure and layout. A passing
+                case covers only its tested props and behavior.
+              </p>
+
+              <p>Targets · compile, browser</p>
+              <p>
+                Changes · 255 comparable cases since 2026-12-13 · 0 regressed ·
+                <a href="/coverage/mui?depth=recovered#mui-features">45 recovered</a> ·
+                0 added · 0 removed
+              </p>
+
+              <p class="measurement">
+                <time datetime="2026-12-13T22:09:46.229Z"
+                  >2026-12-13 22:09:46.229 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="9.6.0"
+                  href="https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs"
+                  aria-label="MUI reference, 9.6.0"
+                  >Reference · 9.6.0</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="mui-card-title">
-            <h2 class="eyebrow" id="mui-card-title">Inventory coverage</h2>
+          <article id="mui-card" class="standard-card" aria-labelledby="mui-card-title">
+            <div class="card-heading"><h2 id="mui-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -150,8 +209,7 @@
               aria-labelledby="mui-diagram-title"
             >
               <title id="mui-diagram-title">
-                MUI inventory: 129 features with passing cases, 0 with failures, 0
-                untested, out of 129.
+                Inventory · 129 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -172,69 +230,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total"><strong>129</strong> / 129 features exercised</p>
-            <ul class="chart-key" aria-label="MUI feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/mui?state=pass#mui-features">129 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/mui?state=pass#mui-features">129</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>260 / 260</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-13T22:09:46.229Z"
-                >2026-12-13 22:09:46.229 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="9.6.0"
-                href="https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs"
-                aria-label="MUI reference, 9.6.0"
-                >Reference · 9.6.0</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · compile, browser</p>
-          <p>
-            <strong>Behavior</strong> ·
-            <a href="/coverage/behavior?suite=accessibility&amp;state=all#observations"
-              >Accessibility · 16/16 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=reader&amp;state=all#observations"
-              >Screen reader · 6/6 passed</a
-            >
-            ·
-            <a href="/coverage/behavior?suite=workflows&amp;state=all#observations"
-              >Application workflows · 18/18 passed</a
-            >
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 255 comparable cases since 2026-12-13 · 0
-            regressed ·
-            <a href="/coverage/mui?depth=recovered#mui-features">45 recovered</a> · 0
-            added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="MUI inventory categories">

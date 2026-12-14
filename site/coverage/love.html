@@ -13,7 +13,7 @@
     <title>LÖVE coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,31 +119,59 @@
       <section id="love" aria-labelledby="love-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="love-title">LÖVE API</h1>
             <p>
               <strong>1,774 / 1,774 inventory features exercised.</strong> 1,793 / 1,793
               cases passed, 0 failed.
             </p>
-
-            <p>
-              Pinned LÖVE 11.5 API functions, callbacks, declared object methods and
-              enum values across all modules. Compiled Lua exercises the C
-              implementation on native Linux with private Xvfb and in headless Chromium
-              with the browser C/Wasm and WebGL providers. Cases pass only when both
-              backends pass. Unsupported APIs stay in the denominator. API coverage is
-              separate from Lua language coverage; passing cases do not establish full
-              LÖVE compatibility.
-            </p>
             <nav class="report-links" aria-label="LÖVE evidence">
               <a href="#love-features">Search inventory</a>
-              <a href="#love-failures">Observed failures (0)</a>
+              <a href="#love-failures">Inventory failures (0)</a>
               <a href="#love-inputs">Source hashes</a
               ><a href="/examples/love">Try the LÖVE live example →</a>
             </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Pinned LÖVE 11.5 API functions, callbacks, declared object methods and
+                enum values across all modules. Compiled Lua exercises the C
+                implementation on native Linux with private Xvfb and in headless
+                Chromium with the browser C/Wasm and WebGL providers. Cases pass only
+                when both backends pass. Unsupported APIs stay in the denominator. API
+                coverage is separate from Lua language coverage; passing cases do not
+                establish full LÖVE compatibility.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/love?depth=single#love-features"
+                  >1,757 with one registered case</a
+                >
+              </p>
+              <p>Targets · native Lua/C, browser C/Wasm</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-12T03:02:32.900Z"
+                  >2026-12-12 03:02:32.900 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="11.5 / 447486c14b7a"
+                  href="https://github.com/love2d-community/love-api/tree/447486c14b7af6ffb610c47d9b800703b4e628f4"
+                  aria-label="LÖVE reference, 11.5 / 447486c14b7a"
+                  >Reference · 11.5 / 447486c14b7a</a
+                >
+              </p>
+            </details>
           </div>
-          <article class="standard-card" aria-labelledby="love-card-title">
-            <h2 class="eyebrow" id="love-card-title">Inventory coverage</h2>
+          <article
+            id="love-card"
+            class="standard-card"
+            aria-labelledby="love-card-title"
+          >
+            <div class="card-heading"><h2 id="love-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -151,8 +179,7 @@
               aria-labelledby="love-diagram-title"
             >
               <title id="love-diagram-title">
-                LÖVE inventory: 1774 features with passing cases, 0 with failures, 0
-                untested, out of 1774.
+                Inventory · 1,774 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -173,59 +200,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>1,774</strong> / 1,774 features exercised
-            </p>
-            <ul class="chart-key" aria-label="LÖVE feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/love?state=pass#love-features">1,774 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/love?state=pass#love-features">1,774</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>1,793 / 1,793</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/love?depth=single#love-features"
-                >1,757 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-12T03:02:32.900Z"
-                >2026-12-12 03:02:32.900 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="11.5 / 447486c14b7a"
-                href="https://github.com/love2d-community/love-api/tree/447486c14b7af6ffb610c47d9b800703b4e628f4"
-                aria-label="LÖVE reference, 11.5 / 447486c14b7a"
-                >Reference · 11.5 / 447486c14b7a</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · native Lua/C, browser C/Wasm</p>
-          <p>
-            <strong>Behavior</strong> · No separate behavior profile for this inventory.
-          </p>
-          <p><strong>Rendering</strong> · No separate pixel comparison.</p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p><strong>Changes</strong> · No previous comparable run</p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="LÖVE inventory categories">

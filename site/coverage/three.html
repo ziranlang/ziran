@@ -13,7 +13,7 @@
     <title>Three.js coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../assets/coverage.css?v=bdfbe82e46cb" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d9875130bebb" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -119,87 +119,138 @@
       <section id="three" aria-labelledby="three-title">
         <div class="suite-overview">
           <div>
-            <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
             <h1 id="three-title">Three.js API</h1>
             <p>
               <strong>422 / 422 named exports exercised.</strong> 422 / 422 cases
               passed, 0 failed.
             </p>
-
-            <p>
-              Every named export of the pinned Three.js r180 module is in the inventory,
-              including constants. Cases compare specific constructors, transforms,
-              geometry and material settings with the upstream implementation. Ziran
-              runs the C-backed API in the ZX interpreter and a compiled native
-              executable. Passing a case describes just that operation. Pixel
-              equivalence, add-ons and full class behavior are outside this measurement.
-            </p>
             <nav class="report-links" aria-label="Three.js evidence">
               <a href="#three-features">Search inventory</a>
-              <a href="#three-failures">Observed failures (0)</a>
+              <a href="#three-failures">Inventory failures (0)</a>
               <a href="#three-inputs">Source hashes</a
               ><a href="/examples/three">Try the Three.js live example →</a>
             </nav>
-            <details>
-              <summary>Validated frozen execution artifacts</summary>
-              <p>
-                Source hashes matched before and after freezing the compiler,
-                interpreter, Three module, probe image, reference observations, native
-                runtime and headers. These artifacts remained unchanged through case
-                execution.
-              </p>
+            <details class="related-checks">
+              <summary>
+                Related checks<span class="related-total">1 profile</span>
+              </summary>
               <ul>
                 <li>
-                  compiler<code class="digest"
-                    >SHA-256
-                    8c3630c91fe69a1d02488a08d757bbe20fe85d94292cddfe6ac43c2d8095e477</code
-                  >
-                </li>
-                <li>
-                  runner<code class="digest"
-                    >SHA-256
-                    7c28793161a9cabf5b5680997314fb82e83c1cede71b726d2b92aa2fcc052cc0</code
-                  >
-                </li>
-                <li>
-                  module<code class="digest"
-                    >SHA-256
-                    c65e2acc5d4cbfe04d4bf34d396b18983891fc9882bf95a3dc5e1bbe6d966efa</code
-                  >
-                </li>
-                <li>
-                  image<code class="digest"
-                    >SHA-256
-                    3f79d57373bf4c6b7e886e57cb80f99b9e53d81c3db57c44a7905a4986a66fdc</code
-                  >
-                </li>
-                <li>
-                  reference<code class="digest"
-                    >SHA-256
-                    2fc0f0906af38c79b0744bdca51a0840da7d5999eaee2db21c7a81d0a31f5da6</code
-                  >
-                </li>
-                <li>
-                  native_runtime<code class="digest"
-                    >SHA-256
-                    66851fb6d6531d7da32b8ff8b40c4b94e5095877158e81aa909709b1c1f2da3d</code
-                  >
-                </li>
-                <li>
-                  native_headers<code class="digest"
-                    >SHA-256
-                    e03aa4e4fd350ab23e13e12ad18610b2779b73cb8dbe4a4aef531dee575da5b8</code
+                  <span>Visual rendering</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                      >72 passed</a
+                    ></span
                   >
                 </li>
               </ul>
-              <p class="digest">
-                Capture SHA-256
-                807c5a52a7a9c141d59aac26ccf28e9f88dc3be24d382774fdbf0e4228312522
+            </details>
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Every named export of the pinned Three.js r180 module is in the
+                inventory, including constants. Cases compare specific constructors,
+                transforms, geometry and material settings with the upstream
+                implementation. Ziran runs the C-backed API in the ZX interpreter and a
+                compiled native executable. Passing a case describes just that
+                operation. Pixel equivalence, add-ons and full class behavior are
+                outside this measurement.
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/three?depth=constants#three-features"
+                  >196 constant exports</a
+                >
+                ·
+                <a href="/coverage/three?depth=single#three-features"
+                  >422 with one registered case</a
+                >
+              </p>
+              <p>Targets · zx, native</p>
+              <p>
+                Changes · 422 comparable cases since 2026-12-13 · 0 regressed · 0
+                recovered · 0 added · 0 removed
+              </p>
+              <details>
+                <summary>Validated frozen execution artifacts</summary>
+                <p>
+                  Source hashes matched before and after freezing the compiler,
+                  interpreter, Three module, probe image, reference observations, native
+                  runtime and headers. These artifacts remained unchanged through case
+                  execution.
+                </p>
+                <ul>
+                  <li>
+                    compiler<code class="digest"
+                      >SHA-256
+                      8c3630c91fe69a1d02488a08d757bbe20fe85d94292cddfe6ac43c2d8095e477</code
+                    >
+                  </li>
+                  <li>
+                    runner<code class="digest"
+                      >SHA-256
+                      7c28793161a9cabf5b5680997314fb82e83c1cede71b726d2b92aa2fcc052cc0</code
+                    >
+                  </li>
+                  <li>
+                    module<code class="digest"
+                      >SHA-256
+                      c65e2acc5d4cbfe04d4bf34d396b18983891fc9882bf95a3dc5e1bbe6d966efa</code
+                    >
+                  </li>
+                  <li>
+                    image<code class="digest"
+                      >SHA-256
+                      3f79d57373bf4c6b7e886e57cb80f99b9e53d81c3db57c44a7905a4986a66fdc</code
+                    >
+                  </li>
+                  <li>
+                    reference<code class="digest"
+                      >SHA-256
+                      2fc0f0906af38c79b0744bdca51a0840da7d5999eaee2db21c7a81d0a31f5da6</code
+                    >
+                  </li>
+                  <li>
+                    native_runtime<code class="digest"
+                      >SHA-256
+                      66851fb6d6531d7da32b8ff8b40c4b94e5095877158e81aa909709b1c1f2da3d</code
+                    >
+                  </li>
+                  <li>
+                    native_headers<code class="digest"
+                      >SHA-256
+                      e03aa4e4fd350ab23e13e12ad18610b2779b73cb8dbe4a4aef531dee575da5b8</code
+                    >
+                  </li>
+                </ul>
+                <p class="digest">
+                  Capture SHA-256
+                  807c5a52a7a9c141d59aac26ccf28e9f88dc3be24d382774fdbf0e4228312522
+                </p>
+              </details>
+              <p class="measurement">
+                <time datetime="2026-12-14T00:23:59.167Z"
+                  >2026-12-14 00:23:59.167 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="0.180.0"
+                  href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+                  aria-label="Three.js reference, 0.180.0"
+                  >Reference · 0.180.0</a
+                >
               </p>
             </details>
           </div>
-          <article class="standard-card" aria-labelledby="three-card-title">
-            <h2 class="eyebrow" id="three-card-title">Inventory coverage</h2>
+          <article
+            id="three-card"
+            class="standard-card"
+            aria-labelledby="three-card-title"
+          >
+            <div class="card-heading"><h2 id="three-card-title">Inventory</h2></div>
             <svg
               class="coverage-ring"
               viewBox="0 0 120 120"
@@ -207,8 +258,7 @@
               aria-labelledby="three-diagram-title"
             >
               <title id="three-diagram-title">
-                Three.js inventory: 422 named exports with passing cases, 0 with
-                failures, 0 untested, out of 422.
+                Inventory · 422 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -229,71 +279,25 @@
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-              <text class="ring-label" x="60" y="73" text-anchor="middle">
-                exercised
-              </text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
-            <p class="feature-total">
-              <strong>422</strong> / 422 named exports exercised
-            </p>
-            <ul class="chart-key" aria-label="Three.js feature evidence">
+            <ul class="chart-key" aria-label="Inventory">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/three?state=pass#three-features">422 passing</a>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/three?state=pass#three-features">422</a></strong
+                >
               </li>
-              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
-              <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
             </ul>
-            <div class="case-total">
-              <strong>422 / 422</strong> registered cases pass<span
-                >0 failing cases · 100% case pass rate</span
-              >
-            </div>
-            <p class="depth-links">
-              <a href="/coverage/three?depth=constants#three-features"
-                >196 constant exports</a
-              >
-              ·
-              <a href="/coverage/three?depth=single#three-features"
-                >422 with one registered case</a
-              >
-            </p>
-            <p class="measurement">
-              Measured
-              <time datetime="2026-12-14T00:23:59.167Z"
-                >2026-12-14 00:23:59.167 UTC</time
-              >
-            </p>
-
-            <div class="card-actions">
-              <a
-                class="baseline"
-                title="0.180.0"
-                href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
-                aria-label="Three.js reference, 0.180.0"
-                >Reference · 0.180.0</a
-              >
-            </div>
           </article>
         </div>
-        <section class="evidence-depth" aria-label="Evidence beyond the inventory">
-          <h2>What the cases cover</h2>
-          <p><strong>Inventory targets</strong> · zx, native</p>
-          <p>
-            <strong>Behavior</strong> · No separate behavior profile for this inventory.
-          </p>
-          <p>
-            <strong>Rendering</strong> ·
-            <a href="/coverage/behavior?suite=rendering&amp;state=all#observations"
-              >Visual rendering · 72/72 passed</a
-            >
-          </p>
-          <p><strong>Platform comparison</strong> · No separate cross-platform run.</p>
-          <p>
-            <strong>Changes</strong> · 422 comparable cases since 2026-12-13 · 0
-            regressed · 0 recovered · 0 added · 0 removed
-          </p>
-        </section>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
           <table class="inventory" aria-label="Three.js inventory categories">

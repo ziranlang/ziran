@@ -6,7 +6,7 @@
 #include <stdlib.h>
 
 static int preferred_width(Bundle *b, int idx, int available, int size, int font,
-                           int weight, int italic) {
+                           int weight, int italic, int in_auto_button) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
   int dm, dp, ds;
@@ -16,14 +16,16 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
   if (st->html) {
     padding += css_border_width(st, 1) + css_border_width(st, 3);
   }
-  if (st->basis_mode == STYLE_PX || st->basis_mode == STYLE_PERCENT) {
+  if (st->basis_mode == STYLE_PX ||
+      (st->basis_mode == STYLE_PERCENT && !in_auto_button)) {
     int basis =
         st->basis_mode == STYLE_PERCENT ? available * st->basis / 100 : st->basis;
     return layout_limit_width(st, basis > padding ? basis : padding, available) +
            margins;
   }
   if (st->basis_mode != STYLE_CONTENT && (st->flags & STYLE_WIDTH) &&
-      st->width_mode != STYLE_AUTO) {
+      st->width_mode != STYLE_AUTO &&
+      !(in_auto_button && st->width_mode == STYLE_PERCENT)) {
     return layout_limit_width(st, layout_resolve_width(st, available, 0), available) +
            margins;
   }
@@ -39,6 +41,14 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
     return layout_limit_width(st, n->child ? n->child->scene.w : 100, available) +
            margins;
   }
+  int width = layout_content_width(b, n, available, size, font, weight, italic,
+                                   in_auto_button || kind == ELEM_BUTTON);
+  return layout_limit_width(st, width + padding, available) + margins;
+}
+
+int layout_content_width(Bundle *b, const Node *n, int available, int size, int font,
+                         int weight, int italic, int in_auto_button) {
+  const Style *st = &b->style[n->style_id];
   const char *text = n->text ? n->text : "";
   int width = layout_text_width(
       n, st, (TextFont){font, size, weight, italic, st->letter_spacing});
@@ -56,7 +66,10 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
         layout_node_kind(b, &b->node[child]) == ELEM_INLINE) {
       continue;
     }
-    int w = preferred_width(b, child, available, size, font, weight, italic);
+    /* The button has no definite width yet. A percentage on its label
+     * resolves only after the button's natural size has been measured. */
+    int w = preferred_width(b, child, available, size, font, weight, italic,
+                            in_auto_button);
     if (row) {
       children += w;
     } else if (w > children) {
@@ -71,7 +84,7 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
   if (children > width) {
     width = children;
   }
-  return layout_limit_width(st, width + padding, available) + margins;
+  return width;
 }
 
 /* Stable sort by CSS order keeps document order for equal values. */
@@ -209,7 +222,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   }
 
   for (int i = 0; i < nk; i++) {
-    widths[i] = preferred_width(b, kids[i], cw, size, font, weight, italic);
+    widths[i] = preferred_width(b, kids[i], cw, size, font, weight, italic, 0);
     widths[i] = layout_limit_width(&b->style[b->node[kids[i]].style_id], widths[i], cw);
     if (widths[i] < 0) {
       widths[i] = 0;

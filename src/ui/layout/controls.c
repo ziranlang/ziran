@@ -335,6 +335,13 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
       visual_children++;
     }
   }
+  if (visual_children && (!(st->flags & STYLE_WIDTH) || st->width_mode == STYLE_AUTO)) {
+    /* A nested label lives on its own node. Measuring the button's direct
+     * text alone would leave only the horizontal padding for its contents. */
+    int content = layout_content_width(b, n, avail, size, font, weight, italic, 1);
+    int preferred = content + pl + pr;
+    bwidth = layout_limit_width(st, preferred < avail ? preferred : avail, avail);
+  }
   int content_width = bwidth - pl - pr;
   if (content_width < 1) {
     content_width = 1;

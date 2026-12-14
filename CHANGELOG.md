@@ -97,6 +97,12 @@
 
 ### TypeScript
 
+- Preserve recursive generic arguments, merged interfaces and constructor
+  overloads. Check abstract constructors, methods and accessor declarations.
+- Track tuple positions through indexing and mapped types, fold enum
+  constants, and diagnose invalid operator operands and assignment targets.
+- Recover from missing expressions and overload implementations so later
+  declarations retain their own diagnostics and computed-name bindings.
 - Preserve alternatives through TypeScript object spreads and check constructor
   returns, initialization order and global `Symbol` redeclarations.
 - Diagnose strict TypeScript identifiers and misplaced parameter modifiers

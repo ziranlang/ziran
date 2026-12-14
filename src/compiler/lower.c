@@ -738,8 +738,6 @@ static uint32_t thunk(Function *f, Node *node) {
   return close_child(f, &child, node);
 }
 
-static int binary_id(const char *);
-
 /* An object pattern that reads no property still rejects null and undefined. */
 static void require_object_coercible(Function *f, uint32_t value) {
   uint32_t nonnull = TEMP(f, BINARY, binary_id("!=="), value, TEMP(f, NULL));
@@ -1294,18 +1292,6 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   }
   return child.generator ? generator_function(f, child.generator, wrapped, node)
                          : wrapped;
-}
-
-static int binary_id(const char *op) {
-  static const char *const ops[] = {
-      "+",  "-", "*", "/", "%",  "**", "===", "!==", "<",  "<=", ">",
-      ">=", "&", "|", "^", "<<", ">>", ">>>", "in",  "==", "!="};
-  for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
-    if (!strcmp(op, ops[i])) {
-      return i;
-    }
-  }
-  return -1;
 }
 
 /* Typed source constructs with a plain call, and its factories need not be

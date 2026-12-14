@@ -55,6 +55,16 @@ static Node *parse_namespace(Parser *p) {
       continue;
     }
     if (member->kind == N_VARIABLES) {
+      /* The parser attaches qualified type exports after their namespace
+       * binding. Exporting that binding also exports these nested names. */
+      if (member->flags & F_NAMESPACE) {
+        for (Node *nested = member->next;
+             nested && (nested->flags & F_NAMESPACE) &&
+             (nested->kind == N_TYPE || nested->kind == N_INTERFACE);
+             nested = nested->next) {
+          nested->flags |= F_EXPORT;
+        }
+      }
       for (Node *b = member->items; b; b = b->next) {
         if (b->a->kind != N_NAME) {
           source_error(b->source, b->start, "namespace exports require a name");
@@ -74,23 +84,17 @@ static Node *parse_namespace(Parser *p) {
       char *qualified = source_alloc(name->source->arena, size);
       snprintf(qualified, size, "%s.%s", name->text, member->text);
       Node *alias = class_node(member, member->kind, qualified);
-      alias->annotation = member->annotation;
-      if (member->kind == N_INTERFACE) {
-        /* The local and qualified names merge in separate scopes. Sharing
-         * their mutable member lists would splice a reopened interface into
-         * itself on the second merge. Preserve each member's type syntax. */
-        Node *shape = alias->annotation = class_node(member, N_TYPE_OBJECT, NULL);
-        *shape = *member->annotation;
-        Node **end = &shape->items;
-        for (Node *item = member->annotation->items; item; item = item->next) {
-          Node *copy = *end = class_node(item, item->kind, item->text);
-          *copy = *item;
-          end = &copy->next;
-        }
-        *end = NULL;
-      }
-      alias->type_parameters = member->type_parameters;
-      alias->a = member->a;
+      /* A namespace export is checked in both the local scope and the
+       * reopened namespace. Neither the member list nor cached type references
+       * (including recursive return types) can be shared across those scopes. */
+      alias->flags = F_NAMESPACE | (member->flags & F_ENUM);
+      member->d = alias;
+      alias->name_start = member->name_start;
+      Arena *arena = name->source->arena;
+      alias->annotation = frontend_copy_type_syntax(arena, member->annotation);
+      alias->type_parameters =
+          frontend_copy_type_syntax(arena, member->type_parameters);
+      alias->a = frontend_copy_type_syntax(arena, member->a);
       parse_append(&types, &type_tail, alias);
     } else {
       source_error(member->source, member->start, "invalid namespace export");
@@ -103,6 +107,40 @@ static Node *parse_namespace(Parser *p) {
   }
   binding->next = types;
   return binding;
+}
+
+/* Evaluate only constant numeric operands. In particular a name cannot be
+ * treated as a global constant until the binder has resolved its symbol. */
+int source_enum_number(Node *n, double *out) {
+  if (n->kind == N_NUMBER) {
+    *out = n->number;
+    return 1;
+  }
+  if (n->kind == N_NAME && n->symbol &&
+      n->symbol->builtin == FRONTEND_GLOBAL_CONSTANT &&
+      (!strcmp(n->text, "NaN") || !strcmp(n->text, "Infinity"))) {
+    *out = !strcmp(n->text, "NaN") ? NAN : INFINITY;
+    return 1;
+  }
+  double a, b;
+  if (n->kind == N_UNARY &&
+      (!strcmp(n->text, "+") || !strcmp(n->text, "-") || !strcmp(n->text, "~")) &&
+      source_enum_number(n->a, &a)) {
+    *out = !strcmp(n->text, "~")   ? zx_unary(NULL, 3, zx_number(a)).number
+           : !strcmp(n->text, "-") ? -a
+                                   : a;
+    return 1;
+  }
+  if (n->kind == N_BINARY) {
+    int op = binary_id(n->text);
+    /* Arithmetic and bitwise operations on numbers require no runtime state. */
+    if (((op >= 0 && op <= 5) || (op >= 12 && op <= 17)) &&
+        source_enum_number(n->a, &a) && source_enum_number(n->b, &b)) {
+      *out = zx_binary(NULL, op, zx_number(a), zx_number(b)).number;
+      return 1;
+    }
+  }
+  return 0;
 }
 
 /* An enum member in a type denotes the member's value. Preserve literals
@@ -125,8 +163,9 @@ static Node *enum_member_type(Node *name, Node *member, Node *value) {
       literal->number = value->number;
     }
   } else {
-    alias->annotation = class_node(member, N_TYPE_QUERY, member->text);
-    alias->annotation->a = class_node(name, N_TYPE_QUERY, name->text);
+    /* A computed member must be numeric. The initializer is checked at
+     * its binding, even when its alias is exported to another scope. */
+    alias->annotation = class_node(member, N_TYPE_NAME, "number");
   }
   return alias;
 }
@@ -134,13 +173,19 @@ static Node *enum_member_type(Node *name, Node *member, Node *value) {
 static Node *parse_enum(Parser *p, int exported, int constant) {
   Lexer *l = &p->lex;
   Node *name = make(p, N_NAME);
+  if (parse_keyword(l)) {
+    source_syntax_error(l->source, name->start,
+                        "TS1359: Identifier expected. '%s' is a reserved word.",
+                        l->token.text);
+  }
   name->text = parse_name(p);
   Node *object = make(p, N_OBJECT), *tail = NULL;
   Node *shape = make(p, N_TYPE_OBJECT), *last_property = NULL;
   Node *body = make(p, N_BLOCK), *last = NULL;
+  shape->flags |= F_ENUM;
   int reverse_index = 0;
   Node *alias = class_node(name, N_TYPE, name->text), *last_type = alias;
-  int implicit_first = 0;
+  alias->flags |= F_ENUM;
   for (;;) {
     Node *previous = NULL, *previous_value = NULL;
     int numeric = 1;
@@ -150,16 +195,12 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
       if (token_is(l, ",")) {
         source_error(l->source, member->start, "TS1132: Enum member expected.");
       }
-      if (l->token.kind == TOK_NUMBER) {
-        source_error(l->source, member->start,
-                     "TS2452: An enum member cannot have a numeric name.");
+      int numeric_name = l->token.kind == TOK_NUMBER;
+      if (numeric_name) {
+        source_diagnostic(l->source, member->start,
+                          "TS2452: An enum member cannot have a numeric name.");
       }
       member->text = parse_name(p);
-      if (token_is(l, ":")) {
-        source_error(
-            l->source, l->token.start,
-            "TS1357: An enum member name must be followed by a ',', '=', or '}'.");
-      }
       Node *value;
       if (token_take(l, "=")) {
         value = parse_expression(p, 2);
@@ -176,15 +217,23 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
         value->b = class_node(member, N_NUMBER, NULL);
         value->b->number = 1;
       } else {
-        if (implicit_first) {
-          source_error(l->source, member->start,
-                       "TS2432: Only one declaration of a merged enum can omit the "
-                       "first initializer.");
+        if (alias->name_start) {
+          source_diagnostic(
+              l->source, member->start,
+              "TS2432: Only one declaration of a merged enum can omit the "
+              "first initializer.");
         }
-        implicit_first = 1;
+        alias->name_start = member->start;
         value = class_node(member, N_NUMBER, NULL);
       }
-      Node *type = enum_member_type(name, member, value);
+      Node *constant_value = value;
+      double number;
+      if (value->kind != N_NUMBER && source_enum_number(value, &number) &&
+          isfinite(number)) {
+        constant_value = class_node(value, N_NUMBER, NULL);
+        constant_value->number = number;
+      }
+      Node *type = enum_member_type(name, member, constant_value);
       last_type->next = type;
       last_type = type;
       if (alias->annotation) {
@@ -201,12 +250,21 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
           type->annotation->kind == N_TYPE_LITERAL
               ? type->annotation
               : class_node(member, N_TYPE_NAME, numeric ? "number" : "string");
-      parse_append(&shape->items, &last_property, prop);
+      /* Invalid numeric names cannot also declare a forward property
+       * conflicting with the enum's generated reverse index. */
+      if (!numeric_name) {
+        parse_append(&shape->items, &last_property, prop);
+      }
       reverse_index |= numeric;
       if (!p->ambient) {
         Node *binding = class_binding(member, value);
-        if (type->annotation->kind == N_TYPE_LITERAL) {
+        if (value->kind == N_NUMBER || value->kind == N_STRING) {
           binding->items->annotation = type->annotation;
+        } else {
+          binding->items->flags |= F_ENUM_INITIALIZER;
+          if (constant) {
+            binding->items->flags |= F_CONST_ENUM_INITIALIZER;
+          }
         }
         parse_append(&body->items, &last, binding);
         namespace_property(object, &tail, member);
@@ -219,9 +277,31 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
         }
       }
       previous = member;
-      previous_value = value;
-      if (!token_is(l, "}")) {
-        token_expect(l, ",");
+      previous_value = constant_value;
+      if (!token_is(l, "}") && !token_take(l, ",")) {
+        /* Resume at the next potential member or separator. */
+        do {
+          source_syntax_diagnostic(
+              l->source, l->token.start,
+              "TS1357: An enum member name must be followed by a ',', '=', or '}'.");
+          p->syntax_error = 1;
+          if (l->token.kind == TOK_END) {
+            break;
+          }
+          if (token_take(l, ";")) {
+            break;
+          }
+          if (l->token.kind != TOK_NAME && l->token.kind != TOK_STRING) {
+            lex_next(l);
+          }
+          if (l->token.kind == TOK_NUMBER) {
+            lex_next(l);
+            if (token_take(l, "=")) {
+              parse_expression(p, 2);
+            }
+          }
+        } while (!token_is(l, "}") && !token_take(l, ",") &&
+                 l->token.kind != TOK_NAME && l->token.kind != TOK_STRING);
       }
     }
     /* Adjacent declarations share both the initializer scope and object.
@@ -237,7 +317,7 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
   if (!alias->annotation) {
     alias->annotation = class_node(name, N_TYPE_NAME, "number");
   }
-  if (reverse_index) {
+  if (reverse_index || !shape->items) {
     Node *index = class_node(name, N_PROPERTY, "[]");
     index->flags = F_READONLY;
     index->a = class_node(name, N_TYPE_NAME, "number");

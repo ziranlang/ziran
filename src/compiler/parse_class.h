@@ -201,17 +201,25 @@ static int member_prefix(Lexer *l, const char *word) {
 
 typedef struct {
   int flags, is_static, access;
+  size_t start, async_start;
 } ClassModifiers;
 
 static ClassModifiers class_modifiers(Parser *p) {
   Lexer *l = &p->lex;
-  ClassModifiers m = {0};
+  ClassModifiers m = {.start = l->token.start};
   for (;;) {
     const char *word = l->token.text;
     size_t at = l->token.start;
     int repeated = 0;
     if (member_prefix(l, "public") || member_prefix(l, "protected") ||
         member_prefix(l, "private")) {
+      if (m.flags & F_ABSTRACT) {
+        source_diagnostic(
+            l->source, at,
+            !strcmp(word, "private")
+                ? "TS1243: 'private' modifier cannot be used with 'abstract' modifier."
+                : "TS1029: Accessibility modifier must precede 'abstract' modifier.");
+      }
       if (m.is_static || (m.flags & F_READONLY)) {
         source_error(l->source, at, "TS1029: '%s' modifier must precede '%s' modifier.",
                      word, m.is_static ? "static" : "readonly");
@@ -224,6 +232,11 @@ static ClassModifiers class_modifiers(Parser *p) {
                  : !strcmp(word, "protected") ? F_PROTECTED
                                               : 0;
     } else if (member_prefix(l, "static")) {
+      if (m.flags & F_ABSTRACT) {
+        source_diagnostic(
+            l->source, at,
+            "TS1243: 'static' modifier cannot be used with 'abstract' modifier.");
+      }
       repeated = m.is_static;
       m.is_static = 1;
     } else {
@@ -236,6 +249,17 @@ static ClassModifiers class_modifiers(Parser *p) {
         break;
       }
       repeated = m.flags & flag;
+      if (flag == F_ABSTRACT && (m.is_static || (m.flags & (F_PRIVATE | F_ASYNC)))) {
+        source_diagnostic(l->source, m.flags & F_ASYNC ? m.async_start : at,
+                          "TS1243: Modifier cannot be used with 'abstract' modifier.");
+      } else if (flag == F_ASYNC) {
+        m.async_start = at;
+        if (m.flags & F_ABSTRACT) {
+          source_diagnostic(
+              l->source, at,
+              "TS1243: 'async' modifier cannot be used with 'abstract' modifier.");
+        }
+      }
       m.flags |= flag;
     }
     if (repeated) {
@@ -655,22 +679,108 @@ static void derived_constructor(Node *factory, Node *receiver, Node *constructor
 /* At the end of a signature group, the missing implementation is reported
  * on the final signature. A different method body instead gets a name
  * mismatch, after implicit return types on the earlier signatures. */
-static void class_missing_implementation(Node *signatures, int next_method) {
+static void class_missing_implementation(Node *signatures, Node *next_method) {
   Node *last = signatures;
   int constructor = !strcmp(signatures->text, "constructor");
   for (Node *sig = signatures; sig; sig = sig->next) {
-    if (!constructor && (sig->next || next_method || sig->d) && !sig->annotation->a) {
-      source_error(sig->source, sig->start,
-                   "TS7010: '%s' lacks a return-type annotation and implicitly "
-                   "has an 'any' return type.",
-                   sig->text);
+    if (!constructor && !sig->annotation->a) {
+      source_diagnostic(sig->source, sig->start,
+                        "TS7010: '%s' lacks a return-type annotation and implicitly "
+                        "has an 'any' return type.",
+                        sig->text);
     }
     last = sig;
   }
-  source_error(last->source, last->start,
-               constructor ? "TS2390: Constructor implementation is missing."
-                           : "TS2391: Function implementation is missing or not "
-                             "immediately following the declaration.");
+  if (next_method && !constructor) {
+    source_diagnostic(next_method->source, next_method->start,
+                      "TS2389: Function implementation name must be '%s'.",
+                      signatures->text);
+  } else if (last->d) {
+    last->flags |= F_MISSING_IMPLEMENTATION;
+  } else {
+    source_diagnostic(last->source, last->start,
+                      constructor ? "TS2390: Constructor implementation is missing."
+                                  : "TS2391: Function implementation is missing or not "
+                                    "immediately following the declaration.");
+  }
+}
+
+static void class_preserve_signatures(Node *signatures, Node **members, Node **last) {
+  for (Node *sig = signatures; sig;) {
+    Node *next = sig->next;
+    sig->next = NULL;
+    if (strcmp(sig->text, "constructor")) {
+      sig->flags |= F_TYPE_ONLY;
+      if (!sig->annotation->a) {
+        sig->annotation->a = class_node(sig, N_TYPE_NAME, "any");
+        sig->annotation->a->flags |= F_OMITTED;
+      }
+      parse_append(members, last, sig);
+    }
+    sig = next;
+  }
+}
+
+typedef struct ClassMethodSignature ClassMethodSignature;
+
+struct ClassMethodSignature {
+  Node *member;
+  int group, implementation, is_static;
+  ClassMethodSignature *next;
+};
+
+/* Abstract overloads have no implementation requirement, but their modifier
+ * must agree with the implementation, or with the first signature when no
+ * implementation exists. Keep these declarations after parser recovery so
+ * later members still receive their own diagnostics. */
+static void class_abstract_overloads(ClassMethodSignature *signatures) {
+  for (ClassMethodSignature *first = signatures; first; first = first->next) {
+    Node *member = first->member;
+    int seen = 0;
+    for (ClassMethodSignature *previous = signatures; previous != first;
+         previous = previous->next) {
+      if (!strcmp(previous->member->text, member->text) &&
+          previous->is_static == first->is_static) {
+        seen = 1;
+        break;
+      }
+    }
+    if (seen) {
+      continue;
+    }
+    int abstract = 0, expected = !!(member->flags & F_ABSTRACT);
+    for (ClassMethodSignature *sig = first; sig; sig = sig->next) {
+      Node *part = sig->member;
+      if (strcmp(part->text, member->text) || sig->is_static != first->is_static) {
+        continue;
+      }
+      abstract |= !!(part->flags & F_ABSTRACT);
+      if (sig->implementation) {
+        expected = !!(part->flags & F_ABSTRACT);
+      }
+    }
+    if (!abstract) {
+      continue;
+    }
+    ClassMethodSignature *last = NULL;
+    for (ClassMethodSignature *sig = first; sig; sig = sig->next) {
+      Node *part = sig->member;
+      if (strcmp(part->text, member->text) || sig->is_static != first->is_static) {
+        continue;
+      }
+      if (!!(part->flags & F_ABSTRACT) != expected) {
+        source_diagnostic(
+            part->source, part->start,
+            "TS2512: Overload signatures must all be abstract or non-abstract.");
+      }
+      if (last && last->group != sig->group) {
+        source_diagnostic(
+            last->member->source, last->member->start,
+            "TS2516: All declarations of an abstract method must be consecutive.");
+      }
+      last = sig;
+    }
+  }
 }
 
 static Node *parse_class_impl(Parser *p, int declaration, int abstract,
@@ -755,6 +865,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   int error_base = base && !source_base && !js_class && base->kind == N_NAME &&
                    error_constructor(base->text);
   Node *shape = make(p, N_TYPE_OBJECT), *properties = NULL;
+  shape->name_start = name ? name->start : factory->start;
+  shape->text = name ? name->text : NULL;
   shape->flags |= F_CLASS | (abstract ? F_ABSTRACT : 0) | (p->ambient ? F_AMBIENT : 0);
   if (token_take(l, "implements")) {
     Node *tail = NULL;
@@ -790,6 +902,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *decorations[4] = {0}, *last_decoration[4] = {0};
   Node *definitions = NULL, *last_definition = NULL;
   Node *overloads = NULL, *last_overload = NULL;
+  int overload_static = 0;
+  ClassMethodSignature *signatures = NULL, **signature_tail = &signatures;
+  const char *previous_member = NULL;
+  int member_group = 0, previous_static = 0;
   int outer_derived = p->derived, outer_namespace = p->namespace_body;
   PrivateSlot *outer_slots = p->private_slots;
   p->private_slots = NULL;
@@ -847,8 +963,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     member->flags = modifiers.flags;
     int readonly = !!(member->flags & F_READONLY);
     if ((member->flags & F_ABSTRACT) && !abstract) {
-      source_error(
-          l->source, member->start,
+      source_diagnostic(
+          l->source, modifiers.start,
           "TS1244: Abstract methods can only appear within an abstract class.");
     }
     int generator = token_take(l, "*");
@@ -888,14 +1004,26 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             "TS1264: A definite assignment assertion requires a type annotation.");
       }
     }
+    Node *missing_signatures = NULL;
     if (overloads && strcmp(overloads->text, member->text)) {
-      int next_method = (token_is(l, "(") || token_is(l, "<")) &&
-                        strcmp(member->text, "constructor") && !accessor;
-      class_missing_implementation(overloads, next_method);
+      missing_signatures = overloads;
+      overloads = last_overload = NULL;
     }
+    if (!previous_member || strcmp(previous_member, member->text) ||
+        previous_static != is_static) {
+      member_group++;
+    }
+    previous_member = member->text;
+    previous_static = is_static;
     Node **members = is_static ? &statics->items : &shape->items;
     Node **last = is_static ? &last_static : &properties;
     int paired = 0;
+    int abstract_overload = !!(member->flags & F_ABSTRACT);
+    for (Node *item = *members; item; item = item->next) {
+      if (!strcmp(item->text, member->text) && (item->flags & F_ABSTRACT)) {
+        abstract_overload = 1;
+      }
+    }
     for (Node *item = *members; item; item = item->next) {
       if (!strcmp(item->text, member->text)) {
         /* Define public JS accessors in source order. A later getter can
@@ -919,6 +1047,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           /* A numeric index signature lives beside the string one. */
           continue;
         }
+        if (item->annotation && item->annotation->kind == N_TYPE_FUNCTION &&
+            abstract_overload && (token_is(l, "(") || token_is(l, "<"))) {
+          continue;
+        }
         if (item->b && item->b->kind == N_FUNCTION && token_is(l, "(")) {
           source_error(l->source, member->start,
                        "TS2393: Duplicate function implementation.");
@@ -931,6 +1063,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->home = is_static ? static_home : instance_home;
     }
     int is_method = token_is(l, "(") || token_is(l, "<");
+    if (missing_signatures && !is_method) {
+      class_missing_implementation(missing_signatures, NULL);
+      class_preserve_signatures(missing_signatures,
+                                overload_static ? &statics->items : &shape->items,
+                                overload_static ? &last_static : &properties);
+    }
     if (!js_class && !is_method && member->d && member->d->kind != N_NAME &&
         member->d->kind != N_GET && member->d->kind != N_INDEX) {
       source_diagnostic(
@@ -950,6 +1088,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       method->type_parameters = parse_type_parameters(p);
       int is_constructor = !accessor && !computed && !(js_class && is_static) &&
                            !strcmp(member->text, "constructor");
+      if (is_constructor && (member->flags & F_ABSTRACT)) {
+        source_diagnostic(l->source, modifiers.start,
+                          "TS1242: 'abstract' modifier cannot appear here.");
+      }
       if (element_decorators && (is_constructor || private_name_token || accessor)) {
         source_error(l->source, member->start, "unsupported decorated class member");
       }
@@ -966,6 +1108,23 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (token_take(l, ":")) {
         method->annotation = parse_type(p);
       }
+      if (missing_signatures) {
+        class_missing_implementation(
+            missing_signatures,
+            token_is(l, "{") && !is_constructor && !accessor ? member : NULL);
+        class_preserve_signatures(missing_signatures,
+                                  overload_static ? &statics->items : &shape->items,
+                                  overload_static ? &last_static : &properties);
+      }
+      if (!accessor && !is_constructor) {
+        ClassMethodSignature *sig = source_alloc(l->source->arena, sizeof *sig);
+        sig->member = member;
+        sig->group = member_group;
+        sig->implementation = token_is(l, "{");
+        sig->is_static = is_static;
+        *signature_tail = sig;
+        signature_tail = &sig->next;
+      }
       if (!token_is(l, "{")) {
         parse_semicolon(p);
         signature_parameters(method->items);
@@ -975,10 +1134,33 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         member->annotation = method;
         if (!(member->flags & (F_AMBIENT | F_ABSTRACT))) {
           parse_append(&overloads, &last_overload, member);
+          overload_static = is_static;
           continue;
         }
         if (is_constructor) {
           factory->items = method->items;
+          continue;
+        }
+        if (overloads && (member->flags & F_ABSTRACT)) {
+          class_preserve_signatures(overloads, members, last);
+          overloads = last_overload = NULL;
+        }
+        if (accessor) {
+          if (!strcmp(accessor, "get") && !method->a) {
+            source_diagnostic(l->source, member->name_start,
+                              "TS7033: Property lacks a type annotation and its get "
+                              "accessor lacks a return-type annotation.");
+          }
+          Node *type = !strcmp(accessor, "get") ? method->a
+                       : method->items          ? method->items->annotation
+                                                : NULL;
+          if (type || !paired) {
+            member->annotation = type ? type : class_node(member, N_TYPE_NAME, "any");
+          }
+          member->c = class_node(member, N_EMPTY, NULL);
+          if (!paired) {
+            parse_append(members, last, member);
+          }
           continue;
         }
         /* An earlier instance field can have a definite-assignment error.
@@ -986,10 +1168,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
          * signature must still be checked before parsing later overloads. */
         if (!method->a && (p->ambient || is_static ||
                            ((member->flags & F_ABSTRACT) && !shape->items))) {
-          source_error(l->source, member->start,
-                       "TS7010: '%s' lacks a return-type annotation and implicitly has "
-                       "an 'any' return type.",
-                       member->text);
+          source_diagnostic(
+              l->source, member->start,
+              "TS7010: '%s' lacks a return-type annotation and implicitly has "
+              "an 'any' return type.",
+              member->text);
         }
         if (!method->a) {
           /* Check implicit return types with the other members in declaration
@@ -1001,9 +1184,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         continue;
       }
       if (member->flags & (F_AMBIENT | F_ABSTRACT)) {
-        source_error(
-            l->source, member->start,
-            member->flags & F_ABSTRACT
+        source_diagnostic(
+            l->source,
+            is_constructor ? modifiers.start
+            : accessor     ? member->name_start
+                           : member->start,
+            is_constructor && (member->flags & F_ABSTRACT)
+                ? "TS1242: 'abstract' modifier cannot appear here."
+            : accessor && (member->flags & F_ABSTRACT)
+                ? "TS1318: An abstract accessor cannot have an implementation."
+            : member->flags & F_ABSTRACT
                 ? "TS1245: An abstract method cannot have an implementation."
                 : "TS1183: An implementation cannot be declared in ambient contexts.");
       }
@@ -1024,10 +1214,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (overloads) {
         for (Node *sig = overloads; sig; sig = sig->next) {
           if (!is_constructor && !sig->annotation->a) {
-            source_error(l->source, sig->start,
-                         "TS7010: '%s' lacks a return-type annotation and implicitly "
-                         "has an 'any' return type.",
-                         sig->text);
+            source_diagnostic(
+                l->source, sig->start,
+                "TS7010: '%s' lacks a return-type annotation and implicitly "
+                "has an 'any' return type.",
+                sig->text);
           }
         }
         method->c = overloads;
@@ -1117,6 +1308,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         }
         constructor = method->a;
         factory->items = method->items;
+        factory->c = method->c; /* Public overloads of the lowered constructor. */
         for (Node *param = method->items; param; param = param->next) {
           if (!(param->flags & F_PARAMETER_PROPERTY)) {
             continue;
@@ -1241,8 +1433,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   p->home = outer_home;
   if (overloads) {
-    class_missing_implementation(overloads, 0);
+    class_missing_implementation(overloads, NULL);
+    class_preserve_signatures(overloads,
+                              overload_static ? &statics->items : &shape->items,
+                              overload_static ? &last_static : &properties);
   }
+  class_abstract_overloads(signatures);
   for (int is_static = 0; is_static < 2; is_static++) {
     for (Node *member = is_static ? statics->items : shape->items; member;
          member = member->next) {
@@ -1298,12 +1494,18 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     Node *instance = class_node(name, N_TYPE, name->text);
     instance->annotation = shape;
     instance->type_parameters = factory->type_parameters;
-    instance->flags = F_AMBIENT;
+    instance->flags = F_AMBIENT | F_TEMPLATE;
     statics->kind = N_TYPE_OBJECT;
     Node *construct = statics->a = class_node(name, N_TYPE_FUNCTION, NULL);
-    construct->flags = F_CONSTRUCT;
+    construct->flags = F_CONSTRUCT | (shape->flags & F_ABSTRACT);
+    construct->type_parameters = factory->type_parameters;
     construct->items = factory->items;
     construct->a = class_node(name, N_TYPE_NAME, name->text);
+    Node **argument = &construct->a->items;
+    for (Node *param = factory->type_parameters; param; param = param->next) {
+      *argument = class_node(param, N_TYPE_NAME, param->text);
+      argument = &(*argument)->next;
+    }
     Node *binding = ambient_binding(name, statics);
     binding->next = instance;
     return binding;

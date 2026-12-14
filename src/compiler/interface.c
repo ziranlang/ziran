@@ -78,7 +78,8 @@ static void parameters(Text *out, Node *decl, Type **seen, size_t depth) {
  * Carry its definition privately in the entry's declaration file. */
 static const char *recursive_name(Text *out, Type *type, Node *decl) {
   SourceModule *module = out->module;
-  if (decl->source == &module->source || module != out->frontend->entry) {
+  if ((decl->source == &module->source && (decl->flags & F_EXPORT)) ||
+      module != out->frontend->entry) {
     return decl->text;
   }
   Scope *exports = module->type_exports;
@@ -112,6 +113,27 @@ static const char *recursive_name(Text *out, Type *type, Node *decl) {
 static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth) {
   if (!t) {
     append(out, "unknown");
+    return;
+  }
+  t = frontend_expand_application(out->frontend, t);
+  /* A recursive application retains its own argument scope. A member may
+   * change or permute the outer arguments, as in Pair<B, A>. */
+  Node *application = t->scope ? t->scope->owner : NULL;
+  if (depth && application && application->symbol && application->type_parameters &&
+      (application->kind == N_INTERFACE || application->kind == N_TYPE)) {
+    if (depth == 128) {
+      source_error(node->source, node->start, "public type nesting too deep");
+    }
+    seen[depth++] = t;
+    append(out, recursive_name(out, t, application));
+    append(out, "<");
+    for (Node *p = application->type_parameters; p; p = p->next) {
+      if (p != application->type_parameters) {
+        append(out, ", ");
+      }
+      signature(out, frontend_find(t->scope, p->text, 1)->type, node, seen, depth);
+    }
+    append(out, ">");
     return;
   }
   Node *decl = t->syntax;
@@ -374,8 +396,13 @@ void frontend_type_declarations(Frontend *f, SourceModule *m, FILE *out) {
     for (Symbol *s = head; s != done; s = s->next) {
       Text text = {.frontend = f, .module = m, .scope = m->scope};
       Type *seen[128];
-      signature(&text, s->type, s->declaration, seen, 0);
-      fprintf(out, "type %s = %s;\n", s->name, text.data);
+      Node *decl = s->declaration;
+      parameters(&text, decl, seen, 0);
+      append(&text, " = ");
+      Type *body =
+          decl->type_parameters ? frontend_symbol_type(f, decl->symbol) : s->type;
+      signature(&text, body, decl, seen, 0);
+      fprintf(out, "type %s%s;\n", s->name, text.data);
       free(text.data);
     }
     done = head;

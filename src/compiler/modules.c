@@ -119,11 +119,85 @@ Scope *frontend_scope(Frontend *f, Scope *parent, Node *owner) {
   return s;
 }
 
+/* Retain every declaration site for TS2428. Constraint types can depend on
+ * declarations later in the file, so only merge the parameter slots here. */
+static void remember_parameters(Node *first, Node *part) {
+  size_t at =
+      part->kind == N_INTERFACE ? part->name_start : part->annotation->name_start;
+  Node *list = source_node(part->source, N_EMPTY, at);
+  /* The merged list can gain trailing parameters. Keep the original arity
+   * and bounds so each declaration can be compared with the final list. */
+  Node **slot = &list->type_parameters;
+  for (Node *param = part->type_parameters; param; param = param->next) {
+    *slot = source_alloc(part->source->arena, sizeof **slot);
+    **slot = *param;
+    slot = &(*slot)->next;
+  }
+  list->next = first->c;
+  first->c = list;
+}
+
+static int merge_parameters(Node *first, Node *part) {
+  if (!first->c) {
+    remember_parameters(first, first);
+  }
+  remember_parameters(first, part);
+  Node **slot = &first->type_parameters;
+  Node *other = part->type_parameters;
+  for (; *slot && other; slot = &(*slot)->next, other = other->next) {
+    if (strcmp((*slot)->text, other->text)) {
+      return 0;
+    }
+  }
+  /* Retain the longer list even after a mismatch. Consumers of the merged
+   * type still need its members and arity to avoid cascading diagnostics. */
+  if (other) {
+    *slot = other;
+  }
+  Node *param = first->type_parameters;
+  for (Node *p = part->type_parameters; p; p = p->next, param = param->next) {
+    if (!param->annotation) {
+      param->annotation = p->annotation;
+    }
+    if (!param->a) {
+      param->a = p->a;
+    }
+  }
+  return 1;
+}
+
 Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node,
                          int is_type) {
   for (Symbol *s = scope->symbols; s; s = s->next) {
     if (s->is_type == is_type && !strcmp(s->name, name)) {
       Node *first = s->declaration;
+      if (is_type && first && first->kind == N_TYPE_PARAMETER && node &&
+          node->kind == N_TYPE_PARAMETER) {
+        if (first != node) {
+          source_diagnostic(node->source, node->start,
+                            "TS2300: Duplicate identifier '%s'.", name);
+        }
+        return s;
+      }
+      /* Qualified enum aliases from reopened namespaces share the member
+       * union and permit only one implicit first initializer. */
+      if (is_type && first && node && first->kind == N_TYPE && node->kind == N_TYPE &&
+          (first->flags & node->flags & F_ENUM)) {
+        if (first != node) {
+          if (first->name_start && node->name_start) {
+            source_diagnostic(node->source, node->name_start,
+                              "TS2432: Only one declaration of a merged enum can omit "
+                              "the first initializer.");
+          } else if (node->name_start) {
+            first->name_start = node->name_start;
+          }
+          Node *both = source_node(node->source, N_TYPE_UNION, node->start);
+          both->a = first->annotation;
+          both->b = node->annotation;
+          first->annotation = both;
+        }
+        return s;
+      }
       /* A class and an interface with one name merge into a single type. */
       if (is_type && first && node &&
           ((first->kind == N_INTERFACE &&
@@ -134,21 +208,34 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
         if (first == node) {
           return s;
         }
-        Node *a = first->type_parameters, *b = node->type_parameters;
-        while (a && b && !strcmp(a->text, b->text)) {
-          a = a->next;
-          b = b->next;
-        }
-        if (a || b) {
-          source_error(node->source, node->start,
-                       "TS2428: declarations of %s must have identical type parameters",
-                       name);
+        if (!merge_parameters(first, node)) {
+          /* Check this body against its own parameters, even after an invalid
+           * merge. An undeclared name in a later member still needs reporting. */
+          return frontend_declare(f, frontend_scope(f, scope, NULL), name, node, 1);
         }
         Node **tail = &first->annotation->items;
         while (*tail) {
           tail = &(*tail)->next;
         }
         *tail = node->annotation->items;
+        /* Call and construct signatures have a separate overload list. */
+        if (node->annotation->a && node->annotation->a->kind == N_TYPE_FUNCTION) {
+          Node **signature = &first->annotation->a;
+          while (*signature && *signature != node->annotation->a) {
+            signature = &(*signature)->next;
+          }
+          *signature = node->annotation->a;
+        }
+        /* The constructor points directly at its instance shape. If the
+         * interface was bound first, share the merged members with that shape. */
+        if (node->kind == N_TYPE) {
+          node->annotation->items = first->annotation->items;
+          node->annotation->a = first->annotation->a;
+          first->annotation = node->annotation;
+        }
+        if (first->kind == N_TYPE && node->kind == N_INTERFACE && node->a) {
+          first->name_start = node->name_start;
+        }
         if (node->a && first->a) {
           Node *both = source_node(node->source, N_TYPE_INTERSECTION, node->start);
           both->a = first->a;
@@ -188,6 +275,16 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
   s->is_type = is_type;
   s->builtin = -1;
   s->slot = -1;
+  /* The qualified name was predeclared in the enclosing scope. Local uses
+   * must see all its reopenings, but exported signatures can mention private
+   * names from the namespace body that declared them. */
+  if (is_type && node && (node->kind == N_INTERFACE || node->kind == N_TYPE) &&
+      node->d && (node->d->flags & F_NAMESPACE) && node->d->symbol) {
+    s->alias = frontend_resolve(node->d->symbol);
+    if (!(node->flags & F_NAMESPACE) && !s->alias->declaration->annotation->scope) {
+      s->alias->declaration->annotation->scope = scope;
+    }
+  }
   s->next = scope->symbols;
   scope->symbols = s;
   return s;

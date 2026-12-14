@@ -97,6 +97,38 @@ static void finally_locals(Check *finish, Narrow *base, Check *branch) {
   }
 }
 
+/* The lowered body returns a record of resume methods. The iterator method
+ * is implicit and returns that same record. When a declaration specifies both
+ * protocols, its next() must also satisfy the iterator produced by the method. */
+static void check_generator_return(Frontend *f, Node *fn, Type *value, Type *expected) {
+  Node *at = fn->annotation;
+  if (expected->kind == ZX_VOID && !expected->name) {
+    source_diagnostic(at->source, at->start,
+                      "TS2505: A generator cannot have a 'void' type annotation.");
+    return;
+  }
+  const char *key =
+      (fn->a->flags & F_ASYNC) ? "[Symbol.asyncIterator]" : "[Symbol.iterator]";
+  Type *method = check_property(f, expected, key);
+  if (method && method->kind == ZX_FUNCTION && value->kind == ZX_OBJECT) {
+    Type *next = check_property(f, expected, "next");
+    Type *iter_next = check_property(f, method->result, "next");
+    if (next && iter_next && !check_assignable(iter_next, next, 0)) {
+      source_diagnostic(
+          at->source, at->start,
+          "TS2322: Generator and iterable have incompatible next methods.");
+      return;
+    }
+    Symbol *self = source_alloc(&f->arena, sizeof *self);
+    self->name = key;
+    self->type = frontend_primitive(f, ZX_FUNCTION);
+    self->type->result = value;
+    self->next = value->properties;
+    value->properties = self;
+  }
+  require_type(at, value, expected);
+}
+
 int check_statement(Check *c, Node *n) {
   if (!n) {
     return 0;
@@ -163,9 +195,13 @@ int check_statement(Check *c, Node *n) {
     Type *value = check_expression(c, n->a, expected);
     Type *returned =
         c->in_async && value->kind == TYPE_PROMISE ? value->element : value;
-    if (expected && expected->kind != ZX_VOID &&
-        before == c->frontend->arena.diagnostic_count &&
-        !check_assignable(returned, expected, 0)) {
+    Node *fn = c->scope ? c->scope->owner : NULL;
+    if (expected && fn && fn->kind == N_FUNCTION && (fn->flags & F_GENERATOR) &&
+        fn->annotation && before == c->frontend->arena.diagnostic_count) {
+      check_generator_return(c->frontend, fn, returned, expected);
+    } else if (expected && expected->kind != ZX_VOID &&
+               before == c->frontend->arena.diagnostic_count &&
+               !check_assignable(returned, expected, 0)) {
       if (n->a && n->a->kind == N_CONDITIONAL && !c->in_async) {
         require_type(n->a->b, n->a->b->type, expected);
         require_type(n->a->c, n->a->c->type, expected);

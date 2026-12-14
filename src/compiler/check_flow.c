@@ -238,6 +238,12 @@ void check_narrow(Check *c, Node *n, int truth) {
   }
   if (n->kind == N_BINARY) {
     const char *op = n->text;
+    if (!strcmp(op, "=") && n->b->kind == N_NAME && n->b->type) {
+      /* The result of an assignment has its right operand's value. */
+      Type *selected = frontend_logical_left(f, n->b->type, truth ? "||" : "&&");
+      check_remember(c, n->b, selected ? selected : frontend_primitive(f, TYPE_NEVER));
+      return;
+    }
     if ((!strcmp(op, "&&") && truth) || (!strcmp(op, "||") && !truth)) {
       check_narrow(c, n->a, truth);
       check_narrow(c, n->b, truth);
@@ -283,19 +289,29 @@ void check_narrow(Check *c, Node *n, int truth) {
       }
       return;
     }
-    if (!strcmp(op, "in") && n->a->kind == N_STRING) {
+    if (!strcmp(op, "in") && n->a->type && n->a->type->kind == TYPE_LITERAL &&
+        n->a->type->element->kind == ZX_STRING) {
       Type *before = check_known(c, n->b);
       if (!before) {
         before = n->b->type;
       }
       if (before && before->kind == TYPE_UNION) {
-        check_remember(c, n->b, select_member(f, before, n->a->text, truth));
+        check_remember(c, n->b, select_member(f, before, n->a->type->name, truth));
       }
       return;
     }
     int loose = !strcmp(op, "==") || !strcmp(op, "!=");
     if (loose || !strcmp(op, "===") || !strcmp(op, "!==")) {
       int equal = truth == (op[0] == '=');
+      if (equal && !loose && n->a->kind == N_NAME && n->b->kind == N_NAME &&
+          n->a->type && n->b->type && n->a->type->kind == ZX_OBJECT &&
+          n->b->type->kind == ZX_OBJECT &&
+          !check_equality_overlap(n->a->type, n->b->type)) {
+        Type *never = frontend_primitive(f, TYPE_NEVER);
+        check_remember(c, n->a, never);
+        check_remember(c, n->b, never);
+        return;
+      }
       // An optional access produces undefined for a nullish receiver. If
       // strict equality rules that out, the receiver was present on this path.
       if (equal && !loose) {

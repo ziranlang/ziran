@@ -1,4 +1,4 @@
-#include "frontend.h"
+#include "check.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -23,13 +23,13 @@ Type *frontend_union(Frontend *f, Type *a, Type *b) {
 
 /* Values from the left operand which can actually be returned by a logical
  * operator. Nullish and false branches must not leak into `optional || {}`. */
-static Type *logical_left(Frontend *f, Type *t, const char *op) {
+Type *frontend_logical_left(Frontend *f, Type *t, const char *op) {
   if (!t) {
     return NULL;
   }
   if (t->kind == TYPE_UNION) {
-    return frontend_union(f, logical_left(f, t->element, op),
-                          logical_left(f, t->result, op));
+    return frontend_union(f, frontend_logical_left(f, t->element, op),
+                          frontend_logical_left(f, t->result, op));
   }
   if (!strncmp(op, "??", 2)) {
     return t->kind == ZX_VOID || t->kind == ZX_NULL ? NULL : t;
@@ -68,7 +68,7 @@ Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
   if (left->kind == TYPE_SYMBOL) {
     return !strncmp(expression->text, "&&", 2) ? right : left;
   }
-  Type *keep = logical_left(f, left, expression->text);
+  Type *keep = frontend_logical_left(f, left, expression->text);
   // In TypeScript, a union with a dynamic result is itself dynamic.
   if (keep && keep->kind == TYPE_ANY) {
     return keep;
@@ -90,9 +90,16 @@ Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
 }
 
 Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
+  if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
+    return frontend_indexed(f, object->element, key);
+  }
   if (object->kind == TYPE_UNION) {
     Type *a = frontend_indexed(f, object->element, key),
          *b = frontend_indexed(f, object->result, key);
+    if ((!a || !b) && (a || b) && frontend_kind(object) == ZX_ARRAY &&
+        key->kind == TYPE_LITERAL && key->element->kind == ZX_NUMBER) {
+      return frontend_union(f, a ? a : b, frontend_undefined(f));
+    }
     return a && b ? frontend_union(f, a, b) : NULL;
   }
   if (key->kind == TYPE_UNION) {
@@ -115,7 +122,14 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
       }
     }
   }
+  if (object->kind == ZX_ARRAY && key->kind == TYPE_LITERAL &&
+      !strcmp(key->name, "length")) {
+    return check_property(f, object, "length");
+  }
   if (object->kind == ZX_ARRAY && kind == ZX_NUMBER) {
+    if (object->syntax && object->syntax->kind == N_TYPE_TUPLE) {
+      return key->kind == TYPE_LITERAL ? object->result : object->element;
+    }
     Type *items = NULL;
     if (object->properties) {
       // Tuple numeric indexing returns the union of its actual element types.

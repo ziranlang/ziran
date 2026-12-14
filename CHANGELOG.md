@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep Lua source and package discovery in the build compiler. Web and native
+  programs can use the Lua chunk loader without linking compiler filesystem
+  functions. Both paths share the Lua parser and ZX emitter.
 - Build the compiler and ZX translator as Windows hosts with UTF-8 paths,
   native process and filesystem providers, relocatable DLL packages, and
   repeatable Wine tests using Windows-native GCC.

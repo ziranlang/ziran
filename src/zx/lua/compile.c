@@ -5,7 +5,6 @@
    interpreter runs. Syntax errors return nil plus Lua's "name:line: message
    near 'token'" text instead of stopping the program. */
 #include "../../compiler/lua/lua.h"
-#include "../../compiler/packages.h"
 
 #include <setjmp.h>
 #include <stdarg.h>
@@ -13,20 +12,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-/* Runtime chunks use the running module system, not build-time packages. */
-char *package_resolve(Frontend *frontend, const char *import, PackageImport kind) {
-  (void)frontend;
-  (void)import;
-  (void)kind;
-  return NULL;
-}
-
-char *package_find_root(Arena *arena, const char *directory) {
-  (void)arena;
-  (void)directory;
-  return NULL;
-}
 
 /* One compile runs at a time; the frontend reports failures by longjmp. */
 static struct {
@@ -211,16 +196,6 @@ uint32_t frontend_name(Frontend *f, const char *s) {
   return frontend_string(f, s, strlen(s));
 }
 
-SourceModule *frontend_load_path(Frontend *f, const char *path, int runtime) {
-  (void)f;
-  (void)path;
-  (void)runtime;
-  /* Compiled programs resolve require through the running module system.
-     There is no compiler here to load further source files, so parsing
-     falls back to a plain call to the global require. */
-  return NULL;
-}
-
 /* Lua's chunkid: @file keeps the path, =name keeps the rest, anything else
    becomes [string "..."] built from the first line of the source. */
 static char *chunkid(Arena *arena, const char *name, const char *source,
@@ -253,7 +228,7 @@ static int compile_chunk(Frontend *f, SourceModule *m) {
     return 0;
   }
   ZxProgram *p = &f->runtime->program;
-  m->lua = lua_parse(f, m);
+  m->lua = lua_parse(f, m, NULL);
   m->index = p->module_count++;
   p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
   memset(&p->modules[m->index], 0, sizeof *p->modules);
@@ -276,15 +251,12 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
   SourceModule m;
   memset(&m, 0, sizeof m);
   char *display = chunkid(&f.arena, name, text, length);
-  char path[512];
-  snprintf(path, sizeof path, "/ziran-runtime/%s", display);
-  m.path = source_text(&f.arena, path, strlen(path));
+  m.path = display;
   m.source.path = display;
   m.source.text = source_text(&f.arena, text, length);
   m.source.length = length;
   m.source.arena = &f.arena;
   f.modules = &m;
-  f.entry_dir = source_text(&f.arena, "/ziran-runtime", strlen("/ziran-runtime"));
   ZxProgram *p = &r->program;
   uint32_t functions = p->function_count, modules = p->module_count,
            strings = p->string_count;

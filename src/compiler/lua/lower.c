@@ -1,7 +1,5 @@
 #include "lua.h"
-#include "../../platform/files.h"
 #include "../../zx/lua_ops.h"
-#include "../../zx/json.h"
 #include "../../zx/opcodes.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -1067,58 +1065,18 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
    "X", "open": ..., "run": ...} is opened before the chunk runs; the entry
    module calls its run function after its chunk. */
 static void global_modules(Emit *e, LuaModule *lua, int after) {
-  const char *root = e->frontend->compiler_root;
-  if (!root || !*root) {
-    return;
-  }
-  ZxRuntime *r = e->frontend->runtime;
   for (size_t i = 0; i < lua->global_count; i++) {
-    const char *name = lua->globals[i];
-    size_t size = strlen(root) + strlen(name) * 2 + 32;
-    char *path = resize(NULL, size, 1);
-    snprintf(path, size, "%s/modules/%s/native.json", root, name);
-    FILE *file = host_fopen(path, "rb");
-    free(path);
-    if (!file) {
+    LuaGlobal *global = &lua->globals[i];
+    const char *function = after ? global->run : global->open;
+    if (!function) {
       continue;
     }
-    char *text = NULL;
-    size_t length = 0;
-    char buffer[4096];
-    size_t got;
-    while ((got = fread(buffer, 1, sizeof buffer, file)) > 0) {
-      text = resize(text, length + got, 1);
-      memcpy(text + length, buffer, got);
-      length += got;
+    uint32_t fn = TEMP(e, NATIVE, name_index(e, function));
+    if (after) {
+      TEMP(e, CALL, fn);
+    } else {
+      TEMP(e, CALL, fn, e->environment);
     }
-    fclose(file);
-    ZxValue descriptor =
-        zx_json_parse(r, zx_utf8_bytes(r, text ? text : "", length), 0);
-    free(text);
-    if (descriptor.type != ZX_OBJECT) {
-      continue;
-    }
-    ZxValue entry = zx_get(r, descriptor, zx_utf8(r, "lua"));
-    if (entry.type != ZX_OBJECT) {
-      continue;
-    }
-    ZxValue global = zx_get(r, entry, zx_utf8(r, "global"));
-    ZxValue function = zx_get(r, entry, zx_utf8(r, after ? "run" : "open"));
-    if (global.type != ZX_STRING || function.type != ZX_STRING) {
-      continue;
-    }
-    char *global_name = zx_to_utf8(r, global);
-    char *native_name = zx_to_utf8(r, function);
-    if (!strcmp(global_name, name)) {
-      uint32_t fn = TEMP(e, NATIVE, name_index(e, native_name));
-      if (after) {
-        TEMP(e, CALL, fn);
-      } else {
-        TEMP(e, CALL, fn, e->environment);
-      }
-    }
-    free(global_name);
-    free(native_name);
   }
 }
 
@@ -1132,7 +1090,7 @@ static const char *const loaders[][2] = {{"dofile", "lua.dofile"},
 static void load_references(Emit *e, LuaModule *lua) {
   for (size_t i = 0; i < lua->global_count; i++) {
     for (size_t j = 0; j < sizeof loaders / sizeof loaders[0]; j++) {
-      if (!strcmp(lua->globals[i], loaders[j][0])) {
+      if (!strcmp(lua->globals[i].name, loaders[j][0])) {
         TEMP(e, NATIVE, name_index(e, loaders[j][1]));
       }
     }

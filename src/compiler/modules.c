@@ -1044,7 +1044,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   }
   if (ends(path, ".lua")) {
     m->source.text = frontend_read_source(f, path, &m->source.length);
-    m->lua = lua_parse(f, m);
+    m->lua = lua_parse_file(f, m);
     append_module(f, m);
     Node *n = source_node(&m->source, N_NAME, 0);
     n->text = "default";

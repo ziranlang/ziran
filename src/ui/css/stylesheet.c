@@ -20,6 +20,7 @@
 #include "color.h"
 #include "supports.h"
 #include "syntax.h"
+#include "../../platform/compat.h"
 #include <math.h>
 
 typedef struct Layer {

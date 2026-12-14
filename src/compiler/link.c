@@ -825,10 +825,10 @@ void frontend_link(Frontend *f, int external) {
     m->callbacks = source_alloc(&f->arena, p->modules[i].export_count);
     analyze_init(&link, i, c_init);
   }
-  // The document parser calls each script entry by name. These roots are
-  // outside the static view's instruction graph, like service callbacks.
+  // Script entries and dynamic imports are looked up by name at runtime.
+  // Keep their namespace exports even without static instruction references.
   for (SourceModule *source = f->modules; source; source = source->next) {
-    if (!source->script_entry) {
+    if (!source->script_entry && !source->linked_target) {
       continue;
     }
     uint32_t i = source->index;

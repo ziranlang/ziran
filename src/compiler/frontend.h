@@ -53,6 +53,7 @@ void frontend_declare_javascript(Frontend *, SourceModule *);
 void frontend_bind(Frontend *, SourceModule *);
 void frontend_bind_queries(Frontend *, SourceModule *);
 int frontend_javascript_source(const Source *);
+int frontend_relative_script(const char *);
 int frontend_javascript(SourceModule *);
 void frontend_check(Frontend *, SourceModule *);
 void frontend_lower(Frontend *, SourceModule *);

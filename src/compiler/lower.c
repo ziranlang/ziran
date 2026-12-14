@@ -2076,7 +2076,10 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t module = target->index, slot = target->namespace_slot;
       if (target->deferred) {
         uint32_t evaluate = TEMP(f, GLOBAL_GET, module, target->evaluator);
-        TEMP(f, CALL, evaluate);
+        uint32_t completion = TEMP(f, CALL, evaluate);
+        if (frontend_javascript(target)) {
+          TEMP(f, AWAIT, completion);
+        }
       }
       uint32_t cached = TEMP(f, GLOBAL_GET, module, slot);
       uint32_t missing = TEMP(f, BINARY, 6, cached, undefined(f));
@@ -2245,7 +2248,12 @@ static uint32_t expression(Function *f, Node *n) {
                      "import() requires a specifier and optional options");
       }
       uint32_t load = TEMP(f, BUILTIN, ZX_BUILTIN_DYNAMIC_IMPORT);
-      uint32_t referrer = number(f, f->module->index);
+      /* The linker can renumber modules when it removes dead dependencies. */
+      uint32_t referrer =
+          f->module->script || !frontend_javascript(f->module)
+              ? number(f, f->module->index)
+              : TEMP(f, STRING,
+                     f->frontend->runtime->program.modules[f->module->index].id);
       uint32_t path = expression(f, specifier);
       uint32_t options =
           specifier->next ? expression(f, specifier->next) : undefined(f);
@@ -3345,13 +3353,29 @@ static void lower_script(Function *init, SourceModule *module) {
   }
   Function body;
   start(&body, frontend, module, NULL, "<script>", 0);
+  int async = module->deferred && frontend_javascript(module);
+  if (async && !module->cycle) {
+    /* Publish this task before the first dependency or top-level await.
+     * Concurrent imports share both the pending job and its eventual error. */
+    output(&body)->result = ZX_RESULT_ASYNC;
+    uint32_t slot = m->slots++;
+    uint32_t pending = TEMP(&body, GLOBAL_GET, module->index, slot);
+    uint32_t first = EMIT(&body, BRANCH, pending, 0);
+    EMIT(&body, RETURN, pending);
+    output(&body)->code[first].args[1] = output(&body)->length;
+    uint32_t current = TEMP(&body, BUILTIN, ZX_BUILTIN_TASK_PROMISE);
+    EMIT(&body, GLOBAL_SET, module->index, slot, TEMP(&body, CALL, current));
+  }
   for (ModuleImport *edge = module->imports; edge; edge = edge->next) {
     SourceModule *dep = edge->target;
     if (!dep->script && !dep->deferred) {
       continue;
     }
     uint32_t evaluate = TEMP(&body, GLOBAL_GET, dep->index, dep->evaluator);
-    TEMP(&body, CALL, evaluate);
+    uint32_t completion = TEMP(&body, CALL, evaluate);
+    if (async) {
+      TEMP(&body, AWAIT, completion);
+    }
   }
   if (module->classic) {
     block_declarations(&body, module->tree, 1);
@@ -3359,12 +3383,17 @@ static void lower_script(Function *init, SourceModule *module) {
   block_statements(&body, module->tree, 1);
   finish(&body);
   uint32_t evaluator = body.index;
-  if (!module->classic && module->script_entry != SCRIPT_HANDLER) {
+  if (!module->classic && module->script_entry != SCRIPT_HANDLER &&
+      (!async || module->cycle)) {
     evaluator = module_evaluator(frontend, module, body.index);
+    if (async) {
+      /* Cycles retain the back-edge guard and shared failure record. */
+      frontend->runtime->program.functions[evaluator].result = ZX_RESULT_ASYNC;
+    }
   }
   uint32_t closure = TEMP(init, CLOSURE, evaluator);
   EMIT(init, GLOBAL_SET, module->index, module->evaluator, closure);
-  if (module->script_entry) {
+  if (module->script_entry || module->linked_target) {
     m->exports = resize(m->exports, m->export_count + 1, sizeof *m->exports);
     m->exports[m->export_count++] =
         (ZxExport){frontend_name(frontend, "[[evaluate]]"), module->evaluator,

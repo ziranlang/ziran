@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Decode C strings with `zxv_string` in linear time. Text built at run time
+  was appended one character at a time, so a module returning 200 kB took
+  seconds and a 2 MB read took minutes; `tests/zxv/run.sh` checks a 1 MB
+  input.
+
 - Compile the OQS ML-DSA-44 and ML-KEM-768 algorithms from pinned portable C
   to ZX for native and browser use. Preserve the existing Mesh wire interface.
 

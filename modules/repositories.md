@@ -25,6 +25,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/crypto` | [ziran/crypto](https://git.waozi.xyz/ziran/crypto) |
 | `modules/csv` | [ziran/csv](https://git.waozi.xyz/ziran/csv) |
 | `modules/desktop` | [ziran/desktop](https://git.waozi.xyz/ziran/desktop) |
+| `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
 | `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
 | `modules/formula` | [ziran/formula](https://git.waozi.xyz/ziran/formula) |
 | `modules/graphics` | [ziran/graphics](https://git.waozi.xyz/ziran/graphics) |
@@ -64,6 +65,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/tray` | [ziran/tray](https://git.waozi.xyz/ziran/tray) |
 | `modules/ui` | [ziran/ui](https://git.waozi.xyz/ziran/ui) |
 | `modules/wasm4` | [kryon/wasm4](https://git.waozi.xyz/kryon/wasm4) |
+| `modules/x25519` | [ziran/x25519](https://git.waozi.xyz/ziran/x25519) |
 | `modules/zip` | [ziran/zip](https://git.waozi.xyz/ziran/zip) |
 | `apps/waozi/dew` | [waozi-apps/dew](https://git.waozi.xyz/waozi-apps/dew) |
 | `apps/waozi/entity` | [waozi-apps/entity](https://git.waozi.xyz/waozi-apps/entity) |
@@ -112,10 +114,10 @@ call the current installation for a stable application ID; portable library
 packages are not private copies of an app. `modules/app/README.md` documents
 implemented platforms and the shared installation contract.
 
-## Archived cryptography modules
+## Compatibility with older clients
 
-The SDK keeps [Ed25519](https://git.waozi.xyz/ziran/ed25519) in `archive/ed25519`
-and [X25519](https://git.waozi.xyz/ziran/x25519) in `archive/x25519`. Pinned
-packages remain available for existing builds. New Mesh clients use ML-DSA-44
-for account and device signatures and ML-KEM-768 for collection key envelopes.
-Older Inbe and Breeze device signatures are supported through December 12, 2027 UTC.
+The SDK ships `ziran/ed25519/keys` for signing and verification and `ziran/x25519/keys`
+for key agreement. Mesh accepts Ed25519 device and delegate proofs from older
+Inner Breeze (Inbe) and Breeze clients through December 12, 2027 UTC. New Mesh
+clients use ML-DSA-44 for account and device signatures and ML-KEM-768 for
+collection key envelopes.

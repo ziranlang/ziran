@@ -625,8 +625,8 @@
 
 - Use independent ML-DSA-44 account and device signatures in Mesh. Keep
   ML-KEM-768 collection key envelopes and separate installation keys for
-  older Inbe and Breeze clients through December 12, 2027 UTC. Archive the
-  Ed25519 and X25519 SDK modules and preserve pinned builds.
+  older Inbe and Breeze clients through December 12, 2027 UTC. Keep Ed25519
+  and X25519 in the SDK for compatibility with older clients.
 
 - Expose CUI widgets to assistive technology, support multiline text entry and
   track the public CUI binding in the coverage report. Defer browser updates

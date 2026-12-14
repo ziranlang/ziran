@@ -30,6 +30,7 @@ Habits, and UI components use the optional UI host.
 | `desktop/` | Rooted file handlers, URI launch, system icons, thumbnails, volumes and independent windows |
 | `namespace/` | Headless paged directories, file identity, watches, binary streams, Trash and cancellable jobs |
 | `color/` | Clamped RGB-to-hex formatting |
+| `ed25519/` | Ed25519 signing and verification for compatibility with older clients |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `gnumeric/` | libspreadsheet document bindings: open/save .gnumeric, .ods and .xlsx, editing and display cell text, styles, structure edits, clipboard ranges and charts |
@@ -62,6 +63,7 @@ Habits, and UI components use the optional UI host.
 | `time/` | Gregorian arithmetic, month grids, clocks, duration labels, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |
 | `ui/` | Optional controlled dialogs, anchored/positioned popovers, tooltips, clock pickers and captured drag gestures, fixed-height virtual lists, visible-row calculations and numbered grids |
 | `wasm4/` | WASM-4 C cartridges for ZX with four-color graphics, input, sound and saves. See [Star Drift](../examples/wasm4). |
+| `x25519/` | X25519 key agreement for existing protocols |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `process/` | Read-only argv, environment and executable path plus fork/exec/poll helper children |
 | `counter/`, `math/` | Example reusable components and functions |

@@ -1,7 +1,7 @@
 """zx-package.json validation and package file collection.
 
 A ZX package manifest (zx-package.json) describes one generic module
-repository: its public TS/TSX entry images, its peer package dependencies,
+repository: its public C and TS/TSX entry images, its peer package dependencies,
 its C host provider files (optionally declared through service.json), and
 its UI assets.  Building, publishing and updating share this single
 validation so the commands can never disagree about a package.
@@ -99,8 +99,8 @@ def validate_package(root, package):
         if not isinstance(spec, dict):
             raise PackageError("entry %s must be an object" % key)
         source = relative_path(root, spec.get("source"), "entry %s source" % key)
-        if not source.endswith((".ts", ".tsx")):
-            raise PackageError("entry %s source must be .ts or .tsx: %s" % (key, source))
+        if not source.endswith((".c", ".ts", ".tsx")):
+            raise PackageError("entry %s source must be .c, .ts or .tsx: %s" % (key, source))
         require_file(root, source, "entry %s source" % key)
         kind = spec.get("kind", "library")
         if kind not in ("library", "app"):

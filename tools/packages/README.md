@@ -33,7 +33,7 @@ Each module repository root carries a `zx-package.json`:
 - `name` is `owner/package` and matches the Gitea repository.
 - `entries` lists every public image. The key is the file base name
   (letters, digits, hyphen, underscore); the source is a package-relative
-  `.ts`/`.tsx` path; `kind` is `library` (default) or `app`. Each entry
+  `.c`, `.ts` or `.tsx` path. `kind` is `library` (default) or `app`. Each entry
   must produce at least one runtime function, so types-only files such as
   `types.ts` cannot be entries. Provider `web.ts` files named by
   `service.json` are host files, never entries.

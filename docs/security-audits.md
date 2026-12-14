@@ -41,7 +41,7 @@ Mesh collection-key envelopes use ML-KEM-768 and ChaCha20-Poly1305. Updated
 clients use separate ML-DSA-44 keys for account and device signatures. The
 updated server accepts Ed25519 device and delegate proofs through December 12,
 2027 UTC so older Inbe and Breeze clients can sync during the transition. The
-active module inventory excludes the archived Ed25519 and X25519 providers.
+SDK includes Ed25519 and X25519 for compatibility with existing protocols.
 The dated reports still describe the versions they reviewed.
 
 The NSA CNSA 2.0 profile for National

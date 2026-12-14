@@ -7,6 +7,9 @@
 
 static uint32_t bits(const ZxValue *args, size_t n, size_t index, const char *name) {
   double number = lua_check_number(args, n, index, name);
+  if (number >= 0 && number < 4294967296.0) {
+    return (uint32_t)number;
+  }
   double wrapped = fmod(floor(number), 4294967296.0);
   if (wrapped < 0) {
     wrapped += 4294967296.0;

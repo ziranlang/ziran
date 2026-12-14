@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#00864b">
-  <meta name="description" content="Kryon: desktop apps built with Ziran. Try Explorer and the terminal live in your browser.">
+  <meta name="description" content="Kryon: desktop apps built with Ziran. Try Explorer, Kanban, Workbook and the terminal in your browser.">
   <title>Kryon — Desktop apps built with Ziran</title>
   <link rel="canonical" href="https://kryonlabs.com/">
-  <link rel="icon" href="favicon.ico" sizes="32x32">
-  <link rel="icon" href="favicon-32.png" type="image/png">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="favicon.ico?v=jade" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="favicon-32.png?v=jade" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=jade">
   <link rel="stylesheet" href="assets/site.css">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kryonlabs.com/">
   <meta property="og:title" content="Kryon — Desktop apps built with Ziran">
-  <meta property="og:description" content="Try Explorer and the terminal live in your browser.">
+  <meta property="og:description" content="Try Explorer, Kanban, Workbook and the terminal in your browser.">
   <meta property="og:image" content="https://kryonlabs.com/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <script defer src="theme.js"></script>
@@ -46,9 +46,10 @@
       <div class="stage" id="try">
         <div class="stage-bar">
           <div class="stage-tabs" role="tablist" aria-label="Live apps">
-            <button role="tab" id="tab-explorer" aria-controls="live-explorer" aria-selected="true" type="button">Explorer</button>
-            <button role="tab" id="tab-kanban" aria-controls="live-kanban" aria-selected="false" tabindex="-1" type="button">Kanban</button>
-            <button role="tab" id="tab-terminal" aria-controls="live-terminal" aria-selected="false" tabindex="-1" type="button">Terminal</button>
+            <button role="tab" id="tab-explorer" aria-controls="live-explorer" aria-selected="true" type="button"><span id="explorer">Explorer</span></button>
+            <button role="tab" id="tab-kanban" aria-controls="live-kanban" aria-selected="false" tabindex="-1" type="button"><span id="kanban">Kanban</span></button>
+            <button role="tab" id="tab-workbook" aria-controls="live-workbook" aria-selected="false" tabindex="-1" type="button"><span id="workbook">Workbook</span></button>
+            <button role="tab" id="tab-terminal" aria-controls="live-terminal" aria-selected="false" tabindex="-1" type="button"><span id="terminal">Terminal</span></button>
           </div>
           <span class="stage-live">Live</span>
           <a class="stage-open" id="stage-open" href="live/explorer/" target="_blank" rel="noopener" aria-label="Open full screen"><span>Full screen</span> ↗</a>
@@ -61,6 +62,10 @@
           <iframe title="Kanban, running live" data-src="live/kanban/"></iframe>
           <p class="stage-hint">Add a card with +, then drag it to another column.</p>
         </div>
+        <div class="stage-panel" id="live-workbook" role="tabpanel" aria-labelledby="tab-workbook" hidden>
+          <iframe title="Workbook, running live" data-src="live/workbook/"></iframe>
+          <p class="stage-hint">Enter numbers in A1 and A2, then type <code>=SUM(A1:A2)</code> in A3.</p>
+        </div>
         <div class="stage-panel stage-panel-terminal" id="live-terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
           <iframe title="Terminal view, running live" data-src="live/terminal/"></iframe>
           <p class="stage-hint">Click and type. Shell sessions run in the desktop app.</p>
@@ -70,18 +75,24 @@
 
     <section class="section" id="apps"><div class="wrap">
       <h2 class="section-title">The apps</h2>
-      <div class="app-grid app-grid-5">
+      <div class="app-grid">
         <article class="app-card">
-          <span class="app-tag">Live above</span>
+          <a class="app-tag" href="#explorer">Try Explorer ↑</a>
           <h3>Explorer</h3>
           <p>File manager with tabs, places and three views.</p>
           <a class="card-link" href="https://git.waozi.xyz/kryon/explorer">Source ↗</a>
         </article>
         <article class="app-card">
-          <span class="app-tag">Live above</span>
+          <a class="app-tag" href="#kanban">Try Kanban ↑</a>
           <h3>Kanban</h3>
           <p>Project boards kept as plain text files.</p>
           <a class="card-link" href="https://git.waozi.xyz/kryon/kanban">Source ↗</a>
+        </article>
+        <article class="app-card">
+          <a class="app-tag" href="#workbook">Try Workbook ↑</a>
+          <h3>Workbook</h3>
+          <p>Spreadsheets with formulas, styles and charts.</p>
+          <a class="card-link" href="https://git.waozi.xyz/kryon/workbook">Source ↗</a>
         </article>
         <article class="app-card">
           <span class="app-tag">Linux desktop</span>
@@ -94,15 +105,6 @@
           <h3>Modules</h3>
           <p>Live Ziran package versions, downloads and build status.</p>
           <a class="card-link" href="https://git.waozi.xyz/kryon/module-catalog">Source ↗</a>
-        </article>
-        <article class="app-card app-card-wide">
-          <div>
-            <span class="app-tag">Linux desktop</span>
-            <h3>Workbook</h3>
-            <p>Spreadsheets with formulas, styles and charts.</p>
-            <a class="card-link" href="https://git.waozi.xyz/kryon/workbook">Source ↗</a>
-          </div>
-          <img src="assets/showcase/workbook.webp" alt="Workbook with a small budget sheet and a computed total" width="820" height="300" loading="lazy">
         </article>
       </div>
     </div></section>

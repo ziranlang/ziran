@@ -23,9 +23,23 @@
     });
   }
 
+  function openLinkedApp() {
+    var tab = document.getElementById("tab-" + location.hash.slice(1));
+    if (tabs.indexOf(tab) < 0) {
+      return;
+    }
+    show(tab);
+    document.getElementById("try").scrollIntoView({ block: "start" });
+  }
+  window.addEventListener("hashchange", openLinkedApp);
+  openLinkedApp();
+
   tabs.forEach(function (tab, index) {
     tab.addEventListener("click", function () {
       show(tab);
+      if (location.hash && location.hash !== "#try") {
+        history.replaceState(null, "", "#try");
+      }
     });
     tab.addEventListener("keydown", function (event) {
       var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;

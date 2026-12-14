@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { buildSync } from "esbuild";
-import { freezeNativeRuntime, nativeLinker } from "../native.ts";
+import { freezeNativeRuntime, nativeLinker } from "./native.ts";
 
 type Run = (command: string, args: string[]) => string;
 const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
@@ -11,10 +11,15 @@ const digest = (file: string) => hash(fs.readFileSync(file));
 
 // Use the same compiler, portable runner and native headers for every example,
 // even when another build updates the checkout during the comparisons.
-export function freeze(root: string, dir: string, run: Run) {
+export function freeze(
+  suite: "java" | "typescript",
+  root: string,
+  dir: string,
+  run: Run
+) {
   function capture() {
     const file = path.join(dir, "inputs.json");
-    run("python3", ["scripts/site_coverage.py", "capture", "java", "--output", file]);
+    run("python3", ["scripts/site_coverage.py", "capture", suite, "--output", file]);
     return JSON.parse(fs.readFileSync(file, "utf8")) as {
       inputs: { path: string; sha256: string }[];
     };
@@ -51,7 +56,7 @@ export function freeze(root: string, dir: string, run: Run) {
     snapshot.inputs.map((item) => [item.path, item.sha256]);
   if (!isDeepStrictEqual(hashes(before), hashes(capture()))) {
     throw Error(
-      "Java inputs changed while freezing the compiler and runtimes. Rerun measurement."
+      `${suite} inputs changed while freezing the compiler and runtimes. Rerun measurement.`
     );
   }
   const runtime = buildRuntime();
@@ -73,9 +78,9 @@ export function freeze(root: string, dir: string, run: Run) {
     runner,
     worker,
     native,
-    finish(reference: string[]) {
+    finish(reference: string[] | string[][]) {
       if (!isDeepStrictEqual(artifacts, fingerprint())) {
-        throw Error("Java execution artifacts changed during measurement");
+        throw Error(`${suite} execution artifacts changed during measurement`);
       }
       return {
         capture: before,

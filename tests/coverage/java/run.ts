@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { freeze } from "./freeze.ts";
+import { freeze } from "../freeze.ts";
 import { cases } from "./cases.ts";
 
 type Result = {
@@ -75,7 +75,12 @@ public class Main {
     return { test, source, pkg };
   });
   run("javac", ["--release", "21", "-encoding", "UTF-8", "-d", classes, ...sources]);
-  const { compiler, runner, worker, native, finish } = freeze(root, directory, run);
+  const { compiler, runner, worker, native, finish } = freeze(
+    "java",
+    root,
+    directory,
+    run
+  );
   const reference = programs.map(({ pkg }) =>
     run("java", ["-cp", classes, `${pkg}.Main`])
   );

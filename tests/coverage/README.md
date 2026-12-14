@@ -272,6 +272,9 @@ implementations in `modules/react` and `modules/mui/material`.
   can have different built-ins. For example, Node 22 registers its disposal
   symbols under `nodejs.dispose` and `nodejs.asyncDispose`. The probes compare
   both the description and registry membership of every well-known symbol.
+  Java and TypeScript share a frozen compiler, runner, portable bundle and
+  native build inputs within each measurement. Each portable program runs in a
+  fresh process. The report hashes all expected outputs and diagnostic codes.
 
 - Lua: the [Lua 5.1 Reference Manual](https://www.lua.org/manual/5.1/manual.html),
   the version `docs/lua.md` targets. The inventory holds every language section

@@ -206,7 +206,9 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-    if name in {"c", "java"}:
+    if name in {"java", "typescript"}:
+        paths.add("tests/coverage/freeze.ts")
+    if name in {"c", "java", "typescript"}:
         paths.add("tests/coverage/portable.ts")
     if name in {"c", "java", "typescript", "javascript", "three"}:
         paths.add("tests/coverage/native.ts")
@@ -710,6 +712,7 @@ def validated_capture(suite):
     expected_artifacts = {
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
         "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
     if (expected_artifacts is None

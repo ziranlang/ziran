@@ -19,7 +19,7 @@ import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
-import { nativeCompiler } from "./native.ts";
+import { freeze } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
@@ -144,7 +144,11 @@ if (output && (output === root || output.startsWith(root + path.sep))) {
   );
 }
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-coverage-"));
-const env: NodeJS.ProcessEnv = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" };
+const env: NodeJS.ProcessEnv = {
+  ...process.env,
+  ZIRAN_ROOT: root,
+  HARMONY_DESKTOP_RECOVERY: "0"
+};
 for (const key of [
   "DISPLAY",
   "WAYLAND_DISPLAY",
@@ -706,9 +710,12 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     command,
     referenceEngine("node", requireCommand)
   );
-  buildCompiler();
-  requireCommand("make", ["-j1", "build/ziran-run"]);
-  const build = nativeCompiler(root, directory, requireCommand);
+  const { compiler, runner, worker, native, finish } = freeze(
+    "typescript",
+    root,
+    directory,
+    requireCommand
+  );
   const results: Result[] = [];
   const describe = (error: unknown) =>
     String(error)
@@ -720,9 +727,8 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   for (const { id, feature, tsx } of probes.programs) {
     const source = path.join(directory, id + (tsx ? ".tsx" : ".ts"));
     const image = path.join(directory, id + ".zx");
-    let bytes: Buffer;
     try {
-      bytes = compileImage(source);
+      requireCommand(compiler, ["source", source, "-o", image]);
     } catch (error) {
       results.push({
         id,
@@ -733,7 +739,6 @@ async function typescript(reference: Inventory): Promise<Result[]> {
       });
       continue;
     }
-    fs.writeFileSync(image, bytes);
     const backends: Record<string, string> = {};
     const failures: string[] = [];
     async function observe(name: string, run: () => string | Promise<string>) {
@@ -750,15 +755,11 @@ async function typescript(reference: Inventory): Promise<Result[]> {
         failures.push(`${name}: ${describe(error)}`);
       }
     }
-    await observe("zx", () =>
-      requireCommand(path.join(root, "build/ziran-run"), [image]).replace(/\n$/, "")
+    await observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
+    await observe("portable", () =>
+      requireCommand(process.execPath, [worker, image]).replace(/\n$/, "")
     );
-    await observe("portable", async () => {
-      const lines: string[] = [];
-      await new Runtime(decode(bytes), { write: (text) => lines.push(text) }).start();
-      return lines.join("\n");
-    });
-    await observe("native", () => requireCommand(build(image), []).replace(/\n$/, ""));
+    await observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));
     results.push({
       id,
       feature,
@@ -768,10 +769,7 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     });
   }
   function check(filename: string) {
-    const result = command(path.join(root, "build/ziran-compile"), [
-      "check",
-      path.join(directory, filename)
-    ]);
+    const result = command(compiler, ["check", path.join(directory, filename)]);
     return result.ok
       ? ""
       : describe(result.stderr || result.stdout || "compiler failed");
@@ -809,7 +807,12 @@ async function typescript(reference: Inventory): Promise<Result[]> {
         : {})
     });
   }
-  return results;
+  const observations = [
+    ...probes.programs.map(({ id }) => [id, expected[id]]),
+    ...probes.rejections.map(({ id, diagnostic }) => [id, diagnostic]),
+    ...probes.contracts.map(({ id }) => [id, "accept", "TS2322"])
+  ];
+  return Object.assign(results, { measurement: finish(observations) });
 }
 
 type Outcome = { ok: boolean; stdout: string; stderr: string };

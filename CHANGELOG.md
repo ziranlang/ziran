@@ -63,6 +63,8 @@
 - Report independent name, argument and signature errors in one compiler run.
   Point to the missing member or first extra argument and keep checking later
   statements. Resolve forward references in generic parameter constraints.
+- Point assignment errors at the target and preserve the array receiver in
+  optional calls such as `groups.get(key)?.join(",")`.
 
 ### HTML
 

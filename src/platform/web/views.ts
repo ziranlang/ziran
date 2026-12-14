@@ -37,6 +37,46 @@ export function f16round(value: number) {
   return halfValue(halfBits(+value));
 }
 
+function bufferIndex(value: any) {
+  const index = Math.trunc(+value) || 0;
+  if (index < 0 || index > Number.MAX_SAFE_INTEGER) {
+    throw new RangeError("Invalid buffer length");
+  }
+  return index;
+}
+
+const bufferConstructors = new Map<Function, Function>();
+
+export function bufferConstructor(ctor: Function) {
+  if (ctor !== ArrayBuffer && ctor !== globalThis.SharedArrayBuffer) {
+    return ctor;
+  }
+  let constructor = bufferConstructors.get(ctor);
+  if (!constructor) {
+    // A construct trap lets Reflect validate newTarget and materialize its
+    // argument list before this work, without allocating the receiver yet.
+    constructor = new Proxy(ctor, {
+      construct(target, args, newTarget) {
+        const length = bufferIndex(args[0]);
+        const options = args[1];
+        const requested =
+          Object(options) === options ? options.maxByteLength : undefined;
+        const maximum = requested === undefined ? undefined : bufferIndex(requested);
+        if (maximum !== undefined && length > maximum) {
+          throw new RangeError("Buffer length exceeds maximum");
+        }
+        return Reflect.construct(
+          target,
+          [length, maximum === undefined ? undefined : { maxByteLength: maximum }],
+          newTarget
+        );
+      }
+    });
+    bufferConstructors.set(ctor, constructor);
+  }
+  return constructor;
+}
+
 const viewBuffer = Object.getOwnPropertyDescriptor(
   globalThis.DataView.prototype,
   "buffer"

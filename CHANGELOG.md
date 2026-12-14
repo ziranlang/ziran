@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Expose a shared `Date.prototype.toTemporalInstant` method on the portable
+  runner. Validate buffer lengths and maximum lengths before reading a
+  `Reflect.construct` receiver's prototype.
+
 - Compile TypeScript classes that extend `Error`, `TypeError` and the other
   standard error constructors. The class constructs the native error, passes
   it the `super()` arguments and adds its own fields and methods, so

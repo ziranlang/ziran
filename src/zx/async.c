@@ -571,8 +571,8 @@ ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t cou
     return zx_array(r, result, 2);
   }
   if (id == ZX_BUILTIN_PROMISE_RESOLVE && promise_record(input) &&
-      zx_get(r, input, zx_utf8(r, "constructor")).heap ==
-          zx_builtin(r, ZX_BUILTIN_PROMISE).heap) {
+      zx_intrinsic_promise_constructor(r,
+                                       zx_get(r, input, zx_utf8(r, "constructor")))) {
     return input;
   }
   ZxValue promise = zx_promise_new(r);

@@ -183,6 +183,13 @@ static ZxValue promise_combine(ZxRuntime *, int, ZxValue, ZxValue, int);
 
 static ZxValue call_wrapped_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+/* A detached static method has no constructor receiver. The legacy builtin
+ * operation, in contrast, encodes Promise itself as the receiver. */
+static ZxValue promise_static_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t n) {
+  return invoke_with_receiver(r, fn.heap->items[0], zx_void(), args, n);
+}
+
 static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
   ZxHeap *h = fn.heap;
   if (h->builtin == ZX_HEAP_NATIVE && h->function_properties) {
@@ -267,8 +274,13 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
       count = sizeof promise_statics / sizeof *promise_statics;
     }
     for (size_t i = 0; i < count; i++) {
-      builtin_field(r, fields, methods[i].name, zx_builtin(r, methods[i].id),
-                    PROP_CONFIG | PROP_WRITE);
+      ZxValue method = zx_builtin(r, methods[i].id);
+      if (h->builtin == ZX_BUILTIN_PROMISE) {
+        ZxValue captures[] = {method, function_fields(r, method, 1)};
+        method = zx_native_closure(r, promise_static_call, captures, 2);
+        method.heap->function_properties = method.heap->items + 1;
+      }
+      builtin_field(r, fields, methods[i].name, method, PROP_CONFIG | PROP_WRITE);
     }
   }
   return h->data ? (ZxValue){ZX_OBJECT, 0, h->data} : zx_void();
@@ -305,6 +317,16 @@ static const struct {
 static ZxValue call_wrapped_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                      size_t n) {
   return invoke_with_receiver(r, fn, zx_void(), args, n);
+}
+
+/* Calling the public constructor never enters the legacy implicit-new builtin. */
+static ZxValue promise_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  property_error(r, "Promise requires new");
+  return zx_void();
 }
 
 static ZxValue call_bound_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -503,10 +525,16 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     r->roots = roots.parent;
     return result;
   }
+  if (native_function_is(r, fn, promise_static_call)) {
+    fn = fn.heap->items[0];
+  }
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_PROMISE_WITH_RESOLVERS) {
     return promise_capability(r, receiver);
   }
 #ifndef ZX_NO_ASYNC
+  if (native_function_is(r, fn, promise_constructor) && new_target.type != ZX_VOID) {
+    return zx_promise_builtin(r, ZX_BUILTIN_PROMISE, args, n);
+  }
   if (native_function_is(r, fn, promise_keyed)) {
     return promise_combine(r, (int)fn.heap->items[0].number, receiver,
                            n ? args[0] : zx_void(), 1);
@@ -519,7 +547,9 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
        fn.heap->builtin == ZX_BUILTIN_PROMISE_REJECT ||
        (fn.heap->builtin >= ZX_BUILTIN_PROMISE_ALL &&
         fn.heap->builtin <= ZX_BUILTIN_PROMISE_TRY)) &&
-      !equal(receiver, zx_builtin(r, ZX_BUILTIN_PROMISE))) {
+      !equal(receiver, zx_builtin(r, ZX_BUILTIN_PROMISE)) &&
+      !(fn.heap->builtin == ZX_BUILTIN_PROMISE_TRY &&
+        zx_intrinsic_promise_constructor(r, receiver))) {
     return promise_static(r, fn.heap->builtin, receiver, args, n);
   }
 #endif

@@ -46,6 +46,9 @@ function promiseCapability(ctor: Function) {
 }
 
 function promiseResolve(ctor: Function, value: unknown) {
+  if (Object(ctor) !== ctor) {
+    throw new TypeError("invalid promise constructor");
+  }
   if (records.has(value as object) && (value as ZxPromise).constructor === ctor) {
     return value;
   }
@@ -227,20 +230,18 @@ export class ZxPromise {
   }
 
   static withResolvers() {
-    return promiseCapability(this === undefined ? promiseConstructor : this);
+    return promiseCapability(this);
   }
   static resolve(value?: unknown) {
-    return promiseResolve(this === undefined ? promiseConstructor : this, value);
+    return promiseResolve(this, value);
   }
   static reject(reason?: unknown) {
-    const { promise, reject } = promiseCapability(
-      this === undefined ? promiseConstructor : this
-    );
+    const { promise, reject } = promiseCapability(this);
     reject(reason);
     return promise;
   }
   static try(callback: Function, ...args: unknown[]) {
-    const ctor = this === undefined ? promiseConstructor : this;
+    const ctor = this;
     if (ctor === promiseConstructor) {
       try {
         return promiseResolve(ctor, callback(...args));
@@ -257,26 +258,16 @@ export class ZxPromise {
     return promise;
   }
   static all(input) {
-    return Reflect.apply(Promise.all, this === undefined ? promiseConstructor : this, [
-      input
-    ]);
+    return Reflect.apply(Promise.all, this, [input]);
   }
   static allSettled(input) {
-    return Reflect.apply(
-      Promise.allSettled,
-      this === undefined ? promiseConstructor : this,
-      [input]
-    );
+    return Reflect.apply(Promise.allSettled, this, [input]);
   }
   static any(input) {
-    return Reflect.apply(Promise.any, this === undefined ? promiseConstructor : this, [
-      input
-    ]);
+    return Reflect.apply(Promise.any, this, [input]);
   }
   static race(input) {
-    return Reflect.apply(Promise.race, this === undefined ? promiseConstructor : this, [
-      input
-    ]);
+    return Reflect.apply(Promise.race, this, [input]);
   }
   static allKeyed(input) {
     return keyedPromises(this, input, false);
@@ -329,22 +320,36 @@ export class ZxPromise {
   }
 }
 
-// Direct ZX calls and Reflect.construct share the same constructor and prototype.
+// A foreign constructor with a primitive prototype selects its own realm's
+// intrinsic Promise prototype and needs a native promise with that brand.
+const realmPromises = new WeakMap<Function, PromiseConstructor>();
+
+export function registerPromiseRealm(realm: any) {
+  realmPromises.set(realm.Function.prototype, realm.Promise);
+  return realm;
+}
+
+// A class rejects ordinary calls before the executor runs. The construct trap
+// validates the executor before looking up the result's prototype, exactly once.
 export const promiseConstructor = new Proxy(ZxPromise, {
-  apply: (target, _receiver, args) => Reflect.construct(target, [args[0]]),
   construct(target, args, newTarget) {
-    // A constructor whose prototype is not an object selects the intrinsic
-    // Promise prototype of its own realm. Its methods need the host brand.
-    if (newTarget !== promiseConstructor) {
-      const prototype = newTarget.prototype;
-      if (
-        prototype === null ||
-        (typeof prototype !== "object" && typeof prototype !== "function")
-      ) {
-        return Reflect.construct(Promise, args, newTarget);
+    const executor = args[0];
+    if (typeof executor !== "function") {
+      throw new TypeError("Promise needs an executor");
+    }
+    const prototype = newTarget.prototype;
+    if (Object(prototype) !== prototype) {
+      const foreign = realmPromises.get(Object.getPrototypeOf(newTarget));
+      if (foreign) {
+        return new foreign(executor);
       }
     }
-    return Reflect.construct(target, [args[0]], newTarget);
+    const result = new target();
+    if (Object(prototype) === prototype && prototype !== target.prototype) {
+      Object.setPrototypeOf(result, prototype);
+    }
+    promiseState(result).runExecutor(executor);
+    return result;
   }
 });
 Object.defineProperty(ZxPromise, "name", { value: "Promise", configurable: true });

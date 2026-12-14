@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve computed keys, accessors and method receivers when generators
+  yield inside object literals. Copy spread properties in key order before
+  later yields, without calling inherited setters.
+
 - Infer the results of Promise callbacks, including asynchronous returns and
   error recovery. Check spread arguments to `push`, `unshift` and `splice`
   against the array element type.

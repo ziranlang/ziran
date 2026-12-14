@@ -38,11 +38,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
   recovering 22 failures. The three existing `using` failures still involve
   closures reading a binding before initialization.
+  All nine generator object-literal regressions pass on ZX, emitted native
+  and portable web. All 58 selected spread cases pass on ZX and portable.
+  The 691-case ZX sample retains all 642 earlier passes and reaches 652.
   Remaining work includes:
   - Measure the full wider profile on portable and native before publishing.
-  - Nine generator cases that passed in `result-g[1-6].json` now fail lowering
-    (`yield-spread-obj.js` variants and the computed-property yield case).
-    The earlier `result-f` comparison misses these regressions.
   - IteratorClose on abrupt completion in destructuring.
   - RegExp modifiers: early errors for `(?i-i:)`, `(?-:)` and repeated flags,
     and portable must not hand modifier syntax to the host RegExp.

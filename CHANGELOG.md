@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Report source diagnostics for JavaScript early errors: function and class
+  declarations in single-statement bodies, strict reserved words, labelled
+  and unlabelled break or continue targets, top-level return, import.meta as
+  a for-of target, duplicate exports, class fields named constructor, BigInt
+  and numeric-separator literals, and directive prologues with non-simple
+  parameters.
+
 - Preserve ordinary own properties and accessor receivers on collections and
   typed arrays when sealing or freezing them. Keep typed-array indices separate
   from named properties and reject non-extensibility for resizable-buffer views.

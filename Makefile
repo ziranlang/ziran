@@ -67,7 +67,7 @@ COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
 COMPILER_SRCS += src/zx/execute.c
 COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/link.c src/compiler/bind.c src/compiler/types.c src/compiler/library.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
 COMPILER_SRCS += src/compiler/member_lookup.c src/compiler/object_spread.c
-COMPILER_SRCS += src/compiler/java/parser.c
+COMPILER_SRCS += src/compiler/java/parser.c src/compiler/python/parser.c
 COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/modules.c src/compiler/lua/lower.c
 COMPILER_SRCS += src/compiler/c99/lexer.c src/compiler/c99/preproc.c src/compiler/c99/parser.c src/compiler/c99/types.c src/compiler/c99/lower.c
 HTML_DOCUMENT_SRCS := src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
@@ -78,7 +78,7 @@ HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/pl
 HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
 COMPILER_SRCS += src/compiler/environment.c $(HOST_COMMON) $(HOST_POSIX)
-COMPILER_HEADERS := $(wildcard src/compiler/*.h src/compiler/java/*.h src/compiler/lua/*.h src/compiler/c99/*.h) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
+COMPILER_HEADERS := $(wildcard src/compiler/*.h src/compiler/java/*.h src/compiler/python/*.h src/compiler/lua/*.h src/compiler/c99/*.h) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
 	@mkdir -p $(BUILD_DIR)

@@ -438,7 +438,7 @@ int check_statement(Check *c, Node *n) {
 int frontend_javascript_source(const Source *source) {
   const char *extension = strrchr(source->path, '.');
   return extension && (!strcmp(extension, ".js") || !strcmp(extension, ".mjs") ||
-                       !strcmp(extension, ".jsx"));
+                       !strcmp(extension, ".jsx") || !strcmp(extension, ".py"));
 }
 
 int frontend_javascript(SourceModule *module) {

@@ -7,6 +7,7 @@
 #include "c99/c99.h"
 #include "lua/lua.h"
 #include "java/parser.h"
+#include "python/parser.h"
 #include "packages.h"
 #include "../platform/streams.h"
 #include <limits.h>
@@ -1179,7 +1180,8 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   }
   m->tree = ends(path, ".html") || ends(path, ".htm") ? frontend_html(&m->source)
             : ends(path, ".java")                     ? java_parse(f, &m->source)
-                                  : source_parse(&m->source, m->script);
+            : ends(path, ".py") ? python_parse(&m->source, !m->next)
+                                : source_parse(&m->source, m->script);
   if (m->script && (m->tree->flags & F_WEB_SCRIPT)) {
     source_error(&m->source, 0, "reserved host script extension in website");
   }

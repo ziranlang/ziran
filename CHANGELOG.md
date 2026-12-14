@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Match Temporal offset syntax, relative-date limits and year-month duration
+  validation on the portable web runner while preserving field coercion order.
+
 - Reserve the exception argument in catch closures even when an empty
   destructuring pattern declares no bindings, so their ZX images load correctly.
 

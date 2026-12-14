@@ -24,7 +24,7 @@ static Node *literal_parameters(Node *call, Node *body) {
     at += arg->text_length;
   }
   text[at++] = ')';
-  Parser p = {.lex = {.source = literal_source(call, text, at)}};
+  Parser p = {.lex = {.source = literal_source(call, text, at)}, .dynamic_script = 1};
   lex_next(&p.lex);
   Node *parameters = parse_parameters(&p, 0);
   if (p.lex.token.kind != TOK_END) {
@@ -66,7 +66,7 @@ static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *c
   }
   Source *s =
       literal_source(call, body ? body->text : "", body ? body->text_length : 0);
-  Parser p = {.lex = {.source = s}};
+  Parser p = {.lex = {.source = s}, .dynamic_script = 1};
   lex_next(&p.lex);
   Node *fn = source_node(s, N_FUNCTION, 0);
   fn->a = source_node(s, N_BLOCK, 0);

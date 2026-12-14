@@ -1483,6 +1483,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       }
     }
   }
+  source_finish_diagnostics(&f.arena);
   /* Reserve C function IDs before lowering any translation unit. Then publish
    * each module's exports in dependency order, including C importing TS/Lua. */
   for (SourceModule *m = f.modules; m; m = m->next) {

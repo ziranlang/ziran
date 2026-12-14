@@ -2107,6 +2107,8 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t value = expression(f, n->a);
       int id = frontend_builtin(n->b);
       Symbol *owner = n->b->kind == N_NAME ? frontend_resolve(n->b->symbol) : NULL;
+      int disposable =
+          id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK;
       if (owner && owner->builtin == -2 && !strcmp(owner->name, "Iterator")) {
         uint32_t check = TEMP(f, BUILTIN, ZX_BUILTIN_IS_ITERATOR);
         return TEMP(f, CALL, check, value);
@@ -2120,10 +2122,12 @@ static uint32_t expression(Function *f, Node *n) {
                  target = TEMP(f, BUILTIN, id);
         return TEMP(f, CALL, check, value, target);
       }
-      if ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
-          id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_REGEXP ||
-          id == ZX_BUILTIN_DISPOSABLE_STACK ||
-          id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK || id == ZX_BUILTIN_PROMISE) {
+      /* JavaScript keeps the dynamic @@hasInstance path for disposable
+       * stacks so subclass instances walk the full prototype chain. */
+      if ((!disposable || !frontend_javascript(f->module)) &&
+          ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
+           id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_REGEXP ||
+           disposable || id == ZX_BUILTIN_PROMISE)) {
         uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_GET_PROTOTYPE_OF);
         uint32_t expected = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
         uint32_t proto = TEMP(f, CALL, get, value);

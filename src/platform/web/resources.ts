@@ -67,15 +67,21 @@ export function resourceIntrinsics(
   );
   home.SuppressedError = SuppressedError;
   Object.setPrototypeOf(SuppressedError, ErrorCtor);
-  Object.defineProperty(SuppressedError, "prototype", {
-    value: suppressedPrototype,
-    writable: false
+  Object.defineProperties(SuppressedError, {
+    name: { value: "SuppressedError", configurable: true },
+    prototype: { value: suppressedPrototype, writable: false }
   });
   Object.defineProperty(suppressedPrototype, "constructor", field(SuppressedError));
   function failure(prior: Settlement, value: unknown): Settlement {
     return {
       ok: false,
-      value: prior.ok ? value : new home.SuppressedError(value, prior.value)
+      value: prior.ok
+        ? value
+        : new home.SuppressedError(
+            value,
+            prior.value,
+            "An error was suppressed during disposal"
+          )
     };
   }
 

@@ -35,6 +35,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   three runners. `Array.of` still incorrectly constructs non-constructor callable
   receivers. Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
+  All 60 disposable stack cases pass on ZX, emitted native and portable web,
+  recovering 22 failures. The three existing `using` failures still involve
+  closures reading a binding before initialization.
   Remaining work includes:
   - Measure the full wider profile on portable and native before publishing.
   - Nine generator cases that passed in `result-g[1-6].json` now fail lowering
@@ -45,7 +48,6 @@ passes on ZX, native and portable web, so the public number does not regress.
     and portable must not hand modifier syntax to the host RegExp.
   - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a
     symbol, array `length` writes on non-writable or frozen arrays.
-  - `DisposableStack` and `AsyncDisposableStack` prototype methods and branding.
   - String errors that have no runtime at hand: BigInt allocation and
     exponent limits in `src/zx/bigint.h`, `zx_collection_insert`, the call
     depth limit.

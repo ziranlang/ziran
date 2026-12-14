@@ -2096,6 +2096,21 @@ static void check_field_write(Node *access, Type *object) {
 static Type *check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
+  /* Class declarations acquire their value at the declaration. A later
+   * function execution may safely refer to a class below its definition. */
+  if (decl && decl->kind == N_BIND && decl->b && (decl->b->flags & F_CLASS) &&
+      decl->source == n->source && n->start < decl->start &&
+      !(decl->flags & F_AMBIENT) && !(n->flags & F_NAMESPACE)) {
+    Scope *scope = c->scope;
+    while (scope && scope != symbol->scope &&
+           (!scope->owner || scope->owner->kind != N_FUNCTION)) {
+      scope = scope->parent;
+    }
+    if (scope == symbol->scope) {
+      source_diagnostic(n->source, n->start,
+                        "TS2449: Class '%s' used before its declaration.", n->text);
+    }
+  }
   if (c->in_member_name || !check_tracks_assignment(decl)) {
     return type;
   }
@@ -2147,36 +2162,100 @@ static Symbol *spread_member(Type *type, const char *name) {
   return NULL;
 }
 
-// Spreading a union copies the fields available on the selected branch. A
-// field absent on another branch becomes optional, not an index signature.
-static Type *spread_shape(Check *c, Type *type) {
-  if (type->kind == ZX_VOID || type->kind == ZX_NULL) {
-    return primitive(c, ZX_OBJECT);
-  }
-  if (type->kind != TYPE_UNION) {
-    return type;
-  }
-  Type *left = spread_shape(c, type->element), *right = spread_shape(c, type->result);
-  Type *out = primitive(c, ZX_OBJECT);
-  out->element = check_union(c->frontend, left->element, right->element);
-  out->symbol_index = check_union(c->frontend, left->symbol_index, right->symbol_index);
-  out->number_index = check_union(c->frontend, left->number_index, right->number_index);
-  for (int side = 0; side < 2; side++) {
-    Type *source = side ? right : left, *other = side ? left : right;
-    for (Symbol *p = source->properties; p; p = p->next) {
-      if (spread_member(out, p->name)) {
-        continue;
-      }
-      Symbol *q = spread_member(other, p->name);
-      Symbol *field = source_alloc(&c->frontend->arena, sizeof *field);
-      field->name = p->name;
-      field->type = q ? check_union(c->frontend, p->type, q->type) : p->type;
-      field->optional = !q || q->optional || p->optional;
-      field->next = out->properties;
-      out->properties = field;
+/* Spread alternatives can share a list tail. Copy only the prefix before
+ * an overwritten field so no other branch loses its original property. */
+static void put_object_property(Check *c, Type *t, Symbol *prop) {
+  Symbol *prior = spread_member(t, prop->name);
+  prop->next = t->properties;
+  if (prior) {
+    Symbol **tail = &prop->next;
+    for (Symbol *s = t->properties; s != prior; s = s->next) {
+      *tail = source_alloc(&c->frontend->arena, sizeof *s);
+      **tail = *s;
+      tail = &(*tail)->next;
     }
+    *tail = prior->next;
   }
+  t->properties = prop;
+}
+
+static void copy_spread(Check *c, Type *t, Type *spread) {
+  t->number_index = check_union(c->frontend, t->number_index, spread->number_index);
+  t->symbol_index = check_union(c->frontend, t->symbol_index, spread->symbol_index);
+  t->element = check_union(c->frontend, t->element, spread->element);
+  for (Symbol *s = spread->properties; s; s = s->next) {
+    Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
+    prop->name = s->name;
+    prop->type = s->type;
+    prop->optional = s->optional;
+    // An optional override leaves an existing property in place when
+    // absent. Its result is required if the earlier field was required.
+    if (s->optional) {
+      Symbol *prior = spread_member(t, s->name);
+      if (prior) {
+        prop->optional = prior->optional;
+        prop->type = check_union(c->frontend, prior->type,
+                                 check_without(c->frontend, s->type, ZX_VOID));
+      }
+    }
+    put_object_property(c, t, prop);
+  }
+}
+
+/* Preserve each possible object shape across successive spreads. Otherwise
+ * a union like {a: number} | {b: string} would admit an empty object. */
+static Type *spread_product(Check *c, Type *left, Type *right, Node *at,
+                            size_t *count) {
+  if (left->kind == TYPE_UNION) {
+    Type *a = spread_product(c, left->element, right, at, count);
+    Type *b = spread_product(c, left->result, right, at, count);
+    return check_union(c->frontend, a, b);
+  }
+  if (right->kind == TYPE_UNION) {
+    Type *a = spread_product(c, left, right->element, at, count);
+    Type *b = spread_product(c, left, right->result, at, count);
+    return check_union(c->frontend, a, b);
+  }
+  if (++*count >= 100000) {
+    source_error(
+        at->source, at->start,
+        "TS2590: Expression produces a union type that is too complex to represent.");
+  }
+  Type *out = primitive(c, ZX_OBJECT);
+  *out = *left;
+  copy_spread(c, out, right);
   return out;
+}
+
+/* A property following a spread overrides the same key on every branch.
+ * Check its initializer once even when there are many possible results. */
+static void add_object_property(Check *c, Type *t, Symbol *prop) {
+  if (t->kind == TYPE_UNION) {
+    Symbol *other = source_alloc(&c->frontend->arena, sizeof *other);
+    *other = *prop;
+    add_object_property(c, t->element, prop);
+    add_object_property(c, t->result, other);
+    return;
+  }
+  put_object_property(c, t, prop);
+}
+
+static void add_computed_property(Check *c, Type *t, Type *key, Type *value,
+                                  int protocol) {
+  if (t->kind == TYPE_UNION) {
+    add_computed_property(c, t->element, key, value, protocol);
+    add_computed_property(c, t->result, key, value, protocol);
+    return;
+  }
+  if (protocol >= 0) {
+    t->disposal[protocol] = value;
+  }
+  if (key) {
+    Type **slot = key->kind == TYPE_SYMBOL          ? &t->symbol_index
+                  : frontend_kind(key) == ZX_NUMBER ? &t->number_index
+                                                    : &t->element;
+    *slot = check_union(c->frontend, *slot, value);
+  }
 }
 
 /* A short circuit skips the rest of the chain. Add its undefined result
@@ -2310,6 +2389,11 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         Check source = *c;
         source.spread_context = context;
         Type *spread = check_expression(&source, p->a, context);
+        if (spread->kind == TYPE_ANY && p->a->kind == N_NAME && p->a->symbol &&
+            p->a->symbol->declaration && p->a->symbol->declaration->annotation &&
+            check_tracks_assignment(p->a->symbol->declaration)) {
+          spread = frontend_symbol_type(c->frontend, p->a->symbol);
+        }
         c->flow = source.flow;
         Type *present = strip_nullish(c->frontend, spread);
         if (!present ||
@@ -2320,29 +2404,11 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         if (frontend_kind(spread) != ZX_OBJECT) {
           p->flags |= F_OPTIONAL;
         }
-        spread = spread_shape(c, spread);
-        t->number_index =
-            check_union(c->frontend, t->number_index, spread->number_index);
-        t->symbol_index =
-            check_union(c->frontend, t->symbol_index, spread->symbol_index);
-        t->element = check_union(c->frontend, t->element, spread->element);
-        for (Symbol *s = spread->properties; s; s = s->next) {
-          Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
-          prop->name = s->name;
-          prop->type = s->type;
-          prop->optional = s->optional;
-          // An optional override leaves an existing property in place when
-          // absent. Its result is required if the earlier field was required.
-          if (s->optional) {
-            Symbol *prior = spread_member(t, s->name);
-            if (prior) {
-              prop->optional = prior->optional;
-              prop->type = check_union(c->frontend, prior->type,
-                                       check_without(c->frontend, s->type, ZX_VOID));
-            }
-          }
-          prop->next = t->properties;
-          t->properties = prop;
+        if (spread->kind == TYPE_UNION || t->kind == TYPE_UNION) {
+          size_t count = 0;
+          t = spread_product(c, t, spread, p, &count);
+        } else {
+          copy_spread(c, t, spread);
         }
         continue;
       }
@@ -2354,9 +2420,6 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                             "TS2464: invalid computed property key");
         }
         if (p->b->kind != N_STRING) {
-          Type **slot = key->kind == TYPE_SYMBOL          ? &t->symbol_index
-                        : frontend_kind(key) == ZX_NUMBER ? &t->number_index
-                                                          : &t->element;
           const char *name = frontend_symbol_key(c->frontend, p->b);
           if (name) {
             for (Node *prior = n->items; prior != p; prior = prior->next) {
@@ -2384,8 +2447,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                 Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
                 *prop = *member;
                 prop->type = value;
-                prop->next = t->properties;
-                t->properties = prop;
+                add_object_property(c, t, prop);
                 matched = 1;
                 break;
               }
@@ -2406,16 +2468,10 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
             prop->name = name;
             prop->declaration = p;
             prop->type = value;
-            prop->next = t->properties;
-            t->properties = prop;
+            add_object_property(c, t, prop);
           }
-          int protocol = frontend_disposal_key(p->b);
-          if (protocol >= 0) {
-            t->disposal[protocol] = value;
-          }
-          if (!name) {
-            *slot = check_union(c->frontend, *slot, value);
-          }
+          add_computed_property(c, t, name ? NULL : key, value,
+                                frontend_disposal_key(p->b));
           continue;
         }
       }
@@ -2439,8 +2495,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       prop->name = p->text;
       prop->type =
           target || c->const_context || const_assertion(p->a) ? value : widen(value);
-      prop->next = t->properties;
-      t->properties = prop;
+      add_object_property(c, t, prop);
     }
     break;
   }
@@ -2972,11 +3027,25 @@ void check_binding(Check *c, Node *n) {
   }
   if ((n->flags & F_VAR) && n->a->kind == N_NAME) {
     Symbol *s = n->a->symbol;
-    if ((n->flags & F_AMBIENT) && declared && n->scope && !n->scope->owner &&
+    if (declared && !c->external_module && n->scope && !n->scope->owner &&
         n->scope->parent == c->frontend->builtins) {
       Symbol *global = frontend_find(c->frontend->builtins, n->a->text, 0);
-      if (global && global->builtin == -2 && declared->kind == ZX_OBJECT &&
-          declared->properties && !declared->name) {
+      if (global && s != global && !strcmp(global->name, "Symbol")) {
+        /* The global symbol constructor already has a value. Declaring its
+         * type again neither shadows it nor makes it uninitialized. */
+        if (!n->annotation || n->annotation->kind != N_TYPE_NAME ||
+            !n->annotation->text || strcmp(n->annotation->text, "SymbolConstructor")) {
+          source_diagnostic(
+              n->source, n->start,
+              "TS2403: subsequent variable declarations must have the same type");
+        }
+        if (!n->b) {
+          s->alias = global;
+          return;
+        }
+      } else if ((n->flags & F_AMBIENT) && global && global->builtin == -2 &&
+                 declared->kind == ZX_OBJECT && declared->properties &&
+                 !declared->name) {
         Type *previous = frontend_infer(c->frontend, c->frontend->builtins,
                                         &(Node){.kind = N_NAME,
                                                 .text = n->a->text,

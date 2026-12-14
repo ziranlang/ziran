@@ -3,6 +3,7 @@
 static Node *namespace_property(Node *object, Node **tail, Node *name) {
   Node *prop = class_node(name, N_PROPERTY, name->text);
   prop->a = class_node(name, N_NAME, name->text);
+  prop->a->flags |= F_NAMESPACE;
   parse_append(&object->items, tail, prop);
   return prop;
 }

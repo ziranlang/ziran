@@ -1678,10 +1678,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           if (prop->d->kind == N_GET &&
               frontend_builtin(prop->d->a) == ZX_BUILTIN_SYMBOL &&
               key->kind == TYPE_UNKNOWN) {
-            source_diagnostic(
-                prop->source, prop->d->name_start,
-                "TS2339: Property '%s' does not exist on SymbolConstructor.",
-                prop->d->text);
+            source_diagnostic(prop->source, prop->d->name_start,
+                              "TS2339: property %s does not exist on this type",
+                              prop->d->text);
           } else {
             source_diagnostic(prop->source,
                               prop->name_start ? prop->name_start : prop->start,
@@ -3355,7 +3354,8 @@ static const char *suggest_binding(Scope *scope, const char *name) {
   if (length < 3 || length > 64) {
     return NULL;
   }
-  size_t best = length / 3 + 1;
+  /* Short names only get spelling suggestions for a case mismatch. */
+  size_t best = length <= 3 ? 1 : length / 3 + 1;
   if (best > 4) {
     best = 4;
   }

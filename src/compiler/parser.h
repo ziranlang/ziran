@@ -35,6 +35,7 @@ Node *parse_pattern(Parser *);
 Node *parse_jsx(Parser *);
 const char *parse_name(Parser *);
 void parse_binding_name(Parser *);
+void parse_strict_identifier(Parser *);
 const char *parse_property_name(Parser *);
 void parse_semicolon(Parser *);
 void parse_member_name(Parser *, Node *);

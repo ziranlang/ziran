@@ -97,6 +97,10 @@
 
 ### TypeScript
 
+- Preserve alternatives through TypeScript object spreads and check constructor
+  returns, initialization order and global `Symbol` redeclarations.
+- Diagnose strict TypeScript identifiers and misplaced parameter modifiers
+  while continuing to check the rest of each declaration.
 - Report TypeScript errors in source order with UTF-16 columns. Distinguish
   syntax errors from type errors, check switch cases across unions, and
   identify missing fields and malformed index signatures.

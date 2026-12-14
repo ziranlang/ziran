@@ -20,6 +20,7 @@ npm run coverage:lua
 npm run coverage:c
 npm run coverage:react
 npm run coverage:three
+npm run coverage:libgdx
 npm run coverage:marked -- --require-complete
 npm run coverage:xterm -- --require-complete
 npm run coverage:mui
@@ -44,6 +45,24 @@ requires every inventory feature to have passing cases. Use `-- --output
 /absolute/path/ui.json` for one report outside the checkout. React and MUI cases
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.
+
+## libGDX
+
+`npm run coverage:libgdx` inventories public declarations in the
+[libGDX 1.14.2 core JAR](https://github.com/libgdx/libgdx/releases/tag/1.14.2).
+The first run downloads that file from Maven Central and verifies its SHA-256.
+Use a JDK with Java source-file launch support. Only this reference tool needs
+Java. Each probe runs the same expression in an upstream Java process and a
+TypeScript client compiled to ZX. Numeric comparisons allow `1e-6` relative
+or absolute error. Use `-- --output /tmp/gdx.json` for package counts, erased
+signatures, individual results and all untested declarations.
+
+Count declared public members once, with distinct overloads. Exclude synthetic
+and bridge members. Types and fields get their own rows and calling a method
+does not mark the entire class as passing. A disagreement fails the run.
+`-- --require-complete` also fails on any untested row. Rendering, platform
+support, Java language conformance and extensions such as Box2D and Bullet
+need independent measurements.
 
 ## Module performance
 

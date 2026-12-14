@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Resolve recursive class fields and retain individual element types in nested
+  destructuring assignments. Keep namespace interface members separate when
+  merging repeated declarations so type checking terminates.
+
 - Check generic constraints against complete unions. Report missing method and
   constructor implementations, uninitialized fields before later abstract methods,
   and empty element access in constructor and optional chains.

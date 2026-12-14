@@ -74,6 +74,20 @@ static Node *parse_namespace(Parser *p) {
       snprintf(qualified, size, "%s.%s", name->text, member->text);
       Node *alias = class_node(member, member->kind, qualified);
       alias->annotation = member->annotation;
+      if (member->kind == N_INTERFACE) {
+        /* The local and qualified names merge in separate scopes. Sharing
+         * their mutable member lists would splice a reopened interface into
+         * itself on the second merge. Preserve each member's type syntax. */
+        Node *shape = alias->annotation = class_node(member, N_TYPE_OBJECT, NULL);
+        *shape = *member->annotation;
+        Node **end = &shape->items;
+        for (Node *item = member->annotation->items; item; item = item->next) {
+          Node *copy = *end = class_node(item, item->kind, item->text);
+          *copy = *item;
+          end = &copy->next;
+        }
+        *end = NULL;
+      }
       alias->type_parameters = member->type_parameters;
       alias->a = member->a;
       parse_append(&types, &type_tail, alias);

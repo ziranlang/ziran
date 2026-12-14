@@ -1,0 +1,47 @@
+name: release
+
+on:
+  push:
+    branches: [master]
+    paths: [VERSION]
+
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: build-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify version and ZX instruction definitions
+        run: |
+          set -eu
+          ./update_version.sh
+          git diff --exit-code -- VERSION
+          python3 tools/zx-opcodes.py --check
+      - name: Build the compiler, ZX interpreter and native translator
+        run: |
+          set -eu
+          git submodule update --init -- modules/host modules/gdx modules/math modules/ui
+          make -j1 build/ziran-compile build/ziran-run build/zx2c
+      - name: Compile Java with the shared libGDX bindings and run the ZX image
+        run: |
+          set -eu
+          ./ziran build examples/gdx/Catch.java -o build/catch.zx
+          test "$(build/ziran-run build/catch.zx)" = 4
+          output=$(mktemp -d)
+          trap 'rm -rf "$output"' EXIT
+          build/zx2c build/catch.zx -o "$output/catch.c"
+
+  release:
+    needs: check
+    runs-on: build-native
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the verified Ziran commit
+        env:
+          ZIRAN_RELEASE_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_gitea.py

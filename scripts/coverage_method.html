@@ -34,6 +34,13 @@
     test profiles.
   </p>
   <p>
+    The <a href="/coverage/python">Python report</a> counts the statement, expression,
+    pattern and operator alternatives in the Python 3.13 abstract grammar. Each program
+    must match CPython 3.13 output on the ZX interpreter, portable interpreter and
+    native executable. A program can exercise several forms. The score covers those
+    examples only and excludes library and package compatibility.
+  </p>
+  <p>
     The <a href="/coverage/java">Java report</a> counts the most specific sections of
     chapters 3–18 in the Java SE 21 Language Specification. Each program must compile to
     ZX and match the reference JDK output on all three execution paths. The
@@ -107,6 +114,7 @@
     require Chromium on PATH or the <code>CHROMIUM</code> executable path.
   </p>
   <pre><code class="language-sh">npm run coverage:javascript -- --limit 6633 --seed 262 --output /tmp/ziran-javascript.json
+npm run coverage:python -- --output /tmp/ziran-python.json
 npm run coverage:java -- --output /tmp/ziran-java.json
 node tests/coverage/run.ts libgdx --output /tmp/ziran-libgdx.json
 npm run coverage:three -- --output /tmp/ziran-three.json

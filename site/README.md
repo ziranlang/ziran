@@ -20,7 +20,7 @@ first paint. The site theme and exported Material UI theme are independent.
   `assets/syntax.js` and loads them on pages with code samples.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
-  `javascript`, `typescript`, `java`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
+  `javascript`, `typescript`, `java`, `python`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
   `cui`, `xterm` and `marked`. Each page embeds its own report and measurement
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
@@ -32,6 +32,8 @@ first paint. The site theme and exported Material UI theme are independent.
   TypeScript card measures diagnostic matches. React Native and React DOM
   measure C99 exports. Select either card for the names. Related checks belong
   in the individual reports. Keep overlapping samples out of inventory totals.
+- The Python card opens the [Python 3.13 syntax report](coverage/python.html).
+  Use the [Python coverage workflow](../tests/coverage/README.md#python) to update it.
 - The Java language card opens the [Java SE 21 report](coverage/java.html). Use
   the [Java coverage workflow](../tests/coverage/README.md#java) to update it.
 - The libGDX card opens the [API report](coverage/libgdx.html). It links to the

@@ -16,8 +16,8 @@
     <link rel="stylesheet" href="../assets/coverage.css?v=0724af8e4355" />
     <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
     <script defer src="../assets/coverage.js?v=2d406acfadfa"></script>
-  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=cc63b5708cce"></script>
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -104,6 +104,7 @@
         <a href="/coverage/typescript">TypeScript</a>
         <a href="/coverage/javascript">JavaScript</a>
         <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/python">Python</a>
         <a href="/coverage/react">React</a>
         <a href="/coverage/mui">MUI</a>
         <a href="/coverage/love">LÖVE</a>
@@ -158,6 +159,14 @@
           files remain untested. The
           <a href="/coverage/conformance">independent conformance tests</a> measure
           separate test profiles.
+        </p>
+        <p>
+          The <a href="/coverage/python">Python report</a> counts the statement,
+          expression, pattern and operator alternatives in the Python 3.13 abstract
+          grammar. Each program must match CPython 3.13 output on the ZX interpreter,
+          portable interpreter and native executable. A program can exercise several
+          forms. The score covers those examples only and excludes library and package
+          compatibility.
         </p>
         <p>
           The <a href="/coverage/java">Java report</a> counts the most specific sections
@@ -238,6 +247,7 @@
           LÖVE require Chromium on PATH or the <code>CHROMIUM</code> executable path.
         </p>
         <pre><code class="language-sh">npm run coverage:javascript -- --limit 6633 --seed 262 --output /tmp/ziran-javascript.json
+npm run coverage:python -- --output /tmp/ziran-python.json
 npm run coverage:java -- --output /tmp/ziran-java.json
 node tests/coverage/run.ts libgdx --output /tmp/ziran-libgdx.json
 npm run coverage:three -- --output /tmp/ziran-three.json

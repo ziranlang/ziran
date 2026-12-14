@@ -51,6 +51,7 @@ DESCRIPTIONS = {
     'java': 'The experimental Java source subset, module imports and execution on ZX.',
     'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
     'lua': 'The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C compiler.',
+    'python': 'Compile Python programs into ZX, import modules and understand the measured language subset.',
     'packaging': 'Projects, ziran.toml manifests, locks, packages and per-target builds.',
     'security-audits': 'Security audits of the Ziran compiler, runtime and modules.',
     'typescript': 'The checked TypeScript/TSX subset and the native C generation pipeline.',

@@ -108,7 +108,7 @@
       </nav>
       <div class="standards-grid">
         <h2 class="coverage-category" id="languages">
-          Languages<span aria-label="5 compatibility targets">5</span>
+          Languages<span aria-label="6 compatibility targets">6</span>
         </h2>
         <article id="c-card" class="standard-card" aria-labelledby="c-card-title">
           <div class="card-heading">
@@ -373,6 +373,63 @@
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                 ><a href="/coverage/lua?state=pass#lua-features">266</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="python-card"
+          class="standard-card"
+          aria-labelledby="python-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="python-card-title">
+              <a class="card-link" href="/coverage/python">Python</a>
+            </h3>
+            <small>3.13 syntax</small>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="python-diagram-title"
+          >
+            <title id="python-diagram-title">
+              Python · 92 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Python">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/python?state=pass#python-features">92</a></strong
               >
             </li>
             <li>

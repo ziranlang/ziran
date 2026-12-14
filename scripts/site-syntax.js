@@ -8,6 +8,7 @@ import "prismjs/components/prism-jsx.js";
 import "prismjs/components/prism-tsx.js";
 import "prismjs/components/prism-c.js";
 import "prismjs/components/prism-lua.js";
+import "prismjs/components/prism-python.js";
 import "prismjs/components/prism-bash.js";
 import "prismjs/components/prism-json.js";
 import "prismjs/components/prism-toml.js";

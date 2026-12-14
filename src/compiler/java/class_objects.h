@@ -39,6 +39,7 @@ static const char class_support[] =
     "        receiver[name] = value | 0; "
     "      }, getInt: (receiver: any) => receiver[name] }; "
     "  } "
+    "  getModule() { return $javaModule; } "
     "  getName(): string { return this.name; } "
     "  isArray(): boolean { return this.component !== null; } "
     "  getComponentType(): $JavaClass | null { return this.component; } "
@@ -188,6 +189,7 @@ static void emit_class_objects(Java *j) {
          "");
   }
   wrap(j, 0, class_support, "");
+  module_object(j);
 }
 
 static int literal_ahead(Java *j) {

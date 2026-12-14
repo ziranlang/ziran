@@ -80,6 +80,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   Unary numeric coercion and synchronous generator reentry recover five
   genuine files on all three runners. All 64 related genuine files and 261
   additional Node assertions pass on ZX, emitted native and portable web.
+  Object static overrides, prototype argument validation and Error cause
+  handling recover five genuine files on all three runners. All 35 related
+  files and 284 additional Node assertions pass on all three runners.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

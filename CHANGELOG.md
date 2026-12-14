@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Honor replaced JavaScript Object static methods and preserve getter order.
+  Reject nullish `Object.getPrototypeOf` arguments and read Error causes from
+  every object type, including callable proxies.
 - Preserve BigInt results and conversion hooks in JavaScript unary operators.
   Reject synchronous generator reentry and clear its running state after
   each request, including requests that throw.

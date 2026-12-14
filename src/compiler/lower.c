@@ -1822,8 +1822,13 @@ static uint32_t indirect_eval(Function *f, Node *n, int isolated) {
   return close_child(f, &child, n);
 }
 
-static int replaceable_static_method(int id) {
-  return id == ZX_BUILTIN_REVOCABLE ||
+static int replaceable_static_method(Node *member, int id) {
+  if (member->kind != N_GET) {
+    return 0;
+  }
+  return (id >= 0 && id != ZX_BUILTIN_PROTOTYPE &&
+          frontend_builtin(member->a) == ZX_BUILTIN_OBJECT) ||
+         id == ZX_BUILTIN_REVOCABLE ||
          (id >= ZX_BUILTIN_PROMISE_RESOLVE &&
           id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) ||
          (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_TRY);
@@ -1844,8 +1849,7 @@ static uint32_t expression(Function *f, Node *n) {
     uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
     return TEMP(f, CALL, get, string(f, "ProxyConstructor"));
   }
-  if (replaceable_static_method(built) && frontend_javascript(f->module) &&
-      n->kind == N_GET) {
+  if (replaceable_static_method(n, built) && frontend_javascript(f->module)) {
     return member_read(f, n, expression(f, n->a));
   }
   if (built == ZX_BUILTIN_DATE && frontend_javascript(f->module) &&
@@ -2199,8 +2203,8 @@ static uint32_t expression(Function *f, Node *n) {
                                     : TEMP(f, VALUE_SERVICE, key);
     }
     Words args = {0};
-    if (replaceable_static_method(id) && frontend_javascript(f->module) &&
-        n->a->kind == N_GET && !(n->flags & F_CONSTRUCT)) {
+    if (replaceable_static_method(n->a, id) && frontend_javascript(f->module) &&
+        !(n->flags & F_CONSTRUCT)) {
       return call_member(f, n, expression(f, n->a->a), NULL);
     }
     int method = id < 0 && n->a->kind == N_GET && builtin_method(f, n);

@@ -1350,6 +1350,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                                  n->items ? frontend_type(f, scope, n->items) : NULL);
     }
     if (!strcmp(name, "this")) {
+      Symbol *receiver = frontend_find(scope, "this", 1);
+      if (receiver && receiver->type) {
+        return n->type = receiver->type;
+      }
       for (Scope *current = scope; current; current = current->parent) {
         Node *owner = current->owner;
         if (owner && owner->kind == N_INTERFACE && owner->annotation) {
@@ -1694,7 +1698,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       if (s) {
         array_constructor = s->builtin == -2 && !strcmp(s->name, "Array");
-        t = frontend_symbol_type(f, s);
+        Node value = {.kind = N_NAME,
+                      .source = n->source,
+                      .start = n->start,
+                      .text = n->text,
+                      .symbol = s};
+        t = frontend_infer(f, scope, &value);
       } else if (!strcmp(n->text, "undefined")) {
         t = frontend_undefined(f);
       }
@@ -2050,6 +2059,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     break;
   case N_TYPE_FUNCTION: {
     t = frontend_primitive(f, ZX_FUNCTION);
+    if (n->a && n->a->kind == N_TYPE_NAME && !strcmp(n->a->text, "this")) {
+      t->syntax = n;
+    }
     if (n->type_parameters) {
       n->scope = scope = frontend_scope(f, scope, n);
       t->syntax = n;
@@ -2116,9 +2128,12 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
   if (t->kind == TYPE_LITERAL) {
     t = t->element;
   }
+  if (t->library_name && !strcmp(t->library_name, "globalThis")) {
+    return check_property(f, t, name);
+  }
   for (Symbol *s = t->properties; s; s = s->next) {
     if (!strcmp(s->name, name)) {
-      return frontend_expand_application(f, s->type);
+      return check_property(f, t, name);
     }
   }
   if ((t->kind == ZX_STRING || t->kind == ZX_ARRAY) && !strcmp(name, "length")) {
@@ -4002,52 +4017,6 @@ Type *frontend_array_result(Frontend *f, const ArrayMethod *method, Type *receiv
   }
 }
 
-/* Offer spelling suggestions only on the unknown-name error path. Keep
- * the edit distance bounded and exclude internal names and type aliases. */
-static const char *suggest_binding(Scope *scope, const char *name) {
-  size_t length = strlen(name);
-  if (length < 3 || length > 64) {
-    return NULL;
-  }
-  /* Short names only get spelling suggestions for a case mismatch. */
-  size_t best = length <= 3 ? 1 : length / 3 + 1;
-  if (best > 4) {
-    best = 4;
-  }
-  const char *suggestion = NULL;
-  for (; scope; scope = scope->parent) {
-    for (Symbol *s = scope->symbols; s; s = s->next) {
-      if (s->is_type || !isalpha((unsigned char)*s->name)) {
-        continue;
-      }
-      size_t size = strlen(s->name);
-      if (size + best <= length || length + best <= size) {
-        continue;
-      }
-      size_t row[65];
-      for (size_t i = 0; i <= length; i++) {
-        row[i] = i;
-      }
-      for (size_t j = 1; j <= size; j++) {
-        size_t diagonal = row[0];
-        row[0] = j;
-        for (size_t i = 1; i <= length; i++) {
-          size_t replace = diagonal + (tolower((unsigned char)name[i - 1]) !=
-                                       tolower((unsigned char)s->name[j - 1]));
-          size_t edit = (row[i] < row[i - 1] ? row[i] : row[i - 1]) + 1;
-          diagonal = row[i];
-          row[i] = replace < edit ? replace : edit;
-        }
-      }
-      if (row[length] < best) {
-        best = row[length];
-        suggestion = s->name;
-      }
-    }
-  }
-  return suggestion;
-}
-
 static Type *infer_part(Frontend *f, Scope *scope, Node *n);
 
 // Generic callbacks can be inferred before checking their bodies. Model an
@@ -4147,7 +4116,7 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
                "TS2693: '%s' only refers to a type, but is being used as a value here.",
                n->text);
       } else {
-        const char *suggestion = suggest_binding(scope, n->text);
+        const char *suggestion = frontend_suggest_binding(scope, n->text);
         if (suggestion) {
           report(n->source, n->start,
                  "TS2552: Cannot find name '%s'. Did you mean '%s'?", n->text,
@@ -4182,6 +4151,15 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     } else if (s->builtin == -2 && !strcmp(s->name, "Object")) {
       t = library_function(f, frontend_primitive(f, ZX_OBJECT), 0,
                            frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);
+    } else if (s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "globalThis")) {
+      t = frontend_primitive(f, ZX_OBJECT);
+      t->library_name = "globalThis";
+      t->name = "typeof globalThis";
+      Scope *global = scope;
+      while (global->parent && global->parent != f->builtins) {
+        global = global->parent;
+      }
+      t->scope = global->external_module ? f->builtins : global;
     } else if (s->builtin == FRONTEND_WINDOW_MEMBER && !strcmp(s->name, "Temporal")) {
       if (!s->type) {
         s->type = temporal_namespace(f);

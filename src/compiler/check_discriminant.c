@@ -32,6 +32,13 @@ static Type *select_tag(Frontend *f, Type *type, const char *name, Type *literal
     return check_union(f, select_tag(f, type->element, name, literal, equal),
                        select_tag(f, type->result, name, literal, equal));
   }
+  if (!name && type->kind == ZX_BOOLEAN && literal->kind == TYPE_LITERAL &&
+      literal->element->kind == ZX_BOOLEAN) {
+    return equal
+               ? literal
+               : frontend_literal(f, &(Node){.number = !strcmp(literal->name, "false")},
+                                  ZX_BOOLEAN);
+  }
   Type *field = name ? check_property(f, type, name) : type;
   return possible(field, literal, equal) ? type : NULL;
 }
@@ -81,7 +88,7 @@ void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
     before = frontend_infer(c->frontend, c->scope, object);
   }
   Type *selected = select_tag(c->frontend, before, name, literal, equal);
-  if (!selected && !equal && name) {
+  if (!selected && !equal) {
     selected = frontend_primitive(c->frontend, TYPE_NEVER);
   }
   check_remember(c, object, selected);

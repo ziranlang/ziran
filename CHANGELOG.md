@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Refine TypeScript generic assignment flow, type guards, boolean switches,
+  conditional object spreads and global object types. Share member lookup and
+  spelling suggestions in a dedicated compiler unit.
+
 - Dismiss modal backdrops on release so a cancelled back gesture cannot also activate the screen underneath.
 
 - Group compatibility coverage into languages, frameworks, libraries, web standards

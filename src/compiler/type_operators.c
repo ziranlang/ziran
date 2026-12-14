@@ -9,6 +9,11 @@ Type *frontend_union(Frontend *f, Type *a, Type *b) {
   if (!b || b->kind == TYPE_NEVER || a == b) {
     return a;
   }
+  if (a->kind == TYPE_LITERAL && b->kind == TYPE_LITERAL &&
+      a->element->kind == ZX_BOOLEAN && b->element->kind == ZX_BOOLEAN &&
+      strcmp(a->name, b->name)) {
+    return frontend_primitive(f, ZX_BOOLEAN);
+  }
   // Indexed reads from long tables can contribute the same primitive for
   // every row. Merge equal primitives before building a nested union.
   if (a->kind == b->kind && a->kind >= ZX_NUMBER && a->kind <= ZX_STRING &&
@@ -136,10 +141,12 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
     return NULL;
   }
   if (key->kind == TYPE_LITERAL) {
+    if (object->library_name && !strcmp(object->library_name, "globalThis")) {
+      return check_property(f, object, key->name);
+    }
     for (Symbol *p = object->properties; p; p = p->next) {
       if (!strcmp(p->name, key->name)) {
-        return p->optional ? frontend_union(f, p->type, frontend_primitive(f, ZX_VOID))
-                           : p->type;
+        return check_property(f, object, p->name);
       }
     }
   }

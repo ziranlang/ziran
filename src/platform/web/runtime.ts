@@ -49,6 +49,10 @@ import {
 } from "./resources.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 
+// Guest code can replace WeakMap.prototype methods while the interpreter is
+// creating closures. Keep its function metadata independent of those hooks.
+const { get: weakMapGet, has: weakMapHas, set: weakMapSet } = WeakMap.prototype;
+
 // These are the same function objects exposed by their property descriptors.
 // Wrapping them in a rest-argument dispatcher changes identity, name and arity.
 const intrinsicFunctions: Record<number, Function> = {
@@ -952,7 +956,7 @@ export class Runtime {
             length: { value: length, configurable: true },
             arity: { value: publicArity }
           });
-          functionNames.set(wrapped, wrapped.name);
+          weakMapSet.call(functionNames, wrapped, wrapped.name);
           return wrapped;
         }
         case 184:
@@ -1020,7 +1024,7 @@ export class Runtime {
             return this.shadowRealm.constructor;
           }
           if (args[0] === "ShadowRealm" && args.length === 3) {
-            const id = this.functionIds.get(args[2]);
+            const id = weakMapGet.call(this.functionIds, args[2]);
             if (id === undefined || !this.shadowRealm) {
               throw new TypeError("invalid ShadowRealm script table");
             }
@@ -1578,7 +1582,7 @@ export class Runtime {
     const compiled = captures.length && body ? body(captures) : body;
     // Most module functions are instantiated exactly once. Expose the body
     // directly on that first binding, and keep later closures distinct.
-    if (compiled && !this.thunks.has(compiled)) {
+    if (compiled && !weakMapHas.call(this.thunks, compiled)) {
       return compiled;
     }
     if (!constructible) {
@@ -1622,9 +1626,9 @@ export class Runtime {
       Object.setPrototypeOf(fn, asyncFunctionPrototype);
     } else {
       Object.setPrototypeOf(fn, this.functionPrototype);
-      this.thunks.set(fn, frame);
+      weakMapSet.call(this.thunks, fn, frame);
       if (!captures.length && (this.compiled || name === "eval")) {
-        this.functionIds.set(fn, id);
+        weakMapSet.call(this.functionIds, fn, id);
       }
     }
     Object.defineProperties(fn, {
@@ -1632,7 +1636,7 @@ export class Runtime {
       length: { value: target.arity, configurable: true }
     });
     Object.defineProperty(fn, "arity", { value: target.arity });
-    functionNames.set(fn, fn.name);
+    weakMapSet.call(functionNames, fn, fn.name);
     return fn;
   }
 
@@ -1768,7 +1772,7 @@ export class Runtime {
   }
 
   private *callTryThunk(fn: Function, args: any[], suspend: boolean): Execution {
-    const frame = suspend && this.thunks.get(fn);
+    const frame = suspend && weakMapGet.call(this.thunks, fn);
     if (!frame) {
       return fn(...args);
     }
@@ -2757,7 +2761,7 @@ const realmFunctions = new WeakSet<Function>();
 const functionNames = new WeakMap<Function, string>();
 const functionToString = {
   toString(this: Function) {
-    const name = functionNames.get(this);
+    const name = weakMapGet.call(functionNames, this);
     return name === undefined
       ? Function.prototype.toString.call(this)
       : `function ${name}() { [native code] }`;
@@ -2822,7 +2826,7 @@ function getProperty(obj, key) {
     typeof obj === "object" &&
     !Array.isArray(obj) &&
     ((value !== undefined && typeof value !== "function" && key !== "constructor") ||
-      functionNames.has(value))
+      weakMapHas.call(functionNames, value))
   ) {
     return value;
   }

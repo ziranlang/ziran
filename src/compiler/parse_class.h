@@ -228,7 +228,13 @@ static ClassModifiers class_modifiers(Parser *p) {
             l->source, at,
             "TS1243: 'static' modifier cannot be used with 'abstract' modifier.");
       }
-      repeated = m.is_static;
+      if (m.is_static && !frontend_javascript_source(l->source)) {
+        source_syntax_diagnostic(l->source, at,
+                                 "TS1434: Unexpected keyword or identifier.");
+        p->syntax_error = 1;
+      } else {
+        repeated = m.is_static;
+      }
       m.is_static = 1;
     } else {
       int flag = member_prefix(l, "readonly")   ? F_READONLY
@@ -278,6 +284,7 @@ typedef struct PrivateSlot {
   const char *name;
   Node *member, *binding, *uses;
   int shared, is_static, is_method, order;
+  struct PrivateSlot *visited_from;
   struct PrivateSlot *next;
 } PrivateSlot;
 
@@ -395,26 +402,30 @@ static void class_field_reads(Node *expr, Node *members, Node *owner, Node *init
     if (expr->kind == N_FUNCTION || expr->declaring_class) {
       continue;
     }
-    if (expr->kind == N_GET && expr->a && expr->a->kind == N_NAME && expr->text &&
-        expr->text[0] != '#' &&
+    const char *key =
+        expr->kind == N_GET && expr->text && expr->text[0] != '#'       ? expr->text
+        : expr->kind == N_INDEX && expr->b && expr->b->kind == N_STRING ? expr->b->text
+                                                                        : NULL;
+    if (key && expr->a && expr->a->kind == N_NAME &&
         (!strcmp(expr->a->text, "this") ||
          (owner && owner->text && !strcmp(expr->a->text, owner->text)))) {
       for (Node *field = members; field; field = field->next) {
-        if (!field->text || strcmp(field->text, expr->text)) {
+        if (!field->text || strcmp(field->text, key)) {
           continue;
         }
-        if (!(field->flags & (F_METHOD_NAME | F_OPTIONAL)) && !field->c && !field->d &&
+        if (expr->kind == N_GET && !(field->flags & (F_METHOD_NAME | F_OPTIONAL)) &&
+            !field->c && !field->d &&
             (field == initializer || field->start > expr->start ||
              (field->flags & F_PARAMETER_PROPERTY))) {
           source_diagnostic(
               expr->source, expr->name_start ? expr->name_start : expr->start,
               "TS2729: Property '%s' is used before its initialization.", expr->text);
-          if (field == initializer && !field->annotation) {
-            source_diagnostic(
-                field->source, field->name_start,
-                "TS7022: '%s' is referenced in its own initializer and needs a type.",
-                field->text);
-          }
+        }
+        if (field == initializer && !field->annotation) {
+          source_diagnostic(
+              field->source, field->name_start,
+              "TS7022: '%s' is referenced in its own initializer and needs a type.",
+              field->text);
         }
         break;
       }
@@ -459,6 +470,40 @@ static void private_scan_reads(Parser *p, PrivateSlot *slots, Node *expr, int is
     private_scan_reads(p, slots, expr->c, is_static, position);
     private_scan_reads(p, slots, expr->d, is_static, position);
     private_scan_reads(p, slots, expr->items, is_static, position);
+  }
+}
+
+/* Follow direct field aliases until an annotation, a concrete initializer,
+ * or a previously visited slot supplies a boundary for inference. */
+static void private_field_cycles(PrivateSlot *slots) {
+  for (PrivateSlot *first = slots; first; first = first->next) {
+    PrivateSlot *slot = first;
+    while (slot && !slot->visited_from) {
+      slot->visited_from = first;
+      Node *member = slot->member;
+      Node *init = member ? member->b : NULL;
+      if (!init || member->annotation || init->kind != N_GET || !init->text ||
+          init->text[0] != '#' || init->a->kind != N_NAME ||
+          strcmp(init->a->text, "this")) {
+        slot = NULL;
+        break;
+      }
+      slot = private_find_slot(slots, init->text);
+      if (slot && slot->is_static != first->is_static) {
+        slot = NULL;
+      }
+    }
+    if (slot && slot->visited_from == first) {
+      PrivateSlot *start = slot;
+      do {
+        Node *field = slot->member;
+        source_diagnostic(
+            field->source, field->name_start,
+            "TS7022: '%s' is referenced in its own initializer and needs a type.",
+            field->text);
+        slot = private_find_slot(slots, field->b->text);
+      } while (slot != start);
+    }
   }
 }
 
@@ -514,6 +559,23 @@ static int private_use_static(Node *access, Node *static_uses) {
     }
   }
   return 0;
+}
+
+/* Preserve the call signature when a shared slot is lowered to a map read.
+ * Copy the parameter nodes so signature checking never binds the method body. */
+static Node *private_call_signature(Node *fn) {
+  Node *signature = class_node(fn, N_TYPE_FUNCTION, NULL), *tail = NULL;
+  signature->type_parameters = fn->type_parameters;
+  signature->a = fn->annotation ? fn->annotation : class_node(fn, N_TYPE_NAME, "any");
+  for (Node *param = fn->items; param; param = param->next) {
+    Node *copy = class_node(param, N_PARAM, NULL);
+    copy->a = param->a;
+    copy->flags = param->flags | (param->b ? F_OPTIONAL : 0);
+    copy->annotation =
+        param->annotation ? param->annotation : class_node(param, N_TYPE_NAME, "any");
+    parse_append(&signature->items, &tail, copy);
+  }
+  return signature;
 }
 
 static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **last,
@@ -599,6 +661,7 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
       if (plain) {
         for (Node *use = slot->uses; use; use = use->next) {
           use->a->kind = N_NAME;
+          use->a->declaring_class = member->declaring_class;
           use->a->a = NULL;
         }
         continue;
@@ -636,6 +699,11 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
     init->items = NULL;
     init->a = class_call(member, map, "set", class_node(member, N_NAME, "this"));
     init->a->items->next = box;
+    Node *annotation = member->annotation;
+    if (!js_class && !annotation && member->b && member->b->kind == N_FUNCTION) {
+      annotation =
+          member->c ? getter_type(member->b) : private_call_signature(member->b);
+    }
     for (Node *use = slot->uses; use; use = use->next) {
       Node *access = use->a, *receiver = access->a;
       if (use->number) {
@@ -673,21 +741,22 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
        * skips both the brand check and the following slot access. */
       read->flags = F_PRIVATE_RECEIVER | (access->flags & F_OPTIONAL);
       read->name_start = access->name_start;
+      read->declaring_class = member->declaring_class;
       read->text = slot->name;
       access->flags &= ~F_OPTIONAL;
       read->a = class_node(access, N_NAME, reader);
       read->items = receiver;
       access->a = read;
       access->text = "value";
-      if (member->annotation || (member->flags & F_READONLY)) {
+      if (annotation || (member->flags & F_READONLY)) {
         Node *typed = access->a = class_node(access, N_CAST, "as");
         typed->a = read;
         typed->annotation = class_node(access, N_TYPE_OBJECT, NULL);
         Node *field = typed->annotation->items =
             class_node(access, N_PROPERTY, "value");
         field->flags = member->flags & F_READONLY;
-        field->annotation = member->annotation ? member->annotation
-                                               : class_node(member, N_TYPE_NAME, "any");
+        field->annotation =
+            annotation ? annotation : class_node(member, N_TYPE_NAME, "any");
       }
     }
   }
@@ -1313,6 +1382,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *statics = make(p, N_OBJECT), *last_static = NULL;
   token_expect(l, "{");
   while (!token_take(l, "}")) {
+    if (l->token.kind == TOK_END) {
+      source_syntax_error(l->source, l->token.start, "TS1005: '}' expected.");
+    }
     p->home = outer_home;
     if (token_take(l, ";")) {
       continue;
@@ -1951,7 +2023,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             continue;
           }
           if (param->a->kind != N_NAME) {
-            source_error(l->source, param->start, "expected parameter property name");
+            source_diagnostic(l->source, param->start,
+                              "TS1187: A parameter property may not be declared using "
+                              "a binding pattern.");
+            continue;
           }
           Node *field = class_node(param, N_PROPERTY, param->a->text);
           field->flags = param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE |
@@ -2136,12 +2211,19 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         if (slot->member) {
           Node *key = class_node(slot->member, N_NAME, slot->name);
           key->flags = slot->is_static ? F_CONSTRUCT : 0;
+          Node *member = slot->member;
+          member->declaring_class = shape;
+          if (!slot->is_static && !member->b && !member->c &&
+              !(member->flags & (F_DEFINITE | F_OPTIONAL | F_AMBIENT | F_ABSTRACT))) {
+            key->annotation = member->annotation;
+          }
           key->next = shape->b;
           shape->b = key;
         }
       }
     }
     if (!js_class && slots) {
+      private_field_cycles(slots);
       private_before_init(p, slots, fields, 0);
       private_before_init(p, slots, static_body->items, 1);
     }

@@ -433,8 +433,15 @@ static Node *arrow(Parser *p, int single, int is_async) {
   } else {
     n->items = parse_parameters(p, 1);
   }
+  size_t colon = l->token.start;
   if (token_take(l, ":")) {
-    n->annotation = parse_type(p);
+    if (token_is(l, "=>")) {
+      source_syntax_diagnostic(l->source, colon, "TS1005: ',' expected.");
+      source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+      p->syntax_error = 1;
+    } else {
+      n->annotation = parse_type(p);
+    }
   }
   token_expect(l, "=>");
   n->a = function_body(p, n, 0, !token_is(l, "{"));

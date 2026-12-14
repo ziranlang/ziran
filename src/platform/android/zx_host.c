@@ -1885,8 +1885,20 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeLayers(JNIEnv *env,
     if (live_from < 0 || live_from >= live_to) {
       return 0;
     }
-    jint generation = (jint)scene_generation;
-    (*env)->SetIntArrayRegion(env, metadata, 0, 1, &generation);
+    /* A lone image has a known destination. An intervening transform, layer
+       or other paint can extend the live range to the entire viewport. */
+    AppClip bounds = {0, 0, scene->w + 1, scene->h + 1};
+    const AppPaint *paint = &scene->paint[live_from];
+    if (live_to == live_from + 1 && paint->kind == PaintImage) {
+      const AppImage *image = &scene->image[paint->index];
+      if (!image->scene3d) {
+        bounds = app_clip_intersect(bounds,
+                                    (AppClip){image->x, image->y, image->w, image->h});
+      }
+    }
+    jint values[] = {(jint)scene_generation, bounds.x, bounds.y, bounds.x + bounds.w,
+                     bounds.y + bounds.h};
+    (*env)->SetIntArrayRegion(env, metadata, 0, sizeof values / sizeof *values, values);
     return 2;
   }
   const ScrollBox *pan = bundle_active()->node[pan_index].scroll;
@@ -1912,8 +1924,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   (void)self;
   jni = env;
   int first = part == FullFrame || part == BeforePan || part == BeforeLive;
-  if (!scene || ((part == LiveImages || part == FullFrame || part == BeforePan) &&
-                 !prune_images(env))) {
+  if (!scene || (part >= BeforeLive && (live_from < 0 || live_from >= live_to)) ||
+      ((part == LiveImages || part == FullFrame || part == BeforePan) &&
+       !prune_images(env))) {
     return;
   }
   (*env)->CallVoidMethod(env, activity, begin_frame, canvas, (jint)scene->bg,

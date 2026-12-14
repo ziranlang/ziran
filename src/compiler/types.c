@@ -4092,7 +4092,8 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     n->symbol = s;
     if (!s) {
       if ((n->flags & F_INVALID_SUPER) && !strcmp(n->text, "super")) {
-        return n->type = frontend_primitive(f, TYPE_ANY);
+        return n->type = n->annotation ? frontend_type(f, scope, n->annotation)
+                                       : frontend_primitive(f, TYPE_ANY);
       }
       /* Inference also runs during lowering, after the diagnostic barrier.
        * An unresolved binding at that point must remain fatal. */

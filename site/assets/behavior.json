@@ -4622,10 +4622,10 @@
         }
       ],
       "scope": "Compare valid and invalid imports with the pinned checker. Recheck consumers using declarations emitted with each ZX image.",
-      "measured": "2026-12-14T15:49:12.613036+00:00",
-      "base": "ca078aa12fcc958c4a346686486e9ded488003a7",
+      "measured": "2026-12-14T16:12:37.102717+00:00",
+      "base": "16330bd43e746d9deedc8f5baa4b6fe4f472e89a",
       "inputs": {
-        "compiler": "290213c86b2280dfb51ac9a1b0d6564a5228c6e029dd74495c6b8c1db7c2abb3",
+        "compiler": "257fda078645a329f71cf443cf764323256b3c75112f7a83f00265312e9eb1cc",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -4638,7 +4638,7 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-14T15:28:53.737173+00:00",
+        "previous": "2026-12-14T15:49:12.613036+00:00",
         "compared": 16,
         "regressed": [],
         "recovered": [],
@@ -7003,14 +7003,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInCall9.ts",
-          "status": "fail",
-          "detail": "Expected TS2345 case.ts:32:32 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2345 case.ts:32:32",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2345 case.ts:32:32",
-          "observed": "accept",
-          "difference": "missed-rejection"
+          "observed": "TS2345 case.ts:32:32"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractCrashedOnce.ts",
@@ -7034,14 +7033,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInCall7.ts",
-          "status": "fail",
-          "detail": "Expected TS2345 case.ts:29:28 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2345 case.ts:29:28",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2345 case.ts:29:28",
-          "observed": "accept",
-          "difference": "missed-rejection"
+          "observed": "TS2345 case.ts:29:28"
         },
         {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-ofTypeCheck4.ts",
@@ -7789,12 +7787,12 @@
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNamesInterfaceExtendingClass.ts",
           "status": "fail",
-          "detail": "Expected TS7008 case.ts:5:5, TS18013 case.ts:13:7 · observed TS7008 case.ts:5:5, TS2339 case.ts:13:7",
+          "detail": "Expected TS7008 case.ts:5:5, TS18013 case.ts:13:7 · observed TS7008 case.ts:5:5, TS2339 case.ts:7:11, TS2339 case.ts:13:7",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS7008 case.ts:5:5, TS18013 case.ts:13:7",
-          "observed": "TS7008 case.ts:5:5, TS2339 case.ts:13:7",
+          "observed": "TS7008 case.ts:5:5, TS2339 case.ts:7:11, TS2339 case.ts:13:7",
           "difference": "full-list"
         },
         {
@@ -12685,14 +12683,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/objectSpreadSetonlyAccessor.ts",
-          "status": "fail",
-          "detail": "Expected TS2783 case.ts:4:34 · observed TS2322 case.ts:3:7, TS2322 case.ts:4:7, TS2322 case.ts:4:34",
+          "status": "pass",
+          "detail": "Matched TS2783 case.ts:4:34",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2783 case.ts:4:34",
-          "observed": "TS2322 case.ts:3:7, TS2322 case.ts:4:7, TS2322 case.ts:4:34",
-          "difference": "first-code"
+          "observed": "TS2783 case.ts:4:34"
         },
         {
           "id": "tests/cases/conformance/types/literal/stringLiteralsWithSwitchStatements02.ts",
@@ -13471,14 +13468,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/spreadOverwritesProperty.ts",
-          "status": "fail",
-          "detail": "Expected TS2783 case.ts:5:17, TS2783 case.ts:10:14, TS2783 case.ts:13:14 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2783 case.ts:5:17, TS2783 case.ts:10:14, TS2783 case.ts:13:14",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2783 case.ts:5:17, TS2783 case.ts:10:14, TS2783 case.ts:13:14",
-          "observed": "accept",
-          "difference": "missed-rejection"
+          "observed": "TS2783 case.ts:5:17, TS2783 case.ts:10:14, TS2783 case.ts:13:14"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithObjectMembers4.ts",
@@ -17223,14 +17219,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/spreadOverwritesPropertyStrict.ts",
-          "status": "fail",
-          "detail": "Expected TS2783 case.ts:5:17, TS2783 case.ts:11:14, TS2783 case.ts:17:14, TS2783 case.ts:26:14, TS2783 case.ts:30:14 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2783 case.ts:5:17, TS2783 case.ts:11:14, TS2783 case.ts:17:14, TS2783 case.ts:26:14, TS2783 case.ts:30:14",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2783 case.ts:5:17, TS2783 case.ts:11:14, TS2783 case.ts:17:14, TS2783 case.ts:26:14, TS2783 case.ts:30:14",
-          "observed": "accept",
-          "difference": "missed-rejection"
+          "observed": "TS2783 case.ts:5:17, TS2783 case.ts:11:14, TS2783 case.ts:17:14, TS2783 case.ts:26:14, TS2783 case.ts:30:14"
         },
         {
           "id": "tests/cases/conformance/es6/templates/taggedTemplateStringsWithOverloadResolution1_ES6.ts",
@@ -20253,14 +20248,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInCall8.ts",
-          "status": "fail",
-          "detail": "Expected TS2345 case.ts:32:32 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2345 case.ts:32:32",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2345 case.ts:32:32",
-          "observed": "accept",
-          "difference": "missed-rejection"
+          "observed": "TS2345 case.ts:32:32"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolType12.ts",
@@ -21612,17 +21606,6 @@
           },
           "expected": "TS2628 case.ts:9:25, TS2628 case.ts:10:25, TS2628 case.ts:12:23, TS2628 case.ts:13:23, TS2357 case.ts:16:25, TS7015 case.ts:16:31, TS2339 case.ts:16:43, TS2357 case.ts:17:23, TS2339 case.ts:17:29, TS7015 case.ts:17:38, TS2628 case.ts:20:3, TS2628 case.ts:21:3, TS2628 case.ts:23:1, TS2628 case.ts:24:1",
           "observed": "TS2628 case.ts:9:25, TS2628 case.ts:10:25, TS2628 case.ts:12:23, TS2628 case.ts:13:23, TS2357 case.ts:16:25, TS7015 case.ts:16:31, TS2339 case.ts:16:43, TS2357 case.ts:17:23, TS2339 case.ts:17:29, TS7015 case.ts:17:38, TS2628 case.ts:20:3, TS2628 case.ts:21:3, TS2628 case.ts:23:1, TS2628 case.ts:24:1"
-        },
-        {
-          "id": "tests/cases/conformance/types/spread/spreadNonPrimitive.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2698 case.ts:3:45",
-          "backends": {
-            "Ziran checker": "fail"
-          },
-          "expected": "accept",
-          "observed": "TS2698 case.ts:3:45",
-          "difference": "extra-rejection"
         },
         {
           "id": "tests/cases/conformance/types/specifyingTypes/typeLiterals/functionLiteralForOverloads2.ts",
@@ -24378,14 +24361,13 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameAndObjectRestSpread.ts",
-          "status": "fail",
-          "detail": "Expected TS2339 case.ts:10:13, TS2339 case.ts:12:14, TS2339 case.ts:15:17, TS2339 case.ts:17:15 · observed TS2698 case.ts:14:27",
+          "status": "pass",
+          "detail": "Matched TS2339 case.ts:10:13, TS2339 case.ts:12:14, TS2339 case.ts:15:17, TS2339 case.ts:17:15",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2339 case.ts:10:13, TS2339 case.ts:12:14, TS2339 case.ts:15:17, TS2339 case.ts:17:15",
-          "observed": "TS2698 case.ts:14:27",
-          "difference": "first-code"
+          "observed": "TS2339 case.ts:10:13, TS2339 case.ts:12:14, TS2339 case.ts:15:17, TS2339 case.ts:17:15"
         },
         {
           "id": "tests/cases/conformance/internalModules/moduleBody/invalidModuleWithStatementsOfEveryKind.ts",
@@ -29488,10 +29470,10 @@
         }
       ],
       "scope": "Files rejected by either checker in the same selection. Compare the complete ordered list of diagnostic codes, files, lines and columns. Messages are excluded.",
-      "measured": "2026-12-14T15:49:12.613036+00:00",
-      "base": "ca078aa12fcc958c4a346686486e9ded488003a7",
+      "measured": "2026-12-14T16:12:37.102717+00:00",
+      "base": "16330bd43e746d9deedc8f5baa4b6fe4f472e89a",
       "inputs": {
-        "compiler": "290213c86b2280dfb51ac9a1b0d6564a5228c6e029dd74495c6b8c1db7c2abb3",
+        "compiler": "257fda078645a329f71cf443cf764323256b3c75112f7a83f00265312e9eb1cc",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -29504,21 +29486,20 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-14T15:28:53.737173+00:00",
-        "compared": 2426,
+        "previous": "2026-12-14T15:49:12.613036+00:00",
+        "compared": 2425,
         "regressed": [],
         "recovered": [
-          "tests/cases/conformance/es2019/globalThisReadonlyProperties.ts",
-          "tests/cases/conformance/types/any/narrowExceptionVariableInCatchClause.ts",
-          "tests/cases/conformance/types/any/narrowFromAnyWithInstanceof.ts",
-          "tests/cases/conformance/types/nonPrimitive/nonPrimitiveAssignError.ts",
-          "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/typeParameterAssignability.ts",
-          "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/typeParameterAssignability2.ts",
-          "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/typeParameterAssignability3.ts",
-          "tests/cases/conformance/types/typeRelationships/recursiveTypes/objectTypeWithRecursiveWrappedPropertyCheckedNominally.ts"
+          "tests/cases/conformance/classes/members/privateNames/privateNameAndObjectRestSpread.ts",
+          "tests/cases/conformance/es6/spread/iteratorSpreadInCall7.ts",
+          "tests/cases/conformance/es6/spread/iteratorSpreadInCall8.ts",
+          "tests/cases/conformance/es6/spread/iteratorSpreadInCall9.ts",
+          "tests/cases/conformance/types/spread/objectSpreadSetonlyAccessor.ts",
+          "tests/cases/conformance/types/spread/spreadOverwritesProperty.ts",
+          "tests/cases/conformance/types/spread/spreadOverwritesPropertyStrict.ts"
         ],
         "added": 0,
-        "removed": 10
+        "removed": 1
       }
     },
     {
@@ -49660,13 +49641,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInCall9.ts",
-          "status": "fail",
-          "detail": "Expected TS2345 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2345",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2345",
-          "observed": "accept"
+          "observed": "TS2345"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractCrashedOnce.ts",
@@ -49700,13 +49681,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInCall7.ts",
-          "status": "fail",
-          "detail": "Expected TS2345 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2345",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2345",
-          "observed": "accept"
+          "observed": "TS2345"
         },
         {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-ofTypeCheck4.ts",
@@ -57050,13 +57031,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/objectSpreadSetonlyAccessor.ts",
-          "status": "fail",
-          "detail": "Expected TS2783 · observed TS2322",
+          "status": "pass",
+          "detail": "Matched TS2783",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2783",
-          "observed": "TS2322"
+          "observed": "TS2783"
         },
         {
           "id": "tests/cases/conformance/expressions/typeGuards/typeGuardsInFunctionAndModuleBlock.ts",
@@ -58000,13 +57981,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/spreadOverwritesProperty.ts",
-          "status": "fail",
-          "detail": "Expected TS2783 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2783",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2783",
-          "observed": "accept"
+          "observed": "TS2783"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithObjectMembers4.ts",
@@ -62780,13 +62761,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/spreadOverwritesPropertyStrict.ts",
-          "status": "fail",
-          "detail": "Expected TS2783 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2783",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2783",
-          "observed": "accept"
+          "observed": "TS2783"
         },
         {
           "id": "tests/cases/conformance/es6/templates/taggedTemplateStringsWithOverloadResolution1_ES6.ts",
@@ -66660,13 +66641,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInCall8.ts",
-          "status": "fail",
-          "detail": "Expected TS2345 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS2345",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2345",
-          "observed": "accept"
+          "observed": "TS2345"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolType12.ts",
@@ -68380,13 +68361,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/spreadNonPrimitive.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2698",
+          "status": "pass",
+          "detail": "Matched accept",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "accept",
-          "observed": "TS2698"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/types/specifyingTypes/typeLiterals/functionLiteralForOverloads2.ts",
@@ -71890,13 +71871,13 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameAndObjectRestSpread.ts",
-          "status": "fail",
-          "detail": "Expected TS2339 · observed TS2698",
+          "status": "pass",
+          "detail": "Matched TS2339",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2339",
-          "observed": "TS2698"
+          "observed": "TS2339"
         },
         {
           "id": "tests/cases/conformance/internalModules/moduleBody/invalidModuleWithStatementsOfEveryKind.ts",
@@ -78460,10 +78441,10 @@
         }
       ],
       "scope": "3,195 of 3,195 eligible standalone files in strict ESNext mode. Compare acceptance or first diagnostic code against TypeScript 7.0.2. This selection includes the smaller conformance sample at seed 262.",
-      "measured": "2026-12-14T15:49:12.613036+00:00",
-      "base": "ca078aa12fcc958c4a346686486e9ded488003a7",
+      "measured": "2026-12-14T16:12:37.102717+00:00",
+      "base": "16330bd43e746d9deedc8f5baa4b6fe4f472e89a",
       "inputs": {
-        "compiler": "290213c86b2280dfb51ac9a1b0d6564a5228c6e029dd74495c6b8c1db7c2abb3",
+        "compiler": "257fda078645a329f71cf443cf764323256b3c75112f7a83f00265312e9eb1cc",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -78476,23 +78457,18 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-14T15:28:53.737173+00:00",
+        "previous": "2026-12-14T15:49:12.613036+00:00",
         "compared": 3195,
         "regressed": [],
         "recovered": [
-          "tests/cases/conformance/es2019/globalThisReadonlyProperties.ts",
-          "tests/cases/conformance/es2019/globalThisTypeIndexAccess.ts",
-          "tests/cases/conformance/expressions/objectLiterals/objectLiteralGettersAndSetters.ts",
-          "tests/cases/conformance/expressions/optionalChaining/optionalChainingInference.ts",
-          "tests/cases/conformance/types/any/narrowFromAnyWithInstanceof.ts",
-          "tests/cases/conformance/types/intersection/intersectionThisTypes.ts",
-          "tests/cases/conformance/types/literal/booleanLiteralTypes1.ts",
-          "tests/cases/conformance/types/literal/enumLiteralTypes1.ts",
-          "tests/cases/conformance/types/literal/literalTypeWidening.ts",
-          "tests/cases/conformance/types/literal/stringEnumLiteralTypes1.ts",
-          "tests/cases/conformance/types/specifyingTypes/typeLiterals/functionLiteral.ts",
-          "tests/cases/conformance/types/spread/objectSpreadRepeatedComplexity.ts",
-          "tests/cases/conformance/types/spread/objectSpreadRepeatedNullCheckPerf.ts"
+          "tests/cases/conformance/classes/members/privateNames/privateNameAndObjectRestSpread.ts",
+          "tests/cases/conformance/es6/spread/iteratorSpreadInCall7.ts",
+          "tests/cases/conformance/es6/spread/iteratorSpreadInCall8.ts",
+          "tests/cases/conformance/es6/spread/iteratorSpreadInCall9.ts",
+          "tests/cases/conformance/types/spread/objectSpreadSetonlyAccessor.ts",
+          "tests/cases/conformance/types/spread/spreadNonPrimitive.ts",
+          "tests/cases/conformance/types/spread/spreadOverwritesProperty.ts",
+          "tests/cases/conformance/types/spread/spreadOverwritesPropertyStrict.ts"
         ],
         "added": 0,
         "removed": 0

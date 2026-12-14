@@ -62,11 +62,8 @@ def write_page(name, title, description, content, snapshot=None):
             current = ' aria-current="page"' if slug == name else ''
             navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
     else:
-        navigation = [f'<a href="#{slug}">{title}</a>' for slug, (title, _) in GROUPS.items()]
-        navigation.insert(1, '<a href="#exports">React Native and React DOM</a>')
-        navigation.extend(['<a href="#platforms">SDK and platforms</a>', '<a href="#behavior">Behavior checks</a>',
-                           '<a href="/coverage/conformance">Conformance</a>',
-                           '<a href="/coverage/method">Measurement details</a>'])
+        navigation = ['<a href="#frameworks">Frameworks</a>', '<a href="#languages">Languages</a>',
+                      '<a href="#web">Web</a>', '<a href="#platforms">Platforms</a>']
     data = ''
     if snapshot:
         # Fixture strings must never close the JSON script tag.
@@ -76,7 +73,8 @@ def write_page(name, title, description, content, snapshot=None):
     html = template.substitute(
         path=path, title=escape(title), description=escape(description),
         header=site_header(path), assets='../assets' if name else 'assets',
-        navigation='\n'.join(navigation), content=content, snapshot=data)
+        navigation='\n'.join(navigation), content=content, snapshot=data,
+        heading='' if name else '<h1>Coverage</h1>')
     page = SITE / (path[1:] + '.html')
     page.parent.mkdir(exist_ok=True)
     page.write_text(html)
@@ -111,33 +109,29 @@ def render(refresh_all=True, *, seed_history=False):
         suite, measured = data[name], data['measurements'][name]
         if seed_history and 'comparison' not in measured:
             evidence_ui.previous_run(name, suite, measured, git)
-        cards[name] = card(name, suite, measured)
+        cards[name] = card(name, suite)
         if refresh_all:
             write_suite(name, suite, measured)
-    intro = '''<div class="intro standards-intro">
-        <h1>Standards coverage</h1>
-        <p>Select a count to inspect its cases. The <a href="/coverage/java">Java report</a> measures language support. The <a href="/coverage/libgdx">libGDX report</a> compares framework calls from Java and TypeScript.</p>
-        <p class="muted">Rings show how much of each inventory was exercised, including failures. Related checks can exercise the same program more than once. Their results stay separate so you can see exactly what failed.</p>
-      </div>'''
-    sections = []
-    for slug, (title, names) in GROUPS.items():
-        group = '\n'.join(cards[name] for name in names)
-        sections.append(f'''<section id="{slug}" aria-labelledby="{slug}-title">
-          <h2 id="{slug}-title">{title}</h2>
-          <div class="standards-grid">{group}</div></section>''')
-        if slug == 'frameworks':
-            sections.append(site_compatibility.react_exports())
-    sections.append(f'''<section id="platforms" aria-labelledby="platforms-title">
-      <h2 id="platforms-title">SDK and platforms</h2>
-      <article class="standard-card" aria-labelledby="sdk-card-title">
-        <h3 id="sdk-card-title"><a href="/modules">SDK modules and application behavior</a></h3>
-        {evidence_ui.related_checks('sdk')}
-      </article>
-      {site_compatibility.platform_inventories()}</section>''')
-    sections.append(site_behavior.overview(profiles))
-    write_page('', 'Standards coverage',
-               'Try live framework examples in C, TypeScript and Lua and compare Ziran coverage reports.',
-               intro + '\n'.join(sections))
+    for key, label, report in site_compatibility.export_reports():
+        cards[key] = export_card(key, label, report)
+    cards['sdk'] = profile_card('sdk', 'SDK modules', 'sdk', '/modules')
+    for key, label, total in site_compatibility.platform_inventories():
+        cards[key] = scorecard(key, label, (0, 0, total))
+
+    # Keep related suites together even when the number of columns changes.
+    order = ('react', 'react-native', 'react-dom', 'mui', 'cui', 'three', 'love',
+             'libgdx', 'marked', 'xterm', 'typescript', 'javascript', 'c', 'java',
+             'lua', 'html', 'css', 'sdk', 'android', 'android-ndk', 'linux', 'windows')
+    if set(order) != cards.keys() or len(order) != len(cards):
+        raise ValueError('Each coverage card needs one place in the grid')
+    grid = ''.join(cards[key] for key in order)
+    write_page('', 'Coverage', 'Passed, failing and untested coverage by suite.',
+               f"""<div class="standards-grid">{grid}</div>
+               <nav class="report-links" aria-label="Detailed results">
+                 <a id="behavior" href="/coverage/behavior">Behavior</a>
+                 <a href="/coverage/conformance">Conformance</a>
+                 <a href="/coverage/method">Method</a>
+               </nav>""")
     if refresh_all:
         site_behavior.render(profiles, write_page)
         write_page('method', 'Measurement details',
@@ -346,7 +340,7 @@ def reference_link(name, suite):
             f'Reference · {escape(display)}</a>')
 
 
-def javascript_assertions(suite, *, detail=False):
+def javascript_assertions(suite):
     # Keep self-checks separate from differential credit. A completed run has
     # the same assertion count on each of the three execution paths. Only a
     # reference engine can confirm that a file completes without assertions.
@@ -365,8 +359,6 @@ def javascript_assertions(suite, *, detail=False):
             unresolved += result["status"] == "unresolved"
     total = len(suite["results"])
     text = f'{passed:,} / {total:,} files completed on all three Ziran backends ({100 * passed / total:.2f}%)'
-    if not detail:
-        return f'<span>Test262 execution · {text}</span>'
     notes = [f'ZX, native and portable web each completed {checks:,} SameValue assertions across {passed - zero:,} files.']
     if zero:
         notes.append(f'In {zero:,} additional {"file" if zero == 1 else "files"}, the reference and all three backends finished without reaching an assertion.')
@@ -375,64 +367,83 @@ def javascript_assertions(suite, *, detail=False):
     return f'<p><strong>Test262 execution · {text}.</strong> {" ".join(notes)}</p>'
 
 
-def card(name, suite, measured, *, detail=False):
-    label = SUITES[name][0]
-    s = suite["summary"]
-    passed = sum(f["status"] == "pass" for f in suite["features"])
-    failed = sum(f["status"] == "fail" for f in suite["features"])
-    total = s["features"]
-    units = "eligible Test262 files" if name == "javascript" else "features"
-    if name == "cui":
-        units = "Ziran binding functions"
-    if name == "three":
-        units = "named exports"
-    if name == "libgdx":
-        units = "public declarations"
-    if name == "java":
-        units = "JLS sections"
-    unresolved = ''
-    if s.get('unresolved'):
-        unresolved = ' · ' + evidence_ui.count(name, s['unresolved'], ' unresolved', depth='unresolved')
+def coverage_ring(name, label, counts):
+    passed, failed, untested = counts
+    total = sum(counts)
+    percent = f"{round(100 * passed / total, 1):g}"
+    if percent == "100" and passed < total:
+        percent = "&gt;99.9"
+    elif percent == "0" and passed:
+        percent = "&lt;0.1"
     circumference = 2 * math.pi * 44
     arc = circumference * passed / total
     fail_arc = circumference * failed / total
-    timestamp = measured["generated_at"]
-    if detail:
-        heading = f'<h2 class="eyebrow" id="{name}-card-title">Inventory coverage</h2>'
-        link = reference_link(name, suite)
-    else:
-        heading = f'''<div class="card-heading"><h3 id="{name}-card-title">{label}</h3>
-            {reference_link(name, suite)}</div>'''
-        report = f'/coverage/{name}'
-        evidence = f'<a class="evidence-link" href="{report}" aria-label="Inspect {label} evidence">Inspect evidence</a>'
-        if name in FRAMEWORKS:
-            destination = FRAMEWORKS[name][1]
-            action = f'<a class="card-link" href="{destination}" aria-label="Open {label} live example">Live example <span aria-hidden="true">→</span></a>'
-            link = action + evidence
-        else:
-            link = f'<a class="card-link" href="{report}" aria-label="Inspect {label} evidence">Inspect evidence <span aria-hidden="true">→</span></a>'
-    return f'''<article class="standard-card" aria-labelledby="{name}-card-title">
-      {heading}
-      <svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
-        <title id="{name}-diagram-title">{label} inventory: {passed} {units} with passing cases, {failed} with failures, {s['untested_features']} untested, out of {total}.</title>
+    return f'''<svg class="coverage-ring" viewBox="0 0 120 120" role="img" aria-labelledby="{name}-diagram-title">
+        <title id="{name}-diagram-title">{label} · {passed:,} passed, {failed:,} failing, {untested:,} untested</title>
         <circle class="ring-track" cx="60" cy="60" r="44" />
         <circle class="ring-pass" cx="60" cy="60" r="44" stroke-dasharray="{arc:.5f} {circumference:.5f}" transform="rotate(-90 60 60)" />
         <circle class="ring-fail" cx="60" cy="60" r="44" stroke-dasharray="{fail_arc:.5f} {circumference:.5f}" stroke-dashoffset="{-arc:.5f}" transform="rotate(-90 60 60)" />
-        <text class="ring-value" x="60" y="58" text-anchor="middle">{s['tested_feature_percent']:g}%</text>
-        <text class="ring-label" x="60" y="73" text-anchor="middle">exercised</text>
-      </svg>
-      <p class="feature-total"><strong>{s['tested_features']:,}</strong> / {total:,} {units} exercised</p>
-      <ul class="chart-key" aria-label="{label} feature evidence">
-        <li><i class="swatch pass" aria-hidden="true"></i>{evidence_ui.count(name, passed, ' passing', state='pass')}</li>
-        <li><i class="swatch fail" aria-hidden="true"></i>{evidence_ui.count(name, failed, ' failing', state='fail')}</li>
-        <li><i class="swatch untested" aria-hidden="true"></i>{evidence_ui.count(name, s['untested_features'], ' untested', state='untested')}</li>
-      </ul>
-      <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{evidence_ui.count(name, s['failed'], ' failing cases', outcome='fail')}{unresolved} · {s['case_pass_percent']:g}% case pass rate</span>{javascript_assertions(suite)}</div>
-      {evidence_ui.depth(name, suite, measured)}
-      <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
-      {evidence_ui.related_checks(name) if not detail else ''}
-      <div class="card-actions">{link}</div>
-    </article>'''
+        <text class="ring-value" x="60" y="58" text-anchor="middle">{percent}%</text>
+        <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+      </svg>'''
+
+
+def scorecard(name, label, counts, *, url=None, scope='', link=None, popover=''):
+    anchors = {'react': 'frameworks', 'react-native': 'exports', 'typescript': 'languages',
+               'html': 'web', 'sdk': 'platforms'}
+    anchor = f' id="{anchors[name]}"' if name in anchors and (url or popover) else ''
+    title = escape(label)
+    if url:
+        title = f'<a class="card-link" href="{url}">{title}</a>'
+    elif popover:
+        title = f'<button id="{name}" class="card-link" popovertarget="{name}-names">{title}</button>'
+    key = []
+    for state, title_text, value in zip(('pass', 'fail', 'untested'), ('Passed', 'Failing', 'Untested'), counts):
+        number = f'{value:,}'
+        if link and value:
+            number = link(state, number)
+        key.append(f'<li><i class="swatch {state}" aria-hidden="true"></i>{title_text}<strong>{number}</strong></li>')
+    badge = f'<small>{scope}</small>' if scope else ''
+    return f'''<article id="{name}-card" class="standard-card" aria-labelledby="{name}-card-title">
+      <div class="card-heading"{anchor}><h2 id="{name}-card-title">{title}</h2>{badge}</div>
+      {coverage_ring(name, label, counts)}
+      <ul class="chart-key" aria-label="{label}">{''.join(key)}</ul>
+      {popover}</article>'''
+
+
+def profile_card(name, label, profile, url, scope=''):
+    counts = Counter(row['status'] for row in evidence_ui.profiles()[profile]['results'])
+    return scorecard(name, label, (counts['pass'], counts['fail'], counts['unresolved']),
+                     url=url, scope=scope,
+                     link=lambda state, text: site_behavior.link(profile, text, 'unresolved' if state == 'untested' else state))
+
+
+def export_card(name, label, report):
+    lists = []
+    for field, heading in [('exposed', 'Passed'), ('absent', 'Failing')]:
+        names = report[field]
+        if names:
+            items = ''.join(f'<li><code>{escape(symbol)}</code></li>' for symbol in names)
+            lists.append(f'<h3>{heading} · {len(names)}</h3><ul>{items}</ul>')
+    popup = f'''<div popover id="{name}-names" class="export-names" aria-label="{label} exports">
+      <button popovertarget="{name}-names" popovertargetaction="hide" aria-label="Close">×</button>
+      <h2>{label} · {escape(report['version'])}</h2>{''.join(lists)}</div>'''
+    return scorecard(name, label, (len(report['exposed']), report['missing'], 0), scope='C99 exports', popover=popup)
+
+
+def card(name, suite, *, detail=False):
+    label = SUITES[name][0]
+    if name == 'typescript':
+        if detail:
+            return profile_card(name, 'Diagnostics', 'diagnostics', None)
+        return profile_card(name, label, 'diagnostics', '/coverage/typescript', 'Diagnostics')
+    statuses = Counter(feature['status'] for feature in suite['features'])
+    counts = (statuses['pass'], statuses['fail'], suite['summary']['untested_features'])
+    if sum(counts) != suite['summary']['features']:
+        raise ValueError(f'Incomplete inventory for {name}')
+    return scorecard(name, 'Inventory' if detail else label, counts,
+                     url=None if detail else f'/coverage/{name}',
+                     link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
 def explorer(name, suite, measured):
@@ -678,25 +689,29 @@ def section(name, suite, measured):
         gallery = f'<a href="{FRAMEWORKS[name][1]}">Try the {label} live example →</a>'
     if name in GALLERIES:
         gallery += f'<a href="/{name}">Browse all {label} examples →</a>'
+    timestamp = measured["generated_at"]
     source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''
     return f'''<section id="{name}" aria-labelledby="{name}-title">
       <div class="suite-overview">
         <div>
-          <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
-          <h1 id="{name}-title">{title}</h1>{javascript_assertions(suite, detail=True)}
+          <h1 id="{name}-title">{title}</h1>
           <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
-          {reference_comparison(suite)}
-          <p>{description}</p>
           <nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>
-            <a href="#{name}-failures">Observed failures ({s['failed']:,})</a>
+            <a href="#{name}-failures">Inventory failures ({s['failed']:,})</a>
             {source_link}{gallery}
           </nav>
-          {sampling}
+          {evidence_ui.related_checks(name)}
+          <details><summary>Measurement details</summary>
+            <p>{description}</p>
+            {javascript_assertions(suite)}{reference_comparison(suite)}
+            {evidence_ui.depth(name, suite, measured)}{evidence_ui.overview(name, suite, measured)}
+            {sampling}
+            <p class="measurement"><time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time> · {reference_link(name, suite)}</p>
+          </details>
         </div>
-        {card(name, suite, measured, detail=True)}
+        {card(name, suite, detail=True)}
       </div>
-      {evidence_ui.overview(name, suite, measured)}
       <h2>Inventory by category</h2>
       <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}

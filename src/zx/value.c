@@ -1285,10 +1285,17 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
    * first result alive across the second conversion. */
   if (proxy_object(a) || proxy_object(b)) {
     int hint = op == 0 ? -1 : 0;
+    int numeric = (op >= 1 && op <= 5) || (op >= 12 && op <= 17);
     a = ordinary_primitive(r, a, hint);
+    if (numeric && !big_data(a)) {
+      a = zx_number(property_number(r, a));
+    }
     ZxRoots roots = {r->roots, &a, 1};
     r->roots = &roots;
     b = ordinary_primitive(r, b, hint);
+    if (numeric && !big_data(b)) {
+      b = zx_number(property_number(r, b));
+    }
     r->roots = roots.parent;
   }
   if (op == 0 && (a.type == ZX_STRING || b.type == ZX_STRING)) {

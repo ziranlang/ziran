@@ -391,6 +391,10 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
         continue;
       }
       Node *read = class_node(access, N_CALL, NULL);
+      /* Keep the original receiver in the optional chain. A short circuit
+       * skips both the brand check and the following slot access. */
+      read->flags = F_PRIVATE_RECEIVER | (access->flags & F_OPTIONAL);
+      access->flags &= ~F_OPTIONAL;
       read->a = class_node(access, N_NAME, reader);
       read->items = receiver;
       access->a = read;
@@ -425,7 +429,9 @@ static void class_method_receiver(Node *method) {
 
 /* Static and instance methods share the same non-enumerable descriptor. */
 static Node *class_method_definition(Node *member, Node *method) {
-  class_method_receiver(method);
+  if (method->kind == N_FUNCTION) {
+    class_method_receiver(method);
+  }
   Node *call = class_call(member, "Object", "defineProperty",
                           class_node(member, N_NAME, "this"));
   Node *key = call->items->next =
@@ -491,6 +497,8 @@ static Node *class_guard(Node *at, Node *condition, const char *error) {
   guard->b->a->a = class_node(at, N_NAME, error);
   return guard;
 }
+
+#include "parse_decorator.h"
 
 static Node *base_parameters(Node *factory) {
   Node *param = class_node(factory, N_PARAM, NULL);
@@ -615,6 +623,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   if (allocation) {
     *allocation = factory;
   }
+  Node *evaluation = NULL, *last_evaluation = NULL;
+  ClassDecorator *decorators = class_decorators(p, &evaluation, &last_evaluation);
   token_expect(l, "class");
   Node *name = NULL;
   if (declaration || (l->token.kind == TOK_NAME && !token_is(l, "extends"))) {
@@ -680,9 +690,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   const char *extension = strrchr(l->source->path, '.');
   int java_base = base && extension && !strcmp(extension, ".java");
   int source_base = parent || java_base;
-  int promise_base = base && !parent && base->kind == N_NAME &&
-                     !strcmp(base->text, "Promise") &&
-                     frontend_javascript_source(l->source) && !web_script(l->source);
   int element =
       base && base->text &&
       (!strcmp(base->text, "HTMLElement") || !strcmp(base->text, "HTMLButtonElement"));
@@ -704,7 +711,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     shape->c = class_node(base, N_TYPE_NAME, base->text);
     shape->c->items = base->annotation;
   }
-  int dynamic_base = js_class && base && !promise_base;
+  int dynamic_base = js_class && base;
   if (dynamic_base && !inline_base && base->kind != N_NULL) {
     /* Evaluate heritage once, before any computed names or static fields. */
     char *key = source_alloc(l->source->arena, 48);
@@ -722,6 +729,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                                 ? &inputs
                                 : NULL;
   Node *constructor = NULL, *keys = NULL, *last_key = NULL;
+  /* Decorate static methods, instance methods, static fields, then instance fields. */
+  Node *decorations[4] = {0}, *last_decoration[4] = {0};
+  Node *definitions = NULL, *last_definition = NULL;
   Node *overloads = NULL, *last_overload = NULL;
   int outer_derived = p->derived, outer_namespace = p->namespace_body;
   PrivateSlot *outer_slots = p->private_slots;
@@ -729,7 +739,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   p->class_depth++;
   p->derived = base != NULL;
   p->namespace_body = 0;
-  int private_fields = 0;
+  int private_fields = 0, private_methods = 0;
   Node *statics = make(p, N_OBJECT), *last_static = NULL;
   token_expect(l, "{");
   while (!token_take(l, "}")) {
@@ -737,9 +747,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (token_take(l, ";")) {
       continue;
     }
+    ClassDecorator *element_decorators =
+        js_class ? class_decorators(p, &keys, &last_key) : NULL;
     ClassModifiers modifiers = class_modifiers(p);
     int is_static = modifiers.is_static;
     if (is_static && token_is(l, "{")) {
+      if (element_decorators) {
+        source_error(l->source, l->token.start, "cannot decorate a static block");
+      }
       if ((!js_class && (!name || (base && !source_base && !error_base))) ||
           p->ambient) {
         source_error(l->source, l->token.start,
@@ -783,7 +798,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     /* A private auto-accessor uses the same per-instance storage as a
      * private field. Its get/set operations are lexical and unobservable. */
     Lexer auto_accessor = *l;
-    if (member_prefix(&auto_accessor, "accessor") && token_is(&auto_accessor, "#")) {
+    int automatic = member_prefix(&auto_accessor, "accessor") &&
+                    (js_class || token_is(&auto_accessor, "#"));
+    if (automatic) {
       *l = auto_accessor;
     }
     int computed = token_is(l, "[");
@@ -848,6 +865,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->home = is_static ? static_home : instance_home;
     }
     int is_method = token_is(l, "(") || token_is(l, "<");
+    if (automatic && is_method) {
+      source_error(l->source, member->start, "an auto-accessor must be a field");
+    }
     if (is_method) {
       if (readonly) {
         source_error(l->source, member->start, "methods cannot be readonly");
@@ -857,6 +877,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       method->type_parameters = parse_type_parameters(p);
       int is_constructor = !accessor && !computed && !(js_class && is_static) &&
                            !strcmp(member->text, "constructor");
+      if (element_decorators && (is_constructor || private_name_token || accessor)) {
+        source_error(l->source, member->start, "unsupported decorated class member");
+      }
       if (is_constructor && is_static) {
         source_error(
             l->source, member->start,
@@ -951,6 +974,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           slot->is_static = is_static;
           slot->shared = 1;
           private_fields |= !is_static;
+          private_methods |= !is_static;
           member->c = class_node(member, N_OBJECT, NULL);
           slot->binding = class_node(member, N_EMPTY, NULL);
           if (is_static) {
@@ -968,7 +992,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             parse_append(&keys, &last_key, class_key_binding(member, outer_keys));
           }
           Node *definition = accessor_definition(member);
-          if (is_static) {
+          if (is_static && decorators) {
+            parse_append(&definitions, &last_definition, definition);
+          } else if (is_static) {
             parse_append(&static_body->items, &static_tail, definition);
           } else {
             parse_append(&methods, &last_method, definition);
@@ -995,8 +1021,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           int explicit_super = call && call->kind == N_CALL &&
                                call->a->kind == N_NAME &&
                                !strcmp(call->a->text, "super");
-          if (explicit_super && (source_base || promise_base || error_base ||
-                                 (!method->items && !call->items))) {
+          if (explicit_super &&
+              (source_base || error_base || (!method->items && !call->items))) {
             base_arguments = call->items;
             method->a->items = first->next;
           } else if (!java_base) {
@@ -1059,8 +1085,29 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (member->d && !(member->flags & (F_AMBIENT | F_ABSTRACT))) {
       parse_append(&keys, &last_key, class_key_binding(member, outer_keys));
     }
+    if (element_decorators) {
+      if (automatic || private_name_token) {
+        source_error(l->source, member->start, "unsupported decorated class field");
+      }
+      if (is_method) {
+        class_method_receiver(member->b);
+      }
+      int phase = (is_method ? 0 : 2) + !is_static;
+      member->b = apply_decorators(element_decorators, member,
+                                   is_method ? "method" : "field", is_static, member->b,
+                                   &decorations[phase], &last_decoration[phase]);
+    }
+    if (automatic && !private_name_token) {
+      Node *definition = auto_accessor_definition(
+          p, member, is_static, is_static ? &static_body->items : &fields,
+          is_static ? &static_tail : &last_field);
+      class_definition_target(definition, is_static);
+      parse_append(&definitions, &last_definition, definition);
+      continue;
+    }
     if (private_name_token && !p->ambient) {
       private_fields |= !is_static;
+      private_methods |= !is_static && is_method;
       Node *binding =
           class_binding(class_node(member, N_NAME, member->text), member->b);
       PrivateSlot *slot = private_slot(p, member->text);
@@ -1082,7 +1129,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       continue;
     }
-    if (is_static) {
+    if (is_method && (decorators || element_decorators)) {
+      Node *definition = class_node(member, N_EXPR, NULL);
+      definition->a = class_method_definition(member, member->b);
+      class_definition_target(definition, is_static);
+      parse_append(&definitions, &last_definition, definition);
+    } else if (is_static) {
       member->a = member->b;
       member->b = NULL;
       if (member->a && (js_class || !base || source_base || error_base)) {
@@ -1132,7 +1184,31 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   PrivateSlot *slots = p->private_slots;
   p->private_slots = outer_slots;
   if (!p->ambient) {
+    /* Decorated methods are created outside the constructor and static field
+     * scopes. Resolve their private access through the receiver's storage. */
+    if (decorators || decorations[0] || decorations[1]) {
+      for (PrivateSlot *slot = slots; slot; slot = slot->next) {
+        slot->shared = 1;
+      }
+    }
     private_finish(p, slots, &keys, &last_key);
+    /* A superclass can return an already branded object. Private methods
+     * and accessor pairs are installed before the first field initializer. */
+    if (js_class && base && private_methods) {
+      const char *brand = "[[PrivateMethods]]";
+      Node *create = class_node(factory, N_CALL, NULL);
+      create->flags = F_CONSTRUCT;
+      create->a = class_node(factory, N_NAME, "WeakSet");
+      parse_append(&keys, &last_key,
+                   class_binding(class_node(factory, N_NAME, brand), create));
+      Node *has =
+          class_call(factory, brand, "has", class_node(factory, N_NAME, "this"));
+      Node *guard = class_guard(factory, has, "TypeError");
+      Node *add = guard->next = class_node(factory, N_EXPR, NULL);
+      add->a = class_call(factory, brand, "add", class_node(factory, N_NAME, "this"));
+      add->next = methods;
+      methods = guard;
+    }
   }
   p->class_depth--;
   p->derived = outer_derived;
@@ -1159,12 +1235,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
   int adapter = base && !source_base && !js_class && !error_base;
-  if (promise_base && !constructor) {
-    Node *param = factory->items = class_node(base, N_PARAM, NULL);
-    param->a = class_node(base, N_NAME, "[[Executor]]");
-    param->annotation = class_node(base, N_TYPE_NAME, "any");
-    base_arguments = class_node(base, N_NAME, param->a->text);
-  }
   if (dynamic_base && !constructor) {
     factory->items = base_parameters(factory);
   }
@@ -1173,6 +1243,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     snprintf(key, 48, "[[Class%zu]]", factory->start);
     name = class_node(factory, N_NAME, key);
   }
+  Node *decorated = NULL;
   if (js_class) {
     factory->text = name->text;
     if (base && base->kind != N_NULL) {
@@ -1221,6 +1292,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_append(&keys, &last_key,
                    class_binding(static_home, class_node(name, N_NAME, name->text)));
     }
+    for (int phase = 0; phase < 4; phase++) {
+      parse_append(&keys, &last_key, decorations[phase]);
+    }
     if (base || (!private_fields && methods)) {
       Node *prototype =
           class_prototype_body(name, base, shape, private_fields ? NULL : methods);
@@ -1228,6 +1302,19 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (!private_fields) {
         methods = NULL;
       }
+    }
+    if (definitions) {
+      /* Class decorators see descriptors before static fields run. */
+      Node *block = class_node(name, N_BLOCK, NULL);
+      block->items = class_binding(class_node(name, N_NAME, "this"),
+                                   class_node(name, N_NAME, name->text));
+      block->items->next = definitions;
+      parse_append(&keys, &last_key, block);
+    }
+    if (decorators) {
+      decorated =
+          apply_decorators(decorators, name, "class", 0,
+                           class_node(name, N_NAME, name->text), &keys, &last_key);
     }
   }
   if (!js_class && parent && !java_base && !constructor) {
@@ -1344,11 +1431,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       receiver->a->flags = F_CONSTRUCT;
       receiver->a->a = base;
       receiver->a->items = base_arguments;
-      if (js_class) {
-        Node *instantiate = receiver->a;
-        receiver->a = class_call(factory, "Object", "setPrototypeOf", instantiate);
-        instantiate->next = class_prototype(name);
-      }
     } else if (js_class) {
       Node *target = class_node(factory, N_NAME, "[[NewTarget]]");
       receiver->a = class_call(factory, "Object", "create", class_prototype(target));
@@ -1417,8 +1499,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   if (static_body->items) {
     static_body->type_parameters = factory->type_parameters;
-    Node *receiver = class_binding(class_node(name, N_NAME, "this"),
-                                   class_node(name, N_NAME, name->text));
+    Node *receiver = class_binding(
+        class_node(name, N_NAME, "this"),
+        class_node(name, N_NAME, decorated ? decorated->text : name->text));
     receiver->next = static_body->items;
     static_body->items = receiver;
     (last_key ? last_key : binding)->next = static_body;
@@ -1439,12 +1522,20 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   if (declaration && !js_class) {
     return binding;
   }
-  Node *expression = scoped_expression(binding, name->text);
+  Node *expression =
+      scoped_expression(binding, decorated ? decorated->text : name->text);
   expression->a->items = inputs.params;
   expression->items = inputs.args;
   if (js_class) {
     expression->a->flags |= F_ARROW;
     expression->a->a->flags |= F_CLASS;
+    if (evaluation) {
+      const char *result = "[[DecoratedClass]]";
+      last_evaluation->next =
+          class_binding(class_node(name, N_NAME, result), expression);
+      expression = scoped_expression(evaluation, result);
+      expression->a->flags |= F_ARROW;
+    }
     /* Class code closes over an immutable inner binding, while assignment
      * to the name declared outside the class replaces only the outer one. */
     if (declaration) {

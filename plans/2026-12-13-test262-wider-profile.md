@@ -53,9 +53,13 @@ passes on ZX, native and portable web, so the public number does not regress.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
   recovering 22 failures. All 23 `using` statement cases pass, including the
   three closures that read a binding before initialization.
-  Of the earlier class failures, 85 of the 111 pass on ZX, emitted native
-  and portable web. Ten already passed before the class changes. The other
-  75 cover property names, accessors, heritage and built-in subclasses.
+  All 2,319 class cases with Node 26 results pass on ZX and portable web.
+  All 111 earlier class failures now run successfully on ZX, emitted native
+  and portable web. Of the final 26, ten match Node 26 on private access,
+  repeated initialization and derived constructors. The 16 decorator and
+  auto-accessor syntax cases have no Node 26 reference. They run without
+  throwing on all three runners, which also agree on a separate probe of
+  decorator order, replacements, accessor storage and private access.
   Direct class invocation and async disposal returning a Promise also pass
   on all three runners.
   All nine generator object-literal regressions pass on ZX, emitted native

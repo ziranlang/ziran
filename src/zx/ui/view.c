@@ -68,6 +68,12 @@ static int can_keep_scene(void) {
 }
 
 static void update_frame(double time, enum Refresh refresh) {
+  // Never lay out an older tree over a live native edit.
+  if (zx_ui.editor_refresh_at) {
+    zx_ui.editor_refresh_at = 0;
+    zx_ui.reveal_focus = 1;
+    refresh = REBUILD;
+  }
   // A press or release on a plain part of a dialog has no reason to lay
   // out the dialog again if the focus outline and computed styles agree.
   int keep_dialog = 0;

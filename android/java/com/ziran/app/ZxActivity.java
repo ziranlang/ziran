@@ -1332,6 +1332,7 @@ public class ZxActivity extends ResultActivity {
                         editorRevision++;
                         nativeText(e.toString(), editor.getSelectionStart(),
                             editor.getSelectionEnd());
+                        view.scheduleFrameCallback();
                     }
                     updateSelectionColor();
                 }

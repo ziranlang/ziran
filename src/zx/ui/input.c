@@ -540,16 +540,30 @@ void zx_ui_text_selection(ZxValue value, int anchor, int caret) {
   ZxRuntime *runtime = zx_ui.runtime;
   ZxRoots guard = {runtime->roots, &value, 1};
   runtime->roots = &guard;
-  zx_call(runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
+  ZxValue result =
+      zx_call(runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
+  int native_only =
+      result.type == ZX_OBJECT && zx_truth(zx_ui_get(result, "nativeTextOnly"));
   if (anchor >= 0 && caret >= 0 && !zx_ui.pending_focus && node == zx_ui_input_node()) {
     char *text = zx_to_utf8(runtime, value);
     text_input_sync(&zx_ui.editor, text);
     free(text);
     place_selection(node, anchor, caret);
+    // The native editor already displays the change. The handler and selection
+    // have run synchronously, so a tap, blur or save always sees current text.
+    if (native_only && !zx_ui.pending_focus && node == zx_ui_input_node()) {
+      runtime->roots = guard.parent;
+      zx_ui.editor_refresh_at = zx_frame_clock() + 180;
+      return;
+    }
   }
   runtime->roots = guard.parent;
   zx_ui.reveal_focus = 1;
   zx_ui_update();
+}
+
+const char *zx_ui_pending_text(void) {
+  return zx_ui.editor_refresh_at ? zx_ui.editor.value : NULL;
 }
 
 const char *zx_ui_focused_input(void) {

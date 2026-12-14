@@ -1004,7 +1004,8 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
     }
     jobjectArray result = (*env)->NewObjectArray(
         env, 41, (*env)->FindClass(env, "java/lang/String"), NULL);
-    const char *strings[] = {id, value, type, hint};
+    const char *pending = zx_ui_pending_text();
+    const char *strings[] = {id, pending ? pending : value, type, hint};
     AppClip input_box = {button->x, button->y, button->w, button->h};
     AppClip visible = scene->editor.clipped
                           ? app_clip_intersect(input_box, scene->editor.clip)

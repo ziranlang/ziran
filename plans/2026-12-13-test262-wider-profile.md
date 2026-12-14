@@ -30,7 +30,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   and function metadata probes. Buffer
   fixes pass 342 reference-backed cases on all three runners, recovering 70
   failures and retaining all 272 previous passes; three immutable getter cases
-  lack a reference result. Remaining work includes:
+  lack a reference result. Array mutations and argument-property creation recover
+  21 more failures; 127 of 128 selected mutator and `Array.of` cases pass on all
+  three runners. `Array.of` still incorrectly constructs non-constructor callable
+  receivers. Remaining work includes:
   - Measure the full wider profile on portable and native before publishing.
   - Nine generator cases that passed in `result-g[1-6].json` now fail lowering
     (`yield-spread-obj.js` variants and the computed-property yield case).

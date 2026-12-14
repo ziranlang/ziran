@@ -13,7 +13,7 @@
     <title>Standards coverage · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=0b77e315a128" />
+    <link rel="stylesheet" href="assets/coverage.css?v=bdfbe82e46cb" />
     <link rel="stylesheet" href="assets/behavior.css?v=413417faa512" />
     <script defer src="assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -870,8 +870,8 @@
             </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-14T02:05:15.063Z"
-                >2026-12-14 02:05:15.063 UTC</time
+              <time datetime="2026-12-14T03:24:44.809Z"
+                >2026-12-14 03:24:44.809 UTC</time
               >
             </p>
 
@@ -1035,8 +1035,8 @@
             </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-14T02:05:12.763Z"
-                >2026-12-14 02:05:12.763 UTC</time
+              <time datetime="2026-12-14T03:00:30.284Z"
+                >2026-12-14 03:00:30.284 UTC</time
               >
             </p>
 
@@ -1107,7 +1107,7 @@
               <li><i class="swatch untested" aria-hidden="true"></i>0 untested</li>
             </ul>
             <div class="case-total">
-              <strong>2,000 / 2,000</strong> registered cases pass<span
+              <strong>2,004 / 2,004</strong> registered cases pass<span
                 >0 failing cases · 100% case pass rate</span
               >
             </div>
@@ -1118,13 +1118,15 @@
             </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-14T02:35:14.559Z"
-                >2026-12-14 02:35:14.559 UTC</time
+              <time datetime="2026-12-14T03:29:33.859Z"
+                >2026-12-14 03:29:33.859 UTC</time
               >
             </p>
             <details class="related-checks">
               <summary>
-                Related checks<span class="related-total">5 profiles</span>
+                Related checks<span class="related-total"
+                  ><span class="fail-count">1,790 mismatches</span></span
+                >
               </summary>
               <ul>
                 <li>
@@ -1133,13 +1135,13 @@
                     ><a
                       class="pass-count"
                       href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
-                      >2,197 passed</a
+                      >2,252 passed</a
                     >
                     ·
                     <a
                       class="fail-count"
                       href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
-                      >998 failed</a
+                      >943 failed</a
                     ></span
                   >
                 </li>
@@ -1149,13 +1151,13 @@
                     ><a
                       class="pass-count"
                       href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                      >537 passed</a
+                      >735 passed</a
                     >
                     ·
                     <a
                       class="fail-count"
                       href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                      >1,991 failed</a
+                      >1,790 failed</a
                     ></span
                   >
                 </li>
@@ -1191,9 +1193,41 @@
                 </li>
               </ul>
               <p class="muted">
-                998 programs failed both compiler checks. 993 matched the first error
-                code but differed in the full list of errors or their locations.
+                The two compiler checks overlap. These 1,790 programs each appear once
+                below, grouped by how Ziran differed from TypeScript.
               </p>
+              <ul>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=extra-rejection#observations"
+                    >145 · Ziran rejected a valid program</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=missed-rejection#observations"
+                    >171 · Ziran accepted an invalid program</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=first-code#observations"
+                    >574 · Different first error code</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=no-code#observations"
+                    >53 · Rejection without a TypeScript code</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="/coverage/behavior?suite=diagnostics&amp;state=full-list#observations"
+                    >847 · Same first code, different errors or locations</a
+                  >
+                </li>
+              </ul>
             </details>
             <div class="card-actions">
               <a
@@ -1370,13 +1404,7 @@
                     ><a
                       class="pass-count"
                       href="/coverage/behavior?suite=async&amp;state=pass#observations"
-                      >107 passed</a
-                    >
-                    ·
-                    <a
-                      class="fail-count"
-                      href="/coverage/behavior?suite=async&amp;state=fail#observations"
-                      >7 failed</a
+                      >114 passed</a
                     >
                     ·
                     <a
@@ -1392,13 +1420,7 @@
                     ><a
                       class="pass-count"
                       href="/coverage/behavior?suite=throws&amp;state=pass#observations"
-                      >122 passed</a
-                    >
-                    ·
-                    <a
-                      class="fail-count"
-                      href="/coverage/behavior?suite=throws&amp;state=fail#observations"
-                      >2 failed</a
+                      >124 passed</a
                     >
                     ·
                     <a
@@ -1707,13 +1729,7 @@
                     ><a
                       class="pass-count"
                       href="/coverage/behavior?suite=properties&amp;state=pass#observations"
-                      >338 passed</a
-                    >
-                    ·
-                    <a
-                      class="fail-count"
-                      href="/coverage/behavior?suite=properties&amp;state=fail#observations"
-                      >1 failed</a
+                      >339 passed</a
                     >
                     ·
                     <a
@@ -1849,14 +1865,10 @@
                 </th>
                 <td data-label="Passed" class="pass-count">
                   <a href="/coverage/behavior?suite=async&amp;state=pass#observations"
-                    >107</a
+                    >114</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a href="/coverage/behavior?suite=async&amp;state=fail#observations"
-                    >7</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">
                   <a
                     href="/coverage/behavior?suite=async&amp;state=unresolved#observations"
@@ -1908,13 +1920,13 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                    >537</a
+                    >735</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                    >1,991</a
+                    >1,790</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
@@ -2014,22 +2026,17 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=properties&amp;state=pass#observations"
-                    >338</a
+                    >339</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a
-                    href="/coverage/behavior?suite=properties&amp;state=fail#observations"
-                    >1</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">
                   <a
                     href="/coverage/behavior?suite=properties&amp;state=unresolved#observations"
                     >187</a
                   >
                 </td>
-                <td data-label="Local run">2026-12-13</td>
+                <td data-label="Local run">2026-12-14</td>
               </tr>
               <tr>
                 <th scope="row">
@@ -2086,14 +2093,10 @@
                 </th>
                 <td data-label="Passed" class="pass-count">
                   <a href="/coverage/behavior?suite=throws&amp;state=pass#observations"
-                    >122</a
+                    >124</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a href="/coverage/behavior?suite=throws&amp;state=fail#observations"
-                    >2</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">
                   <a
                     href="/coverage/behavior?suite=throws&amp;state=unresolved#observations"
@@ -2112,13 +2115,13 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
-                    >2,197</a
+                    >2,252</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a
                     href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
-                    >998</a
+                    >943</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>

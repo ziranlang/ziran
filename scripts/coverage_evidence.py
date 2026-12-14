@@ -60,20 +60,22 @@ def related_checks(name):
     if not rows:
         return ''
     note = ''
+    label = 'profile' if len(rows) == 1 else 'profiles'
+    summary = f'{len(rows)} {label}'
     if name == 'typescript':
-        first = {r['id']: r['status'] for r in profiles()['ts-corpus']['results']}
-        exact = {r['id'] for r in profiles()['diagnostics']['results'] if r['status'] == 'fail'}
-        shared = sum(first.get(key) == 'fail' for key in exact)
-        deeper = sum(first.get(key) == 'pass' for key in exact)
-        if shared or deeper:
-            note = (f'<p class="muted">{shared:,} programs failed both compiler checks. '
-                    f'{deeper:,} matched the first error code but differed in the full '
-                    'list of errors or their locations.</p>')
+        failed = [r for r in profiles()['diagnostics']['results'] if r['status'] == 'fail']
+        groups = Counter(behavior.diagnostic_difference(r) for r in failed)
+        if groups:
+            summary = f'<span class="fail-count">{len(failed):,} mismatches</span>'
+            links = ''.join(f'<li>{behavior.link("diagnostics", f"{groups[key]:,} · {label}", key)}</li>'
+                            for key, label in behavior.DIFFERENCES.items() if groups[key])
+            note = (f'<p class="muted">The two compiler checks overlap. These {len(failed):,} '
+                    'programs each appear once below, grouped by how Ziran differed from '
+                    f'TypeScript.</p><ul>{links}</ul>')
     # A native details element keeps the disclosure keyboard operable without
     # script and collapses every row until the reader asks for it.
-    label = 'profile' if len(rows) == 1 else 'profiles'
     return ('<details class="related-checks">'
-            f'<summary>Related checks<span class="related-total">{len(rows)} {label}</span></summary>'
+            f'<summary>Related checks<span class="related-total">{summary}</span></summary>'
             f'<ul>{"".join(rows)}</ul>{note}</details>')
 
 

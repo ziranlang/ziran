@@ -513,7 +513,7 @@ main nav a[aria-current="page"] {
   gap: 0.1rem 1rem;
   padding-block: 0.25rem;
 }
-.related-checks a {
+.related-checks li > span a {
   white-space: nowrap;
 }
 .related-checks .muted {

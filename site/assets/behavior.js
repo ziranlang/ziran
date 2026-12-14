@@ -108,7 +108,10 @@ async function showObservations() {
       return (
         status &&
         (suite === "all" || suite === item.suite) &&
-        (state === "all" || status === state || item.change === state) &&
+        (state === "all" ||
+          status === state ||
+          item.change === state ||
+          item.difference === state) &&
         item.search.includes(query)
       );
     });

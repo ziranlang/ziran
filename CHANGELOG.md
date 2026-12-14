@@ -43,6 +43,10 @@
 - Throw `TypeError` for invalid JavaScript `new` targets after evaluating
   arguments. Preserve getter order and reject `new String(Symbol())`.
 
+- Create own array elements when enumerating property keys and parsing JSON,
+  without invoking inherited indexed setters. Throw `TypeError` for null and
+  undefined `Object.getOwnPropertySymbols` arguments.
+
 ### TypeScript
 
 - Support `instanceof` for TypeScript classes and their subclasses. Instances

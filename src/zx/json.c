@@ -1,6 +1,7 @@
 /* JSON operates on runtime values; it has no platform or application state. */
 #include "json.h"
 #include "../numeric_text.h"
+#include "heap.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -372,7 +373,8 @@ static ZxValue parse_value(Parser *p) {
         add_member(p, frame, result);
       } else {
         ZxValue array = frame->container;
-        zx_set(p->runtime, array, zx_number((double)array.heap->length), result);
+        zx_reserve_values(p->runtime, array.heap, array.heap->length + 1);
+        array.heap->items[array.heap->length++] = result;
       }
       skip(p);
       if (!take(p, frame->object ? '}' : ']')) {
@@ -600,7 +602,9 @@ ZxValue zx_object_names(ZxRuntime *r, ZxValue value, int include_hidden) {
     for (size_t i = 0; i < value.heap->length; i++) {
       ZxValue index = zx_number((double)i);
       if (zx_has(r, value, index)) {
-        zx_set(r, result, zx_number(result.heap->length), zx_text(r, index));
+        ZxValue key = zx_text(r, index);
+        zx_reserve_values(r, result.heap, result.heap->length + 1);
+        result.heap->items[result.heap->length++] = key;
       }
     }
     return result;
@@ -613,7 +617,8 @@ ZxValue zx_object_names(ZxRuntime *r, ZxValue value, int include_hidden) {
   for (size_t i = 0; i < value.heap->length; i++) {
     ZxValue key = value.heap->keys[p ? p[i].index : i];
     if (key.type == ZX_STRING && (include_hidden || zx_enumerable(r, value, key))) {
-      zx_set(r, result, zx_number(result.heap->length), key);
+      zx_reserve_values(r, result.heap, result.heap->length + 1);
+      result.heap->items[result.heap->length++] = key;
     }
   }
   free(p);

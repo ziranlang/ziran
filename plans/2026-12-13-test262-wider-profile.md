@@ -64,6 +64,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   and portable web, recovering the two `min` and `max` length failures.
   `Object.hasOwn` receiver validation passes all five selected genuine files
   and 27 additional Node assertions on all three runners.
+  Property-key enumeration, descriptors and JSON parsing pass 100 focused
+  genuine files and 249 additional Node assertions on all three runners.
+  This recovers two inherited-index definition failures and corrects the
+  error type for null `Object.getOwnPropertySymbols` arguments.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

@@ -426,7 +426,7 @@ static ZxValue all_keys(ZxRuntime *r, ZxValue target) {
   ZxValue keys = object_list(r, target, ZX_BUILTIN_OBJECT_NAMES);
   ZxValue symbols = own_symbols(r, symbol_storage(r, target));
   for (size_t i = 0; i < symbols.heap->length; i++) {
-    zx_set(r, keys, zx_number(keys.heap->length), symbols.heap->items[i]);
+    put_array_index(r, keys, keys.heap->length, symbols.heap->items[i]);
   }
   return keys;
 }

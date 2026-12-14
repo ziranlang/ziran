@@ -47,15 +47,16 @@ passes on ZX, native and portable web, so the public number does not regress.
   on ZX, emitted native and portable web, recovering 17 failures. A separate
   115-assertion property and integrity probe agrees with Node 26 on all three.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
-  recovering 22 failures. The three existing `using` failures still involve
-  closures reading a binding before initialization.
+  recovering 22 failures. All 23 `using` statement cases pass, including the
+  three closures that read a binding before initialization.
   All nine generator object-literal regressions pass on ZX, emitted native
   and portable web. All 58 selected spread cases pass on ZX and portable.
-  The 691-case ZX sample retains all 642 earlier passes and reaches 652.
-  The ZX destructuring sample passes 4,052 of 4,072 cases. All 54 recovered
-  cases pass on ZX, emitted native and portable web. Six nested object
-  patterns still fail to parse and 14 cases miss a ReferenceError when a
-  closure accesses an uninitialized binding.
+  The 691-case ZX sample retains all 652 earlier passes and reaches 673.
+  The ZX destructuring sample passes 4,066 of 4,072 cases. All 54 earlier
+  recoveries and 14 more cases involving uninitialized bindings pass on ZX,
+  emitted native and portable web. Six nested object patterns still fail to
+  parse. The separate `for (using x of [x])` case still reads the outer `x`
+  when evaluating the iterable.
   All 552 RegExp cases and one related Proxy case pass on ZX, emitted native
   and portable web, recovering 29 ZX failures and 70 portable failures.
   The published profile retains all 602 files mentioning RegExp on ZX and

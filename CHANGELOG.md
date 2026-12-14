@@ -37,6 +37,10 @@
 - Keep all reusable modules in the public Ziran organization. Update the libGDX,
   React and WASM-4 repository links and publish libGDX packages as `ziran/gdx`.
 
+- Throw `ReferenceError` when a JavaScript closure reads or writes a lexical
+  binding before initialization. Track each destructured name separately and
+  preserve the bindings captured by earlier loop iterations.
+
 - Close active iterators when JavaScript destructuring fails and preserve the
   original error if cleanup also fails. Resume generators at yielded targets
   and defaults, and reject destructuring assignments to constants.

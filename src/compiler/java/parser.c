@@ -9,6 +9,8 @@
 #include <sys/stat.h>
 #include "assignment.h"
 
+typedef struct JavaModule JavaModule;
+
 typedef struct Deferred {
   struct Deferred *next;
   Lexer start, end;
@@ -52,7 +54,8 @@ typedef struct {
   int abstract, is_final, is_native, in_switch, in_constructor;
   int synchronized, monitors, auto_closeable, threads, worker;
   Name *descriptor, *literals, *annotations;
-  int class_objects, redirect, exception_types;
+  int class_objects, redirect, exception_types, services;
+  JavaModule *module, *modules;
   const char *lambda_throws;
   Source *original;
   size_t *offsets;
@@ -172,6 +175,9 @@ static void declare(Java *j, Name **names, const char *name, const char *type,
   *names = n;
 }
 
+static void wrap(Java *j, size_t start, const char *prefix, const char *suffix);
+#include "module_info.h"
+
 /* A named package describes its directory below the source root. */
 static char *source_import(Java *j, const char *name, size_t at) {
   Source *source = j->l.source;
@@ -201,7 +207,11 @@ static char *source_import(Java *j, const char *name, size_t at) {
   strcpy(file + root + n, ".java");
   HostFileInfo status;
   if (host_stat(file, 1, &status) || status.kind != HOST_FILE) {
-    return NULL;
+    const char *external = module_source(j, name);
+    if (!external) {
+      return NULL;
+    }
+    file = source_text(source->arena, external, strlen(external));
   }
   Source candidate = {.path = file, .arena = source->arena};
   candidate.text = frontend_read_source(j->frontend, file, &candidate.length);
@@ -483,6 +493,12 @@ static void path(Java *j, int imported) {
   if (imported) {
     if (!strchr(name, '.')) {
       source_error(j->l.source, at, "Java: expected a qualified import");
+    }
+    if (!is_static && (!strcmp(name, "java.util.ServiceLoader") ||
+                       !strcmp(name, "java.io.PrintStream") ||
+                       !strcmp(name, "java.io.ByteArrayOutputStream"))) {
+      expect(j, ";");
+      return;
     }
     binding(j, name, simple, at);
     declare(j, &j->declared_types, simple, name, 0);
@@ -971,7 +987,10 @@ static const char *operand(Java *j) {
   qualify(j);
   Token t = j->l.token;
   const char *kind = "";
-  if (literal_ahead(j)) {
+  if (token_is(&j->l, "ServiceLoader") && !lookup(j->declared_types, "ServiceLoader") &&
+      after(j, ".")) {
+    service_loader(j);
+  } else if (literal_ahead(j)) {
     const char *name = type(j);
     expect(j, ".");
     expect(j, "class");
@@ -2707,6 +2726,7 @@ Node *java_parse(Frontend *frontend, Source *source) {
   if (take(&j, "package")) {
     path(&j, 0);
   }
+  module_graph(&j);
   while (take(&j, "import")) {
     path(&j, 1);
   }
@@ -2734,6 +2754,9 @@ Node *java_parse(Frontend *frontend, Source *source) {
   }
   package_imports(&j);
   emit_class_objects(&j);
+  if (j.services) {
+    wrap(&j, 0, service_support, "");
+  }
   if (j.exception_types) {
     wrap(&j, 0, "type Exception = Error; type RuntimeException = Error; ", "");
   }

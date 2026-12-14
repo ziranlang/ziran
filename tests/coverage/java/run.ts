@@ -56,7 +56,29 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
   const previous: string[] = [];
   const programs = cases.map((test, index) => {
     const pkg = `sample${index}`;
+    const moduleRoot = path.join(directory, "modules", pkg);
+    const classesForModule = path.join(moduleRoot, "classes");
+    const moduleSources: string[] = [],
+      oldModules: string[] = [];
+    function moduleFile(name: string, text: string, old = false) {
+      const file = path.join(moduleRoot, old ? "previous" : "current", name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text.replaceAll("$PACKAGE", pkg));
+      (old ? oldModules : moduleSources).push(file);
+      return file;
+    }
+    if (test.modules) {
+      for (const [name, text] of Object.entries(test.modules)) {
+        moduleFile(name, text);
+      }
+      if (test.previousDescriptor) {
+        moduleFile("app/module-info.java", test.previousDescriptor, true);
+      }
+    }
     function write(name: string, text: string, old = false) {
+      if (test.modules) {
+        return moduleFile(`app/${pkg}/${name}`, text, old);
+      }
       const file = path.join(directory, old ? "previous" : "current", pkg, name);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, text);
@@ -115,7 +137,27 @@ public class Main {
 }
 `.replaceAll("$PACKAGE", pkg)
     );
-    return { test, source, pkg, client, entry: unnamed ? "Main" : `${pkg}.Main` };
+    const entry = unnamed ? "Main" : `${pkg}.Main`;
+    let launch = ["-cp", classes, entry];
+    if (test.modules) {
+      const common = ["--release", "21", "-encoding", "UTF-8", "-d", classesForModule];
+      if (oldModules.length) {
+        run("javac", [
+          ...common,
+          "--module-source-path",
+          path.join(moduleRoot, "previous"),
+          ...oldModules
+        ]);
+      }
+      run("javac", [
+        ...common,
+        "--module-source-path",
+        path.join(moduleRoot, "current"),
+        ...moduleSources
+      ]);
+      launch = ["--module-path", classesForModule, "-m", `app/${entry}`];
+    }
+    return { test, source, pkg, client, entry, launch };
   });
   const options = ["--release", "21", "-encoding", "UTF-8", "-d", classes];
   if (previous.length) {
@@ -128,7 +170,7 @@ public class Main {
     directory,
     run
   );
-  const reference = programs.map(({ entry }) => run("java", ["-cp", classes, entry]));
+  const reference = programs.map(({ launch }) => run("java", launch));
   const image = path.join(directory, "main.zx");
   function diagnostic(error: unknown) {
     if (error instanceof Error && "code" in error) {

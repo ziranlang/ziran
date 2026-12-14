@@ -7,6 +7,8 @@ type Case = {
   setup?: string;
   members?: string;
   declarations?: string;
+  modules?: Record<string, string>;
+  previousDescriptor?: string;
   invalid?: { replace: string; with: string; javac: string; ziran: string };
   evolution?: { before: string; after: string; body: string; parameter: string };
   companion?:
@@ -2512,4 +2514,97 @@ cases.push({
     javac: "compiler.err.unreported.exception.need.to.catch.or.throw",
     ziran: "Java: unhandled checked exception in lambda"
   }
+});
+
+const moduleApi = {
+  "score.api/module-info.java": "module score.api { exports scoring; }",
+  "score.api/scoring/Score.java":
+    "package scoring; public interface Score { int points(); }"
+};
+const services = {
+  ...moduleApi,
+  "app/module-info.java": "module app { requires score.api; uses scoring.Score; }",
+  "provider/module-info.java":
+    "module provider { requires score.api; provides scoring.Score with internal.Bonus; }",
+  "provider/internal/Bonus.java":
+    "package internal; import scoring.Score; public class Bonus implements Score { public int points() { return 42; } }"
+};
+cases.push({
+  section: "7.7.1",
+  id: "transitive-module-readability",
+  modules: {
+    ...moduleApi,
+    "bridge/module-info.java": "module bridge { requires transitive score.api; }",
+    "app/module-info.java": "module app { requires bridge; }"
+  },
+  declarations:
+    "import scoring.Score; class Point implements Score { public int points(){return 11;} }",
+  setup: "Score score=new Point();",
+  expression: "score.points()"
+});
+cases.push({
+  section: "7.7.2",
+  id: "exported-and-open-packages",
+  modules: {
+    "app/module-info.java": "module app { exports $PACKAGE; opens privatepkg; }",
+    "app/privatepkg/Hidden.java": "package privatepkg; public class Hidden {}"
+  },
+  setup: "var m=Main.class.getModule();",
+  expression:
+    'm.isExported("$PACKAGE") && !m.isOpen("$PACKAGE") && m.isOpen("privatepkg")'
+});
+cases.push({
+  section: "7.7.3",
+  id: "consume-service-from-unreadable-provider",
+  modules: services,
+  declarations: "import java.util.ServiceLoader; import scoring.Score;",
+  expression: "ServiceLoader.load(Score.class).findFirst().orElseThrow().points()"
+});
+cases.push({
+  section: "7.7.4",
+  id: "service-provider-from-unexported-package",
+  modules: {
+    ...services,
+    "provider/module-info.java":
+      "module provider { requires score.api; provides scoring.Score with internal.Bonus, internal.Second; }",
+    "provider/internal/Second.java":
+      "package internal; import scoring.Score; public class Second implements Score { public int points(){ return 5; } }"
+  },
+  declarations: "import java.util.ServiceLoader; import scoring.Score;",
+  setup:
+    "var providers=ServiceLoader.load(Score.class).iterator(); int n=0; while(providers.hasNext()) n+=providers.next().points();",
+  expression: "n"
+});
+check(
+  "7.7.5",
+  "class-path-module-is-unnamed",
+  '!m.isNamed() && m.getName()==null && m.isOpen("$PACKAGE")',
+  "var m=Main.class.getModule();"
+);
+cases.push({
+  section: "7.7.6",
+  id: "resolved-module-and-missing-name",
+  modules: {
+    ...moduleApi,
+    "app/module-info.java": "module app { requires score.api; }"
+  },
+  setup: "var layer=Main.class.getModule().getLayer();",
+  expression:
+    'layer.findModule("score.api").isPresent() && !layer.findModule("absent").isPresent()'
+});
+cases.push({
+  section: "13.3",
+  id: "open-package-to-existing-client",
+  modules: {
+    "app/module-info.java": "module app { exports $PACKAGE; opens $PACKAGE; }"
+  },
+  previousDescriptor: "module app { exports $PACKAGE; }",
+  evolution: {
+    before: "public class Library { public int read() {return 1;} }",
+    after:
+      'public class Library { public int read() { return Library.class.getModule().isOpen("$PACKAGE") ? 9 : 1; } }',
+    body: "return item.read();",
+    parameter: "Library"
+  },
+  expression: "Client.read(new Library())"
 });

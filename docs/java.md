@@ -65,6 +65,20 @@ write `demo.Client ../build/Client.zx`. A Java entry in `app/` can now use
 entry's source root. A name that resolves to both source and a binding is
 ambiguous. Keep the generated `.zx.d.ts` alongside the image.
 
+For named source modules, put `module-info.java` in the directory immediately
+above the package tree. Sibling directories on the module source path must
+match their module names. For example, `app/module-info.java` can declare
+`module app { requires scoring; }` and `scoring/module-info.java` can declare
+`module scoring { exports api; }`. An entry in `app/client/Main.java` can
+then import `api.Score` from `scoring/api/Score.java`.
+
+The frontend reads ordinary and transitive dependencies, exports, opens,
+`uses` and `provides`. With a declared service use, `ServiceLoader.load`
+can construct source providers using their zero-argument constructors.
+The available operations include `iterator` and `findFirst`. Resolution uses
+the source tree at build time. The implementation does not load modular JARs,
+create runtime layers or handle the full module resolution and reflection APIs.
+
 ## Supported subset and differences
 
 - Classes can have fields, initializer blocks, constructors, static and
@@ -152,7 +166,8 @@ an executable source with an invalid edit, the JDK and Ziran must also produce
 the expected diagnostics for the edit. Thread examples compare observable
 results or invariants across schedules without comparing elapsed times.
 
-For binary evolution cases the runner first builds a client against one
+Module probes compile real descriptors with the JDK module source path and
+launch the named main module. For binary evolution cases the runner first builds a client against one
 version of a provider. It then compiles a new entry with a changed provider
 and passes the new instance to the original client. The JDK uses the retained
 `Client.class` and Ziran uses the retained `Client.zx`. This measures calls

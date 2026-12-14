@@ -210,6 +210,9 @@ static ZxValue object_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t 
   case ZX_BUILTIN_OBJECT_IS:
     return zx_boolean(same_value(source, second));
   case ZX_BUILTIN_OBJECT_HAS_OWN: {
+    if (source.type == ZX_NULL || source.type == ZX_VOID) {
+      property_error(r, "Object.hasOwn requires an object");
+    }
     ZxValue key = property_key(r, second);
     return zx_boolean(source.type == ZX_OBJECT
                           ? own_field(r, source, key)

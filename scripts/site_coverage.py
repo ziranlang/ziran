@@ -16,6 +16,7 @@ from string import Template
 
 import coverage_evidence as evidence_ui
 import site_behavior
+import site_compatibility
 from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
 from site_header import site_header
@@ -62,6 +63,7 @@ def write_page(name, title, description, content, snapshot=None):
             navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
     else:
         navigation = [f'<a href="#{slug}">{title}</a>' for slug, (title, _) in GROUPS.items()]
+        navigation.insert(1, '<a href="#exports">React Native and React DOM</a>')
         navigation.extend(['<a href="#platforms">SDK and platforms</a>', '<a href="#behavior">Behavior checks</a>',
                            '<a href="/coverage/conformance">Conformance</a>',
                            '<a href="/coverage/method">Measurement details</a>'])
@@ -123,12 +125,15 @@ def render(refresh_all=True, *, seed_history=False):
         sections.append(f'''<section id="{slug}" aria-labelledby="{slug}-title">
           <h2 id="{slug}-title">{title}</h2>
           <div class="standards-grid">{group}</div></section>''')
+        if slug == 'frameworks':
+            sections.append(site_compatibility.react_exports())
     sections.append(f'''<section id="platforms" aria-labelledby="platforms-title">
       <h2 id="platforms-title">SDK and platforms</h2>
       <article class="standard-card" aria-labelledby="sdk-card-title">
         <h3 id="sdk-card-title"><a href="/modules">SDK modules and application behavior</a></h3>
         {evidence_ui.related_checks('sdk')}
-      </article></section>''')
+      </article>
+      {site_compatibility.platform_inventories()}</section>''')
     sections.append(site_behavior.overview(profiles))
     write_page('', 'Standards coverage',
                'Try live framework examples in C, TypeScript and Lua and compare Ziran coverage reports.',

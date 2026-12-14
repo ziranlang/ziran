@@ -82,9 +82,10 @@ static void enum_constants(Java *j) {
   write_word(j, "$ordinal: number; $name: string; constructor(i: number, n: string) { "
                 "this.$ordinal = i; this.$name = n; } ordinal(): number { return "
                 "this.$ordinal; } name(): string { return this.$name; }");
-  write_word(j, format(j, "static values(): %s[] { return [", j->owner));
+  write_word(j, format(j, "static values(): %s[] { return $javaArray(%s, [", j->owner,
+                       class_object(j, format(j, "%s[]", j->owner))));
   for (Name *n = constants; n; n = n->next) {
     write_word(j, format(j, "%s.%s,", j->owner, n->name));
   }
-  write_word(j, "]; }");
+  write_word(j, "]); }");
 }

@@ -130,9 +130,9 @@
 cd ziran
 make</code></pre>
             <p>
-              <code>make</code> builds <code>build/ziran-compile</code> and
-              <code>build/ziran-run</code>. The <code>./ziran</code> wrapper drives
-              them, so all later commands run from the repository root.
+              <code>make</code> builds the compiler, the ZX runner, the standalone
+              <code>build/zx2c</code> translator and the embedding libraries. Run the
+              commands below from the repository root.
             </p>
           </section>
           <section id="first-program">
@@ -148,13 +148,11 @@ done
 sum: 10
 count: 2</code></pre>
             <p>
-              <code>ziran check</code> type-checks the supported frontend subset before
-              any build. Sources written as <code>.ts</code>, <code>.tsx</code> and
-              <code>.lua</code> build to portable <code>.zx</code> images, and C module
-              sources compile into every build; the
-              <a href="docs/lua.html">Lua reference</a> covers the
-              <code>.lua</code> details. <code>ziran run</code> compiles in memory and
-              executes; words after the source are passed to the program as arguments.
+              <code>ziran check</code> checks the source.
+              <code>ziran run</code> compiles and links it in memory, then runs the
+              resulting ZX program. TypeScript, TSX, JavaScript,
+              <a href="docs/lua.html">Lua</a>, <a href="docs/c99.html">C99</a> and the
+              experimental <a href="docs/java.html">Java subset</a> share this path.
             </p>
           </section>
           <section id="outputs">
@@ -163,21 +161,27 @@ count: 2</code></pre>
 ./ziran build examples/counter.tsx -o build/counter.zx
 ./ziran run build/counter.zx
 
-# Native executable
-./ziran build examples/counter.tsx --target native -o build/counter
+# Inspect the C translation of the saved ZX image
+build/zx2c build/counter.zx -o /tmp/counter.c
+
+# Build a native executable from the same image
+./ziran build build/counter.zx --target native -o build/counter
 
 # Browser bundle: build/counter-web.html and accompanying assets
-./ziran build examples/counter.tsx --target web -o build/counter-web
+./ziran build build/counter.zx --target web -o build/counter-web
 python3 -m http.server --bind 127.0.0.1 --directory build 8000
 # Open http://127.0.0.1:8000/counter-web.html, then stop the server.
 
 # Android development APK (needs SDK/NDK)
 ./android/build.sh build examples/counter.tsx</code></pre>
             <p>
-              The same source produces every output. A ZX image is the portable linking
-              and execution boundary: run it directly, rebuild it for a target, or reuse
-              it as a library. <code>./ziran inspect build/counter.zx</code> prints the
-              image's modules, exports and resources.
+              The standalone <code>zx2c</code> tool reads a complete ZX image and writes
+              C. A
+              <a href="docs/architecture.html#native-compilation">native build</a> uses
+              the same translator to produce C, then builds an executable with the ZX
+              runtime and selected host services.
+              <code>./ziran inspect build/counter.zx</code> prints the image's modules,
+              exports and resources.
             </p>
           </section>
           <section id="packages">
@@ -203,7 +207,8 @@ ziran check SOURCE
 ziran run SOURCE|IMAGE.zx [ARGUMENT...]
 ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]
   [--sdk-from SOURCE]
-ziran inspect IMAGE.zx</code></pre>
+ziran inspect IMAGE.zx
+build/zx2c IMAGE.zx [-o FILE.c]</code></pre>
             <p>
               See the <a href="docs/typescript.html">TypeScript reference</a>, the
               <a href="docs/lua.html">Lua frontend</a>, the

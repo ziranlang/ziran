@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Browse 63 Ziran modules by category and implementation status, with source evidence for each package."
+      content="Browse 64 Ziran modules by category and implementation status, with source evidence for each package."
     />
     <link rel="canonical" href="https://ziran-lang.org/modules" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -98,7 +98,7 @@
         <p class="eyebrow">Module inventory</p>
         <h1>What each module provides.</h1>
         <p>
-          Browse 63 packages by category, check their implementation status and inspect
+          Browse 64 packages by category, check their implementation status and inspect
           the source behind each label.
         </p>
         <p class="muted">
@@ -108,14 +108,14 @@
         </p>
       </div>
       <div class="metrics" aria-label="Module totals">
-        <div class="metric"><strong>63</strong><span>module packages</span></div>
+        <div class="metric"><strong>64</strong><span>module packages</span></div>
         <div class="metric"><strong>55</strong><span>implemented</span></div>
-        <div class="metric"><strong>8</strong><span>in progress</span></div>
+        <div class="metric"><strong>9</strong><span>in progress</span></div>
       </div>
       <section id="modules" aria-labelledby="modules-title">
         <div class="section-head">
           <h2 id="modules-title">Module inventory</h2>
-          <p>Source inspection · 63 package manifests</p>
+          <p>Source inspection · 64 package manifests</p>
         </div>
         <p>
           Implemented means declared entries and C source are present. In progress means
@@ -145,7 +145,7 @@
             </select></label
           >
           <button type="button" id="module-reset">Reset</button
-          ><output id="module-count" aria-live="polite">63 / 63 modules</output>
+          ><output id="module-count" aria-live="polite">64 / 64 modules</output>
         </div>
         <div id="post-quantum" hidden>
           <h3 id="assessment-title">Post-quantum security assessment</h3>
@@ -2188,6 +2188,88 @@
                         ><code class="digest"
                           >SHA-256
                           e820f5b0ed098e9d90e059eb806b74d6add0bacc780610633e45f591d50d9d4a</code
+                        >
+                      </li>
+                    </ul>
+                  </details>
+                </td>
+              </tr>
+              <tr data-state="in progress" data-module="gdx">
+                <th scope="row">
+                  <a href="https://git.waozi.xyz/kryon/gdx">kryon/gdx</a
+                  ><small>modules/gdx</small>
+                </th>
+                <td class="module-category">Graphics &amp; games</td>
+                <td>
+                  <span class="badge in-progress">In progress</span>
+                  <p>
+                    See the <a href="/coverage/libgdx">libGDX coverage report</a> for
+                    tested signatures and untested declarations.
+                  </p>
+                </td>
+                <td>
+                  <a href="docs/libgdx.html">libGDX bindings for ZX</a> share math,
+                  drawing and audio with other modules. Java and TypeScript clients use
+                  the same implementation.
+                  <details>
+                    <summary>Source evidence · 3 entries / 3 C files</summary>
+                    <p>
+                      <code>005ad5da7f009acc5e41dc33e82259eb89e7ade1</code
+                      ><br />Inspected the source files at this revision.
+                    </p>
+                    <ul class="evidence">
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/gdx/src/commit/005ad5da7f009acc5e41dc33e82259eb89e7ade1/audio.c"
+                          >modules/gdx/audio.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          91a19a5db92934fa9f4c5192fc81fc05d3b6c2c303e33391bb5fe7cb969cea7a</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/gdx/src/commit/005ad5da7f009acc5e41dc33e82259eb89e7ade1/game.c"
+                          >modules/gdx/game.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          fa8825d994e11f1fb5d9393dd8b2021d8a351ac60e516ea1d8e73677b1ff0cc1</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/gdx/src/commit/005ad5da7f009acc5e41dc33e82259eb89e7ade1/gdx.c"
+                          >modules/gdx/gdx.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          1a1928d130f70854d1e2b2e97e91821238f7e98188fbf6b1b918d12b4fe78997</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/gdx/src/commit/005ad5da7f009acc5e41dc33e82259eb89e7ade1/java.bindings"
+                          >modules/gdx/java.bindings</a
+                        ><code class="digest"
+                          >SHA-256
+                          a81ee6ca004476558d426e554844b1f378b9363e0878ba5ec45eccbc19c626b0</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/gdx/src/commit/005ad5da7f009acc5e41dc33e82259eb89e7ade1/zx-package.json"
+                          >modules/gdx/zx-package.json</a
+                        ><code class="digest"
+                          >SHA-256
+                          3f22d87033a5be849fa1b9dc79665af7958b458952e8bf2f5daf0000da7dde8a</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/kryon/gdx/src/commit/005ad5da7f009acc5e41dc33e82259eb89e7ade1/README.md"
+                          >modules/gdx/README.md</a
+                        ><code class="digest"
+                          >SHA-256
+                          9ef7798d1ac1ba6264b40603bb6f9c68a8d709d18ca471e04825e0ab3ff041f0</code
                         >
                       </li>
                     </ul>
@@ -7788,8 +7870,8 @@
           <a href="/coverage/cui">CUI measurement</a> used SDK revision
           <code>b33b23076219fa921e3fbfb2c7c8e114de7c865f</code> with the local changes
           listed in its source evidence. Mesh uses revision
-          <code>fa13aa821f67e1c9963825eacb9cec81d3584415</code>. Ed25519 and X25519 use
-          the revisions shown in their source evidence, inspected on 2026-12-13.
+          <code>fa13aa821f67e1c9963825eacb9cec81d3584415</code>. Ed25519, X25519 and
+          libGDX use the revisions shown in their source evidence, inspected on 2026-12-13.
           Other rows use base <code>316449f6338758b5296ea339ad0fd4c172e8dec5</code>,
           with existing local changes included. This page is a saved inspection and does
           not query the live registry.

@@ -21,8 +21,8 @@ from linked ZX instructions, regardless of the original language.
 Language, framework and target are independent choices. The experimental
 [Java frontend](java.md) can compile a game that imports [libGDX](libgdx.md).
 TypeScript, JavaScript, C and Lua can import the same `gdx` module. Its C code
-and shared math operations join the application in ZX. The game logic runs on ZX without a JVM or a
-framework-specific execution engine. The upstream comparison runs on a JDK.
+and shared math operations join the application in ZX. The game logic runs on ZX without a JVM
+or a framework-specific execution engine. The upstream comparison runs on a JDK.
 Android packaging also uses Java tools to build the platform activity.
 
 ## Source ownership
@@ -112,10 +112,24 @@ opened by a native parent. Compiling Lua to ZX requires no separate Lua VM.
 The linker combines application and library code through typed exports.
 Reusable operations belong in portable C modules that compile to ZX. Framework
 bindings own their public behavior, such as argument conventions and mutation.
-For example, the LÖVE binding uses shared math, geometry and sprite batching
-primitives. Host providers handle device operations such as submitting a draw
-or playing audio. Existing modules still moving code out of providers are
-described in their own guides. See the [module model](vision.md).
+
+The distinction is easiest to see in [Petal Catch](libgdx.md#play-petal-catch).
+The Java class updates positions and collisions. Its TSX launcher forwards
+frames and pointer events. Both link to the same `gdx` exports. The launcher
+imports only the capabilities it uses, so the game needs no audio provider.
+
+| Capability | Code linked into ZX | Platform or provider work |
+| --- | --- | --- |
+| Vectors and collisions | `gdx.c` adapts `Vector2` and `Rectangle`. It includes `math/ziran_vector.h`, also used by `math/ziran_physics.h`. | These two types run headlessly. The existing physics solver is part of the math provider. |
+| Sprites and input | `gdx/game.c` manages lifecycle, pointer state, viewport and draw order. It uses affine transforms from `math/ziran_batch.h` and builds image elements. | The UI host supplies events, decodes image resources and draws the elements. |
+| Audio | The optional `gdx/audio.c` entry tracks sound instances and music controls. | The existing audio provider plays the resource and controls voices on the target. |
+| LÖVE | The Lua frontend compiles game code into ZX and links the LÖVE API. | The LÖVE provider uses shared batch and physics headers. It still contains framework logic alongside window, input and drawing operations. |
+| Three.js | The TypeScript interface links portable objects from `three/objects.c`. | The Three.js provider supplies native components and model handling. The UI host renders scenes. |
+
+A C file imported as portable source goes through the C99 frontend. A file
+listed as provider code in `native.json` is built for the host. A header can be
+shared between both, as the math examples show. See the [module model](vision.md)
+for the migration of reusable code into ZX.
 
 ## UI boundary
 

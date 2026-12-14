@@ -11,6 +11,11 @@ typedef struct Name {
   int is_static;
 } Name;
 
+typedef struct Reference {
+  struct Reference *next;
+  Token token;
+} Reference;
+
 typedef struct {
   Lexer l;
   Frontend *frontend;
@@ -19,7 +24,8 @@ typedef struct {
   char *buffer;
   size_t length, capacity, consumed;
   const char *owner, *entry, *result, *package;
-  Name *members, *locals;
+  Name *members, *locals, *declared_types;
+  Reference *references;
   unsigned depth;
 } Java;
 
@@ -117,12 +123,11 @@ static void declare(Java *j, Name **names, const char *name, const char *type,
   *names = n;
 }
 
-/* A named package describes its directory below the source root. Only
- * explicit imports select files, so unrelated Java sources stay out of ZX. */
+/* A named package describes its directory below the source root. */
 static char *source_import(Java *j, const char *name, size_t at) {
   Source *source = j->l.source;
   const char *slash = strrchr(source->path, '/');
-  if (!slash || !strchr(name, '.')) {
+  if (!slash || (j->package && !strchr(name, '.'))) {
     return NULL;
   }
   size_t root = (size_t)(slash - source->path) + 1;
@@ -153,6 +158,12 @@ static char *source_import(Java *j, const char *name, size_t at) {
   candidate.text = frontend_read_source(j->frontend, file, &candidate.length);
   Lexer header = {.source = &candidate};
   lex_next(&header);
+  if (!strchr(name, '.')) {
+    if (token_is(&header, "package")) {
+      source_error(source, at, "Java: expected an unnamed package in %s", file);
+    }
+    return file;
+  }
   if (!token_take(&header, "package")) {
     source_error(source, at, "Java: %s has no package declaration", file);
   }
@@ -168,6 +179,62 @@ static char *source_import(Java *j, const char *name, size_t at) {
     }
   }
   return file;
+}
+
+static void emit_import(Java *j, const char *simple, const char *target) {
+  size_t length = strlen(target);
+  int types = length >= 5 && !strcmp(target + length - 5, ".d.ts");
+  write_word(j, types ? "import type {" : "import {");
+  write_word(j, simple);
+  write_word(j, "} from");
+  append(j, "\"", 1);
+  for (const char *s = target; *s; ++s) {
+    if (*s == '\\' || *s == '"') {
+      append(j, "\\", 1);
+    }
+    append(j, s, 1);
+  }
+  write_word(j, "\";");
+}
+
+/* Defer lookup until all top-level types in this compilation unit are known.
+ * Only a name used as a type or static qualifier can pull in a sibling file. */
+static void reference(Java *j) {
+  Token token = j->l.token;
+  if (!j->normalized || lookup(j->declared_types, token.text) ||
+      token_is(&j->l, "int") || token_is(&j->l, "float") || token_is(&j->l, "double") ||
+      token_is(&j->l, "boolean") || token_is(&j->l, "void") ||
+      token_is(&j->l, "this") || token_is(&j->l, "super")) {
+    return;
+  }
+  for (Reference *r = j->references; r; r = r->next) {
+    if (!strcmp(r->token.text, token.text)) {
+      return;
+    }
+  }
+  Reference *r = source_alloc(j->l.source->arena, sizeof *r);
+  *r = (Reference){j->references, token};
+  j->references = r;
+}
+
+static void package_imports(Java *j) {
+  for (Reference *r = j->references; r; r = r->next) {
+    const char *simple = r->token.text, *name = simple;
+    if (lookup(j->declared_types, simple)) {
+      continue;
+    }
+    if (j->package) {
+      size_t n = strlen(j->package) + strlen(simple) + 2;
+      char *qualified = source_alloc(j->l.source->arena, n);
+      snprintf(qualified, n, "%s.%s", j->package, simple);
+      name = qualified;
+    }
+    const char *file = source_import(j, name, r->token.start);
+    if (file) {
+      j->l.token.start = r->token.start;
+      emit_import(j, simple, file);
+    }
+  }
 }
 
 /* A module owns the list of Java imports its public entry implements. */
@@ -204,19 +271,7 @@ static void binding(Java *j, const char *name, const char *simple, size_t at) {
   if (!target) {
     source_error(j->l.source, at, "Java: unsupported import %s", name);
   }
-  size_t length = strlen(target);
-  int types = length >= 5 && !strcmp(target + length - 5, ".d.ts");
-  write_word(j, types ? "import type {" : "import {");
-  write_word(j, simple);
-  write_word(j, "} from");
-  append(j, "\"", 1);
-  for (const char *s = target; *s; ++s) {
-    if (*s == '\\' || *s == '"') {
-      append(j, "\\", 1);
-    }
-    append(j, s, 1);
-  }
-  write_word(j, "\";");
+  emit_import(j, simple, target);
 }
 
 static void path(Java *j, int imported) {
@@ -234,7 +289,11 @@ static void path(Java *j, int imported) {
     name = joined;
   }
   if (imported) {
+    if (!strchr(name, '.')) {
+      source_error(j->l.source, at, "Java: expected a qualified import");
+    }
     binding(j, name, simple, at);
+    declare(j, &j->declared_types, simple, name, 0);
   } else {
     j->package = name;
   }
@@ -246,6 +305,7 @@ static const char *type(Java *j) {
       token_is(&j->l, "char")) {
     error(j, "unsupported primitive");
   }
+  reference(j);
   const char *name = identifier(j);
   if (token_is(&j->l, "<")) {
     error(j, "generic types are unsupported");
@@ -343,6 +403,7 @@ static void expression(Java *j, const char *target) {
       expect(j, "]");
       write_word(j, "]");
     } else if (take(j, "new")) {
+      reference(j);
       const char *name = identifier(j);
       if (take(j, "[")) {
         write_word(j, "new Array(");
@@ -383,7 +444,11 @@ static void expression(Java *j, const char *target) {
     } else {
       if (t.kind == TOK_NAME && !member) {
         Name *m = lookup(j->members, t.text);
-        if (m && !lookup(j->locals, t.text)) {
+        Name *local = lookup(j->locals, t.text);
+        if (!m && !local && after(j, ".")) {
+          reference(j);
+        }
+        if (m && !local) {
           write_word(j, m->is_static ? j->owner : "this");
           write_word(j, ".");
         }
@@ -657,15 +722,18 @@ Node *java_parse(Frontend *frontend, Source *source) {
     }
     write_word(&j, interface ? "export interface" : "export class");
     j.owner = identifier(&j);
+    declare(&j, &j.declared_types, j.owner, NULL, 0);
     j.members = NULL;
     write_word(&j, j.owner);
     if (take(&j, "extends")) {
       write_word(&j, "extends");
+      reference(&j);
       write_word(&j, identifier(&j));
     }
     if (take(&j, "implements")) {
       write_word(&j, "implements");
       do {
+        reference(&j);
         write_word(&j, identifier(&j));
         if (token_is(&j.l, ",")) {
           write_word(&j, ",");
@@ -685,6 +753,7 @@ Node *java_parse(Frontend *frontend, Source *source) {
     write_word(&j, j.entry);
     write_word(&j, ".main([]); }");
   }
+  package_imports(&j);
   *normalized = (Source){source->path, j.buffer, j.length, source->arena};
   return source_parse(normalized, 0);
 }

@@ -41,6 +41,10 @@
 
 - License Ziran under BSD-3-Clause and include license files in ZX module packages.
 
+- Resolve same-package Java classes on demand and call imported base
+  constructors. Explain the shared ZX build path and standalone `zx2c` in
+  the SDK quick start.
+
 - Include the libGDX inventory and both ZX clients in the combined coverage
   report and searchable framework results. Track the game replay separately.
 

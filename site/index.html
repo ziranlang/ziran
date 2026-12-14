@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Ziran is a portable application SDK with a C99 core: checked .ts/.tsx and .lua frontends compile to portable ZX images, and C module sources compile into every native, Android, browser and portable ZX build."
+      content="Ziran compiles TypeScript, TSX, JavaScript, Lua, C99 and an experimental Java subset to ZX. Run the same program on desktop, web and Android."
     />
     <title>Ziran — Build useful software</title>
     <link rel="canonical" href="https://ziran-lang.org/" />
@@ -19,7 +19,7 @@
     <meta property="og:title" content="Ziran — Build useful software" />
     <meta
       property="og:description"
-      content="One C99 core. Checked .ts/.tsx and .lua frontends compile to portable ZX; C module sources compile into every build. Native, Android, browser and portable ZX output."
+      content="Ziran links your code and shared modules into one ZX program. Run it directly, package it for the browser or Android, or build a native executable."
     />
     <meta name="twitter:card" content="summary" />
     <script defer src="site.js?v=7cdaed1913aa"></script>
@@ -114,8 +114,8 @@
           </div>
           <h1>Build useful software with <em>Ziran.</em></h1>
           <p class="hero-lead">
-            Write TypeScript, TSX or Lua and share the same C99 modules. Compile to
-            portable ZX images, native executables, browser apps or Android builds.
+            Compile your code and shared modules into one portable ZX program. Run it
+            directly or build for desktop, the browser and Android.
           </p>
           <div class="actions">
             <a class="btn btn-primary" href="get-started.html"
@@ -317,10 +317,10 @@ export function main() {
               <span class="feature-number">01 / Write</span
               ><span class="feature-icon" aria-hidden="true">{ }</span>
             </div>
-            <h3>Write in your frontend</h3>
+            <h3>Choose a language</h3>
             <p>
-              Checked TypeScript/TSX and Lua compile to the same portable ZX
-              instructions; C module sources compile into every target build.
+              TypeScript, TSX, JavaScript, Lua, C99 and an experimental Java subset all
+              compile to ZX. A project can mix languages.
             </p>
             <div class="feature-preview" aria-hidden="true">
               <code>import { signal } from <b>"ziran"</b>;</code>
@@ -336,12 +336,12 @@ export function main() {
             </div>
             <h3>Share modules in C</h3>
             <p>
-              Every module under <code>modules/</code> is C99: crypto, files, charts, UI
-              components. TS entries are thin typed interfaces over its natives.
+              The libGDX compatibility layer uses the same vector math as Ziran physics.
+              Its Java and TypeScript clients call the same portable C module.
             </p>
             <div class="feature-preview law-preview" aria-hidden="true">
               <span class="law-symbol">C</span>
-              <div><code>native.json</code><span>One build, three platforms</span></div>
+              <div><code>gdx.c</code><span>Shared math on ZX</span></div>
             </div>
             <a href="/modules"
               >Inspect module inventory <span aria-hidden="true">→</span></a
@@ -354,12 +354,13 @@ export function main() {
             </div>
             <h3>Choose an output</h3>
             <p>
-              The same source builds a portable ZX image, a native executable, a browser
-              bundle or an Android APK.
+              Save a ZX image or package it for a host. Native builds translate ZX
+              instructions into C with the same code as the standalone
+              <code>zx2c</code> tool.
             </p>
             <div class="feature-preview build-preview" aria-hidden="true">
-              <code>.ts</code><span>→</span>
-              <div><code>.zx</code><code>native · web · apk</code></div>
+              <code>.zx</code><span>→</span>
+              <div><code>native · web · apk</code></div>
             </div>
             <a href="docs/bundle.html"
               >ZX image format <span aria-hidden="true">↗</span></a
@@ -473,9 +474,10 @@ make
         </div>
         <div>
           <p>
-            Current references cover the checked TypeScript subset, the Lua frontend,
-            the ZX image format, packaging and the long-term architecture. They are
-            rendered from the repository's own docs.
+            Follow a program from source to ZX in the
+            <a href="docs/architecture.html">architecture guide</a>, or try
+            <a href="docs/libgdx.html#play-petal-catch">Petal Catch</a>, a game with
+            Java logic, a TSX launcher and shared libGDX bindings.
           </p>
           <a class="btn" href="docs.html">Open the documentation →</a>
         </div>

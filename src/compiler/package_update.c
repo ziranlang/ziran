@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "../platform/compat.h"
 
 #define REGISTRY "https://git.waozi.xyz"
 #define USER_AGENT                                                                     \
@@ -131,7 +132,7 @@ static void run(char *const argv[], FILE *input, const char *output,
       _exit(126);
     }
     if (output) {
-      int fd = open(output, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+      int fd = open(output, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_BINARY, 0644);
       if (fd < 0 || dup2(fd, STDOUT_FILENO) < 0) {
         _exit(126);
       }

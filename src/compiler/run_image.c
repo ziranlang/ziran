@@ -10,8 +10,11 @@
 #include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#ifndef _WIN32
 #include <sys/utsname.h>
+#endif
 #include <unistd.h>
+#include "../platform/compat.h"
 
 typedef struct {
   const char *path;
@@ -233,7 +236,8 @@ static void install_provider(const char *path, const char *data, size_t length) 
       asprintf(&temporary, "%s.XXXXXX", path) < 0) {
     zx_error("out of memory");
   }
-  int lock = open(lock_name, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0600);
+  int lock =
+      open(lock_name, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC | O_BINARY, 0600);
   if (lock < 0 || flock(lock, LOCK_EX)) {
     zx_error("cannot lock native library %s", path);
   }

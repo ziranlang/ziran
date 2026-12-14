@@ -1596,6 +1596,9 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     int number = named(name, "Number");
     ZxValue primitive = number ? zx_number(0) : zx_utf8(r, "");
     object_info(r, proto)->boxed = primitive;
+    if (!number) {
+      builtin_field(r, proto, "length", zx_number(0), 0);
+    }
     size_t count = number ? sizeof numbers / sizeof *numbers
                           : sizeof zx_string_api / sizeof *zx_string_api;
     for (size_t i = 0; i < count; i++) {

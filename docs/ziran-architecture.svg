@@ -7,24 +7,24 @@
   <text x="40" y="68" fill="#9aa0a6" font-size="14">Source languages share a linker. Each host provides only the capabilities the application uses.</text>
 
   <g font-size="15">
-    <rect x="40" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="140" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">TypeScript / TSX</text>
-    <text x="140" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">checked subset · UI · packages</text>
-
-    <rect x="307" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="407" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">JavaScript</text>
-    <text x="407" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">modules · website scripts</text>
-
-    <rect x="573" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="673" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">C99</text>
-    <text x="673" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">libvterm · libraries · services</text>
-
-    <rect x="840" y="100" width="200" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="940" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Lua 5.1</text>
-    <text x="940" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">LÖVE 11 games · scripts</text>
+    <rect x="44" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="136" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">TypeScript / TSX</text>
+    <text x="136" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Checked source · UI</text>
+    <rect x="246" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="338" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">JavaScript</text>
+    <text x="338" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Modules · website scripts</text>
+    <rect x="448" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="540" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">C99</text>
+    <text x="540" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Portable libraries</text>
+    <rect x="650" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="742" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Lua 5.1</text>
+    <text x="742" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">LÖVE games · scripts</text>
+    <rect x="852" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
+    <text x="944" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Java subset</text>
+    <text x="944" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Source only · experimental</text>
   </g>
 
-  <path d="M140 164 V184 H940 V164 M407 164 V184 M673 164 V184" fill="none" stroke="#3ecfb2"/>
+  <path d="M136 164 V184 H944 V164 M338 164 V184 M540 164 V184 M742 164 V184" fill="none" stroke="#3ecfb2"/>
   <path d="M540 184 V210" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
 
   <g text-anchor="middle" fill="#e8eaed" font-size="17" font-weight="600">

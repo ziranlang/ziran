@@ -1,0 +1,62 @@
+# Java source on ZX
+
+Ziran accepts an **experimental subset of Java source**. The C frontend
+reads `.java` files and normalizes declarations and expressions in memory for
+the shared class parser, type checker and linker. The output is an ordinary
+[ZX program](architecture.md). Compiling or running it requires no JDK, JVM,
+Java bytecode or JAR loader.
+
+## Run the example
+
+From the SDK checkout, try [Catch.java](../examples/gdx/Catch.java). The drop
+starts at height 24 and falls four units per tick. The rectangle includes its
+top edge at height 8, so each run prints `4`.
+
+```sh
+./ziran run examples/gdx/Catch.java
+./ziran build examples/gdx/Catch.java -o build/catch.zx
+./ziran run build/catch.zx
+./ziran build build/catch.zx --target native -o build/catch
+build/catch
+```
+
+For the C translation alone, run `make zx2c` and
+`build/zx2c build/catch.zx -o /tmp/catch.c`. See
+[native compilation](architecture.md#native-compilation) for link requirements.
+
+## Imports and modules
+
+An explicit import such as `import com.badlogic.gdx.math.Vector2;` selects
+an export from a portable module. The SDK looks for `java.bindings` in its
+module directories. Each row names a fully qualified class and the relative
+C entry that exports its simple name. An unknown or ambiguous import stops
+compilation. The framework owns [its import table](https://git.waozi.xyz/kryon/gdx/src/branch/master/java.bindings)
+and typed API. A game can also use [these bindings](libgdx.md) from TypeScript,
+JavaScript, Lua or C. Other Java programs need no game framework.
+
+## Supported subset and differences
+
+- One compilation unit can declare a package, classes and interfaces. The
+  package declaration names the unit. There is no classpath search. Classes
+  can have fields, constructors, static and instance methods, inheritance and
+  overrides. A `static void main(String[] args)` entry receives an empty array.
+- The initial subset includes `int`, `float`, `double`, `boolean`, `String`,
+  object references, one-dimensional array allocation and indexing, conditions,
+  `while`, basic `for` loops and `System.out.println(value)`.
+- Local and field initializers, simple assignments to bare names and returns
+  narrow `int` to signed 32 bits and round `float` to binary32. Intermediate
+  expressions use ZX numbers. Integer division, compound assignments, casts,
+  overflow between operations and division by zero can differ from Java.
+- Objects keep reference identity. Strings and arrays use ZX semantics.
+  Array bounds, null handling and static initialization can differ from Java.
+  `throw`, a single `catch (Exception e)` or `catch (RuntimeException e)` and
+  `finally` use ZX exceptions. Catch clauses do not filter by Java subtype.
+- Access modifiers and `final` do not enforce Java visibility or immutability.
+  Source overloads, generics, checked exceptions, threads, reflection, the
+  general Java class library and Android Java APIs are outside this subset.
+  Shared parser diagnostics can refer to normalized columns or TypeScript
+  diagnostic codes. Successful compilation alone does not establish Java parity.
+
+The JDK used by `npm run coverage:libgdx` runs a separate upstream reference
+process. Its results measure framework behavior independently of Java language
+conformance.

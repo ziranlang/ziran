@@ -4,6 +4,10 @@
 
 - License Ziran under BSD-3-Clause and include license files in ZX module packages.
 
+- Compile an experimental Java source subset to ZX. Java and TypeScript
+  clients now run the same libGDX reference cases without adding a Java
+  runtime to Ziran applications.
+
 - Add portable libGDX vector and rectangle bindings using the shared math
   module. `npm run coverage:libgdx` compares them with libGDX 1.14.2 and
   reports the rest of the core API as untested.

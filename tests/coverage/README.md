@@ -52,8 +52,8 @@ examples separately to check layout, platform styling and input on a phone.
 [libGDX 1.14.2 core JAR](https://github.com/libgdx/libgdx/releases/tag/1.14.2).
 The first run downloads that file from Maven Central and verifies its SHA-256.
 Use a JDK with Java source-file launch support. Only this reference tool needs
-Java. Each probe runs the same expression in an upstream Java process and a
-TypeScript client compiled to ZX. Numeric comparisons allow `1e-6` relative
+Java. Each probe runs the same expression in an upstream Java process and in
+both Java and TypeScript clients compiled to ZX. Numeric comparisons allow `1e-6` relative
 or absolute error. Use `-- --output /tmp/gdx.json` for package counts, erased
 signatures, individual results and all untested declarations.
 

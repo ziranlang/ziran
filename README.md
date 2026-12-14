@@ -1,7 +1,8 @@
 # Ziran
 
 Ziran is a portable application platform written in C. Its compiler turns
-JavaScript, TypeScript/TSX, Lua and C into [ZX](docs/bundle.md) images that
+JavaScript, TypeScript/TSX, Lua, C and a [Java subset](docs/java.md) into
+[ZX](docs/bundle.md) images that
 run in the browser and on native hosts. The long-term goal is a portable
 operating system inspired by Inferno and Limbo. See the [vision](docs/vision.md).
 
@@ -46,7 +47,7 @@ builds from source. Run `make native-host` to refresh the SDK archive.
 
 Without a declared entry, `run` looks for `main`, `app`, then `index` in the
 project root and `src/` for each name. It recognizes Lua, C, TypeScript, TSX,
-JavaScript and HTML. If two extensions match, specify the source explicitly.
+JavaScript, Java and HTML. If two extensions match, specify the source explicitly.
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
 
@@ -150,6 +151,10 @@ and the portable interpreter. See
   (LÖVE 11 in C), terminal, desktop.
 - [Habits](apps/waozi/habits/README.md) — original v1 records on ZX;
   account sync migration remains. Check with `npm run check:habits`.
+- [Java](docs/java.md) — experimental source frontend targeting ZX. Try
+  `./ziran run examples/gdx/Catch.java` without installing a JVM.
+- [libGDX](docs/libgdx.md) — portable API bindings shared by all frontends.
+  Run `npm run coverage:libgdx` for the upstream comparison.
 - [Lua](docs/lua.md) — Lua 5.1 sources compile to the same ZX images and
   import TypeScript modules.
 
@@ -161,7 +166,7 @@ still incomplete.
 
 | Path | Owns |
 | --- | --- |
-| `src/compiler/` | TS/TSX frontend, type checker, native C generation |
+| `src/compiler/` | Language frontends, type checker, linker and instruction lowering |
 | `src/zx2c/` | Standalone image translator, native host startup and feature analysis |
 | `src/zx/` | ZX format, tagged values, loading, execution |
 | `src/platform/` | native and browser hosts |

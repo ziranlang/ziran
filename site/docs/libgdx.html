@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Portable game API bindings, shared math and comparisons with libGDX 1.14.2."
+    />
+    <title>libGDX compatibility — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/libgdx" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="libGDX compatibility — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=cc63b5708cce"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../modules.html">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a class="external" href="https://kryonlabs.com"
+            >Kryon <span aria-hidden="true">↗</span></a
+          >
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="libgdx-compatibility">libGDX compatibility</h1>
+        <p>
+          Portable game API bindings, shared math and comparisons with libGDX 1.14.2.
+        </p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            The <a href="https://git.waozi.xyz/kryon/gdx">gdx module</a> provides a
+            subset of the libGDX API. It compiles to ZX as part of your program. It uses
+            the same
+            <a href="https://git.waozi.xyz/ziran/math/src/branch/master/ziran_vector.h"
+              >portable vector operations</a
+            >
+            as Ziran physics. The binding handles names, overloads, mutating methods,
+            return values and float conversion. Vectors and rectangles work headlessly.
+          </p>
+          <h2 id="use-the-bindings">Use the bindings</h2>
+          <p>
+            From a TypeScript file under <code>examples/gdx/</code>, import the SDK
+            source directly.
+          </p>
+          <pre><code class="language-ts">import { print } from &quot;ziran&quot;;
+import { Rectangle, Vector2 } from &quot;../../modules/gdx/gdx.c&quot;;
+
+export function main() {
+  const position = new Vector2(3, 4);
+  const bounds = new Rectangle(0, 0, 3, 4);
+  print(position.len());
+  print(bounds.contains(position));
+}
+</code></pre>
+          <p>
+            This prints <code>5</code> and <code>true</code>. <code>cpy()</code> creates
+            an independent vector. Operations such as <code>add</code>,
+            <code>scl</code> and <code>nor</code> update their receiver and return it.
+            Rectangles include boundary points and require strict overlap for
+            <code>overlaps</code>.
+          </p>
+          <p>
+            <a href="java.html">Java source</a> imports
+            <code>com.badlogic.gdx.math.Vector2</code> and
+            <code>com.badlogic.gdx.math.Rectangle</code>. Lua uses
+            <code>require("../../modules/gdx/gdx.c")</code> and calls
+            <code>gdx.Vector2(3, 4)</code> and <code>v.len()</code> with dot syntax. C
+            uses <code>zxv_import("../../modules/gdx/gdx.c", "Vector2")</code> and
+            <code>zxv_call2</code>. Each language calls the same typed C exports. See
+            the
+            <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/gdx.d.ts"
+              >generated declarations</a
+            >
+            for the method list.
+          </p>
+          <h2 id="measure-compatibility">Measure compatibility</h2>
+          <pre><code class="language-sh">npm run coverage:libgdx
+npm run coverage:libgdx -- --output /tmp/libgdx.json
+</code></pre>
+          <p>
+            The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#libgdx"
+              >reference runner</a
+            >
+            verifies the pinned
+            <a href="https://github.com/libgdx/libgdx/releases/tag/1.14.2"
+              >libGDX 1.14.2</a
+            >
+            core JAR and inventories declared public types, nested types, fields,
+            constructors and method overloads by package. Each measured case compares
+            the upstream Java result with both a Java and a TypeScript client compiled
+            to ZX. A method with passing probes can still have untested inputs. A row
+            without a comparison stays untested. The reference JDK and JAR stay outside
+            distributed applications.
+          </p>
+          <p>
+            The inventory excludes platform backends and extensions. Rendering, input,
+            audio, Java language conformance, Box2D and Bullet need separate checks.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="https://kryonlabs.com">Kryon ↗</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

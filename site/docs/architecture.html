@@ -159,6 +159,15 @@
               alt="Language frontends link a ZX program for direct execution or translation to native code through zx2c"
             />
           </p>
+          <p>
+            Language, framework and target are independent choices. The experimental
+            <a href="java.html">Java frontend</a> can compile a game that imports
+            <a href="libgdx.html">libGDX</a>. TypeScript, JavaScript, C and Lua can
+            import the same <code>gdx</code> module. Its C code and shared math
+            operations join the application in ZX. Neither a JVM nor a
+            framework-specific execution engine is required. Only the upstream
+            comparison tool uses a JDK.
+          </p>
           <h2 id="source-ownership">Source ownership</h2>
           <table>
             <thead>
@@ -171,9 +180,10 @@
               <tr>
                 <td><code>src/compiler/</code></td>
                 <td>
-                  driver, lexer, TS/TSX parser, structural type checker, module linker,
-                  instruction lowering, ZX encoder, native emitter; arena allocation in
-                  <code>memory.c</code>, UTF-16 interning in <code>modules.c</code>
+                  driver, TS/TSX, JavaScript, C99, Lua and Java frontends, structural
+                  type checker, module linker, instruction lowering, ZX encoder, native
+                  emitter; arena allocation in <code>memory.c</code>, UTF-16 interning
+                  in <code>modules.c</code>
                 </td>
               </tr>
               <tr>

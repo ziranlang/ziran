@@ -5,6 +5,7 @@
 #include "frontend.h"
 #include "c99/c99.h"
 #include "lua/lua.h"
+#include "java/parser.h"
 #include "packages.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -995,9 +996,9 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     zx_json_parse(f->runtime,
                   zx_utf8_bytes(f->runtime, m->source.text, m->source.length), 0);
   }
-  m->tree = ends(path, ".html") || ends(path, ".htm")
-                ? frontend_html(&m->source)
-                : source_parse(&m->source, m->script);
+  m->tree = ends(path, ".html") || ends(path, ".htm") ? frontend_html(&m->source)
+            : ends(path, ".java")                     ? java_parse(f, &m->source)
+                                  : source_parse(&m->source, m->script);
   if (m->script && (m->tree->flags & F_WEB_SCRIPT)) {
     source_error(&m->source, 0, "reserved host script extension in website");
   }

@@ -107,19 +107,20 @@ def main():
     with TemporaryDirectory() as tmp:
         upstream = Path(tmp) / 'Reference.java'
         client = Path(tmp) / 'client.ts'
-        upstream.write_text('import com.badlogic.gdx.math.*; class Reference { public static void main(String[] args) {\n'
+        upstream.write_text('import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Rectangle; class Reference { public static void main(String[] args) {\n'
                             + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
         client.write_text('import {print} from "ziran";\n'
                           + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
                           + 'export function main() {\n' + ''.join(f'print({expr});\n' for _, _, expr in probes) + '}\n')
         expected = lines(*java, upstream)
         actual = lines(ROOT / 'ziran', 'run', client)
-    for (name, method, expr), ref, got in zip(probes, expected, actual, strict=True):
+        java_client = lines(ROOT / 'ziran', 'run', upstream)
+    for (name, method, expr), ref, got, java_result in zip(probes, expected, actual, java_client, strict=True):
         for param in ['Rectangle', 'Vector2']:
             method = method.replace(param, PACKAGE + param)
         item = api[PACKAGE + name + '#' + method]
-        passed = equal(got, ref)
-        item.setdefault('cases', []).append(dict(expression=expr, expected=ref, actual=got, passed=passed))
+        passed = equal(got, ref) and equal(java_result, ref)
+        item.setdefault('cases', []).append(dict(expression=expr, expected=ref, typescript=got, java=java_result, passed=passed))
         if item['status'] != 'failing':
             item['status'] = 'passing' if passed else 'failing'
     counts = Counter(entry['status'] for entry in api.values())
@@ -133,7 +134,7 @@ def main():
     if args.json:
         print(json.dumps(report))
     else:
-        print(f'libGDX {VERSION} core, {len(packages)} packages, {len(probes)} behavior comparisons')
+        print(f'libGDX {VERSION} core, {len(packages)} packages, {len(probes)} cases per frontend (TypeScript and Java)')
         for kind in ['type', 'nested', 'constructor', 'field', 'method']:
             group = Counter(entry['status'] for entry in api.values() if entry['kind'] == kind)
             print(f"{kind:12} {group['passing']} passing, {group['failing']} failing, {group['untested']} untested")

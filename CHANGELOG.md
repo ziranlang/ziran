@@ -160,6 +160,10 @@
   text and images. X11 and Android now follow the transformed edges for
   rendering and pointer input, and repaint the moved bounds.
 
+- Recognize nested JavaScript destructuring defaults, keep `using` names
+  uninitialized while evaluating a `for-of` iterable, and stop reading
+  regular expression flags at Unicode whitespace.
+
 - Close JavaScript iterators when helper argument validation fails, preserving
   the original error. Reject reentry while closing a helper after its first
   yield and reject construction of `Iterator.from`.

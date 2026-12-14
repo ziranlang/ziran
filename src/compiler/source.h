@@ -63,6 +63,7 @@ char *source_template(Source *, size_t, size_t, size_t *, int tagged);
 int token_is(Lexer *, const char *);
 int token_take(Lexer *, const char *);
 void token_expect(Lexer *, const char *);
+int lex_identifier_part(const Source *, size_t);
 
 enum {
   N_BLOCK,

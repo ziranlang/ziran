@@ -4,6 +4,7 @@
 
 typedef struct {
   Lexer lex;
+  struct CoverInitializer *cover_initializers;
   unsigned depth, for_head_depth;
   int ambient, class_depth, derived, computed_name, namespace_body, async_body;
   unsigned function_depth;

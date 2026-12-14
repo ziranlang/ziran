@@ -7,6 +7,26 @@ static Node *make(Parser *p, int kind) {
   return source_node(p->lex.source, kind, p->lex.token.start);
 }
 
+/* A shorthand initializer can be nested several levels inside the target
+ * of an assignment or for-of. Only assignment_pattern converts the object's
+ * properties into bindings. Reject any that remained ordinary literals. */
+typedef struct CoverInitializer {
+  Node *object;
+  struct CoverInitializer *next;
+} CoverInitializer;
+
+static void check_initializers(Parser *p, CoverInitializer *outer) {
+  while (p->cover_initializers != outer) {
+    Node *object = p->cover_initializers->object;
+    if (!object->items || object->items->kind != N_BIND) {
+      source_error(
+          object->source, object->start,
+          "TS1312: shorthand property initializers require an assignment pattern");
+    }
+    p->cover_initializers = p->cover_initializers->next;
+  }
+}
+
 /* A named expression introduces a private scope. Bind its declaration there
  * so recursive references capture the inner name, even if the enclosing
  * variable is later reassigned. */
@@ -506,9 +526,7 @@ static Node *regexp_literal(Parser *p) {
   const char *flags = "dgimsuvy";
   unsigned used = 0;
   int unicode_mode = 0;
-  for (; i < s->length && (isalnum((unsigned char)text[i]) || text[i] == '_' ||
-                           text[i] == '$' || (unsigned char)text[i] >= 128);
-       i++) {
+  for (; lex_identifier_part(s, i); i++) {
     const char *flag = strchr(flags, text[i]);
     if (!flag || (used & (1u << (flag - flags)))) {
       source_error(s, i,
@@ -1072,10 +1090,11 @@ static Node *primary(Parser *p) {
         token_expect(l, ",");
       }
     }
-    if (shorthand_default && !token_is(l, "=") && !token_is(l, "of")) {
-      source_error(
-          l->source, n->start,
-          "TS1312: shorthand property initializers require an assignment pattern");
+    if (shorthand_default) {
+      CoverInitializer *entry = source_alloc(l->source->arena, sizeof *entry);
+      entry->object = n;
+      entry->next = p->cover_initializers;
+      p->cover_initializers = entry;
     }
     if (accessors && !frontend_javascript_source(l->source)) {
       for (Node *prop = n->items; prop; prop = prop->next) {
@@ -1275,7 +1294,10 @@ static void assignment_pattern(Node *pattern) {
         target = target->a;
       }
       if (target->kind == N_OBJECT || target->kind == N_ARRAY) {
-        assignment_pattern(target);
+        /* A nested target with a default was converted at its inner '='. */
+        if (!part->b) {
+          assignment_pattern(target);
+        }
       } else if (target->kind != N_NAME && target->kind != N_GET &&
                  target->kind != N_INDEX) {
         if (frontend_javascript_source(target->source)) {
@@ -1445,9 +1467,7 @@ Node *parse_expression(Parser *p, int minimum) {
     lex_next(l);
     left->flags |= F_SPREAD;
     left->a = parse_expression(p, 2);
-    p->depth--;
-    left->end = l->token.start;
-    return left;
+    goto done;
   }
   if (p->generator && token_is(l, "yield")) {
     left = make(p, N_YIELD);
@@ -1469,9 +1489,7 @@ Node *parse_expression(Parser *p, int minimum) {
       comma->b = parse_expression(p, 1);
       left = comma;
     }
-    p->depth--;
-    left->end = l->token.start;
-    return left;
+    goto done;
   }
   int await_operator = token_is(l, "await") && (!p->function_depth || p->async_body ||
                                                 !frontend_javascript_source(l->source));
@@ -1755,7 +1773,12 @@ Node *parse_expression(Parser *p, int minimum) {
     }
     left = binary;
   }
+done:
   p->depth--;
+  if (!p->depth && !p->statement_depth) {
+    /* Standalone parameter lists parsed by the Function constructor. */
+    check_initializers(p, NULL);
+  }
   left->end = l->token.start;
   return left;
 }
@@ -2010,7 +2033,9 @@ Node *parse_statement(Parser *p) {
   p->single_statement = p->pending_single;
   p->pending_single = 0;
   p->statement_depth++;
+  CoverInitializer *outer = p->cover_initializers;
   Node *result = parse_statement_body(p);
+  check_initializers(p, outer);
   p->statement_depth--;
   p->nested_statement = outer_nested;
   p->single_statement = outer_single;
@@ -2531,11 +2556,14 @@ static Node *parse_statement_body(Parser *p) {
       n->d = parse_statement(p);
       p->loop_depth--;
       if (n->a->text && !strcmp(n->a->text, "using")) {
-        /* Each iteration owns a fresh binding and ends its lifetime before
-         * advancing the iterator, including on break and continue. */
-        assignment = n->a;
-        assignment->items->b = class_node(n, N_NAME, "[[UsingValue]]");
-        n->a = class_binding(class_node(n, N_NAME, "[[UsingValue]]"), NULL);
+        /* Keep the lexical name in the head so it shadows outer bindings
+         * while evaluating the iterable. Register its value in the per-step
+         * disposal scope, including on break and continue. */
+        Node *name = n->a->items->a;
+        assignment = class_binding(class_node(n, N_NAME, "[[UsingValue]]"),
+                                   class_node(name, N_NAME, name->text));
+        assignment->text = n->a->text;
+        n->a->text = NULL;
       }
       if (assignment) {
         assignment->next = n->d;

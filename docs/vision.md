@@ -50,9 +50,9 @@ lifecycle. Waozi products live together under `apps/waozi/`: Dew, Entity, Habits
 and Lumi. Generic functionality stays in `modules/`; small development windows
 stay in `examples/`. Every generic module and released app has its own repository, mounted as a
 pinned Git submodule without copying its history or build artifacts into the
-core. Generic visual modules and generic standalone applications belong to the
-Kryon organization. Generic nonvisual modules without a standalone application
-belong to the Ziran organization. Waozi owns its released products. Private
+core. All Ziran modules, including UI modules and library forks, are public
+repositories in the Ziran organization. Only generic standalone applications
+built with Ziran belong to Kryon. Waozi owns its released products. Private
 Harmony applications compose the generic packages with agent orchestration,
 runtime discovery, task dispatch and chat; those policies stay outside the
 generic packages.

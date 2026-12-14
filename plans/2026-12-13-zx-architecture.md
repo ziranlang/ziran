@@ -24,8 +24,8 @@ targets. A missing capability must produce a clear error naming the requirement.
 | Windows and input | Host operations deliver frames, resize, focus, keys and pointer events | Lifecycle order, coordinate conversion, input dispatch and cancellation |
 | UI and 3D | Share layout, text, mesh and rendering operations that agree across consumers | Scene2D actors, actions and event propagation, libGDX model and material behavior |
 
-- [ ] Inventory what already compiles into ZX and what still lives in a provider.
-  Move reusable computation into portable modules. Keep OS, GPU, audio device
+- [ ] Move reusable computation from the [current providers](../docs/architecture.md#shared-modules)
+  into portable modules. Keep OS, GPU, audio device
   and browser operations in explicit providers. Use module dependencies and
   provider descriptions to remove framework-specific branches from build tools.
 - [ ] Keep LÖVE, Three.js and libGDX as independent consumers. Verify existing
@@ -44,8 +44,8 @@ targets. A missing capability must produce a clear error naming the requirement.
 
 ## Compile Java source directly to ZX
 
-- [ ] Extend the [Java subset](../docs/java.md) with overload resolution,
-  implicit same-package lookup and checked access rules.
+- [ ] Extend the [Java subset](../docs/java.md) with overload resolution
+  and checked access rules.
 - [ ] Establish Java behavior for integer overflow, float rounding, arrays,
   identity, nulls, initialization order and exceptions. Use portable library
   modules for the required `java.lang` and `java.util` subset. Keep framework

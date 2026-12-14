@@ -623,6 +623,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       token_expect(l, ">");
     }
   }
+  /* Imported Java classes have ordinary constructors. Only host component
+   * bases use the extend(initializer) convention. */
+  const char *extension = strrchr(l->source->path, '.');
+  int java_base = base && extension && !strcmp(extension, ".java");
+  int source_base = parent || java_base;
   int promise_base = base && !parent && base->kind == N_NAME &&
                      !strcmp(base->text, "Promise") &&
                      frontend_javascript_source(l->source) && !web_script(l->source);
@@ -639,7 +644,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   if (inline_base) {
     shape->c = parent->annotation;
-  } else if (parent || (p->ambient && base)) {
+  } else if (source_base || (p->ambient && base)) {
     shape->c = class_node(base, N_TYPE_NAME, base->text);
     shape->c->items = base->annotation;
   }
@@ -679,7 +684,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     ClassModifiers modifiers = class_modifiers(p);
     int is_static = modifiers.is_static;
     if (is_static && token_is(l, "{")) {
-      if ((!js_class && (!name || (base && !parent))) || p->ambient) {
+      if ((!js_class && (!name || (base && !source_base))) || p->ambient) {
         source_error(l->source, l->token.start,
                      "expected a named source class for a static block");
       }
@@ -918,16 +923,19 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
            * construction and require a leading, argument-free super(). */
           Node *first = method->a->items;
           Node *call = first && first->kind == N_EXPR ? first->a : NULL;
-          if (!call || call->kind != N_CALL ||
-              (!parent && !promise_base && (method->items || call->items)) ||
-              call->a->kind != N_NAME || strcmp(call->a->text, "super")) {
+          int explicit_super = call && call->kind == N_CALL &&
+                               call->a->kind == N_NAME &&
+                               !strcmp(call->a->text, "super");
+          if (explicit_super &&
+              (source_base || promise_base || (!method->items && !call->items))) {
+            base_arguments = call->items;
+            method->a->items = first->next;
+          } else if (!java_base) {
             source_error(l->source, member->start,
                          "expected a derived constructor beginning with a compatible "
                          "super() call");
-          } else {
-            base_arguments = call->items;
-            method->a->items = first->next;
           }
+          /* A Java constructor without an explicit invocation calls super(). */
         }
         constructor = method->a;
         factory->items = method->items;
@@ -1002,7 +1010,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (is_static) {
       member->a = member->b;
       member->b = NULL;
-      if (member->a && (js_class || !base || parent)) {
+      if (member->a && (js_class || !base || source_base)) {
         Node *init = class_initializer(member, member->a);
         if (js_class && is_method) {
           init->a = class_method_definition(member, member->a);
@@ -1075,7 +1083,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *value = factory;
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
-  int adapter = base && !parent && !js_class;
+  int adapter = base && !source_base && !js_class;
   if (promise_base && !constructor) {
     Node *param = factory->items = class_node(base, N_PARAM, NULL);
     param->a = class_node(base, N_NAME, "[[Executor]]");
@@ -1116,7 +1124,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
     }
   }
-  if (!js_class && parent && !constructor) {
+  if (!js_class && parent && !java_base && !constructor) {
     Node *param_tail = NULL, *arg_tail = NULL;
     size_t index = 0;
     for (Node *param = parent->items; param; param = param->next, index++) {
@@ -1250,7 +1258,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                    class_binding(class_node(factory, N_NAME, "this"), receiver));
     }
   }
-  if (!js_class && parent && methods) {
+  if (!js_class && source_base && methods) {
     /* Save the base methods before installing overrides on this instance. */
     Node *snapshot = class_node(base, N_OBJECT, NULL);
     Node *spread = snapshot->items = class_node(base, N_PROPERTY, NULL);

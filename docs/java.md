@@ -44,14 +44,24 @@ at `src/app/Main.java` declaring `package app;` can import `demo.Score`
 from `src/demo/Score.java`. That file must declare `package demo;`. The
 compiler identifies `src/` by matching the importing package to its directory.
 For an unpackaged entry the source root is the directory containing the entry.
-The linker includes the imported class and calls only the entry file's `main`.
+
+A class can use another class in the same package without an import. For
+example, `new Score()` in `src/app/Main.java` can select `src/app/Score.java`
+when both declare `package app;`. Two files without package declarations can
+also share a directory. Explicit imports take priority over sibling files.
+Ziran looks up referenced type names and static qualifiers, so an unrelated
+source file in the directory stays out of the build. Only the entry file's
+`main` runs.
 
 ## Supported subset and differences
 
-- Each file can declare a package, classes and interfaces. Imports are
-  explicit. Wildcard imports and classpath search are unsupported. Classes
-  can have fields, constructors, static and instance methods, inheritance and
-  overrides. A `static void main(String[] args)` entry receives an empty array.
+- Each file can declare a package, classes and interfaces. Imports from other
+  packages must name a type. Wildcard imports and classpath search are unsupported.
+  Classes can have fields, constructors, static and instance methods, inheritance
+  and overrides. A `static void main(String[] args)` entry receives an empty array.
+- Base classes and interfaces can live in their own files. Use `this.x` for an
+  inherited field and `super.step()` to call a base method. A derived constructor
+  can start with `super(args)` and otherwise calls `super()` implicitly.
 - The initial subset includes `int`, `float`, `double`, `boolean`, `String`,
   object references, one-dimensional array allocation and indexing, conditions,
   `while`, basic `for` loops and `System.out.println(value)`.

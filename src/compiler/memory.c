@@ -202,8 +202,9 @@ static _Noreturn void fatal_diagnostic(Source *s, size_t at, int syntax,
                                        const char *format, va_list args) {
   /* Only a parser diagnostic inside a constant script belongs to the runtime
    * call. Unsupported compiler operations and binding failures remain fatal. */
-  if (s->arena && s->arena->script_syntax && !strncmp(format, "TS1", 3) &&
-      strspn(format + 3, "0123456789") == 3 && format[6] == ':') {
+  if (s->arena && s->arena->script_syntax &&
+      (syntax || (!strncmp(format, "TS1", 3) && strspn(format + 3, "0123456789") == 3 &&
+                  format[6] == ':'))) {
     longjmp(*s->arena->script_syntax, 1);
   }
   if (s->arena && s->arena->diagnostics && !strncmp(format, "TS", 2)) {

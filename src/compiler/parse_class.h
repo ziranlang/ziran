@@ -307,7 +307,7 @@ static void private_duplicate(Node *first, Node *second, int static_diff,
       : two_methods ? "TS2393: Duplicate function implementation."
                     : "TS2300: Duplicate identifier.";
   if (frontend_javascript_source(second->source)) {
-    source_error(second->source, second->name_start, "%s", message);
+    source_syntax_error(second->source, second->name_start, "%s", message);
   }
   source_diagnostic(first->source, first->name_start, "%s", message);
   source_diagnostic(second->source, second->name_start, "%s", message);
@@ -329,8 +329,8 @@ static Node *private_use(Parser *p, const char *name, Node *receiver, int presen
   access->name_start = name_start;
   if (!p->class_depth) {
     if (frontend_javascript_source(receiver->source)) {
-      source_error(receiver->source, receiver->start,
-                   "private field outside its declaring class");
+      source_syntax_error(receiver->source, name_start,
+                          "private field outside its declaring class");
     }
     access->flags = F_PRIVATE;
     return access;
@@ -393,8 +393,8 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
         continue;
       }
       if (js_class) {
-        source_error(slot->uses->source, slot->uses->a->name_start,
-                     "TS2339: undeclared private member %s", slot->name);
+        source_syntax_error(slot->uses->source, slot->uses->a->name_start,
+                            "TS2339: undeclared private member %s", slot->name);
       }
       /* Resolve the receiver before distinguishing an inaccessible name
        * from an undeclared one. Keep all uses for independent diagnostics. */
@@ -1093,6 +1093,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             "TS18019: 'abstract' modifier cannot be used with a private identifier.");
       }
       if (!strcmp(key, "#constructor")) {
+        if (js_class) {
+          source_syntax_error(l->source, hash_at,
+                              "TS18012: '#constructor' is a reserved word.");
+        }
         source_diagnostic(l->source, hash_at,
                           "TS18012: '#constructor' is a reserved word.");
       }
@@ -1237,6 +1241,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             "TS1089: 'static' modifier cannot appear on a constructor declaration.");
       }
       if (is_constructor && generator) {
+        if (js_class) {
+          source_syntax_error(l->source, member->name_start,
+                              "TS1368: Class constructor may not be a generator.");
+        }
         source_diagnostic(l->source, member->name_start,
                           "TS1368: Class constructor may not be a generator.");
         p->syntax_error = 1;

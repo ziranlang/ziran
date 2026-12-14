@@ -32,7 +32,7 @@ static ZxValue own_string_keys(ZxRuntime *r, ZxValue source) {
     return proxy_own_keys(r, source, 0, 1);
   }
   ZxValue fields = property_storage(r, source, 0);
-  if (fields.type == ZX_OBJECT) {
+  if (fields.type == ZX_OBJECT && !as_view(source)) {
     return zx_object_names(r, fields, 1);
   }
   ZxValue keys = zx_array(r, NULL, 0);
@@ -56,13 +56,15 @@ static ZxValue own_string_keys(ZxRuntime *r, ZxValue source) {
     while (next < extra.heap->length && array_key(extra.heap->items[next], &index)) {
       put_array_index(r, keys, keys.heap->length, extra.heap->items[next++]);
     }
+  } else if (as_view(source) && fields.type == ZX_OBJECT) {
+    extra = zx_object_names(r, fields, 1);
   }
   if (source.type == ZX_STRING || source.type == ZX_ARRAY) {
     put_array_index(r, keys, keys.heap->length, zx_utf8(r, "length"));
   }
   while (extra.type == ZX_ARRAY && next < extra.heap->length) {
     ZxValue key = extra.heap->items[next++];
-    if (!named(key, "length")) {
+    if (!named(key, "length") || as_view(source)) {
       put_array_index(r, keys, keys.heap->length, key);
     }
   }

@@ -1092,6 +1092,13 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     if (buffer_or_data_view(v)) {
       return buffer_get_as(r, v, property_key(r, key), v);
     }
+    if (typed_array_object(v)) {
+      return zx_userdata_get(r, v, property_key(r, key));
+    }
+    ZxValue fields = property_storage(r, v, 0);
+    if (own_field(r, fields, key)) {
+      return read_record_as(r, fields, key, v);
+    }
     ZxValue proto = v.heap->items[1];
     if (zx_is_symbol(v) || big_data(v)) {
       return read_record_as(r, object_prototype(r, v), property_key(r, key), v);
@@ -1112,7 +1119,7 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   if ((v.type == ZX_FUNCTION && !is_proxy(v)) || zx_is_promise(v) ||
-      buffer_or_data_view(v)) {
+      buffer_or_data_view(v) || zx_collection_kind(v)) {
     if (!record_write(r, v, property_key(r, key), value, v)) {
       property_error(r, "cannot assign property");
     }
@@ -1226,6 +1233,10 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
            (proxy_object(parent) && zx_has(r, parent, key));
   }
   if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
+    if (v.type == ZX_USERDATA &&
+        own_field(r, property_storage(r, v, 0), property_key(r, key))) {
+      return 1;
+    }
     return zx_get(r, v, key).type != ZX_VOID;
   }
   property_error(r, "right operand of in must be an object");

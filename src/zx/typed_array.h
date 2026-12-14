@@ -85,6 +85,32 @@ static NumericView *as_view(ZxValue v) {
   return view;
 }
 
+static int typed_array_object(ZxValue value) {
+  return as_view(value) != NULL;
+}
+
+/* CanonicalNumericIndexString keeps invalid indices separate from ordinary
+ * named properties. In particular, the string "-0" never names an element. */
+static int typed_index(ZxRuntime *r, ZxValue key, double *index) {
+  if (key.type == ZX_NUMBER) {
+    *index = key.number == 0 ? 0 : key.number;
+    return 1;
+  }
+  if (key.type != ZX_STRING) {
+    return 0;
+  }
+  if (named(key, "-0")) {
+    *index = -0.0;
+    return 1;
+  }
+  ZxValue number = zx_builtin_number(r, &key, 1);
+  if (!equal(zx_text(r, number), key)) {
+    return 0;
+  }
+  *index = number.number;
+  return 1;
+}
+
 static ZxValue view_read(NumericView *view, size_t index) {
   if ((view->buffer.heap && !refresh_view(view)) || index >= view->length) {
     return zx_void();
@@ -231,6 +257,18 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
   ZxValue key = args[1];
+  double numeric;
+  if (typed_index(r, key, &numeric)) {
+    key = zx_number(numeric);
+    if (signbit(numeric)) {
+      key = zx_number(NAN);
+    }
+  } else {
+    ZxValue fields = property_storage(r, args[0], 0);
+    if (count == 2 && own_field(r, fields, key)) {
+      return read_record_as(r, fields, key, args[0]);
+    }
+  }
   /* Named properties can be supplied by a derived prototype, including
    * Buffer's bound methods. Integer indices always belong to the view. */
   if (count == 2 && key.type != ZX_NUMBER) {
@@ -262,7 +300,14 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return index < view->length ? view_read(view, index) : zx_void();
   }
   if (count == 3) {
-    property_error(r, "typed array metadata is read only");
+    int metadata = named(key, "length") || named(key, "byteLength") ||
+                   named(key, "byteOffset") || named(key, "buffer") ||
+                   named(key, "BYTES_PER_ELEMENT");
+    if ((metadata && !own_field(r, property_storage(r, args[0], 0), key)) ||
+        !record_write(r, args[0], property_key(r, key), args[2], args[0])) {
+      property_error(r, "cannot assign typed array property");
+    }
+    return zx_void();
   }
   if (named(key, "length")) {
     return zx_number((double)view->length);

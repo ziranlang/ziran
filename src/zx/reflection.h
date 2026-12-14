@@ -80,6 +80,11 @@ static int prevent_extensions(ZxRuntime *r, ZxValue target) {
   if (is_proxy(target)) {
     return zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_PREVENT, &target, 1));
   }
+  NumericView *view = as_view(target);
+  NumericBuffer *buffer = view ? as_buffer(view->buffer) : NULL;
+  if (view && (view->tracking || (buffer && buffer->resizable && !buffer->shareable))) {
+    return 0;
+  }
   ZxValue fields = target.type == ZX_ARRAY ? array_fields(r, target, 1)
                                            : property_storage(r, target, 1);
   if (fields.type != ZX_OBJECT) {
@@ -180,18 +185,27 @@ static int own_property(ZxRuntime *r, ZxValue target, ZxValue key, PropertyState
     *state = property_state(r, target, key);
     return 1;
   }
-  if (target.type == ZX_STRING || as_view(target)) {
-    if (target.type == ZX_STRING && named(key, "length")) {
+  if (target.type == ZX_STRING) {
+    if (named(key, "length")) {
       *value = zx_number(target.heap->length);
       return 1;
     }
-    size_t length =
-        target.type == ZX_STRING ? target.heap->length : sequence_length(target);
-    if (!array_key(key, &index) || index >= length) {
+    if (!array_key(key, &index) || index >= target.heap->length) {
       return 0;
     }
-    state->flags = target.type == ZX_STRING ? PROP_ENUM : PROP_DEFAULT;
+    state->flags = PROP_ENUM;
     *value = zx_get(r, target, zx_number(index));
+    return 1;
+  }
+  NumericView *view = as_view(target);
+  double numeric;
+  if (view && typed_index(r, key, &numeric)) {
+    if (!isfinite(numeric) || numeric < 0 || signbit(numeric) ||
+        trunc(numeric) != numeric || numeric >= view->length) {
+      return 0;
+    }
+    state->flags = PROP_DEFAULT;
+    *value = view_read(view, (size_t)numeric);
     return 1;
   }
   ZxValue fields = property_storage(r, target, 0);
@@ -280,6 +294,24 @@ static int apply_descriptor(ZxRuntime *r, ZxValue target, ZxValue key, ZxValue s
   }
   int data = has_field(r, spec, "value") || has_field(r, spec, "writable");
   int accessor = has_field(r, spec, "get") || has_field(r, spec, "set");
+  NumericView *view = as_view(target);
+  double numeric;
+  if (view && typed_index(r, key, &numeric)) {
+    if (!isfinite(numeric) || numeric < 0 || signbit(numeric) ||
+        trunc(numeric) != numeric || numeric >= view->length || accessor ||
+        (has_field(r, spec, "configurable") &&
+         !zx_truth(read_field(r, spec, "configurable"))) ||
+        (has_field(r, spec, "enumerable") &&
+         !zx_truth(read_field(r, spec, "enumerable"))) ||
+        (has_field(r, spec, "writable") &&
+         !zx_truth(read_field(r, spec, "writable")))) {
+      return 0;
+    }
+    if (has_field(r, spec, "value")) {
+      view_write(view, (size_t)numeric, read_field(r, spec, "value"));
+    }
+    return 1;
+  }
   int length = target.type == ZX_ARRAY && named(key, "length");
   if (length && has_field(r, spec, "value")) {
     size_t size = checked_array_length(r, read_field(r, spec, "value"));
@@ -867,6 +899,21 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     if (buffer_or_data_view(target)) {
       return buffer_get_as(r, target, key, receiver);
     }
+    if (as_view(target)) {
+      ZxValue fields = property_storage(r, target, 0);
+      if (own_field(r, fields, key)) {
+        return read_record_as(r, fields, key, receiver);
+      }
+    }
+    if (zx_collection_kind(target)) {
+      ZxValue fields = property_storage(r, target, 0);
+      if (own_field(r, fields, key)) {
+        return read_record_as(r, fields, key, receiver);
+      }
+      ZxValue proto = object_prototype(r, target);
+      return proto.type == ZX_OBJECT ? read_record_as(r, proto, key, receiver)
+                                     : zx_get(r, target, key);
+    }
     ZxValue regexp = regexp_fields(target);
     if (regexp.type == ZX_OBJECT) {
       return read_record_as(r, regexp, key, receiver);
@@ -881,17 +928,28 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     }
     return zx_get(r, target, key);
   }
-  case ZX_BUILTIN_REFLECT_SET:
+  case ZX_BUILTIN_REFLECT_SET: {
+    ZxValue key = property_key(r, arg);
+    double numeric;
+    if (as_view(target) && !typed_index(r, key, &numeric)) {
+      int metadata = named(key, "length") || named(key, "byteLength") ||
+                     named(key, "byteOffset") || named(key, "buffer") ||
+                     named(key, "BYTES_PER_ELEMENT");
+      if (metadata && !own_field(r, property_storage(r, target, 0), key)) {
+        return zx_boolean(0);
+      }
+      return zx_boolean(record_write(r, target, key, third, n > 3 ? args[3] : target));
+    }
     if (target.type == ZX_OBJECT || target.type == ZX_FUNCTION ||
-        buffer_or_data_view(target)) {
-      return zx_boolean(record_write(r, target, property_key(r, arg), third,
-                                     n > 3 ? args[3] : target));
+        buffer_or_data_view(target) || zx_collection_kind(target)) {
+      return zx_boolean(record_write(r, target, key, third, n > 3 ? args[3] : target));
     }
     if (target.type == ZX_ARRAY) {
-      return zx_boolean(array_write(r, target, arg, third));
+      return zx_boolean(array_write(r, target, key, third));
     }
-    zx_set(r, target, arg, third);
+    zx_set(r, target, key, third);
     return zx_boolean(1);
+  }
   case ZX_BUILTIN_REFLECT_HAS:
     return zx_boolean(zx_has(r, target, arg));
   case ZX_BUILTIN_REFLECT_KEYS:
@@ -899,6 +957,16 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
   case ZX_BUILTIN_REFLECT_DELETE:
   case ZX_BUILTIN_DELETE: {
     ZxValue key = property_key(r, arg);
+    NumericView *view = as_view(target);
+    double numeric;
+    if (view && typed_index(r, key, &numeric)) {
+      int exists = isfinite(numeric) && numeric >= 0 && !signbit(numeric) &&
+                   trunc(numeric) == numeric && numeric < view->length;
+      if (exists && !reflect) {
+        property_error(r, "cannot delete typed array element");
+      }
+      return zx_boolean(!exists);
+    }
     if (target.type == ZX_ARRAY) {
       if (template_array(target) && get_descriptor(r, target, key).type != ZX_VOID) {
         if (!reflect) {
@@ -926,7 +994,7 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
       target = (ZxValue){ZX_OBJECT, 0, target.heap->data};
     }
     if (target.type == ZX_FUNCTION || zx_userdata_data(target, &date_class) ||
-        buffer_or_data_view(target)) {
+        buffer_or_data_view(target) || zx_collection_kind(target) || view) {
       target = property_storage(r, target, 0);
       if (target.type == ZX_VOID) {
         return zx_boolean(1);

@@ -25,6 +25,8 @@ import {
   numericViews,
   numericViewConstructors,
   setViewIndex,
+  typedArrayLength,
+  typedArrayResizable,
   typedStatics,
   viewMember
 } from "./views.ts";
@@ -53,6 +55,46 @@ import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 // creating closures. Keep its function metadata independent of those hooks.
 const { get: weakMapGet, has: weakMapHas, set: weakMapSet } = WeakMap.prototype;
 const closureArities = new WeakMap<Function, number>();
+
+// Older hosts seal typed-array indices even though their descriptors remain
+// configurable. Use the current integer-indexed property rules on every host.
+const objectIntegrity = {
+  preventExtensions(value: unknown) {
+    if (typedArrayResizable(value)) {
+      throw new TypeError("Cannot prevent extensions of a resizable view");
+    }
+    return Object.preventExtensions(value);
+  },
+  freeze(value: unknown) {
+    if (typedArrayResizable(value)) {
+      throw new TypeError("Cannot prevent extensions of a resizable view");
+    }
+    return Object.freeze(value);
+  },
+  seal(value: unknown) {
+    if (typedArrayResizable(value)) {
+      throw new TypeError("Cannot prevent extensions of a resizable view");
+    }
+    const length = typedArrayLength(value);
+    if (length !== undefined && length > 0) {
+      Object.preventExtensions(value);
+      throw new TypeError("Cannot seal typed array elements");
+    }
+    return Object.seal(value);
+  },
+  isSealed(value: unknown) {
+    const length = typedArrayLength(value);
+    return length !== undefined && length > 0 ? false : Object.isSealed(value);
+  }
+};
+
+const reflectIntegrity = {
+  preventExtensions(value: unknown) {
+    return typedArrayResizable(value)
+      ? false
+      : Reflect.preventExtensions(value as object);
+  }
+};
 
 // These are the same function objects exposed by their property descriptors.
 // Wrapping them in a rest-argument dispatcher changes identity, name and arity.
@@ -93,12 +135,12 @@ const intrinsicFunctions: Record<number, Function> = {
   147: Object.create,
   148: Object.defineProperty,
   149: Object.defineProperties,
-  150: Object.freeze,
-  151: Object.seal,
-  152: Object.preventExtensions,
+  150: objectIntegrity.freeze,
+  151: objectIntegrity.seal,
+  152: objectIntegrity.preventExtensions,
   153: Object.isExtensible,
   154: Object.isFrozen,
-  155: Object.isSealed,
+  155: objectIntegrity.isSealed,
   156: Object.setPrototypeOf,
   157: Reflect.get,
   158: Reflect.set,
@@ -109,7 +151,7 @@ const intrinsicFunctions: Record<number, Function> = {
   163: Reflect.deleteProperty,
   165: Reflect.setPrototypeOf,
   166: Reflect.isExtensible,
-  167: Reflect.preventExtensions,
+  167: reflectIntegrity.preventExtensions,
   168: Reflect.apply
 };
 
@@ -606,6 +648,12 @@ export class Runtime {
     );
     Object.defineProperty(this.objectConstructor, "getPrototypeOf", {
       value: this.builtin(103)
+    });
+    Object.defineProperties(this.objectConstructor, {
+      preventExtensions: { value: objectIntegrity.preventExtensions },
+      freeze: { value: objectIntegrity.freeze },
+      seal: { value: objectIntegrity.seal },
+      isSealed: { value: objectIntegrity.isSealed }
     });
     this.arrayConstructor = this.realmConstructor(
       Array,

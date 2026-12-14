@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 - Preserve Script grammar and pinned import fixtures in JavaScript behavior
-  checks. Supply real realms and retain reference errors for unresolved cases.
+  and conformance checks. Supply real realms and retain reference errors for
+  unresolved cases.
 - Reject `await` bindings in JavaScript modules while retaining valid Script
   identifiers.
 - Link relative JavaScript dynamic imports with options and trailing commas.

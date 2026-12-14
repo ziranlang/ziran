@@ -2159,6 +2159,7 @@ static uint32_t expression(Function *f, Node *n) {
         ((ctor && ctor->constructor && ctor->library_name &&
           !strncmp(ctor->library_name, "Temporal.", 9)) ||
          id == ZX_BUILTIN_REGEXP ||
+         (id >= ZX_BUILTIN_ENCODE_URI && id <= ZX_BUILTIN_DECODE_COMPONENT) ||
          (frontend_javascript(f->module) &&
           (id == ZX_BUILTIN_PROMISE || promise_static_method(id))) ||
          (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||

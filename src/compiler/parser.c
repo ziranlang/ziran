@@ -119,9 +119,11 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   p->static_block = 0;
   p->loop_depth = p->switch_depth = 0;
   p->function_depth++;
+  p->jump_depth++;
   p->statement_depth++;
   Node *body = expression ? parse_expression(p, 2) : parse_statement(p);
   p->statement_depth--;
+  p->jump_depth--;
   p->function_depth--;
   p->generator = outer_generator;
   p->async_body = outer_async;
@@ -1093,7 +1095,7 @@ static Node *primary(Parser *p) {
       }
       if ((generator || accessor || async_method) && !token_is(l, "(") &&
           !token_is(l, "<")) {
-        source_error(l->source, l->token.start, "TS1005: '(' expected.");
+        source_syntax_error(l->source, l->token.start, "TS1005: '(' expected.");
       }
       if (token_take(l, ":")) {
         if (!prop->b && !strcmp(prop->text, "__proto__") &&
@@ -1172,27 +1174,27 @@ static Node *primary(Parser *p) {
         prop->a = method;
       } else {
         if (prop->b) {
-          source_error(l->source, prop->start, "TS1005: ':' expected.");
+          source_syntax_error(l->source, prop->start, "TS1005: ':' expected.");
         }
         if (frontend_javascript_source(l->source) && p->strict) {
-          static const char *const restricted[] = {
-              "implements", "interface", "package", "private", "protected",
-              "public", "static", NULL};
+          static const char *const restricted[] = {"implements", "interface", "package",
+                                                   "private",    "protected", "public",
+                                                   "static",     NULL};
           for (size_t i = 0; restricted[i]; i++) {
             if (!strcmp(prop->text, restricted[i])) {
               source_error(
                   l->source, prop->start,
                   "TS1212: Identifier expected. '%s' is a reserved word in strict "
-                  "mode.", prop->text);
+                  "mode.",
+                  prop->text);
             }
           }
         }
         if (frontend_javascript_source(l->source) &&
             (p->module || p->async_body || p->static_block) &&
             !strcmp(prop->text, "await")) {
-          source_error(
-              l->source, prop->start,
-              "TS1193: 'await' is not allowed as a shorthand property here.");
+          source_error(l->source, prop->start,
+                       "TS1193: 'await' is not allowed as a shorthand property here.");
         }
         prop->a = source_node(l->source, N_NAME, prop->start);
         prop->a->text = prop->text;
@@ -1406,7 +1408,7 @@ static Node *primary(Parser *p) {
     n->text = parse_name(p);
     return n;
   }
-  source_error(l->source, l->token.start, "TS1109: Expression expected.");
+  source_syntax_error(l->source, l->token.start, "TS1109: Expression expected.");
 }
 
 /* Reuse binding-pattern lowering for assignment to existing variables.
@@ -1958,7 +1960,7 @@ void parse_semicolon(Parser *p) {
   if (l->token.line_break_before) {
     return;
   }
-  source_error(l->source, l->token.start, "TS1005: ';' expected.");
+  source_syntax_error(l->source, l->token.start, "TS1005: ';' expected.");
 }
 
 /* `using` remains an ordinary identifier when followed by a line break,
@@ -2466,7 +2468,7 @@ static Node *parse_statement_body(Parser *p) {
     const char *label = parse_name(p);
     token_expect(l, ":");
     n->text = label;
-    n->number = p->function_depth;
+    n->number = p->jump_depth;
     for (Node *outer = p->labels; outer && outer->number == n->number;
          outer = outer->next) {
       if (!strcmp(outer->text, label)) {
@@ -2643,7 +2645,9 @@ static Node *parse_statement_body(Parser *p) {
       if (token_is(l, "case") || token_is(l, "default")) {
         Node *label = make(p, N_CASE);
         if (token_take(l, "case")) {
+          label->name_start = l->token.start;
           label->a = parse_expression(p, 1);
+          label->end = l->token.start;
         } else {
           if (has_default) {
             source_error(l->source, label->start, "TS1113: duplicate default clause");
@@ -2828,46 +2832,45 @@ static Node *parse_statement_body(Parser *p) {
   if (token_is(l, "break") || token_is(l, "continue")) {
     n->kind = token_is(l, "break") ? N_BREAK : N_CONTINUE;
     lex_next(l);
+    const char *error = NULL;
+    int crossing = 0;
     if (l->token.kind == TOK_NAME && !l->token.line_break_before) {
       n->text = parse_name(p);
-      int found = 0;
-      for (Node *label = p->labels; label; label = label->next) {
-        if (!strcmp(label->text, n->text)) {
-          found = 1;
-          if (label->number != p->function_depth) {
-            source_error(l->source, n->start,
-                         "TS1107: Jump target cannot cross function boundary.");
-          }
-          if (n->kind == N_CONTINUE && !label->a) {
-            source_error(
-                l->source, n->start,
-                "TS1115: A 'continue' statement can only jump to a label of an "
-                "enclosing iteration statement.");
-          }
-          if (label->a) {
-            n->text = label->a->text;
-          }
-          break;
-        }
+      Node *label = p->labels;
+      while (label && strcmp(label->text, n->text)) {
+        label = label->next;
       }
-      if (!found) {
-        source_error(
-            l->source, n->start,
-            n->kind == N_CONTINUE
-                ? "TS1115: A 'continue' statement can only jump to a label of an "
-                  "enclosing iteration statement."
-                : "TS1116: A 'break' statement can only jump to a label of an "
-                  "enclosing statement.");
+      if (label && label->number != p->jump_depth) {
+        crossing = 1;
+      } else if (!label || (n->kind == N_CONTINUE && !label->a)) {
+        error = n->kind == N_CONTINUE
+                    ? "TS1115: A 'continue' statement can only jump to a label of an "
+                      "enclosing iteration statement."
+                    : "TS1116: A 'break' statement can only jump to a label of an "
+                      "enclosing statement.";
+      } else if (label->a) {
+        n->text = label->a->text;
       }
-    } else if (n->kind == N_CONTINUE && !p->loop_depth) {
-      source_error(
-          l->source, n->start,
-          "TS1104: A 'continue' statement can only be used within an enclosing "
-          "iteration statement.");
-    } else if (n->kind == N_BREAK && !p->loop_depth && !p->switch_depth) {
-      source_error(l->source, n->start,
-                   "TS1105: A 'break' statement can only be used within an enclosing "
-                   "iteration or switch statement.");
+    } else if (!p->loop_depth && (n->kind == N_CONTINUE || !p->switch_depth)) {
+      crossing = p->jump_depth && !frontend_javascript_source(l->source);
+      error =
+          n->kind == N_CONTINUE
+              ? "TS1104: A 'continue' statement can only be used within an enclosing "
+                "iteration statement."
+              : "TS1105: A 'break' statement can only be used within an enclosing "
+                "iteration or switch statement.";
+    }
+    if (crossing) {
+      error = "TS1107: Jump target cannot cross function boundary.";
+    }
+    if (error) {
+      if (frontend_javascript_source(l->source)) {
+        source_error(l->source, n->start, error);
+      }
+      source_diagnostic(l->source, n->start, "%s", error);
+      /* The invalid jump has no target. Keep checking subsequent statements
+       * without making them unreachable or attempting to lower the jump. */
+      n->kind = N_EMPTY;
     }
     parse_semicolon(p);
     return n;

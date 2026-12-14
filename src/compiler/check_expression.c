@@ -77,11 +77,50 @@ static Type *primitive(Check *c, int kind) {
   return frontend_primitive(c->frontend, kind);
 }
 
-static void require_type(Node *node, Type *value, Type *expected) {
-  if (expected && !check_assignable(value, expected, 0)) {
-    source_diagnostic(node->source, node->start,
-                      "TS2322: value is not assignable to the declared type");
+/* Distinguish missing required fields from a conflicting field type. */
+void require_type(Node *node, Type *value, Type *expected) {
+  if (!expected || !value || check_assignable(value, expected, 0)) {
+    return;
   }
+  if (expected->kind == ZX_OBJECT && !expected->library_name &&
+      (value->kind == ZX_OBJECT || value->kind == ZX_ARRAY) &&
+      !(node->flags & F_GENERATOR) && !value->library_name &&
+      !(expected->syntax && expected->syntax->kind == N_TYPE_INTERSECTION) &&
+      !(value->syntax && value->syntax->kind == N_TYPE_PARAMETER) &&
+      !(expected->syntax && expected->syntax->kind == N_TYPE_PARAMETER)) {
+    size_t count = 0;
+    const char *name = NULL;
+    for (Symbol *p = expected->properties; p; p = p->next) {
+      if (p->optional || !p->name || !strcmp(p->name, "toString") ||
+          (value->kind == ZX_ARRAY && !strcmp(p->name, "length"))) {
+        continue;
+      }
+      Symbol *q = value->properties;
+      while (q && strcmp(q->name, p->name)) {
+        q = q->next;
+      }
+      if (!q) {
+        count++;
+        name = p->name;
+      }
+    }
+    if (count == 1) {
+      source_diagnostic(
+          node->source, node->start,
+          "TS2741: Property '%s' is missing but required in the target type.", name);
+      return;
+    }
+    if (count > 1) {
+      source_diagnostic(node->source, node->start,
+                        count <= 5
+                            ? "TS2739: The value is missing %zu required properties."
+                            : "TS2740: The value is missing %zu required properties.",
+                        count);
+      return;
+    }
+  }
+  source_diagnostic(node->source, node->start,
+                    "TS2322: value is not assignable to the declared type");
 }
 
 static void require_array_item(Node *node, Type *value, Type *array) {
@@ -2460,7 +2499,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       int protocol = frontend_disposal_key(n->b);
       const char *name = frontend_symbol_key(c->frontend, n->b);
       t = frontend_symbol_member(c->frontend, object, name);
-      if (!t) {
+      if (!t && !class_key_reference(n->b)) {
         t = protocol >= 0 && object->disposal[protocol]
                 ? object->disposal[protocol]
                 : check_index(c->frontend, object, key);

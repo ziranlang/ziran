@@ -30,7 +30,9 @@ typedef struct {
 Type *check_expression(Check *, Node *, Type *);
 int check_optional_descent(Node *);
 int check_tracks_assignment(const Node *);
+void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);
 int check_statement(Check *, Node *);
+void require_type(Node *, Type *, Type *);
 Type *check_union(Frontend *, Type *, Type *);
 Type *check_property(Frontend *, Type *, const char *);
 Type *check_context_property(Frontend *, Type *, const char *);

@@ -10,6 +10,31 @@ int check_tracks_assignment(const Node *decl) {
           (decl->kind == N_BIND && !decl->b && decl->annotation));
 }
 
+/* Assignment flow may turn an uninitialized read into an error type. A
+ * switch can still compare the declared types and report a disjoint case. */
+static Type *switch_type(Check *c, Node *n) {
+  Type *type = check_expression(c, n, NULL);
+  if (type->kind == TYPE_ANY && n->kind == N_NAME && n->symbol &&
+      n->symbol->declaration && n->symbol->declaration->annotation &&
+      check_tracks_assignment(n->symbol->declaration)) {
+    return frontend_symbol_type(c->frontend, n->symbol);
+  }
+  return type;
+}
+
+/* A case can match if any pair of union constituents is comparable. */
+static int case_overlaps(Type *subject, Type *test) {
+  if (subject->kind == TYPE_UNION) {
+    return case_overlaps(subject->element, test) ||
+           case_overlaps(subject->result, test);
+  }
+  if (test->kind == TYPE_UNION) {
+    return case_overlaps(subject, test->element) ||
+           case_overlaps(subject, test->result);
+  }
+  return check_assignable(subject, test, 0) || check_assignable(test, subject, 0);
+}
+
 static int inferred_local(Node *decl) {
   return decl && decl->kind == N_BIND && !decl->b && !decl->annotation &&
          !(decl->flags & (F_VAR | F_CONST | F_AMBIENT)) && decl->a &&
@@ -31,8 +56,8 @@ static int already_joined(Check *c, Narrow *base, Node *name) {
 
 // Keep new assignments only when they hold on every continuing path.
 // Walk newest first so each binding gets its final type at the join.
-static void join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
-                             Check *other) {
+void check_join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
+                            Check *other) {
   for (Narrow *v = first->flow; v && v != entry; v = v->next) {
     Node *name = v->expression;
     if (name->kind != N_NAME || !name->symbol || already_joined(c, base, name)) {
@@ -141,9 +166,12 @@ int check_statement(Check *c, Node *n) {
     if (expected && expected->kind != ZX_VOID &&
         before == c->frontend->arena.diagnostic_count &&
         !check_assignable(returned, expected, 0)) {
-      source_diagnostic(
-          n->source, n->start,
-          "TS2322: return value is not assignable to the declared result");
+      if (n->a && n->a->kind == N_CONDITIONAL && !c->in_async) {
+        require_type(n->a->b, n->a->b->type, expected);
+        require_type(n->a->c, n->a->c->type, expected);
+      } else {
+        require_type(n, returned, expected);
+      }
     }
     c->result = check_union(c->frontend, c->result, returned);
     terminal = 1;
@@ -162,13 +190,13 @@ int check_statement(Check *c, Node *n) {
       c->flow = yes.flow;
     } else if (!a && !b) {
       // An implicit else can narrow a binding just as a write in the body can.
-      join_assignments(c, c->flow, &yes, c->flow, &no);
+      check_join_assignments(c, c->flow, &yes, c->flow, &no);
     }
     terminal = a && b;
     break;
   }
   case N_SWITCH: {
-    Type *subject = check_expression(c, n->a, NULL);
+    Type *subject = switch_type(c, n->a);
     int exits = 0, has_default = 0, terminated = 1;
     Check branch = *c;
     branch.scope = n->b->scope;
@@ -178,12 +206,11 @@ int check_statement(Check *c, Node *n) {
       if (item->kind == N_CASE) {
         branch.flow = c->flow;
         if (item->a) {
-          Type *test = check_expression(&branch, item->a, NULL);
-          if (!check_assignable(subject, test, 0) &&
-              !check_assignable(test, subject, 0) && subject->kind != TYPE_UNION &&
-              test->kind != TYPE_UNION) {
-            source_error(item->source, item->start,
-                         "TS2678: case expression is not comparable to switch value");
+          Type *test = switch_type(&branch, item->a);
+          if (!case_overlaps(subject, test)) {
+            source_range_diagnostic(
+                item->source, item->name_start ? item->name_start : item->a->start,
+                item->end, "TS2678: case expression is not comparable to switch value");
           }
           /* A fall-through path need not satisfy this label's condition. */
           Node match = {.kind = N_BINARY, .text = "===", .a = n->a, .b = item->a};
@@ -276,11 +303,12 @@ int check_statement(Check *c, Node *n) {
     // Finally also runs on exceptional exits, so check it from the entry
     // flow. Its assignments take precedence on every normal exit.
     Narrow *base = c->flow;
-    join_assignments(c, base, &finish, finish_base, NULL);
+    check_join_assignments(c, base, &finish, finish_base, NULL);
     if (!caught) {
-      join_assignments(c, base, &body, base, n->c && !handled ? &catch_branch : NULL);
+      check_join_assignments(c, base, &body, base,
+                             n->c && !handled ? &catch_branch : NULL);
     } else if (n->c && !handled) {
-      join_assignments(c, base, &catch_branch, base, NULL);
+      check_join_assignments(c, base, &catch_branch, base, NULL);
     }
     terminal = finalized || (caught && (!n->c || handled));
     break;
@@ -296,20 +324,20 @@ int check_statement(Check *c, Node *n) {
         }
       }
       if (!found || (n->kind == N_CONTINUE && !found->loopish)) {
-        source_error(n->source, n->start,
-                     "TS1116: A %s statement can only jump to a label of an "
-                     "enclosing statement.",
-                     n->kind == N_BREAK ? "break" : "continue");
+        source_diagnostic(n->source, n->start,
+                          "TS1116: A %s statement can only jump to a label of an "
+                          "enclosing statement.",
+                          n->kind == N_BREAK ? "break" : "continue");
       }
     } else if (n->kind == N_BREAK && c->switch_break) {
       *c->switch_break = 1;
     } else if (!c->in_loop) {
-      source_error(n->source, n->start,
-                   n->kind == N_BREAK
-                       ? "TS1105: A 'break' statement can only be used within an "
-                         "enclosing iteration or switch statement."
-                       : "TS1104: A 'continue' statement can only be used within "
-                         "an enclosing iteration statement.");
+      source_diagnostic(n->source, n->start,
+                        n->kind == N_BREAK
+                            ? "TS1105: A 'break' statement can only be used within an "
+                              "enclosing iteration or switch statement."
+                            : "TS1104: A 'continue' statement can only be used within "
+                              "an enclosing iteration statement.");
     }
     terminal = 1;
     break;

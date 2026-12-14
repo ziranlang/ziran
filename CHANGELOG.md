@@ -93,6 +93,9 @@
 
 ### TypeScript
 
+- Report TypeScript errors in source order with UTF-16 columns. Distinguish
+  syntax errors from type errors, check switch cases across unions, and
+  identify missing fields and malformed index signatures.
 - Distinguish symbol keys from string and numeric indexes in TypeScript.
   Check inherited index signatures, computed method names and accessor pairs,
   and report independent errors at the affected declarations.

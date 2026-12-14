@@ -145,7 +145,7 @@ ZX_VIEW_CORE += $(ZX_DOM_CSS) src/platform/posix/zx_data.c $(ZX_POSIX_HOST)
 
 .PHONY: android-runtime-sources
 android-runtime-sources:
-	@printf '%s\n' '$(ZX_CORE) src/zx/execute.c $(ZX_VIEW_CORE)'
+	@printf '%s\n' '$(ZX_CORE) src/zx/execute.c $(ZX_VIEW_CORE) $(if $(ANDROID_HTML),$(HTML_DOCUMENT_SRCS))'
 
 ZX_UI_HOST := $(ZX_VIEW_CORE) src/platform/posix/data.c src/platform/x11/runner.c src/platform/x11/text.c src/platform/x11/text_field.c
 ZX_UI_HOST += src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/platform/x11/clipboard.c

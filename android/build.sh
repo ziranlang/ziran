@@ -205,7 +205,12 @@ static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) 
 #endif
 EOF
 fi
-RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources)
+# The React document component uses the SDK's script-free HTML parser.
+ANDROID_HTML=
+if grep -q '/ReactPlatform.java$' "$BUILD/services.java"; then
+    ANDROID_HTML=1
+fi
+RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources ANDROID_HTML="$ANDROID_HTML")
 SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c $RUNTIME_SOURCES"
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then

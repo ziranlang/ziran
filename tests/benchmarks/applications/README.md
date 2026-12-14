@@ -17,6 +17,8 @@ input fingerprints identify the measured sources. Speed
 comparisons are computed only when every measured run of a participant passes
 validation; an unavailable or failed reference keeps its raw evidence with
 `validation.referenceAvailable: false` and `comparisonComputed: false`.
+`inputs.harness_snapshot` names the committed snapshot matching the executed
+harness hashes, when available; publishing may enrich this after measurement.
 
 ## Run
 

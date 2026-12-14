@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Measure full Shovey gameplay with fresh profiles, validated solutions, raw
+  frame timings, startup and peak process memory. Keep unavailable references
+  explicit in the separate games and apps benchmark view.
+
 - Link the Windows clipboard host in native LÖVE executables, sharing the
   provider selection with DLL builds while keeping console programs independent.
 

@@ -648,6 +648,28 @@ static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *valu
          check_assignable(value, frontend_type(f, scope, pattern), 0);
 }
 
+/* A naked type parameter distributes a conditional over its actual union.
+ * Each arm needs its own substitution and syntax caches, including the false
+ * branch and any infer bindings introduced by the extends pattern. */
+static Type *distribute_conditional(Frontend *f, Scope *scope, Node *conditional,
+                                    Node *parameter, Type *value) {
+  if (value->kind == TYPE_NEVER) {
+    return value;
+  }
+  if (value->kind == TYPE_UNION) {
+    return frontend_union(
+        f, distribute_conditional(f, scope, conditional, parameter, value->element),
+        distribute_conditional(f, scope, conditional, parameter, value->result));
+  }
+  Scope *substitution = frontend_scope(f, scope, conditional);
+  frontend_declare(f, substitution, parameter->text, parameter, 1)->type = value;
+  Scope *match = frontend_scope(f, substitution, conditional);
+  Node *pattern = copy_type_syntax(f, conditional->b);
+  int fits = match_constraint(f, match, pattern, value);
+  return frontend_type(f, fits ? match : substitution,
+                       copy_type_syntax(f, fits ? conditional->c : conditional->d));
+}
+
 /* Instantiate each generic candidate in the context of one required
  * overload. The same variable may occur in several parameter positions,
  * inside a callback, or only in the return type. Infer parameters first so

@@ -4024,20 +4024,30 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     if (assign && n->a->kind == N_NAME) {
       check_strict_write(c, n->a);
     }
-    /* Track fields introduced by direct initialization of an inferred empty
-     * object. Keep declared shapes, reads and compound writes strict. */
+    /* Direct writes can introduce properties on inferred empty objects and
+     * locally declared functions. Annotated bindings keep their declared shape. */
     if (!strcmp(op, "=") && n->a->kind == N_GET && n->a->a->kind == N_NAME) {
       Symbol *receiver = frontend_resolve(n->a->a->symbol);
       Node *decl = receiver ? receiver->declaration : NULL;
-      if (decl && decl->kind == N_BIND && !decl->annotation && decl->b &&
-          decl->b->kind == N_OBJECT && !decl->b->items) {
+      int empty_object = decl && decl->kind == N_BIND && !decl->annotation && decl->b &&
+                         decl->b->kind == N_OBJECT && !decl->b->items;
+      Node *function = decl && decl->kind == N_FUNCTION ? decl
+                       : decl && decl->kind == N_BIND && !decl->annotation && decl->b &&
+                               decl->b->kind == N_FUNCTION
+                           ? decl->b
+                           : NULL;
+      int local_function = function && !(function->flags & (F_CLASS | F_AMBIENT)) &&
+                           decl->source == n->source;
+      if (empty_object || local_function) {
         Type *object = check_expression(c, n->a->a, NULL);
-        if (object->kind == ZX_OBJECT &&
+        if ((object->kind == ZX_OBJECT ||
+             (local_function && object->kind == ZX_FUNCTION)) &&
             !check_property(c->frontend, object, n->a->text)) {
           Type *value = check_expression(c, n->b, NULL);
           Symbol *field = source_alloc(&c->frontend->arena, sizeof *field);
           field->name = n->a->text;
           field->type = widen(value);
+          field->declaration = local_function ? n->a : NULL;
           field->next = object->properties;
           object->properties = field;
           n->a->type = field->type;

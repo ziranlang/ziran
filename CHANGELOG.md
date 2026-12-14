@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Distribute conditional types across unions with isolated inference scopes,
+  preserve single-member enum assignment rules and export inferred function
+  properties. Report static index conflicts at their modifier tokens.
+
 - Refine TypeScript constructor defaults, conditional inference, array interface
   extensions, static index signatures and short-circuit assignment flow. Preserve
   dynamic export types and normalize numeric literal spellings.

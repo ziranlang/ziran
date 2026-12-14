@@ -158,6 +158,7 @@ const char *parse_property_name(Parser *p) {
  * literal or qualified name also has a stable spelling for member lookup. */
 void parse_member_name(Parser *p, Node *member) {
   Lexer *l = &p->lex;
+  member->name_start = l->token.start;
   if (!token_take(l, "[")) {
     member->text = parse_property_name(p);
     return;
@@ -388,6 +389,9 @@ static Node *type_atom(Parser *p) {
         continue;
       }
       parse_member_name(p, prop);
+      /* Merging an interface into a class does not introduce a field that
+       * the constructor is responsible for initializing. */
+      prop->flags |= F_TYPE_ONLY;
       if (token_take(l, "?")) {
         prop->flags |= F_OPTIONAL;
       }
@@ -404,6 +408,22 @@ static Node *type_atom(Parser *p) {
       } else {
         token_expect(l, ":");
         prop->annotation = parse_type(p);
+      }
+      /* Duplicate data properties in a single type declaration are errors.
+       * Repeated method signatures are overloads, checked as a group. */
+      if (strcmp(prop->text, "[]") && !(prop->flags & F_MAPPED)) {
+        for (Node *prior = n->items; prior; prior = prior->next) {
+          if (strcmp(prior->text, prop->text) ||
+              (prior->annotation->kind == N_TYPE_FUNCTION &&
+               prop->annotation->kind == N_TYPE_FUNCTION)) {
+            continue;
+          }
+          source_diagnostic(l->source, prior->start,
+                            "TS2300: Duplicate identifier '%s'.", prop->text);
+          source_diagnostic(l->source, prop->start,
+                            "TS2300: Duplicate identifier '%s'.", prop->text);
+          break;
+        }
       }
       parse_append(&n->items, &tail, prop);
       if (!token_take(l, ",")) {

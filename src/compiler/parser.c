@@ -636,6 +636,23 @@ static void literal_receiver_fields(Node *receiver, Node *object, Node *prototyp
   }
 }
 
+/* Dynamic computed names are evaluated independently. Only statically
+ * identical keys supply a getter's contextual type to a setter. */
+static int literal_accessor_pair(Node *a, Node *b) {
+  if ((!a || a->kind == N_STRING) && (!b || b->kind == N_STRING)) {
+    return 1;
+  }
+  if (!a || !b || a->kind != b->kind) {
+    return 0;
+  }
+  if (a->kind == N_NUMBER) {
+    return a->number == b->number;
+  }
+  return a->kind == N_GET && a->a->kind == N_NAME && b->a->kind == N_NAME &&
+         !strcmp(a->a->text, "Symbol") && !strcmp(b->a->text, "Symbol") &&
+         !strcmp(a->text, b->text);
+}
+
 static Node *literal_accessors(Node *object, Node *prototype) {
   Node *shape = class_node(object, N_TYPE_OBJECT, NULL), *last = NULL;
   Node *result = object, **end = &object->items;
@@ -723,6 +740,7 @@ static Node *literal_accessors(Node *object, Node *prototype) {
     result->next = key;
     key->next = descriptor;
     result = object_call(prop, "defineProperty", result);
+    result->flags |= F_LITERAL_DESCRIPTOR | (prop->flags & F_METHOD_NAME);
   }
   if (!explicit_shape) {
     return result;
@@ -1058,6 +1076,7 @@ static Node *primary(Parser *p) {
                              : member_prefix(l, "set") ? "set"
                                                        : NULL;
       size_t property_start = l->token.start;
+      prop->name_start = property_start;
       if (token_take(l, "[")) {
         prop->b = parse_expression(p, 2);
         token_expect(l, "]");
@@ -1107,6 +1126,7 @@ static Node *primary(Parser *p) {
         if (generator) {
           generator_body(method);
         }
+        prop->flags |= F_METHOD_NAME;
         Node *first = method->items;
         int explicit_this = first && first->a && first->a->kind == N_NAME &&
                             !strcmp(first->a->text, "this");
@@ -1201,13 +1221,19 @@ static Node *primary(Parser *p) {
           continue;
         }
         Node *getter = n->items;
-        while (getter && (!getter->c || strcmp(getter->c->text, "get") ||
-                          strcmp(getter->text, prop->text))) {
+        while (getter) {
+          if (getter->c && !strcmp(getter->c->text, "get") &&
+              !strcmp(getter->text, prop->text) &&
+              literal_accessor_pair(getter->b, prop->b)) {
+            break;
+          }
           getter = getter->next;
         }
         if (!getter) {
-          source_error(l->source, prop->start,
-                       "TS7032: Setter '%s' implicitly has an 'any' type.", prop->text);
+          source_diagnostic(l->source, prop->name_start,
+                            "TS7032: Setter '%s' implicitly has an 'any' type.",
+                            prop->text);
+          continue;
         }
         prop->a->items->annotation = getter_type(getter->a);
       }

@@ -414,6 +414,20 @@ static int field_paths(Node *n, const char *key) {
   return FIELD_PENDING;
 }
 
+/* A method name is checked in its declaration context, outside the flow
+ * of its body. Its key still needs normal lookup and type checking. */
+static Type *check_member_name(Check *c, Node *key, Type *expected) {
+  int outer = c->in_member_name;
+  c->in_member_name = 1;
+  Type *type = check_expression(c, key, expected);
+  c->in_member_name = outer;
+  return type;
+}
+
+static int class_key_reference(Node *n) {
+  return n && n->kind == N_NAME && !strncmp(n->text, "[[ClassKey", 10);
+}
+
 static void check_class_key(Check *c, Node *key) {
   if (!key || key->kind == N_FUNCTION) {
     return;
@@ -457,8 +471,9 @@ static void check_class_fields(Check *c, Node *n) {
     Node *members = i ? n->b : shape;
     for (Node *field = members ? members->items : NULL; field; field = field->next) {
       if (field->c && (field->flags & F_OMITTED)) {
-        source_error(field->source, field->start,
-                     "TS7032: Setter '%s' implicitly has an 'any' type.", field->text);
+        source_diagnostic(
+            field->source, field->name_start ? field->name_start : field->start,
+            "TS7032: Setter '%s' implicitly has an 'any' type.", field->text);
       }
     }
   }
@@ -471,9 +486,14 @@ static void check_class_fields(Check *c, Node *n) {
           "'any' return type.",
           field->text);
     }
-    if (field->b || field->c || !field->annotation || !field->text ||
-        !strcmp(field->text, "[]") ||
+    if ((field->flags & F_TYPE_ONLY) || field->b || field->c || !field->annotation ||
+        !field->text || !strcmp(field->text, "[]") ||
         (field->flags & (F_DEFINITE | F_OPTIONAL | F_AMBIENT | F_ABSTRACT))) {
+      continue;
+    }
+    size_t start = field->name_start ? field->name_start : field->start;
+    char first = field->source->text[start];
+    if (first == '\'' || first == '"' || (first >= '0' && first <= '9')) {
       continue;
     }
     Type *type = frontend_type(c->frontend, n->scope, field->annotation);
@@ -1524,7 +1544,10 @@ static Type *call(Check *c, Node *n, Type *context) {
         Type *item = context && context->kind == ZX_OBJECT ? context->element : NULL;
         hint = entry_context(c, a, NULL, item);
       }
-      Type *value = check_expression(c, a, hint);
+      Type *value =
+          index == 1 && (n->flags & F_LITERAL_DESCRIPTOR) && (n->flags & F_METHOD_NAME)
+              ? check_member_name(c, a, hint)
+              : check_expression(c, a, hint);
       if (id == ZX_BUILTIN_STRING_RAW && !index && value->kind != TYPE_ANY) {
         Type *raw = check_property(f, value, "raw");
         if (!raw || !check_property(f, raw, "length")) {
@@ -1540,6 +1563,34 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     n->type = NULL;
     Type *value = frontend_infer(f, c->scope, n);
+    /* Object literal accessors are lowered to defineProperty calls. Preserve
+     * the inferred field on the result without mutating the receiver type. */
+    if (id == ZX_BUILTIN_OBJECT_DEFINE && (n->flags & F_LITERAL_DESCRIPTOR) &&
+        value->kind == ZX_OBJECT) {
+      Node *key = n->items->next;
+      const char *name = frontend_symbol_key(f, key);
+      if (name) {
+        Type *descriptor = key->next->type;
+        Type *field = check_property(f, descriptor, "value");
+        Type *getter = check_property(f, descriptor, "get");
+        Type *setter = check_property(f, descriptor, "set");
+        if (getter && getter->kind == ZX_FUNCTION) {
+          field = getter->result;
+        } else if (setter && setter->kind == ZX_FUNCTION && setter->arity) {
+          field = setter->parameters[0];
+        }
+        if (field) {
+          Type *result = primitive(c, ZX_OBJECT);
+          *result = *value;
+          Symbol *member = source_alloc(&f->arena, sizeof *member);
+          member->name = name;
+          member->type = field;
+          member->next = result->properties;
+          result->properties = member;
+          value = result;
+        }
+      }
+    }
     if (id == 1 && !n->a->annotation) {
       for (Symbol *p = value->properties; p; p = p->next) {
         p->type = widen(p->type);
@@ -2006,7 +2057,7 @@ static void check_field_write(Node *access, Type *object) {
 static Type *check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
-  if (!check_tracks_assignment(decl)) {
+  if (c->in_member_name || !check_tracks_assignment(decl)) {
     return type;
   }
   for (Scope *scope = c->scope; scope != symbol->scope; scope = scope->parent) {
@@ -2257,25 +2308,35 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         continue;
       }
       if (p->b) {
-        Type *key = check_expression(c, p->b, NULL);
-        if (key->kind != TYPE_SYMBOL && key->kind != TYPE_ANY &&
-            frontend_kind(key) != ZX_STRING && frontend_kind(key) != ZX_NUMBER) {
-          source_error(p->source, p->start, "TS2464: invalid computed property key");
+        Type *key = p->flags & F_METHOD_NAME ? check_member_name(c, p->b, NULL)
+                                             : check_expression(c, p->b, NULL);
+        if (!frontend_property_key(key)) {
+          source_diagnostic(p->source, p->start,
+                            "TS2464: invalid computed property key");
         }
         if (p->b->kind != N_STRING) {
           Type **slot = key->kind == TYPE_SYMBOL          ? &t->symbol_index
                         : frontend_kind(key) == ZX_NUMBER ? &t->number_index
                                                           : &t->element;
+          const char *name = frontend_symbol_key(c->frontend, p->b);
+          if (name) {
+            for (Node *prior = n->items; prior != p; prior = prior->next) {
+              if (prior->b &&
+                  frontend_builtin(prior->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
+                  !strcmp(prior->b->text, p->b->text)) {
+                source_diagnostic(p->source, p->start,
+                                  "TS1117: Duplicate property '%s' in object literal.",
+                                  name);
+                break;
+              }
+            }
+          }
           if (key->kind == TYPE_SYMBOL && context && p->b->kind == N_GET &&
               p->b->a->kind == N_NAME) {
             int matched = 0;
             for (Symbol *member = context->properties; member; member = member->next) {
               Node *expr = member->declaration ? member->declaration->d : NULL;
-              if ((((!strcmp(member->name, "[Symbol.iterator]") &&
-                     !strcmp(p->b->text, "iterator")) ||
-                    (!strcmp(member->name, "[Symbol.asyncIterator]") &&
-                     !strcmp(p->b->text, "asyncIterator"))) &&
-                   frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL) ||
+              if ((name && !strcmp(member->name, name)) ||
                   (expr && expr->kind == N_GET && expr->a->kind == N_NAME &&
                    expr->a->symbol == p->b->a->symbol &&
                    !strcmp(expr->text, p->b->text))) {
@@ -2296,12 +2357,15 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           }
           Type *target = context ? check_index(c->frontend, context, key) : NULL;
           Type *value = widen(check_expression(c, p->a, target));
-          if (frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
-              (!strcmp(p->b->text, "asyncIterator") ||
-               !strcmp(p->b->text, "hasInstance"))) {
+          if (name) {
+            if (context && context->kind == ZX_OBJECT && context->properties &&
+                !target && !context->library_name && !spreading) {
+              source_diagnostic(p->source, p->start,
+                                "TS2353: Unknown property %s in object literal.", name);
+            }
             Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
-            prop->name = !strcmp(p->b->text, "asyncIterator") ? "[Symbol.asyncIterator]"
-                                                              : "[Symbol.hasInstance]";
+            prop->name = name;
+            prop->declaration = p;
             prop->type = value;
             prop->next = t->properties;
             t->properties = prop;
@@ -2310,7 +2374,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           if (protocol >= 0) {
             t->disposal[protocol] = value;
           }
-          *slot = check_union(c->frontend, *slot, value);
+          if (!name) {
+            *slot = check_union(c->frontend, *slot, value);
+          }
           continue;
         }
       }
@@ -2392,13 +2458,18 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       t = property(c, n, object, n->b->text);
     } else {
       int protocol = frontend_disposal_key(n->b);
-      t = protocol >= 0 && object->disposal[protocol]
-              ? object->disposal[protocol]
-              : check_index(c->frontend, object, key);
-      if (!t && (key->kind == TYPE_SYMBOL || key->kind == TYPE_ANY)) {
+      const char *name = frontend_symbol_key(c->frontend, n->b);
+      t = frontend_symbol_member(c->frontend, object, name);
+      if (!t) {
+        t = protocol >= 0 && object->disposal[protocol]
+                ? object->disposal[protocol]
+                : check_index(c->frontend, object, key);
+      }
+      if (!t && (key->kind == TYPE_SYMBOL || key->kind == TYPE_ANY ||
+                 class_key_reference(n->b))) {
         Node *index = n->b;
-        if (index->kind == N_NAME && index->symbol && index->symbol->declaration &&
-            index->symbol->declaration->b && !strncmp(index->text, "[[ClassKey", 10)) {
+        if (class_key_reference(index) && index->symbol && index->symbol->declaration &&
+            index->symbol->declaration->b) {
           index = index->symbol->declaration->b;
         }
         for (Symbol *p = object->properties; p; p = p->next) {
@@ -2406,7 +2477,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           if (!expr || expr->kind != index->kind) {
             continue;
           }
-          if ((expr->kind == N_NAME && expr->symbol == index->symbol) ||
+          if (expr == index ||
+              (expr->kind == N_NAME && expr->symbol == index->symbol) ||
               (expr->kind == N_GET && expr->a->kind == N_NAME &&
                index->a->kind == N_NAME && expr->a->symbol == index->a->symbol &&
                !strcmp(expr->text, index->text))) {
@@ -2415,13 +2487,24 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           }
         }
       }
+      if (!t && class_key_reference(n->b)) {
+        /* A generated assignment installs the declaration itself. Its key
+         * was already validated against the class shape. */
+        t = primitive(c, TYPE_ANY);
+      }
       if (!t && key->kind == TYPE_SYMBOL && (object->number_index || object->element)) {
-        source_error(n->source, n->start,
-                     "TS7015: index expression is not of type number");
+        source_diagnostic(n->source, n->b->start,
+                          "TS7015: index expression is not of type number");
+      } else if (!t && (key->kind == ZX_OBJECT || key->kind == ZX_FUNCTION ||
+                        key->kind == ZX_ARRAY || frontend_kind(key) == ZX_BOOLEAN)) {
+        source_diagnostic(n->source, n->b->start,
+                          "TS2538: This type cannot be used as an index type.");
+      } else if (!t) {
+        source_diagnostic(n->source, n->start,
+                          "TS7053: value cannot be indexed by this expression");
       }
       if (!t) {
-        source_error(n->source, n->start,
-                     "TS7053: value cannot be indexed by this expression");
+        t = primitive(c, TYPE_ANY);
       }
     }
     break;
@@ -2840,7 +2923,8 @@ void check_iteration(Check *c, Node *n) {
 void check_binding(Check *c, Node *n) {
   Type *declared =
            n->annotation ? frontend_type(c->frontend, c->scope, n->annotation) : NULL,
-       *value = check_expression(c, n->b, declared);
+       *value = class_key_reference(n->a) ? check_member_name(c, n->b, declared)
+                                          : check_expression(c, n->b, declared);
   if (n->b) {
     require_type(n, value, declared);
   } else if ((n->flags & F_CONST) && !(n->flags & F_AMBIENT)) {
@@ -2862,7 +2946,7 @@ void check_binding(Check *c, Node *n) {
                                                 .start = n->start});
         if (!check_assignable(declared, previous, 0) ||
             !check_assignable(previous, declared, 0)) {
-          source_error(
+          source_diagnostic(
               n->source, n->start,
               "TS2403: subsequent variable declarations must have the same type");
         }
@@ -2881,7 +2965,7 @@ void check_binding(Check *c, Node *n) {
       Type *next = declared ? declared : widen(value);
       if (!check_assignable(next, previous, 0) ||
           !check_assignable(previous, next, 0)) {
-        source_error(
+        source_diagnostic(
             n->source, n->start,
             "TS2403: subsequent variable declarations must have the same type");
       }

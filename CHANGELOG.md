@@ -93,6 +93,9 @@
 
 ### TypeScript
 
+- Distinguish symbol keys from string and numeric indexes in TypeScript.
+  Check inherited index signatures, computed method names and accessor pairs,
+  and report independent errors at the affected declarations.
 - Check both operands of `instanceof`, preserve constrained generic types in
   matching branches and call custom `Symbol.hasInstance` methods with their
   receiver. Report circular constraints through unions and resolve

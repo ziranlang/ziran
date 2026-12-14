@@ -165,6 +165,10 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     }
     return assignable(from->element, to, depth + 1, path);
   }
+  if (from->kind == TYPE_SYMBOL && to->kind == ZX_OBJECT && to->library_name &&
+      !strcmp(to->library_name, "Symbol")) {
+    return 1;
+  }
   if (to->kind == ZX_OBJECT && to->name) {
     if (!strcmp(to->name, "Iterable") && to->result) {
       if (from->kind == ZX_STRING) {
@@ -192,6 +196,14 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       return from->kind == scalar ||
              (from->kind == ZX_OBJECT && from->name && !strcmp(from->name, to->name));
     }
+  }
+  /* Strings and arrays structurally satisfy length-only views. */
+  if ((from->kind == ZX_STRING || from->kind == ZX_ARRAY) && to->kind == ZX_OBJECT &&
+      !to->name && !to->library_name && !to->element && !to->symbol_index &&
+      !to->number_index && to->properties && !to->properties->next &&
+      !strcmp(to->properties->name, "length")) {
+    Type length = {.kind = ZX_NUMBER};
+    return assignable(&length, to->properties->type, depth + 1, path);
   }
   if (to->kind == TYPE_NON_PRIMITIVE) {
     return from->kind == TYPE_NON_PRIMITIVE || from->kind == ZX_OBJECT ||

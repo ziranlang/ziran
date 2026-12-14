@@ -119,20 +119,33 @@ static void create_array_element(ZxRuntime *r, ZxValue array, size_t index,
   }
 }
 
+static size_t array_like_length(ZxRuntime *, ZxValue);
+static int array_like_has(ZxRuntime *, ZxValue, size_t);
+static ZxValue array_like_item(ZxRuntime *, ZxValue, size_t);
+
 static void append_flat(ZxRuntime *r, ZxValue out, ZxValue item, long depth,
-                        unsigned nesting) {
-  if (depth <= 0 || item.type != ZX_ARRAY) {
-    create_array_element(r, out, out.heap->length, item);
-    return;
-  }
-  if (nesting >= 512) {
-    numeric_range_error(r, "array nesting limit exceeded");
-  }
-  for (size_t i = 0; i < item.heap->length; i++) {
-    if (!is_hole(item.heap->items[i])) {
-      append_flat(r, out, item.heap->items[i], depth - 1, nesting + 1);
+                        unsigned nesting, size_t *written) {
+  ZxValue live[] = {out, item};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  if (depth <= 0 || !is_array_object(r, item)) {
+    if (*written >= 9007199254740991ULL) {
+      property_error(r, "flattened array exceeds the maximum safe index");
+    }
+    create_array_element(r, out, (*written)++, item);
+  } else {
+    if (nesting >= 512) {
+      numeric_range_error(r, "array nesting limit exceeded");
+    }
+    size_t length = array_like_length(r, item);
+    for (size_t i = 0; i < length; i++) {
+      if (array_like_has(r, item, i)) {
+        append_flat(r, out, array_like_item(r, item, i), depth - 1, nesting + 1,
+                    written);
+      }
     }
   }
+  r->roots = roots.parent;
 }
 
 static ZxValue array_callback(ZxRuntime *r, ZxValue callback, ZxValue *args,
@@ -218,6 +231,23 @@ static int visit_method(ZxValue name) {
 
 static ZxValue array_species_create(ZxRuntime *, ZxValue, size_t);
 
+static ZxValue flat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *args,
+                               size_t n) {
+  size_t length = array_like_length(r, source), written = 0;
+  long depth = array_offset(r, args, n, 0, 1);
+  ZxValue output = array_species_create(r, source, 0);
+  ZxValue live[] = {source, output};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  for (size_t i = 0; i < length; i++) {
+    if (array_like_has(r, source, i)) {
+      append_flat(r, output, array_like_item(r, source, i), depth, 0, &written);
+    }
+  }
+  r->roots = roots.parent;
+  return output;
+}
+
 static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                            size_t n) {
   size_t length = array_like_length(r, v), start = 0, written = 0;
@@ -272,7 +302,7 @@ static ZxValue visit_array(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue 
     } else if (map) {
       create_array_element(r, output, i, result);
     } else if (flat) {
-      append_flat(r, output, result, 1, 0);
+      append_flat(r, output, result, 1, 0, &written);
     } else if (filter && zx_truth(result)) {
       create_array_element(r, output, written++, live[1]);
     } else if ((find || index) && zx_truth(result)) {
@@ -881,15 +911,8 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
   if (named(name, "concat")) {
     return concat_array_like(r, v, args, n);
   }
-  if (named(name, "flat") && n <= 1) {
-    ZxValue out = heap(r, ZX_ARRAY, 0);
-    long depth = array_offset(r, args, n, 0, 1);
-    for (size_t i = 0; i < length; i++) {
-      if (!is_hole(v.heap->items[i])) {
-        append_flat(r, out, v.heap->items[i], depth, 0);
-      }
-    }
-    return out;
+  if (named(name, "flat")) {
+    return flat_array_like(r, v, args, n);
   }
   if (visit_method(name)) {
     return visit_array(r, v, name, args, n);
@@ -1095,6 +1118,9 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
 
 static ZxValue generic_array_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
                                     const ZxValue *args, size_t n) {
+  if (named(name, "flat")) {
+    return flat_array_like(r, receiver, args, n);
+  }
   if (named(name, "join") || named(name, "toString") || named(name, "toLocaleString")) {
     return array_string_method(r, receiver, name, args, n);
   }

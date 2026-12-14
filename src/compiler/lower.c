@@ -2517,6 +2517,21 @@ static uint32_t expression(Function *f, Node *n) {
       }
     }
     uint32_t value = expression(f, n->a);
+    if (!strcmp(n->text, "[[PrivateBrandReceiver]]")) {
+      require_object_coercible(f, value);
+      uint32_t tag = TEMP(f, CALL, TEMP(f, BUILTIN, 19), value);
+      uint32_t object = TEMP(f, BINARY, binary_id("==="), tag, string(f, "object"));
+      uint32_t function = TEMP(f, BINARY, binary_id("==="), tag, string(f, "function"));
+      uint32_t valid = TEMP(f, BINARY, binary_id("|"), object, function);
+      uint32_t invalid = EMIT(f, BRANCH, valid, 0);
+      uint32_t done = EMIT(f, JUMP, 0);
+      output(f)->code[invalid].args[1] = output(f)->length;
+      uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+      EMIT(f, THROW,
+           TEMP(f, CALL, error, string(f, "Private brand receiver must be an object")));
+      output(f)->code[done].args[0] = output(f)->length;
+      return value;
+    }
     if (!strcmp(n->text, "[[GeneratorExecutingError]]")) {
       uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
       return TEMP(f, CALL, error, string(f, "Generator is already executing"));

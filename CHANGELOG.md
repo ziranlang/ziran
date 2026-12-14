@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Validate JavaScript private brand receivers and expose the immutable
+  `String.prototype.length` property. Honor array species, inherited indices
+  and Proxy reads when flattening arrays and array-like objects.
 - Reject `import.meta` and hashbangs in JavaScript function constructor
   parameters and bodies, including async functions and generators.
 - Honor replaced JavaScript Object static methods and preserve getter order.

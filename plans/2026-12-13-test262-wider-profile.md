@@ -83,6 +83,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   Object static overrides, prototype argument validation and Error cause
   handling recover five genuine files on all three runners. All 35 related
   files and 284 additional Node assertions pass on all three runners.
+  Private brand receiver validation and String prototype metadata recover
+  two genuine files. All 10 related files and 57 additional Node assertions
+  pass on all three runners. Array flattening recovers another genuine file;
+  all eight related files and 41 Node assertions pass on all three runners,
+  including custom species objects, inherited indices and Proxy reads.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve BigInt results and conversion hooks in JavaScript unary operators.
+  Reject synchronous generator reentry and clear its running state after
+  each request, including requests that throw.
 - Require `new` for JavaScript `Proxy`, honor prototype traps during
   `instanceof`, and enforce property descriptor and deletion rules.
 - Preserve the receiver of typed-array indexed writes without coercing values

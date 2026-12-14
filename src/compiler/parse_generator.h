@@ -1005,6 +1005,21 @@ static Node *gen_method(Generator *g, const char *name, int operation) {
   call->items->next = gen_name(g, "#input");
   if (g->async) {
     fn->a = gen_queued(g, call);
+  } else {
+    Node *guard = gen_node(g, N_IF, NULL);
+    guard->a = gen_name(g, "#running");
+    guard->b = gen_node(g, N_THROW, NULL);
+    guard->b->a = gen_node(g, N_UNARY, "[[GeneratorExecutingError]]");
+    guard->b->a->a = gen_number(g, 0);
+    Node *running = gen_node(g, N_BOOL, NULL);
+    running->number = 1;
+    Node *enter = guard->next = gen_assign(g, "#running", running);
+    Node *attempt = enter->next = gen_node(g, N_TRY, NULL);
+    Node *ret = gen_node(g, N_RETURN, NULL);
+    ret->a = call;
+    attempt->a = gen_block(g, ret);
+    attempt->d = gen_block(g, gen_assign(g, "#running", gen_node(g, N_BOOL, NULL)));
+    fn->a = gen_block(g, guard);
   }
   return property;
 }
@@ -1076,6 +1091,9 @@ static void generator_body(Node *fn) {
     less->b = gen_number(&g, 1);
     gen_local(&g, "#settled",
               gen_arrow(&g, gen_block(&g, gen_assign(&g, "#busy", less))), NULL);
+  } else {
+    gen_local(&g, "#running", gen_node(&g, N_BOOL, NULL),
+              gen_node(&g, N_TYPE_NAME, "boolean"));
   }
   Node *ret = gen_node(&g, N_RETURN, NULL);
   ret->a = gen_node(&g, N_OBJECT, NULL);

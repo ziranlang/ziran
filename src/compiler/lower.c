@@ -2506,6 +2506,10 @@ static uint32_t expression(Function *f, Node *n) {
       }
     }
     uint32_t value = expression(f, n->a);
+    if (!strcmp(n->text, "[[GeneratorExecutingError]]")) {
+      uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+      return TEMP(f, CALL, error, string(f, "Generator is already executing"));
+    }
     if (!strcmp(n->text, "[[DerivedThis]]")) {
       uint32_t missing = TEMP(f, BINARY, 6, value, undefined(f));
       uint32_t ready = EMIT(f, BRANCH, missing, 0);
@@ -2555,10 +2559,8 @@ static uint32_t expression(Function *f, Node *n) {
     }
     if (!strcmp(n->text, "+") || !strcmp(n->text, "-") || !strcmp(n->text, "~")) {
       Type *operand = n->a->type;
-      if (frontend_javascript(f->module)) {
-        numeric_operand(f, value, NULL);
-      } else if (operand && operand->kind != TYPE_BIGINT &&
-                 frontend_kind(operand) != ZX_NUMBER) {
+      if (!frontend_javascript(f->module) && operand && operand->kind != TYPE_BIGINT &&
+          frontend_kind(operand) != ZX_NUMBER) {
         uint32_t convert = TEMP(f, BUILTIN, ZX_BUILTIN_NUMBER);
         value = TEMP(f, CALL, convert, value);
       }

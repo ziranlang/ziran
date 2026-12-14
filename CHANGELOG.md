@@ -16,7 +16,8 @@
   scale factors and matrix coefficients.
 
 - Report the correct names and lengths for the four URI encoding and decoding
-  functions on portable web. Link `AsyncFunction` and its prototype to the
+  functions on portable web. Using `new` with any of them now throws a
+  `TypeError` on all runners. Link `AsyncFunction` and its prototype to the
   guest realm’s `Function` and `Function.prototype`.
 
 - Expose a shared `Date.prototype.toTemporalInstant` method on the portable

@@ -41,10 +41,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   17 failures, and retain all 51 published Promise cases. Ten additional cases
   lack a Node 26 reference result. A separate 33-line comparison covers callback
   metadata, property deletion and `AggregateError` identity on all three.
-  ZX, emitted native and portable web pass 76 of 80 URI and `AsyncFunction`
-  cases, recovering four portable function lengths and the `AsyncFunction`
-  subclass case. All three match Node 26 on 44 lines of function metadata
-  and behavior. All three still fail the four URI cases that use `new`.
+  ZX, emitted native and portable web pass all 80 URI and `AsyncFunction`
+  cases, including four portable function lengths, `AsyncFunction` subclassing
+  and four URI calls with `new`. All three match Node 26 on 44 lines of
+  function metadata and behavior.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

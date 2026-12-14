@@ -7,6 +7,21 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void dispose_buffer(void *data) {
+  scene3d_geometry_clear(data);
+  free(data);
+}
+
+static const ZxClass buffer_class = {"three.BufferGeometry", dispose_buffer, NULL};
+
+ZxValue zx_scene3d_buffer(ZxRuntime *runtime, Scene3dGeometry **geometry) {
+  *geometry = calloc(1, sizeof **geometry);
+  if (!*geometry) {
+    zx_error("cannot allocate 3D geometry");
+  }
+  return zx_userdata(runtime, &buffer_class, *geometry, zx_void());
+}
+
 static ZxValue evaluate(ZxScene3dValues *values, ZxValue value) {
   return values->evaluate(values->host, value);
 }
@@ -203,6 +218,12 @@ static void scene3d_property(ZxScene3dValues *values, Scene3dNode *scene,
     }
     scene3d_numbers(scene, key, numbers, count);
     free(numbers);
+  } else if (value.type == ZX_USERDATA && !strcmp(key, "geometryBuffer")) {
+    Scene3dGeometry *geometry = zx_userdata_data(value, &buffer_class);
+    if (!geometry) {
+      zx_error("geometryBuffer requires an immutable 3D geometry");
+    }
+    scene3d_geometry_share(scene, geometry);
   } else if (value.type == ZX_USERDATA) {
     size_t count;
     double *numbers = scene3d_typed_numbers(value, key, &count);

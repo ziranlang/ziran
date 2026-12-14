@@ -10,6 +10,10 @@ typedef struct {
   int (*image)(void *host, ZxValue value, AppImage *image);
 } ZxScene3dValues;
 
+/* Allocates a native triangle buffer owned by the returned value. Fill the
+ * arrays once, before handing the value to a bufferGeometry element. */
+ZxValue zx_scene3d_buffer(ZxRuntime *, Scene3dGeometry **);
+
 Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
                                    ZxValue props);
 #endif

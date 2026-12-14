@@ -503,6 +503,11 @@ static void build_buffer(Bundle *bundle, int index, Scene3dGeometry *geometry,
 }
 
 void scene3d_geometry_clear(Scene3dGeometry *geometry) {
+  if (geometry->references && --*geometry->references) {
+    memset(geometry, 0, sizeof *geometry);
+    return;
+  }
+  free(geometry->references);
   free(geometry->positions);
   free(geometry->normals);
   free(geometry->uvs);
@@ -546,6 +551,22 @@ static uint64_t geometry_key(const Scene3dNode *node, const Scene3dGeometry *geo
                       geometry->index_count * sizeof *geometry->indices);
   }
   return hash ? hash : 1;
+}
+
+/* A loaded model keeps its bind geometry across scene rebuilds. A node can
+ * outlive the caller's value, so each independently holds the same buffers. */
+void scene3d_geometry_share(Scene3dNode *node, Scene3dGeometry *source) {
+  if (node->kind != Scene3dBufferGeometry || node->geometry_ready) {
+    scene3d_fail("immutable geometry requires one bufferGeometry");
+  }
+  if (!source->references) {
+    source->references = scene3d_allocate(1, sizeof *source->references);
+    *source->references = 1;
+    source->key = geometry_key(node, source);
+  }
+  (*source->references)++;
+  node->geometry = *source;
+  node->geometry_ready = 1;
 }
 
 void scene3d_geometry_sprite(Scene3dNode *node) {

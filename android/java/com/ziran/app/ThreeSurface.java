@@ -37,14 +37,32 @@ public final class ThreeSurface {
         return image;
     }
 
-    public static void draw(
-        Canvas canvas, ByteBuffer pixels, int width, int height, int x, int y) {
+    private static void update(ByteBuffer pixels, int width, int height) {
         if (frame == null || frame.getWidth() != width || frame.getHeight() != height) {
             close();
             frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         }
-        frame.copyPixelsFromBuffer(pixels);
+        if (pixels != null) {
+            frame.copyPixelsFromBuffer(pixels);
+        }
+    }
+
+    public static void draw(
+        Canvas canvas, ByteBuffer pixels, int width, int height, int x, int y) {
+        update(pixels, width, height);
         canvas.drawBitmap(frame, x, y, null);
+    }
+
+    public static void drawGl(
+        Canvas canvas, ByteBuffer pixels, int width, int height, int x, int y) {
+        update(pixels, width, height);
+        // OpenGL returns the bottom row first. Flip during composition so
+        // animated poses do not require an extra full-frame memory copy.
+        int saved = canvas.save();
+        canvas.translate(x, y + height);
+        canvas.scale(1, -1);
+        canvas.drawBitmap(frame, 0, 0, null);
+        canvas.restoreToCount(saved);
     }
 
     public static void close() {

@@ -224,11 +224,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   }
   size_t name_start = n->start;
   if (l->token.kind == TOK_NAME) {
-    if (declaration || frontend_javascript_source(l->source)) {
-      parse_binding_name(p);
-    } else {
-      parse_strict_identifier(p);
-    }
+    parse_binding_name(p);
     name_start = l->token.start;
     n->text = parse_name(p);
   }
@@ -530,6 +526,23 @@ static void check_yield_result(Parser *p, Node *value) {
                       "TS7057: 'yield' implicitly results in an 'any' type because its "
                       "containing generator lacks a return-type annotation.");
   }
+}
+
+/* Predefined type identifiers are legal value names. Only the reserved
+ * keywords in this list cause a parse error at a type declaration. */
+static int predefined_type_name(Lexer *l) {
+  static const char *const reserved[] = {
+      "any",       "number", "string",  "boolean", "symbol", "bigint", "object",
+      "undefined", "never",  "unknown", "void",    "null",   NULL};
+  if (frontend_javascript_source(l->source)) {
+    return 0;
+  }
+  for (size_t i = 0; reserved[i]; i++) {
+    if (token_is(l, reserved[i])) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 #include "parse_class.h"
@@ -1574,6 +1587,13 @@ static void assignment_pattern(Node *pattern) {
         target = entry->a;
       }
       if (target->kind == N_BINARY && !strcmp(target->text, "=")) {
+        if (part->flags & F_REST) {
+          const char *message = "TS1186: A rest element cannot have an initializer.";
+          if (frontend_javascript_source(target->source)) {
+            source_syntax_error(target->source, target->a->end, "%s", message);
+          }
+          source_diagnostic(target->source, target->a->end, "%s", message);
+        }
         part->b = target->b;
         target = target->a;
       }
@@ -2103,6 +2123,10 @@ Node *parse_expression(Parser *p, int minimum) {
     }
     Node *binary = source_node(l->source, N_BINARY, start);
     binary->text = op;
+    if (!strcmp(op, "=")) {
+      /* An assignment can later become a destructuring default. */
+      left->end = start;
+    }
     if (!frontend_javascript_source(l->source) || !strcmp(op, "instanceof")) {
       /* Keep both operand positions, including parentheses and templates. */
       binary->start = expression_start;
@@ -2295,7 +2319,14 @@ Node *parse_function_literal(Source *s, Node *parameters, unsigned flags) {
  * recovery. Keep scanning so errors in the next binding remain visible. */
 static int binding_separator(Parser *p, int terminator) {
   Lexer *l = &p->lex;
+  size_t comma = l->token.start;
   if (token_take(l, ",")) {
+    if (terminator && !frontend_javascript_source(l->source) &&
+        (l->token.kind == TOK_END || token_is(l, ";") || token_is(l, "}") ||
+         (l->token.line_break_before && parse_keyword(l)))) {
+      source_diagnostic(l->source, comma, "TS1009: Trailing comma not allowed.");
+      return 0;
+    }
     return 1;
   }
   if (!terminator || frontend_javascript_source(l->source) ||
@@ -2351,6 +2382,18 @@ static Node *variables(Parser *p, int terminator) {
                                "TS1134: Variable declaration expected.");
       p->syntax_error = 1;
       lex_next(l);
+      continue;
+    }
+    if (!frontend_javascript_source(l->source) && parse_keyword(l)) {
+      source_syntax_diagnostic(
+          l->source, l->token.start,
+          "TS1389: '%s' is not allowed as a variable declaration name.", l->token.text);
+      p->syntax_error = 1;
+      int class_declaration = token_is(l, "class");
+      lex_next(l);
+      if (class_declaration && !token_is(l, "{")) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: '{' expected.");
+      }
       continue;
     }
     Node *b = make(p, N_BIND);
@@ -2931,10 +2974,27 @@ static Node *parse_statement_body(Parser *p) {
     n->next = NULL;
     return n;
   }
-  if (leading_name && token_is(l, "type") && type_look.token.kind == TOK_NAME) {
+  if (leading_name && token_is(l, "type") && !type_look.token.line_break_before &&
+      type_look.token.kind == TOK_NAME) {
     lex_next(l);
     n->kind = N_TYPE;
+    if (predefined_type_name(l)) {
+      if (parse_keyword(l)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS2457: Type alias name cannot be '%s'.",
+                                 l->token.text);
+        p->syntax_error = 1;
+      } else {
+        source_diagnostic(l->source, l->token.start,
+                          "TS2457: Type alias name cannot be '%s'.", l->token.text);
+      }
+    }
     n->text = parse_name(p);
+    if (parse_keyword(&type_look) && token_is(l, "=")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1109: Expression expected.");
+      p->syntax_error = 1;
+    }
     n->type_parameters = parse_type_parameters(p);
     token_expect(l, "=");
     n->annotation = parse_type(p);
@@ -2942,32 +3002,28 @@ static Node *parse_statement_body(Parser *p) {
     return n;
   }
   if (leading_name && !type_look.token.line_break_before &&
-      token_is(&type_look, "interface") &&
+      (token_is(&type_look, "interface") || token_is(&type_look, "namespace") ||
+       token_is(&type_look, "module")) &&
       (token_is(l, "public") || token_is(l, "private") || token_is(l, "protected") ||
        token_is(l, "static"))) {
     source_diagnostic(
         l->source, l->token.start,
-        "TS1044: '%s' modifier cannot appear on an interface declaration.",
+        token_is(&type_look, "interface")
+            ? "TS1044: '%s' modifier cannot appear on an interface declaration."
+            : "TS1044: '%s' modifier cannot appear on a module declaration.",
         l->token.text);
     *l = type_look;
     return parse_statement_body(p);
   }
   if (!type_look.token.line_break_before && token_take(l, "interface")) {
-    static const char *const reserved[] = {
-        "any",       "number", "string",  "boolean", "symbol", "bigint", "object",
-        "undefined", "never",  "unknown", "void",    "null",   NULL};
-    for (size_t i = 0; reserved[i]; i++) {
-      if (token_is(l, reserved[i])) {
-        /* A keyword fails at parse time. Predefined type identifiers are
-         * ordinary names and are diagnosed during semantic checking. */
-        if (parse_keyword(l)) {
-          source_syntax_diagnostic(l->source, l->token.start,
-                                   "TS2427: Interface name cannot be '%s'.",
-                                   l->token.text);
-        } else {
-          source_diagnostic(l->source, l->token.start,
-                            "TS2427: Interface name cannot be '%s'.", l->token.text);
-        }
+    if (predefined_type_name(l)) {
+      if (parse_keyword(l)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS2427: Interface name cannot be '%s'.",
+                                 l->token.text);
+      } else {
+        source_diagnostic(l->source, l->token.start,
+                          "TS2427: Interface name cannot be '%s'.", l->token.text);
       }
     }
     n->kind = N_INTERFACE;
@@ -3163,6 +3219,7 @@ static Node *parse_statement_body(Parser *p) {
       n->flags |= F_ASYNC;
     }
     token_expect(l, "(");
+    int async_target = token_is(l, "async");
     if (!token_is(l, ";")) {
       if (token_is(l, "let") || token_is(l, "const") || token_is(l, "var") ||
           using_declaration(p, 1)) {
@@ -3186,6 +3243,15 @@ static Node *parse_statement_body(Parser *p) {
     }
     if (token_is(l, "of") || token_is(l, "in")) {
       n->kind = token_is(l, "of") ? N_FOR_OF : N_FOR_IN;
+      if (async_target && n->kind == N_FOR_OF && !(n->flags & F_ASYNC) && n->a &&
+          n->a->kind == N_NAME && !strcmp(n->a->text, "async")) {
+        const char *message =
+            "TS1106: The left-hand side of a 'for...of' statement may not be 'async'.";
+        if (frontend_javascript_source(l->source)) {
+          source_syntax_error(l->source, n->a->start, "%s", message);
+        }
+        source_diagnostic(l->source, n->a->start, "%s", message);
+      }
       /* The head reference is rewritten below; reject import.meta first. */
       if (n->kind == N_FOR_OF && frontend_javascript_source(l->source) && n->a &&
           n->a->kind == N_GET && n->a->text && !strcmp(n->a->text, "meta") && n->a->a &&
@@ -3340,6 +3406,12 @@ static Node *parse_statement_body(Parser *p) {
     return parse_enum(p, 0, 0);
   }
   if (p->ambient && type_look.token.kind == TOK_STRING && token_take(l, "module")) {
+    const char *star = strchr(l->token.text, '*');
+    if (star && strchr(star + 1, '*')) {
+      source_diagnostic(l->source, l->token.start,
+                        "TS5061: Pattern '%s' can have at most one '*' character.",
+                        l->token.text);
+    }
     parse_name(p);
     if (token_take(l, ";")) {
       return n;
@@ -3361,7 +3433,7 @@ static Node *parse_statement_body(Parser *p) {
     }
     return n;
   }
-  if (type_look.token.kind == TOK_NAME &&
+  if (type_look.token.kind == TOK_NAME && !type_look.token.line_break_before &&
       (token_take(l, "namespace") || token_take(l, "module"))) {
     return parse_namespace(p);
   }

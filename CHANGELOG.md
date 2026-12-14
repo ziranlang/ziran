@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Diagnose reserved TypeScript type names, invalid index signature modifiers,
+  constructor type parameters and invalid destructuring defaults. Respect line
+  breaks after `type`, `namespace` and `module` when parsing declarations.
 - Infer TypeScript `keyof` arguments from receivers and property names. Keep
   the connection between a generic key and its value in `T[K]` when checking
   reads, assignments and inferred return types.

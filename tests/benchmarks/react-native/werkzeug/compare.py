@@ -1,6 +1,7 @@
-"""Run two isolated Android emulators and capture the two Calculator surfaces."""
+"""Compare isolated Android builds of a shared Werkzeug screen."""
 
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import subprocess as sp
@@ -19,11 +20,31 @@ def adb(serial, *args):
     return sp.check_output(["adb", "-s", serial, *args], timeout=60, text=True).strip()
 
 
-def launch(serial, runtime):
-    package = f"org.ziranlang.werkzeug.{runtime}"
-    apk = BUILD / f"calculator-{runtime}.apk"
+def package_name(runtime, tool):
+    suffix = "taskmgr." if tool == "taskmgr" else ""
+    return f"org.ziranlang.werkzeug.{suffix}{runtime}"
+
+
+def launch(serial, runtime, tool="calculator"):
+    package = package_name(runtime, tool)
+    apk = BUILD / f"{tool}-{runtime}.apk"
     if "Success" not in adb(serial, "install", "-r", str(apk)):
         raise RuntimeError(f"Install failed for {package}")
+    digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+    installed = adb(serial, "shell", "pm", "path", package).removeprefix("package:")
+    if adb(serial, "shell", "sha256sum", installed).split()[0] != digest:
+        raise RuntimeError(f"Installed APK differs from {apk}")
+    if tool == "taskmgr":
+        for permission in ("DUMP", "PACKAGE_USAGE_STATS"):
+            adb(
+                serial,
+                "shell",
+                "pm",
+                "grant",
+                package,
+                "android.permission." + permission,
+            )
+        adb(serial, "shell", "appops", "set", package, "GET_USAGE_STATS", "allow")
     adb(serial, "shell", "input", "keyevent", "KEYCODE_WAKEUP")
     result = adb(
         serial, "shell", "am", "start", "-W", "-n", f"{package}/{ACTIVITY[runtime]}"
@@ -31,12 +52,13 @@ def launch(serial, runtime):
     if "Status: ok" not in result:
         raise RuntimeError(result)
     print(runtime, result, flush=True)
+    return digest
 
 
-def require_focus(serial, runtime):
+def require_focus(serial, runtime, tool="calculator"):
     windows = adb(serial, "shell", "dumpsys", "window")
     if not any(
-        "mCurrentFocus=" in line and f"org.ziranlang.werkzeug.{runtime}/" in line
+        "mCurrentFocus=" in line and package_name(runtime, tool) + "/" in line
         for line in windows.splitlines()
     ):
         print(
@@ -59,8 +81,8 @@ def require_focus(serial, runtime):
         raise RuntimeError(f"{runtime} is not focused on {serial}")
 
 
-def capture(serial, runtime, path):
-    require_focus(serial, runtime)
+def capture(serial, runtime, path, tool="calculator"):
+    require_focus(serial, runtime, tool)
     with path.open("wb") as out:
         sp.run(
             ["adb", "-s", serial, "exec-out", "screencap", "-p"],
@@ -80,8 +102,9 @@ def stop(process):
             process.wait()
 
 
-def compare(args):
-    args.output.mkdir(parents=True, exist_ok=True)
+def compare(args, viewer=None):
+    if viewer is None:
+        args.output.mkdir(parents=True, exist_ok=True)
     devices = sp.check_output(["adb", "devices"], text=True)
     with ExitStack() as stack:
         # Copy only the hardware profile. Never boot or modify the developer's data image.
@@ -141,34 +164,80 @@ def compare(args):
             adb(serial, "shell", "wm", "size", "720x1560")
             adb(serial, "shell", "wm", "density", "320")
             adb(serial, "shell", "wm", "dismiss-keyguard")
-            launch(serial, runtime)
-        for name, taps in [("basic", []), ("scientific", [(525, 120)])]:
-            for runtime, (serial, _) in emulators.items():
-                for x, y in taps:
-                    require_focus(serial, runtime)
-                    adb(serial, "shell", "input", "tap", str(x), str(y))
-            time.sleep(2)
-            files = []
-            for runtime, (serial, _) in emulators.items():
-                path = args.output / f"{runtime}-{name}.png"
-                capture(serial, runtime, path)
-                files.append(path)
-            sp.run(
-                [
-                    "montage",
-                    *files,
-                    "-tile",
-                    "2x1",
-                    "-geometry",
-                    "360x780+2+0",
-                    args.output / f"{name}.png",
-                ],
-                check=True,
-            )
+            launch(serial, runtime, args.tool)
+        devices = {r: device[0] for r, device in emulators.items()}
+        if viewer is not None:
+            viewer(devices, args.tool)
+            return
+        record(args, devices)
+    montage(args)
+
+
+def screens(tool):
+    if tool == "taskmgr":
+        return [
+            ("processes", None),
+            ("performance", (360, 190)),
+            ("apps", (594, 190)),
+            ("live", (110, 190)),
+        ]
+    return [("basic", None), ("scientific", (525, 120))]
+
+
+def record(args, devices):
+    for name, tap in screens(args.tool):
+        if tap:
+            for runtime, serial in devices.items():
+                require_focus(serial, runtime, args.tool)
+                adb(serial, "shell", "input", "tap", str(tap[0]), str(tap[1]))
+        time.sleep(6 if name == "processes" else 2)
+        for runtime, serial in devices.items():
+            capture(serial, runtime, args.output / f"{runtime}-{name}.png", args.tool)
+
+
+def montage(args):
+    for name, _ in screens(args.tool):
+        files = [args.output / f"{runtime}-{name}.png" for runtime in ACTIVITY]
+        sp.run(
+            [
+                "montage",
+                *files,
+                "-tile",
+                "2x1",
+                "-geometry",
+                "360x780+2+0",
+                args.output / f"{name}.png",
+            ],
+            check=True,
+        )
+
+
+def phone(args):
+    serial = os.environ.get("ANDROID_SERIAL")
+    if not serial or adb(serial, "shell", "getprop", "ro.serialno") != serial:
+        raise ValueError("Set ANDROID_SERIAL to the USB device serial")
+    if (
+        adb(serial, "shell", "wm", "size").split()[-1] != "720x1560"
+        or adb(serial, "shell", "wm", "density").split()[-1] != "280"
+    ):
+        raise ValueError("Expected 720x1560 at 280 dpi")
+    args.output.mkdir(parents=True, exist_ok=True)
+    for runtime in ACTIVITY:
+        launch(serial, runtime, args.tool)
+        record(args, {runtime: serial})
+    montage(args)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--avd", default="werk-test")
     parser.add_argument("--output", type=Path, required=True)
-    compare(parser.parse_args())
+    parser.add_argument(
+        "--tool", choices=["calculator", "taskmgr"], default="calculator"
+    )
+    parser.add_argument("--phone", action="store_true")
+    args = parser.parse_args()
+    if args.phone:
+        phone(args)
+    else:
+        compare(args)

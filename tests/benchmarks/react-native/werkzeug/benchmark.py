@@ -1,7 +1,6 @@
-"""Measure both independent Calculator packages on an explicitly selected phone."""
+"""Measure both builds of a Werkzeug screen on an explicitly selected phone."""
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,7 +9,7 @@ from statistics import median
 import subprocess
 import time
 
-from compare import ACTIVITY, BUILD, adb, capture, launch, require_focus
+from compare import ACTIVITY, BUILD, adb, capture, launch, package_name, require_focus
 
 
 def number(pattern, text):
@@ -20,7 +19,7 @@ def number(pattern, text):
     return int(match[1])
 
 
-def benchmark(serial, output, runs):
+def benchmark(serial, output, runs, tool):
     def shell(*args):
         return adb(serial, "shell", *args)
 
@@ -34,21 +33,16 @@ def benchmark(serial, output, runs):
         raise ValueError("Use an even number of runs for alternating order")
     output.mkdir(parents=True, exist_ok=True)
     report = {
+        "tool": tool,
         "model": shell("getprop", "ro.product.model"),
         "sdk": shell("getprop", "ro.build.version.sdk"),
         "packages": {},
     }
     for runtime in ACTIVITY:
-        launch(serial, runtime)
+        digest = launch(serial, runtime, tool)
         time.sleep(2)
-        require_focus(serial, runtime)
-        apk = BUILD / f"calculator-{runtime}.apk"
-        digest = hashlib.sha256(apk.read_bytes()).hexdigest()
-        installed = shell(
-            "pm", "path", f"org.ziranlang.werkzeug.{runtime}"
-        ).removeprefix("package:")
-        if shell("sha256sum", installed).split()[0] != digest:
-            raise RuntimeError("Installed APK differs from local build")
+        require_focus(serial, runtime, tool)
+        apk = BUILD / f"{tool}-{runtime}.apk"
         report["packages"][runtime] = {
             "sha256": digest,
             "bytes": apk.stat().st_size,
@@ -56,12 +50,12 @@ def benchmark(serial, output, runs):
         }
     for n in range(runs):
         for runtime in list(ACTIVITY) if n % 2 == 0 else reversed(ACTIVITY):
-            pkg = "org.ziranlang.werkzeug." + runtime
+            pkg = package_name(runtime, tool)
             data = shell("am", "start", "-S", "-W", "-n", pkg + "/" + ACTIVITY[runtime])
             if "Status: ok" not in data:
                 raise RuntimeError(data)
-            time.sleep(2)
-            require_focus(serial, runtime)
+            time.sleep(6 if tool == "taskmgr" else 2)
+            require_focus(serial, runtime, tool)
             entry = {
                 "launch_ms": number(r"TotalTime: (\d+)", data),
                 "pss_kib": number(
@@ -69,9 +63,15 @@ def benchmark(serial, output, runs):
                 ),
             }
             shell("dumpsys", "gfxinfo", pkg, "reset")
-            # Input 2 + 3 =. Android gfxinfo counts frames, not end-to-end tap latency.
-            for x, y in [(276, 872), (614, 872), (443, 872), (615, 1008)]:
-                require_focus(serial, runtime)
+            # Task Manager visits both tabs, returns to Processes and sorts by PID.
+            # Calculator enters 2 + 3 =. Frame times exclude input delivery.
+            taps = (
+                [(360, 190), (594, 190), (110, 190), (390, 505)]
+                if tool == "taskmgr"
+                else [(276, 872), (614, 872), (443, 872), (615, 1008)]
+            )
+            for x, y in taps:
+                require_focus(serial, runtime, tool)
                 shell("input", "tap", str(x), str(y))
                 time.sleep(0.32)
             stats = shell("dumpsys", "gfxinfo", pkg)
@@ -83,8 +83,9 @@ def benchmark(serial, output, runs):
             if not entry["frames"]:
                 raise RuntimeError(f"No recorded frames for {pkg}")
             report["packages"][runtime]["runs"].append(entry)
-            capture(serial, runtime, output / f"{n}-{runtime}.png")
+            capture(serial, runtime, output / f"{n}-{runtime}.png", tool)
             print(runtime, entry, flush=True)
+        result = "pid" if tool == "taskmgr" else "sum"
         subprocess.run(
             [
                 "montage",
@@ -94,7 +95,7 @@ def benchmark(serial, output, runs):
                 "2x1",
                 "-geometry",
                 "360x780+2+0",
-                output / f"sum-{n}.png",
+                output / f"{result}-{n}.png",
             ],
             check=True,
         )
@@ -111,5 +112,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--runs", type=int, default=4)
+    parser.add_argument(
+        "--tool", choices=["calculator", "taskmgr"], default="calculator"
+    )
     options = parser.parse_args()
-    benchmark(os.getenv("ANDROID_SERIAL"), options.output, options.runs)
+    benchmark(os.getenv("ANDROID_SERIAL"), options.output, options.runs, options.tool)

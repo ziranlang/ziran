@@ -36,6 +36,8 @@ const styles = StyleSheet.create({
 });
 
 interface Props {
+  id?: string;
+  type?: "button";
   className?: string;
   children?: ReactNode;
   "aria-label"?: string;
